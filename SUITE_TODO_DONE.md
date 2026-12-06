@@ -21051,3 +21051,9 @@ the same three lines and landing them separately would silently revert part of t
   Passed the ten synthetic tree fixtures and the original Route B replay in ArchiveCore, the Processor Debug build and unit, dating, settings and collection checks, the Reader and Notes unit suites, and the shared write-surface lint. Processor's default dating replay matched all 362 cached documents. Builds and tests ran under the shared heavy-work lock.
   No migration written: nothing to migrate.
   <!-- /W52.intl-containers-pre1800-dates -->
+- [x] **W23.m4-fu — Reuse an open Archive Reader window for page citations [S · LOW · UX]** · §Known-issues work — Wave 23 (lane: reader) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  W23.m4 used separate windows for separate cited pages so readers could compare passages. This follow-up was held for an explicit request. Reader now brings a matching document window forward and jumps to the cited page, including when the PDF is part of a grouped selection. The latest citation takes effect if a window is still opening. Choose **Document ▸ Open Page in New Window** to keep a passage available for comparison.
+  The Reader unit suite recorded 1,188 tests with eight skips and zero failures under the shared heavy-work lock. The write-surface lint and all 33 mutation checks passed.
+  The focused Tart VM test followed real page citation URLs, verified the focused image and OCR panes and the number of windows, and confirmed the other passage was still open after closing the comparison copy. Inspected the rendered screenshot.
+  No migration written: nothing to migrate.
+  <!-- /W23.m4-fu -->

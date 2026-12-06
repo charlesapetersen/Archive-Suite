@@ -337,17 +337,17 @@ struct DataQualityView: View {
 /// the compiler's type-check limit):
 ///  * publish the `ArchiveLinkTarget` for this scene, so "Copy Archive Link to This Page" is enabled
 ///    over the preview sheet exactly as it now is in a document window;
-///  * turn a `revealAndSelect` page request into an actual `openWindow`, since only a View holds that
-///    Environment action. Observing the COUNTER (not the payload) means two links to the same page both
-///    open, and the payload carries the 1-based PDF page the link cited.
+///  * route a `revealAndSelect` page request to a document window, opening one if needed. Observing
+///    the counter lets repeated links to the same page bring the viewer forward again.
 extension View {
     func archivePageLinkBridge(model: NavigationModel,
                                context: ArchiveLinkContext,
+                               windows: DocumentWindowRegistry,
                                openWindow: OpenWindowAction) -> some View {
         focusedSceneValue(\.archiveLinkContext, context)
             .onChange(of: model.openViewerRequest) {
                 guard let sel = model.openViewerSelection, !sel.filePaths.isEmpty else { return }
-                openWindow(id: WindowID.document, value: sel)
+                windows.open(sel) { openWindow(id: WindowID.document, value: $0) }
             }
     }
 }

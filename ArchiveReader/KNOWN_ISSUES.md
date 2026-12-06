@@ -7,6 +7,12 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W23.m4-fu, 2026-12-06) — Page links opened a window for each citation
+
+Page links now bring an open viewer for the PDF forward and jump to the cited page. To compare passages,
+choose **Document ▸ Open Page in New Window** before following the next citation.
+(accepted: fixed by W23.m4-fu)
+
 ## FIXED (W52.onboarding-cold-start-ux, 2026-12-06) — A catalogue-only folder opened to an empty list
 
 Reader opens Catalogue Mode when a clean scan finds companions and no legacy Read/Unread-tagged PDFs.

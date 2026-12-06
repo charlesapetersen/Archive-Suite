@@ -338,10 +338,7 @@ extension DocumentViewerModel {
         guard !Self.prefetchDisabled else { return }
         let wanted = [index + 1, index - 1].filter { urls.indices.contains($0) }.map { urls[$0] }
         var partners: [String: URL] = [:]
-        // A link that pins its JPEG names one file for every PDF, so nothing is opened ahead for it.
-        if !pinsJPEGPartnerFromLink {
-            for url in wanted { if let partner = jpegPartnerURL(for: url) { partners[url.path] = partner } }
-        }
+        for url in wanted { if let partner = jpegPartnerURL(for: url) { partners[url.path] = partner } }
         neighbours.retain(documents: Set(wanted.map(\.path)), jpegs: Set(partners.values.map(\.path)))
         let keys = Set(wanted.map { "d:" + $0.path } + partners.values.map { "j:" + $0.path })
         stillWanted.withLock { $0 = keys }
@@ -419,6 +416,7 @@ extension DocumentViewerModel {
         imageSource = .pdf
         jpegUnavailableReason = nil
         guard let pdfURL = currentURL, current != nil else { return }
+        let pinsJPEGPartner = linkedJPEGPDFPath == pdfURL.path
         guard let target = archiveLinkTarget else {
             jpegUnavailableReason = "No JPEG original: this file is not inside an open archive."
             return
@@ -442,7 +440,7 @@ extension DocumentViewerModel {
             jpegUnavailableReason = "No JPEG original: this file is not inside “\(ReaderArchiveLayout.mainDirectoryName)”."
             return
         case .none:
-            jpegUnavailableReason = pinsJPEGPartnerFromLink
+            jpegUnavailableReason = pinsJPEGPartner
                 ? "No JPEG original: the JPEG this link names is no longer in the JPEG folder."
                 : "No JPEG original: the JPEG folder has no file with this file's name."
             return
@@ -466,7 +464,7 @@ extension DocumentViewerModel {
             return
         }
         let partnerRelativePath = relativePDFPath(for: partnerURL, rootPath: target.rootPath)
-        if pinsJPEGPartnerFromLink, linkedJPEGRelativePath != partnerRelativePath {
+        if pinsJPEGPartner, linkedJPEGRelativePath != partnerRelativePath {
             jpegUnavailableReason = "No JPEG original: the JPEG this link names is no longer in the JPEG folder."
             return
         }
@@ -491,7 +489,7 @@ extension DocumentViewerModel {
 
     func resolvedJPEGPartner(pdfURL: URL, target: ArchiveLinkTarget,
                                      index: JPEGPartnerIndex) -> JPEGPartnerResolution {
-        if pinsJPEGPartnerFromLink {
+        if linkedJPEGPDFPath == pdfURL.path {
             guard let relative = linkedJPEGRelativePath, !relative.isEmpty,
                   !relative.hasPrefix("/"),
                   !relative.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }) else {

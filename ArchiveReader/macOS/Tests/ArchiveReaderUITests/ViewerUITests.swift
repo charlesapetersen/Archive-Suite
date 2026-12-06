@@ -459,6 +459,77 @@ final class ViewerUITests: FixtureUITestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
     }
 
+    func testPageCitationsReuseTheViewerAndAllowAComparisonWindow() throws {
+        try requireGeneratedScratchFixtureForTagWrites()
+        let fileName = "00001 IMG — Brown.pdf"
+        let marker = URL(fileURLWithPath: Self.canonicalFixturePath)
+            .appendingPathComponent(".archive-suite-root.json")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: marker)) as? [String: Any])
+        let guid = try XCTUnwrap(json["guid"] as? String)
+        let reader = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivereader.app")
+            .first?.bundleURL)
+
+        func follow(_ page: Int) throws {
+            var link = URLComponents()
+            link.scheme = "archivereader"
+            link.host = "reveal"
+            link.queryItems = [URLQueryItem(name: "root", value: guid),
+                               URLQueryItem(name: "rel", value: fileName),
+                               URLQueryItem(name: "jpeg", value: ""),
+                               URLQueryItem(name: "page", value: String(page))]
+            let opened = expectation(description: "Reader receives the page citation")
+            NSWorkspace.shared.open([try XCTUnwrap(link.url)], withApplicationAt: reader,
+                                    configuration: .init()) { _, error in
+                XCTAssertNil(error)
+                opened.fulfill()
+            }
+            wait(for: [opened], timeout: 5)
+        }
+
+        func assertCitedPage(_ page: Int, line: UInt = #line) {
+            // Copying the focused page distinguishes the OCR pane from its paired image.
+            let board = NSPasteboard.general
+            let before = board.clearContents()
+            pressKey("l", modifiers: [.command, .option])
+            let deadline = Date().addingTimeInterval(5)
+            while board.changeCount == before, Date() < deadline { settle(0.1) }
+            XCTAssertNotEqual(board.changeCount, before, line: line)
+            let link = URLComponents(string: board.string(forType: .string) ?? "")
+            XCTAssertEqual(link?.queryItems?.first { $0.name == "page" }?.value, String(page), line: line)
+        }
+
+        try follow(2)
+        XCTAssertTrue(app.windows.element(boundBy: 1).waitForExistence(timeout: 5))
+        assertCitedPage(2)
+
+        try follow(1)
+        settle(0.5)
+        XCTAssertEqual(app.windows.count, 2, "One library window and one document window")
+        assertCitedPage(1)
+
+        try follow(2)
+        settle(0.5)
+        assertCitedPage(2)
+        let copy = documentMenuItem("Open Page in New Window")
+        XCTAssertTrue(copy.isEnabled)
+        copy.click()
+        XCTAssertTrue(app.windows.element(boundBy: 2).waitForExistence(timeout: 5))
+        assertCitedPage(2)
+        try follow(1)
+        settle(0.5)
+        XCTAssertEqual(app.windows.count, 3)
+        assertCitedPage(1)
+        captureScreenshot("w23-page-link-comparison")
+
+        pressKey("w", modifiers: .command)
+        settle(0.5)
+        XCTAssertEqual(app.windows.count, 2)
+        let windowMenu = app.menuBars.menuBarItems["Window"]
+        windowMenu.click()
+        windowMenu.menuItems[fileName].click()
+        assertCitedPage(2)
+    }
+
     // W40.root-marker: exercise the real focused menu from both viewer scenes without an identity.
     func testFirstPageLinkCreatesMarkerFromDocumentWindow() throws {
         try assertFirstPageLinkCreatesMarker(openViewer: true)

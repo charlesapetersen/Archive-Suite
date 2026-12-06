@@ -454,6 +454,14 @@ struct ArchiveReaderCommands: Commands {
                 .keyboardShortcut(.previousPage).disabled(doc == nil)
             Button(ReaderCommand.nextPage.title) { doc?.next() }
                 .keyboardShortcut(.nextPage).disabled(doc == nil)
+            if documentTags != nil {
+                Button("Open Page in New Window") {
+                    if let selection = doc?.newWindowSelection() {
+                        openWindow(id: WindowID.document, value: selection)
+                    }
+                }
+                .disabled(noReadingPane || doc?.imagePage == nil)
+            }
             Divider()
             Button(ReaderCommand.focusImagePane.title) { doc?.focusPane(.left) }
                 .keyboardShortcut(.focusImagePane).disabled(noReadingPane)

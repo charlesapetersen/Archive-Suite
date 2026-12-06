@@ -8,6 +8,8 @@ import ArchiveCore
 /// `NavigationModel.revealAndSelect`.
 @MainActor
 final class DeepLinkRouter: ObservableObject {
+    let documentWindows = DocumentWindowRegistry()
+
     weak var nav: NavigationModel? {
         didSet {
             objectWillChange.send()   // Settings' Excluded folders reads the root through it (W49.reader-ux-gaps-small)

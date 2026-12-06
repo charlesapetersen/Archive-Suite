@@ -28,6 +28,7 @@ struct DocumentWindowView: View {
     @FocusState private var findFocused: Bool
     @State private var didConfigureWindow = false
     @State private var docWindow: NSWindow?
+    @State private var openingPagePane: DocumentViewerModel.Pane?
     /// Whether this is the key window: the frontmost document window's file is the list's file on view.
     @Environment(\.controlActiveState) private var activeState
     /// The window's undo manager, which its Inspector's container edits are registered on; published for Edit ▸ Undo.
@@ -66,7 +67,10 @@ struct DocumentWindowView: View {
         #if DEBUG
         .overlay(alignment: .topLeading) { if let probe = ViewerSwitchProbe.shared { ViewerSwitchProbeLabel(probe: probe) } }
         #endif
-        .background(WindowAccessor { configureWindow($0) })   // DV-1: open maximized, then remember size
+        .background(WindowAccessor { window in
+            // Registration can deliver a citation. Defer it beyond the AppKit view update.
+            DispatchQueue.main.async { configureWindow(window) }
+        })
         .archiveLinkCopyError(model: model)
         .navigationTitle(model.title)
         .toolbar { toolbar }
@@ -91,14 +95,15 @@ struct DocumentWindowView: View {
             model.showingThumbnails = thumbnailsVisible
             model.invertingImages = invertImages
             fraction = defaultFraction
-            if let selection { model.load(selection) }
+            let openingSelection = router.documentWindows.takePendingReveal(for: selection) ?? selection
+            if let openingSelection { model.load(openingSelection) }
             prefetchImagePages()
-            // A deep link that cited a page opens straight on it (W23.m4 defect 3). Deferred first
-            // responder: the pane's PDFView isn't in a window yet on the first `onAppear`.
-            if let page = selection?.initialPage {
+            if let page = openingSelection?.initialPage {
                 model.goToPDFPage(page)
-                DispatchQueue.main.async { model.focusPane(model.focusedPane) }
+                openingPagePane = model.focusedPane
+                focusOpeningPageIfKey()
             }
+            if let docWindow { router.documentWindows.register(docWindow, viewer: model, selection: selection) }
         }
         // DV-2: the split width + per-pane zoom now persist across ↑/↓ cycling — no per-document reset.
         // W40.fix-reader-doc-find-focus: ⌘F left the caret in the pane. Setting focus in the same update
@@ -112,7 +117,10 @@ struct DocumentWindowView: View {
         .onChange(of: model.showingFind) { if model.showingFind { focusFindField() } }
         // DV-1: on close, the current window size becomes the default for the next viewer.
         .onDisappear {
-            if let w = docWindow { AppSettings.setViewerWindowSize(w.frame.size) }
+            if let w = docWindow {
+                router.documentWindows.unregister(w)
+                AppSettings.setViewerWindowSize(w.frame.size)
+            }
             model.pageTurns.flushReadingPlaces()
             router.nav?.endFileOnView(by: model)
         }
@@ -120,8 +128,17 @@ struct DocumentWindowView: View {
         .onChange(of: model.currentFilePath) { noteFileOnView() }
         .onChange(of: activeState, initial: true) {
             model.followCatalogueRotation(router.nav)
+            focusOpeningPageIfKey()
             noteFileOnView()
         }
+    }
+
+    private func focusOpeningPageIfKey() {
+        guard activeState == .key, let pane = openingPagePane else { return }
+        openingPagePane = nil
+        // AppKit may give the image pane first responder while opening the window. Apply the
+        // requested pane after the window becomes key and its pane views have attached.
+        DispatchQueue.main.async { model.focusPane(pane) }
     }
 
     private func noteFileOnView() {
@@ -451,6 +468,7 @@ struct DocumentWindowView: View {
         didConfigureWindow = true
         window.tabbingMode = .disallowed   // View ▸ All Pages Tiled is about pages, never window tabs.
         docWindow = window   // kept so onDisappear can persist the final size (DV-1)
+        if !model.urls.isEmpty { router.documentWindows.register(window, viewer: model, selection: selection) }
         // Target: the user's remembered size, else maximize (first ever open). The `> 2` guards skip a
         // redundant setFrame when the scene's `.defaultSize` already opened at the target — avoids the
         // "small window that jumps to full" flash.

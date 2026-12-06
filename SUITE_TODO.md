@@ -164,8 +164,8 @@ dataless files.
 
 ## Known-issues work — Wave 23 (Codex full-suite review; owner-commissioned 2026-07-29)
 
-All 34 findings of the owner-commissioned Codex review (2026-07-29, baseline `bfcb38e`) shipped; one owner-held
-follow-up remains below. ⛔ Do NOT restore a "drains first" marker without a fresh owner decision (he kept the
+All 34 findings of the owner-commissioned Codex review (2026-07-29, baseline `bfcb38e`) and the page-reveal
+follow-up are in `SUITE_TODO_DONE.md`. ⛔ Do NOT restore a "drains first" marker without a fresh owner decision (he kept the
 review pause). ⛔ Do NOT re-promote the candidates Codex refuted or deliberately did not re-report, and do not
 re-mine the prior-art branch `wt/codex-processor-bugfixes-20260712`. The section's background (source, routing,
 refuted list, prior-art audit) moved verbatim to `SUITE_TODO_DONE.md` §"History moved from SUITE_TODO.md (doc-fix, 2026-11-25)".
@@ -175,26 +175,6 @@ refuted list, prior-art audit) moved verbatim to `SUITE_TODO_DONE.md` §"History
 ### MEDIUM
 
 ### LOW
-
-### Follow-ups discovered while fixing Wave 23
-
-- [ ] **W23.m4-fu — a page-specific reveal opens a NEW window per page instead of navigating an open one (lane: reader) (uses: build)
-  [S · LOW · UX] — ⛔ DO NOT IMPLEMENT UNPROMPTED: the owner chose to KEEP the current behaviour.**
-  ⚠️ **This item is filed as the REVERSAL of a decision, not as work.** It is contingent on a judgement only the
-  owner can make — *"implement it only if window sprawl becomes a real annoyance"* <!-- policy-ok: this IS the gated item, parked in the plan's HOLD QUEUE as owner judgement --> — so a session must NOT pick
-  it up on its own. It sat in the actionable WORK QUEUE until 2026-08-13, when a walk of the first five queue
-  items caught that `next-queue-item.sh` was offering it as `ok`: the metadata tail carried no owner marker, so
-  the daemon would have implemented a change the owner had explicitly declined. Parked in the plan's HOLD QUEUE
-  as owner-judgement (gating category 2). Residual of W23.m4, filed 2026-07-31 from the Daemon Report. Since m4, the cited page is
-  part of the document window's `openWindow(id:value:)` value, so SwiftUI value identity gives two links to
-  *different* pages of the same document two windows (same page → one). **Owner reviewed and chose to keep
-  the current behaviour** — one view per citation is what you want when comparing two passages — so this is
-  filed as the reversal, not as a bug: implement it only if window sprawl becomes a real annoyance when <!-- policy-ok: gated, see the ⛔ header of this item -->
-  clicking through a note that cites many pages of one document. **Do (if picked up):** look up an already-open
-  window for that document in a window registry and navigate it to the cited page rather than opening a
-  second one; keep an explicit "open in new window" affordance so the compare-two-passages workflow survives.
-  Needs the registry, so it is its own item and not a tweak.
-  | files: ArchiveReader/macOS/Sources/ArchiveReader/ (document window open path) | Tier-1 | S | **owner judgement**
 
 ## Provider expansion — Wave 13 (Processor; daemon-buildable) — queued 2026-07-16
 The two proposed provider plans, now **elaborated with a "Daemon build plan"** each so a fresh autonomous session

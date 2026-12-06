@@ -71,6 +71,51 @@ final class DocumentPageLinkTests: XCTestCase {
                           mainRootPath: root.path)
     }
 
+    func testPageRevealsReuseTheViewerAndReopenAfterItCloses() throws {
+        let url = try writeInterleaved(scans: 3, named: "citations.pdf")
+        let other = try writeInterleaved(scans: 1, named: "other.pdf")
+        let registry = DocumentWindowRegistry()
+        let window = RevealWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
+        let model = DocumentViewerModel(persists: false)
+        model.load(DocumentSelection(filePaths: [other.path, url.path]))
+        registry.register(window, viewer: model, selection: nil)
+
+        let page2 = DocumentSelection(filePaths: [url.path], initialPage: 2, pinsJPEGPartner: true)
+        let page5 = DocumentSelection(filePaths: [url.path], initialPage: 5, jpegRelativePath: "JPEG/original.jpg",
+                                      pinsJPEGPartner: true)
+        registry.open(page2) { _ in XCTFail("The cited file is already in the grouped viewer") }
+        XCTAssertEqual(model.currentFilePath, url.path)
+        XCTAssertEqual(model.focusedPageNumber, 2)
+        XCTAssertEqual(model.linkedJPEGPDFPath, url.path)
+        XCTAssertNil(model.linkedJPEGRelativePath)
+        registry.open(page5) { _ in XCTFail("A different page uses the same window") }
+        XCTAssertEqual(model.focusedPageNumber, 5)
+        XCTAssertEqual(model.linkedJPEGRelativePath, "JPEG/original.jpg")
+        XCTAssertEqual(window.reveals, 2)
+        XCTAssertEqual(model.urls.map(\.path), [other.path, url.path])
+        model.goBack()
+        XCTAssertEqual(model.pair, 0)
+
+        let copy = try XCTUnwrap(model.newWindowSelection())
+        XCTAssertEqual(copy.initialPage, model.focusedPageNumber)
+        XCTAssertNotEqual(copy.comparisonID, model.newWindowSelection()?.comparisonID)
+        registry.open(copy) { XCTAssertEqual($0, copy, "An explicit copy keeps its own identity") }
+
+        registry.unregister(window)
+        let scene = DocumentSelection(filePaths: [url.path])
+        registry.open(page2) { XCTAssertEqual($0, scene) }
+        registry.open(page5) { XCTAssertEqual($0, scene, "The scene identity is stable while opening") }
+        XCTAssertEqual(registry.takePendingReveal(for: scene), page5, "The latest citation wins during opening")
+        XCTAssertNil(registry.takePendingReveal(for: scene))
+        XCTAssertEqual(window.reveals, 2)
+    }
+
+    private final class RevealWindow: NSWindow {
+        var reveals = 0
+
+        override func makeKeyAndOrderFront(_ sender: Any?) { reveals += 1 }
+    }
+
     // MARK: - Defect 2 — the page a link cites is the page you are reading
 
     func testLinkCitesImagePageWhenImagePaneFocused() throws {

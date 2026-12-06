@@ -199,8 +199,9 @@ final class DocumentViewerModel: ObservableObject {
         recordReadingPlace()
     }
     let persistsImageSource: Bool
-    var pinsJPEGPartnerFromLink = false
     let persistsTextScale: Bool
+    /// A citation pins the JPEG (including no JPEG) only for the PDF it names.
+    var linkedJPEGPDFPath: String?
     var linkedJPEGRelativePath: String?
     /// The files either side of the open one, and their JPEG originals, opened ahead on `prepareQueue`.
     var neighbours = NeighbourCache()
@@ -373,15 +374,48 @@ final class DocumentViewerModel: ObservableObject {
         let open = Set(selection.filePaths)
         pageHistory.removeAll { !open.contains($0.path) }
         pageCounts.retain(selection.filePaths)
-        pinsJPEGPartnerFromLink = selection.pinsJPEGPartner
+        let selectedIndex = path.flatMap { selection.filePaths.firstIndex(of: $0) } ?? 0
+        linkedJPEGPDFPath = selection.pinsJPEGPartner && urls.indices.contains(selectedIndex)
+            ? urls[selectedIndex].path : nil
         linkedJPEGRelativePath = selection.jpegRelativePath
         focusedPane = .left
-        let selectedIndex = path.flatMap { selection.filePaths.firstIndex(of: $0) } ?? 0
         if index == selectedIndex {
             loadCurrent()
         } else {
             index = selectedIndex    // didSet → loadCurrent()
         }
+    }
+
+    /// Keep a window's selection and reading history when a citation targets a file it already holds.
+    func revealPage(_ selection: DocumentSelection) {
+        guard let page = selection.initialPage, let path = selection.filePaths.first,
+              let file = urls.firstIndex(where: { $0.path == path }) else { return }
+        let leaving = currentPlace
+        let pinnedPath = selection.pinsJPEGPartner ? path : nil
+        let partnerChanged = linkedJPEGPDFPath != pinnedPath || linkedJPEGRelativePath != selection.jpegRelativePath
+        linkedJPEGPDFPath = pinnedPath
+        linkedJPEGRelativePath = selection.jpegRelativePath
+        prepareFindForManualCycle()
+        if file != index {
+            index = file    // didSet → loadCurrent(), with the new file's JPEG pin
+        } else if partnerChanged {
+            refreshJPEGPartner()
+        }
+        goToPDFPage(page)
+        recordJump(leaving: leaving)
+        // The new page's pane is attached on the next view update.
+        let pane = focusedPane
+        DispatchQueue.main.async { [weak self] in
+            self?.focusPane(pane)
+        }
+    }
+
+    func newWindowSelection() -> DocumentSelection? {
+        guard let path = currentFilePath, imagePage != nil else { return nil }
+        let pinsPartner = linkedJPEGPDFPath == path
+        return DocumentSelection(filePaths: [path], initialPage: focusedPageNumber,
+                                 jpegRelativePath: pinsPartner ? linkedJPEGRelativePath : nil,
+                                 pinsJPEGPartner: pinsPartner, comparisonID: UUID())
     }
 
     /// Step forward one page pair; past the current document's last pair, move to the next file.

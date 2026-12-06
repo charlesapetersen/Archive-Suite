@@ -123,17 +123,20 @@ struct DocumentSelection: Codable, Hashable {
     /// A deep link may pin the exact partner it cited; empty is a pinned no-partner result.
     var jpegRelativePath: String? = nil
     var pinsJPEGPartner: Bool = false
+    /// Explicitly opening a second view of a page gives it its own SwiftUI window identity.
+    var comparisonID: UUID? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case filePaths, initialPage, jpegRelativePath, pinsJPEGPartner
+        case filePaths, initialPage, jpegRelativePath, pinsJPEGPartner, comparisonID
     }
 
     init(filePaths: [String], initialPage: Int? = nil, jpegRelativePath: String? = nil,
-         pinsJPEGPartner: Bool = false) {
+         pinsJPEGPartner: Bool = false, comparisonID: UUID? = nil) {
         self.filePaths = filePaths
         self.initialPage = initialPage
         self.jpegRelativePath = jpegRelativePath
         self.pinsJPEGPartner = pinsJPEGPartner
+        self.comparisonID = comparisonID
     }
 
     /// Keep scene-restoration payloads written before JPEG links readable.
@@ -143,5 +146,6 @@ struct DocumentSelection: Codable, Hashable {
         initialPage = try values.decodeIfPresent(Int.self, forKey: .initialPage)
         jpegRelativePath = try values.decodeIfPresent(String.self, forKey: .jpegRelativePath)
         pinsJPEGPartner = try values.decodeIfPresent(Bool.self, forKey: .pinsJPEGPartner) ?? false
+        comparisonID = try values.decodeIfPresent(UUID.self, forKey: .comparisonID)
     }
 }

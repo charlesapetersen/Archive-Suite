@@ -159,7 +159,8 @@ struct NavigationWindowView: View {
         .focusedSceneValue(\.windowUndoManager, undoManager)   // W49.reader-undo-menu-names
         // W23.m4 — page-link publication + the deep-link "open the viewer ON the cited page" bridge.
         // Extracted into one modifier: adding them inline blew this body's type-check budget.
-        .archivePageLinkBridge(model: model, context: linkContext, openWindow: openWindow)
+        .archivePageLinkBridge(model: model, context: linkContext, windows: deepLinkRouter.documentWindows,
+                               openWindow: openWindow)
         .onAppear { deepLinkRouter.nav = model; model.attach(linkContext: linkContext); model.showingEditor = infoVisible }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.applicationDidBecomeActive()
