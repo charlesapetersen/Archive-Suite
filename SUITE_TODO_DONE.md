@@ -21112,3 +21112,8 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, all 66 ArchiveProcessorTests, and release-driver lint across 97 files passed under the shared heavy-work lock. The scratch Live Capture recovery contract passed 325 checks, including nine new CSV checks. Manifest persistence passed 125 checks and the Process Files deferred-output contract passed 38. Tier-2 review identified the backup cleanup gap and the new contract covers its fix.
   No migration written: nothing to migrate.
   <!-- /W49.proc-table-csv-live-capture -->
+- [x] **W49.proc-s114-verify — Verify and fix S-114: Capture settings hide failures to read or save the Drive client secret [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Configure now explains failed Keychain reads and saves. Sign in retries the secret save and starts only after it succeeds. Opening Capture still checks quietly for a saved sign-in.
+  Reproduced the missing guidance and premature sign-in in the unpatched VM. The Debug build, all 65 Processor unit tests, all 20 SettingsTabs UI tests in the off-screen VM, and release-driver lint passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s114-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s114-verify -->

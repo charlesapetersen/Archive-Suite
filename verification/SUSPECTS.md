@@ -2003,7 +2003,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Views/Settings/SettingsCaptureTab.swift, toggleRelayConfiguration, relayFields and signInToDrive; Models/KeychainHelper.swift, load, exists and save.
 - **Suspected behaviour:** A failed read looks like an absent secret. Two save paths discard the result, and OAuth can use a secret only present in the field.
 - **Would confirm or clear it:** Use a failing Keychain stand-in in SettingsTabsUITests. Open Configure with a read failure, then edit and try Sign in with a save failure. Check the displayed status and whether sign-in starts. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s114-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s114-verify` (this commit). Configure explains failed Keychain reads, and Sign in stops when the client secret cannot be saved. Opening Capture still uses the quiet presence check.
+- **Evidence:** The unpatched VM test found no read or save error and recorded an OAuth handoff after a failed save. The patched test showed both recovery messages and recorded only the failed save retry after Sign in. [Unpatched and patched results](evidence/processor/W49.proc-s114-verify.md).
 
 ### S-115 · Manual review can offer a duplicate export after a workspace receipt save fails
 

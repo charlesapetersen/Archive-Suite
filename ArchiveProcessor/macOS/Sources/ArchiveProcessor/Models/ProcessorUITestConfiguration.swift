@@ -21,6 +21,15 @@ enum ProcessorUITestConfiguration {
     static var usesStandInSegmentation: Bool { isActive && arguments.contains("-APUITestStandInSegmentation") }
     static var usesStandInFlaggedWindow: Bool { isActive && arguments.contains("-APUITestStandInFlaggedWindow") }
     static var interruptsReviewedWrite: Bool { isActive && arguments.contains("-APUITestInterruptReviewedWrite") }
+    static var refusesDriveClientSecret: Bool {
+        isActive && KeychainHelper.isHeadlessTestMode && arguments.contains("-APUITestDriveKeychainFailure")
+    }
+
+    /// Record the stand-in's save and sign-in attempts without writing the credential or starting OAuth.
+    static func recordDriveCredentialAttempt(_ operation: String) {
+        guard refusesDriveClientSecret else { return }
+        recordCredentialEvent(operation, log: "APUITEST_DRIVE_CREDENTIAL_LOG")
+    }
 
     /// Each `-APUITestStandInKey <account>` supplies a dummy credential during a headless UI-test launch.
     static func standInKey(for account: String) -> String? {
@@ -32,14 +41,19 @@ enum ProcessorUITestConfiguration {
 
     /// Count secret requests even when the headless Keychain returns no key. Log account names only.
     static func recordKeychainSecretRead(_ account: String) {
-        guard isActive, let path = ProcessInfo.processInfo.environment["APUITEST_KEYCHAIN_READ_LOG"] else { return }
+        guard isActive else { return }
+        recordCredentialEvent(account, log: "APUITEST_KEYCHAIN_READ_LOG")
+    }
+
+    private static func recordCredentialEvent(_ event: String, log: String) {
+        guard let path = ProcessInfo.processInfo.environment[log] else { return }
         lockKeychainReadLog.withLock {
             let url = URL(fileURLWithPath: path)
             let prior = (try? Data(contentsOf: url)) ?? Data()
             do {
-                try (prior + Data("\(account)\n".utf8)).write(to: url, options: .atomic)
+                try (prior + Data("\(event)\n".utf8)).write(to: url, options: .atomic)
             } catch {
-                preconditionFailure("Could not write the scratch Keychain read log: \(error)")
+                preconditionFailure("Could not write the scratch credential log: \(error)")
             }
         }
     }

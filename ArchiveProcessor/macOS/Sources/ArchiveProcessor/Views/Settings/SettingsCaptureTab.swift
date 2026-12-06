@@ -9,11 +9,19 @@ struct SettingsCaptureTab: View {
     @AppStorage(DefaultsKeys.driveClientId) private var driveClientId = ""
     @ObservedObject private var gemma = ManagedGemma.shared
     @State private var driveClientSecret = ""
+    @State private var lastAttemptedDriveClientSecret = ""
+    @FocusState private var editingDriveClientSecret: Bool
+    @State private var driveSecretFailure: DriveSecretFailure?
     @State private var driveSignedIn = false
     @State private var signingIn = false
     @State private var driveStatus = ""
     @State private var driveAuth: DriveAuth? = nil   // retains the auth object across the async loopback flow
     @State private var relayOpen = false
+
+    private enum DriveSecretFailure: String {
+        case read = "Couldn’t read the Google Drive client secret from the Keychain. Unlock your Keychain or allow access if asked, then click Hide and Configure to try again."
+        case save = "Couldn’t save the Google Drive client secret to the Keychain. Unlock your Keychain or allow access if asked, then press Return in the secret field or try signing in again."
+    }
 
     var body: some View {
         Form {
@@ -65,11 +73,20 @@ struct SettingsCaptureTab: View {
 
     private func toggleRelayConfiguration() {
         if relayOpen {
+            guard saveEditedDriveClientSecret() else { return }
             relayOpen = false
             driveClientSecret = ""
+            lastAttemptedDriveClientSecret = ""
         } else {
             // Configure may unlock the Keychain, so recheck sign-in status after opening the secret.
-            driveClientSecret = KeychainHelper.load(account: DriveAuth.clientSecretAccount) ?? ""
+            do {
+                driveClientSecret = try KeychainHelper.loadInteractively(account: DriveAuth.clientSecretAccount) ?? ""
+                driveSecretFailure = nil
+            } catch {
+                driveClientSecret = ""
+                driveSecretFailure = .read
+            }
+            lastAttemptedDriveClientSecret = driveClientSecret
             driveSignedIn = KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
             relayOpen = true
         }
@@ -93,16 +110,23 @@ struct SettingsCaptureTab: View {
             }
             .help("The OAuth Desktop-app client ID for the Drive relay, from your Google Cloud project. Stored in app settings; the matching secret goes in the Keychain.")
             SettingsField("Client secret") {
-                SecureField("Client secret", text: Binding(
-                    get: { driveClientSecret },
-                    set: { secret in
-                        guard secret != driveClientSecret else { return }
-                        driveClientSecret = secret
-                        KeychainHelper.save(account: DriveAuth.clientSecretAccount, password: secret)
+                SecureField("Client secret", text: $driveClientSecret, prompt: Text("GOCSPX-…"))
+                    .focused($editingDriveClientSecret)
+                    .onSubmit {
+                        if driveSecretFailure == .save { _ = saveDriveClientSecret() }
+                        else { _ = saveEditedDriveClientSecret() }
                     }
-                ), prompt: Text("GOCSPX-…"))
+                    .onChange(of: editingDriveClientSecret) { _, focused in
+                        if !focused { _ = saveEditedDriveClientSecret() }
+                    }
+                    .onDisappear { _ = saveEditedDriveClientSecret() }
+                    .accessibilityIdentifier("ap.settings.driveClientSecret")
             }
             .help("Saved to the macOS Keychain, never written to disk or settings.")
+            if let driveSecretFailure {
+                Text(driveSecretFailure.rawValue).font(.caption).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 10) {
                 Button(driveSignedIn ? "Re-sign in" : "Sign in to Google Drive") { signInToDrive() }
                     .disabled(driveClientId.isEmpty || driveClientSecret.isEmpty || signingIn)
@@ -123,12 +147,30 @@ struct SettingsCaptureTab: View {
         }
     }
 
+    private func saveEditedDriveClientSecret() -> Bool {
+        driveClientSecret == lastAttemptedDriveClientSecret || saveDriveClientSecret()
+    }
+
+    private func saveDriveClientSecret() -> Bool {
+        lastAttemptedDriveClientSecret = driveClientSecret
+        let saved = KeychainHelper.save(account: DriveAuth.clientSecretAccount, password: driveClientSecret)
+        driveSecretFailure = saved ? nil : .save
+        return saved
+    }
+
     /// Interactive Google sign-in for the Drive relay: opens the browser and loopback flow, then stores the refresh
     /// token in the Keychain (`DriveAuth`). The secret is saved first so a running session reads the same credentials.
     private func signInToDrive() {
-        _ = KeychainHelper.save(account: DriveAuth.clientSecretAccount, password: driveClientSecret)
+        driveStatus = ""
+        guard saveDriveClientSecret() else { return }
         signingIn = true
         driveStatus = "Opening Google sign-in in your browser — approve access, then return here."
+        #if DEBUG
+        if ProcessorUITestConfiguration.refusesDriveClientSecret {
+            ProcessorUITestConfiguration.recordDriveCredentialAttempt("sign-in")
+            return
+        }
+        #endif
         let auth = DriveAuth(clientId: driveClientId.trimmingCharacters(in: .whitespaces), clientSecret: driveClientSecret)
         driveAuth = auth   // signIn captures self weakly; hold a strong ref until the redirect completes
         auth.signIn { result in

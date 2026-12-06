@@ -7,6 +7,11 @@ struct KeychainHelper {
     private static let service = "com.archiveprocessor.app"
     private static let lock = NSLock()
 
+    private enum ReadError: Error {
+        case lookupFailed(OSStatus)
+        case invalidPasswordData
+    }
+
     /// True when the app is launched in a headless test/driver mode. In that mode we NEVER touch the
     /// Keychain — so a test launch can't trigger the interactive "ArchiveProcessor wants to use the
     /// Keychain" prompt, which blocks a headless run and interrupts the owner (each ad-hoc rebuild has a
@@ -28,10 +33,17 @@ struct KeychainHelper {
     /// build's signature, after which `/usr/bin/security` and the bench scripts are refused (W47.gateway-key-rewrites).
     @discardableResult
     static func save(account: String, password: String) -> Bool {
-        if isHeadlessTestMode { return false }   // never write the real Keychain in a headless test
+        if isHeadlessTestMode {
+            #if DEBUG
+            if account == DriveAuth.clientSecretAccount {
+                ProcessorUITestConfiguration.recordDriveCredentialAttempt("save")
+            }
+            #endif
+            return false   // never write the real Keychain in a headless test
+        }
         guard let data = password.data(using: .utf8) else { return false }
         lock.lock(); defer { lock.unlock() }
-        if read(account: account, allowInteraction: true) == password { return true }
+        if (try? read(account: account, allowInteraction: true)) == password { return true }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -59,19 +71,31 @@ struct KeychainHelper {
     }
 
     static func load(account: String, allowInteraction: Bool = true) -> String? {
+        try? loadPassword(account: account, allowInteraction: allowInteraction)
+    }
+
+    /// For explicit credential editing. An absent item returns nil; an inaccessible or unreadable item throws.
+    static func loadInteractively(account: String) throws -> String? {
+        try loadPassword(account: account, allowInteraction: true)
+    }
+
+    private static func loadPassword(account: String, allowInteraction: Bool) throws -> String? {
         if isHeadlessTestMode {
             #if DEBUG
             if hasBatchResumeStandInKey(account) { return "batch-resume-test-key" }
             ProcessorUITestConfiguration.recordKeychainSecretRead(account)
+            if account == DriveAuth.clientSecretAccount && ProcessorUITestConfiguration.refusesDriveClientSecret {
+                throw ReadError.lookupFailed(errSecAuthFailed)
+            }
             return ProcessorUITestConfiguration.standInKey(for: account)   // nil unless a UI test names the account
             #else
             return nil
             #endif
         }
-        return lock.withLock { read(account: account, allowInteraction: allowInteraction) }
+        return try lock.withLock { try read(account: account, allowInteraction: allowInteraction) }
     }
 
-    private static func read(account: String, allowInteraction: Bool) -> String? {
+    private static func read(account: String, allowInteraction: Bool) throws -> String? {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -83,14 +107,19 @@ struct KeychainHelper {
         let result: CFTypeRef?
         if allowInteraction {
             var item: CFTypeRef?
-            guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
+            let status = SecItemCopyMatching(query as CFDictionary, &item)
+            if status == errSecItemNotFound { return nil }
+            guard status == errSecSuccess else { throw ReadError.lookupFailed(status) }
             result = item
         } else {
             query[kSecUseAuthenticationContext as String] = quietContext()
-            result = ArchiveCopyKeychainItemQuietly(query as CFDictionary)
+            guard let item = ArchiveCopyKeychainItemQuietly(query as CFDictionary) else { return nil }
+            result = item
         }
-        guard let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        guard let data = result as? Data, let password = String(data: data, encoding: .utf8) else {
+            throw ReadError.invalidPasswordData
+        }
+        return password
     }
 
     /// Whether the account holds an item, without reading the secret and without ever asking the user: only the

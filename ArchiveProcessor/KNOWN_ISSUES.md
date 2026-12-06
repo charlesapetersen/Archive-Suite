@@ -576,6 +576,13 @@ that were turned but still need checking. See W49.proc-fix-s029 and the
   phone in the drained history reports its queue empty over a direct connection. [Verification evidence](../verification/evidence/processor/W49.proc-s113-verify.md).
   (accepted: fixed by W49.proc-s113-verify)
 
+## FIXED (S-114) — Capture settings hid Google Drive client secret failures
+
+- Configure explains when macOS Keychain access fails and how to retry. After an edit, a failed save leaves
+  the secret available for retry. Sign in starts only after the secret is saved. Opening Capture still
+  checks quietly for a saved sign-in. [Verification evidence](../verification/evidence/processor/W49.proc-s114-verify.md).
+  (accepted: fixed by W49.proc-s114-verify)
+
 ## FIXED (S-039) — Stage for later offered already-processed photos
 
 - Live Capture now withdraws successfully filed photos from the handoff and keeps the original JPEGs

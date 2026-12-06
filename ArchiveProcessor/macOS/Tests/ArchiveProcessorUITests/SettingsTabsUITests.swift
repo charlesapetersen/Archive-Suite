@@ -231,6 +231,54 @@ final class SettingsTabsUITests: XCTestCase {
         try checkCaptureSettings(configured: false)
     }
 
+    func testCaptureReportsDriveKeychainFailuresBeforeSignIn() throws {
+        app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
+        let attemptsLog = scratchRoot.appendingPathComponent("OUT/drive-credential-attempts.txt")
+        app.launchEnvironment["APUITEST_DRIVE_CREDENTIAL_LOG"] = attemptsLog.path
+        let settings = try XCTUnwrap(launch(["-driveClientId", "fixture.apps.googleusercontent.com",
+                                            "-APUITestStandInKey", "DriveClientSecret",
+                                            "-APUITestDriveKeychainFailure"]))
+        func status(startingWith prefix: String) -> XCUIElement {
+            settings.staticTexts.matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", prefix, prefix)).firstMatch
+        }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let before = try keychainSecretReads()
+        XCTAssertTrue(app.showSettingsPanel("Capture"))
+        let configure = settings.buttons["ap.settings.driveRelay"].firstMatch
+        XCTAssertTrue(configure.waitForExistence(timeout: 5))
+        XCTAssertEqual(try keychainSecretReads(), before, "Opening Capture must stay quiet")
+        configure.click()
+
+        let secret = settings.secureTextFields["ap.settings.driveClientSecret"].firstMatch
+        try revealControl(secret, in: settings)
+        XCTAssertEqual(try keychainSecretReads(), before + ["DriveClientSecret"])
+        let readFailure = status(startingWith: "Couldn’t read the Google Drive client secret")
+        XCTAssertTrue(readFailure.exists && text(of: readFailure).contains("Unlock your Keychain"),
+                      "Configure should explain the failed read and how to retry")
+        shoot(settings, "s114-drive-secret-read")
+
+        secret.click()
+        secret.typeText("fixture-secret")
+        secret.typeKey(.return, modifierFlags: [])
+        let saveFailure = status(startingWith: "Couldn’t save the Google Drive client secret")
+        XCTAssertTrue(saveFailure.exists && text(of: saveFailure).contains("Unlock your Keychain"),
+                      "Editing should explain the failed save and how to retry")
+        let signIn = settings.buttons["Sign in to Google Drive"].firstMatch
+        try revealControl(signIn, in: settings)
+        XCTAssertTrue(signIn.isEnabled, "Sign in should allow retrying the failed save")
+        let edits = try String(contentsOf: attemptsLog, encoding: .utf8)
+        XCTAssertTrue(edits.split(separator: "\n").allSatisfy { $0 == "save" } && !edits.isEmpty)
+        signIn.click()
+
+        let opening = status(startingWith: "Opening Google sign-in")
+        XCTAssertTrue(saveFailure.exists, "Sign in should keep the save failure visible")
+        XCTAssertFalse(opening.exists, "A failed save must not show the OAuth status")
+        let attempts = try String(contentsOf: attemptsLog, encoding: .utf8)
+        XCTAssertEqual(attempts, edits + "save\n", "Sign in should retry the save and stop on failure")
+        shoot(settings, "s114-drive-secret-save")
+    }
+
     private func checkCaptureSettings(configured: Bool) throws {
         app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
         var args = ["-driveClientId", configured ? "fixture.apps.googleusercontent.com" : ""]
@@ -359,7 +407,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(browserSignIn.exists)
         XCTAssertFalse(help.exists)
         XCTAssertFalse(status.exists, "the result appears after an explicit check")
-        try revealChatGPTControl(check, in: settings)
+        try revealControl(check, in: settings)
         check.click()
         XCTAssertTrue(waitUntil { status.exists && (status.value as? String ?? status.label) == "Codex CLI is signed in to ChatGPT." })
         shoot(settings, "accounts-codex-document-breaks")
@@ -371,7 +419,7 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "accounts-codex-signed-out")
 
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        try revealChatGPTControl(reuse, in: settings)
+        try revealControl(reuse, in: settings)
         XCTAssertFalse(browserSignIn.exists)
         try chooseChatGPTConnection("By API key", in: settings)
         XCTAssertTrue(waitUntil { !reuse.exists })
@@ -390,7 +438,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
         try chooseChatGPTConnection("Through Codex CLI", in: settings)
         let status = settings.staticTexts["ap.segmentation.codexStatus"].firstMatch
-        try revealChatGPTControl(status, in: settings)
+        try revealControl(status, in: settings)
         let message = status.value as? String ?? status.label
         XCTAssertTrue(message.contains("Codex CLI was not found"))
         XCTAssertTrue(message.contains("Settings › Advanced"))
@@ -401,14 +449,14 @@ final class SettingsTabsUITests: XCTestCase {
 
     private func chooseChatGPTConnection(_ title: String, in settings: XCUIElement) throws {
         let picker = settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch
-        try revealChatGPTControl(picker, in: settings)
+        try revealControl(picker, in: settings)
         picker.click()
         let choice = app.menuItems[title].firstMatch
         _ = try XCTUnwrap(choice.waitForExistence(timeout: 5) ? choice : nil, app.debugDescription)
         choice.click()
     }
 
-    private func revealChatGPTControl(_ control: XCUIElement, in settings: XCUIElement) throws {
+    private func revealControl(_ control: XCUIElement, in settings: XCUIElement) throws {
         let scroll = settings.scrollViews.firstMatch
         for _ in 0..<12 where !control.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -130) }
         _ = try XCTUnwrap(control.isHittable ? control : nil, settings.debugDescription)
