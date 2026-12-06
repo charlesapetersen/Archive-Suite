@@ -212,9 +212,9 @@ index emits one `sortDate` (`Item.swift:39-59`). Add:
 
 ### 3b. Pointer-notes — "Related notes" section (owner choice)
 Notes that begin with a run of DEVONthink links to other notes/extracts become a first-class, one-way
-**Related notes** list (note→note links, resolved by uuid to the imported target). Represent as either a
-dedicated front-matter key `related: [<uuid>…]` or a distinct `related-notes` block; render as a labeled
-section. Distinguish from extracts (which carry `note-passage` provenance, not "see also").
+**Related notes** list. Emit one optional front-matter key `related: [<uuid>…]` with the target notes'
+or extracts' IDs in their original order. The Archive Notes inspector resolves each ID in the current
+library and shows the target's title and date. Extract provenance still uses `note-passage` blocks (§3c).
 
 > **Verify the new §3a/§3b views** (per-date timeline rows, Related-notes section) with a reference-image
 > snapshot (`SnapshotTests`) or the live sighted loop (`ops/gui/capture-window.sh` + `cliclick`) — see

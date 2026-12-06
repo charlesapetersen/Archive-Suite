@@ -53,6 +53,8 @@ final class NotesModel: ObservableObject {
     /// diffing the whole list — so a source-note rename recolors chips reactively, not only on the next
     /// re-style (W14.4 c). Monotonic; wraps harmlessly (`&+`) since only inequality is compared.
     @Published var itemsGeneration = 0
+    /// Inspector metadata can refresh from the file even when a saved link cannot be reindexed.
+    @Published var relatedNotesRevision = 0
 
     // MARK: Templates (W6-S6)
 

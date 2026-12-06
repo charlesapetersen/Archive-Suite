@@ -223,6 +223,60 @@ extension NotesModel {
         await setTitle(title, to: id)
     }
 
+    /// Only the source note is edited. The target's metadata is looked up separately when displayed.
+    func addRelatedNote(_ target: UUID, to source: UUID) async -> Bool {
+        guard target != source, allItems.contains(where: { $0.id == target }) else {
+            statusMessage = "Choose another note or extract in this library."
+            return false
+        }
+        return await editRelatedNotes(of: source, action: "add the related note") { item in
+            guard !item.related.contains(target) else { return }
+            guard !item.unknownFrontMatter.contains(where: { $0.key == FrontMatterCodec.relatedKey }) else {
+                throw RelatedNoteEditError.unreadableLinks
+            }
+            item.related.append(target)
+        }
+    }
+
+    func removeRelatedNote(_ target: UUID, from source: UUID) async {
+        await editRelatedNotes(of: source, action: "remove the related note") { item in
+            item.related.removeAll { $0 == target }
+        }
+    }
+
+    @discardableResult
+    private func editRelatedNotes(of id: UUID, action: String,
+                                  _ edit: @Sendable (inout Item) throws -> Void) async -> Bool {
+        guard let noteStore else { return false }
+        let saved: ItemTransaction
+        do {
+            saved = try await noteStore.withItem(id) { item in
+                try edit(&item)
+                item.modified = Date()
+            }
+        } catch let error as RelatedNoteEditError {
+            statusMessage = error.localizedDescription
+            return false
+        } catch {
+            report(error, action)
+            return false
+        }
+        relatedNotesRevision &+= 1
+        do {
+            if let index { try await index.upsertBatch([NoteIndexRow(item: saved.item, mtime: saved.ref.mtime)]) }
+        } catch { report(error, "index the saved note") }
+        await reloadItems()
+        return true
+    }
+
+    private enum RelatedNoteEditError: LocalizedError {
+        case unreadableLinks
+
+        var errorDescription: String? {
+            "The note’s related links could not be read. Check the related field in its Markdown file."
+        }
+    }
+
     @discardableResult
     func setTags(_ tags: [String], to id: UUID) async -> Bool {
         let tags = NotesTagVocabulary.normalizedSubjects(tags)
@@ -432,12 +486,16 @@ extension NotesModel {
         } catch { report(error, "load the note body"); return nil }
     }
 
-    /// The saved body's word and character count for the inspector (W49.notes-polish-small). Quiet: a note that
-    /// cannot be read shows no count rather than an error over the window.
-    func loadTextCounts(for id: UUID) async -> NoteTextStats.Counts? {
+    /// Both inspector fields come from the same read of the saved note.
+    func loadInspectorDetails(for id: UUID) async -> (counts: NoteTextStats.Counts, related: [UUID])? {
         guard let noteStore, let item = try? await noteStore.load(id) else { return nil }
-        return NoteTextStats.counts(markdown: BlockParser.serialize(leadingText: item.trailingBodyRaw,
-                                                                    blocks: item.blocks))
+        let body = BlockParser.serialize(leadingText: item.trailingBodyRaw, blocks: item.blocks)
+        return (NoteTextStats.counts(markdown: body), item.related)
+    }
+
+    func loadRelatedNoteIDs(for id: UUID) async -> [UUID]? {
+        guard let noteStore else { return nil }
+        return try? await noteStore.load(id).related
     }
 
     /// The items File ▸ Export… and Print… read, in `ids` order (W49.notes-export-print). Read-only: each is loaded

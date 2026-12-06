@@ -45,6 +45,7 @@ struct NotesBrowserView: View {
     @State private var selectedTemplateID: UUID?
     /// Tags ▸ Rename Tag…, Find Similar Tags… or Tag Changes from Other Apps… (W40.tag-rename-suite).
     @State private var tagSheet: NotesTagSheet?
+    @State private var relatedNoteSource: ItemSummary?
     @EnvironmentObject private var flushRegistry: EditorFlushRegistry
     @EnvironmentObject private var previewState: SourceBlockPreviewState
     @Environment(\.openWindow) private var openWindow
@@ -157,6 +158,12 @@ struct NotesBrowserView: View {
                            model.isLibraryOpen ? TagSheetAction(selectedSubject: selectedSubject,
                                                                 open: { tagSheet = $0 }) : nil)
         .sheet(item: $tagSheet) { sheet in tagSheetView(sheet, undo: windowUndo) }
+        .focusedSceneValue(\.addRelatedNote, addRelatedNoteAction)
+        .sheet(item: $relatedNoteSource) { source in
+            RelatedNotePicker(model: model, source: source) {
+                showingInspector = true
+            }
+        }
         // Window ▸ Tags asks the Archive Notes window for Tag Changes from Other Apps (Review…) and for the list
         // filtered to a tag (Show Notes), opening it first if it was closed (W40.tag-window-notes).
         .onReceive(model.$pendingTagSheet) { request in
@@ -218,6 +225,11 @@ struct NotesBrowserView: View {
                   nav.pendingDeletion?.id == pending.id, !Task.isCancelled else { return }
             await presentDeletion(pending, in: window)
         }
+    }
+
+    private var addRelatedNoteAction: (@MainActor () -> Void)? {
+        guard nav.paneMode == .notes, let source = nav.selectedSummary else { return nil }
+        return { relatedNoteSource = source }
     }
 
     /// The first subject of the one selected note or extract, to seed Rename Tag….

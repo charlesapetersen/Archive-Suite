@@ -4,6 +4,38 @@ import ArchiveNotesCore
 
 final class FrontMatterCodecTests: XCTestCase {
 
+    func testRelatedNotesRoundTripInOrderAndLeaveLegacyNotesUnchanged() throws {
+        let first = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"))
+        let second = try XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB"))
+        let original = try FrontMatterCodec.decode(canonicalFixture)
+        XCTAssertTrue(original.related.isEmpty)
+        XCTAssertFalse(FrontMatterCodec.encode(original).contains("\nrelated:"))
+
+        let linkedMarkdown = canonicalFixture.replacingOccurrences(of: "\nroundup:",
+            with: "\nrelated: ['\(second)', \(first), \(second),]\nroundup:")
+        var linked = try FrontMatterCodec.decode(linkedMarkdown)
+        XCTAssertEqual(linked.related, [second, first])
+        XCTAssertEqual(linked.blocks, original.blocks)
+
+        let canonical = FrontMatterCodec.encode(linked)
+        XCTAssertTrue(canonical.contains("\nrelated: [\(second.uuidString.lowercased()), \(first.uuidString.lowercased())]\n"))
+        XCTAssertEqual(try FrontMatterCodec.decode(canonical), linked)
+        linked.related = []
+        XCTAssertEqual(FrontMatterCodec.encode(linked), FrontMatterCodec.encode(original))
+    }
+
+    func testUnreadableRelatedFieldSurvivesAFrontMatterEdit() throws {
+        for field in ["related: [AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA, unknown]", "related:\n  future: value"] {
+            let input = minimalFixture.replacingOccurrences(of: "\nroundup:", with: "\n\(field)\nroundup:")
+            var item = try FrontMatterCodec.decode(input)
+            XCTAssertTrue(item.related.isEmpty)
+            item.title = "New title"
+            let encoded = FrontMatterCodec.encode(item)
+            XCTAssertTrue(encoded.contains("\n\(field)\n"))
+            XCTAssertEqual(try FrontMatterCodec.decode(encoded), item)
+        }
+    }
+
     // MARK: - Fixtures
 
     /// The canonical §5 example (note with zotero + two blocks).

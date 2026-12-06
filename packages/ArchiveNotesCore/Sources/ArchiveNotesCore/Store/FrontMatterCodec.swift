@@ -45,7 +45,8 @@ public enum FrontMatterCodec {
             sentWithUncertain: fields.sentWith != nil && fields.sentWithUncertain,
             additionalDates: fields.additionalDates,
             unparsedAdditionalDates: fields.unparsedAdditionalDates,
-            displayCalendar: fields.displayCalendar
+            displayCalendar: fields.displayCalendar,
+            related: distinctRelatedIDs(fields.related)
         )
     }
 
@@ -116,6 +117,11 @@ public enum FrontMatterCodec {
 
         if !item.tags.isEmpty {
             lines.append("tags: \(emitFlowList(item.tags))")
+        }
+
+        if !item.related.isEmpty {
+            let ids = distinctRelatedIDs(item.related).map { $0.uuidString.lowercased() }
+            lines.append("related: [\(ids.joined(separator: ", "))]")
         }
 
         lines.append("roundup: \(item.roundup)")
@@ -237,6 +243,7 @@ public enum FrontMatterCodec {
         var displayCalendar: DisplayCalendar?
         var quality: Int?
         var tags: [String] = []
+        var related: [UUID] = []
         var roundup: Bool = false
         var zotero: [ZoteroRef] = []
         var created: Date?
@@ -247,11 +254,12 @@ public enum FrontMatterCodec {
     private static let knownKeys: Set<String> = [
         "schema", "id", "kind", "title", "date",
         "date_precision", "date_uncertain", "additional_dates", "quality", "tags",
-        "roundup", "zotero", "created", "modified", displayCalendarKey
+        "roundup", "zotero", "created", "modified", displayCalendarKey, relatedKey
     ]
 
     /// W24.cal1-toggle: the item's display calendar, a `DisplayCalendar` raw value.
     public static let displayCalendarKey = "display_calendar"
+    public static let relatedKey = "related"
 
     /// Takes the region's lines rather than its text: `splitFrontMatter` has already split them on any
     /// of the three line terminators, so this half no longer needs the document normalized to LF first
@@ -346,6 +354,17 @@ public enum FrontMatterCodec {
                 fields.tags = list
                 i += consumed
 
+            case relatedKey:
+                var end = i + 1
+                while end < lines.count && isIndented(lines[end]) { end += 1 }
+                if end == i + 1, let ids = parseRelatedIDs(valuePart) {
+                    fields.related.append(contentsOf: ids)
+                } else {
+                    // Preserve an unsupported shape or value whole, including any continuation lines.
+                    fields.unknownKeys.append(UnknownKey(key: key, rawLines: Array(lines[i..<end])))
+                }
+                i = end
+
             case "roundup":
                 fields.roundup = parseBool(valuePart)
                 i += 1
@@ -369,6 +388,21 @@ public enum FrontMatterCodec {
         }
 
         return fields
+    }
+
+    private static func parseRelatedIDs(_ value: String) -> [UUID]? {
+        guard value.hasPrefix("["), value.hasSuffix("]") else { return nil }
+        let inner = value.dropFirst().dropLast().trimmingCharacters(in: .whitespaces)
+        if inner.isEmpty { return [] }
+        let entries = inner.split(separator: ",", omittingEmptySubsequences: false)
+        let scalars = inner.hasSuffix(",") ? entries.dropLast() : entries[...]
+        let ids = scalars.compactMap { UUID(uuidString: unquoteScalar($0.trimmingCharacters(in: .whitespaces))) }
+        return ids.count == scalars.count ? ids : nil
+    }
+
+    private static func distinctRelatedIDs(_ ids: [UUID]) -> [UUID] {
+        var seen = Set<UUID>()
+        return ids.filter { seen.insert($0).inserted }
     }
 
     // MARK: - List parsing (flow + block)

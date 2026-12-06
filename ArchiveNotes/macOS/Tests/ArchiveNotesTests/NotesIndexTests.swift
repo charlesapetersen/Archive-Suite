@@ -8,6 +8,44 @@ import Foundation
 /// All file-touching tests use a `mktemp -d` scratch store; none touches the real corpus.
 @Suite struct NotesIndexTests {
 
+    @Test func relatedRowsResolveCurrentIndexedMetadataInLinkOrder() async throws {
+        let (index, tmp) = try await makeScratchIndex()
+        defer { cleanup(tmp) }
+        let source = UUID()
+        let target = UUID()
+        let extract = UUID()
+        let missing = UUID()
+        let links = [extract, missing, target]
+        try await index.upsertBatch([
+            makeRow(id: source, title: "Pointer note"),
+            makeRow(id: target, title: "Original title", date: "1890", datePrecision: .year),
+            makeRow(id: extract, title: "An extract", kind: .extract)
+        ])
+
+        let original = RelatedNoteRow.resolve(links, in: await index.allSummaries())
+        #expect(original.map(\.id) == links)
+        #expect(original[0].target?.kind == .extract)
+        #expect(original[1].target == nil)
+        #expect(original[2].target?.title == "Original title")
+        #expect(original[2].target?.displayDate == "1890")
+        // A disk fallback may contain two hand-edited files with the same front-matter UUID.
+        let snapshot = await index.allSummaries()
+        #expect(RelatedNoteRow.resolve(links, in: snapshot + snapshot)[2].target?.title == "Original title")
+
+        try await index.upsertBatch([
+            makeRow(id: target, title: "New title", date: "1901-04", datePrecision: .month, sortDate: 19010400)
+        ])
+        let updated = RelatedNoteRow.resolve(links, in: await index.allSummaries())
+        #expect(updated[2].target?.title == "New title")
+        #expect(updated[2].target?.displayDate == "Apr 1901")
+        try await index.deleteItems([target])
+        let deleted = RelatedNoteRow.resolve(links, in: await index.allSummaries())
+        #expect(deleted.map(\.id) == links)
+        #expect(deleted[2].target == nil)
+        #expect(await index.summary(for: source)?.sourceNoteCount == 0)
+        await index.close()
+    }
+
     private final class DiagnosticLog: @unchecked Sendable {
         private let lock = NSLock()
         private var values: [String] = []

@@ -22,6 +22,7 @@ import ArchiveNotesCore
 /// without a window; this view is the `@State` layer over them.
 struct NoteMetadataInspector: View {
     @ObservedObject var nav: NotesNavigationModel
+    @ObservedObject private var model: NotesModel
     let item: ItemSummary
     @EnvironmentObject private var sourcePreview: SourceBlockPreviewState
     @AppStorage(DisplayCalendarSettings.enabledKey) private var calendarsEnabled = false
@@ -51,8 +52,8 @@ struct NoteMetadataInspector: View {
     /// (W40.suite-date-design), re-decided when the selection changes.
     @State private var showsSentWith = false
     @State private var additionalDateDraftFor: UUID?
-    /// The saved body's counts, with the note they were read for, so a switch never shows another note's.
-    @State private var textCounts: (id: UUID, counts: NoteTextStats.Counts)?
+    /// The saved metadata is tagged with its note so it never carries over to a different selection.
+    @State private var details: (id: UUID, counts: NoteTextStats.Counts, related: [UUID])?
 
     private enum DateRole: Hashable { case own, sentWith }
 
@@ -76,6 +77,11 @@ struct NoteMetadataInspector: View {
         let mtime: Double
     }
 
+    private struct InspectorLoadKey: Equatable {
+        let source: SourceLoadKey
+        let relatedRevision: Int
+    }
+
     private struct DerivedExtractsLoadKey: Equatable {
         let noteID: UUID
         let itemsGeneration: Int
@@ -84,6 +90,12 @@ struct NoteMetadataInspector: View {
     private struct RoundupLoadKey: Equatable {
         let source: SourceLoadKey
         let archiveAccessRevision: UInt
+    }
+
+    init(nav: NotesNavigationModel, item: ItemSummary) {
+        self.nav = nav
+        self.model = nav.model
+        self.item = item
     }
 
     var body: some View {
@@ -103,6 +115,10 @@ struct NoteMetadataInspector: View {
                     Divider()
                 }
             }
+            if let details, details.id == item.id, !details.related.isEmpty {
+                RelatedNotesSection(model: model, source: item.id, ids: details.related)
+                Divider()
+            }
             dateSection
             Divider()
             qualitySection
@@ -113,7 +129,7 @@ struct NoteMetadataInspector: View {
             NoteZoteroInspector(model: nav.model, itemID: item.id)
                 .id(item.id)
             Divider()
-            NoteInfoSection(item: item, counts: textCounts?.id == item.id ? textCounts?.counts : nil)
+            NoteInfoSection(item: item, counts: details?.id == item.id ? details?.counts : nil)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -145,11 +161,12 @@ struct NoteMetadataInspector: View {
             if old == .sentWith { applySentWith() }
         }
         .onDisappear { applyDates() }
-        // Re-counted on every save, which changes the note's modification time.
-        .task(id: SourceLoadKey(id: item.id, mtime: item.mtime)) {
+        .task(id: InspectorLoadKey(source: SourceLoadKey(id: item.id, mtime: item.mtime),
+                                   relatedRevision: model.relatedNotesRevision)) {
             let id = item.id
-            guard let counts = await nav.model.loadTextCounts(for: id), !Task.isCancelled else { return }
-            textCounts = (id, counts)
+            let loaded = await model.loadInspectorDetails(for: id)
+            guard !Task.isCancelled else { return }
+            details = loaded.map { (id, $0.counts, $0.related) }
         }
         .task(id: SourceLoadKey(id: item.id, mtime: item.mtime)) {
             extractSources = nil

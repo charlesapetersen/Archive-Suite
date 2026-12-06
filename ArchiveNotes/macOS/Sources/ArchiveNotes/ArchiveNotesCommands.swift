@@ -506,6 +506,7 @@ struct ZoteroCommands: Commands {
     @FocusedValue(\.formattingContext) private var formatting
     @FocusedValue(\.zoteroAutoFillState) private var autoFillState
     @FocusedValue(\.copyLinkAvailable) private var copyLinkAvailable
+    @FocusedValue(\.addRelatedNote) private var addRelatedNote
 
     var body: some Commands {
         CommandMenu("Note") {
@@ -513,6 +514,8 @@ struct ZoteroCommands: Commands {
             Button("Copy Link") { formatting?.copyCurrentItemLink() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(copyLinkAvailable != true)
+            Button("Add Related Note…") { addRelatedNote?() }
+                .disabled(addRelatedNote == nil)
             Divider()
             Button("Attach Zotero Link\u{2026}") { formatting?.attachZoteroLink() }
                 .keyboardShortcut("z", modifiers: [.command, .control])
@@ -528,6 +531,17 @@ struct ZoteroCommands: Commands {
             Divider()
             SourceChipMenuItems()
         }
+    }
+}
+
+private struct AddRelatedNoteKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
+extension FocusedValues {
+    var addRelatedNote: (@MainActor () -> Void)? {
+        get { self[AddRelatedNoteKey.self] }
+        set { self[AddRelatedNoteKey.self] = newValue }
     }
 }
 

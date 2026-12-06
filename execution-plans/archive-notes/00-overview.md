@@ -202,6 +202,7 @@ date_precision: year          # decade | year | month | day
 date_uncertain: false
 quality: 3                     # 1..3, optional (3 = highest); Quality UI; projects Q3
 tags: [Silicon Valley, Intel, Corporate Culture]
+related: [d6a958df-4a3d-468f-8121-e91ca86dc92d]
 roundup: false
 zotero:
   - selectLink: zotero://select/library/items/ABCD1234
@@ -229,6 +230,11 @@ My own gloss: this cuts against the "Noyce as sole culture-setter" story…
   fully legible in raw text, and standard-Markdown-safe. The thumbnail is *also* written as a normal
   `![alt](assets/…)` image so the provenance header renders even in plain TextEdit/Obsidian.
 - **Extracts** use the same schema with `kind: extract` and `note-passage` block headers (§7).
+- **Related notes** are ordered, one-way links to notes or extracts in the same library. **Note ▸ Add Related
+  Note…** adds a target to the optional `related` UUID list. The inspector shows the section only when a note
+  has links, using the targets' current titles and dates. Clicking a row opens its target. Deleting a target
+  leaves a disabled row until the target is restored or the link is removed. Passage provenance stays in its
+  own block.
 - **Schema evolution**: additive only; unknown keys preserved on round-trip (never dropped); `schema`
   bumped when the reader must special-case older files.
 

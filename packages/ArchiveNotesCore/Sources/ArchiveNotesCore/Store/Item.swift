@@ -92,6 +92,8 @@ public struct Item: Sendable, Equatable, Identifiable {
     /// `display_calendar`). Display only — `date` and `sentWith` stay the stored ISO 8601 values whatever
     /// this says — and ignored unless Settings ▸ "Show dates in other calendars" is on. nil = as stored.
     public var displayCalendar: DisplayCalendar? = nil
+    /// One-way links to other items in the same library, in the author's order.
+    public var related: [UUID]
 
     /// Chronological sort key: the item's OWN date, falling back to the sent-with date when it has none
     /// (owner, 2026-10-05; `sortsBySentWith` labels the fallback). nil when neither exists.
@@ -142,7 +144,7 @@ public struct Item: Sendable, Equatable, Identifiable {
                 created: Date, modified: Date, schema: Int, blocks: [Block], unknownFrontMatter: [UnknownKey],
                 trailingBodyRaw: String? = nil, sentWith: ArchiveDate? = nil, sentWithUncertain: Bool = false,
                 additionalDates: [DateValue] = [], unparsedAdditionalDates: [UnknownKey] = [],
-                displayCalendar: DisplayCalendar? = nil) {
+                displayCalendar: DisplayCalendar? = nil, related: [UUID] = []) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -164,6 +166,7 @@ public struct Item: Sendable, Equatable, Identifiable {
         self.additionalDates = additionalDates
         self.unparsedAdditionalDates = unparsedAdditionalDates
         self.displayCalendar = displayCalendar
+        self.related = related
     }
 }
 

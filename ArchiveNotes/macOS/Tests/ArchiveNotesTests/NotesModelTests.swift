@@ -1,13 +1,56 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
-import ArchiveNotesCore
+@testable import ArchiveNotesCore
 
 /// W6-S2 tests for `NotesModel`'s folder-tree slice: mutation wiring through the (real, scratch)
 /// `OrganizationStore`, tree rebuild, scope selection, and the pure helpers. Mirrors the scratch-env
 /// idiom in `OrganizationStoreTests`.
 @MainActor
 struct NotesModelTests {
+
+    @Test func relatedNoteEditsKeepTheBodyAndWriteOnlyTheSource() async throws {
+        let (base, index, root) = try await makeModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = NoteStore(root: root)
+        let model = NotesModel(organization: base.organization, index: index, noteStore: store)
+        let source = try FrontMatterCodec.decode("---\nid: \(UUID())\ntitle: Source\n---\nOriginal body\n")
+        let target = try FrontMatterCodec.decode("---\nid: \(UUID())\nkind: extract\ntitle: Target\n---\nTarget body\n")
+        let sourceRef = try await store.create(source)
+        let targetRef = try await store.create(target)
+        let targetBytes = try Data(contentsOf: targetRef.url)
+        try await index.upsertBatch([
+            NoteIndexRow(item: source, mtime: sourceRef.mtime),
+            NoteIndexRow(item: target, mtime: targetRef.mtime)
+        ])
+        await model.reloadItems()
+
+        #expect(await model.addRelatedNote(source.id, to: source.id) == false)
+        #expect(await model.addRelatedNote(UUID(), to: source.id) == false)
+        async let linked = model.addRelatedNote(target.id, to: source.id)
+        async let body = model.saveEditorBody("Changed body\n", basedOn: "Original body\n", for: source.id)
+        let (didLink, savedBody) = await (linked, body)
+        #expect(didLink)
+        #expect(savedBody == "Changed body\n")
+        #expect(await model.addRelatedNote(target.id, to: source.id))
+        #expect(await model.loadRelatedNoteIDs(for: source.id) == [target.id])
+        #expect(try Data(contentsOf: targetRef.url) == targetBytes)
+
+        await model.removeRelatedNote(target.id, from: source.id)
+        #expect(await model.loadRelatedNoteIDs(for: source.id) == [])
+        #expect(await model.loadBody(for: source.id) == "Changed body\n")
+
+        try await index.executeForTesting("""
+            CREATE TRIGGER fail_related_projection BEFORE UPDATE ON items
+            WHEN NEW.id = '\(source.id)' BEGIN SELECT RAISE(ABORT, 'test projection failure'); END;
+            """)
+        let revision = model.relatedNotesRevision
+        #expect(await model.addRelatedNote(target.id, to: source.id))
+        #expect(await model.loadInspectorDetails(for: source.id)?.related == [target.id])
+        #expect(model.relatedNotesRevision != revision)
+        #expect(model.statusMessage == "Couldn't index the saved note.")
+        await index.close()
+    }
 
     private func makeModel() async throws -> (model: NotesModel, index: NotesIndex, root: URL) {
         let root = FileManager.default.temporaryDirectory

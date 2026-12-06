@@ -265,6 +265,21 @@ struct DisplayCalendarToggleTests {
         #expect(text.contains("1760s"), "OCR read: \(text)")
     }
 
+    @Test func relatedNotesSectionRendersTheTargetTitleAndDate() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        var item = bareItem()
+        item.title = "Letter about canals"
+        item.date = "1835"
+        item.datePrecision = .year
+        env.model.replaceItems([ItemSummary(item: item, mtime: 0)])
+        let view = RelatedNotesSection(model: env.model, source: UUID(), ids: [item.id])
+            .frame(width: 260, alignment: .leading)
+        let text = try recognizedText(in: view)
+        #expect(text.contains("Related notes"), "OCR read: \(text)")
+        #expect(text.contains("Letter about canals"), "OCR read: \(text)")
+        #expect(text.contains("1835"), "OCR read: \(text)")
+    }
+
     private func recognizedText(in content: some View) throws -> String {
         let view = content
             .padding(12).background(Color.white).environment(\.colorScheme, .light)
