@@ -179,6 +179,7 @@ actor ZoteroClient {
     // Per-session in-memory caches.
     private var metaCache: [String: ZoteroCSLItem] = [:]
     private var citationCache: [String: String] = [:]
+    private var citationRefreshes: [String: UUID] = [:]
 
     init(transport: ZoteroTransport, config: Config = Config()) {
         self.transport = transport
@@ -274,10 +275,25 @@ actor ZoteroClient {
     func fetchCitation(_ ref: ZoteroRef, styleID: String = "chicago-note-bibliography") async throws -> String {
         let cacheKey = "\(metaCacheKey(ref))|\(styleID)"
         if let cached = citationCache[cacheKey] { return cached }
+        let refresh = citationRefreshes[cacheKey]
         let citation = try await localThenBBT(
             local: { try await $0.fetchCitationViaLocalAPI(ref, styleID: styleID) },
             bbt: { try await $0.fetchCitationViaBBT(ref, styleID: styleID) })
-        citationCache[cacheKey] = citation
+        if citationRefreshes[cacheKey] == refresh { citationCache[cacheKey] = citation }
+        return citation
+    }
+
+    /// The explicit refresh command re-reads the current style over the Local API, bypassing both
+    /// the cache and Better BibTeX. Preserve the previous cached value until a fresh one arrives.
+    func refreshCitation(_ ref: ZoteroRef, styleID: String) async throws -> String {
+        let key = "\(metaCacheKey(ref))|\(styleID)"
+        let refresh = UUID()
+        citationRefreshes[key] = refresh
+        let citation = try await fetchCitationViaLocalAPI(ref, styleID: styleID)
+        if citationRefreshes[key] == refresh {
+            citationCache[key] = citation
+            metaCache.removeValue(forKey: metaCacheKey(ref))
+        }
         return citation
     }
 
@@ -507,16 +523,24 @@ actor ZoteroClient {
     }
 
     private func fetchCitationViaLocalAPI(_ ref: ZoteroRef, styleID: String) async throws -> String {
+        guard ZoteroSelectLink.isValidKey(ref.itemKey) else { throw ClientError.itemNotFound }
         let path = localAPIItemPath(ref)
-        let (data, resp) = try await send(request(path: "\(path)?include=bib&style=\(styleID)&linkwrap=0",
-                                                  timeout: config.timeout))
+        var req = request(path: path, timeout: config.timeout)
+        var url = URLComponents(url: req.url!, resolvingAgainstBaseURL: false)!
+        url.queryItems = [.init(name: "include", value: "bib"), .init(name: "style", value: styleID),
+                          .init(name: "linkwrap", value: "0")]
+        req.url = url.url
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, resp) = try await send(req)
         try checkLocalAPIStatus(resp)
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let bibHTML = json["bib"] as? String else {
             throw ClientError.unexpectedResponse
         }
-        return stripHTMLTags(bibHTML)
+        let citation = stripHTMLTags(bibHTML)
+        guard !citation.isEmpty else { throw ClientError.unexpectedResponse }
+        return citation
     }
 
     // MARK: - Helpers

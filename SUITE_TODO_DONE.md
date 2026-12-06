@@ -21068,3 +21068,10 @@ the same three lines and landing them separately would silently revert part of t
   Reproduced Finish completing phone B’s document while its second page was still waiting in Drive. Finish now shows when Drive couldn’t check for more photos and keeps the document open until the check succeeds or every sender in the drained history reports an empty queue over a direct connection. The recovered scan received the waiting page before completing the document. Verified under the shared heavy-work lock with a clean Debug build, 20 FileRelay checks, 64 Processor unit tests, the relay, recovery and manifest checks, and a headless Android-to-Mac filing run. [Verification evidence](verification/evidence/processor/W49.proc-s113-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s113-verify -->
+
+- [x] **W52.zotero-reliable-bridge — Reliable Zotero exports, folder sources, and citation refresh [M · Tier-2]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: core,reader,notes) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Reader and Notes include durable `archivereader://` links and Archive Suite identity and revision markers in CSL-JSON and direct exports. Add to Zotero checks personal and group libraries before creating items, counts existing and newly saved items, and shows changed field values with Open in Zotero and Copy Updated Fields.
+  The Notes Note menu exports archive sources from a folder and its subfolders to Zotero or CSL-JSON. Refresh Zotero Citations updates attached citations in the configured style using Zotero's Local API.
+  Verified the fake-Zotero HTTP contracts in ArchiveCore, Reader, and Notes, the CSL-JSON round trip through Zotero's importer, and three focused off-screen VM tests under the heavy lock. The Reader and Notes smoke suites, Processor Debug build and unit suite, and all 33 write-surface mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W52.zotero-reliable-bridge -->

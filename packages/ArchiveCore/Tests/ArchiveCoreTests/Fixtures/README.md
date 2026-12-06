@@ -36,4 +36,4 @@ exercise a future importer. Find the row and attachment expectations in [migrati
 
 The inventory tests replay the CSV and JSON-LD as currently supported. `W52.proc-migration-wizard-core` can use
 the row expectations to verify attachment splitting, photo grouping, and join review. The CSL-JSON cases
-exercise the current export path and give `W52.zotero-reliable-bridge` a baseline for its identity markers.
+exercise the current export and verify the Archive Suite identity and revision markers survive Zotero's importer.

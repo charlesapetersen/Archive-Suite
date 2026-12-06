@@ -57,7 +57,7 @@ struct NoteZoteroAttachmentTests {
             #expect(first.zotero.first?.fetchedAt != nil)
             #expect(first.trailingBodyRaw == "Concurrent body\n")
             #expect(await model.attachZoteroReference(ref, to: item.id))
-            #expect(await model.cacheZoteroCitation("Stale response", for: ref, in: item.id))
+            #expect(await model.cacheZoteroCitation("Stale response", for: ref, in: item.id) == false)
             let saved = try await store.load(item.id)
             #expect(saved.zotero == first.zotero)
             #expect(saved.trailingBodyRaw == first.trailingBodyRaw)
@@ -74,7 +74,7 @@ struct NoteZoteroAttachmentTests {
             let otherBefore = try await store.load(other.id)
             #expect(await model.attachZoteroReference(ref, to: item.id))
             _ = try await store.withItem(item.id) { $0.zotero = [] }
-            #expect(await model.cacheZoteroCitation("Too late", for: ref, in: item.id))
+            #expect(await model.cacheZoteroCitation("Too late", for: ref, in: item.id) == false)
             #expect(try await store.load(item.id).zotero.isEmpty)
             #expect(try await store.load(other.id) == otherBefore)
         }

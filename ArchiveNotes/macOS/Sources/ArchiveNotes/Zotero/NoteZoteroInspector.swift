@@ -111,6 +111,9 @@ struct NoteZoteroInspector: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: model.itemsGeneration) {
             guard let item = await model.itemForZoteroAutoFill(itemID), !Task.isCancelled else { return }
+            for ref in item.zotero where refs.first(where: { $0.selectLink == ref.selectLink })?.fetchedAt != ref.fetchedAt {
+                failed[ref.selectLink] = nil
+            }
             refs = item.zotero
         }
         .sheet(item: $autoFillModel) { sheetModel in
@@ -153,7 +156,7 @@ struct NoteZoteroInspector: View {
                     refSelectLink: reference.ref.selectLink,
                     citation: fetched.citation,
                     referenceTarget: reference.target,
-                    save: { [weak model, item] resolved in
+                    save: { [weak model = model, item] resolved in
                         guard let model else { throw CancellationError() }
                         try await model.applyZoteroAutoFill(resolved, basedOn: item, target: reference.target)
                     })
@@ -204,7 +207,8 @@ struct NoteZoteroInspector: View {
             defer { fetching.remove(ref.selectLink) }
             do {
                 let citation = try await status.fetchCitation(for: ref)
-                if !(await model.cacheZoteroCitation(citation, for: ref, in: itemID)) {
+                if !(await model.cacheZoteroCitation(citation, for: ref, in: itemID)),
+                   let item = await model.itemForZoteroAutoFill(itemID), item.zotero.contains(ref) {
                     failed[ref.selectLink] = "The citation came from Zotero but could not be saved to the note."
                 }
             } catch is CancellationError {

@@ -33,7 +33,7 @@ final class SourceArchiveInfo {
     func containerLine(for anchor: SourceAnchor) async -> String? {
         guard let link = anchor.link else { return nil }
         if let cached = lines[link], Date().timeIntervalSince(cached.at) < Self.lineLifetime { return cached.line }
-        let line = await read(anchor) { pdf, _, lookup in
+        let line = await read(anchor) { pdf, lookup in
             Self.containerLine(lookup.shown(for: pdf).mapValues(\.text))
         } ?? nil
         lines[link] = (line, Date())
@@ -48,21 +48,55 @@ final class SourceArchiveInfo {
     /// Everything gathered for the source (W47.ct-zotero-tags: Add to Zotero sends it): one item for a page link,
     /// one per document for a link to a whole file that holds several; nil when it cannot be reached.
     func zoteroSources(for anchor: SourceAnchor) async -> [ZoteroSource]? {
-        let link = anchor.link
-        let identify = identifyPDF
-        return await read(anchor) { pdf, selection, lookup in
-            // An explicit action may walk the granted root once to find a split document's owner.
-            let resolution = CatalogueSourceFacts.resolve([selection.occurrence], grantedRoot: selection.root,
-                                                          inventoryForForeignOwners: true, identifyPDF: identify)[0]
-            return ZoteroSource.gather(resolution, pdf: pdf, container: lookup.shown(for: pdf).mapValues(\.text),
-                                       link: link)
-        }
+        await zoteroSources(for: [anchor]).first ?? nil
     }
 
-    /// The granted root and the exact occurrence a Reader link names.
-    struct LinkedOccurrence: Sendable {
-        let root: URL
-        let occurrence: CatalogueSourceFacts.Selection
+    /// One catalogue pass per granted root, even for a folder with links to many split documents.
+    /// Preserve input order and leave one nil for every unreadable or ungranted source.
+    func zoteroSources(for anchors: [SourceAnchor]) async -> [[ZoteroSource]?] {
+        var groups: [URL: [ExportRead]] = [:]
+        for (index, anchor) in anchors.enumerated() {
+            guard let link = anchor.link, let url = URL(string: link),
+                  case .readerReveal(let root, let path, let page, _) = DurableLink(url: url), !path.isEmpty,
+                  let rootURL = rootStore.knownRoot(for: root) else { continue }
+            groups[rootURL, default: []].append(ExportRead(index: index, link: link,
+                                                           selection: .init(relativePath: path, page: page)))
+        }
+        let reads = groups, count = anchors.count
+        let identify = identifyPDF
+        return await Task.detached(priority: .utility) {
+            var results = [[ZoteroSource]?](repeating: nil, count: count)
+            for (root, links) in reads {
+                let scoped = root.startAccessingSecurityScopedResource()
+                defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+                let canonicalRoot = ReaderRootContainment.canonical(root)
+                CorpusWalker.withDatalessMaterializationDisabled {
+                    let available = links.compactMap { link -> (ExportRead, URL)? in
+                        let file = root.appendingPathComponent(link.selection.relativePath)
+                        var isDirectory: ObjCBool = false
+                        guard ReaderRootContainment.isContained(file, inCanonicalRoot: canonicalRoot),
+                              FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory),
+                              !isDirectory.boolValue else { return nil }
+                        return (link, file)
+                    }
+                    let resolutions = CatalogueSourceFacts.resolve(available.map { $0.0.selection }, grantedRoot: root,
+                                                                   inventoryForForeignOwners: true, identifyPDF: identify)
+                    let lookup = ContainerLookup(treeRoot: ContainerLookup.treeRoot(forGrantedRoot: root))
+                    for ((read, pdf), resolution) in zip(available, resolutions) {
+                        results[read.index] = ZoteroSource.gather(resolution, pdf: pdf,
+                                                                 container: lookup.shown(for: pdf).mapValues(\.text),
+                                                                 link: read.link)
+                    }
+                }
+            }
+            return results
+        }.value
+    }
+
+    private struct ExportRead: Sendable {
+        let index: Int
+        let link: String
+        let selection: CatalogueSourceFacts.Selection
     }
 
     /// Repository, collection and the composed location (`ContainerCSL`'s `archive_location`), joined by ` · `.
@@ -76,9 +110,9 @@ final class SourceArchiveInfo {
     /// over the root's tree. Nil when the link is not a Reader link, its root is not granted, or the file is not at
     /// its recorded path.
     private func read<T: Sendable>(_ anchor: SourceAnchor,
-                                   _ body: @escaping @Sendable (URL, LinkedOccurrence, ContainerLookup) -> T) async -> T? {
+                                   _ body: @escaping @Sendable (URL, ContainerLookup) -> T) async -> T? {
         guard let linkString = anchor.link, let linkURL = URL(string: linkString),
-              case .readerReveal(let rootGUID, let relativePath, let page, _) = DurableLink(url: linkURL),
+              case .readerReveal(let rootGUID, let relativePath, _, _) = DurableLink(url: linkURL),
               let rootURL = rootStore.knownRoot(for: rootGUID) else { return nil }
         let startedScope = rootURL.startAccessingSecurityScopedResource()
         defer { if startedScope { rootURL.stopAccessingSecurityScopedResource() } }
@@ -87,8 +121,7 @@ final class SourceArchiveInfo {
         else { return nil }
         return await Task.detached(priority: .utility) { () -> T? in
             guard FileManager.default.fileExists(atPath: fileURL.standardizedFileURL.path) else { return nil }
-            return body(fileURL, LinkedOccurrence(root: rootURL, occurrence: .init(relativePath: relativePath, page: page)),
-                        ContainerLookup(treeRoot: ContainerLookup.treeRoot(forGrantedRoot: rootURL)))
+            return body(fileURL, ContainerLookup(treeRoot: ContainerLookup.treeRoot(forGrantedRoot: rootURL)))
         }.value
     }
 }

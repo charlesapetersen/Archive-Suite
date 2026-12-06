@@ -154,7 +154,7 @@ enum ArchiveLinkWriter {
 
     /// Read-only link creation for export and Notes. A row from another root cannot acquire this root's GUID.
     static func durableLink(for file: URL, page: Int? = nil, target: ArchiveLinkTarget,
-                            jpegPartnerIndex: JPEGPartnerIndex) -> DurableLink? {
+                            jpegPartnerIndex: JPEGPartnerIndex? = nil) -> DurableLink? {
         guard let marker = target.marker,
               let relative = ReaderCatalogueScan.relativePath(of: file, under: target.rootPath),
               ReaderArchiveLayout.isContained(path: file.path, underRootPath: target.rootPath)

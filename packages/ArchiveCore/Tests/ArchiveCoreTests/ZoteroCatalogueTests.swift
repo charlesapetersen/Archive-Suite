@@ -22,6 +22,7 @@ struct ZoteroCatalogueTests {
         try withRoot { root in
             let item = Identity()
             let path = "Box 1/Letter.pdf"
+            let link = DurableLink.readerReveal(rootGUID: UUID(), relativePath: path, page: nil).url.absoluteString
             try FileManager.default.createDirectory(at: root.appendingPathComponent("Box 1"), withIntermediateDirectories: false)
             try writePDF(item, named: path, in: root)
             try record(item, documents: [(letter, letterFields)]).write(to: companion(path, in: root))
@@ -31,7 +32,7 @@ struct ZoteroCatalogueTests {
 
             let resolution = resolve(path, page: nil, in: root)
             let sources = ZoteroSource.gather(resolution, pdf: root.appendingPathComponent(path),
-                                              container: [.container: "Box 1"], link: "archivereader://x")
+                                              container: [.container: "Box 1"], link: link)
             let source = try #require(sources.only)
             #expect(source.catalogueUnavailable == nil)
             let csl = ZoteroExport.item(source)
@@ -47,7 +48,7 @@ struct ZoteroCatalogueTests {
             // The same facts passed directly make the same CSL item and the same connector item.
             var legacy = ZoteroSource(fileName: "Letter.pdf", tags: DocumentTags.parse(
                 raw: ["1958", "3 March", "Day 12", "Sent With 1958-03-01", "Trotskyism"], labelNumber: nil),
-                                      container: [.container: "Box 1"], link: "archivereader://x")
+                                      container: [.container: "Box 1"], link: link)
             legacy.itemFields = PDFItemFields(documentKind: "letter", title: "Re: the convention",
                                               recipientPlace: "Chicago, IL")
             var people = ZoteroPeople()
@@ -55,8 +56,25 @@ struct ZoteroCatalogueTests {
             people.recipients = ["Albert Glotzer"]
             people.authorPlaces = ["New York"]
             legacy.people = people
-            #expect(json(csl) == json(ZoteroExport.item(legacy)))
-            #expect(json(ZoteroExport.connectorItems([source])) == json(ZoteroExport.connectorItems([legacy])))
+            let currentNote = try #require(csl["note"] as? String)
+            let legacyCSL = ZoteroExport.item(legacy)
+            let legacyNote = try #require(legacyCSL["note"] as? String)
+            #expect(ZoteroExportFields.line("ArchiveSuite-ID", in: currentNote) == item.file.uuidString.lowercased())
+            #expect(ZoteroExportFields.line("ArchiveSuite-Document", in: currentNote) == letter.uuidString.lowercased())
+            #expect(ZoteroExportFields.line("ArchiveSuite-Path-ID", in: currentNote)
+                    == ZoteroExportFields.line("ArchiveSuite-ID", in: legacyNote))
+            #expect(ZoteroExportFields.line("ArchiveSuite-Rev", in: currentNote)
+                    == ZoteroExportFields.line("ArchiveSuite-Rev", in: legacyNote))
+            func metadata(_ record: [String: Any], extraKey: String) -> [String: Any] {
+                var fields = record
+                fields[extraKey] = (fields[extraKey] as? String)?.split(whereSeparator: \.isNewline)
+                    .filter { !$0.hasPrefix("ArchiveSuite-") }.joined(separator: "\n")
+                return fields
+            }
+            #expect(json(metadata(csl, extraKey: "note")) == json(metadata(legacyCSL, extraKey: "note")))
+            let current = try #require(ZoteroExport.connectorItems([source]).first)
+            let previous = try #require(ZoteroExport.connectorItems([legacy]).first)
+            #expect(json(metadata(current, extraKey: "extra")) == json(metadata(previous, extraKey: "extra")))
         }
     }
 

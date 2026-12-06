@@ -23,8 +23,11 @@ public struct ZoteroSource: Equatable, Sendable {
     public var userItemFields: [CheckableField: String] = [:]
     /// The container as the apps show it (`ContainerDisplay.values`).
     public var container: [ContainerField: String] = [:]
-    /// A link back to the document (Notes' `archivereader://` source link), sent as `URL`.
+    /// A durable `archivereader://` link back to the document, sent as `URL`.
     public var link: String?
+    var catalogueFileID: UUID?
+    var catalogueDocumentID: UUID?
+    var keepsLegacyExportAddress = false
     /// Why the PDF's catalogue record gave no facts (W49.storage-notes-zotero): the item carries only the file, its
     /// container and link, and says so in `note`, rather than an earlier tag, header or correction.
     public var catalogueUnavailable: String?
@@ -43,10 +46,14 @@ public struct ZoteroSource: Equatable, Sendable {
     /// Call off the main thread.
     public static func gather(pdf: URL, lookup: ContainerLookup?, link: String? = nil) -> ZoteroSource {
         var source = ZoteroSource(fileName: pdf.lastPathComponent, link: link)
+        if let lookup { source.container = lookup.shown(for: pdf).mapValues(\.text) }
         source.tags = TagReading.readTags(pdf)
+        guard source.tags != nil else {
+            source.catalogueUnavailable = "the archive file could not be read"
+            return source
+        }
         source.itemFields = headerItemFields(pdf: pdf)
         source.userItemFields = UserItemFields.values(besides: pdf)
-        if let lookup { source.container = lookup.shown(for: pdf).mapValues(\.text) }
         return source
     }
 
@@ -188,6 +195,11 @@ public enum ZoteroExport {
         if let reason = source.catalogueUnavailable { extra.append("Catalogue record unavailable: \(reason)") }
         extra.append("File: \(source.fileName)")
         item["note"] = extra.joined(separator: "\n")
+        if let identity = source.exportIdentity {
+            let revision = ZoteroExportFields(connectorItem(csl: item, subjects: [])).revision
+            let alias = source.legacyExportAlias.map { ["ArchiveSuite-Path-ID: \($0.file)"] } ?? []
+            item["note"] = (identity.markerLines + ["ArchiveSuite-Rev: \(revision)"] + alias + extra).joined(separator: "\n")
+        }
         return item
     }
 
@@ -219,6 +231,15 @@ public enum ZoteroExport {
         }
         if tags.dateIsSpeculative { date["circa"] = true }
         return date
+    }
+
+    /// Folder exports can encounter the same source through multiple notes or pages.
+    public static func uniqueSources(_ sources: [ZoteroSource]) -> [ZoteroSource] {
+        var seen: Set<ZoteroExportIdentity> = []
+        return sources.filter { source in
+            guard let identity = source.exportIdentity else { return true }
+            return seen.insert(identity).inserted
+        }
     }
 
     /// The CSL-JSON array for `sources`, one item each in order. A repeated file name gets ` (2)`, ` (3)` on its id.

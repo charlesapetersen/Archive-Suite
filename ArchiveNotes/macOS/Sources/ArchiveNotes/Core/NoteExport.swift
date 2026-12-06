@@ -431,6 +431,15 @@ enum NoteExportWriter {
         }
     }
 
+    static func writeZoteroJSON(_ data: Data, folder: String, into destination: URL,
+                                storeRoot: URL?, archiveRoots: [URL]) throws -> URL {
+        if let why = NoteExportDestination.refusal(for: destination, storeRoot: storeRoot, archiveRoots: archiveRoots) {
+            throw ExportError.refused(why)
+        }
+        let name = NoteExportComposer.fileName(for: "\(folder) Sources")
+        return try writeNew(data, base: name, ext: "json", into: destination)
+    }
+
     /// Write every source into `folder` as `format`. Returns what was written, in order.
     static func export(_ sources: [NoteExportSource], as format: NoteExportFormat, into folder: URL,
                        storeRoot: URL?, archiveRoots: [URL], grouping: NoteExportGrouping = .separate,

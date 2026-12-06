@@ -23,6 +23,7 @@ final class ZoteroStatusModel: ObservableObject {
     private let client: ZoteroClient
     private var availabilityTask: Task<Void, Never>?
     private var lastChangeCount = -1
+    @Published private(set) var isRefreshingCitations = false
 
     init(client: ZoteroClient = ZoteroClient()) {
         self.client = client
@@ -77,6 +78,16 @@ final class ZoteroStatusModel: ObservableObject {
         let settings = ZoteroSettingsStore.current
         guard settings.enabled else { throw ZoteroClient.ClientError.off }
         return try await client.fetchCitation(ref, styleID: settings.styleID)
+    }
+
+    /// Refresh runs once at a time across both Notes windows, with one style for the whole selection.
+    func withCitationRefresh(_ run: (ZoteroClient, String) async -> Void) async throws {
+        guard !isRefreshingCitations else { return }
+        let settings = ZoteroSettingsStore.current
+        guard settings.enabled else { throw ZoteroClient.ClientError.off }
+        isRefreshingCitations = true
+        defer { isRefreshingCitations = false }
+        await run(client, settings.styleID)
     }
 
     /// Clear the detected clipboard link (after the user attaches or dismisses it).

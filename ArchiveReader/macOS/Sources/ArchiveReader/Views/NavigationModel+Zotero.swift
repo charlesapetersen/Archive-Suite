@@ -1,5 +1,6 @@
 import AppKit
 import ArchiveCore
+import ArchiveCoreUI
 import UniformTypeIdentifiers
 
 // MARK: - Export to Zotero (W47.ct-zotero; `SPEC/containers.md` §Zotero)
@@ -18,6 +19,10 @@ extension NavigationModel {
     func exportToZotero(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
         let files = tagTargets(paths)
         guard !files.isEmpty else { return }
+        guard let gather = zoteroGathererWithLinks(files) else {
+            reportZoteroLinkFailure(report)
+            return
+        }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
@@ -31,7 +36,6 @@ extension NavigationModel {
             report?(refusal)
             return
         }
-        let gather = zoteroGatherer(files)
         statusMessage = "Exporting \(files.count) document\(files.count == 1 ? "" : "s") for Zotero…"
         report?(statusMessage)
         Task { [weak self] in
@@ -61,47 +65,69 @@ extension NavigationModel {
     func addToZotero(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
         let files = tagTargets(paths)
         guard !files.isEmpty else { return }
-        let gather = zoteroGatherer(files)
+        guard let gather = zoteroGathererWithLinks(files) else {
+            reportZoteroLinkFailure(report)
+            return
+        }
+        let connector = ZoteroConnector.appConnector()
+        let window = NSApp.keyWindow
         statusMessage = "Adding \(files.count) document\(files.count == 1 ? "" : "s") to Zotero…"
         report?(statusMessage)
-        Task { [weak self] in
+        Task { [weak self, weak window] in
             let sources = await Task.detached(priority: .userInitiated) { gather() }.value
-            let failure: ZoteroConnector.Failure?
-            do { try await ZoteroConnector().save(sources); failure = nil } catch {
-                failure = error as? ZoteroConnector.Failure ?? .notRunning
-            }
+            let result = await connector.save(sources)
             guard let self else { return }
-            self.statusMessage = Self.zoteroAddedMessage(count: sources.count, failure: failure)
+            self.statusMessage = result.summary
             self.announce(self.statusMessage)
             report?(self.statusMessage)
+            ZoteroExportPresentation.show(result, in: window, showSummary: false)
         }
     }
 
-    static func zoteroAddedMessage(count: Int, failure: ZoteroConnector.Failure?) -> String {
-        let docs = "\(count) document\(count == 1 ? "" : "s")"
-        switch failure {
-        case nil:
-            return "Added \(docs) to Zotero, with their subjects as tags, in the library or collection selected there."
-        case .notRunning:
-            return "Zotero is not running on this Mac. Start Zotero and try again, or use Export to Zotero… to save a file."
-        case .refused(let status):
-            return "Zotero did not add the \(docs) (it answered \(status)). Select a library or collection you can edit in Zotero and try again."
-        }
+    private func reportZoteroLinkFailure(_ report: ((String) -> Void)?) {
+        let message = "Reader could not make a durable link for this selection. Reopen the archive folder and try again."
+        statusMessage = message
+        announce(message)
+        report?(message)
     }
 
-    /// Reads everything for `files` (`ZoteroSource`); call the result off the main thread. The archive is only read.
-    func zoteroGatherer(_ files: [ArchiveFile]) -> @Sendable () -> [ZoteroSource] {
-        let sources = files.map { file in
-            ZoteroSource(fileName: file.url.lastPathComponent, tags: file.tags,
-                         container: Self.zoteroContainer(containerCatalog.rows[file.path]))
+    func zoteroGathererWithLinks(_ files: [ArchiveFile]) -> (@Sendable () -> [ZoteroSource])? {
+        guard let root = rootStore.root, let path = rootStore.discoveredPathPrefix,
+              let marker = RootMarkerState.reading(root).durableMarker else { return nil }
+        let target = ArchiveLinkTarget(rootPath: path, marker: marker,
+                                       mainRootPath: ReaderArchiveLayout(grantedRoot: root).mainRoot.path)
+        let index = library.jpegPartnerIndex.flatMap { $0.isClean ? $0 : nil }
+        let links = files.compactMap {
+            ArchiveLinkWriter.durableLink(for: $0.url, target: target, jpegPartnerIndex: index)?.url.absoluteString
         }
+        guard links.count == files.count else { return nil }
         let urls = files.map(\.url)
-        // A file the catalog has not reached yet (a scan still settling) is read through the same lookup.
-        let tree = containerTree?.url
-        let catalogueRoot = library.usesCatalogue ? rootStore.root : nil
+        let usesCatalogue = library.usesCatalogue
+        let tree = containerTree?.url ?? ContainerLookup.treeRoot(forGrantedRoot: root)
         // The library's last pass lets a walk for a split document's owner skip every unchanged file's parse.
         let memory = library.catalogueSnapshot?.memory
-        return { Self.gatherZotero(sources, urls: urls, tree: tree, catalogueRoot: catalogueRoot, memory: memory) }
+        return {
+            CorpusWalker.withDatalessMaterializationDisabled {
+                let scoped = root.startAccessingSecurityScopedResource()
+                defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+                let sources = zip(urls, links).map { url, link in
+                    var source = ZoteroSource(fileName: url.lastPathComponent, link: link)
+                    if !usesCatalogue {
+                        switch CorpusWalker.inspect(url, predicate: { _ in true }) {
+                        case .tracked(let entry) where !entry.isDataless:
+                            source.tags = DocumentTags.parse(raw: entry.tagNames, labelNumber: entry.labelNumber)
+                        case .tracked:
+                            source.catalogueUnavailable = "the archive file is not downloaded"
+                        default:
+                            source.catalogueUnavailable = "the archive file could not be read"
+                        }
+                    }
+                    return source
+                }
+                return Self.gatherZotero(sources, urls: urls, tree: tree,
+                                         catalogueRoot: usesCatalogue ? root : nil, memory: memory)
+            }
+        }
     }
 
     /// The catalogue's sources for `urls` under the granted `root`: each file's record read again from disk, as
@@ -124,7 +150,7 @@ extension NavigationModel {
             let (url, path) = file
             let resolution = path == nil ? .unavailable(.invalid(.root)) : resolved.next() ?? .unavailable(.invalid(.root))
             let container = source.container.isEmpty ? lookup?.shown(for: url).mapValues(\.text) ?? [:] : source.container
-            return ZoteroSource.gather(resolution, pdf: url, container: container)
+            return ZoteroSource.gather(resolution, pdf: url, container: container, link: source.link)
         }
     }
 
@@ -140,6 +166,7 @@ extension NavigationModel {
         var corrections: [String: UserItemFields?] = [:]
         return zip(sources, urls).map { source, url -> ZoteroSource in
             var s = source
+            guard s.catalogueUnavailable == nil else { return s }
             if s.container.isEmpty, let lookup { s.container = lookup.shown(for: url).mapValues(\.text) }
             s.itemFields = ZoteroSource.headerItemFields(pdf: url)
             let folder = url.deletingLastPathComponent().path

@@ -201,6 +201,34 @@ private func makeStubClient(timeout: TimeInterval = 1.5) -> ZoteroClient {
 
 @Suite(.serialized) struct ZoteroLocalServerTests {
 
+    @Test func explicitRefreshReadsTheEditedCitationAndKeepsItOnFailure() async throws {
+        let client = makeStubClient()
+        let ref = try #require(ZoteroSelectLink.parse("zotero://select/groups/123/items/ABCD1234"))
+        let path = "/api/groups/123/items/ABCD1234"
+        let style = "custom & notes"
+        defer { StubURLProtocol.reset() }
+        func reply(_ citation: String) -> StubBehavior {
+            .route { request in
+                guard let url = request.url, request.httpMethod == "GET", url.path == path, url.port == 51999,
+                      let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+                      query.contains(.init(name: "style", value: style)),
+                      query.contains(.init(name: "include", value: "bib")) else { return nil }
+                return StubHTTPResponse(status: 200, body: jsonData(["bib": "<p>\(citation)</p>"]))
+            }
+        }
+        StubURLProtocol.install(reply("Original title"))
+        #expect(try await client.fetchCitation(ref, styleID: style) == "Original title")
+        StubURLProtocol.install(reply("Edited title"))
+        #expect(try await client.fetchCitation(ref, styleID: style) == "Original title")
+        #expect(try await client.refreshCitation(ref, styleID: style) == "Edited title")
+
+        StubURLProtocol.install(.route { _ in StubHTTPResponse(status: 403, body: Data()) })
+        await #expect(throws: ZoteroClient.ClientError.localAPIOff) {
+            try await client.refreshCitation(ref, styleID: style)
+        }
+        #expect(try await client.fetchCitation(ref, styleID: style) == "Edited title")
+    }
+
     @Test func testFetchItemMetadataParsesAuthorDateTitleCitation() async throws {
         let fixture = LocalAPIFixture(
             items: ["ABCD1234": mooreCSL()],

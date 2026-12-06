@@ -518,23 +518,43 @@ into `note` as a line, never dropped.
   `Sent with: <wire value>` in `note`, with ` (uncertain)` when its uncertain tag is set.
 - **Subjects** (the tags' subjects, less `OCR Poor` and `OCR Failed`) as `keyword` for other CSL tools and as
   `Subjects: <a>; <b>` in `note`, which Zotero keeps. Add to Zotero (below) also sends them as tags.
-- **`note`** lines, in order: a speech's archive lines (above), `archive_collection: …` and `archive-place: …` (CSL variables Zotero reads from Extra),
-  `accession: …`, `series: …`, then the lines above, and last `File: <file name>`. Notes adds the source link as `URL`.
+- **`URL` and Extra (W52.zotero-reliable-bridge).** Both apps include the durable `archivereader://` link as `URL`.
+  The CSL `note` and Zotero Extra start with `ArchiveSuite-ID` and `ArchiveSuite-Rev`. A catalogue source uses
+  the owner file's ID and an `ArchiveSuite-Document` marker so documents in one PDF remain distinct. A source without
+  a catalogue ID uses the root UUID and relative path. A file with one catalogue document also records that path
+  identity so its earlier Zotero match survives catalogue adoption. Identity stays the same for links to different
+  pages or JPEG partners. The revision
+  is a fingerprint of the exported Title, Date, Archive Location (Box / Folder), and Sender / Author values.
+  Extra then includes a speech's archive lines, `archive_collection: …`, `archive-place: …`, `accession: …`,
+  `series: …`, the other lines above, and finally `File: <file name>`.
 
 ### Add to Zotero (W47.ct-zotero-tags)
 
-Selection ▸ Add to Zotero in the Reader and Add to Zotero on a Notes source block send the same items to the Zotero
-running on this Mac, with the subjects as tags. `ZoteroConnector` posts them to Zotero's connector endpoint,
-`POST http://127.0.0.1:23119/connector/saveItems` (the one the browser connector uses; no key, no setting), 50 items
-a request, each with its own `sessionID`; Zotero saves them into the library or collection selected in it, and
-answers 201. Nothing else is contacted.
+Selection ▸ Export ▸ Add to Zotero in Reader and Add to Zotero on a Notes source block use the same bridge.
+It first reads `GET /api/users/0/items` and the equivalent listing for each local group library. Enable
+“Allow other applications on this computer to communicate with Zotero” in Zotero's Advanced settings.
+If a check fails, the command stops before creating anything. Sources with unverified catalogue records are skipped.
+Existing matches keep their Zotero metadata. When the archive revision changes, the review sheet shows differences
+alongside the current Zotero fields. Open in Zotero selects the existing item, and Copy Updated Fields copies the
+Archive Suite values for manual editing. The summary counts existing items, additions, and how many existing
+items have changes to review.
+
+Only new sources go to `POST http://127.0.0.1:23119/connector/saveItems`, with subjects as tags. Each request
+contains at most 50 items and its own `sessionID`. Zotero saves them in its selected library or collection and
+answers 201. `ZoteroConnector` contacts only the local server.
 
 - **The items** (`ZoteroExport.connectorItems`) are in the translator form: what Zotero's importer
   (`itemFromCSLJSON`) makes of the export's CSL-JSON item, field for field (base field names, `creators` as
   `{creatorType, lastName, fieldMode: 1}`, an author a Presentation's `presenter`, `date` as Zotero writes it: "1959", "March 1959", "March 12, 1959" or the
   literal), checked against Zotero 10.0.9's importer for every document kind; plus `tags`, one `{tag}` per subject.
   Extra keeps its `Subjects:` line, so the two routes carry the same text.
-- **Not running** (nothing answers on the port) and **refused** (any status but 201) are reported; a refused batch
-  stops the rest. The Reader's export file stays the route when Zotero is not open.
+- A failed create request stops the remaining batches and reports the number Zotero confirmed. Zotero imports the
+  offline CSL-JSON export independently. The bridge checks the library when you choose Add to Zotero.
 - **Checked live** on the VM's scratch Zotero (`packages/ArchiveCore/Tools/zotero-import/vm-zotero-live.sh`): every
   kind saved, read back through the local API with its fields and tags.
+
+In Notes, **Note ▸ Export Folder Sources** uses the archive links in a selected folder and its subfolders.
+**Add to Zotero** uses the same check and create flow. **Save CSL-JSON…** writes a single export file.
+**Note ▸ Refresh Zotero Citations** re-fetches the selected notes' attached citations in the configured style,
+using the Local API even if Notes has cached an earlier citation. If a reference fails to refresh, its saved
+citation is kept. The command updates citation text and fetch timestamps in the notes.

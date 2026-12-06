@@ -506,6 +506,8 @@ struct ZoteroCommands: Commands {
     @FocusedValue(\.zoteroAutoFillState) private var autoFillState
     @FocusedValue(\.copyLinkAvailable) private var copyLinkAvailable
     @FocusedValue(\.addRelatedNote) private var addRelatedNote
+    @FocusedValue(\.folderZoteroExport) private var folderExport
+    @FocusedValue(\.refreshZoteroCitations) private var refreshCitations
 
     var body: some Commands {
         CommandMenu("Note") {
@@ -527,9 +529,36 @@ struct ZoteroCommands: Commands {
                 Button(reason) {}
                     .disabled(true)
             }
+            Button("Refresh Zotero Citations") { refreshCitations?() }
+                .disabled(refreshCitations == nil)
+            Menu("Export Folder Sources") {
+                Button("Add to Zotero") { folderExport?(.zotero) }
+                Button("Save CSL-JSON…") { folderExport?(.cslJSON) }
+            }
+            .disabled(folderExport == nil)
             Divider()
             SourceChipMenuItems()
         }
+    }
+}
+
+private struct FolderZoteroExportKey: FocusedValueKey {
+    typealias Value = @MainActor (NotesZoteroActions.FolderDestination) -> Void
+}
+
+private struct RefreshZoteroCitationsKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
+extension FocusedValues {
+    var folderZoteroExport: (@MainActor (NotesZoteroActions.FolderDestination) -> Void)? {
+        get { self[FolderZoteroExportKey.self] }
+        set { self[FolderZoteroExportKey.self] = newValue }
+    }
+
+    var refreshZoteroCitations: (@MainActor () -> Void)? {
+        get { self[RefreshZoteroCitationsKey.self] }
+        set { self[RefreshZoteroCitationsKey.self] = newValue }
     }
 }
 

@@ -13,7 +13,7 @@
     "archiveLocation": "Carton 12, Folder 4",
     "callNumber": "C 12/4",
     "url": "archivereader://reveal?root=5b151620-8dd1-4dcc-87e5-29ac6875d02c&rel=storage/AAAABBBB/Lettre,%2001.pdf&jpeg=&page=1",
-    "extra": "archive_collection: Fonds des salines\nseries: Série C\nSubjects: Salines\nFile: Lettre, 01.pdf"
+    "extra": "ArchiveSuite-ID: path-950dcdb86884d348233978d5d2c1ac963bad3583a9033ca3516c2b18ddfcb832\nArchiveSuite-Rev: 8b6471d4994815e328708cdb0a37209fc72a6c76f2100a12a8b9a616119aa1f9\narchive_collection: Fonds des salines\nseries: Série C\nSubjects: Salines\nFile: Lettre, 01.pdf"
   },
   {
     "itemType": "presentation",
@@ -23,6 +23,6 @@
     "date": "1917",
     "creators": [{"lastName": "Михаил Белов", "fieldMode": 1, "creatorTypeID": 24, "creatorType": "presenter"}],
     "url": "archivereader://reveal?root=5b151620-8dd1-4dcc-87e5-29ac6875d02c&rel=storage/CCCCDDDD/Lettre,%2001.pdf&jpeg=",
-    "extra": "archive: Северный отдел\ncall-number: Ф. 16, оп. 2, д. 7\nseries: Opis 2\nFile: Lettre, 01.pdf"
+    "extra": "ArchiveSuite-ID: path-42f76309eeb54c4d2770a0a7304e69e94ff46a2b4a0d6dfc3ac445b9511e42b8\nArchiveSuite-Rev: 3744a6bcadcf5766e0a3587a5501099d29d09f153c33b7721f12fc9589e0ebf3\narchive: Северный отдел\ncall-number: Ф. 16, оп. 2, д. 7\nseries: Opis 2\nFile: Lettre, 01.pdf"
   }
 ]

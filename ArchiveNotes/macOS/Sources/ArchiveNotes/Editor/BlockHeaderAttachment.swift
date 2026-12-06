@@ -282,7 +282,6 @@ final class BlockHeaderChipView: NSView {
     /// What this chip offers, in button order (W49.notes-chip-access).
     private var actions: [BlockHeaderChipAction] { BlockHeaderChipAction.available(for: box) }
     /// Tracks whether Add to Zotero succeeded for this chip so the `•••` menu reflects it.
-    private var didAddToZotero = false
 #if DEBUG
     var uiTestSourceNoteID: String? { box.anchor.notePassageTarget?.id.uuidString.lowercased() }
 #endif
@@ -461,7 +460,7 @@ final class BlockHeaderChipView: NSView {
     func overflowMenu() -> NSMenu {
         let menu = NSMenu(title: "More")
         for action in actions where !action.showsButton {
-            let title = (action == .addToZotero && didAddToZotero) ? "Added to Zotero" : action.menuTitle
+            let title = action.menuTitle
             let item = NSMenuItem(title: title, action: #selector(menuItemChosen(_:)), keyEquivalent: "")
             item.target = self
             item.tag = action.rawValue
@@ -531,32 +530,14 @@ final class BlockHeaderChipView: NSView {
     /// subjects as tags (the clipboard's CSL-JSON cannot carry them).
     private func addToZotero() {
         let anchor = box.anchor
-        Task { @MainActor [weak self] in
+        let window = alertWindow ?? NSApp.keyWindow
+        Task { @MainActor [weak self, weak window] in
             guard let sources = await SourceArchiveInfo.shared?.zoteroSources(for: anchor) else {
                 self?.reportCopyFailure(action: "Add to Zotero")
                 return
             }
-            do {
-                try await ZoteroConnector().save(sources)
-                self?.didAddToZotero = true
-            } catch {
-                self?.reportZoteroFailure(error as? ZoteroConnector.Failure ?? .notRunning)
-            }
+            await NotesZoteroActions.add(sources, in: window)
         }
-    }
-
-    private func reportZoteroFailure(_ failure: ZoteroConnector.Failure) {
-        let alert = NSAlert()
-        switch failure {
-        case .notRunning:
-            alert.messageText = "Zotero is not running on this Mac."
-            alert.informativeText = "Start Zotero and try again, or use Copy for Zotero and File ▸ Import from Clipboard."
-        case .refused(let status):
-            alert.messageText = "Zotero did not add this source."
-            alert.informativeText = "It answered \(status). Select a library or collection you can edit in Zotero and "
-                + "try again."
-        }
-        if let window = alertWindow { alert.beginSheetModal(for: window) } else { alert.runModal() }
     }
 
     private func reportCopyFailure(action: String = "Copy for Zotero") {

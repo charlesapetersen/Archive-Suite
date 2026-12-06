@@ -72,6 +72,7 @@ public enum CatalogueSourceFacts {
         }
         if let page = selection.page {
             // A page outside the record reports the missing document rather than another page's facts.
+            guard page > 0 else { return .unavailable(.missing(.document)) }
             return .catalogue([snapshot.facts(at: selection.relativePath, physicalPageIndex: page - 1)])
         }
         // A file-level selection describes each document, in page order, from its first page.
@@ -130,8 +131,15 @@ extension ZoteroSource {
         self.init(fileName: fileName, container: container, link: link)
         switch facts.document {
         case .failure(let failure):
+            catalogueFileID = (try? facts.file.get())?.revision.fileID
+            catalogueDocumentID = facts.page?.documentID
             catalogueUnavailable = failure.zoteroReason
         case .success(let resolved):
+            catalogueFileID = resolved.owner.revision.fileID
+            catalogueDocumentID = resolved.document.id
+            if let file = try? facts.file.get(), file.revision.fileID == catalogueFileID {
+                keepsLegacyExportAddress = file.pair.record.pages.allSatisfy { $0.documentID == resolved.document.id }
+            }
             guard let fields = resolved.document.fields else {
                 catalogueUnavailable = ItemFacts.Unavailable.invalid(.owner).zoteroReason
                 return
@@ -174,7 +182,18 @@ extension ZoteroSource {
             return [source]
         case .catalogue(let selections):
             let shown = container()
-            return selections.map { ZoteroSource(fileName: pdf.lastPathComponent, facts: $0, container: shown, link: link) }
+            return selections.map { facts in
+                // Whole-file links to multi-document PDFs need the page that identifies each exported document.
+                var documentLink = link
+                if let link, let url = URL(string: link),
+                   case .readerReveal(let root, let path, nil, let jpeg) = DurableLink(url: url),
+                   let firstPage = facts.page, selections.count > 1 {
+                    documentLink = DurableLink.readerReveal(rootGUID: root, relativePath: path,
+                                                          page: firstPage.physicalIndex + 1,
+                                                          jpegRelativePath: jpeg).url.absoluteString
+                }
+                return ZoteroSource(fileName: pdf.lastPathComponent, facts: facts, container: shown, link: documentLink)
+            }
         case .unavailable(let failure):
             var source = ZoteroSource(fileName: pdf.lastPathComponent, container: container(), link: link)
             source.catalogueUnavailable = failure.zoteroReason

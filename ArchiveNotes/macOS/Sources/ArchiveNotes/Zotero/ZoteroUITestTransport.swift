@@ -4,7 +4,9 @@ import Foundation
 /// socket: all supported requests receive deterministic local JSON, while every normal launch continues
 /// to use the production localhost client. This lets the VM prove the full confirmation/write path.
 #if DEBUG
-private struct ZoteroUITestTransport: ZoteroTransport {
+private actor ZoteroUITestTransport: ZoteroTransport {
+    private var citationReads = 0
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url else { throw URLError(.badURL) }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -25,9 +27,10 @@ private struct ZoteroUITestTransport: ZoteroTransport {
             if url.path.contains("NOTE1234") {
                 try await Task.sleep(for: .seconds(8)) // G16 observes the real chip's loading state.
             }
-            return response(url, status: 200, object: [
-                "bib": "<div class=\"csl-entry\">Citation for \(style).</div>",
-            ])
+            citationReads += 1
+            let updated = UserDefaults.standard.bool(forKey: "ANUITestZoteroRefresh") && citationReads > 1
+            let citation = updated ? "Updated citation for \(style)." : "Citation for \(style)."
+            return response(url, status: 200, object: ["bib": "<div class=\"csl-entry\">\(citation)</div>"])
         case nil where url.path == "/api/users/0/items/ABCD1234":
             return response(url, status: 200, object: [
                 "key": "ABCD1234",

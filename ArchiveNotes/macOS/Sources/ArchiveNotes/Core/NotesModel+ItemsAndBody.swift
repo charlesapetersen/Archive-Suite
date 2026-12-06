@@ -644,12 +644,14 @@ extension NotesModel {
     }
 
     /// A late citation response must neither resurrect a removed link nor overwrite a newer citation.
+    private enum CitationSaveError: Error { case referenceChanged }
+
     @discardableResult
     func cacheZoteroCitation(_ citation: String, for ref: ZoteroRef, in id: UUID) async -> Bool {
         await mutateItem(id, "save the Zotero citation") { item in
             guard let position = item.zotero.firstIndex(where: { $0.selectLink == ref.selectLink }),
                   item.zotero[position].citation == ref.citation,
-                  item.zotero[position].fetchedAt == ref.fetchedAt else { return }
+                  item.zotero[position].fetchedAt == ref.fetchedAt else { throw CitationSaveError.referenceChanged }
             item.zotero[position].citation = citation
             item.zotero[position].fetchedAt = Date()
         }
@@ -775,6 +777,8 @@ extension NotesModel {
             }
             await reloadItems()
             return true
+        } catch CitationSaveError.referenceChanged {
+            return false
         } catch let error as AdditionalDateEditError {
             statusMessage = error.localizedDescription
             return false

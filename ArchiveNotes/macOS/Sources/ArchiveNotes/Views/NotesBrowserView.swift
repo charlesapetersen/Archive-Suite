@@ -48,6 +48,7 @@ struct NotesBrowserView: View {
     @State private var relatedNoteSource: ItemSummary?
     @EnvironmentObject private var flushRegistry: EditorFlushRegistry
     @EnvironmentObject private var previewState: SourceBlockPreviewState
+    @EnvironmentObject private var zoteroStatus: ZoteroStatusModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.undoManager) private var undoManager
 
@@ -74,11 +75,17 @@ struct NotesBrowserView: View {
     }
 
     var body: some View {
+        browserContent
+            .focusedSceneValue(\.folderZoteroExport, folderZoteroExportAction)
+            .focusedSceneValue(\.refreshZoteroCitations, refreshZoteroAction)
+    }
+
+    private var browserContent: some View {
         let pendingDeletion = nav.pendingDeletion
         // The window's own Undo, as a delete's (the environment's is not the one Edit ▸ Undo reads), taken here in
         // the body: the sheet's content is built later, outside this window's environment.
         let windowUndo = window?.undoManager ?? undoManager
-        HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             if showingTree {
                 NotesFolderTreeView(model: model, nav: nav)
                     .frame(width: treeWidth)
@@ -225,6 +232,22 @@ struct NotesBrowserView: View {
                   nav.pendingDeletion?.id == pending.id, !Task.isCancelled else { return }
             await presentDeletion(pending, in: window)
         }
+    }
+
+    private var folderZoteroExportAction: (@MainActor (NotesZoteroActions.FolderDestination) -> Void)? {
+        guard nav.paneMode == .notes, model.isIndexReady, let folderID = model.selectedFolderId,
+              let folder = model.organization.folders.first(where: { $0.id == folderID }) else { return nil }
+        return { destination in
+            Task { await NotesZoteroActions.exportFolder(folder, to: destination, model: model,
+                                                        registry: flushRegistry, archiveRoots: previewState.grantedArchiveFolders,
+                                                        window: window) }
+        }
+    }
+
+    private var refreshZoteroAction: (@MainActor () -> Void)? {
+        let ids = nav.exportableSelection
+        guard !ids.isEmpty, !zoteroStatus.isRefreshingCitations else { return nil }
+        return { Task { await NotesZoteroActions.refresh(ids, model: model, status: zoteroStatus, window: window) } }
     }
 
     private var addRelatedNoteAction: (@MainActor () -> Void)? {

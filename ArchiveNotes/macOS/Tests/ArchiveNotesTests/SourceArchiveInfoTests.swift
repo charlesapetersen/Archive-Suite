@@ -80,6 +80,42 @@ struct SourceArchiveInfoTests {
         #expect(sent["itemType"] as? String == "document")
         #expect((sent["tags"] as? [[String: String]])?.compactMap { $0["tag"] } == ["Trotskyism"])
         #expect(sent["url"] as? String == source.link)
+        #expect((sent["extra"] as? String)?.contains("ArchiveSuite-ID: path-") == true)
+        #expect(sent["extra"] as? String == item["note"] as? String)
+    }
+
+    @Test("Folder sources group linked pages by source identity and save one CSL-JSON item outside the archive")
+    func folderSourcesBatch() async throws {
+        let fixture = try makeRoot()
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("Folder Sources-\(UUID())")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        defer {
+            try? FileManager.default.removeItem(at: fixture.root)
+            try? FileManager.default.removeItem(at: output)
+        }
+        let store = ReaderRootStore(defaults: scratchDefaults())
+        _ = store.grantRoot(fixture.root)
+        let info = SourceArchiveInfo(rootStore: store)
+        let first = anchor(fixture.marker, relative)
+        let wholeFile = SourceAnchor(link: DurableLink.readerReveal(rootGUID: fixture.marker.guid,
+                                                                   relativePath: relative, page: nil).url.absoluteString)
+        let missing = anchor(fixture.marker, "missing.pdf")
+        let resolved = await info.zoteroSources(for: [first, wholeFile, missing])
+        #expect(resolved.count == 3)
+        #expect(resolved[2] == nil)
+        let sources = ZoteroExport.uniqueSources(resolved.compactMap { $0 }.flatMap { $0 })
+        #expect(sources.count == 1)
+        let data = ZoteroExport.export(sources)
+        #expect(throws: NoteExportWriter.ExportError.self) {
+            try NoteExportWriter.writeZoteroJSON(data, folder: "Reading", into: fixture.root,
+                                                storeRoot: nil, archiveRoots: [fixture.root])
+        }
+        let saved = try NoteExportWriter.writeZoteroJSON(data, folder: "Reading", into: output,
+                                                         storeRoot: nil, archiveRoots: [fixture.root])
+        #expect(saved.lastPathComponent == "Reading Sources.json")
+        let decoded = try JSONSerialization.jsonObject(with: Data(contentsOf: saved)) as? [[String: Any]]
+        let item = try #require(decoded?.first)
+        #expect(item["URL"] as? String == first.link)
     }
 
     /// W49.storage-notes-zotero: a PDF with a catalogue companion is described by its record, read from the linked
@@ -124,7 +160,11 @@ struct SourceArchiveInfoTests {
 
         let fileLink = SourceAnchor(link: DurableLink.readerReveal(rootGUID: fixture.marker.guid, relativePath: relative,
                                                                    page: nil).url.absoluteString)
-        #expect(try #require(await info.zoteroSources(for: fileLink)).map(\.itemFields.title) == [nil, "Second document"])
+        let wholeFile = try #require(await info.zoteroSources(for: fileLink))
+        #expect(wholeFile.map(\.itemFields.title) == [nil, "Second document"])
+        #expect(wholeFile[0].link == sent[0].link)
+        #expect(wholeFile[1].link?.hasSuffix("&page=2") == true)
+        #expect(ZoteroExport.uniqueSources(wholeFile + sent).count == 2)
 
         let moved = fixture.root.deletingLastPathComponent().appendingPathComponent("Moved-\(UUID().uuidString)")
         try FileManager.default.moveItem(at: fixture.root, to: moved)

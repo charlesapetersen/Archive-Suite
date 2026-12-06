@@ -405,51 +405,132 @@ final class ZoteroExportTests: XCTestCase {
         XCTAssertEqual(ZoteroExport.zoteroDate(["date-parts": [[1946, 6, 3]], "circa": true]), "June 3, 1946")
     }
 
+    private func linkedSource(_ name: String, root: UUID, title: String = "Current title") -> ZoteroSource {
+        let link = DurableLink.readerReveal(rootGUID: root, relativePath: "Box 1/" + name, page: nil)
+        return ZoteroSource(fileName: name, tags: tags(["Labor"]), itemFields: .init(title: title),
+                            container: [.container: "Box 1", .folder: "2"], link: link.url.absoluteString)
+    }
+
     func testConnectorPostsBatchesToSaveItemsOnLoopback() async throws {
         let session = ZoteroStub.session()
-        ZoteroStub.reset(status: 201)
-        let sources = (0..<51).map { ZoteroSource(fileName: "\($0).pdf", tags: tags(["Labor"])) }
-        try await ZoteroConnector(port: 23999, session: session).save(sources)
+        ZoteroStub.reset(postStatuses: [201, 500])
+        let root = UUID()
+        let sources = (0..<52).map { linkedSource("\($0).pdf", root: root) }
+        let result = await ZoteroConnector(port: 23999, session: session).save(sources)
+        XCTAssertEqual(result.added, 50)
+        XCTAssertEqual(result.failure, .refused(status: 500))
         let requests = ZoteroStub.requests
-        XCTAssertEqual(requests.count, 2, "50 items a request")
-        for r in requests {
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/api/users/0/items", "/api/users/0/groups",
+                                                       "/connector/saveItems", "/connector/saveItems"])
+        for r in requests.suffix(2) {
             XCTAssertEqual(r.url?.absoluteString, "http://127.0.0.1:23999/connector/saveItems")
             XCTAssertEqual(r.httpMethod, "POST")
             XCTAssertEqual(r.value(forHTTPHeaderField: "Content-Type"), "application/json")
             XCTAssertEqual(r.value(forHTTPHeaderField: "X-Zotero-Connector-API-Version"), "3")
         }
-        let bodies = try requests.map { try XCTUnwrap(JSONSerialization.jsonObject(with: ZoteroStub.body($0)) as? [String: Any]) }
-        XCTAssertEqual(bodies.map { ($0["items"] as? [Any])?.count }, [50, 1])
+        let bodies = try requests.suffix(2).map {
+            try XCTUnwrap(JSONSerialization.jsonObject(with: ZoteroStub.body($0)) as? [String: Any])
+        }
+        XCTAssertEqual(bodies.map { ($0["items"] as? [Any])?.count }, [50, 2])
         XCTAssertNotEqual(bodies[0]["sessionID"] as? String, bodies[1]["sessionID"] as? String)
         let first = try XCTUnwrap((bodies[0]["items"] as? [[String: Any]])?.first)
         XCTAssertEqual((first["tags"] as? [[String: String]])?.first?["tag"], "Labor")
-
-        ZoteroStub.reset(status: 500)
-        do {
-            try await ZoteroConnector(port: 23999, session: session).save(sources)
-            XCTFail("a refusal throws")
-        } catch let failure as ZoteroConnector.Failure {
-            XCTAssertEqual(failure, .refused(status: 500))
-        }
-        XCTAssertEqual(ZoteroStub.requests.count, 1, "nothing is sent after a refused batch")
-
-        ZoteroStub.reset(status: 200)
-        let running = await ZoteroConnector(port: 23999, session: session).isRunning()
-        XCTAssertTrue(running)
-        XCTAssertEqual(ZoteroStub.requests.first?.url?.path, "/connector/ping")
     }
 
-    func testConnectorWithNothingListeningIsNotRunning() async throws {
-        // A port nothing listens on: the real loopback, no stub.
+    func testConnectorFindsPagedAndGroupMatchesAndOnlyCreatesTheNewSource() async throws {
+        let root = UUID()
+        let unchanged = linkedSource("unchanged.pdf", root: root)
+        var drifted = linkedSource("drifted.pdf", root: root, title: "Previous title")
+        let fresh = linkedSource("new.pdf", root: root)
+        let old = ZoteroExport.connectorItems([unchanged, drifted])
+        var zoteroEdited = old[0]
+        zoteroEdited["title"] = "A title edited in Zotero"
+        drifted.itemFields.title = "Revised title"
+        drifted.tags = tags(["1959"])
+        drifted.container = [.container: "Box 8", .folder: "5"]
+        drifted.people.authors = ["New Sender"]
+        var duplicatePage = unchanged
+        duplicatePage.link = DurableLink.readerReveal(rootGUID: root, relativePath: "Box 1/unchanged.pdf",
+                                                       page: 3, jpegRelativePath: "photo.jpg").url.absoluteString
+        ZoteroStub.reset(responses: [
+            "/api/users/0/items:0": try ZoteroStub.json([["key": "UNTAGGED", "data": ["extra": "Unrelated"]]],
+                                                            headers: ["Total-Results": "2"]),
+            "/api/users/0/items:1": try ZoteroStub.json([["key": "SAME1234", "data": zoteroEdited]],
+                                                            headers: ["Total-Results": "2"]),
+            "/api/users/0/groups:": try ZoteroStub.json([["id": 123]]),
+            "/api/groups/123/items:0": try ZoteroStub.json([["key": "DIFF1234", "data": old[1]]]),
+        ])
+        let result = await ZoteroConnector(port: 23999, session: ZoteroStub.session())
+            .save([unchanged, duplicatePage, drifted, fresh])
+        XCTAssertEqual(result.summary, "2 already in Zotero, 1 added. 1 of the existing items has changes to review.")
+        let difference = try XCTUnwrap(result.differences.first)
+        XCTAssertEqual(difference.selectURL.absoluteString, "zotero://select/groups/123/items/DIFF1234")
+        XCTAssertEqual(difference.changes.map(\.inZotero), ["Previous title", "", "Box 1, Folder 2", ""])
+        XCTAssertEqual(difference.changes.map(\.inArchive), ["Revised title", "1959", "Box 8, Folder 5", "New Sender"])
+        XCTAssertTrue(difference.updatedFields.contains("Title: Revised title"))
+        let posts = ZoteroStub.requests.filter { $0.httpMethod == "POST" }
+        XCTAssertEqual(posts.count, 1)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: ZoteroStub.body(try XCTUnwrap(posts.first)))
+                                    as? [String: Any])
+        let items = try XCTUnwrap(body["items"] as? [[String: Any]])
+        XCTAssertEqual(items.compactMap { $0["id"] as? String }, ["new.pdf"])
+        let csl = ZoteroExport.item(fresh)
+        XCTAssertEqual(items[0]["extra"] as? String, csl["note"] as? String)
+        XCTAssertEqual(items[0]["url"] as? String, fresh.link)
+    }
+
+    func testFailedOrIncompletePreflightNeverCreatesItems() async throws {
+        let source = linkedSource("a.pdf", root: UUID())
+        let connector = ZoteroConnector(port: 23999, session: ZoteroStub.session())
+        for (response, failure): (ZoteroStub.Response, ZoteroConnector.Failure) in [
+            (.init(status: 403, data: Data(), headers: [:]), .cannotCheck(status: 403)),
+            (try ZoteroStub.json(["invalid": true]), .invalidLibraryResponse),
+            (try ZoteroStub.json([] as [String], headers: ["Total-Results": "1"]), .invalidLibraryResponse),
+        ] {
+            ZoteroStub.reset(responses: ["/api/users/0/items:0": response])
+            let result = await connector.save([source])
+            XCTAssertEqual(result.failure, failure)
+            XCTAssertEqual(result.added, 0)
+            XCTAssertEqual(ZoteroStub.requests.map(\.httpMethod), ["GET"])
+        }
+    }
+
+    func testAdoptingASingleDocumentKeepsItsExistingZoteroMatch() async throws {
+        let legacy = linkedSource("adopted.pdf", root: UUID())
+        var adopted = legacy
+        adopted.catalogueFileID = UUID()
+        adopted.catalogueDocumentID = UUID()
+        adopted.keepsLegacyExportAddress = true
+        let connector = ZoteroConnector(port: 23999, session: ZoteroStub.session())
+        for (exported, selected) in [(legacy, adopted), (adopted, legacy)] {
+            let item = ZoteroExport.connectorItems([exported])[0]
+            ZoteroStub.reset(responses: ["/api/users/0/items:0": try ZoteroStub.json([["key": "SAME1234", "data": item]])])
+            let result = await connector.save([selected])
+            XCTAssertEqual(result.summary, "1 already in Zotero, 0 added.")
+            XCTAssertTrue(ZoteroStub.requests.allSatisfy { $0.httpMethod == "GET" })
+        }
+    }
+
+    func testAuthorAndSenderChangesHaveDistinctFieldsAndRevisions() async throws {
+        var published = linkedSource("letter.pdf", root: UUID())
+        published.itemFields.byline = "First Author"
+        published.people.authors = ["Second Author"]
+        let old = ZoteroExport.connectorItems([published])[0]
+        published.itemFields.byline = "First Author; Second Author"
+        ZoteroStub.reset(responses: ["/api/users/0/items:0": try ZoteroStub.json([["key": "DIFF1234", "data": old]])])
+        let result = await ZoteroConnector(port: 23999, session: ZoteroStub.session()).save([published])
+        let changes = try XCTUnwrap(result.differences.first?.changes)
+        XCTAssertEqual(changes.map(\.field), ["Author / Creator", "Sender (Extra)"])
+        XCTAssertEqual(changes.map(\.inArchive), ["First Author; Second Author", ""])
+        XCTAssertEqual(result.added, 0)
+    }
+
+    func testConnectorWithNothingListeningFailsPreflight() async {
         let connector = ZoteroConnector(port: 9)
         let running = await connector.isRunning()
         XCTAssertFalse(running)
-        do {
-            try await connector.save([ZoteroSource(fileName: "a.pdf")])
-            XCTFail("no Zotero throws")
-        } catch let failure as ZoteroConnector.Failure {
-            XCTAssertEqual(failure, .notRunning)
-        }
+        let result = await connector.save([linkedSource("a.pdf", root: UUID())])
+        XCTAssertEqual(result.failure, .cannotCheck(status: nil))
     }
 
     /// Add to Zotero into a real Zotero: every kind is saved, and read back through Zotero's local API with its
@@ -460,11 +541,17 @@ final class ZoteroExportTests: XCTestCase {
             throw XCTSkip("needs the VM's scratch Zotero (ARCHIVE_ZOTERO_LIVE=1)")
         }
         let marker = "W47 Live \(UUID().uuidString.prefix(8))"
-        let sources = everyKind(subjects: ["Trotskyism", "Labor", marker])
+        let root = UUID()
+        let sources = everyKind(subjects: ["Trotskyism", "Labor", marker]).map { original in
+            var source = original
+            source.link = DurableLink.readerReveal(rootGUID: root, relativePath: source.fileName, page: nil).url.absoluteString
+            return source
+        }
         let connector = ZoteroConnector()
         let running = await connector.isRunning()
         XCTAssertTrue(running)
-        try await connector.save(sources)
+        let result = await connector.save(sources)
+        XCTAssertEqual(result.added, sources.count, result.summary)
 
         var query = URLComponents(string: "http://127.0.0.1:\(ZoteroConnector.defaultPort)/api/users/0/items")!
         query.queryItems = [URLQueryItem(name: "tag", value: marker), URLQueryItem(name: "format", value: "json"),
@@ -504,10 +591,17 @@ final class ZoteroExportTests: XCTestCase {
     }
 }
 
-/// Answers every request with one status and records it.
+/// Fake Zotero HTTP responses, keyed by API path and page offset.
 final class ZoteroStub: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var status = 201
+    struct Response: Sendable {
+        let status: Int
+        let data: Data
+        let headers: [String: String]
+    }
+
+    nonisolated(unsafe) private static var responses: [String: Response] = [:]
+    nonisolated(unsafe) private static var postStatuses: [Int] = []
     nonisolated(unsafe) private static var recorded: [URLRequest] = []
 
     static func session() -> URLSession {
@@ -515,7 +609,16 @@ final class ZoteroStub: URLProtocol, @unchecked Sendable {
         config.protocolClasses = [ZoteroStub.self]
         return URLSession(configuration: config)
     }
-    static func reset(status: Int) { lock.withLock { self.status = status; recorded = [] } }
+    static func reset(responses: [String: Response] = [:], postStatuses: [Int] = []) {
+        lock.withLock {
+            self.responses = responses
+            self.postStatuses = postStatuses
+            recorded = []
+        }
+    }
+    static func json(_ object: Any, headers: [String: String] = [:]) throws -> Response {
+        .init(status: 200, data: try JSONSerialization.data(withJSONObject: object), headers: headers)
+    }
     static var requests: [URLRequest] { lock.withLock { recorded } }
     static func body(_ request: URLRequest) -> Data {
         if let body = request.httpBody { return body }
@@ -535,10 +638,21 @@ final class ZoteroStub: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
-        let status = Self.lock.withLock { Self.recorded.append(request); return Self.status }
-        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
+        let result: Response = Self.lock.withLock {
+            Self.recorded.append(request)
+            if request.httpMethod == "POST" {
+                return .init(status: Self.postStatuses.isEmpty ? 201 : Self.postStatuses.removeFirst(),
+                             data: Data(), headers: [:])
+            }
+            let url = request.url!
+            let start = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first(where: { $0.name == "start" })?.value ?? ""
+            return Self.responses[url.path + ":" + start] ?? .init(status: 200, data: Data("[]".utf8), headers: [:])
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: result.status, httpVersion: "HTTP/1.1",
+                                       headerFields: result.headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data())
+        client?.urlProtocol(self, didLoad: result.data)
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}

@@ -134,12 +134,63 @@ final class ZoteroExportReaderTests: XCTestCase {
                        "Zotero export.json")
     }
 
-    /// W47.ct-zotero-tags: what Add to Zotero reports.
-    func testAddToZoteroMessages() {
-        XCTAssertEqual(NavigationModel.zoteroAddedMessage(count: 2, failure: nil),
-                       "Added 2 documents to Zotero, with their subjects as tags, in the library or collection selected there.")
-        XCTAssertTrue(NavigationModel.zoteroAddedMessage(count: 1, failure: .notRunning).hasPrefix("Zotero is not running"))
-        XCTAssertTrue(NavigationModel.zoteroAddedMessage(count: 1, failure: .refused(status: 500))
-            .contains("did not add the 1 document (it answered 500)"))
+    func testReaderLinksAndMarkersReachLocalAPICheckBeforeAnyCreate() async throws {
+        let marker = try RootMarker.ensure(at: root, kind: .reader, name: "Scratch")
+        let folder = root.appendingPathComponent("Box #1")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let pdf = folder.appendingPathComponent("Letter & Notes.pdf")
+        try Data("scratch fixture".utf8).write(to: pdf)
+        try (pdf as NSURL).setResourceValue(["1959", "Unread"], forKey: .tagNamesKey)
+        let nav = fixtureNavigationModel(pinnedTo: root)
+        let canonical = URL(fileURLWithPath: try XCTUnwrap(nav.rootStore.discoveredPathPrefix))
+            .appendingPathComponent("Box #1/Letter & Notes.pdf")
+        let file = ArchiveFile(url: canonical, name: pdf.lastPathComponent, fileType: "pdf",
+                               tags: DocumentTags.parse(raw: ["1968", "Unread"], labelNumber: nil), contentModified: nil)
+        let gather = try XCTUnwrap(nav.zoteroGathererWithLinks([file]))
+        let sources = gather()
+        let actual = try XCTUnwrap(sources.first?.link.flatMap(URL.init(string:)).flatMap(DurableLink.init(url:)))
+        XCTAssertEqual(actual, .readerReveal(rootGUID: marker.guid, relativePath: "Box #1/Letter & Notes.pdf", page: nil))
+        let note = try XCTUnwrap(ZoteroExport.item(sources[0])["note"] as? String)
+        XCTAssertTrue(note.hasPrefix("ArchiveSuite-ID: path-"))
+        XCTAssertTrue(note.contains("ArchiveSuite-Rev: "))
+        XCTAssertEqual(ZoteroExport.connectorItems(sources)[0]["date"] as? String, "1959",
+                       "The export reads Finder again even if the row shows 1968")
+
+        let existing = try JSONSerialization.data(withJSONObject: [
+            ["key": "READER01", "data": ZoteroExport.connectorItems(sources)[0]],
+        ])
+        ReaderZoteroProtocol.setExisting(existing)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ReaderZoteroProtocol.self]
+        let connector = ZoteroConnector(port: 23120, session: URLSession(configuration: configuration))
+        let result = await connector.save(sources)
+        XCTAssertEqual(result.summary, "1 already in Zotero, 0 added.")
     }
+}
+
+private final class ReaderZoteroProtocol: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var existing = Data()
+
+    static func setExisting(_ data: Data) { lock.withLock { existing = data } }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let url = request.url!
+        let data: Data
+        switch (request.httpMethod, url.path) {
+        case ("GET", "/api/users/0/items"): data = Self.lock.withLock { Self.existing }
+        case ("GET", "/api/users/0/groups"): data = Data("[]".utf8)
+        default:
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
