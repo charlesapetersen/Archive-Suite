@@ -105,6 +105,7 @@ public struct ParsedPDFTextPage: Sendable, Equatable {
     public let header: PDFPageHeader?
     public let body: String
     internal var headerLineCount: Int = 0
+    internal var headerText = ""
 }
 
 /// Zero-based physical text slot. Missing headers remain represented, so a summary cannot silently
@@ -127,7 +128,7 @@ public enum PDFMetadataSummary<Value: Sendable & Equatable>: Sendable, Equatable
     }
 }
 
-/// Existing fullBody (all pages for FTS) and strippedBody (page 2 for display) semantics are preserved.
+/// Full extraction, the first transcription for display, and the separate search text for the entire PDF.
 /// Per-page metadata is separate: never apply the first text page's Kind/reader to a whole merged file.
 public struct ExtractedContent: Sendable {
     public var fullBody: String
@@ -137,6 +138,9 @@ public struct ExtractedContent: Sendable {
     public var textPages: [PDFTextPageMetadata]
     /// What each physical page is (`PDFPageRole.roles(of:)`).
     public var pageRoles: [PDFPageRole]
+    /// Text on every physical page, with recognized processing headers removed.
+    public let searchBody: String
+    public let processingHeader: String
 
     public var kindSummary: PDFMetadataSummary<OCRPageKind> {
         .summarize(textPages.map { $0.header?.kind })
@@ -146,13 +150,16 @@ public struct ExtractedContent: Sendable {
     }
 
     public init(fullBody: String, strippedBody: String, classification: String?, pageCount: Int,
-                textPages: [PDFTextPageMetadata] = [], pageRoles: [PDFPageRole]? = nil) {
+                textPages: [PDFTextPageMetadata] = [], pageRoles: [PDFPageRole]? = nil,
+                searchBody: String? = nil, processingHeader: String = "") {
         self.fullBody = fullBody
         self.strippedBody = strippedBody
         self.classification = classification
         self.pageCount = pageCount
         self.textPages = textPages
         self.pageRoles = pageRoles ?? PDFPageRole.pairs(pageCount)
+        self.searchBody = searchBody ?? fullBody
+        self.processingHeader = processingHeader
     }
 }
 
@@ -259,26 +266,38 @@ public enum PDFHeaderParser {
         guard let doc = PDFDocument(url: url), !doc.isLocked else { return nil }
         // A list that does not fit is not read (`PDFPageRole`), so no page takes its header from it.
         let carried = doc.documentRef.flatMap(PDFHeaderCarrier.pages(of:)).flatMap { $0.count == doc.pageCount ? $0 : nil }
-        let roles = PDFPageRole.roles(of: doc)
+        let roles = carried.map { PDFPageRole.roles(carried: $0, pageCount: doc.pageCount) }
+            ?? PDFPageRole.uncarried(doc)
         var texts: [String] = []
+        var bodies: [String] = []
+        var headers: [String] = []
         var textPages: [PDFTextPageMetadata] = []
         var firstTextPage: ParsedPDFTextPage?
         for i in 0..<doc.pageCount {
-            let text = doc.page(at: i)?.string ?? ""
+            guard let page = doc.page(at: i) else { continue }
+            let text = page.string ?? ""
+            let carriedText = carried?[i]
+            // A merged PDF may contain a processing page outside the paired layout the viewer inferred.
+            let inline = carriedText == nil && (roles[i] == .text || text.contains("Extracted text.")) ? parse(page) : nil
+            let carriedHeader = carriedText.flatMap { parse($0).header }
+            let headerText = carriedHeader == nil ? (inline?.headerText ?? "") : (carriedText ?? "")
+            let body = inline.flatMap { $0.headerText.isEmpty ? nil : $0.body } ?? text
+            if !body.isEmpty { bodies.append(body) }
+            if !headerText.isEmpty { headers.append(headerText) }
             switch roles[i] {
             case .searchable:
                 // W42.int-s5-searchable: the header is the carrier's; the page's own text is the layer, all body.
-                let header = carried?[i].flatMap { parse($0).header }
-                let headerText = header != nil ? carried?[i] ?? "" : ""
-                let page = ParsedPDFTextPage(header: header, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
-                if !(headerText + text).isEmpty { texts.append([headerText, text].filter { !$0.isEmpty }.joined(separator: "\n")) }
-                textPages.append(PDFTextPageMetadata(pageIndex: i, header: header))
-                if firstTextPage == nil { firstTextPage = page }
+                if carriedHeader != nil, let carriedText { texts.append(carriedText) }
+                if !text.isEmpty { texts.append(text) }
+                textPages.append(PDFTextPageMetadata(pageIndex: i, header: carriedHeader))
+                if firstTextPage == nil {
+                    firstTextPage = ParsedPDFTextPage(header: carriedHeader,
+                        body: text.trimmingCharacters(in: .whitespacesAndNewlines))
+                }
             case .text:
                 if !text.isEmpty { texts.append(text) }
-                let parsed = doc.page(at: i).map { parse($0) } ?? parse(text)
-                textPages.append(PDFTextPageMetadata(pageIndex: i, header: parsed.header))
-                if firstTextPage == nil { firstTextPage = parsed }
+                textPages.append(PDFTextPageMetadata(pageIndex: i, header: inline?.header))
+                if firstTextPage == nil { firstTextPage = inline }
             case .image:
                 if !text.isEmpty { texts.append(text) }
             }
@@ -287,7 +306,9 @@ public enum PDFHeaderParser {
         return ExtractedContent(fullBody: fullBody,
             strippedBody: firstTextPage?.header != nil ? firstTextPage!.body : fullBody,
             classification: firstTextPage?.header?.classification, pageCount: doc.pageCount,
-            textPages: textPages, pageRoles: roles)
+            textPages: textPages, pageRoles: roles,
+            searchBody: headers.isEmpty ? fullBody : bodies.joined(separator: "\n"),
+            processingHeader: headers.joined(separator: "\n"))
     }
 
     /// The header of every text page and searchable page of `doc`, in page order (`PDFPageRole`), without the bodies:
@@ -348,7 +369,7 @@ public enum PDFHeaderParser {
         }
         parsed = ParsedPDFTextPage(header: parsed.header,
             body: (body as String).trimmingCharacters(in: .whitespacesAndNewlines),
-            headerLineCount: parsed.headerLineCount)
+            headerLineCount: parsed.headerLineCount, headerText: parsed.headerText)
         return parsed
     }
 
@@ -461,7 +482,8 @@ public enum PDFHeaderParser {
         else { header.diagnostics.append(.invalidKind) }
         if header.diagnostics.contains(.outOfOrderKind) { header.kind = nil }
         return ParsedPDFTextPage(header: header, body: lines.dropFirst(index).joined(separator: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines), headerLineCount: index)
+            .trimmingCharacters(in: .whitespacesAndNewlines), headerLineCount: index,
+            headerText: lines.prefix(index).joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     private struct ProvenanceCandidate {

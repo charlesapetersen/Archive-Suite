@@ -182,6 +182,11 @@ private struct RuleListView: View {
 }
 
 private struct RuleRowView: View {
+    private enum OperatorChoice: Hashable {
+        case standard(RuleOperator)
+        case similarSpellings
+    }
+
     @Binding var rule: SearchRule
     @ObservedObject var model: NavigationModel
     let otherFacets: Set<ContainerCatalog.FacetConstraint>
@@ -215,8 +220,13 @@ private struct RuleRowView: View {
                 }
                 .labelsHidden().fixedSize()
                 .accessibilityIdentifier("ar.advanced.rule.field")
-                Picker("Operator", selection: $rule.op) {
-                    ForEach(rule.field.operators, id: \.self) { Text($0.label(for: rule.field)).tag($0) }
+                Picker("Operator", selection: operatorBinding) {
+                    ForEach(rule.field.operators, id: \.self) {
+                        Text($0.label(for: rule.field)).tag(OperatorChoice.standard($0))
+                    }
+                    if rule.field == .ocrText {
+                        Text("allows similar spellings").tag(OperatorChoice.similarSpellings)
+                    }
                 }
                 .labelsHidden().fixedSize()
                 .accessibilityIdentifier("ar.advanced.rule.op")
@@ -233,6 +243,22 @@ private struct RuleRowView: View {
             if field.textKind != rule.field.textKind { rule.text = ""; rule.text2 = "" }
             rule.field = field
             if !field.operators.contains(rule.op) { rule.op = field.operators[0] }
+            if !rule.supportsSimilarSpellings { rule.allowSimilarSpellings = false }
+        })
+    }
+
+    private var operatorBinding: Binding<OperatorChoice> {
+        Binding(get: {
+            rule.supportsSimilarSpellings && rule.allowSimilarSpellings ? .similarSpellings : .standard(rule.op)
+        }, set: { choice in
+            switch choice {
+            case .standard(let op):
+                rule.op = op
+                rule.allowSimilarSpellings = false
+            case .similarSpellings:
+                rule.op = .allWords
+                rule.allowSimilarSpellings = true
+            }
         })
     }
 
@@ -267,6 +293,8 @@ private struct RuleValueView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(minWidth: 160, maxWidth: .infinity)
                 .help(rule.field == .fileName ? "Part of the file name"
+                      : rule.supportsSimilarSpellings && rule.allowSimilarSpellings
+                      ? "If no documents match all the words, try a nearby spelling of one word."
                       : "Words separated by spaces; end a word with * to match its beginning (news* finds newspaper)")
                 .accessibilityIdentifier("ar.advanced.rule.text")
         case .tags:

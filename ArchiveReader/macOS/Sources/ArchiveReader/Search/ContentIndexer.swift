@@ -382,10 +382,14 @@ final class ContentIndexer: ObservableObject {
             let path = file.path
             let stamp = Self.stamp(file)
             if let content = extractPDF(file.url) {
+                let documentFields = content.textPages.compactMap { $0.header?.itemFields }
+                    .flatMap { fields in fields.lines.map { $0.value } }.joined(separator: "\n")
                 return IndexRow(path: path, mtime: stamp.mtime, identity: stamp.identity, name: file.name,
-                                classification: content.classification, body: content.fullBody,
+                                classification: content.classification, body: content.searchBody,
                                 pageCount: content.pageCount,
                                 hasText: !content.fullBody.isEmpty, readable: true,
+                                processingHeader: content.processingHeader,
+                                documentFields: documentFields,
                                 headerFields: file.isCatalogue ? [:] : IndexedItemFields.values(of: IndexedItemFields.header(of: content)),
                                 userFields: user,
                                 isCatalogue: file.isCatalogue)
@@ -515,6 +519,11 @@ final class ContentIndexer: ObservableObject {
     func search(expression: String, bodyOnly: Bool = false) async -> [String] {
         guard let index = await openForQuery() else { return [] }
         return await index.search(expression: expression, bodyOnly: bodyOnly)
+    }
+
+    func fuzzyOCRExpression(_ expression: String, words: [String], bodyOnly: Bool) async -> String {
+        guard let index = await openForQuery() else { return expression }
+        return await index.fuzzyOCRExpression(expression, words: words, bodyOnly: bodyOnly)
     }
 
     /// `searchRanked` for a ready-made expression (an Advanced Search's text rules together).

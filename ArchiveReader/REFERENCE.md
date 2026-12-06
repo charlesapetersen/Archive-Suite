@@ -236,9 +236,9 @@ writes against the real corpus — always a copy.
   `pruneIfSettled` pass — gated on settled + non-empty + two-emission absence confirmation +
   component-boundary root scope; batched deletes; never folded into the indexing emission.
   **Relevance-ranked search (bm25):** search results are ordered by FTS5 `bm25` score. The Search OCR text
-  box matches the body column alone (`body : (…)`, W40.fix-reader-ocr-search-names: a word only in a file
-  name or classification is no hit; the filter bar's name box searches names). Advanced Search's "Any text"
-  reaches every column, weighted name=10, classification=5, body=1. The nav list
+  box matches the OCR body and, for legacy roots, the PDF's item fields and the user's corrections.
+  Advanced Search's "Any text" also reaches processing headers, names and classifications. Name matches
+  carry weight 10, classification and corrections 5, and body and PDF metadata 1. The nav list
   auto-switches to a `.relevance` sort while a query is active (falls back to the default sort on clear).
   **Search-during-index refresh:** when an index pass finishes, the active FTS query (user + scope) is
   automatically re-run so newly indexed files appear without a manual re-search.

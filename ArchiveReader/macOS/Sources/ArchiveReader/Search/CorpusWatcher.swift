@@ -37,7 +37,7 @@ enum ExactFileURL {
     }
 }
 
-/// The two recovery primitives an FSEvents batch can request.
+/// Discovery work and metadata refreshes requested by an FSEvents batch.
 ///
 /// Paths stay byte-for-byte filesystem paths. No Unicode normalisation or symlink resolution belongs
 /// here: the watcher is reporting the namespace that changed, and the corpus contains decomposed names.
@@ -46,8 +46,9 @@ struct CorpusWatchRequest: Sendable, Equatable {
     var subtrees: CorpusWatchPathSet = []
     var fullRescan = false
     var reResolveRoot = false
+    var containersChanged = false
 
-    var isEmpty: Bool { paths.isEmpty && subtrees.isEmpty && !fullRescan && !reResolveRoot }
+    var isEmpty: Bool { paths.isEmpty && subtrees.isEmpty && !fullRescan && !reResolveRoot && !containersChanged }
 
     mutating func merge(_ other: CorpusWatchRequest) {
         if other.reResolveRoot {
@@ -62,6 +63,7 @@ struct CorpusWatchRequest: Sendable, Equatable {
             return
         }
         guard !fullRescan else { return }
+        containersChanged = containersChanged || other.containersChanged
         paths.formUnion(other.paths)
         subtrees.formUnion(other.subtrees)
         compactSubtrees()
@@ -118,8 +120,17 @@ struct CorpusWatchRequest: Sendable, Equatable {
 
             if has(eventFlags, FSEventStreamEventFlags(kFSEventStreamEventFlagOwnEvent)) { continue }
             guard !isAtomicWriteTemporarySibling(path) else { continue }
-            if same(path, rootPath) { request.fullRescan = true }
-            else { request.paths.insert(path) }
+            if same(path, rootPath) {
+                request.fullRescan = true
+                continue
+            }
+            // The hidden metadata directory can be created, replaced or removed as a unit.
+            let metadata = "/" + ContainerFile.folderName
+            if path.hasSuffix(metadata + "/" + ContainerFile.fileName) || path.hasSuffix(metadata) {
+                request.containersChanged = true
+                continue
+            }
+            request.paths.insert(path)
         }
 
         if request.reResolveRoot {

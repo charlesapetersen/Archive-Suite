@@ -15,6 +15,8 @@ struct IndexRow: Sendable {
     let pageCount: Int
     let hasText: Bool
     let readable: Bool
+    var processingHeader = ""
+    var documentFields = ""
     /// Page 2's item fields and the user's corrections beside the file (W49.reader-item-fields-search).
     var headerFields: [CheckableField: String] = [:]
     var userFields: [CheckableField: String] = [:]
@@ -101,15 +103,24 @@ actor ContentIndex {
             // cache, and dropping inside the same file leaves no orphan behind.
             // W49.reader-item-fields-search: the same for `header_fields`/`user_fields` and the FTS `fields` column;
             // Retired segment-sidecar names can still be present in FTS in a warm cache. Rebuild both tables.
+            // Old rows contain the processing header in body. Their freshness stamps must go too so
+            // the next pass re-extracts every PDF using the separate search texts.
             let columns = try columnNames("files")
-            if !columns.isEmpty,
-               !columns.contains("inode") || !columns.contains("user_fields") || !columns.contains("is_catalogue")
-                   || columns.contains("sidecar_names") || columns.contains("sidecar_stamp") {
+            let ftsColumns = try columnNames("fts")
+            if (!columns.isEmpty || !ftsColumns.isEmpty) &&
+                (!columns.contains("inode") || !columns.contains("user_fields") || !columns.contains("is_catalogue")
+                    || columns.contains("sidecar_names") || columns.contains("sidecar_stamp")
+                    || !ftsColumns.contains("processing_header") || !ftsColumns.contains("document_fields")) {
                 try exec("DROP TABLE IF EXISTS fts;")
-                try exec("DROP TABLE files;")
+                try exec("DROP TABLE IF EXISTS files;")
             }
             try exec("CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, mtime REAL, inode INTEGER, size INTEGER, page_count INTEGER, has_text INTEGER, readable INTEGER, header_fields TEXT, user_fields TEXT, is_catalogue INTEGER NOT NULL DEFAULT 0);")
-            try exec("CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(body, classification, name, fields, path UNINDEXED);")
+            try exec("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
+                    body, classification, name, fields, processing_header, document_fields, path UNINDEXED,
+                    tokenize='unicode61 remove_diacritics 2'
+                );
+                """)
             try exec("""
                 CREATE TABLE IF NOT EXISTS catalogue_documents(
                     path TEXT NOT NULL, document_id TEXT NOT NULL, digest TEXT NOT NULL,
@@ -200,6 +211,7 @@ actor ContentIndex {
     func upsert(path: String, mtime: Double, identity: ContentIdentity? = nil, name: String,
                 classification: String?, body: String,
                 pageCount: Int = 0, hasText: Bool = true, readable: Bool = true,
+                processingHeader: String = "", documentFields: String = "",
                 headerFields: [CheckableField: String] = [:], userFields: [CheckableField: String] = [:],
                 isCatalogue: Bool = false) throws {
         try checkCurrentScope()
@@ -207,6 +219,7 @@ actor ContentIndex {
         do {
             try upsertRow(path: path, mtime: mtime, identity: identity, name: name, classification: classification,
                           body: body, pageCount: pageCount, hasText: hasText, readable: readable,
+                          processingHeader: processingHeader, documentFields: documentFields,
                           headerFields: headerFields, userFields: userFields,
                           isCatalogue: isCatalogue)
             try exec("COMMIT;")
@@ -228,6 +241,7 @@ actor ContentIndex {
                 try upsertRow(path: row.path, mtime: row.mtime, identity: row.identity, name: row.name,
                               classification: row.classification, body: row.body,
                               pageCount: row.pageCount, hasText: row.hasText, readable: row.readable,
+                              processingHeader: row.processingHeader, documentFields: row.documentFields,
                               headerFields: row.headerFields, userFields: row.userFields,
                               isCatalogue: row.isCatalogue)
             }
@@ -243,6 +257,7 @@ actor ContentIndex {
     private func upsertRow(path: String, mtime: Double, identity: ContentIdentity?, name: String,
                            classification: String?,
                            body: String, pageCount: Int, hasText: Bool, readable: Bool,
+                           processingHeader: String, documentFields: String,
                            headerFields: [CheckableField: String], userFields: [CheckableField: String],
                            isCatalogue: Bool) throws {
         guard scope == nil || scope?.relativePath(path) != nil else {
@@ -257,6 +272,7 @@ actor ContentIndex {
             if sqlite3_step(sel) == SQLITE_ROW { rowid = sqlite3_column_int64(sel, 0) }
             sqlite3_finalize(sel)
         }
+        let ftsRowID: Int64
         if let rowid {
             try run("DELETE FROM fts WHERE rowid = ?;") { sqlite3_bind_int64($0, 1, rowid) }
             try run("UPDATE files SET mtime = ?, inode = ?, size = ?, page_count = ?, has_text = ?, readable = ?, header_fields = ?, user_fields = ?, is_catalogue = ? WHERE rowid = ?;") {
@@ -270,7 +286,7 @@ actor ContentIndex {
                 sqlite3_bind_int($0, 9, isCatalogue ? 1 : 0)
                 sqlite3_bind_int64($0, 10, rowid)
             }
-            try insertFTS(rowid: rowid, body: body, classification: classification, name: name, fields: fields, path: path)
+            ftsRowID = rowid
         } else {
             try run("INSERT INTO files(path, mtime, inode, size, page_count, has_text, readable, header_fields, user_fields, is_catalogue) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?);") {
                 self.bindPath($0, 1, path); sqlite3_bind_double($0, 2, mtime)
@@ -282,9 +298,10 @@ actor ContentIndex {
                 self.bindText($0, 9, user)
                 sqlite3_bind_int($0, 10, isCatalogue ? 1 : 0)
             }
-            let newRow = sqlite3_last_insert_rowid(db)
-            try insertFTS(rowid: newRow, body: body, classification: classification, name: name, fields: fields, path: path)
+            ftsRowID = sqlite3_last_insert_rowid(db)
         }
+        try insertFTS(rowid: ftsRowID, body: body, classification: classification, name: name, fields: fields,
+                      processingHeader: processingHeader, documentFields: documentFields, path: path)
     }
 
     /// Adopted content rows must be re-extracted if the path later returns to legacy mode.
@@ -403,8 +420,8 @@ actor ContentIndex {
     /// Full-text search of the **OCR text** (the body column) → matching file paths. This is the
     /// "Search OCR text" box: a word only in the file name or the classification is not a hit
     /// (W40.fix-reader-ocr-search-names; the filter bar's name box searches names). The user's corrected
-    /// item fields (the `fields` column) are searched with the body, which holds page 2's own
-    /// (W49.reader-item-fields-search). Input is tokenized
+    /// item fields and Page 2's item-field values are searched with the body (W49.reader-item-fields-search).
+    /// Input is tokenized
     /// and quoted so arbitrary user text can never be an FTS5 syntax error; terms are AND-combined.
     ///
     /// Returns **all** matching paths by default (`limit == nil`), ordered by **bm25 relevance**
@@ -439,16 +456,15 @@ actor ContentIndex {
 
     private func rankedHits(match: String, limit: Int? = nil) -> [(rowid: Int64, path: String)] {
         guard !match.isEmpty else { return [] }
-        // bm25 weights in FTS5 column order (body, classification, name, fields), for an expression
-        // that reaches every column (Advanced Search's "Any text"): name hits rank highest (10), then
-        // classification and the user's item fields (5), then body (1). bm25 returns negative scores
+        // For Advanced Search's "Any text", name hits rank highest (10), then classification and
+        // corrected item fields (5), then body and the PDF's own metadata (1). bm25 returns negative scores
         // (more negative = more relevant); ORDER BY ascending puts the best matches first.
         let sql = limit == nil
-            ? "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0);"
-            : "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0) LIMIT ?;"
+            ? "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0, 1.0, 1.0);"
+            : "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0, 1.0, 1.0) LIMIT ?;"
         guard let stmt = prepare(sql) else { return [] }
         defer { sqlite3_finalize(stmt) }
-        bindText(stmt, 1, match)
+        bindSearchText(stmt, 1, match)
         if let limit { sqlite3_bind_int(stmt, 2, Int32(limit)) }
         var hits: [(rowid: Int64, path: String)] = []
         while sqlite3_step(stmt) == SQLITE_ROW {
@@ -489,7 +505,7 @@ actor ContentIndex {
         guard !Task.isCancelled else { return RankedSearch(paths: [], snippets: [:]) }
         let hits = rankedHits(query, bodyOnly: bodyOnly)
         // The live OCR box tries a near match only when the ordinary prefix search found nothing.
-        if hits.isEmpty, allowApproximate, let approximate = approximateOCRMatch(query, bodyOnly: bodyOnly) {
+        if hits.isEmpty, allowApproximate, let approximate = approximateOCRMatch(matchTerms(query), bodyOnly: bodyOnly) {
             let nearHits = rankedHits(match: approximate.match)
             let top = Array(nearHits.prefix(max(0, snippetLimit)))
             return RankedSearch(paths: nearHits.map { $0.path },
@@ -518,9 +534,27 @@ actor ContentIndex {
                  budget: budget, approximateBranches: approximateBranches)
     }
 
-    private func approximateOCRMatch(_ query: String, bodyOnly: Bool)
+    /// Advanced Search keeps its literal matching and explicit prefix syntax. It asks for alternatives
+    /// only when the ordinary expression has no hits, just like the live OCR search.
+    func fuzzyOCRExpression(_ expression: String, words: [String], bodyOnly: Bool) -> String {
+        guard !Task.isCancelled, let stmt = prepare("SELECT 1 FROM fts WHERE fts MATCH ? LIMIT 1;") else {
+            return expression
+        }
+        bindSearchText(stmt, 1, expression)
+        let result = sqlite3_step(stmt)
+        sqlite3_finalize(stmt)
+        guard result == SQLITE_DONE else { return expression }
+        let terms = words.compactMap { word -> (Substring, String)? in
+            guard let term = AdvancedSearchText.ftsExpression(op: .allWords, text: word, column: nil) else {
+                return nil
+            }
+            return (word[...], term)
+        }
+        return approximateOCRMatch(terms, bodyOnly: bodyOnly)?.match ?? expression
+    }
+
+    private func approximateOCRMatch(_ terms: [(token: Substring, term: String)], bodyOnly: Bool)
         -> (match: String, branches: [ApproximateBranch])? {
-        let terms = matchTerms(query)
         guard (1...OCRSearchEdits.maxQueryTerms).contains(terms.count), !Task.isCancelled,
               (try? exec("CREATE VIRTUAL TABLE IF NOT EXISTS temp.ocr_words USING fts5vocab(main, fts, col);")) != nil
         else { return nil }
@@ -545,7 +579,7 @@ actor ContentIndex {
     private func nearbyOCRTerms(_ variants: [String], bodyOnly: Bool) -> [String] {
         guard !variants.isEmpty, !Task.isCancelled else { return [] }
         let placeholders = Array(repeating: "?", count: variants.count).joined(separator: ",")
-        let columns = bodyOnly ? "'body'" : "'body', 'fields'"
+        let columns = bodyOnly ? "'body'" : "'body', 'fields', 'document_fields'"
         let sql = """
             SELECT term FROM temp.ocr_words WHERE term IN (\(placeholders)) AND col IN (\(columns))
             GROUP BY term ORDER BY max(doc) DESC, term LIMIT \(OCRSearchEdits.alternativesPerTerm);
@@ -617,7 +651,7 @@ actor ContentIndex {
             guard let qualifier else { return nil }
             for branch in approximateBranches {
                 sqlite3_reset(qualifier)
-                bindText(qualifier, 1, branch.match)
+                bindSearchText(qualifier, 1, branch.match)
                 sqlite3_bind_int64(qualifier, 2, rowid)
                 if sqlite3_step(qualifier) == SQLITE_ROW { return branch.highlight }
             }
@@ -632,7 +666,7 @@ actor ContentIndex {
             bindText(stmt, 3, SearchSnippet.closeMark)
             bindText(stmt, 4, SearchSnippet.ellipsis)
             sqlite3_bind_int(stmt, 5, Int32(SearchSnippet.tokenCount))
-            bindText(stmt, 6, expression)
+            bindSearchText(stmt, 6, expression)
             sqlite3_bind_int64(stmt, 7, rowid)
             guard sqlite3_step(stmt) == SQLITE_ROW else { return "" }
             return sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? ""
@@ -648,6 +682,10 @@ actor ContentIndex {
             if !snip.contains(SearchSnippet.openMark) {
                 let fields = snippet(column: Self.fieldsColumn, rowid: hit.rowid, expression: expression)
                 if fields.contains(SearchSnippet.openMark) { snip = fields }
+            }
+            if !snip.contains(SearchSnippet.openMark) {
+                let document = snippet(column: Self.documentFieldsColumn, rowid: hit.rowid, expression: expression)
+                if document.contains(SearchSnippet.openMark) { snip = document }
             }
             if !snip.isEmpty { out[hit.path] = snip }
         }
@@ -676,11 +714,13 @@ actor ContentIndex {
     }
 
     /// The FTS columns the OCR text box and an Advanced Search OCR-text rule match: the text and the user's
-    /// corrected item fields (W49.reader-item-fields-search).
-    nonisolated static let ocrTextColumns = "{body fields}"
+    /// Page 2's item-field values and the user's corrections (W49.reader-item-fields-search).
+    nonisolated static let ocrTextColumns = "{body fields document_fields}"
 
     /// The FTS column index of `fields`, for `snippet()`.
     nonisolated static let fieldsColumn: Int32 = 3
+
+    private static let documentFieldsColumn: Int32 = 5
 
     /// Page 2's item fields and the user's corrections, per indexed path among `paths` that has
     /// any. One scan of the rows that have any, since most files (made before the apps) have none.
@@ -739,7 +779,7 @@ actor ContentIndex {
                     sqlite3_bind_int64($0, 2, rowid)
                 }
                 try run("UPDATE fts SET fields = ? WHERE rowid = ?;") {
-                    self.bindText($0, 1, IndexedItemFields.searchText(values))
+                    self.bindSearchText($0, 1, IndexedItemFields.searchText(values))
                     sqlite3_bind_int64($0, 2, rowid)
                 }
                 changed += 1
@@ -898,7 +938,7 @@ actor ContentIndex {
     }
 
     /// `ftsMatchExpression` limited to the OCR text and the user's item fields:
-    /// `{body fields} : ("term1" "term2"*)`.
+    /// `{body fields document_fields} : ("term1" "term2"*)`.
     /// What `search` and `searchRanked` match with; empty for an empty query.
     nonisolated func ocrTextMatchExpression(_ query: String) -> String {
         let expression = ftsMatchExpression(query)
@@ -962,17 +1002,27 @@ actor ContentIndex {
     }
 
     private func insertFTS(rowid: Int64, body: String, classification: String?, name: String, fields: String,
-                           path: String) throws {
-        try run("INSERT INTO fts(rowid, body, classification, name, fields, path) VALUES(?, ?, ?, ?, ?, ?);") { stmt in
+                           processingHeader: String, documentFields: String, path: String) throws {
+        try run("""
+            INSERT INTO fts(rowid, body, classification, name, fields, processing_header, document_fields, path)
+                VALUES(?, ?, ?, ?, ?, ?, ?, ?);
+            """) { stmt in
             sqlite3_bind_int64(stmt, 1, rowid)
-            self.bindText(stmt, 2, body)
-            self.bindText(stmt, 3, classification ?? "")
-            self.bindText(stmt, 4, name)
-            self.bindText(stmt, 5, fields)
-            self.bindPath(stmt, 6, path)
+            self.bindSearchText(stmt, 2, body)
+            self.bindSearchText(stmt, 3, classification ?? "")
+            self.bindSearchText(stmt, 4, name)
+            self.bindSearchText(stmt, 5, fields)
+            self.bindSearchText(stmt, 6, processingHeader)
+            self.bindSearchText(stmt, 7, documentFields)
+            self.bindPath(stmt, 8, path)
         }
     }
 
+    /// unicode61 treats decomposed Greek and Cyrillic marks differently from precomposed letters.
+    /// Normalize search text and queries at the FTS boundary. Paths and stored field values keep their bytes.
+    private func bindSearchText(_ stmt: OpaquePointer, _ position: Int32, _ text: String) {
+        bindText(stmt, position, text.precomposedStringWithCanonicalMapping)
+    }
     private func exec(_ sql: String) throws {
         var err: UnsafeMutablePointer<CChar>?
         if sqlite3_exec(db, sql, nil, nil, &err) != SQLITE_OK {

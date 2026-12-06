@@ -220,14 +220,34 @@ extension NavigationModel {
         rootStore.discoveredPathPrefix.map { excludedFolders.absolutePrefixes(rootPath: $0) } ?? []
     }
 
-    /// Each active text rule's index answer, by rule id.
-    func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
-        var hits: [UUID: Set<String>] = [:]
-        let catalogueMode = library.usesCatalogue
+    private func textExpressions(for search: AdvancedSearch, catalogueMode: Bool, stopOnCancel: Bool) async
+        -> [UUID: String] {
+        var expressions: [UUID: String] = [:]
         for rule in search.textRules {
             if stopOnCancel, Task.isCancelled { break }
             guard let expression = rule.ftsExpression(catalogueMode: catalogueMode) else { continue }
-            hits[rule.id] = Set(await indexer.search(expression: expression))
+            if rule.supportsSimilarSpellings, rule.allowSimilarSpellings {
+                expressions[rule.id] = await indexer.fuzzyOCRExpression(expression,
+                    words: AdvancedSearch.words(rule.text), bodyOnly: catalogueMode)
+            } else {
+                expressions[rule.id] = expression
+            }
+        }
+        return expressions
+    }
+
+    /// Each active text rule's index answer, by rule id.
+    func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
+        let expressions = await textExpressions(for: search, catalogueMode: library.usesCatalogue,
+                                                stopOnCancel: stopOnCancel)
+        return await textHits(expressions, stopOnCancel: stopOnCancel)
+    }
+
+    private func textHits(_ expressions: [UUID: String], stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
+        var hits: [UUID: Set<String>] = [:]
+        for (id, expression) in expressions {
+            if stopOnCancel, Task.isCancelled { break }
+            hits[id] = Set(await indexer.search(expression: expression))
         }
         return hits
     }
@@ -332,8 +352,11 @@ extension NavigationModel {
         guard let rules = scopeRules, rules.hasTextRules else { return }
         Task { [weak self] in
             guard let self else { return }
+            let catalogueMode = self.library.usesCatalogue
+            let expressions = await self.textExpressions(for: rules, catalogueMode: catalogueMode, stopOnCancel: false)
+            guard generation == self.baseFtsGeneration else { return }
             var ranked: ContentIndex.RankedSearch?
-            if let expression = rules.rankingExpression(catalogueMode: self.library.usesCatalogue) {
+            if let expression = rules.rankingExpression(catalogueMode: catalogueMode, resolvedExpressions: expressions) {
                 ranked = await self.indexer.searchRanked(expression: expression, snippetLimit: 0)
             }
             // One positive text rule is its own ranking expression: its hits are the ranked paths, not a second query.
@@ -342,7 +365,7 @@ extension NavigationModel {
             if textRules.count == 1, textRules[0].op != .noWords, let ranked {
                 hits = [textRules[0].id: Set(ranked.paths)]
             } else {
-                hits = await self.textHits(for: rules)
+                hits = await self.textHits(expressions)
             }
             let catalogueHits = await self.catalogueHits(for: rules)
             guard generation == self.baseFtsGeneration else { return }

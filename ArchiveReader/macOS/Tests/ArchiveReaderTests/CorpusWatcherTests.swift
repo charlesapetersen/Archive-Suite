@@ -35,6 +35,22 @@ final class CorpusWatchRequestTests: XCTestCase {
                        "a broad `.sb-` substring test would hide a legitimate corpus filename")
     }
 
+    func testExternalContainerEventsRequestAMetadataRefreshWithoutFileDiscovery() {
+        let path = root.path + "/box/.archivesuite/containers.json"
+        let own = flag(kFSEventStreamEventFlagOwnEvent)
+        let request = CorpusWatchRequest.reduce(root: root, paths: [path], flags: [0])
+        XCTAssertEqual(request, CorpusWatchRequest(containersChanged: true))
+        XCTAssertFalse(request.isEmpty)
+        XCTAssertTrue(CorpusWatchRequest.reduce(root: root, paths: [path], flags: [own]).isEmpty)
+        XCTAssertTrue(CorpusWatchRequest.reduce(root: root, paths: [path + ".sb-858602c2-RXb79N"], flags: [0]).isEmpty)
+        XCTAssertTrue(CorpusWatchRequest.reduce(root: URL(fileURLWithPath: "/"),
+            paths: ["/.archivesuite/containers.json"], flags: [0]).containersChanged)
+        var merged = CorpusWatchRequest(paths: [root.path + "/memo.pdf"])
+        merged.merge(request)
+        XCTAssertTrue(merged.containersChanged)
+        XCTAssertEqual(merged.paths.count, 1)
+    }
+
     func testMustScanSubDirsCompactsDescendantsAndSupersedesExactPaths() {
         let box = root.appendingPathComponent("Box").path
         let child = root.appendingPathComponent("Box/Nested").path
@@ -209,6 +225,48 @@ final class CorpusWatcherLibraryTests: XCTestCase {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTFail("condition did not become true within \(timeout)s")
+    }
+
+    func testExternalContainerReplacementAndRemovalReachTheOpenReader() async throws {
+        let root = try makeRoot()
+        let pdf = try makeFile("papers/memo.pdf", tags: ["Unread"], root: root)
+        let folder = pdf.deletingLastPathComponent().resolvingSymlinksInPath()
+        let stage = try makeRoot().resolvingSymlinksInPath()
+        try ContainerFileStore.write(
+            ContainerFile(directory: ContainerFieldSet([.container: ContainerValue("Box 51", source: .user)])),
+            directory: folder, expecting: nil)
+        try ContainerFileStore.write(
+            ContainerFile(directory: ContainerFieldSet([.container: ContainerValue("Box 52", source: .user)])),
+            directory: stage, expecting: nil)
+        let liveMetadata = ContainerFileStore.containerFileURL(in: folder)
+        let stagedMetadata = ContainerFileStore.containerFileURL(in: stage)
+        let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: root),
+                                    indexer: ContentIndexer(url: stage.appendingPathComponent("index.sqlite3")))
+        try await waitUntil {
+            model.library.phase.isSettled && model.containerRow(for: pdf.path)?.facets[.container] == "Box 51"
+        }
+        XCTAssertTrue(model.library.flushWatcherForTesting())
+        let previousRevision = model.library.containersRevision
+
+        func move(_ source: URL, to target: URL) throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/mv")
+            process.arguments = ["-f", source.path, target.path]
+            try process.run()
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationStatus, 0)
+            XCTAssertTrue(model.library.flushWatcherForTesting())
+        }
+        try move(stagedMetadata, to: liveMetadata)
+        try await waitUntil {
+            model.library.containersRevision > previousRevision
+                && model.containerRow(for: pdf.path)?.facets[.container] == "Box 52"
+        }
+
+        try move(liveMetadata, to: stagedMetadata)
+        try await waitUntil { model.containerRow(for: pdf.path)?.facets[.container] == nil }
+        XCTAssertEqual(model.library.files.map(\.path), [pdf.path])
+        await model.indexer.closeForTesting()
     }
 
     /// W49.reader-mirror-followups: a catalogue companion the watcher reports counts at once in tags mode, once each,

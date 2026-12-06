@@ -152,8 +152,19 @@ enum SavedSearchFixtures {
         return [SavedSearch(id: id(10), name: "Both read states", search: AdvancedSearch(combine: .any, rules: rows))]
     }
 
+    static var december2026SimilarSpellings: [SavedSearch] {
+        let ocr = rule(5001, .ocrText, .allWords) {
+            $0.text = "memo ΕΛΛΆΑΔ"
+            $0.dateRole = .own
+            $0.allowSimilarSpellings = true
+        }
+        return [SavedSearch(id: id(11), name: "Greek memo", search: AdvancedSearch(rules: [ocr]))]
+    }
+
     /// The newest coverage includes the unchanged legacy fixture and the supplementary fixtures.
-    static var newest: [SavedSearch] { november2026Container + november2026Catalogue + november2026BothReadStates }
+    static var newest: [SavedSearch] {
+        november2026Container + november2026Catalogue + november2026BothReadStates + december2026SimilarSpellings
+    }
 }
 
 @MainActor
@@ -216,6 +227,10 @@ final class SavedSearchFixtureTests: XCTestCase {
         try assertLoads("saved-searches-2026-11-bothread", as: SavedSearchFixtures.november2026BothReadStates)
     }
 
+    func testTheSimilarSpellingsFixtureLoadsUnchanged() throws {
+        try assertLoads("saved-searches-2026-12-similar-spellings", as: SavedSearchFixtures.december2026SimilarSpellings)
+    }
+
     /// W40.reader-quality-levels: the November fixture saved Quality rows with 0, 2 and 5; they load, keeping
     /// none and 2. A row of only 4 and 5 loads too, empty, so it is inactive rather than undecodable.
     func testQualityLevelsTheSuiteNeverWritesAreDroppedOnLoad() throws {
@@ -264,6 +279,7 @@ final class SavedSearchFixtureTests: XCTestCase {
         }
         XCTAssertTrue(all.contains { $0.0.field == .group && $0.1 >= 1 }, "a group inside a group")
         XCTAssertTrue(rules.contains { $0.ftsExpression != nil }, "a full-text rule")
+        XCTAssertTrue(rules.contains { $0.supportsSimilarSpellings && $0.allowSimilarSpellings })
     }
 
     // MARK: No silent loss

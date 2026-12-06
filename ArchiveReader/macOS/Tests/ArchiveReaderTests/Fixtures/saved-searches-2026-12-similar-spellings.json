@@ -1,0 +1,27 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "name": "Greek memo",
+    "search": {
+      "combine": "all",
+      "rules": [
+        {
+          "allowSimilarSpellings": true,
+          "children": [],
+          "combine": "all",
+          "containerFacet": "container",
+          "dateRole": "own",
+          "field": "ocrText",
+          "fileType": "PDF",
+          "id": "00000000-0000-4000-8000-000000005001",
+          "op": "allWords",
+          "qualities": [],
+          "read": "unread",
+          "tags": [],
+          "text": "memo ΕΛΛΆΑΔ",
+          "text2": ""
+        }
+      ]
+    }
+  }
+]

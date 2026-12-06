@@ -239,7 +239,7 @@ final class ContentIndexTests: XCTestCase {
         let ranked = await idx.searchRanked("riesm")
         XCTAssertEqual(ranked.paths, ["/body.pdf"], "the prefix term is limited to the OCR text too")
         XCTAssertNotNil(ranked.snippets["/body.pdf"])
-        XCTAssertEqual(idx.ocrTextMatchExpression("cold war"), "{body fields} : (\"cold\" \"war\"*)")
+        XCTAssertEqual(idx.ocrTextMatchExpression("cold war"), "{body fields document_fields} : (\"cold\" \"war\"*)")
         XCTAssertEqual(idx.ocrTextMatchExpression("  "), "")
         let anyText = await idx.search(expression: "\"riesman\"")
         XCTAssertEqual(Set(anyText), ["/body.pdf", "/Riesman to Petersen.pdf", "/class.pdf"])
@@ -394,6 +394,25 @@ final class ContentIndexTests: XCTestCase {
         await index.close()
     }
 
+    func testApproximateOCRSearchFindsAndHighlightsLatinGreekAndCyrillic() async throws {
+        let (index, url) = makeIndex()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await index.open()
+        let examples = [("ÉCONMOIE", "économie"), ("ΕΛΛΆΑΔ", "Ελλα\u{0301}δα"),
+                        ("ИСТРОИЯ", "история"), ("οδυσσεας", "Οδυσσέας"),
+                        ("країна", "Україна"), ("майскии", "майский")]
+        for (offset, example) in examples.enumerated() {
+            let (typo, spelling) = example
+            let path = "/language-\(offset).pdf"
+            try await index.upsert(path: path, mtime: 1, name: "report", classification: nil, body: "memo \(spelling)")
+            let result = await index.searchRanked("memo " + typo, allowApproximate: true)
+            XCTAssertEqual(result.paths, [path], typo)
+            let terms = SearchSnippet.segments(from: result.snippets[path] ?? "")
+            XCTAssertEqual(terms.filter(\.isMatch).map(\.text), [spelling], typo)
+        }
+        await index.close()
+    }
+
     func testSearchRankedNoMatch() async throws {
         let (idx, url) = makeIndex(); defer { try? FileManager.default.removeItem(at: url) }
         try await idx.open()
@@ -538,6 +557,47 @@ final class ContentIndexTests: XCTestCase {
         XCTAssertTrue(content.fullBody.contains("Scan text layer"))
         XCTAssertTrue(content.fullBody.contains("Kind: forms"))
         XCTAssertEqual(try Data(contentsOf: url), before)
+    }
+
+    @MainActor
+    func testIndexerKeepsProcessingHeadersOutOfExactAndFuzzyBodySearch() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("ReaderHeaderSearch-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let processed = root.appendingPathComponent("processed.pdf")
+        let historical = root.appendingPathComponent("historical.pdf")
+        XCTAssertTrue(TestPDFBuilder.write(pages: [
+            "Original image text layer",
+            "Extracted text.\nscan.jpg\nGoogle Gemini · Qwen Vision · 7 November 2026\nTitle: The Harbour Survey\n\nHarbour memorandum",
+            "Next image",
+            "Extracted text.\nscan2.jpg\nApple Vision · macOS Vision · 7 November 2026\nTitle: University Register\n\nFurther correspondence"
+        ], to: processed))
+        XCTAssertTrue(TestPDFBuilder.write(pages: ["The Gemini programme and its crew"], to: historical))
+        let original = try Data(contentsOf: processed)
+        let indexer = ContentIndexer(url: root.appendingPathComponent("search.sqlite3"))
+        indexer.startIndexing([processed, historical].map {
+            ArchiveFile(url: $0, name: $0.lastPathComponent, fileType: "PDF",
+                        tags: DocumentTags.parse(raw: [], labelNumber: nil), contentModified: Date())
+        })
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, indexer.completedPassesForTesting == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+
+        let exact = await indexer.search("Gemini")
+        XCTAssertEqual(exact, [historical.path])
+        let fuzzy = await indexer.searchRanked("Visoin")
+        XCTAssertTrue(fuzzy.paths.isEmpty)
+        let anyText = await indexer.search(expression: #""Qwen" "Vision""#)
+        XCTAssertEqual(anyText, [processed.path])
+        let body = await indexer.search("correspondence image", bodyOnly: true)
+        XCTAssertEqual(body, [processed.path])
+        let itemField = await indexer.search("Survey")
+        XCTAssertEqual(itemField, [processed.path])
+        let laterItemField = await indexer.search("Register")
+        XCTAssertEqual(laterItemField, [processed.path])
+        XCTAssertEqual(try Data(contentsOf: processed), original)
+        await indexer.closeForTesting()
     }
 
     /// W44.reocr-header-longname: a filename read back as several lines still shows its provider.

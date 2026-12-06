@@ -133,6 +133,17 @@ final class ReOCRHeaderTests: XCTestCase {
         XCTAssertEqual(content.strippedBody, "First transcription", "preserve page-2 display contract")
         XCTAssertTrue(content.fullBody.contains("Second transcription"))
         XCTAssertTrue(content.fullBody.contains(meta))
+        XCTAssertEqual(content.searchBody, """
+            Kind: image trap
+            First transcription
+            Second image
+            Second transcription
+            Third image
+            An unmarked imported text page
+            """)
+        XCTAssertFalse(content.searchBody.contains(meta))
+        XCTAssertEqual(content.processingHeader.components(separatedBy: meta).count, 3)
+        XCTAssertFalse(content.processingHeader.contains("transcription"))
         XCTAssertEqual(try Data(contentsOf: url), before, "extraction is read-only")
         XCTAssertEqual(PDFMetadataSummary<OCRPageKind>.summarize([nil, nil]), .unknown)
         XCTAssertEqual(PDFMetadataSummary<OCRPageKind>.summarize([.forms, .forms]), .uniform(.forms))

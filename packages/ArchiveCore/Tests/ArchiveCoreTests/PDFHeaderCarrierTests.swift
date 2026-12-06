@@ -83,6 +83,8 @@ final class PDFHeaderCarrierTests: XCTestCase {
             XCTAssertTrue(content.fullBody.contains(text), text)
         }
         XCTAssertEqual(content.strippedBody, content.fullBody, "no header: the whole text is shown")
+        XCTAssertEqual(content.searchBody, content.fullBody)
+        XCTAssertTrue(content.processingHeader.isEmpty)
         XCTAssertEqual(PDFHeaderParser.textPageHeaders(doc).count, 4)
     }
 
@@ -94,6 +96,15 @@ final class PDFHeaderCarrierTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: one) }
         XCTAssertEqual(PDFPageRole.roles(of: try XCTUnwrap(PDFDocument(url: one))), [.searchable])
         XCTAssertEqual(PDFPageRole.roles(of: PDFDocument()), [])
+    }
+
+    func testSearchablePageKeepsItsTextLayerSeparateFromTheCarrierHeader() throws {
+        let url = try writePDF(["Proceedings of the committee", "Next page"], carried: [header, nil])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let content = try XCTUnwrap(PDFHeaderParser.extract(url))
+        XCTAssertEqual(content.processingHeader, header)
+        XCTAssertEqual(content.searchBody, "Proceedings of the committee\nNext page")
+        XCTAssertTrue(content.fullBody.contains("macOS Vision"))
     }
 
     func testAFileWithoutTheListIsPairsWhenAnOddPageHasAHeader() throws {
@@ -123,6 +134,10 @@ final class PDFHeaderCarrierTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: beyond) }
         XCTAssertEqual(PDFPageRole.roles(of: try XCTUnwrap(PDFDocument(url: beyond))),
                        Array(repeating: .searchable, count: pages.count))
+        let content = try XCTUnwrap(PDFHeaderParser.extract(beyond))
+        XCTAssertTrue(content.processingHeader.contains("Qwen"))
+        XCTAssertFalse(content.searchBody.contains("Qwen"))
+        XCTAssertTrue(content.searchBody.contains("The transcription"))
     }
 
     func testAListThatDoesNotFitIsReadLikeNoList() throws {

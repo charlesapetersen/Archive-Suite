@@ -16,10 +16,9 @@ import ArchiveCore
 // no-NOT rule (owner, 2026-11-04).
 
 enum RuleField: String, Codable, Sendable, CaseIterable {
-    /// OCR text, file name and classification: every column of the index ("Any text"). The Find box searches
-    /// the OCR text alone, as `ocrText` does (W40.fix-reader-ocr-search-names).
+    /// OCR text, file name, classification and processing header ("Any text").
     case text
-    /// The OCR text alone (the index's body column).
+    /// The OCR body and, for legacy roots, the document's searchable item fields.
     case ocrText
     case catalogueFields
     /// The file name, as a substring (like the filter bar's name box), not through the index.
@@ -81,6 +80,8 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
     var op: RuleOperator
     /// Words or phrase (text fields), the name text (file name), the folder path, the "from" or only date.
     var text: String = ""
+    /// An all-words OCR rule can retry with nearby spellings when its literal query is empty.
+    var allowSimilarSpellings = false
     /// The "to" date of `between`.
     var text2: String = ""
     var tags: [String] = []
@@ -112,6 +113,7 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
         op = try c.decodeIfPresent(RuleOperator.self, forKey: .op) ?? field.operators[0]
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        allowSimilarSpellings = try c.decodeIfPresent(Bool.self, forKey: .allowSimilarSpellings) ?? false
         text2 = try c.decodeIfPresent(String.self, forKey: .text2) ?? ""
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
         // A row saved when the form offered 4 and 5 still loads; those levels match nothing, so they are dropped
@@ -180,6 +182,8 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
         return AdvancedSearch.ftsExpression(op: op, text: text, column: nil)
     }
 
+    var supportsSimilarSpellings: Bool { field == .ocrText && op == .allWords }
+
     /// The FTS5 expression whose hits a text rule needs, or nil for other rules. For `noWords` it is the files
     /// to leave out (any of the words).
     var ftsExpression: String? { ftsExpression(catalogueMode: false) }
@@ -188,7 +192,7 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
         guard field.isText, isActive else { return nil }
         let column: String?
         if catalogueMode {
-            column = field == .ocrText ? "body" : "{body classification name}"
+            column = field == .ocrText ? "body" : "{body classification name processing_header}"
         } else {
             column = field == .ocrText ? ContentIndex.ocrTextColumns : nil
         }
@@ -250,8 +254,10 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
     /// One expression for ranking and snippets: the positive text rules OR-ed. nil when there are none.
     var rankingExpression: String? { rankingExpression(catalogueMode: false) }
 
-    func rankingExpression(catalogueMode: Bool) -> String? {
-        let parts = textRules.filter { $0.op != .noWords }.compactMap { $0.ftsExpression(catalogueMode: catalogueMode) }
+    func rankingExpression(catalogueMode: Bool, resolvedExpressions: [UUID: String] = [:]) -> String? {
+        let parts = textRules.filter { $0.op != .noWords }.compactMap {
+            resolvedExpressions[$0.id] ?? $0.ftsExpression(catalogueMode: catalogueMode)
+        }
         guard !parts.isEmpty else { return nil }
         return parts.count == 1 ? parts[0] : parts.map { "(\($0))" }.joined(separator: " OR ")
     }
@@ -443,6 +449,7 @@ extension AdvancedSearch {
         let findWords = AdvancedSearch.words(fullTextQuery)
         if !findWords.isEmpty {
             var r = SearchRule(field: .ocrText, op: .allWords)   // the box searches the OCR text alone
+            r.allowSimilarSpellings = true
             var ws = findWords
             if let last = ws.last, last.count > 2, !last.hasSuffix("*") { ws[ws.count - 1] = last + "*" }
             r.text = ws.joined(separator: " ")

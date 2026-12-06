@@ -37,10 +37,12 @@ folder that macOS identifies as cloud-managed.
   type · File tags · Quality · Read/Unread; multi-level sort (chronological by default; medieval-safe; a second level from the column header's
   right-click menu);
   separate filters for tags, Quality (Q1–Q3), and read-state.
-- **Search OCR text** finds words across document OCR. When no direct match exists in the text index,
-  Reader can match a similar spelling for one word in a query of up to six words. Each candidate word
-  must fold to 4–24 basic Latin letters or digits. The result preview highlights the indexed spelling.
-  Advanced Search and saved Smart Folder rules use the terms as written.
+- **Search OCR text** finds words across document OCR. Processing headers with provider and model names
+  are available under **Any text** in Advanced Search. When no direct match exists in the text index,
+  Reader can match a similar spelling for one word in a query of up to six words. Eligible words have
+  4–24 characters and use Latin, Greek, or Cyrillic letters, including accented spellings. The preview
+  highlights the indexed spelling. In Advanced Search or a Smart Folder, choose **OCR text ▸ allows similar spellings**.
+- **Container metadata** updates while the archive is open when Processor changes a folder's container file.
 - **Inspector** (View ▸ Show/Hide Inspector, ⌥⌘I, as in Archive Notes; Edit Info until 2026-11-11) toggles a resizable right-hand panel for one file or a group: tags, date and Sent-with date, Quality, marker color, read state and flag — safely. It stays open while browsing, follows the selection or open document, and remembers its visibility and width.
 - **Copy file links** (`file://` URL / path / Markdown / HTML) for single files or groups.
 - **Copy archive links** (`archivereader://`, ⇧⌘L in the Selection menu or the toolbar; ⌥⌘L in a document copies its page) that

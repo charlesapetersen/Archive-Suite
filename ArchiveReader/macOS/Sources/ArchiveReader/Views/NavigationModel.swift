@@ -502,6 +502,13 @@ final class NavigationModel: ObservableObject {
                 self?.syncItemFieldsToIndex()
             } }
             .store(in: &cancellables)
+        library.$containersRevision
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated {
+                self?.refreshContainers(force: true)
+            } }
+            .store(in: &cancellables)
         library.$jpegPartnerIndex
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.publishLinkTarget() } }

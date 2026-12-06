@@ -7,6 +7,13 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W52.reader-search-hygiene, 2026-12-05) — OCR search and external container updates
+
+- Provider and model names in PDF processing headers appeared in OCR body results. Reader indexes the body
+  and processing header separately and rebuilds older search caches from the PDFs. (accepted: fixed by W52.reader-search-hygiene)
+- Reader could wait for Rescan to show container metadata changed by Processor. The existing volume watcher now
+  refreshes the container catalog on external container file changes. (accepted: fixed by W52.reader-search-hygiene)
+
 ## FIXED (2026-11-30) — Internal PDF links stopped at the page on view
 
 - Reader resolves internal link destinations against the original PDF. When a note is on another page,

@@ -212,6 +212,12 @@ extension ArchiveLibrary {
             else { requestRootRescan(urgent: true) }   // standalone/test library: safest fallback
             return
         }
+        if request.containersChanged || request.fullRescan || !request.subtrees.isEmpty {
+            containersRevision &+= 1
+        }
+        var request = request
+        request.containersChanged = false
+        guard !request.isEmpty else { return }
         if usesCatalogue {
             if let root, requestTouchesJPEGPartnerTree(request, root: root) {
                 refreshJPEGPartnerIndex(scope: root)

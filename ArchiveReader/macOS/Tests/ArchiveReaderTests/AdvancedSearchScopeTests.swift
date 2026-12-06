@@ -8,6 +8,59 @@ import SwiftUI
 /// bar, saved as a smart folder, edited, counted and deleted — over a scratch fixture with a real content index.
 @MainActor
 final class AdvancedSearchScopeTests: XCTestCase {
+    func testSimilarSpellingsFollowAnAdvancedSearchIntoASavedSmartFolder() async throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("FuzzyScope-\(UUID())")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        for name in ["greek.pdf", "other.pdf"] {
+            let url = scratch.appendingPathComponent(name)
+            try Data("fixture".utf8).write(to: url)
+            try (url as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
+        }
+        let indexer = ContentIndexer(url: scratch.appendingPathComponent("search.sqlite3"), extractPDFForTesting: { url in
+            let body = url.lastPathComponent == "greek.pdf" ? "memo Ελλάδα" : "unrelated document"
+            return ExtractedContent(fullBody: body, strippedBody: body, classification: nil, pageCount: 1)
+        })
+        let defaults = fixtureDefaults(pinnedTo: scratch)
+        let model = NavigationModel(defaults: defaults, indexer: indexer)
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, indexer.completedPassesForTesting == 0 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        var rule = SearchRule(field: .ocrText)
+        rule.text = "memo ΕΛΛΆΑΔ"
+        let literal = await model.countMatches(AdvancedSearch(rules: [rule]))
+        XCTAssertEqual(literal, 0)
+        rule.allowSimilarSpellings = true
+        let search = AdvancedSearch(rules: [rule])
+        let count = await model.countMatches(search)
+        XCTAssertEqual(count, 1)
+        model.runAdvancedSearch(search)
+        func waitForDisplay() async throws {
+            model.filter.read = .all
+            model.recompute()
+            let deadline = Date().addingTimeInterval(5)
+            while Date() < deadline, model.displayed.map(\.name) != ["greek.pdf"] || model.baseRank?.count != 1 {
+                try await Task.sleep(nanoseconds: 10_000_000)
+            }
+            XCTAssertEqual(model.displayed.map(\.name), ["greek.pdf"])
+            XCTAssertEqual(model.baseRank?.count, 1)
+        }
+        try await waitForDisplay()
+        model.saveAdvancedSearch(search, name: "Greek memo")
+        let reopened = try XCTUnwrap(SavedSearchStore(defaults: defaults).searches.first)
+        XCTAssertEqual(reopened.search, search)
+        model.setFolderScope(nil)
+        model.applyScope(reopened)
+        try await waitForDisplay()
+        let sheet = AdvancedSearchSheet(model: model, request: .init(editing: reopened, search: reopened.search))
+        let host = NSHostingView(rootView: sheet.background(.background).environment(\.colorScheme, .light))
+        let png = try XCTUnwrap(RenderProbe.pngData(fromAppKitView: host, size: CGSize(width: 900, height: 380)))
+        writeRenderArtifact(png, named: "w52-advanced-search-similar-spellings.png")
+        assertRendersNonBlank(RenderProbe.cgImage(fromPNG: png), "Advanced Search with similar spellings")
+        await indexer.closeForTesting()
+    }
+
     func testAdvancedSearchScopesTheListLikeASmartFolder() async throws {
         let scratch = FileManager.default.temporaryDirectory
             .appendingPathComponent("AdvancedSearchScope-\(UUID().uuidString)", isDirectory: true)

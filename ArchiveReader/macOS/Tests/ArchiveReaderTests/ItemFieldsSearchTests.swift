@@ -89,7 +89,8 @@ final class ItemFieldsSearchTests: XCTestCase {
         let driver = ContentIndexer(url: database, extractPDFForTesting: { _ in
             counter.bump()
             return ExtractedContent(fullBody: "Old header and original transcription",
-                                    strippedBody: "Original transcription", classification: nil, pageCount: 1)
+                                    strippedBody: "Original transcription", classification: nil, pageCount: 1,
+                                    searchBody: "Original transcription", processingHeader: "Old header")
         })
         driver.startIndexing([file(pdf)])
         try await waitForPasses(driver, 1)
@@ -108,7 +109,9 @@ final class ItemFieldsSearchTests: XCTestCase {
         let legacyGone = await driver.search("corrections")
         XCTAssertTrue(legacyGone.isEmpty)
         let header = await driver.search("header", bodyOnly: true)
-        XCTAssertEqual(header, [pdf.path], "historical PDF header words are still searchable as text")
+        XCTAssertTrue(header.isEmpty)
+        let anyText = await driver.search(expression: #""header""#)
+        XCTAssertEqual(anyText, [pdf.path], "Any text can still find the processing header")
         let canonicalNotBody = await driver.search("Harbor", bodyOnly: true)
         XCTAssertTrue(canonicalNotBody.isEmpty)
 
@@ -167,7 +170,7 @@ final class ItemFieldsSearchTests: XCTestCase {
         var rule = SearchRule(field: .ocrText)
         rule.op = .allWords
         rule.text = "Harbour"
-        XCTAssertEqual(rule.ftsExpression, #"{body fields} : ("Harbour")"#)
+        XCTAssertEqual(rule.ftsExpression, #"{body fields document_fields} : ("Harbour")"#)
         let index = ContentIndex(url: database)
         try await index.open()
         try await index.upsertBatch([row("/a.pdf", body: "Text.", user: [.title: "Harbour Report"])])

@@ -1,4 +1,5 @@
 import XCTest
+import SQLite3
 @testable import ArchiveReader
 
 /// W23.m9 — `ContentIndex.open()` must be all-or-nothing.
@@ -29,6 +30,38 @@ final class ContentIndexRecoveryTests: XCTestCase {
     /// file is a valid empty database, so it would not reproduce anything).
     private func writeGarbage(to url: URL) throws {
         try Data(repeating: 0x5A, count: 1024).write(to: url)
+    }
+
+    func testCacheWithHeadersInTheBodyIsInvalidatedAlongWithFreshnessStamps() async throws {
+        let url = scratchURL()
+        defer { removeDB(url) }
+        var raw: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(url.path, &raw), SQLITE_OK)
+        let sql = """
+            CREATE TABLE files(path TEXT PRIMARY KEY, mtime REAL, inode INTEGER, size INTEGER, page_count INTEGER,
+                has_text INTEGER, readable INTEGER, header_fields TEXT, user_fields TEXT, is_catalogue INTEGER);
+            CREATE VIRTUAL TABLE fts USING fts5(body, classification, name, fields, path UNINDEXED);
+            INSERT INTO files(path, mtime) VALUES('/memo.pdf', 42);
+            INSERT INTO fts(rowid, body, path) VALUES(1, 'Google Gemini archival memorandum', '/memo.pdf');
+            """
+        XCTAssertEqual(sqlite3_exec(raw, sql, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(raw)
+
+        let index = ContentIndex(url: url)
+        try await index.open()
+        let dirty = await index.needsIndex(path: "/memo.pdf", mtime: 42)
+        let stale = await index.search("Gemini")
+        XCTAssertTrue(dirty)
+        XCTAssertTrue(stale.isEmpty)
+        try await index.upsert(path: "/memo.pdf", mtime: 42, name: "memo.pdf", classification: nil,
+                               body: "archival memorandum", processingHeader: "Google Gemini")
+        await index.close()
+        try await index.open()
+        let body = await index.search("memorandum")
+        let stillDirty = await index.needsIndex(path: "/memo.pdf", mtime: 42)
+        XCTAssertEqual(body, ["/memo.pdf"])
+        XCTAssertFalse(stillDirty, "new schema stays warm after reopening")
+        await index.close()
     }
 
     // MARK: - The half-open handle
