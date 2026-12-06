@@ -2438,12 +2438,12 @@ extension OCRProcessor {
                                             uniquingKeysWith: { first, _ in first })
                 let exportCSV = exportsTablesAsCSV   // W49.proc-table-csv-verify (S-085)
                 let ownedCSVs = writtenTableCSVs
-                let regen: (failed: Set<URL>, placeholders: Set<URL>, unreadScans: [URL: [Int]], csvs: [URL: TableCSVWrite])
+                let regen: (failed: Set<URL>, placeholders: Set<URL>, noteLinks: [URL: NoteLinkReport], csvs: [URL: TableCSVWrite])
                     = await PDFGenerator.runWorker(priority: .utility) { [toGenerate] in
                     let gen = PDFGenerator()
                     var failed = Set<URL>()
                     var placeholders = Set<URL>()
-                    var unreadScans: [URL: [Int]] = [:]   // W49.proc-s074-unseen-opener
+                    var noteLinks: [URL: NoteLinkReport] = [:]
                     var csvs: [URL: TableCSVWrite] = [:]
                     for g in toGenerate {
                         guard !Task.isCancelled else { break }
@@ -2457,7 +2457,7 @@ extension OCRProcessor {
                                               sourceFormat: OutputForm.format(ofExtension: (g.fileName as NSString).pathExtension),
                                               catalogueIdentity: identities[g.outputURL])
                             if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
-                            unreadScans[g.outputURL] = outcome.unreadScanPages
+                            noteLinks[g.outputURL] = outcome.noteLinks
                             if exportCSV {
                                 csvs[g.outputURL] = Self.writeTableCSV(
                                     text: g.result.text, beside: g.outputURL,
@@ -2468,7 +2468,7 @@ extension OCRProcessor {
                             failed.insert(g.outputURL)
                         }
                     }
-                    return (failed, placeholders, unreadScans, csvs)
+                    return (failed, placeholders, noteLinks, csvs)
                 }
                 guard !Task.isCancelled else { return }
                 failedRegenURLs = regen.failed
@@ -2476,7 +2476,7 @@ extension OCRProcessor {
                     recordImagePage(.placeholder, forSource: r.sourceURL)
                 }
                 for r in restores {
-                    if let pages = regen.unreadScans[r.outputURL] { recordUnreadScans(pages, forSource: r.sourceURL) }
+                    if let report = regen.noteLinks[r.outputURL] { recordNoteLinks(report, forSource: r.sourceURL) }
                     if let csv = regen.csvs[r.outputURL] { recordTableCSV(csv, beside: r.outputURL, forSource: r.sourceURL) }
                 }
             }
@@ -4345,13 +4345,11 @@ extension OCRProcessor {
                        + " (the source image was not touched):")
             for name in placeholderOutputs { lines.append("  \u{2022} \(name)") }
         }
-        if !unreadScanOutputs.isEmpty {   // W49.proc-s074-unseen-opener
+        if !noteLinkWarnings.isEmpty {
             lines.append("")
-            lines.append("Output PDFs with scan pages that could not be processed for note links"
-                       + " (their note links may be incomplete or go to the wrong note):")
-            for entry in unreadScanOutputs {
-                lines.append("  \u{2022} \(entry.name): PDF page\(entry.pages.count == 1 ? "" : "s") "
-                           + entry.pages.map(String.init).joined(separator: ", "))
+            lines.append("Output PDFs whose printed note links may be incomplete or go to the wrong note:")
+            for entry in noteLinkWarnings {
+                if let details = entry.report.details() { lines.append("  \u{2022} \(entry.name): \(details)") }
             }
         }
         if !tableCSVFailures.isEmpty {   // W49.proc-table-csv-verify (S-085)

@@ -1985,7 +1985,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/PDFNoteLinkWriter.swift, linkedCandidate and append; SearchableArchival.write and PDFGenerator archival writes.
 - **Suspected behaviour:** Missing qpdf, a failed patch or timeout can yield a usable PDF with missing links and an empty unread-page list. Early timeout can also omit unread pages the scan had not reached.
 - **Would confirm or clear it:** Use TextLayerNoteLinkTests with detected links and an injected patch failure, then with an expired scan budget and unavailable qpdf. Verify the normal output survives and the failure reaches its caller, summary or preview. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s112-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s112-verify` (this commit). The PDF survives optional linking failures, and the caller receives the reason and any unread scan pages. Cancellation still stops publication.
+- **Evidence:** Unpatched, the injected patch error, expired budget, and missing qpdf each returned no warning. Patched, all three are reported, and the success and no-match controls pass. [Unpatched and patched results](evidence/processor/W49.proc-s112-verify.md).
 
 ### S-113 · A direct heartbeat from one phone can bypass another phone's failed Drive check
 
@@ -2045,7 +2046,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 ### S-120 · An unrelated same-basename PDF can erase another file's unread-scan warning
 
 - **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 5](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
-- **Where:** OCR/OCRProcessor+Tagging.swift (`recordUnreadScans`, `forgetOutputWarnings`, merge cleanup); OCR/OCRProcessor+OCR.swift (`recordUnreadScans` caller); OCR/OCRProcessor+PostOCRFinalizer.swift (`unreadScanSuffix`).
-- **Suspected behaviour:** `recordUnreadScans` and `forgetOutputWarnings` key and remove entries by `source.lastPathComponent` instead of `standardizedFileURL`, so `dirB/page.jpg` succeeding or being cleaned up erases `dirA/page.jpg`'s unread-scan warning from `unreadScanSuffix` and the run log.
-- **Would confirm or clear it:** With scratch inputs `dirA/page.jpg` (unread page `[1]`) and `dirB/page.jpg` (fully read `[]`), assert `dirA`'s unread-scan warning survives `recordUnreadScans([], forSource: dirB)` and `forgetOutputWarnings(forSources: [dirB])` in both `unreadScanSuffix` and the run log.
+- **Where:** OCR/OCRProcessor+Tagging.swift (`recordNoteLinks`, `forgetOutputWarnings`, merge cleanup); OCR/OCRProcessor+OCR.swift (`recordNoteLinks` caller); OCR/OCRProcessor+PostOCRFinalizer.swift (`noteLinkWarningSuffix`).
+- **Suspected behaviour:** `recordNoteLinks` and `forgetOutputWarnings` key and remove entries by `source.lastPathComponent` instead of `standardizedFileURL`, so `dirB/page.jpg` succeeding or being cleaned up erases `dirA/page.jpg`'s unread-scan warning from `noteLinkWarningSuffix` and the run log.
+- **Would confirm or clear it:** With scratch inputs `dirA/page.jpg` (unread page `[1]`) and `dirB/page.jpg` (fully read), assert `dirA`'s unread-scan warning survives `recordNoteLinks(.init(), forSource: dirB)` and `forgetOutputWarnings(forSources: [dirB])` in both `noteLinkWarningSuffix` and the run log.
 - **Status:** `open` — `W49.proc-s120-verify`.

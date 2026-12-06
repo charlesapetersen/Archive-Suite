@@ -270,7 +270,7 @@ enum ProcessFilesTagWarningTestDriver {
         merger.outputURLMap = [src1: page1, src2: page2]
         merger.recordTagWrite(succeeded: false, forSource: src1)
         merger.recordImagePage(.placeholder, forSource: src2)
-        merger.recordUnreadScans([1], forSource: src2)
+        merger.recordNoteLinks(.init(unreadPages: [1]), forSource: src2)
         await merger.performDocumentMerging(files: [src1, src2], outputDirectory: mergeDir)
         let mergedURL = merger.outputURLMap[src1]
         check("merge produced one durable output",
@@ -281,7 +281,7 @@ enum ProcessFilesTagWarningTestDriver {
         check("merge KEEPS the placeholder warning against the page it belongs to",
               merger.placeholderOutputs == ["source-2.jpg"])
         check("merge REPLACES a page file's unread-scan notice with the merged file's own (W49.proc-s074-unseen-opener)",
-              !merger.unreadScanOutputs.contains { $0.name == "source-2.jpg" })
+              !merger.noteLinkWarnings.contains { $0.name == "source-2.jpg" })
         check("merge carries an existing user-set Quality from the first component",
               mergedURL.map { tagsOf($0).contains("Q2") } == true)
 

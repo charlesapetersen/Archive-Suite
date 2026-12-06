@@ -5,6 +5,36 @@ import ProcessorCore
 import PDFKit
 import VisionOCRKit
 
+/// The optional printed-note pass can leave a usable PDF even when it could not finish.
+struct NoteLinkReport: Equatable, Sendable {
+    enum Failure: String, Codable, Sendable {
+        case missingQPDF, unreadablePDF, scanTimedOut, patchFailed
+
+        var message: String {
+            switch self {
+            case .missingQPDF: return "qpdf, the tool needed to add links, was unavailable"
+            case .unreadablePDF: return "the PDF could not be opened for note linking"
+            case .scanTimedOut: return "the scan for printed notes ran out of time"
+            case .patchFailed: return "the new links could not be saved and verified"
+            }
+        }
+    }
+
+    /// One-based PDF page numbers. Text-only pages are excluded.
+    var unreadPages: [Int] = []
+    var failure: Failure? = nil
+
+    var hasWarning: Bool { failure != nil || !unreadPages.isEmpty }
+
+    func details(pageLimit: Int = .max) -> String? {
+        guard !unreadPages.isEmpty else { return failure?.message }
+        let pages = unreadPages.prefix(pageLimit).map(String.init).joined(separator: ", ")
+        let more = unreadPages.count > pageLimit ? " +\(unreadPages.count - pageLimit) more" : ""
+        let unread = "PDF page\(unreadPages.count == 1 ? "" : "s") \(pages)\(more) could not be read"
+        return failure.map { "\(unread) and \($0.message)" } ?? unread
+    }
+}
+
 /// Adds only verified, borderless intra-document links to a private PDF/A candidate.
 enum PDFNoteLinkWriter {
     private struct ObjectGraph {
@@ -53,46 +83,67 @@ enum PDFNoteLinkWriter {
         }
     }
 
-    /// Detection is optional on any one scan. On a patch failure, return the original staged candidate.
-    /// Cancellation still stops publication of the PDF itself. `unreadPages` are the 1-based page numbers of the scans
-    /// that could not be read, so the run can tell the user its note links may be incomplete (W49.proc-s074-unseen-opener).
-    /// `read` is the scan reader; a check passes one that fails a chosen page.
+    /// Keep the original staged PDF if the optional link pass fails. Cancellation stops publication.
     static func linkedCandidate(_ base: URL, budget: PDFChildBudget,
                                 preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
+                                qpdf: URL? = CompressedPage.qpdf,
                                 read: ((CGPDFPage, Int) throws -> PrintedNoteLinks.Page?)? = nil)
-        throws -> (url: URL, unreadPages: [Int]) {
-        guard CompressedPage.qpdf != nil, let doc = PDFDocument(url: base), let ref = doc.documentRef else { return (base, []) }
+        throws -> (url: URL, report: NoteLinkReport) {
+        try Task.checkCancellation()
+        guard let qpdf else { return (base, NoteLinkReport(failure: .missingQPDF)) }
+        guard let doc = PDFDocument(url: base), let ref = doc.documentRef else {
+            return (base, NoteLinkReport(failure: .unreadablePDF))
+        }
         let reader: (CGPDFPage, Int) throws -> PrintedNoteLinks.Page? = read ?? { scan, index in
             try PrintedNoteLinks.read(scan, index: index, cachedLines: preReadLines[index])
         }
+        let scanIndices = PDFPageRole.roles(of: doc).enumerated().compactMap { $0.element == .text ? nil : $0.offset }
+        var remaining = scanIndices[...]
+        var evidence: [PrintedNoteLinks.Page] = []
         var unread: Set<Int> = []
-        func unreadPages() -> [Int] { unread.sorted().map { $0 + 1 } }
         do {
-            var evidence: [PrintedNoteLinks.Page] = []
-            for (index, role) in PDFPageRole.roles(of: doc).enumerated() where role != .text {
+            while let index = remaining.first {
                 try budget.check()
+                remaining.removeFirst()
                 guard let scan = ref.page(at: index + 1) else { unread.insert(index); continue }
                 do {
                     let page = try autoreleasepool { try reader(scan, index) }
                     if let page { evidence.append(page) } else { unread.insert(index) }
+                } catch is CancellationError {
+                    throw CancellationError()
                 } catch {
                     try Task.checkCancellation()
                     unread.insert(index)
                 }
             }
-            let links = PrintedNoteLinks.find(in: evidence, unread: unread) +
-                BibliographyCitationLinks.find(in: evidence, unread: unread)
-            return (try append(links, to: base, budget: budget), unreadPages())
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try Task.checkCancellation()
+            unread.formUnion(remaining)
+            return (base, NoteLinkReport(unreadPages: unread.sorted().map { $0 + 1 }, failure: .scanTimedOut))
+        }
+
+        let links = PrintedNoteLinks.find(in: evidence, unread: unread) +
+            BibliographyCitationLinks.find(in: evidence, unread: unread)
+        try Task.checkCancellation()
+        var report = NoteLinkReport(unreadPages: unread.sorted().map { $0 + 1 })
+        do {
+            return (try append(links, to: base, budget: budget, qpdf: qpdf), report)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             try Task.checkCancellation()
             NSLog("ArchiveProcessor: kept the PDF without new note links (%@)", error.localizedDescription)
-            return (base, unreadPages())
+            report.failure = .patchFailed
+            return (base, report)
         }
     }
 
     /// Caller owns the staging directory. A second pass over the same file skips occupied hit rectangles.
-    static func append(_ links: [PrintedNoteLinks.Link], to base: URL, budget: PDFChildBudget) throws -> URL {
-        guard !links.isEmpty, let qpdf = CompressedPage.qpdf else { return base }
+    static func append(_ links: [PrintedNoteLinks.Link], to base: URL, budget: PDFChildBudget,
+                       qpdf: URL) throws -> URL {
+        guard !links.isEmpty else { return base }
         guard let original = CGPDFDocument(base as CFURL) else { throw Failure.unreadable }
         let before = try read(qpdf, base, budget)
         guard original.numberOfPages == before.pages.count else { throw Failure.unreadable }

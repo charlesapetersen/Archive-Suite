@@ -21057,3 +21057,9 @@ the same three lines and landing them separately would silently revert part of t
   The focused Tart VM test followed real page citation URLs, verified the focused image and OCR panes and the number of windows, and confirmed the other passage was still open after closing the comparison copy. Inspected the rendered screenshot.
   No migration written: nothing to migrate.
   <!-- /W23.m4-fu -->
+
+- [x] **W49.proc-s112-verify — Verify and fix S-112: a failed printed-note linking pass can leave no user-visible warning [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  On the unpatched build, an injected patch error, an expired scan budget, and unavailable qpdf each returned the original PDF without a warning. The fix keeps the verified PDF, reports the cause and any unread scan pages, and preserves cancellation. Process Files, Live Capture, and Manual Review surface the result.
+  The Debug build, all 64 Processor unit tests, and the focused note-link, catalogue, Review Saved Photos, recovery, deferred-output, merge, output-safety, and Process Files warning checks passed under the shared heavy-work lock. The full text-layer script hit its previously recorded report timeout. [Verification evidence](verification/evidence/processor/W49.proc-s112-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s112-verify -->

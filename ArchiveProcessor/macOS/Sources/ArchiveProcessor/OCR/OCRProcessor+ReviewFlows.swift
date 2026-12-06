@@ -1537,7 +1537,7 @@ extension OCRProcessor {
                     recordImagePage(output.imagePage, forSource: source)
                     recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
-                    recordUnreadScans(output.unreadScanPages, forSource: source)   // W49.proc-s074-unseen-opener
+                    recordNoteLinks(output.noteLinks, forSource: source)
                 } catch is CancellationError {
                     return
                 } catch {

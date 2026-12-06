@@ -206,12 +206,11 @@ extension OCRProcessor {
                                                         name: source.lastPathComponent,
                                                         present: outcome.isPlaceholder)
     }
-    /// Record (or clear) the scan pages of one input's output that the note-link pass could not read. A later write
-    /// of the same output replaces the entry, so a regen that reads every page clears it.
-    func recordUnreadScans(_ pages: [Int], forSource source: URL) {
+    /// A later write of the same output replaces its previous note-link warning.
+    func recordNoteLinks(_ report: NoteLinkReport, forSource source: URL) {
         let name = source.lastPathComponent
-        unreadScanOutputs.removeAll { $0.name == name }
-        if !pages.isEmpty { unreadScanOutputs.append((name, pages)) }
+        noteLinkWarnings.removeAll { $0.name == name }
+        if report.hasWarning { noteLinkWarnings.append((name, report)) }
     }
     /// W49.proc-table-csv-verify (S-085): record one output's CSV write: the CSVs this processor wrote, and the
     /// input whose CSV failed (a later write of the same output replaces the entry).
@@ -259,7 +258,7 @@ extension OCRProcessor {
         placeholderOutputs.removeAll { gone.contains($0) }
         textPageOnlyOutputs.removeAll { gone.contains($0.name) }
         searchableFormNotes.removeAll { gone.contains($0.name) }
-        unreadScanOutputs.removeAll { gone.contains($0.name) }
+        noteLinkWarnings.removeAll { gone.contains($0.name) }
         tableCSVFailures.removeAll { gone.contains($0.name) }
         let goneSources = Set(sources.map(\.standardizedFileURL))
         taggingCallFailures.removeAll { goneSources.contains($0.source.standardizedFileURL) }
@@ -270,7 +269,7 @@ extension OCRProcessor {
         placeholderOutputs = []
         textPageOnlyOutputs = []
         searchableFormNotes = []
-        unreadScanOutputs = []
+        noteLinkWarnings = []
         tableCSVFailures = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
@@ -318,20 +317,15 @@ extension OCRProcessor {
         }
         return suffix
     }
-    /// W49.proc-s074-unseen-opener — the end-of-run notice for outputs with a scan page the note-link pass could not
-    /// read, or "" when every page was read. The text, search layer and image are written as usual; only the clickable
-    /// note links depend on that read, so a link there may be missing or go to the wrong note.
-    nonisolated static func unreadScanSuffix(_ outputs: [(name: String, pages: [Int])]) -> String {
-        guard !outputs.isEmpty else { return "" }
-        let n = outputs.count
-        let named = outputs.prefix(3).map { output in
-            let pages = output.pages.prefix(5).map(String.init).joined(separator: ", ")
-            let more = output.pages.count > 5 ? " +\(output.pages.count - 5) more" : ""
-            return "\(output.name): PDF page\(output.pages.count == 1 ? "" : "s") \(pages)\(more)"
-        }.joined(separator: "; ") + (n > 3 ? "; +\(n - 3) more" : "")
-        return " ⚠️ A scan page could not be processed for note links in \(n) output PDF\(n == 1 ? "" : "s")"
-            + " (\(named)) — the note links in \(n == 1 ? "that document" : "those documents") may be incomplete"
-            + " or go to the wrong note. Re-run \(n == 1 ? "it" : "them") to try again."
+    nonisolated static func noteLinkWarningSuffix(_ outputs: [(name: String, report: NoteLinkReport)]) -> String {
+        let warnings = outputs.compactMap { output in
+            output.report.details(pageLimit: 5).map { "\(output.name): \($0)" }
+        }
+        let count = warnings.count
+        guard count > 0 else { return "" }
+        let named = warnings.prefix(3).joined(separator: "; ") + (count > 3 ? "; +\(count - 3) more" : "")
+        return " ⚠️ Printed note links may be incomplete or go to the wrong note in \(count) output PDF\(count == 1 ? "" : "s")"
+            + " (\(named)). Re-run \(count == 1 ? "it" : "them") to try again."
     }
     /// W49.proc-fix-s042 — the end-of-run tagging count: documents whose call failed are named, not counted as tagged.
     nonisolated static func taggedSegmentsSuffix(segments: Int, failures: [(name: String, reason: String)]) -> String {
@@ -1463,7 +1457,7 @@ extension OCRProcessor {
                         recordImagePage(output.imagePage, forSource: source)
                         recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
-                        recordUnreadScans(output.unreadScanPages, forSource: source)
+                        recordNoteLinks(output.noteLinks, forSource: source)
                     } catch is CancellationError {
                         return false
                     } catch {
@@ -2637,7 +2631,7 @@ extension OCRProcessor {
                 let candidate = staging.appendingPathComponent("merged.pdf")
                 // A merged document is a file of its own: its own identity, in the one write (W49.proc-identity-at-write).
                 let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"))
-                let unreadScans = try await PDFGenerator.runWorker(priority: .utility) {
+                let noteLinks = try await PDFGenerator.runWorker(priority: .utility) {
                     try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate, catalogueIdentity: identity)
                 }
                 guard !Task.isCancelled, segment.pdfURLs.compactMap({ outputURLMap[$0] }) == sourcePDFs,
@@ -2733,8 +2727,8 @@ extension OCRProcessor {
 
                 // W49.proc-s074-unseen-opener — the merged file's own note-link read replaces its pages' (their files are
                 // gone, and their page numbers were theirs), named by its first page's input.
-                for contribution in mergeInputs { recordUnreadScans([], forSource: contribution.intake) }
-                recordUnreadScans(unreadScans, forSource: segment.pdfURLs[0])
+                for contribution in mergeInputs { recordNoteLinks(.init(), forSource: contribution.intake) }
+                recordNoteLinks(noteLinks, forSource: segment.pdfURLs[0])
 
                 // Only constituents that actually reached the merge have a page in the result.
                 if catalogueRun != nil { catalogueMergeInputs[mergedURL] = mergeInputs }

@@ -68,8 +68,7 @@ struct OutputWriteOutcome: Sendable {
     var formFallback: String?
     var compression: String?
     var compressedNote: String?
-    /// The output's scan pages the note-link pass could not read (`PDFGenerator.Output.unreadScanPages`).
-    var unreadScanPages: [Int] = []
+    var noteLinks = NoteLinkReport()
     /// The table CSV the request asked for (`writeTableCSV`); nil when none was asked for.
     var tableCSV: TableCSVWrite?
 }

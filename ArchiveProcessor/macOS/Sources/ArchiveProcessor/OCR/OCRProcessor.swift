@@ -412,10 +412,8 @@ class OCRProcessor: ObservableObject {
     /// W42.int-s5-searchable — searchable-form pages whose layer is not placed on the words, and pages chosen for that
     /// form but written with a text page, each with why, for the run log.
     var searchableFormNotes: [(name: String, note: String)] = []
-    /// W49.proc-s074-unseen-opener — outputs with a scan page the note-link pass could not read, by INPUT name (for a
-    /// merged document, its first page's), with the output's 1-based page numbers (`recordUnreadScans`). Owner,
-    /// 2026-12-02: the links are kept, and the user is told that the page failed and the links may be inadequate.
-    var unreadScanOutputs: [(name: String, pages: [Int])] = []
+    /// Printed-note linking warnings by input name (the first input for a merged output).
+    var noteLinkWarnings: [(name: String, report: NoteLinkReport)] = []
     /// W49.proc-table-csv-verify (S-085): outputs whose table CSV could not be written, by INPUT name, with the reason.
     var tableCSVFailures: [(name: String, reason: String)] = []
     /// The table CSVs this processor wrote, so a rewrite may replace them and a merge reads and retires only these.
