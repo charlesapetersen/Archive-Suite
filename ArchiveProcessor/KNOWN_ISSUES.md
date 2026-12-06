@@ -34,6 +34,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-06) — Same-named files could erase each other's printed-note warnings
+
+Process Files tracks each warning by its input's standardized file URL. Completing or excluding one file leaves
+other files' warnings in the summary and log. When input filenames match, both messages include enough of the folder
+path to identify the affected file. [Verification record](../verification/evidence/processor/W49.proc-s120-verify.md).
+(accepted: fixed by W49.proc-s120-verify in this commit)
+
 ## FIXED (2026-12-06) — Adoption verification held temporary PDF objects across the catalogue scan
 
 The shared catalogue reader releases temporary PDF and companion objects after each file. Adoption verification

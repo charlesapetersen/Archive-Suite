@@ -21080,3 +21080,9 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, focused note-link and text-layer checks, and all 64 Processor unit tests passed under the shared heavy-work lock. Independent Tier-2 review found no blocking issues.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s117-verify -->
+
+- [x] **W49.proc-s120-verify — Verify and fix S-120: an unrelated same-basename PDF can erase another file's unread-scan warning [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Reproduced four failures with two scratch `doc.pdf` files. A clean reading or exclusion of the second file erased the first file's warning from both the completion summary and the run log. Warnings now use the standardized input URL, and both messages add enough folder path to distinguish colliding names.
+  The Debug build, all 115 warning checks, the focused note-link checks with two PDF/A-2b validations, and all 64 Processor unit tests passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s120-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s120-verify -->

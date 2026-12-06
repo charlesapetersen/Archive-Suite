@@ -412,8 +412,8 @@ class OCRProcessor: ObservableObject {
     /// W42.int-s5-searchable — searchable-form pages whose layer is not placed on the words, and pages chosen for that
     /// form but written with a text page, each with why, for the run log.
     var searchableFormNotes: [(name: String, note: String)] = []
-    /// Printed-note linking warnings by input name (the first input for a merged output).
-    var noteLinkWarnings: [(name: String, report: NoteLinkReport)] = []
+    /// Printed-note linking warnings by standardized input URL (the first input for a merged output).
+    var noteLinkWarnings: [(source: URL, report: NoteLinkReport)] = []
     /// W49.proc-table-csv-verify (S-085): outputs whose table CSV could not be written, by INPUT name, with the reason.
     var tableCSVFailures: [(name: String, reason: String)] = []
     /// The table CSVs this processor wrote, so a rewrite may replace them and a merge reads and retires only these.

@@ -4348,7 +4348,7 @@ extension OCRProcessor {
         if !noteLinkWarnings.isEmpty {
             lines.append("")
             lines.append("Output PDFs whose printed note links may be incomplete or go to the wrong note:")
-            for entry in noteLinkWarnings {
+            for entry in namedNoteLinkWarnings {
                 if let details = entry.report.details() { lines.append("  \u{2022} \(entry.name): \(details)") }
             }
         }

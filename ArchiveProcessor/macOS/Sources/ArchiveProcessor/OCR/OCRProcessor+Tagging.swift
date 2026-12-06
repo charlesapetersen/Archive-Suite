@@ -208,9 +208,9 @@ extension OCRProcessor {
     }
     /// A later write of the same output replaces its previous note-link warning.
     func recordNoteLinks(_ report: NoteLinkReport, forSource source: URL) {
-        let name = source.lastPathComponent
-        noteLinkWarnings.removeAll { $0.name == name }
-        if report.hasWarning { noteLinkWarnings.append((name, report)) }
+        let source = source.standardizedFileURL
+        noteLinkWarnings.removeAll { $0.source == source }
+        if report.hasWarning { noteLinkWarnings.append((source, report)) }
     }
     /// W49.proc-table-csv-verify (S-085): record one output's CSV write: the CSVs this processor wrote, and the
     /// input whose CSV failed (a later write of the same output replaces the entry).
@@ -258,9 +258,9 @@ extension OCRProcessor {
         placeholderOutputs.removeAll { gone.contains($0) }
         textPageOnlyOutputs.removeAll { gone.contains($0.name) }
         searchableFormNotes.removeAll { gone.contains($0.name) }
-        noteLinkWarnings.removeAll { gone.contains($0.name) }
         tableCSVFailures.removeAll { gone.contains($0.name) }
         let goneSources = Set(sources.map(\.standardizedFileURL))
+        noteLinkWarnings.removeAll { goneSources.contains($0.source) }
         taggingCallFailures.removeAll { goneSources.contains($0.source.standardizedFileURL) }
     }
     /// Reset both records at the start of a run.
@@ -317,6 +317,29 @@ extension OCRProcessor {
         }
         return suffix
     }
+    /// Use the shortest distinguishing input path when another input shares the filename, even if
+    /// that input had no warnings. The input stays recognizable after the output is moved or renamed.
+    var namedNoteLinkWarnings: [(name: String, report: NoteLinkReport)] {
+        guard !noteLinkWarnings.isEmpty else { return [] }
+        let sources = Set(jobs.map { $0.sourceURL.standardizedFileURL }).union(noteLinkWarnings.map(\.source))
+        let sourcesByName = Dictionary(grouping: sources, by: \.lastPathComponent)
+        return noteLinkWarnings.map { warning in
+            let name = warning.source.lastPathComponent
+            let peers = sourcesByName[name, default: []].filter { $0 != warning.source }
+            guard !peers.isEmpty else { return (name, warning.report) }
+
+            let components = warning.source.pathComponents
+            let peerComponents = peers.map(\.pathComponents)
+            for length in 2..<components.count {
+                let suffix = components.suffix(length)
+                if !peerComponents.contains(where: { $0.suffix(length) == suffix }) {
+                    return (suffix.joined(separator: "/"), warning.report)
+                }
+            }
+            return (warning.source.path, warning.report)
+        }
+    }
+
     nonisolated static func noteLinkWarningSuffix(_ outputs: [(name: String, report: NoteLinkReport)]) -> String {
         let warnings = outputs.compactMap { output in
             output.report.details(pageLimit: 5).map { "\(output.name): \($0)" }

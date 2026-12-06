@@ -165,6 +165,77 @@ enum ProcessFilesTagWarningTestDriver {
         check("a new run starts with both records empty",
               recorder.untaggedOutputs.isEmpty && recorder.placeholderOutputs.isEmpty)
 
+        // S-120: exercise the completion summary's formatter and the actual opt-in run log.
+        let firstFolder = tmp.appendingPathComponent("dirA", isDirectory: true)
+        let secondFolder = tmp.appendingPathComponent("dirB", isDirectory: true)
+        for folder in [firstFolder, secondFolder] {
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        let firstPDF = firstFolder.appendingPathComponent("doc.pdf")
+        let secondPDF = secondFolder.appendingPathComponent("doc.pdf")
+        writeOnePagePDF(firstPDF)
+        writeOnePagePDF(secondPDF)
+        check("S-120 two same-named PDFs open in distinct scratch folders",
+              PDFDocument(url: firstPDF)?.pageCount == 1 && PDFDocument(url: secondPDF)?.pageCount == 1)
+
+        let noteRecorder = OCRProcessor()
+        noteRecorder.jobs = [firstPDF, secondPDF].map { source in
+            var job = OCRJob(sourceURL: source)
+            job.status = .succeeded
+            return job
+        }
+        let unread = NoteLinkReport(unreadPages: [1])
+        let unreadDetails = unread.details() ?? "missing unread-page details"
+        let firstWarning = "dirA/doc.pdf: \(unreadDetails)"
+        func noteSummary() -> String {
+            OCRProcessor.noteLinkWarningSuffix(noteRecorder.namedNoteLinkWarnings)
+        }
+        func noteLog(in folder: URL) -> String {
+            noteRecorder.writeLogFile(outputDirectory: folder, enabled: true)
+            let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            guard let log = files.first(where: { $0.lastPathComponent.hasPrefix("ArchiveProcessor_Log_") }) else {
+                return ""
+            }
+            return (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        }
+        noteRecorder.recordNoteLinks(unread, forSource: firstPDF)
+        check("S-120 the first PDF's unread scan reaches the summary", noteSummary().contains(unreadDetails))
+        noteRecorder.recordNoteLinks(.init(), forSource: secondPDF)
+        check("S-120 a clean second PDF leaves the first warning in the summary", noteSummary().contains(firstWarning))
+        check("S-120 a clean second PDF leaves the first warning in the log", noteLog(in: firstFolder).contains(firstWarning))
+
+        noteRecorder.recordNoteLinks(unread, forSource: firstPDF)
+        noteRecorder.forgetOutputWarnings(forSources: [secondPDF])
+        check("S-120 excluding the second PDF leaves the first warning in the summary", noteSummary().contains(firstWarning))
+        check("S-120 excluding the second PDF leaves the first warning in the log", noteLog(in: secondFolder).contains(firstWarning))
+
+        let failed = NoteLinkReport(failure: .patchFailed)
+        let secondWarning = "dirB/doc.pdf: \(NoteLinkReport.Failure.patchFailed.message)"
+        noteRecorder.recordNoteLinks(failed, forSource: secondPDF)
+        let bothNotes = noteSummary()
+        check("S-120 both warnings retain their details and get distinct names in the summary",
+              bothNotes.contains("2 output PDFs") && bothNotes.contains(firstWarning) && bothNotes.contains(secondWarning))
+        let bothNotesLog = noteLog(in: tmp)
+        check("S-120 the log uses the same distinct names", bothNotesLog.contains(firstWarning) && bothNotesLog.contains(secondWarning))
+
+        let sharedParentName = tmp.appendingPathComponent("other/dirA/doc.pdf")
+        noteRecorder.jobs.append(OCRJob(sourceURL: sharedParentName))
+        check("S-120 a repeated parent folder name adds the next distinguishing folder",
+              noteRecorder.namedNoteLinkWarnings.first?.name == "\(tmp.lastPathComponent)/dirA/doc.pdf")
+        noteRecorder.jobs.removeLast()
+
+        let firstAlias = URL(fileURLWithPath: "\(firstFolder.path)/../dirA/doc.pdf")
+        noteRecorder.recordNoteLinks(.init(), forSource: firstAlias)
+        check("S-120 a clean pass through a standardized path clears only its own warning",
+              noteRecorder.noteLinkWarnings.map(\.report) == [failed])
+        let secondAlias = URL(fileURLWithPath: "\(secondFolder.path)/../dirB/doc.pdf")
+        noteRecorder.forgetOutputWarnings(forSources: [secondAlias])
+        check("S-120 excluding the warned PDF through a standardized path clears its warning", noteSummary().isEmpty)
+
+        noteRecorder.recordNoteLinks(unread, forSource: firstPDF)
+        noteRecorder.jobs.removeLast()
+        check("S-120 an unambiguous name needs no folder", noteRecorder.namedNoteLinkWarnings.first?.name == "doc.pdf")
+
         // --- 3b. THE WIRING. A verdict nothing reads is worth nothing, so drive a REAL production tag
         // site (`applyBoxFolderLabelTags`, the box/folder pass) against an output the filesystem refuses
         // and prove the record fills — the seam and the record are actually connected. ---
@@ -271,6 +342,8 @@ enum ProcessFilesTagWarningTestDriver {
         merger.recordTagWrite(succeeded: false, forSource: src1)
         merger.recordImagePage(.placeholder, forSource: src2)
         merger.recordNoteLinks(.init(unreadPages: [1]), forSource: src2)
+        let unrelated = firstFolder.appendingPathComponent(src2.lastPathComponent)
+        merger.recordNoteLinks(.init(unreadPages: [1]), forSource: unrelated)
         await merger.performDocumentMerging(files: [src1, src2], outputDirectory: mergeDir)
         let mergedURL = merger.outputURLMap[src1]
         check("merge produced one durable output",
@@ -281,7 +354,9 @@ enum ProcessFilesTagWarningTestDriver {
         check("merge KEEPS the placeholder warning against the page it belongs to",
               merger.placeholderOutputs == ["source-2.jpg"])
         check("merge REPLACES a page file's unread-scan notice with the merged file's own (W49.proc-s074-unseen-opener)",
-              !merger.noteLinkWarnings.contains { $0.name == "source-2.jpg" })
+              !merger.noteLinkWarnings.contains { $0.source == src2.standardizedFileURL })
+        check("S-120 merge cleanup leaves an unrelated input's same-name warning",
+              merger.noteLinkWarnings.contains { $0.source == unrelated.standardizedFileURL && $0.report.unreadPages == [1] })
         check("merge carries an existing user-set Quality from the first component",
               mergedURL.map { tagsOf($0).contains("Q2") } == true)
 
