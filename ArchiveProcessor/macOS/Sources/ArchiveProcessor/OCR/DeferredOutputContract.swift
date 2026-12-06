@@ -601,6 +601,142 @@ enum DeferredOutputContract {
               "\(plainParts.map(\.lastPathComponent)) → \(plainMerged?.lastPathComponent ?? "nil"); \(csvs(in: csvPlainOut))"
                 + " — \(cp.statusMessage)")
 
+        // S-116: use real note scans and catalogue filing on both exits that keep components.
+        let notePair = [notePage, input.appendingPathComponent("notes-sibling.jpg")]
+        do {
+            try fm.copyItem(at: notePage, to: notePair[1])
+        } catch {
+            finish(results + ["FAIL: S-116 could not copy the note fixture — \(error)"])
+            return
+        }
+        let previousLogSetting = UserDefaults.standard.object(forKey: DefaultsKeys.writeLogFile)
+        UserDefaults.standard.set(true, forKey: DefaultsKeys.writeLogFile)
+        let previousTextLayerTest = ProcessInfo.processInfo.environment["TEXTLAYER_TEST"]
+        setenv("TEXTLAYER_TEST", "1", 1)   // Reuse the headless completion-notification guard.
+        for (scenario, missingSibling, failTagWrite, linkNotes) in [
+            ("merged", false, false, true),
+            ("tag throw", false, true, true),
+            ("missing sibling", true, false, true),
+            ("switch off", true, false, false),
+        ] {
+            let notesOut = root.appendingPathComponent("s116-\(scenario)", isDirectory: true)
+            let processor = OCRProcessor()
+            defer { endRun(processor) }
+            var notesConfig = config
+            notesConfig.mergeDocuments = true
+            notesConfig.taggingMode = .none
+            processor.activeRunConfig = notesConfig
+            processor.mergeDocuments = true
+            processor.taggingMode = .none
+            processor.rotationMode = .off
+            let settings = ResolvedSettingsSnapshot(
+                runID: UUID(), resolvedAt: Date(), collectionID: nil, projectID: nil, projectName: nil, macMemoryGB: 16,
+                values: [SettingsKey.linkPrintedNotes.rawValue: ResolvedSetting(value: .bool(linkNotes), layer: .general)])
+            processor.activeResolvedSettings = settings
+            try? fm.createDirectory(at: notesOut, withIntermediateDirectories: true)
+            guard await processor.beginCatalogueRun(outputRoot: notesOut, sources: notePair),
+                  let run = pendingRun(processor, files: notePair, output: notesOut, settings: settings),
+                  let workingRoot = processor.catalogueRun?.workingRoot else {
+                check("S-116 \(scenario): catalogue and journal are ready", false, processor.statusMessage)
+                continue
+            }
+            processor.activePendingRun = run
+            processor.jobs = notePair.map { OCRJob(sourceURL: $0) }
+            processor.defersOutputWrites = true
+            let text = TextLayerTestDriver.printedNoteText.joined(separator: "\n")
+            for (index, source) in notePair.enumerated() {
+                let reading = OCRResult(text: text, classification: index == 0 ? .documentStart : .documentContinuation,
+                                        errorMessage: nil, errorCode: nil)
+                _ = await processor.handleOCRResult(reading, index: index, jobID: processor.jobs[index].id, url: source,
+                                                    model: model, outputDirectory: notesOut, runConfig: notesConfig)
+            }
+            processor.rebuildSegments(files: notePair)
+            guard let sibling = processor.outputURLMap[notePair[1]],
+                  let heldSibling = processor.deferredOutputs[sibling],
+                  processor.deferredOutputs.count == 2,
+                  processor.multiPageSegmentsForMerge(files: notePair).map(\.pdfURLs) == [notePair] else {
+                check("S-116 \(scenario): both held pages are in the planned merge", false)
+                continue
+            }
+            if missingSibling {
+                // Let the production writer fail and unmap this sibling while the planned segment still has both sources.
+                let unavailable = workingRoot.appendingPathComponent("absent-folder/notes-sibling.pdf")
+                processor.deferredOutputs[sibling] = nil
+                processor.outputURLMap[notePair[1]] = unavailable
+                processor.deferredOutputs[unavailable] = DeferredOutput(request: processor.outputWriteRequest(
+                    imageURL: notePair[1], source: notePair[1], outputURL: unavailable, result: heldSibling.request.result,
+                    model: model, runConfig: notesConfig))
+            }
+            await processor.materializeDeferredOutputs()
+            let componentURLs = notePair.compactMap { processor.outputURLMap[$0] }
+            check("S-116 \(scenario): expected components are written before merge",
+                  componentURLs.count == (missingSibling ? 1 : 2)
+                    && componentURLs.allSatisfy { (try? TextLayerTestDriver.linkAnnotations(in: $0).count) == 0 })
+            var tagWriteAttempts = 0
+            if failTagWrite { processor.jobs[0].appliedTags = ["Alpha"] }
+            await processor.performDocumentMerging(files: notePair, outputDirectory: notesOut, runConfig: notesConfig,
+                                                   tagWriter: { _, _, _, _ in
+                tagWriteAttempts += 1
+                throw CocoaError(.fileWriteNoPermission)
+            })
+            let mergeStatus = processor.statusMessage
+            let merged = !missingSibling && !failTagWrite
+            check("S-116 \(scenario): merge reaches the intended exit",
+                  tagWriteAttempts == (failTagWrite ? 1 : 0)
+                    && mergeStatus.hasPrefix(failTagWrite ? "Failed to merge" : merged ? "Merged document" : "Merging"),
+                  mergeStatus)
+
+            await processor.completeRun(.init(outputDirectory: notesOut, enableTagging: false,
+                                              enableCollectionSegmentation: false, preOCRed: false,
+                                              exportingImages: false, stampsUnread: false))
+            let filed = notePair.compactMap { processor.outputURLMap[$0] }
+            var seen = Set<URL>()
+            let distinct = filed.filter { seen.insert($0).inserted }
+            let links = distinct.map { try? TextLayerTestDriver.linkAnnotations(in: $0).count }
+            let logURL = (try? fm.contentsOfDirectory(at: notesOut, includingPropertiesForKeys: nil))?.first {
+                $0.lastPathComponent.hasPrefix("ArchiveProcessor_Log_")
+            }
+            let log = logURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+            let statusWarns = processor.statusMessage.contains("Printed note links")
+            let logWarns = log.contains("printed note links")
+            let filedNames = distinct.map(\.lastPathComponent)
+            let expectedComponents = componentURLs.map(\.lastPathComponent)
+            let finalStatus = processor.statusMessage
+            let logSummary = log.components(separatedBy: "\n").filter {
+                $0.contains("printed note links") || $0.contains("assembled for note linking")
+            }
+            results.append("INFO: S-116 \(scenario): \(filedNames), links \(links), final status \(finalStatus), log \(logSummary)")
+            check("S-116 \(scenario): expected PDFs and their records are filed and the run log exists",
+                  !log.isEmpty && distinct.count == (failTagWrite ? 2 : 1)
+                    && distinct.allSatisfy { OutputFileSafety.isFiledCatalogue(at: $0) }
+                    && (merged ? filed.count == 2 && filedNames.first?.hasSuffix("_merged.pdf") == true
+                               : filedNames == expectedComponents))
+            if merged {
+                let mergedPDF = distinct.first.flatMap { PDFDocument(url: $0) }
+                let samePageLinks = mergedPDF.map { document in
+                    (0..<document.pageCount).filter { index in
+                        document.page(at: index)?.annotations.contains { annotation in
+                            let target = annotation.destination ?? (annotation.action as? PDFActionGoTo)?.destination
+                            return annotation.type == "Link" && target?.page.map(document.index(for:)) == index
+                        } == true
+                    }.count
+                }
+                check("S-116 merged: both note-bearing pages contribute links without a warning",
+                      samePageLinks == 2 && !statusWarns && !logWarns, "linked scans: \(samePageLinks ?? 0)")
+            } else if linkNotes {
+                let reportsMissingLinks = statusWarns && logWarns && notePair.prefix(filed.count).allSatisfy {
+                    finalStatus.contains($0.lastPathComponent) && log.contains($0.lastPathComponent)
+                }
+                check("S-116 \(scenario): filed components have links or a final warning in status and run log",
+                      links.allSatisfy { ($0 ?? 0) > 0 } || reportsMissingLinks,
+                      "links \(links) — \(finalStatus) — log warning: \(logWarns)")
+            } else {
+                check("S-116 switch off: no links or note-link warning", links == [0] && !statusWarns && !logWarns)
+            }
+        }
+        if let previousTextLayerTest { setenv("TEXTLAYER_TEST", previousTextLayerTest, 1) }
+        else { unsetenv("TEXTLAYER_TEST") }
+        UserDefaults.standard.set(previousLogSetting, forKey: DefaultsKeys.writeLogFile)
         finish(results)
     }
 

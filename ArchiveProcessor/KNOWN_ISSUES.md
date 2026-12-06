@@ -35,6 +35,13 @@ It also leaves a lone parenthesis such as "(Berlin, 1958)" unlinked when the tex
   links a lone surviving page after an OCR hold. A failed merge keeps the individual PDFs and reports the
   deferred links at Finish. [Verification](../verification/evidence/processor/W49.proc-note-link-switch-verify.md) (accepted: fixed by W49.proc-note-link-switch-verify).
 
+## FIXED (S-116, 2026-12-06) — Process Files silently filed components with missing printed-note links
+
+When a planned merge fails or only one component is available, Process Files names the affected inputs
+in the completion status and the opt-in run log. The warning explains that the pages could not be
+assembled for printed-note linking. [Verification](../verification/evidence/processor/W49.proc-s116-verify.md).
+(accepted: fixed by W49.proc-s116-verify in this commit)
+
 ## FIXED (2026-12-06) — Live Capture omitted table CSVs
 
 Live Capture files table CSVs beside the corresponding numbered PDFs when the export setting is on. Merged

@@ -2023,7 +2023,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/OCRProcessor+PostOCRFinalizer.swift (`writeHeldOutputs`, `completeRun`); OCR/OCRProcessor+Tagging.swift (`performDocumentMerging`).
 - **Suspected behaviour:** `writeHeldOutputs` suppresses single-page note linking (`linkPrintedNotes = false`) for every member of a planned merge segment, and `performDocumentMerging` either skips segments with `sourcePDFs.count <= 1` or catches merge errors while `completeRun` files the unlinked components and overwrites `statusMessage`.
 - **Would confirm or clear it:** Run a two-page deferred-output Process Files segment with visible same-page footnote markers under both an injected merge/tag throw and a missing sibling page; verify the filed component PDFs either receive links or surface a persistent warning in `statusMessage` and the run log (with a successful merge as control).
-- **Status:** `open` — `W49.proc-s116-verify`.
+- **Status:** `fixed` — `W49.proc-s116-verify` (this commit). If a planned merge fails or skips with one mapped PDF, Process Files records a note-link warning for the eligible surviving components. The final status and opt-in log name the affected inputs. [Unpatched and patched results](evidence/processor/W49.proc-s116-verify.md).
 
 ### S-117 · The printed-note linking pass holds two full qpdf object graphs in parent memory
 

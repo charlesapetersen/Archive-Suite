@@ -21137,3 +21137,8 @@ the same three lines and landing them separately would silently revert part of t
   The 246-page whole-book replay compared both versions on the same Vision reads. SPCEX6ZG kept 19 note links, B78DWR9G kept 352, and UBSMGH6J kept zero. All link destinations and rectangles matched. Both versions found zero citation links across the three works. [Benchmark record](ArchiveOCRBench/data/note-link-rules-20261204.json).
   No migration written: nothing to migrate.
   <!-- /W49.proc-note-link-residuals -->
+- [x] **W49.proc-s116-verify — Verify and fix S-116: a held Process Files page can lose printed-note links when its planned merge skips or fails [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Reproduced the silent loss for an injected merge tag error and a missing sibling PDF. Process Files now names eligible surviving components in the final status and opt-in run log. The successful merge control produced one same-page link on each scan.
+  Verified the Debug build, 66 Processor unit tests, 55 deferred-output checks, 62 printed-note checks, PDF/A-2b validation and release-driver lint under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-s116-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s116-verify -->

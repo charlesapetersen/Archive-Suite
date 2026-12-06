@@ -2639,6 +2639,23 @@ extension OCRProcessor {
             return job.sourceURL
         }) : []
 
+        func noteScan(for input: CatalogueMergeInput) -> PDFNoteLinkWriter.Scan? {
+            outputNoteScans[input.derivative] ?? (skippedSources.contains(input.intake) ? .skip : nil)
+        }
+
+        // The component PDFs are still the filing outputs. Keep the missed document-level
+        // note pass in the same report that completeRun uses for both status and the run log.
+        func recordUnmergedNoteLinks(_ inputs: [CatalogueMergeInput]) {
+            guard linkNotes else { return }
+            for input in inputs where outputURLMap[input.intake] == input.derivative && noteScan(for: input) != .skip {
+                let source = input.intake.standardizedFileURL
+                var report = noteLinkWarnings.first { $0.source == source }?.report ?? .init()
+                guard report.failure == nil else { continue }
+                report.failure = .mergeUnavailable
+                recordNoteLinks(report, forSource: source)
+            }
+        }
+
         for (segIdx, segment) in multiPageSegments.enumerated() {
             guard !Task.isCancelled else { return }
             // Collect the individual output PDFs for this segment
@@ -2646,7 +2663,10 @@ extension OCRProcessor {
                 outputURLMap[intake].map { CatalogueMergeInput(intake: intake, derivative: $0) }
             }
             let sourcePDFs = mergeInputs.map(\.derivative)
-            guard sourcePDFs.count > 1 else { continue }
+            guard sourcePDFs.count > 1 else {
+                recordUnmergedNoteLinks(mergeInputs)
+                continue
+            }
 
             // Name the merged PDF after the first page's OUTPUT (dedup'd) name, not the raw
             // source — two segments sharing a source basename would otherwise overwrite each other.
@@ -2664,8 +2684,7 @@ extension OCRProcessor {
                 // A merged document is a file of its own: its own identity, in the one write (W49.proc-identity-at-write).
                 let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"))
                 let scans = mergeInputs.reduce(into: [URL: PDFNoteLinkWriter.Scan]()) { scans, input in
-                    scans[input.derivative] = outputNoteScans[input.derivative]
-                        ?? (skippedSources.contains(input.intake) ? .skip : nil)
+                    scans[input.derivative] = noteScan(for: input)
                 }
                 let noteLinks = try await PDFGenerator.runWorker(priority: .utility) {
                     try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate,
@@ -2778,6 +2797,7 @@ extension OCRProcessor {
             } catch is CancellationError {
                 return
             } catch {
+                recordUnmergedNoteLinks(mergeInputs)
                 statusMessage = "Failed to merge \(baseName): \(error.localizedDescription)"
             }
         }
