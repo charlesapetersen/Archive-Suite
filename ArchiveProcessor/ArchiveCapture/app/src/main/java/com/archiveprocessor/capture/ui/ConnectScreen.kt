@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -192,6 +196,7 @@ private fun CloudPairing(vm: CaptureViewModel, onBack: () -> Unit, onConnected: 
     LaunchedEffect(Unit) { if (!hasCam) permLauncher.launch(Manifest.permission.CAMERA) }
 
     var status by remember { mutableStateOf("") }
+    var missingRelayCode by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<MacEndpoint?>(null) }
     val analyzerRef = remember { arrayOfNulls<QrAnalyzer>(1) }
@@ -208,6 +213,8 @@ private fun CloudPairing(vm: CaptureViewModel, onBack: () -> Unit, onConnected: 
 
     fun proceed(ep: MacEndpoint) {
         if (busy) return
+        missingRelayCode = false
+        status = ""
         // A build with no OAuth client configured cannot sign in at all (see DriveAuth.CLIENT_ID). Say so
         // and stay on this screen: LAN and USB are unaffected, so the operator has somewhere to go.
         if (!vm.driveAuth.isConfigured) {
@@ -227,11 +234,12 @@ private fun CloudPairing(vm: CaptureViewModel, onBack: () -> Unit, onConnected: 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Cloud — scan the QR", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Sign the Mac into Google Drive (Settings ▸ Live Capture) and Start in Live Capture, then scan " +
-                "the QR it shows — the same code works for Cloud. You'll sign in to the same Google account " +
-                "the Mac uses.",
+            "Start Live Capture on the Mac and scan its QR. For Cloud, sign both devices into the same " +
+                "Google account (on the Mac, use Settings ▸ Live Capture).",
             style = MaterialTheme.typography.bodyMedium
         )
+
+        if (missingRelayCode && !showManual) MissingCloudRelayAlert()
 
         // Middle region: the scanner OR the relay-token form, never both — so the field can't render over the
         // black preview. Weighted so it flexes and the instruction/status text keeps its own space.
@@ -256,8 +264,13 @@ private fun CloudPairing(vm: CaptureViewModel, onBack: () -> Unit, onConnected: 
                         val relay = ep?.relayToken
                         // The combined QR carries the relay token (or a legacy cloud QR is all-relay); build a
                         // cloud endpoint from it — the phone chose Cloud here regardless of the QR's own mode.
-                        if (relay != null) proceed(MacEndpoint("", 0, relay, ep.name, "cloud", ep.account))
-                        else { status = "That QR has no cloud relay code — sign the Mac into Google Drive (Settings ▸ Live Capture), then rescan."; analyzerRef[0]?.rearm() }
+                        if (relay != null) {
+                            proceed(MacEndpoint("", 0, relay, ep.name, "cloud", ep.account))
+                        } else {
+                            status = ""
+                            missingRelayCode = true
+                            analyzerRef[0]?.rearm()
+                        }
                     }
                 }.also { analyzerRef[0] = it }
             }
@@ -288,5 +301,25 @@ private fun CloudPairing(vm: CaptureViewModel, onBack: () -> Unit, onConnected: 
         }
 
         TextButton(onClick = onBack) { Text("← Choose connection type") }
+    }
+}
+
+@Composable
+internal fun MissingCloudRelayAlert() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+        },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("That QR has no cloud relay code", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "On the Mac, sign into Google Drive in Settings ▸ Live Capture, then scan the updated QR.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }

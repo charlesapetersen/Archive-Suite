@@ -2,6 +2,7 @@ package com.archiveprocessor.capture.ui
 
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -121,6 +122,17 @@ class ConnectScreenTest {
         compose.onNodeWithText(DriveAuth.UNCONFIGURED_MESSAGE).assertIsDisplayed()
         assertNull(vm.endpoint)
         assertFalse(connected)
+    }
+
+    @Test
+    fun `missing cloud relay warning is visible and announced`() {
+        compose.setContent {
+            ArchiveCaptureTheme { MissingCloudRelayAlert() }
+        }
+        val warning = compose.onNodeWithText("That QR has no cloud relay code")
+        warning.assertIsDisplayed()
+        warning.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText("then scan the updated QR", substring = true).assertIsDisplayed()
     }
 
     @Test

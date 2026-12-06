@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Signing into Google Drive left the running Live Capture QR without Cloud pairing
+
+- Signing in on the Mac starts the Drive watcher in the current session and adds the relay code to the pairing QR.
+  Android Cloud pairing highlights a scan with no relay code and tells the user how to get the updated QR.
+  (accepted: fixed by W50.rc-drive-signin-live-refresh)
+
 ## Found by the 2026-12-04 architecture review (`aa730f05c..31c251dc8`)
 
 Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible

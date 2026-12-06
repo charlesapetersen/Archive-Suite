@@ -21236,3 +21236,8 @@ the same three lines and landing them separately would silently revert part of t
   Verified under the shared heavy-work lock with a clean Debug build, 100/100 ArchiveProcessorTests (including ProcessorNavigationTests), 97/97 release-driver lint, and 6/6 Tart VM KeyboardNavigationUITests (0 crashes).
   No migration written: nothing to migrate.
   <!-- /W52.processor-keyboard-nav -->
+- [x] **W50.rc-drive-signin-live-refresh — auto-start Drive relay watcher & refresh pairing QR after Settings sign-in (plus prominent Android missing-relay message) [S]** · §Archive Suite 1.0 release readiness — W50.rc · SHIPPED 2026-12-06 (this commit)
+  Signing into Google Drive in Mac Settings during a running Live Capture session starts the Drive watcher and updates the same QR for Cloud pairing. Android Cloud pairing shows a prominent warning above the scanner when a QR has no relay code and explains how to get the updated QR.
+  Verified under the shared heavy-work lock with a warning-free Mac Debug build, 100 ArchiveProcessorTests via xcrun xctest, 97 release-driver lint checks, 95 Android unit tests, and 22 offline relay checks. The relay regression decoded QR images before and after sign-in, confirmed the same direct pairing fields and a published Drive epoch, and checked that sign-in leaves a stopped session stopped. An independent review checked the receiver lifecycle and Android scanner retry. The Android Compose regression checked warning visibility and accessibility.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc-drive-signin-live-refresh -->

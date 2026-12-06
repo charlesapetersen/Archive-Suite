@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import Foundation
 import AppKit
+import Vision
 
 /// Headless, key-free, $0 invariant test for the FileRelay receiver, gated by `FILERELAY_TESTMODE=1`
 /// (does nothing in normal use). Drives `FileRelayReceiver.scanOnce()` DIRECTLY (no timer, no sleeps) in
@@ -94,6 +95,51 @@ enum FileRelayTestDriver {
         func has(_ dir: URL, _ name: String) -> Bool { fm.fileExists(atPath: dir.appendingPathComponent(name).path) }
         func photoCount(_ g: String) -> Int { session.photos.filter { $0.groupId == g }.count }
         func qualityOf(_ g: String, _ s: Int) -> String? { session.photos.first { $0.groupId == g && $0.seq == s }?.quality }
+
+        // Start without Drive, then model the Settings sign-in using the real notification and a scratch store.
+        do {
+            let dir = caseDir("drive-signin")
+            session.modelListeningPortForTest(48627)
+            session.start()
+            let view = LiveCaptureView(session: session, processor: OCRProcessor(),
+                                       liveProc: session.liveProcessor, onProcess: {})
+            func decodePairingQR() -> [String: Any]? {
+                guard let payload = view.pairingPayload,
+                      let image = LiveCaptureView.qrImage(from: payload)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                else { return nil }
+                let request = VNDetectBarcodesRequest()
+                request.symbologies = [.qr]
+                try? VNImageRequestHandler(cgImage: image).perform([request])
+                guard let decoded = request.results?.first?.payloadStringValue else { return nil }
+                return (try? JSONSerialization.jsonObject(with: Data(decoded.utf8))) as? [String: Any]
+            }
+            let before = decodePairingQR()
+            session.cloudRelayStoreForTest = LocalDirectoryStore(dir: dir)
+            NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
+            for _ in 0..<100 {
+                if session.driveWatching { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            let after = decodePairingQR()
+            let marker = try? Data(contentsOf: dir.appendingPathComponent("_epoch.json"))
+            let epoch = marker.flatMap { RelayObjectFormat.parse($0) }
+            let sameLAN = ["host", "port", "token", "name"].allSatisfy {
+                before?[$0] as? AnyHashable == after?[$0] as? AnyHashable
+            }
+            rec("Drive sign-in starts watcher and updates the existing QR",
+                before?["port"] as? Int == 48627 && before?["relay"] == nil
+                && session.driveWatching && after?["relay"] as? String == session.token && sameLAN
+                && epoch?["epoch"] == session.sessionId && epoch?["token"] == session.token)
+            session.stop()
+            session.serverDidStop()
+            NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
+            for _ in 0..<100 {
+                if !session.driveWatching { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            rec("Drive sign-in leaves a stopped session stopped", !session.cloudRelayStarted && !session.driveWatching)
+            session.cloudRelayStoreForTest = nil
+        }
 
         // ── Case 1: happy path + (group,seq) idempotency ──
         do {

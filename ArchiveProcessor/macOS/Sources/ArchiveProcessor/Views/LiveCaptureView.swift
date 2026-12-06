@@ -501,7 +501,7 @@ struct LiveCaptureView: View {
     /// S-037 (W40.i-usb-mac): the QR is shown whenever the server listens. Cable pairing needs no Wi-Fi
     /// address, so with no en0/en1 address `host` falls back to another non-loopback IPv4 (a hotspot or USB
     /// Ethernet), and with none at all it is empty: valid for the cable and Cloud, refused for Wi-Fi.
-    private var pairingPayload: String? {
+    var pairingPayload: String? {
         guard session.serverRunning else { return nil }
         var dict: [String: Any] = [
             "host": Self.pairingHost(primary: Self.primaryIPv4(), candidates: Self.pairableFallbackIPv4()),

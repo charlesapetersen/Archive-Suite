@@ -120,8 +120,9 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
 - **Drive relay** ([`ArchiveCapture/README-oauth.md`](ArchiveCapture/README-oauth.md)): ⚠️ the OAuth client IDs are
   **NOT in git** (gitignored `ArchiveCapture/local.properties`, `ArchiveCaptureiOS/Config/DriveLocal.xcconfig`); an
   unconfigured build still compiles. Scope `drive.file`; tokens and the Mac's `DriveClientSecret` live in the Keychain;
-  the phone has no secret. **Mac and phone sign in to the same Google account**, the Mac before Start (A5). The iPhone
-  uses the relay only by an explicit Cloud choice. Detail: REFERENCE.md §"Bullets compacted in CLAUDE.md (doc-fix, 2026-11-25)".
+  the phone has no secret. **Mac and phone sign in to the same Google account**. Signing in on the Mac while
+  Live Capture is running starts the Drive watcher and updates the pairing QR. The iPhone uses the relay only
+  by an explicit Cloud choice. Detail: REFERENCE.md §"Bullets compacted in CLAUDE.md (doc-fix, 2026-11-25)".
 - **Rejected transports (don't re-open):** personal hotspot, MultipeerConnectivity/AWDL, Bluetooth, AirDrop /
   Quick Share. No Mac-side transport picker (A5, removed as a footgun).
 - **LAN security (accepted risk, 2026-07-18) & Finish-window rules:** plaintext HTTP + bearer token (do not re-promote LANSEC-5/6/7; QR-only pairing; untrusted Wi-Fi uses USB/Drive); `retryFailed` refuses Live retries during `isFinalizing`, sheet targets live on `LiveCaptureProcessor` (never view `@State`), `hasUnfiledWork`/`canFinish` stay separate, failure taxonomy is label-only. Full wording: REFERENCE.md §"Rules compacted from ArchiveProcessor/CLAUDE.md (W40.token-fix, 2026-12-03)".

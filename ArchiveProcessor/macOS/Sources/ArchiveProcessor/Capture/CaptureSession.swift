@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import Combine
 import ArchiveCore
 
 /// Owns a live-capture session: the incoming folder, the pairing token, the received photos
@@ -647,15 +648,26 @@ final class CaptureSession: ObservableObject {
         store: LocalDirectoryStore(dir: Self.relayDir(token: token)),
         processedURL: incomingFolder.appendingPathComponent("relay-processed.json"))
 
-    /// Created at Start from the credentials available for this session. Pairing and status redraws only
+    /// Created at Start or after a Settings sign-in during the session. Pairing and status redraws only
     /// look at the published readiness flag, so the Keychain is never opened from the view body.
     private var cloudRelay: FileRelayReceiver?
     @Published private(set) var cloudRelayStarted = false
+    private var automaticReceiversRequested = false
+    private var driveCredentialsObserver: AnyCancellable?
+
+#if DEBUG
+    var cloudRelayStoreForTest: RelayObjectStore?
+#endif
 
     private func startCloudRelay(clientID: String, force: Bool = false) {
         guard !cloudRelayStarted else { return }
+#if DEBUG
+        let testStore = cloudRelayStoreForTest
+#else
+        let testStore: RelayObjectStore? = nil
+#endif
         let credentials = DriveAuth.RelayCredentials.read(clientID: clientID)
-        guard force || credentials != nil else {
+        guard force || credentials != nil || testStore != nil else {
             relayWatcherUnavailable = true
             relayScanExpected = (hasSeenRelayTraffic || !savedRelayReports.isEmpty)
                 && !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -669,7 +681,7 @@ final class CaptureSession: ObservableObject {
                                  initialRefreshToken: credentials?.refreshToken)
             let client = DriveClient(token: { try auth.accessToken() })
             cloudRelay = FileRelayReceiver(session: self, token: token, epoch: sessionId,
-                                           store: DriveObjectStore(client: client, token: token),
+                                           store: testStore ?? DriveObjectStore(client: client, token: token),
                                            processedURL: incomingFolder.appendingPathComponent("relay-processed-cloud.json"))
         }
         relayScanExpected = true
@@ -753,6 +765,15 @@ final class CaptureSession: ObservableObject {
         // A committed Clear means staging is already durably empty. Finish moving its journaled source photos
         // to recoverable Trash on launch, including in Stage-for-later mode where no Live processor loads it.
         if clearPhase == "committed" { finishPreparedClear() }
+        // The receiver outlives the Live Capture pane, including when the user changes tabs before signing in.
+        driveCredentialsObserver = NotificationCenter.default.publisher(for: .driveCredentialsChanged)
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.automaticReceiversRequested else { return }
+                    let clientID = UserDefaults.standard.string(forKey: DefaultsKeys.driveClientId) ?? ""
+                    self.startCloudRelay(clientID: clientID)
+                }
+            }
     }
 
     // MARK: - Server lifecycle
@@ -781,12 +802,14 @@ final class CaptureSession: ObservableObject {
             }
             return
         }
+        automaticReceiversRequested = true
         if !serverRunning { server.start() }        // LAN: BYTE-IDENTICAL to the prior default behavior
         startCloudRelay(clientID: clientID, force: ProcessInfo.processInfo.environment["LIVECAPTURE_DRIVE"] == "1")
         startConnectionTimer()                      // arm the "phone still here?" freshness re-eval (B4-ii)
     }
 
     func stop() {
+        automaticReceiversRequested = false
         LocalModelSupervisor.shared.liveCaptureEnded(self)
         stopConnectionTimer()
         relayScanExpected = false
@@ -811,6 +834,12 @@ final class CaptureSession: ObservableObject {
         }
     }
 #if DEBUG
+    /// Model a bound LAN listener without opening a port or starting USB bridges in the offline driver.
+    func modelListeningPortForTest(_ port: UInt16) {
+        serverRunning = true
+        listenPort = port
+    }
+
     /// Show the wired listener and a pending Drive startup without starting either network receiver.
     func modelWiredReceiverWithDriveStartingForUITest() {
         serverRunning = true
