@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 @MainActor   // XCUIApplication / XCUIElement are main-actor-isolated in the Swift 6 SDK
@@ -107,15 +108,18 @@ final class ArchiveReaderUITests: XCTestCase {
                       "the empty state should offer the way out: another folder (W40.fix-reader-visual-polish)")
     }
 
-    /// W49.storage-finder — new Processor output keeps its fields only in catalogue companions, with no Finder tags,
-    /// so a tags-mode folder of it lists nothing; the empty list says why and offers the catalogue mode.
-    func testUntaggedCatalogueOutputOffersCatalogueCompanions() throws {
+    func testUntaggedCatalogueOutputOpensInCatalogueMode() throws {
         let root = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/ArchiveReader", isDirectory: true)
             .appendingPathComponent("AR-GUI-Companions-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for name in ["one.pdf", "two.pdf"] {
-            try Data("untagged scratch output".utf8).write(to: root.appendingPathComponent(name))
+            var bounds = CGRect(x: 0, y: 0, width: 100, height: 100)
+            let pdf = try XCTUnwrap(CGContext(root.appendingPathComponent(name) as CFURL, mediaBox: &bounds, nil))
+            pdf.beginPDFPage(nil)
+            pdf.fill(bounds.insetBy(dx: 10, dy: 10))
+            pdf.endPDFPage()
+            pdf.closePDF()
             try Data("{}".utf8).write(to: root.appendingPathComponent(name + ".archivesuite.json"))
         }
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
@@ -125,12 +129,11 @@ final class ArchiveReaderUITests: XCTestCase {
         app.launch()
         app.activate()
 
-        let offer = app.descendants(matching: .any)["ar.empty.catalogueRecords"]
-        XCTAssertTrue(offer.waitForExistence(timeout: 10), "the empty list must say the PDFs keep catalogue records")
-        XCTAssertTrue(offer.accessibilityText.contains("2 PDFs here keep their fields"), offer.accessibilityText)
-        XCTAssertTrue(app.buttons["ar.empty.useCatalogue"].exists, "and offer the catalogue companions")
-        XCTAssertFalse(app.descendants(matching: .any)["ar.empty.nothingTagged"].exists,
-                       "the plain untagged sentence is replaced, not stacked")
+        let rows = app.tables["ar.table"].tableRows
+        let populated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in rows.count == 2 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [populated], timeout: 15), .completed)
+        XCTAssertFalse(app.buttons["ar.empty.useCatalogue"].exists)
+        try captureOnboarding("automatic-catalogue-mode")
     }
 
     /// W49.storage-finder-reader-mirror: a folder that lists tagged PDFs and also holds catalogue output says so at the

@@ -10,12 +10,11 @@ import ArchiveCore
 ///
 /// The store is an `.archivenotes` library package the user can see, name and move (owner, 2026-11-20,
 /// call 24; W49.notes-store-format). There is no default store: until one is made or opened `root` is nil
-/// and `needsLibrary` is true, and the first launch asks where to make one (`StoreFolderChooser.newLibrary`).
+/// and the welcome screen offers to make or open one.
 ///
-/// A picked library (File ▸ New Library… or Open Library…, `StoreFolderChooser`) takes effect at the next launch:
-/// `rememberRootAtQuit` writes the bookmark as the app terminates, and the app quits so the index, the
-/// folder graph and every open editor are rebuilt against the new store rather than swapped underneath
-/// (W40.fix-notes-choose-store).
+/// A newly created first library opens immediately. Other picks take effect at the next launch:
+/// `rememberRootAtQuit` writes the bookmark as the app terminates, so the index, folder graph and
+/// editors are rebuilt against the picked store (W40.fix-notes-choose-store).
 @MainActor
 final class RootFolderStore: ObservableObject {
     @Published private(set) var root: URL?
@@ -83,9 +82,8 @@ final class RootFolderStore: ObservableObject {
                let scratch = UserDefaults(suiteName: suite) {
                 self.defaults = scratch
                 recentLibraries = RecentLibraries(defaults: scratch)
-                // `-ANUITestNoLibrary YES` starts with no library open, as a first launch does, so a UITest can
-                // see the No Library Open state (W49.notes-library-ux); the first-launch Save panel is not
-                // shown. Only with a bookmark suite, so a pick made from that state never reaches the real key.
+                // `-ANUITestNoLibrary YES` starts at the welcome state. Only with a bookmark suite,
+                // so a pick from that state never reaches the real key.
                 if Self.uiTestNoLibrary { return }
                 resolveSaved()
                 if root != nil || savedRootUnavailable { return }
@@ -117,6 +115,30 @@ final class RootFolderStore: ObservableObject {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.commitPendingRoot() }
         }
+    }
+
+    /// Keep the Save panel's grant across launches and hold its resolved scope for this process.
+    func openFirstLibrary(_ url: URL, readerRoots: [URL]) throws {
+        guard root == nil else { throw CocoaError(.fileWriteFileExists) }
+        let bookmark = try url.bookmarkData(options: .withSecurityScope,
+                                            includingResourceValuesForKeys: nil, relativeTo: nil)
+        var stale = false
+        let resolved = try URL(resolvingBookmarkData: bookmark, options: .withSecurityScope,
+                               relativeTo: nil, bookmarkDataIsStale: &stale)
+        guard resolved.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
+        let marker: RootMarker
+        do {
+            guard StoreFolderChooser.check(resolved, readerRoots: self.readerRoots + readerRoots) == .empty else {
+                throw CocoaError(.fileReadUnknown)
+            }
+            // Once notes are written here, subsequent launches need this marker to recognize the package.
+            marker = try RootMarkerStore.ensureMarker(at: resolved, kind: .notes)
+        } catch {
+            resolved.stopAccessingSecurityScopedResource()
+            throw error
+        }
+        defaults.set(bookmark, forKey: key)
+        adopt(resolved, marker: marker)
     }
 
     /// Forget a pick whose quit was called off.
@@ -156,33 +178,38 @@ final class RootFolderStore: ObservableObject {
             // or files may have landed in the empty folder that was picked. A refused folder is not
             // opened, so no marker is written into it and no note is saved there.
             if case let .refused(refusal) = StoreFolderChooser.check(url, readerRoots: readerRoots) {
+                url.stopAccessingSecurityScopedResource()
                 NotesLog.store.error("Saved library root refused (\(String(describing: refusal), privacy: .public))")
                 savedRootUnavailable = true
                 return
             }
             // The scope is held for the life of the process: the store is in use until it quits.
-            root = url
-            recentLibraries.note(url)
             // Refresh a stale bookmark while access is still held.
             if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope,
                                                         includingResourceValuesForKeys: nil,
                                                         relativeTo: nil) {
                 defaults.set(fresh, forKey: key)
             }
-            ensureMarkerQuietly()
+            adopt(url, marker: ensureMarkerQuietly(for: url))
         } catch {
             NotesLog.store.error("Could not resolve saved library bookmark: \(error.localizedDescription, privacy: .public)")
             savedRootUnavailable = true
         }
     }
 
-    private func ensureMarkerQuietly() {
-        guard let root else { return }
+    private func adopt(_ url: URL, marker: RootMarker?) {
+        savedRootUnavailable = false
+        self.marker = marker
+        root = url
+        recentLibraries.note(url)
+    }
+
+    private func ensureMarkerQuietly(for root: URL) -> RootMarker? {
         do {
-            marker = try RootMarkerStore.ensureMarker(at: root, kind: .notes)
+            return try RootMarkerStore.ensureMarker(at: root, kind: .notes)
         } catch {
             NotesLog.store.error("Library marker error: \(error.localizedDescription, privacy: .public)")
-            marker = nil
+            return nil
         }
     }
 

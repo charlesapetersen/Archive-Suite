@@ -218,8 +218,10 @@ File ▸ Use Catalogue Companions for This Folder selects catalogue mode for the
 this Mac. In that mode Reader lists PDFs independently of Finder tags and indexes their existing text
 layers. Opening, searching, viewing and copying ordinary PDFs leave them and their companion names
 untouched. An explicit metadata edit, container change or Manual Review can establish a companion.
-Outside Catalogue Mode, a scan counts the companions it
-sees, and an empty list in a folder that has some offers the mode. Reader records each attempted
+On opening a folder with no saved mode choice, Reader enters Catalogue Mode when the first clean
+scan finds companions and no legacy Read/Unread-tagged PDFs. Reader remembers the resulting mode
+for the folder. A folder with both kinds keeps its Finder-tagged list and offers Catalogue Mode.
+Reader records each attempted
 companion change in local application support before saving and records
 its verified result afterward. One user action groups distinct companion occurrences. Document field
 edits address their resolved owner and document ID once even if several selected PDFs refer to it.

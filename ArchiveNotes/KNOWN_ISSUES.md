@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W52.onboarding-cold-start-ux, 2026-12-06) — Making the first library restarted Notes
+
+New Library… opens a freshly created first library in the same process. The welcome screen explains
+where to keep the library, and a cloud location still prompts before creation.
+(accepted: fixed by W52.onboarding-cold-start-ux)
+
 ## ✅ FIXED (W52.notes-chip-vertical-padding, 2026-12-05) — Source chips crowded adjacent prose
 
 The editor adds six points of paragraph spacing above and below Reader, Zotero and note-passage source

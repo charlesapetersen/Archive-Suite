@@ -20,7 +20,7 @@ macOS/Sources/ArchiveNotes/
   Store/
     RootFolderStore.swift          Security-scoped bookmark to the Notes library; none chosen (first launch,
                                    needsLibrary) or one that no longer opens leaves no store: no hidden default;
-                                   records each library a launch opens on Open Recent (W49.notes-library-ux)
+                                   records each open on Open Recent (W49.notes-library-ux)
     RecentLibraries.swift          File ▸ Open Recent: bookmark + path per library, newest first, 10 at most;
                                    in memory only under the UITest fixture; choosing one runs
                                    StoreFolderChooser.use (LibraryActions, ArchiveNotesCommands.swift)
@@ -28,9 +28,9 @@ macOS/Sources/ArchiveNotes/
                                    `.archivenotes` package (com.archivenotes.library, Info.plist); adopts a
                                    library in place or makes an empty one, never replaces, refuses anything
                                    else; enclosingMarker (stat sees an ungranted parent's marker) and the
-                                   "inside an archive?" question when a parent can't be looked at; remembers it, quits and starts
-                                   Notes again in it (Restart and Switch, W40.fix-notes-small-wins;
-                                   W40.fix-notes-choose-store). Each store has its own index file
+                                   "inside an archive?" question when a parent can't be looked at; opens a newly
+                                   made first library immediately, and restarts for other switches.
+                                   Each store has its own index file
                                    (NotesModel.indexFileName)
     RootMarkerStore.swift          Idempotent .archive-suite-root.json lifecycle
     NotesPassagePayload.swift      Copy-in-Notes → paste-into-Extract pasteboard payload
@@ -798,8 +798,8 @@ in the Reader and the Processor, is in `ArchiveReader/REFERENCE.md` §Keyboard m
 
 ## Core Directive — file safety (detail)
 
-- **Store location.** The store is an `.archivenotes` library package the user makes (File ▸ New Library…, a Save
-  panel; the first launch offers `~/Documents/Archive Notes.archivenotes`) or opens (Open Library…, or a
+- **Store location.** The store is an `.archivenotes` library package the user makes (New Library… on the welcome
+  screen or in File; the Save panel proposes `~/Documents/Archive Notes.archivenotes`) or opens (Open Library…, or a
   double-click in Finder), bookmarked as `notesStoreRootBookmark` (owner, 2026-11-20, call 24;
   W49.notes-store-format). There is no hidden default: the container folder
   `Application Support/ArchiveNotes/Store` used before is no longer opened, and nothing was migrated from it,

@@ -5,9 +5,9 @@
 // Accessibility API directly, by pid. Everything `tart exec` starts borrows the guest agent's Accessibility
 // grant (ops/gui/vm-check-accessibility.swift), so no other permission is needed.
 //
-// USAGE:  swift vm-finder-open-ax.swift press [--no-save-panel] BUNDLE_ID TIMEOUT TITLE [TITLE…]
-//           Wait for exactly one instance with a dialog holding one of the TITLE buttons, and press it. When a
-//           dialog shows more than one, the first TITLE listed wins. Prints the dialogs it saw. Exit 0 pressed,
+// USAGE:  swift vm-finder-open-ax.swift press [--no-save-panel] BUNDLE_ID TIMEOUT BUTTON [BUTTON…]
+//           Wait for exactly one instance with a matching button, then press it. Match title or accessibility
+//           identifier in the order supplied. Prints the dialogs it saw. Exit 0 pressed,
 //           1 nothing to press before TIMEOUT, 2 the Accessibility API refused, 3 (with --no-save-panel) the
 //           first-launch Save panel (its "Make Library" button) appeared as well.
 //         swift vm-finder-open-ax.swift dialogs BUNDLE_ID
@@ -24,12 +24,20 @@ func children(_ element: AXUIElement) -> [AXUIElement] {
     (attr(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
 }
 
-/// Every button under `element`, with its title, at most `depth` levels down.
-func buttons(in element: AXUIElement, depth: Int = 20) -> [(String, AXUIElement)] {
-    var found: [(String, AXUIElement)] = []
-    if (attr(element, kAXRoleAttribute) as? String) == kAXButtonRole as String,
-       let title = attr(element, kAXTitleAttribute) as? String, !title.isEmpty {
-        found.append((title, element))
+struct Button {
+    let title: String
+    let identifier: String?
+    let element: AXUIElement
+}
+
+/// Every button under `element`, at most `depth` levels down.
+func buttons(in element: AXUIElement, depth: Int = 20) -> [Button] {
+    var found: [Button] = []
+    if (attr(element, kAXRoleAttribute) as? String) == kAXButtonRole as String {
+        let title = (attr(element, kAXTitleAttribute) as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (attr(element, kAXDescriptionAttribute) as? String) ?? ""
+        let identifier = attr(element, kAXIdentifierAttribute) as? String
+        found.append(Button(title: title, identifier: identifier, element: element))
     }
     guard depth > 0 else { return found }
     for child in children(element) { found += buttons(in: child, depth: depth - 1) }
@@ -70,7 +78,7 @@ func windows(of pid: pid_t) -> [Window]? {
 }
 
 func describe(_ dialog: AXUIElement) -> String {
-    "texts=\(texts(in: dialog)) buttons=\(buttons(in: dialog).map(\.0))"
+    "texts=\(texts(in: dialog)) buttons=\(buttons(in: dialog).map(\.title))"
 }
 
 func instances(_ bundleID: String) -> [NSRunningApplication] {
@@ -91,7 +99,7 @@ var args = CommandLine.arguments
 let forbidSavePanel = args.count > 2 && args[2] == "--no-save-panel"
 if forbidSavePanel { args.remove(at: 2) }
 guard args.count >= 3 else {
-    FileHandle.standardError.write("usage: press [--no-save-panel] BUNDLE_ID TIMEOUT TITLE… | dialogs BUNDLE_ID\n".data(using: .utf8)!)
+    FileHandle.standardError.write("usage: press [--no-save-panel] BUNDLE_ID TIMEOUT BUTTON… | dialogs BUNDLE_ID\n".data(using: .utf8)!)
     exit(64)
 }
 let bundleID = args[2]
@@ -99,7 +107,7 @@ let bundleID = args[2]
 switch args[1] {
 case "press":
     guard args.count >= 5, let timeout = Double(args[3]) else { exit(64) }
-    let titles = Array(args[4...])
+    let selectors = Array(args[4...])
     let deadline = Date().addingTimeInterval(timeout)
     var lastSeen = ""
     while Date() < deadline {
@@ -110,14 +118,14 @@ case "press":
             if seen != lastSeen { print("pid \(running[0].processIdentifier) dialogs: \(seen.isEmpty ? "none" : seen)"); lastSeen = seen }
             // Every window's buttons, not only the dialogs': a Save panel need not report itself as one.
             let all = found.flatMap { buttons(in: $0.element) }
-            if forbidSavePanel, all.contains(where: { $0.0 == "Make Library" }) || !savePanelWindowOwners().isEmpty {
+            if forbidSavePanel, all.contains(where: { $0.title == "Make Library" }) || !savePanelWindowOwners().isEmpty {
                 print("FAIL: the first-launch Save panel is showing beside the question")
                 exit(3)
             }
-            for title in titles {
-                if let button = all.first(where: { $0.0 == title })?.1 {
-                    let result = AXUIElementPerformAction(button, kAXPressAction as CFString)
-                    print("pressed \u{201C}\(title)\u{201D} (AX result \(result.rawValue))")
+            for selector in selectors {
+                if let button = all.first(where: { $0.title == selector || $0.identifier == selector }) {
+                    let result = AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+                    print("pressed \u{201C}\(selector)\u{201D} (AX result \(result.rawValue))")
                     exit(result == .success ? 0 : 2)
                 }
             }
@@ -127,7 +135,7 @@ case "press":
         }
         usleep(500_000)
     }
-    print("FAIL: no dialog with \(titles) within \(Int(timeout)) s (\(instances(bundleID).count) instance(s) running)")
+    print("FAIL: no button with \(selectors) within \(Int(timeout)) s (\(instances(bundleID).count) instance(s) running)")
     exit(1)
 
 case "dialogs":

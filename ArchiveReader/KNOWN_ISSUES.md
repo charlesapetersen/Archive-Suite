@@ -7,6 +7,12 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W52.onboarding-cold-start-ux, 2026-12-06) — A catalogue-only folder opened to an empty list
+
+Reader opens Catalogue Mode when a clean scan finds companions and no legacy Read/Unread-tagged PDFs.
+A mixed folder still lists its Finder-tagged files and offers Catalogue Mode as a choice.
+(accepted: fixed by W52.onboarding-cold-start-ux)
+
 ## FIXED (W52.reader-search-hygiene, 2026-12-05) — OCR search and external container updates
 
 - Provider and model names in PDF processing headers appeared in OCR body results. Reader indexes the body
@@ -43,8 +49,8 @@ rename repair offer uses embedded Suite identity and is available for PDFs filed
   superseding `W49.storage-finder-owner-ok`): Finder-tag writing and mirroring are removed across Processor, Reader, and
   Archive Notes. A PDF the Processor files keeps its fields, read state included, only in its catalogue companion. A
   folder read without File ▸ Use Catalogue Companions for This Folder lists only legacy Read- or Unread-tagged PDFs.
-  When such a folder lists nothing, the empty list says how many PDFs keep catalogue records and offers that mode; a
-  folder that also lists tagged PDFs says so at the foot of the list (W49.storage-finder-reader-mirror). A companion
+  A folder left in Finder-tag mode offers Catalogue Mode when a companion is present. The offer appears
+  below the listed files or in the empty state (W49.storage-finder-reader-mirror). A companion
   filed while the folder is open counts as soon as the file watcher reports it (W49.reader-mirror-followups). One-way
   reading and adopting of pre-app legacy Finder-tagged folders remain intact (accepted: owner call,
   `W49.storage-finder-drop-mirror`).

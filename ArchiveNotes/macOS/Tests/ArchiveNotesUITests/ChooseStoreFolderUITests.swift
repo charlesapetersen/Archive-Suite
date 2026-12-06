@@ -82,7 +82,7 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
 }
 
 /// A Notes instance left by an earlier run, started by LaunchServices without this run's arguments (a library
-/// opened from Finder does that, W49.notes-store-format): it holds no library, only the first-launch Save panel,
+/// opened from Finder does that, W49.notes-store-format): it holds no library, only the welcome screen,
 /// and would take the relaunch's place. VM-only scratch instances with no store, so nothing is lost.
 func terminateStrayNotesInstances() {
     for stray in NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app") {

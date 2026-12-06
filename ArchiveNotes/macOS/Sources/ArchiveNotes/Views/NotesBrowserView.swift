@@ -657,7 +657,7 @@ private struct ItemListPane: View {
                                                      + "finds nothing. Clear the search to see your notes."))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("an.list.empty.searchUnavailable")
-        } else if !model.isLibraryOpen {
+        } else if !model.isLibraryOpen && model.libraryURL == nil {
             noLibraryState
         } else if model.allItems.isEmpty {
             ContentUnavailableView("No notes or extracts yet", systemImage: "note.text",
@@ -677,15 +677,15 @@ private struct ItemListPane: View {
         }
     }
 
-    /// No library open (W49.notes-library-ux): a first launch whose Save panel was cancelled, or a library that
-    /// can no longer be opened. "No notes yet — press ⌘N" was shown here, and ⌘N could make nothing.
+    /// Shown on first launch and whenever the saved library cannot be opened.
     private var noLibraryState: some View {
         ContentUnavailableView {
             Label("No Library Open", systemImage: "books.vertical")
                 .accessibilityIdentifier("an.list.empty.noLibrary")
         } description: {
-            Text("A library keeps your notes together as one item in Finder. You can make a library and "
-                 + "start writing before you have any archive PDFs.")
+            Text("A library keeps your notes together as one item in Finder. You can start writing before "
+                 + "you have any archive PDFs.\n\nKeep your notes library and archive material on this Mac. "
+                 + "Cloud drives can create conflicting copies or interrupt access to your files.")
         } actions: {
             NoLibraryOpenActions {
                 LibraryActions.newLibrary(model: model, previewState: previewState)

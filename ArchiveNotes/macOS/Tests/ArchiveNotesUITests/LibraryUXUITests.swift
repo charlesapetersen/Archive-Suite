@@ -36,11 +36,8 @@ final class LibraryVisibilityUITests: NotesFixtureUITestCase {
     }
 }
 
-/// The No Library Open state (W49.notes-library-ux): a launch with no library (a first launch whose Save panel
-/// was cancelled) said "No notes or extracts yet — press ⌘N", and ⌘N could make nothing. `-ANUITestNoLibrary`
-/// starts the harness that way without the Save panel. Open Library… is driven to its confirmation and
-/// cancelled, so nothing is switched or remembered; the pick stand-in and the bookmark suite keep it on scratch,
-/// as in `ChooseStoreFolderUITests`.
+/// A launch with no library (`-ANUITestNoLibrary`) starts at the welcome state. The pick stand-ins
+/// and bookmark suite keep creation and switching on scratch, as in `ChooseStoreFolderUITests`.
 final class NoLibraryOpenUITests: NotesFixtureUITestCase {
 
     private static let bookmarkSuite = "com.archivenotes.app.uitest-no-library.\(UUID().uuidString)"
@@ -53,40 +50,61 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
          "-ANUITestStoreBookmarkSuite", Self.bookmarkSuite]
     }
 
-    func testFirstLaunchLibraryPanelCanBeCancelled() {
-        continueAfterFailure = false
-        let coldApp = XCUIApplication.archiveUITestApp()
-        coldApp.launchArguments += ["-ANUITestStorePath", Self.canonicalFixturePath,
-                                    "-ANUITestNoLibrary", "YES",
-                                    "-ANUITestStoreBookmarkSuite", "com.archivenotes.app.uitest-cold-\(UUID())",
-                                    "-ANUITestShowFirstLibraryPanel", "YES"]
-        coldApp.launch()
-        defer { coldApp.terminate() }
-        let make = coldApp.buttons["Make Library"].firstMatch
-        XCTAssertTrue(make.waitForExistence(timeout: 15))
-        let message = coldApp.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
-            "You can start taking notes before you have any PDFs.",
-            "You can start taking notes before you have any PDFs.")).firstMatch
-        XCTAssertTrue(message.exists)
-        libraryShot("first-launch-panel", coldApp)
-        coldApp.buttons["Cancel"].firstMatch.click()
-        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.new"].waitForExistence(timeout: 10))
-        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.open"].exists)
-    }
-
-    func testFirstLaunchNoticeExplainsLocalStorage() {
+    func testWelcomeShowsLocalStorageAdviceAndSavePanelCanBeCancelled() {
         continueAfterFailure = false
         let coldApp = XCUIApplication.archiveUITestApp()
         coldApp.launchArguments += ["-ANUITestStorePath", Self.canonicalFixturePath] + extraLaunchArguments
-        coldApp.launchEnvironment["ARCHIVE_CLOUD_WARNING_TEST_SUITE"] = "archive-notes-warning-\(UUID())"
         coldApp.launch()
         defer { coldApp.terminate() }
-        let warning = coldApp.staticTexts["Keep notes and archive material on this Mac"].firstMatch
-        XCTAssertTrue(warning.waitForExistence(timeout: 10))
-        libraryShot("first-launch-warning", coldApp)
-        coldApp.buttons["OK"].firstMatch.click()
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.new"].exists)
+        let newLibrary = coldApp.buttons["an.list.noLibrary.new"].firstMatch
+        XCTAssertTrue(newLibrary.waitForExistence(timeout: 15))
+        let advice = "Keep your notes library and archive material on this Mac."
+        let message = coldApp.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                                                 advice, advice)).firstMatch
+        XCTAssertTrue(message.exists)
+        libraryShot("first-launch-welcome", coldApp)
+        newLibrary.click()
+        let make = coldApp.buttons["Make Library"].firstMatch
+        XCTAssertTrue(make.waitForExistence(timeout: 10))
+        coldApp.buttons["Cancel"].firstMatch.click()
+        XCTAssertTrue(make.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(newLibrary.exists)
+        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.open"].exists)
+    }
+
+    func testCreatingFirstLibraryKeepsTheProcessAndEnablesNewNotes() throws {
+        continueAfterFailure = false
+        let libraryURL = URL(fileURLWithPath: Self.canonicalFixturePath + " First Library \(UUID()).archivenotes")
+        defer { try? FileManager.default.removeItem(at: libraryURL) }
+        let coldApp = XCUIApplication.archiveUITestApp()
+        coldApp.launchArguments += ["-ANUITestStorePath", Self.canonicalFixturePath] + extraLaunchArguments
+            + ["-ANUITestNewLibraryPath", libraryURL.path]
+        coldApp.launch()
+        defer { coldApp.terminate() }
+
+        let newLibrary = coldApp.buttons["an.list.noLibrary.new"].firstMatch
+        XCTAssertTrue(newLibrary.waitForExistence(timeout: 15))
+        let pid = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+            .first?.processIdentifier)
+        newLibrary.click()
+        let library = coldApp.descendants(matching: .any)["an.sidebar.library"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        XCTAssertTrue(libraryText(library).contains(libraryURL.deletingPathExtension().lastPathComponent))
+        let empty = coldApp.descendants(matching: .any)["an.list.empty.library"].firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 10), "the new library's index should settle")
+        XCTAssertFalse(coldApp.buttons["Restart and Switch"].firstMatch.exists)
+        XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+            .first?.processIdentifier, pid)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: libraryURL.appendingPathComponent(".archive-suite-root.json").path))
+        let toolbarNew = coldApp.descendants(matching: .any)["an.toolbar.new"].firstMatch
+        XCTAssertTrue(toolbarNew.isEnabled)
+        libraryShot("first-library-opened-in-process", coldApp)
+        let fileMenu = coldApp.menuBars.menuBarItems["File"]
+        fileMenu.click()
+        let newNote = fileMenu.menuItems["New Note"]
+        XCTAssertTrue(newNote.waitForExistence(timeout: 5))
+        XCTAssertTrue(newNote.isEnabled)
+        coldApp.typeKey(.escape, modifierFlags: [])
     }
 
     func testNoLibraryOpenOffersNewAndOpenAndTurnsNewOff() throws {

@@ -33,8 +33,9 @@ worktree." Notes uses the local `packages/ArchiveCore` and `packages/ArchiveNote
   scratch under a test / GUI-drive context — see [GUI_SAFETY.md](GUI_SAFETY.md).
 - **Never drive the library pickers** (File ▸ New Library… / Open Library…) in a GUI run — it persists a bookmark
   over the owner's real `notesStoreRootBookmark`. Point the app at scratch via the DEBUG
-  `-ANUITestStorePath` launch arg (in-memory only; never writes a bookmark). The exception is
-  `ChooseStoreFolderUITests`, whose `-ANUITestStoreBookmarkSuite` keeps the pick out of the real key.
+  `-ANUITestStorePath` launch arg (in-memory only; never writes a bookmark). Picker tests
+  (`ChooseStoreFolderUITests`, `NoLibraryOpenUITests`) use `-ANUITestStoreBookmarkSuite` in the VM so
+  the pick stays out of the real key.
 - `NotesTagProjector`, `NoteStore` writes, `FrontMatterCodec`, and anything touching them are **Tier-2**
   (adversarial review + scratch-copy tests) on every change — see Verification below.
 

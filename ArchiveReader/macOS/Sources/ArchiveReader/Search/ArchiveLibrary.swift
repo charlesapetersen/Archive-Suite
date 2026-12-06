@@ -83,11 +83,14 @@ final class ArchiveLibrary: ObservableObject {
     /// Container metadata can change while the paths and Finder tags of all listed files stay the same.
     @Published var containersRevision: UInt64 = 0
     /// Catalogue companions the last finished tags-mode pass saw (W49.storage-finder). The Processor files new output
-    /// with no Finder tags unless mirroring is on, so a folder of it lists nothing here and the empty list offers
-    /// catalogue mode instead. Zero in catalogue mode and until a pass finishes. A companion the file watcher reports
+    /// with no Finder tags. A root without a mode choice can adopt Catalogue Mode on its first clean pass.
+    /// Zero in Catalogue Mode and until a pass finishes. A companion the file watcher reports
     /// counts at once (W49.reader-mirror-followups): the count is of `catalogueCompanionFolders`, which a finished pass
     /// replaces and each watch batch amends.
     @Published var catalogueCompanionsSeen = 0
+    /// Lets the navigation model apply the root's mode preference before publishing an empty legacy list.
+    var onCatalogueOnlyRoot: (@MainActor (URL) -> Bool)?
+    var didSettleLegacyDiscovery = false
     /// Each folder holding companions, by its path, to their filenames; by folder so that a watch batch clears what a
     /// removed folder held with one look-up per ancestor of each folder rather than a pass over every companion.
     var catalogueCompanionFolders: [String: Set<String>] = [:]

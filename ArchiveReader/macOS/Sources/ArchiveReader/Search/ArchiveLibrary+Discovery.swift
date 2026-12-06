@@ -40,6 +40,7 @@ extension ArchiveLibrary {
         clock &+= 1
         currentScan = clock
         self.catalogueInstance = scope == nil ? nil : catalogueInstance
+        didSettleLegacyDiscovery = false
         catalogueCompanionsSeen = 0
         catalogueCompanionFolders = [:]
         catalogueReader = nil
@@ -758,6 +759,18 @@ extension ArchiveLibrary {
     func publishFinishedPass(_ nextFiles: [ArchiveFile], next: LibraryPhase,
                                      generation: UInt64) {
         guard generation == currentScan else { return }
+        if !didSettleLegacyDiscovery, next.isSettled, !queuedRootRescan {
+            if catalogueCompanionsSeen > 0, let root,
+               !nextFiles.contains(where: { $0.url.pathExtension.lowercased() == "pdf" }) {
+                // Named changes may include a PDF the walk read before it received its tags.
+                if !pendingWatchRequest.paths.isEmpty || !pendingWatchRequest.subtrees.isEmpty {
+                    queuedRootRescan = true
+                } else if onCatalogueOnlyRoot?(root) == true {
+                    return
+                }
+            }
+            didSettleLegacyDiscovery = !queuedRootRescan
+        }
         inFlight = nil
         replaceFiles(nextFiles)
         if case let .settled(asOf, _) = next { lastSettled = asOf }

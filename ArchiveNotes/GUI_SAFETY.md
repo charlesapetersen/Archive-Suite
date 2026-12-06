@@ -27,10 +27,11 @@ suite therefore routes through the projector against **scratch copies only**.
    the owner's real `notesStoreRootBookmark`. GUI runs point the app at scratch via the **volatile**
    `-ANUITestStorePath` launch argument (`RootFolderStore.adoptTestStore`, DEBUG-only), which sets the
    store root **in memory only** and **never** writes a bookmark. `NotesStoreLocatorOverrideTests` keeps
-   the bookmark-untouched invariant green. The one exception is `ChooseStoreFolderUITests` (VM), which
-   drives it with `-ANUITestStoreBookmarkSuite <suite>` so the pick lands in a throwaway defaults suite,
-   never `notesStoreRootBookmark`, and `-ANUITestStorePickPath` in place of the panel
-   (W40.fix-notes-choose-store; `-ANUITestNewLibraryPath` does the same for New Library…'s Save panel). Without that argument the rule stands. Its restart hands the launch
+   the bookmark-untouched invariant green. The VM picker tests (`ChooseStoreFolderUITests` and
+   `NoLibraryOpenUITests`) use `-ANUITestStoreBookmarkSuite <suite>` so the pick lands in a throwaway
+   defaults suite. `-ANUITestStorePickPath` and `-ANUITestNewLibraryPath` stand in for the Open and Save
+   panels when a test completes a pick. The shipping-sandbox check uses the real panels in the VM's
+   disposable Notes container (`scripts/vm-finder-open-check.sh`). A switch that restarts hands the launch
    arguments over through the app's defaults (`StoreFolderChooser.relaunchApp`, `UITestRelaunchArguments`: a
    sandboxed relaunch is given none), so the relaunched app opens the same scratch stores.
    Likewise the note a window had open is remembered only under `-ANUITestLastOpenSuite <suite>`

@@ -60,13 +60,6 @@ struct ArchiveNotesApp: App {
                     .task {
                         NotesShortcutBridge.shared.model = notesModel
                         NotesShortcutBridge.shared.router = deepLinkRouter
-                        CloudDriveWarning.showAtFirstLaunch(
-                            testLaunch: ArchiveTestHost.isUnitTestHost
-                                || UserDefaults.standard.string(forKey: "ANUITestStorePath") != nil
-                                || UserDefaults.standard.bool(forKey: "ANUITestNoLibrary")
-                                || UserDefaults.standard.string(forKey: "ANUITestStoreBookmarkSuite") != nil,
-                            title: "Keep notes and archive material on this Mac"
-                        )
                     }
                     .onOpenURL { url in
                         NSApp.activate(ignoringOtherApps: true)
@@ -197,7 +190,6 @@ final class NotesAppDelegate: NSObject, NSApplicationDelegate {
         // One library at a time: a second would only ask to switch again once the first has.
         guard let library = items.compactMap(\.fileURLValue).first(where: StoreFolderChooser.isLibraryName)
         else { return }
-        StoreFolderChooser.libraryArrivedFromFinder = true
         pendingLibraries.append(library)
         flushPendingLibraries()
     }

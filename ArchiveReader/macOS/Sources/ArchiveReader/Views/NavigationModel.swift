@@ -345,6 +345,10 @@ final class NavigationModel: ObservableObject {
     var redoGroups: [[AuditLedger.Entry]] = []
     var seenRecordingFailures = AuditLedger.shared.recordingFailureCount
     var cancellables = Set<AnyCancellable>()
+#if DEBUG
+    /// Keep the fixture's mode choice in memory, away from the user's archive preferences.
+    var fixtureCatalogueChoice: Bool?
+#endif
 
     /// `excludedFolders` defaults to the process-wide singleton, which is what production wants: the
     /// Settings scene (`OptionsView`) observes `ExcludedFoldersStore.shared`, so the model must be
@@ -371,6 +375,7 @@ final class NavigationModel: ObservableObject {
             self.configureContentIndex(for: url)
             return url.map(self.resolvedLibraryRoot)
         }
+        library.onCatalogueOnlyRoot = { [weak self] in self?.autoEnterCatalogueMode(for: $0) ?? false }
         library.onExternalTagChanges = { [weak self] in self?.folderDateRecordsSeeExternal($0) }   // W49…fu2
         filter.read = AppSettings.defaultReadFilter
         restoreViewState()   // last session's filter + sort override the defaults (C2)

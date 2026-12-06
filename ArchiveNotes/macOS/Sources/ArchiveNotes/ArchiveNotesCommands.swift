@@ -88,7 +88,7 @@ struct FormatCommands: Commands {
 /// (W49.notes-reload-library).
 struct ReaderRootCommands: Commands {
     let previewState: SourceBlockPreviewState
-    let notesModel: NotesModel
+    @ObservedObject var notesModel: NotesModel
     let appDelegate: NotesAppDelegate
     @Environment(\.openWindow) private var openWindow
 
@@ -118,7 +118,7 @@ struct ReaderRootCommands: Commands {
                 .disabled(notesModel.libraryURL == nil)
             // Notes and folders changed on disk outside the app (W49.notes-reload-library).
             Button("Reload Library") { Task { await notesModel.reloadLibrary() } }
-                .disabled(notesModel.libraryURL == nil || notesModel.isReloadingLibrary)
+                .disabled(!notesModel.isLibraryOpen || notesModel.isReloadingLibrary)
         }
     }
 }
@@ -207,15 +207,14 @@ enum LibraryActions {
 /// sidebar's Templates row and its +, which the owner could not find. It shows the templates manager and its
 /// New Template sheet, which asks the kind.
 struct NewItemCommands: Commands {
-    let notesModel: NotesModel
+    @ObservedObject var notesModel: NotesModel
     let flushRegistry: EditorFlushRegistry
     @FocusedValue(\.newItemAction) private var newItem
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            // Nothing to make an item in with no library open (W49.notes-library-ux). A switch restarts the app,
-            // so whether one is open never changes while it runs.
+            // Nothing to make an item in until a library opens.
             Group {
                 Button("New Note") { create(.note) }
                     .keyboardShortcut("n", modifiers: .command)

@@ -39,28 +39,57 @@ extension NavigationModel {
 
     func setCatalogueMode(_ enabled: Bool) {
         // A running tag batch keeps writing Finder tags off the main actor; it finishes in the mode it began in.
-        guard !refuseWhileTagBatchRuns(),
-              let root = rootStore.root, let key = cataloguePreferenceKey(for: root) else { return }
-        defaults.set(enabled, forKey: key + ".enabled")
-        if defaults.string(forKey: key) == nil {
-            defaults.set(UUID().uuidString, forKey: key)
+        guard !refuseWhileTagBatchRuns(), let root = rootStore.root else { return }
+#if DEBUG
+        if library.isFixtureRoot {
+            fixtureCatalogueChoice = enabled
+        } else if !saveCatalogueMode(enabled, for: root) {
+            return
         }
+#else
+        guard saveCatalogueMode(enabled, for: root) else { return }
+#endif
         startLibrary(root)
         refreshCatalogueEditHistory()
         refreshFullTextSearchIfActive()
     }
 
-    private func catalogueInstance(for root: URL) -> UUID? {
+    func autoEnterCatalogueMode(for root: URL) -> Bool {
+        guard root == rootStore.root, tagBatch == nil, catalogueChoice(for: root) == nil else { return false }
+        setCatalogueMode(true)
+        return library.usesCatalogue
+    }
+
+    private func saveCatalogueMode(_ enabled: Bool, for root: URL) -> Bool {
+        guard let key = cataloguePreferenceKey(for: root) else { return false }
+        if defaults.string(forKey: key).flatMap(UUID.init(uuidString:)) == nil {
+            defaults.set(UUID().uuidString, forKey: key)
+        }
+        defaults.set(enabled, forKey: key + ".enabled")
+        return true
+    }
+
+    private func catalogueChoice(for root: URL) -> Bool? {
 #if DEBUG
-        // An explicit fixture root never reads or saves a real archive's mode.
-        if defaults.string(forKey: "ARUITestRootPath") != nil {
-            return defaults.bool(forKey: "ARUITestCatalogue")
-                ? UUID(uuidString: "7AF0E743-A085-4200-A2F4-FA7304C54A63")
-                : nil
+        if library.isFixtureRoot {
+            return fixtureCatalogueChoice ?? defaults.object(forKey: "ARUITestCatalogue").map { _ in
+                defaults.bool(forKey: "ARUITestCatalogue")
+            }
         }
 #endif
         guard let key = cataloguePreferenceKey(for: root),
-              defaults.bool(forKey: key + ".enabled") else { return nil }
+              defaults.object(forKey: key + ".enabled") != nil else { return nil }
+        return defaults.bool(forKey: key + ".enabled")
+    }
+
+    private func catalogueInstance(for root: URL) -> UUID? {
+        guard catalogueChoice(for: root) == true else { return nil }
+#if DEBUG
+        if library.isFixtureRoot {
+            return UUID(uuidString: "7AF0E743-A085-4200-A2F4-FA7304C54A63")
+        }
+#endif
+        guard let key = cataloguePreferenceKey(for: root) else { return nil }
         return defaults.string(forKey: key).flatMap(UUID.init(uuidString:))
     }
 

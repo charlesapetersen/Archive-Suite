@@ -14,9 +14,9 @@ import UniformTypeIdentifiers
 /// an ordinary folder never becomes a store, and neither does a library holding other files, because the
 /// next launch writes a Notes marker and saves notes there.
 ///
-/// The switch happens at the next launch (`RootFolderStore.rememberRootAtQuit`), so after the user confirms,
-/// the app quits through its normal path, which saves every open editor first (`NotesAppDelegate`), and
-/// starts itself again in the chosen library (Restart and Switch; owner, notes-2 row 1).
+/// New Library… opens a freshly created first library in this process. Other switches take effect at the
+/// next launch (`RootFolderStore.rememberRootAtQuit`), after the normal quit path saves every open editor
+/// (Restart and Switch; owner, notes-2 row 1).
 ///
 /// The panels, the confirmation, the outcome alert and the quit are seams, as in `ReaderRootChooser`:
 /// an `NSOpenPanel` or `NSAlert` shown from a unit-test host blocks the bundle with nobody to dismiss it.
@@ -85,6 +85,8 @@ final class StoreFolderChooser {
         /// The picked library is the one already in use.
         case alreadyCurrent(URL)
         case refused(URL, Refusal)
+        /// A newly made library, opened in the current process.
+        case openedFirstLibrary(URL)
         /// Remembered; the app is quitting so the next launch uses it.
         case switching(URL)
         /// Confirmed, but the quit was called off, so nothing was remembered.
@@ -121,10 +123,6 @@ final class StoreFolderChooser {
         }
         return result
     }
-
-    /// A library was opened from Finder in this process. A first launch by double-click then switches to it
-    /// and does not also offer the first-launch Save panel.
-    static var libraryArrivedFromFinder = false
 
     nonisolated static func isLibraryName(_ url: URL) -> Bool {
         url.pathExtension.lowercased() == libraryExtension
@@ -174,7 +172,8 @@ final class StoreFolderChooser {
 
     /// Seams (see the type comment).
     var pickFolder: @MainActor () -> URL? = { StoreFolderChooser.runOpenPanel() }
-    var pickNewLibrary: @MainActor (_ firstLaunch: Bool) -> URL? = { StoreFolderChooser.runSavePanel(firstLaunch: $0) }
+    var pickNewLibrary: @MainActor () -> URL? = { StoreFolderChooser.runSavePanel() }
+    var didOpenFirstLibrary: @MainActor () -> Void = {}
     var confirmCloudDrive: @MainActor ([URL]) async -> Bool = { await CloudDriveWarning.confirmUse(of: $0) }
     var confirm: @MainActor (_ folder: URL, _ check: FolderCheck) -> Bool = {
         StoreFolderChooser.runConfirmation(folder: $0, check: $1)
@@ -237,9 +236,9 @@ final class StoreFolderChooser {
     }
 
     /// File ▸ New Library… (and first launch) with cloud-drive confirmation before creating or switching.
-    func newLibraryWithCloudCheck(readerRoots: [URL] = [], firstLaunch: Bool = false,
+    func newLibraryWithCloudCheck(readerRoots: [URL] = [],
                                   onOutcome: @escaping @MainActor (Outcome) -> Void = { _ in }) {
-        guard var picked = pickNewLibrary(firstLaunch) else { onOutcome(.cancelled); return }
+        guard var picked = pickNewLibrary() else { onOutcome(.cancelled); return }
         if !Self.isLibraryName(picked) { picked.appendPathExtension(Self.libraryExtension) }
         let chosen = picked
         Task { @MainActor in
@@ -250,12 +249,11 @@ final class StoreFolderChooser {
         }
     }
 
-    /// File ▸ New Library…, and the first launch, which has no library (`RootFolderStore.needsLibrary`). The
-    /// Save panel names the library and its place; the package is made empty, and the next launch writes its
-    /// marker. Never replaces anything: a name already in use is a library to switch to, or refused.
+    /// The Save panel names the library and its place. A name already in use is opened as an
+    /// existing library, or refused.
     @discardableResult
-    func newLibrary(readerRoots: [URL] = [], firstLaunch: Bool = false) -> Outcome {
-        guard var picked = pickNewLibrary(firstLaunch) else { return .cancelled }
+    func newLibrary(readerRoots: [URL] = []) -> Outcome {
+        guard var picked = pickNewLibrary() else { return .cancelled }
         if !Self.isLibraryName(picked) { picked.appendPathExtension(Self.libraryExtension) }
         return createNewLibrary(at: picked, readerRoots: readerRoots)
     }
@@ -279,20 +277,30 @@ final class StoreFolderChooser {
         case .chooseArchive: return finish(.chooseArchiveFirst(picked))
         case .cancel: return .cancelled
         }
-        // Asked before anything is made, so a cancel leaves nothing behind.
-        guard confirm(picked, .empty) else { return .cancelled }
+        let isFirstLibrary = rootStore.root == nil
+        // The Save panel is enough when there is no open library to switch away from.
+        guard isFirstLibrary || confirm(picked, .empty) else { return .cancelled }
         do {
             try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: false)
         } catch {
             NotesLog.store.error("Could not create library folder: \(error.localizedDescription, privacy: .public)")
             return finish(.refused(picked, .unreadable))
         }
-        let outcome = remember(picked: picked, target: picked)
-        if outcome != .switching(picked) {
-            // The switch did not happen, so the package just made goes again. `rmdir` removes only an
-            // empty folder: if anything has been put in it since, it stays.
-            rmdir(picked.path)
+        let outcome: Outcome
+        if isFirstLibrary {
+            do {
+                try rootStore.openFirstLibrary(picked, readerRoots: readerRoots)
+                didOpenFirstLibrary()
+                return .openedFirstLibrary(picked)
+            } catch {
+                NotesLog.store.error("Could not open the first library: \(error.localizedDescription, privacy: .public)")
+                outcome = finish(.refused(picked, .cannotRemember))
+            }
+        } else {
+            outcome = remember(picked: picked, target: picked)
         }
+        // A failed open or cancelled quit leaves no empty package behind. rmdir preserves nonempty folders.
+        if outcome != .switching(picked) { rmdir(picked.path) }
         return outcome
     }
 
@@ -334,7 +342,7 @@ final class StoreFolderChooser {
     }
 
     /// Runs `body` from the main run loop in its default mode, not as a main-queue job. A pick that is not a
-    /// menu or button action (a library from Finder, the first launch's Save panel) must start this way, since it
+    /// menu or button action (such as a library from Finder) must start this way, since it
     /// may end in Restart and Switch: the quit waits in `applicationShouldTerminate` for the editors' flush, which
     /// needs the main queue, and a nested run loop started inside a main-queue job (a `Task` on the main actor,
     /// `DispatchQueue.main.async`) never drains it, so the app hung instead of quitting (measured with the
@@ -379,18 +387,14 @@ final class StoreFolderChooser {
             .appendingPathComponent("Documents", isDirectory: true)
     }
 
-    static func runSavePanel(firstLaunch: Bool) -> URL? {
+    static func runSavePanel() -> URL? {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [libraryType]
         panel.canCreateDirectories = true
         panel.nameFieldStringValue = "Archive Notes"
         panel.directoryURL = documentsFolder
         panel.prompt = "Make Library"
-        panel.message = firstLaunch
-            ? "Give your notes library a name and save it in a local folder outside any archive folder. "
-                + "You can start taking notes before you have any PDFs. "
-                + "To use an existing notes library, cancel and choose File ▸ Open Library…"
-            : "Name the new library and save it in a local folder outside any archive folder."
+        panel.message = "Name the new library and save it in a local folder outside any archive folder."
         guard panel.runModal() == .OK else { return nil }
         return panel.url
     }
@@ -447,7 +451,7 @@ final class StoreFolderChooser {
     static func presentAlert(for outcome: Outcome) {
         let alert = NSAlert()
         switch outcome {
-        case .cancelled, .switching, .chooseArchiveFirst:
+        case .cancelled, .openedFirstLibrary, .switching, .chooseArchiveFirst:
             return
         case let .quitCancelled(folder):
             alert.messageText = "The library was not changed."

@@ -2,9 +2,8 @@ import Foundation
 
 /// File ▸ Open Recent (W49.notes-library-ux): the libraries this Mac has opened, newest first.
 ///
-/// A library joins the list when a launch opens it (`RootFolderStore.resolveSaved`), so the list holds only
-/// libraries that passed the launch's checks. Each entry keeps a security-scoped bookmark, minted while the
-/// launch holds the library's scope, so a later Open Recent can reach it again under the sandbox; the path is
+/// A library joins the list when `RootFolderStore` opens it. Each entry keeps a security-scoped bookmark,
+/// minted while the process holds the library's scope, so Open Recent can reach it again under the sandbox; the path is
 /// kept beside it for the menu, which then needs no bookmark resolved to draw. Choosing an entry goes through
 /// Open Library…'s checks and confirmation (`StoreFolderChooser.use`); nothing here switches or writes a
 /// library.

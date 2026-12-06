@@ -24,6 +24,77 @@ final class ReaderCatalogueLiveTests: XCTestCase {
 
     // MARK: - The revision, on its own
 
+    func testCatalogueOnlyRootAdoptsAndRemembersModeUnlessExplicitlyDisabled() async throws {
+        let root = try makeRoot()
+        try item("Box 1/Letter.pdf", subjects: ["From the catalogue"], in: root)
+        let suite = "ReaderCatalogueColdStart-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = NavigationModel(defaults: defaults, thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        model.startLibrary(root)
+        try await waitUntil { model.library.phase.isSettled }
+        XCTAssertTrue(model.library.usesCatalogue)
+        XCTAssertEqual(model.library.files.first?.subjects, ["From the catalogue"])
+
+        let reopened = NavigationModel(defaults: defaults, thumbnailer: nil)
+        XCTAssertTrue(reopened.library.usesCatalogue, "the detected mode is saved for this root")
+
+        model.setCatalogueMode(false)
+        try await waitUntil { model.library.phase.isSettled }
+        XCTAssertFalse(model.library.usesCatalogue, "an explicit choice wins over detection")
+        XCTAssertTrue(model.library.files.isEmpty)
+    }
+
+    func testMixedRootKeepsItsFinderTaggedPDFs() async throws {
+        let root = try makeRoot()
+        try item("Catalogue.pdf", subjects: ["From the catalogue"], in: root)
+        _ = try plainPDF("Legacy.PDF", in: root)
+        let legacy = root.appendingPathComponent("Legacy.PDF")
+        try (legacy as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
+        let suite = "ReaderCatalogueMixedRoot-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = NavigationModel(defaults: defaults, thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        model.startLibrary(root)
+        try await waitUntil { model.library.phase.isSettled }
+        XCTAssertFalse(model.library.usesCatalogue)
+        XCTAssertEqual(model.library.files.map(\.name), ["Legacy.PDF"])
+        XCTAssertEqual(model.library.catalogueCompanionsSeen, 1)
+    }
+
+    func testDetectionWaitsForTheFirstCleanPassWithoutAQueuedRescan() {
+        let library = ArchiveLibrary()
+        library.root = scratch
+        library.catalogueCompanionsSeen = 1
+        var offered = 0
+        library.onCatalogueOnlyRoot = { _ in offered += 1; return false }
+        // Hold watch work so this test can deliver the already-queued pass by hand.
+        library.watchWorkInFlight = true
+        let generation = library.currentScan
+        library.publishFinishedPass([], next: .degraded(.scanStalled, asOf: nil), generation: generation)
+        XCTAssertEqual(offered, 0)
+
+        library.queuedRootRescan = true
+        let clean = LibraryPhase.settled(asOf: Date(), scanned: 1)
+        library.publishFinishedPass([], next: clean, generation: generation)
+        XCTAssertEqual(offered, 0)
+
+        library.queuedRootRescan = false
+        library.pendingWatchRequest.paths.insert(scratch.appendingPathComponent("Changed.pdf").path)
+        library.publishFinishedPass([], next: clean, generation: generation)
+        XCTAssertTrue(library.queuedRootRescan, "a pending change can affect the mode decision")
+        XCTAssertEqual(offered, 0)
+
+        library.queuedRootRescan = false
+        library.pendingWatchRequest = CorpusWatchRequest()
+        library.publishFinishedPass([], next: clean, generation: generation)
+        XCTAssertEqual(offered, 1)
+        library.publishFinishedPass([], next: clean, generation: generation)
+        XCTAssertEqual(offered, 1, "later rescans do not change a folder's mode")
+    }
+
     func testARevisionAgreesWithAFullPassAfterEditsAddsAndRemovals() throws {
         let root = try makeRoot()
         let a = try item("Box 1/A.pdf", subjects: ["Alpha"], in: root)

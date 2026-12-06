@@ -14,8 +14,9 @@
 #   3. waits for the relaunched instance to resolve the bookmark and write the library's Notes marker, which
 #      it can do only through the security-scoped bookmark made from the event's grant;
 #   4. fails if the relaunched instance shows a dialog (a library it could not open asks for one again).
-# Then the same for a first launch with no library: the Save panel's Make Library at its proposed place
-# (~/Documents/Archive Notes.archivenotes), the question, the quit and the relaunch.
+# Then start without a library, choose New Library… from the welcome screen, and use Make Library
+# at its proposed place (~/Documents/Archive Notes.archivenotes). The original process must write
+# the Notes marker through the Save panel grant and leave no dialog open.
 # Everything happens on the VM's own disk: the scratch libraries and the guest's Notes container are deleted at
 # the end. Nothing on the host is read or written beyond the artifact folder.
 #
@@ -160,16 +161,29 @@ confirm_switch "$ART/finder-press.log" --no-save-panel
 expect_relaunch_in "$GUEST_LIB" finder
 log "finder: PASSED"
 
-# 2. A first launch with no library: the Save panel's Make Library at its proposed place (~/Documents), then the
-#    same question, quit and relaunch. The Save panel is the sandbox's own grant, so this covers the path a new
-#    user takes first.
+# 2. A first launch with no library: use the welcome screen and the real Save panel's sandbox grant.
 log "first-launch: starting Notes with no library…"
 start_notes
 rc=0
-gx "$AX press $BUNDLE_ID 60 'Make Library'" | tee "$ART/first-launch-press.log" || rc=$?
+gx "$AX press --no-save-panel $BUNDLE_ID 60 'an.list.noLibrary.new'" | tee "$ART/first-launch-press.log" || rc=$?
+# The modal Save panel can outlive the AX message that opened it. Verify the panel itself in the next step.
+if [ "$rc" != 0 ] && ! grep -q 'AX result -25204' "$ART/first-launch-press.log"; then
+  die "first-launch: could not press the welcome screen's New Library button (exit $rc)"
+fi
+rc=0
+gx "$AX press $BUNDLE_ID 60 'Make Library'" | tee -a "$ART/first-launch-press.log" || rc=$?
 [ "$rc" = 0 ] || die "first-launch: no Save panel to make a library with (exit $rc; $ART/first-launch-press.log)"
-confirm_switch "$ART/first-launch-press.log"
-expect_relaunch_in "$GUEST_FIRST_LIB" first-launch
+if ! gx "for i in {1..10}; do [ -f '$GUEST_FIRST_LIB/.archive-suite-root.json' ] && exit 0; sleep 1; done; exit 1"; then
+  gx "$AX press $BUNDLE_ID 10 'Not in an Archive'" | tee -a "$ART/first-launch-press.log" || true
+fi
+if ! gx "for i in {1..20}; do [ -f '$GUEST_FIRST_LIB/.archive-suite-root.json' ] && exit 0; sleep 1; done; exit 1"; then
+  die "first-launch: the library did not receive a Notes marker"
+fi
+gx "cat '$GUEST_FIRST_LIB/.archive-suite-root.json'" > "$ART/first-launch-marker.json"
+grep -q '"kind" *: *"notes"' "$ART/first-launch-marker.json" || die "first-launch: the marker is not a Notes marker"
+gx "$AX dialogs $BUNDLE_ID" | tee "$ART/first-launch-after.log" || die "first-launch: a dialog is still open"
+gx "pgrep -x ArchiveNotes" > "$ART/first-launch-instances.txt"
+[ "$(cat "$ART/first-launch-instances.txt")" = "$FIRST_PID" ] || die "first-launch: Notes restarted"
 log "first-launch: PASSED"
 
 log "PASSED: a library opened from Finder, and one made at the first launch, open under the production sandbox"

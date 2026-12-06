@@ -71,7 +71,7 @@ final class StoreFolderChooserTests: XCTestCase {
     private func chooser(_ store: RootFolderStore) -> StoreFolderChooser {
         let chooser = StoreFolderChooser(rootStore: store)
         chooser.pickFolder = { XCTFail("no Open panel expected"); return nil }
-        chooser.pickNewLibrary = { _ in XCTFail("no Save panel expected"); return nil }
+        chooser.pickNewLibrary = { XCTFail("no Save panel expected"); return nil }
         chooser.askInsideArchive = { _ in XCTFail("every parent can be looked at here"); return .cancel }
         chooser.confirm = { _, _ in XCTFail("nothing to confirm"); return false }
         chooser.report = { XCTFail("no alert expected, got \($0)") }
@@ -184,23 +184,56 @@ final class StoreFolderChooserTests: XCTestCase {
 
     // MARK: New Library…
 
-    func testNewLibraryIsMadeEmptyAndMarkedAtNextLaunch() throws {
-        let chooser = chooser(launchStore())
-        var confirmed: StoreFolderChooser.FolderCheck?, askedFirstLaunch: Bool?
-        chooser.pickNewLibrary = { first in askedFirstLaunch = first; return self.scratch.appendingPathComponent("Research") }
-        chooser.confirm = { _, check in confirmed = check; return true }
-        chooser.quit = { self.terminate() }
-        let made = scratch.appendingPathComponent("Research.archivenotes")
-        XCTAssertEqual(chooser.newLibrary(firstLaunch: true), .switching(made),
-                       "the extension is added when the name lacks it")
-        XCTAssertEqual(askedFirstLaunch, true)
-        XCTAssertEqual(confirmed, .empty)
-        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: made.path).isEmpty,
-                      "the package is made empty; nothing is written into it before the next launch")
+    func testFirstNewLibraryOpensInProcessAndIsReadyForNotes() async throws {
+        let store = launchStore()
+        let support = try folder("Application Support")
+        let model = NotesModel(rootStore: store, appSupport: support, notificationCenter: center)
+        await model.bootstrap()
+        XCTAssertFalse(model.isLibraryOpen)
+        XCTAssertNil(model.index)
+        let chooser = try XCTUnwrap(model.storeFolderChooser)
+        chooser.pickNewLibrary = { self.scratch.appendingPathComponent("Research") }
+        chooser.confirm = { _, _ in XCTFail("a new first library does not require a switch"); return false }
+        chooser.quit = { XCTFail("first creation must not quit") }
+        chooser.relaunch = { XCTFail("first creation must not relaunch") }
 
-        let relaunched = launchStore()
-        XCTAssertEqual(path(relaunched.root), path(made))
-        XCTAssertEqual(relaunched.marker?.kind, .notes, "the next launch marks the new library")
+        let made = scratch.appendingPathComponent("Research.archivenotes")
+        XCTAssertEqual(chooser.newLibrary(), .openedFirstLibrary(made))
+        XCTAssertEqual(path(model.libraryURL), path(made))
+        XCTAssertFalse(model.isLibraryOpen, "editing waits until the new library's folders load")
+        XCTAssertEqual(store.marker?.kind, .notes)
+        XCTAssertEqual(store.recentLibraries.entries.first?.path, path(made))
+        XCTAssertEqual(path(launchStore().root), path(made), "the first library's bookmark is saved immediately")
+
+        let timeout = ContinuousClock.now + .seconds(5)
+        while !model.isLibrarySettled, ContinuousClock.now < timeout {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(model.isLibrarySettled)
+        let indexName = NotesModel.indexFileName(storeRoot: made, storeGUID: store.marker?.guid)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent(indexName).path))
+        let saved = await model.createNoteFromShortcut(title: "First note", body: "Written here", tags: [])
+        XCTAssertNotNil(saved)
+        let notes = await NoteStore(root: made).allItemSummaries()
+        XCTAssertEqual(notes.map(\.title), ["First note"])
+    }
+
+    func testDecliningCloudLocationLeavesNoFirstLibrary() async {
+        let store = launchStore()
+        let chooser = chooser(store)
+        let fresh = scratch.appendingPathComponent("Cloud Research.archivenotes")
+        chooser.pickNewLibrary = { fresh }
+        chooser.confirmCloudDrive = { urls in
+            XCTAssertEqual(urls, [fresh])
+            return false
+        }
+        let outcome: StoreFolderChooser.Outcome = await withCheckedContinuation { continuation in
+            chooser.newLibraryWithCloudCheck { continuation.resume(returning: $0) }
+        }
+        XCTAssertEqual(outcome, .cancelled)
+        XCTAssertNil(store.root)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
+        XCTAssertNil(defaults.data(forKey: "notesStoreRootBookmark"))
     }
 
     /// The Save panel's Replace must never delete anything: a library already there is switched to as it is,
@@ -215,7 +248,7 @@ final class StoreFolderChooserTests: XCTestCase {
         for (picked, refusal) in [(file, StoreFolderChooser.Refusal.alreadyExists), (other, .alreadyExists)] {
             let chooser = chooser(launchStore())
             var reported: StoreFolderChooser.Outcome?
-            chooser.pickNewLibrary = { _ in picked }
+            chooser.pickNewLibrary = { picked }
             chooser.report = { reported = $0 }
             XCTAssertEqual(chooser.newLibrary(), .refused(picked, refusal))
             XCTAssertEqual(reported, .refused(picked, refusal), "a refusal is said")
@@ -225,7 +258,7 @@ final class StoreFolderChooserTests: XCTestCase {
 
         let chooser = chooser(launchStore())
         var confirmed: StoreFolderChooser.FolderCheck?
-        chooser.pickNewLibrary = { _ in existing }
+        chooser.pickNewLibrary = { existing }
         chooser.confirm = { _, check in confirmed = check; return true }
         chooser.quit = { self.terminate() }
         XCTAssertEqual(chooser.newLibrary(), .switching(existing))
@@ -241,14 +274,14 @@ final class StoreFolderChooserTests: XCTestCase {
         let picked = archive.appendingPathComponent("Box 4/Notes.archivenotes", isDirectory: true)
         try FileManager.default.createDirectory(at: picked.deletingLastPathComponent(), withIntermediateDirectories: true)
         let chooser = chooser(launchStore())
-        chooser.pickNewLibrary = { _ in picked }
+        chooser.pickNewLibrary = { picked }
         chooser.report = { _ in }
         XCTAssertEqual(chooser.newLibrary(), .refused(picked, .insideAnotherRoot))
         XCTAssertFalse(FileManager.default.fileExists(atPath: picked.path))
 
         let granted = try folder("granted")
         let inGranted = granted.appendingPathComponent("Notes.archivenotes", isDirectory: true)
-        chooser.pickNewLibrary = { _ in inGranted }
+        chooser.pickNewLibrary = { inGranted }
         XCTAssertEqual(chooser.newLibrary(readerRoots: [granted]), .refused(inGranted, .insideAnotherRoot))
         XCTAssertFalse(FileManager.default.fileExists(atPath: inGranted.path))
         XCTAssertNil(defaults.data(forKey: "notesStoreRootBookmark"))
@@ -273,7 +306,7 @@ final class StoreFolderChooserTests: XCTestCase {
         XCTAssertEqual(StoreFolderChooser.enclosingMarker(of: picked.path), .cannotLook)
 
         let chooser = chooser(launchStore())
-        chooser.pickNewLibrary = { _ in picked }
+        chooser.pickNewLibrary = { picked }
         var asked = 0
         chooser.askInsideArchive = { _ in asked += 1; return .chooseArchive }
         chooser.report = { _ in }
@@ -314,25 +347,30 @@ final class StoreFolderChooserTests: XCTestCase {
 
     func testDecliningTheConfirmationChangesNothing() async throws {
         let copied = try await makeStore("other.archivenotes", noteTitle: "B")
-        let chooser = chooser(launchStore())
-        chooser.pickFolder = { copied }
-        chooser.confirm = { _, _ in false }
-        XCTAssertEqual(chooser.choose(), .cancelled)
+        let initialChooser = chooser(launchStore())
+        initialChooser.pickFolder = { copied }
+        initialChooser.confirm = { _, _ in false }
+        XCTAssertEqual(initialChooser.choose(), .cancelled)
         XCTAssertNil(defaults.data(forKey: "notesStoreRootBookmark"))
 
+        try remember(copied)
+        let currentBookmark = defaults.data(forKey: "notesStoreRootBookmark")
+        let chooser = chooser(launchStore())
+        chooser.confirm = { _, _ in false }
         let fresh = scratch.appendingPathComponent("Declined.archivenotes", isDirectory: true)
-        chooser.pickNewLibrary = { _ in fresh }
+        chooser.pickNewLibrary = { fresh }
         XCTAssertEqual(chooser.newLibrary(), .cancelled)
-        XCTAssertNil(defaults.data(forKey: "notesStoreRootBookmark"))
+        XCTAssertEqual(defaults.data(forKey: "notesStoreRootBookmark"), currentBookmark)
         XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path), "asked before anything is made")
     }
 
     /// A new library whose quit is called off is removed again (it is still empty), and an empty library left
     /// from before is used rather than refused as taken.
     func testNewLibraryWhoseQuitIsCalledOffLeavesNothing() throws {
+        try remember(folder("Current.archivenotes"))
         let fresh = scratch.appendingPathComponent("Called Off.archivenotes")
         let chooser = chooser(launchStore())
-        chooser.pickNewLibrary = { _ in fresh }
+        chooser.pickNewLibrary = { fresh }
         chooser.confirm = { _, _ in true }
         chooser.report = { _ in }
         chooser.quit = {}   // terminate returned: the quit was called off
@@ -341,7 +379,7 @@ final class StoreFolderChooserTests: XCTestCase {
 
         let leftover = try folder("Left Over.archivenotes")
         var confirmed: StoreFolderChooser.FolderCheck?
-        chooser.pickNewLibrary = { _ in leftover }
+        chooser.pickNewLibrary = { leftover }
         chooser.confirm = { _, check in confirmed = check; return true }
         chooser.quit = { self.terminate() }
         XCTAssertEqual(chooser.newLibrary(), .switching(leftover))

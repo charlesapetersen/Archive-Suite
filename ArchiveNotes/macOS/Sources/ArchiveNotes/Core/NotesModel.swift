@@ -21,7 +21,7 @@ import ArchiveNotesCore
 @MainActor
 final class NotesModel: ObservableObject {
     /// The single organization graph shared by both windows. Mutations persist atomically.
-    let organization: OrganizationStore
+    private(set) var organization: OrganizationStore
 
     // MARK: Rendered tree state (rebuilt after every mutation / store load)
 
@@ -213,12 +213,13 @@ final class NotesModel: ObservableObject {
     // MARK: App-path lifecycle (nil when a test injects a pre-loaded store)
 
     private let ownsDataLayer: Bool
-    let index: NotesIndex?
+    private(set) var index: NotesIndex?
     private let rootStore: RootFolderStore?
+    private let appSupport: URL?
     /// Background full-index driver (app path) — shares `index`'s sqlite handle so there is one
     /// connection to the file. Injectable for tests that exercise the disk-build / ready-signal path;
     /// `nil` for a pure injected store.
-    let indexer: NotesIndexer?
+    private(set) var indexer: NotesIndexer?
     /// The only file-deleting layer (W2, §16.1). Built in `bootstrap()` on the app path; injectable for
     /// tests. `delete(_:)` moves an item dir to the store's `Trash/` (Put Back) — never `removeItem`.
     var noteStore: NoteStore?
@@ -255,6 +256,7 @@ final class NotesModel: ObservableObject {
         self.ownsDataLayer = false
         self.index = nil
         self.rootStore = nil
+        self.appSupport = nil
         self.indexer = nil
         self.notificationCenter = notificationCenter
         rebuild()
@@ -272,6 +274,7 @@ final class NotesModel: ObservableObject {
         self.ownsDataLayer = false
         self.index = index
         self.rootStore = nil
+        self.appSupport = nil
         self.noteStore = noteStore
         self.indexer = indexer
         self.notificationCenter = notificationCenter
@@ -286,12 +289,8 @@ final class NotesModel: ObservableObject {
         let appSupport = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("ArchiveNotes", isDirectory: true)
-        let rootStore = RootFolderStore(readerRoots: ReaderRootStore.savedRootFolders())
-        let index = NotesIndex(url: Self.indexDatabaseURL(
-            inAppSupport: appSupport, storeRoot: rootStore.root, storeGUID: rootStore.marker?.guid))
-        self.init(organization: OrganizationStore(index: index),
-                  index: index,
-                  rootStore: rootStore)
+        self.init(rootStore: RootFolderStore(readerRoots: ReaderRootStore.savedRootFolders()),
+                  appSupport: appSupport)
     }
 
     /// File ▸ New Library… and Open Library… (W40.fix-notes-choose-store, W49.notes-store-format). `nil` for
@@ -299,6 +298,7 @@ final class NotesModel: ObservableObject {
     lazy var storeFolderChooser: StoreFolderChooser? = {
         guard let rootStore else { return nil }
         let chooser = StoreFolderChooser(rootStore: rootStore)
+        chooser.didOpenFirstLibrary = { [weak self] in self?.loadFirstLibrary() }
 #if DEBUG
         // The NSOpenPanel is the one step an XCUITest cannot drive: under the harness,
         // `-ANUITestStorePickPath` stands in for the folder a person would pick, as
@@ -311,7 +311,7 @@ final class NotesModel: ObservableObject {
         // `-ANUITestNewLibraryPath` does the same for New Library…'s Save panel.
         if let p = UserDefaults.standard.string(forKey: "ANUITestStorePath"), !p.isEmpty,
            let new = UserDefaults.standard.string(forKey: "ANUITestNewLibraryPath"), !new.isEmpty {
-            chooser.pickNewLibrary = { _ in URL(fileURLWithPath: new, isDirectory: true) }
+            chooser.pickNewLibrary = { URL(fileURLWithPath: new, isDirectory: true) }
         }
 #endif
         return chooser
@@ -319,8 +319,7 @@ final class NotesModel: ObservableObject {
 
     // MARK: The open library (W49.notes-library-ux)
 
-    /// The library this launch opened, or nil when none is (or for an injected test store). A switch restarts the
-    /// app (`StoreFolderChooser`), so this never changes while it runs.
+    /// The current library, or nil when none is open (or for an injected test store).
     var libraryURL: URL? { rootStore?.root }
     /// The library's own identity, for the per-library tag change lists (W40.tag-rename-suite).
     var libraryGUID: UUID? { rootStore?.marker?.guid }
@@ -328,7 +327,7 @@ final class NotesModel: ObservableObject {
     var isLibrarySettled: Bool { ownsDataLayer ? rootStore?.root != nil && isIndexReady : true }
 
     /// Whether there is a library to make notes in. An injected (test) store always counts as one.
-    var isLibraryOpen: Bool { ownsDataLayer ? rootStore?.root != nil : true }
+    var isLibraryOpen: Bool { ownsDataLayer ? noteStore != nil : true }
 
     /// The library's name as Finder shows it, for the sidebar. Not the window's subtitle: that joins the window's
     /// accessibility title ("Archive Notes – <name>"), which every UITest finds the window by.
@@ -341,25 +340,6 @@ final class NotesModel: ObservableObject {
     func revealLibraryInFinder() {
         guard let libraryURL else { return }
         NSWorkspace.shared.activateFileViewerSelecting([libraryURL])
-    }
-
-    /// The first launch has no library (there is no hidden default store; owner, 2026-11-20, call 24), so it
-    /// offers the Save panel at once, with `~/Documents` proposed. Cancelling leaves the app with no library and
-    /// the status line saying how to make or open one. Never under a test host: a panel there has nobody to
-    /// answer it.
-    private func askForFirstLibrary() {
-        guard !ArchiveTestHost.isUnitTestHost, let chooser = storeFolderChooser else { return }
-#if DEBUG
-        if RootFolderStore.uiTestNoLibrary,
-           !UserDefaults.standard.bool(forKey: "ANUITestShowFirstLibraryPanel") { return }
-#endif
-        // From the run loop, not a `Task`: Make Library ends in Restart and Switch, whose quit hung inside a
-        // main-queue job (`StoreFolderChooser.onMainRunLoop`).
-        StoreFolderChooser.onMainRunLoop {
-            // A launch by double-clicking a library asks to switch to that one instead.
-            guard !StoreFolderChooser.libraryArrivedFromFinder else { return }
-            chooser.newLibraryWithCloudCheck(readerRoots: ReaderRootStore.savedRootFolders(), firstLaunch: true)
-        }
     }
 
     /// The index database for a store. The folder graph lives in the index first and in the store's
@@ -435,13 +415,16 @@ final class NotesModel: ObservableObject {
     }
 #endif
 
-    private init(organization: OrganizationStore, index: NotesIndex, rootStore: RootFolderStore) {
-        self.organization = organization
+    init(rootStore: RootFolderStore, appSupport: URL, notificationCenter: NotificationCenter = .default) {
+        let index = NotesIndex(url: Self.indexDatabaseURL(
+            inAppSupport: appSupport, storeRoot: rootStore.root, storeGUID: rootStore.marker?.guid))
+        self.organization = OrganizationStore(index: index)
         self.ownsDataLayer = true
-        self.index = index
+        self.index = rootStore.root == nil ? nil : index
         self.rootStore = rootStore
-        self.indexer = NotesIndexer(index: index)   // shares the one NotesIndex handle
-        self.notificationCenter = .default
+        self.appSupport = appSupport
+        self.indexer = self.index.map { NotesIndexer(index: $0) }
+        self.notificationCenter = notificationCenter
         // Tree stays empty until bootstrap().
         observeMirrorRecoveryTriggers()
     }
@@ -456,14 +439,27 @@ final class NotesModel: ObservableObject {
             if rootStore?.savedRootUnavailable == true {
                 statusMessage = "The chosen library can't be opened, or is not an Archive Notes library. "
                     + "Open a library with File ▸ Open Library…, or make one with File ▸ New Library…."
-            } else if rootStore?.needsLibrary == true {
-                statusMessage = "No library is open. Make one with File ▸ New Library…, "
-                    + "or open one with File ▸ Open Library…."
-                askForFirstLibrary()
             }
             rebuild(); markIndexReady(generation: max(indexGeneration, 1)); return
         }
-        noteStore = NoteStore(root: root)
+        await loadLibrary(root, index: index)
+    }
+
+    private func loadFirstLibrary() {
+        guard let appSupport, let rootStore, let root = rootStore.root else { return }
+        let index = NotesIndex(url: Self.indexDatabaseURL(
+            inAppSupport: appSupport, storeRoot: root, storeGUID: rootStore.marker?.guid))
+        organization = OrganizationStore(index: index)
+        organization.onMirrorOutcome = { [weak self] in self?.adoptMirrorFailure() }
+        self.index = index
+        indexer = NotesIndexer(index: index)
+        didBootstrap = true
+        statusMessage = nil
+        isIndexReady = false
+        Task { await loadLibrary(root, index: index) }
+    }
+
+    private func loadLibrary(_ root: URL, index: NotesIndex) async {
         do {
             try await index.open()
             do {
@@ -479,6 +475,8 @@ final class NotesModel: ObservableObject {
             // (W40.fix-notes-index-failure-empty).
             organization.loadReadOnlyMirror(storeRoot: root)
         }
+        // The special folders must exist before a note can be saved and assigned to its Inbox.
+        noteStore = NoteStore(root: root)
         rebuild()
         await reloadItems()          // fast first paint from whatever is already indexed
         await reloadTemplates()
