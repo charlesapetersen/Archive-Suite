@@ -149,6 +149,11 @@ enum ProcessorManualReviewFiling {
         }
 
         let policy = try ProcessorManualReviewPolicy.frozen(in: draft)
+        let sizing = SessionProcessingConfig.runSizing()
+        let resolver = await SettingsLayerStore.shared.resolver(at: parent)
+        var textLayer = PDFGenerator.TextLayerOptions.from(resolver.resolveAll())
+        // Each reviewed photo keeps its image page and separate text page.
+        textLayer.searchableFor = []
         let id = UUID()
         let destination = try ProcessorManualReviewDestination(parent: parent, batchID: id)
         let draftDirectory = workspace.appendingPathComponent(draft.id.uuidString, isDirectory: true)
@@ -172,7 +177,7 @@ enum ProcessorManualReviewFiling {
             let name = filename(for: group, ordinal: offset + 1)
             let result = try await prepareGroup(group, filename: name, box: context.box, folder: context.folder,
                                                 sources: sources, input: input, workspace: working,
-                                                cache: draftDirectory, policy: policy)
+                                                cache: draftDirectory, policy: policy, sizing: sizing, textLayer: textLayer)
             items.append(result.item)
             files.append(result.file)
         }
@@ -407,7 +412,8 @@ enum ProcessorManualReviewFiling {
 
     private static func prepareGroup(_ group: Group, filename: String, box: String?, folder: String?,
                                      sources: [UUID: ManualReviewSource], input: URL, workspace: URL,
-                                     cache: URL, policy: ProcessorManualReviewPolicy) async throws
+                                     cache: URL, policy: ProcessorManualReviewPolicy, sizing: SessionProcessingConfig.RunSizing,
+                                     textLayer: PDFGenerator.TextLayerOptions) async throws
         -> (item: Item, file: PreparedFile) {
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
         let prepared = workspace.appendingPathComponent(identity.fileID.uuidString + ".pdf")
@@ -446,7 +452,9 @@ enum ProcessorManualReviewFiling {
                 originalFileName: originalName,
                 localAgentDisplayName: reading.status == .notRequested ? "Manual review" : nil,
                 localAgentModelName: reading.status == .notRequested ? "OCR not requested" : nil,
-                textLayer: nil, linkPrintedNotes: false, textPageNotice: reading.status.textPageNotice
+                pdfImageMB: sizing.pdfImageMB, textColumns: sizing.textColumns,
+                textLayer: reading.status == .read ? textLayer : nil,
+                linkPrintedNotes: false, textPageNotice: reading.status.textPageNotice
             )
             guard !output.imagePage.isPlaceholder else { throw ProcessorManualReviewFailure.invalidPhoto(originalName) }
             let sourcePage = ProcessorCatalogueRecord.SourcePage(roles: ["image", "text"])

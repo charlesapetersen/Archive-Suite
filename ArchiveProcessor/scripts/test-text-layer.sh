@@ -5,6 +5,7 @@
 #
 #   scripts/test-text-layer.sh        (TEXTLAYER_TEST_KEEP=<dir> keeps the layered PDFs there)
 #   TEXTLAYER_CATALOGUE_ONLY=preservation scripts/test-text-layer.sh  (only the scratch preservation filing checks)
+#   TEXTLAYER_REVIEW_OUTPUT_ONLY=1 scripts/test-text-layer.sh  (compare Review Saved Photos and Process Files PDFs)
 #
 # When veraPDF is installed (/opt/homebrew/bin/verapdf), every kept output is validated as PDF/A-2b too (W42.int-s5).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"   # no app launch inside the Codex sandbox

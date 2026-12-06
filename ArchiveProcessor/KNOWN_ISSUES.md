@@ -34,6 +34,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-06) — Review Saved Photos ignored PDF image and layout settings
+
+Reviewed PDFs now use the configured image target and text columns. A Vision reading allows straightening and
+searchable text on the image page. Each photo still has a separate text page, which carries the OCR notice when
+no reading is available. [Verification record](../verification/evidence/processor/W49.proc-s108-verify.md).
+(accepted: fixed by W49.proc-s108-verify in this commit)
+
 ## FIXED (2026-12-05) — Reviewed box and folder exports lacked catalogue subjects and colours
 
 Review Saved Photos now gives a box or folder label the same generated subject and configured colour as ordinary

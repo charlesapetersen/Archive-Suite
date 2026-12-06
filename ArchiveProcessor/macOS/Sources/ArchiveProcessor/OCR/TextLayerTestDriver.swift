@@ -53,6 +53,10 @@ enum TextLayerTestDriver {
         let dir = fm.temporaryDirectory.appendingPathComponent("text-layer-test-\(UUID().uuidString)", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: dir) }
+        if ProcessInfo.processInfo.environment["TEXTLAYER_REVIEW_OUTPUT_ONLY"] == "1" {
+            await reviewedPhotoOutputChecks(in: dir)
+            return
+        }
         guard let jpeg = drawPage(memo, to: dir.appendingPathComponent("memo.jpg"), type: "public.jpeg"),
               let png = drawPage(memo, to: dir.appendingPathComponent("memo.png"), type: "public.png") else {
             check("0 smoke pages drawn", false); return
@@ -1154,7 +1158,6 @@ enum TextLayerTestDriver {
         return passed
     }
 
-    /// The raw bytes of every DCT-encoded image on `page`, its form XObjects' included.
     /// What `PDFGenerator.writeArchival` and `ArchivalFinish` promise of a written file, read from its bytes.
     private static func archivalChecks(_ name: String, _ url: URL) {
         guard let data = try? Data(contentsOf: url), let doc = CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init),
@@ -1201,6 +1204,146 @@ enum TextLayerTestDriver {
         }
     }
 
+    private static func reviewedPhotoOutputChecks(in work: URL) async {
+        do {
+            guard OCRProcessor.pendingCatalogueURL.deletingLastPathComponent().path ==
+                    ProcessInfo.processInfo.environment["TEXTLAYER_TEST_STATE"] else {
+                check("S-108 uses an isolated Process Files journal", false)
+                return
+            }
+            let input = work.appendingPathComponent("photos", isDirectory: true)
+            let ordinary = work.appendingPathComponent("ordinary output", isDirectory: true)
+            let reviewed = work.appendingPathComponent("reviewed output", isDirectory: true)
+            let workspace = work.appendingPathComponent("review workspace", isDirectory: true)
+            for directory in [input, ordinary, reviewed] {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+            }
+            let body = ["MEMORANDUM"] + (1...38).map {
+                "Schedule \($0) contains the revised budget estimates."
+            } + ["PRESERVATION"]
+            guard let photo = drawPage(body, to: input.appendingPathComponent("memorandum.jpg"),
+                                       type: "public.jpeg", skew: 3, pale: true, camera: true, lineSpacing: 32) else {
+                check("S-108 draws the skewed test photo", false)
+                return
+            }
+            let original = try Data(contentsOf: photo)
+            let target = 500_000
+            lines.append("S-108 source JPEG: \(original.count) bytes")
+            check("S-108 photo exceeds the 0.5 MB image target", original.count > target)
+            let defaults = UserDefaults.standard
+            let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            var settings = arguments
+            settings[DefaultsKeys.pdfImageSizeMB] = 0.5
+            settings[DefaultsKeys.textColumns] = 2
+            settings[DefaultsKeys.useAppleVision] = true
+            settings[DefaultsKeys.visionUseLLMJudgment] = false
+            settings[DefaultsKeys.visionPhotoRetry] = false
+            settings[DefaultsKeys.visionLanguages] = "en-US"
+            settings[DefaultsKeys.visionFastRecognition] = false
+            settings[DefaultsKeys.visionMinimumConfidence] = 0.0
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            defer {
+                defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+                defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            }
+
+            for (directory, rules) in [(ordinary, [String]()), (reviewed, ["jpeg/*"])] {
+                var settings = CollectionSettingsDocument(name: directory.lastPathComponent)
+                settings.collection.set(.straightenReadingCopy, .bool(true), source: .setByUser(Date()))
+                settings.collection.set(.searchableFor, .strings(rules), source: .setByUser(Date()))
+                try CollectionSettingsFile.write(settings, in: directory)
+            }
+            let processor = OCRProcessor()
+            processor.taggingMode = .none
+            processor.rotationMode = .off
+            processor.reviewRotation = false
+            processor.mergeDocuments = false
+            await processor.startProcessing(files: [photo], provider: .appleVision, model: LLMModel.appleVisionModels[0],
+                                            thinkingLevel: nil, apiKey: "", outputDirectory: ordinary,
+                                            batchMode: false, enableTagging: false, reviewFreshDocumentSegmentation: false,
+                                            segmentationContext: .init())
+            if let pdf = processor.outputURLMap[photo] {
+                await checkPhotoPDF(pdf, route: "Process Files", target: target)
+            } else {
+                check("S-108 Process Files filed the photo", false, processor.statusMessage)
+            }
+
+            for useVision in [true, false] {
+                var draft = try ProcessorManualReviewIntake.make(root: input, includeSubfolders: false,
+                                                                 readDuringExport: useVision)
+                try draft.apply(.start(draft.state.pages[0].id))
+                try draft.apply(.endDocument)
+                try draft.apply(.saveCard)
+                let saved = draft
+                let preview = try await ManualReviewWork.detached {
+                    try await ProcessorManualReviewFiling.prepare(
+                        draft: saved, groupIDs: Set(saved.state.orderedDocuments.map(\.id)),
+                        destination: reviewed, workspace: workspace)
+                }
+                let receipt = try await ManualReviewWork.detached {
+                    try ProcessorManualReviewFiling.commit(preview, draft: saved)
+                }
+                let expected: ProcessorManualReviewOCR.Reading.Status = useVision ? .read : .notRequested
+                check("S-108 Review Saved Photos files with Vision \(useVision ? "on" : "off")", receipt.complete
+                      && preview.items.first?.pages.first?.ocr == expected)
+                guard let item = preview.items.first else { continue }
+                let url = preview.outputDirectory.appendingPathComponent(item.filename)
+                if useVision {
+                    await checkPhotoPDF(url, route: "Review Saved Photos", target: target)
+                } else {
+                    let pdf = PDFDocument(url: url)
+                    let scan = pdf?.page(at: 0)
+                    check("S-108 review without Vision has an image-and-notice pair", pdf?.pageCount == 2
+                          && (scan?.string ?? "").isEmpty
+                          && pdf?.page(at: 1)?.string?.contains("OCR not requested.") == true)
+                    let bytes = scan.map(jpegStreams)?.map(\.count).max() ?? 0
+                    lines.append("S-108 review without Vision embedded JPEG: \(bytes) bytes")
+                    check("S-108 review without Vision respects the PDF image target", bytes > 0 && bytes <= target)
+                    check("S-108 review without Vision leaves the scan unstraightened",
+                          PDFHeaderParser.extract(url)?.textPages.first?.header?.straightenedDegrees == nil)
+                }
+            }
+            check("S-108 source JPEG is unchanged", try Data(contentsOf: photo) == original)
+        } catch {
+            check("S-108 exports complete", false, error.localizedDescription)
+        }
+    }
+
+    private static func checkPhotoPDF(_ url: URL, route: String, target: Int) async {
+        guard let pdf = PDFDocument(url: url), pdf.pageCount == 2,
+              let scan = pdf.page(at: 0), let text = pdf.page(at: 1) else {
+            check("S-108 \(route) keeps an image-and-text pair", false)
+            return
+        }
+        archivalChecks(route, url)
+        check("S-108 \(route) keeps an image-and-text pair", text.string?.hasPrefix("Extracted text.") == true)
+        let image = jpegStreams(scan).max { $0.count < $1.count }
+        let bytes = image?.count ?? 0
+        lines.append("S-108 \(route) embedded JPEG: \(bytes) bytes")
+        check("S-108 \(route) respects the PDF image target", bytes > 0 && bytes <= target)
+        let positions = pdf.findString("Schedule", withOptions: .caseInsensitive).filter { $0.pages.contains(text) }
+            .map { $0.bounds(for: text).minX }
+        let left = positions.min() ?? 612
+        let right = positions.max() ?? 0
+        lines.append("S-108 \(route) text-page x positions: \(left) to \(right)")
+        check("S-108 \(route) uses both text columns", left < 100 && right > 300)
+        let angle = await Task.detached {
+            image.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
+                .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+                .flatMap { ReadingCopy.lineAngle(of: $0) }
+        }.value
+        lines.append("S-108 \(route) embedded scan slope: \(String(describing: angle)) degrees")
+        check("S-108 \(route) straightens the embedded scan", angle.map { abs($0) < 0.75 } == true)
+        check("S-108 \(route) has searchable text on the image page",
+              scan.string?.localizedCaseInsensitiveContains("memorandum") == true)
+        if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
+            let copy = URL(fileURLWithPath: keep).appendingPathComponent("\(route).pdf")
+            try? FileManager.default.copyItem(at: url, to: copy)
+        }
+    }
+
+    /// The raw bytes of every DCT-encoded image on the page, including those in form XObjects.
     private static func jpegStreams(_ page: PDFPage) -> [Data] {
         guard let dict = page.pageRef?.dictionary else { return [] }
         var out: [Data] = []
@@ -1229,7 +1372,7 @@ enum TextLayerTestDriver {
     /// `pale`: dark grey type on grey paper, as a phone's photo of a page arrives; `camera`: a phone's tags on the file
     /// (W42.stroke-weight-processor).
     static func drawPage(_ text: [String], to url: URL, type: String, skew: Double = 0,
-                         pale: Bool = false, camera: Bool = false) -> URL? {
+                         pale: Bool = false, camera: Bool = false, lineSpacing: Int = 70) -> URL? {
         guard let ctx = CGContext(data: nil, width: pageW, height: pageH, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -1248,7 +1391,8 @@ enum TextLayerTestDriver {
             let s = CFAttributedStringCreate(nil, line as CFString,
                                              [kCTFontAttributeName: font, kCTForegroundColorFromContextAttributeName: true]
                                                 as CFDictionary)!
-            ctx.textPosition = CGPoint(x: 90, y: CGFloat(baselineY(i))); CTLineDraw(CTLineCreateWithAttributedString(s), ctx)
+            ctx.textPosition = CGPoint(x: 90, y: CGFloat(baselineY(0) - i * lineSpacing))
+            CTLineDraw(CTLineCreateWithAttributedString(s), ctx)
         }
         // A pale page (Times 36, grey type on grey paper) is blurred (3x3) and noised (up to 12 either way, a fixed
         // seed), as a camera's strokes are, and saved at the JPEG's full quality, which the page embeds as it is, so the

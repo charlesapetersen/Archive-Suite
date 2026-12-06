@@ -20999,3 +20999,7 @@ the same three lines and landing them separately would silently revert part of t
   The unpatched Manual Review VM test filed both marker types but omitted the subjects and configured colours. Newly prepared exports now share the ordinary tagging rule. The reviewed box filed with `Box` and blue, the folder with `Folder` and yellow, and the document retained the reviewer's `Housing` subject.
   The Debug build, 62 Processor unit tests, two focused VM tests, catalogue checks, output-safety checks and tag vocabulary checks passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s107-verify.md).
   <!-- /W49.proc-s107-verify -->
+
+- [x] **W49.proc-s108-verify — Verify and fix S-108: Review Saved Photos can ignore PDF image and layout settings [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  The unpatched review kept a 1.50 MB JPEG, used one text column, and left the image tilted and unsearchable. After the fix, both filing routes embedded a 457,279-byte JPEG, used two text columns, and filed a level, searchable image with a separate text page. With Vision off, the reviewed copy respected the size target and kept its OCR notice. The Debug build and all 62 Processor unit tests passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s108-verify.md).
+  <!-- /W49.proc-s108-verify -->

@@ -1950,7 +1950,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** ManualReview/ProcessorManualReviewFiling.swift, prepareGroup; OCR/PDFGenerator.swift, generateOutput and makeImagePageData.
 - **Suspected behaviour:** The review defaults to no size limit and one column and disables the layer options. Its documented pair format and opt-in Vision can be preserved while checking shared image, layout and scan-search settings.
 - **Would confirm or clear it:** Export the same synthetic oversized, slightly skewed photo with Vision on through Review Saved Photos and Process Files. Set a small PDF image target and non-default columns, and check embedded bytes, column layout, straightening and searchable image-page text. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s108-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s108-verify` (this commit). Reviewed exports apply the PDF image target and text columns. A Vision reading enables straightening and searchable text within the image-and-text pair.
+- **Evidence:** The unpatched reviewed export kept a 1.50 MB JPEG, used one column, and left the scan tilted and its image page unsearchable. The patched review matched Process Files on all four measures. [Unpatched and patched results](evidence/processor/W49.proc-s108-verify.md).
 
 ### S-109 · A resumed Mac 2B vote can mix window answers from two models
 
