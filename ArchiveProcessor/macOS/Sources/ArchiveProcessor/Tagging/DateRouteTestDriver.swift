@@ -57,6 +57,8 @@ enum DateRouteTestDriver {
         await headerLine()
         await localImage()
         await endToEnd()
+        await processFilesChosenCollection()
+        await processFilesChosenCollection(editedDate: ArchiveDate(year: 1959, month: 3, day: 14))
         await liveCapture()
         let unified = UnifiedMetadataTestDriver.run(casesPath: env["UNIFIED_METADATA_CASES"])
         lines += unified
@@ -671,6 +673,153 @@ enum DateRouteTestDriver {
             let reply = try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": content]]]])
             return (reply, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
+    }
+
+    private static func processFilesChosenCollection(editedDate: ArchiveDate? = nil) async {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("APDateChosen-\(UUID())", isDirectory: true)
+        let root = tmp.appendingPathComponent("output", isDirectory: true)
+        let child = root.appendingPathComponent("British Files", isDirectory: true)
+        let state = tmp.appendingPathComponent("state", isDirectory: true)
+        defer { try? fm.removeItem(at: tmp) }
+        let store = SettingsLayerStore(directory: tmp.appendingPathComponent("settings", isDirectory: true))
+        do { try fm.createDirectory(at: child, withIntermediateDirectories: true) }
+        catch { check("S-106 scratch collection exists", false, "\(error)"); return }
+        let rootSettings = store.updateCollection(in: root) {
+            $0.collection.set(.numericDatesDayFirst, .bool(false), source: .setByUser(Date()))
+            $0.collection.set(.dateImageEveryDocument, .bool(false), source: .setByUser(Date()))
+        }
+        let childSettings = store.updateCollection(in: child) {
+            $0.collection.set(.numericDatesDayFirst, .bool(true), source: .setByUser(Date()))
+        }
+        guard rootSettings != nil, childSettings != nil,
+              CollectionSettingsRecord.numericDatesDayFirst(directory: child, within: root) else {
+            check("S-106 scratch settings specify opposite date orders", false)
+            return
+        }
+        // Reuse the text-layer full-run harness's scratch journals and history suppression.
+        let saved = ["TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"].map { ($0, ProcessInfo.processInfo.environment[$0]) }
+        setenv("TEXTLAYER_TEST", "1", 1)
+        setenv("TEXTLAYER_TEST_STATE", state.path, 1)
+        defer { for (key, value) in saved { if let value { setenv(key, value, 1) } else { unsetenv(key) } } }
+        guard OCRProcessor.pendingCatalogueURL.deletingLastPathComponent().standardizedFileURL == state.standardizedFileURL else {
+            check("S-106 the filing journal is in scratch", false)
+            return
+        }
+
+        let source = tmp.appendingPathComponent("letter.jpg")
+        writeJPEG(source, width: 400, marked: true)
+        let wire = Wire()
+        let trace = #"{"year":1961,"lo":1961,"hi":1961,"date_uncertain":false,"evidence":{"neighbour":"self","quote":"06/02/1961"}}"#
+        NetworkSession.testTransport = { request in
+            let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let content = (body?["messages"] as? [[String: Any]])?.first?["content"]
+            let reply: String
+            if UnifiedMetadataStub.isUnified(content) {
+                wire.lock.withLock { wire.tagging += 1 }
+                reply = UnifiedMetadataStub.compose(
+                    tagging: #"{"year":"1961","month":"06 June","day":"Day 2","date_uncertain":false}"#, trace: trace)
+            } else if UnifiedMetadataStub.text(of: content)?.hasPrefix("You are dating a document") == true {
+                wire.lock.withLock { wire.tagging += 1 }
+                reply = trace
+            } else {
+                wire.lock.withLock { wire.trace.append("OCR") }
+                reply = "[document_start]\nLondon\n06/02/1961\nDear Sir:"
+            }
+            let data = try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": reply]]]])
+            return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        defer { NetworkSession.testTransport = nil }
+        guard NetworkSession.testTransportIsActive else {
+            check("S-106 intercepted transport is active", false)
+            return
+        }
+        let p = OCRProcessor()
+        p.preGroupedBoundaries = [true]
+        p.preGroupedTypes = [.document]
+        p.taggingMode = editedDate == nil ? .automatic : .autoDate
+        p.rotationMode = .off
+        p.mergeDocuments = false
+        let gateway = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "date-fixture", displayName: "Gateway")
+        let run = Task {
+            await p.startProcessing(
+                files: [source], provider: .gemini, model: gateway.asLLMModel(), thinkingLevel: nil, apiKey: "",
+                outputDirectory: root, batchMode: false, enableTagging: true, enableCollectionSegmentation: true,
+                confirmCollectionIDs: true, reviewFreshDocumentSegmentation: false,
+                segmentationContext: .init(previousTextCharCount: 0, sendPreviousImage: false,
+                                           customPrompt: nil, imageScale: 1), gatewayConfig: gateway)
+        }
+        func waitFor(_ review: () -> Bool) async -> Bool {
+            for _ in 0..<300 {
+                if review() { return true }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            return false
+        }
+        func stop(_ missing: String) async {
+            check("S-106 \(missing) opens", false, p.statusMessage)
+            run.cancel()
+            p.cancel()
+            await run.value
+        }
+        let before: DateRoute.Decision?
+        if let editedDate {
+            guard await waitFor({ p.awaitingManualTagging && p.manualTagSegments.first?.dateLoading == false }) else {
+                await stop("Auto Date review")
+                return
+            }
+            before = p.manualTagSegments[0].standingDating
+            p.manualTagSegments[0].ownDate = editedDate
+            p.finishManualTagging()
+        } else {
+            guard await waitFor({ p.awaitingFinalReview }) else {
+                await stop("automatic tag review")
+                return
+            }
+            before = p.enclosureDateReviews[source]?.decision
+            p.confirmFinalReview()
+        }
+        guard await waitFor({ p.awaitingCollectionConfirmation }) else {
+            await stop("collection confirmation")
+            return
+        }
+        check("S-106 month-first root proposes June 2 before collection confirmation",
+              p.activeResolvedSettings?.values[SettingsKey.numericDatesDayFirst.rawValue]?.value.bool == false
+                  && before?.month == 6 && before?.day == 2, "\(String(describing: before))")
+        p.noBoxCollectionName = child.lastPathComponent
+        p.confirmCollectionReview()
+        await run.value
+
+        let pdf = p.outputURLMap[source]
+        check("S-106 the PDF files in the existing British Files collection",
+              pdf?.deletingLastPathComponent().path == child.path
+                  && pdf.map { fm.fileExists(atPath: $0.path) } == true, p.statusMessage)
+        let record = pdf.flatMap { try? Data(contentsOf: $0.appendingPathExtension("archivesuite.json")) }
+            .flatMap { try? CatalogueRecord(json: $0) }
+        let field = record?.documents.first?.fields?.documentDate
+        let date: String?
+        if case .value(let value)? = field?.current {
+            date = value.date.wireValue
+        } else { date = nil }
+        if let editedDate {
+            check("S-106 British Files keeps the date typed on the Auto Date card",
+                  date == editedDate.wireValue && field?.origin == "user", "filed \(date ?? "no date")")
+        } else {
+            check("S-106 British Files reads 06/02/1961 as 6 February in the catalogue",
+                  date == "1961-02-06", "filed \(date ?? "no date"), expected 1961-02-06")
+            check("S-106 catalogue evidence keeps the dateline and records the corrected reading",
+                  field?.evidence.first?.quote == "06/02/1961"
+                      && field?.evidence.first?.observedValue?.date.wireValue == "1961-02-06")
+            let applied = p.jobs.first?.appliedTags ?? []
+            let finderTags = pdf.flatMap { try? MacOSTagger.readTags(from: $0) } ?? []
+            check("S-106 reconciled job tags match the catalogue date and catalogue PDF writes no stale Finder tags",
+                  applied.contains("2 February") && applied.contains("Day 6") && !applied.contains("6 June")
+                      && !finderTags.contains("6 June"),
+                  "applied=\(applied) finder=\(finderTags)")
+        }
+        check("S-106 filing costs no extra model call",
+              wire.lock.withLock { wire.tagging == 1 && wire.trace == ["OCR"] },
+              wire.lock.withLock { "\(wire.tagging) date calls, \(wire.trace.count) other calls" })
     }
 
     private static func renderedScan(in url: URL, at index: Int) -> [UInt8]? {

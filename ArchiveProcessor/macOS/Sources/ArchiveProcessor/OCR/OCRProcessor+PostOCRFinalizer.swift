@@ -257,6 +257,7 @@ extension OCRProcessor {
                     runConfig: runConfig)
             }
             applyBoxFolderLabelTags(enableTagging: plan.enableTagging, runConfig: runConfig)
+            if tagging && !Task.isCancelled { applyChosenCollectionDateOrder(runConfig: runConfig) }
         }
 
         // An input PDF keeps its own pages, text layer and images: none of the generated-output writes below apply.

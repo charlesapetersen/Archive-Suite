@@ -349,12 +349,8 @@ class CollectionSegmenter {
         }
 
         // Check every collection before creating folders or moving the first output.
-        let folders = try collections.map { collection -> URL in
-            guard Self.isFilingName(collection.collectionName) else {
-                throw CocoaError(.fileWriteInvalidFileName,
-                                 userInfo: [NSLocalizedDescriptionKey: "A collection name must be a single folder name."])
-            }
-            return try filingDirectory(named: collection.collectionName, in: outputDirectory, fm: fm)
+        let folders = try collections.map { collection in
+            try Self.filingDirectory(named: collection.collectionName, in: outputDirectory, fm: fm)
         }
         for (collection, folderURL) in zip(collections, folders) {
             if planMoves == nil { try fm.createDirectory(at: folderURL, withIntermediateDirectories: true) }
@@ -480,7 +476,11 @@ class CollectionSegmenter {
     }
 
     /// Existing destination directories must be real children, without symbolic links.
-    private func filingDirectory(named name: String, in parent: URL, fm: FileManager) throws -> URL {
+    static func filingDirectory(named name: String, in parent: URL, fm: FileManager = .default) throws -> URL {
+        guard isFilingName(name) else {
+            throw CocoaError(.fileWriteInvalidFileName,
+                             userInfo: [NSLocalizedDescriptionKey: "A collection name must be a single folder name."])
+        }
         let directory = parent.appendingPathComponent(name, isDirectory: true)
         var isDirectory: ObjCBool = false
         let exists = fm.fileExists(atPath: directory.path, isDirectory: &isDirectory)

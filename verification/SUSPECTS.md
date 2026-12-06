@@ -1934,7 +1934,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/OCRProcessor+Pipeline.swift, startProcessing; OCRProcessor+Tagging.swift, performTaggingPhase; Tagging/CollectionSegmenter.swift, filingDirectory; Capture/LiveCaptureProcessor.swift, finalize.
 - **Suspected behaviour:** The run uses the selected output root's frozen settings for dating and can later choose a child whose date order is opposite. Live Capture reapplies the existing destination's order.
 - **Would confirm or clear it:** Use DateRouteTestDriver's British Files case with a month-first root and an existing chosen day-first child. Organize a pre-grouped document with the date 06/02/1961 and check that the final catalogue date is 1961-02-06. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s106-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s106-verify` (this commit). `applyChosenCollectionDateOrder` re-reads numeric datelines using the chosen collection's explicit `numericDatesDayFirst` setting before exports and merges, preserving user-typed dates with zero extra model calls. [Red and green results](evidence/processor/W49.proc-s106-verify.md).
 
 ### S-107 · Reviewed box and folder marker records omit configured colour and generated type subjects
 

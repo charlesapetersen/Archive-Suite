@@ -811,7 +811,7 @@ extension OCRProcessor {
             }
         }
         // W37: a reclassified label/document can invalidate (or move) an enclosure relation.
-        reconcileEnclosureDatesAfterReclassification(runConfig: runConfig)
+        reconcileDatesAfterReview(runConfig: runConfig)
 
         // Find box labels in order (user may have reclassified some)
         let boxIndices = collectionReviewItems
@@ -1311,7 +1311,7 @@ extension OCRProcessor {
         }
         // W37: the edit can invalidate (or move) an enclosure relation.
         if oldClassification != newClassification {
-            reconcileEnclosureDatesAfterReclassification(runConfig: runConfig)
+            reconcileDatesAfterReview(runConfig: runConfig)
         }
         if mergedHeaderWasSkipped {
             statusMessage = "Classification updated in the working list. The merged PDF's classification header could not be updated."
@@ -1894,7 +1894,7 @@ extension OCRProcessor {
         // Re-run document segmentation with updated classifications
         rebuildSegments(files: jobs.map(\.sourceURL))
         // W37: refresh/strip written Sent With tokens and catalogue relation against the new segmentation.
-        reconcileEnclosureDatesAfterReclassification(runConfig: runConfig)
+        reconcileDatesAfterReview(runConfig: runConfig)
 
         return collectionChanged
     }

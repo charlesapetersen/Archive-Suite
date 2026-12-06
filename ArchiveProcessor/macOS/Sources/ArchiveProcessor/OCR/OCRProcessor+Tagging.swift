@@ -2418,32 +2418,66 @@ extension OCRProcessor {
         return outcome
     }
 
-    /// Reapply enclosure dates against the current segmentation, using the decisions already read for this run.
+    /// Once collection names are settled, re-read numeric datelines with the chosen collection's explicit order.
+    /// Do this on the working outputs, before their tags are copied to exports or merged PDFs.
+    func applyChosenCollectionDateOrder(runConfig: SessionProcessingConfig) {
+        guard let run = catalogueRun, run.files == nil else { return }
+        let rootDayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+        let outside = outputURLMapOutsideTrees
+        var orders: [URL: Bool] = [:]
+        for collection in collectionsOutsideTrees {
+            guard let folder = try? CollectionSegmenter.filingDirectory(named: collection.collectionName, in: run.outputRoot),
+                  case .document(let settings) = CollectionSettingsFile.read(in: folder),
+                  let dayFirst = settings.collection.entry(.numericDatesDayFirst)?.value.bool,
+                  dayFirst != rootDayFirst else { continue }
+            for source in collection.fileURLs {
+                if let output = outside[source], run.contains(output) { orders[source] = dayFirst }
+            }
+        }
+        guard !orders.isEmpty else { return }
+        reconcileDatesAfterReview(runConfig: runConfig, collectionOrders: orders)
+    }
+
+    private func redatedForCollection(_ segment: DocumentSegment, orders: [URL: Bool]) -> DateRoute.Decision? {
+        guard !segment.isBox, !segment.isFolder, let first = segment.pdfURLs.first,
+              let dayFirst = orders[first], catalogueDocumentFields[first]?.documentDate?.origin == "model",
+              let before = enclosureDateReviews[first]?.decision, before.evidenceClass == .text else { return nil }
+        let after = DateRoute.redatedForNumericOrder(before, text: DateRoute.ownText(segment), dayFirst: dayFirst)
+        guard after.evidenceClass == .text, after.year == before.year,
+              (after.month, after.day) != (before.month, before.day) else { return nil }
+        return after
+    }
+
+    /// Reapply dates against the current segmentation and any chosen collection orders, using the readings already held.
     /// A former enclosure returns to its standalone date. A typed date or a checked date from the page still stands.
-    func reconcileEnclosureDatesAfterReclassification(runConfig: SessionProcessingConfig?) {
+    func reconcileDatesAfterReview(runConfig: SessionProcessingConfig?, collectionOrders: [URL: Bool]? = nil) {
         let outputSettings = lateRunOutputSettings(for: runConfig)
         // Copied Sent With tags belong to the source metadata, independent of this run's grouping.
         guard outputSettings.taggingMode != .copySource,
               jobs.contains(where: { !$0.appliedTags.isEmpty }),
-              jobs.contains(where: { job in
+              collectionOrders != nil || jobs.contains(where: { job in
                   job.result?.enclosure == true || job.appliedTags.contains(where: Self.isSentWithToken)
                       || enclosureDateReviews[job.sourceURL]?.decision?.evidenceClass == .inherited
               }) else { return }
-        let segs = currentSegments(files: jobs.map(\.sourceURL))
+        let segs = collectionOrders == nil ? currentSegments(files: jobs.map(\.sourceURL)) : segments
         let jobIndexBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) },
                                           uniquingKeysWith: { first, _ in first })
 
+        var redatedCovers = Set<URL>()
         for (i, seg) in segs.enumerated() {
             let coverSource = effectiveCoverIndex(of: i, in: segs).flatMap { c -> URL? in
                 guard let source = segs[c].pdfURLs.first, let job = jobIndexBySource[source],
                       !jobs[job].appliedTags.isEmpty else { return nil }
                 return source
             }
+            let redated = collectionOrders.flatMap { redatedForCollection(seg, orders: $0) }
+            if collectionOrders != nil, redated == nil, coverSource.map(redatedCovers.contains) != true { continue }
             let coverTags = coverSource.flatMap { appliedGeneratedTags[$0] }
             let coverDatedByFolder = coverSource.flatMap { enclosureDateReviews[$0]?.decision?.evidenceClass } == .folder
             for source in seg.pdfURLs {
                 guard let j = jobIndexBySource[source], !jobs[j].appliedTags.isEmpty,
                       let outputURL = outputURLMap[source],
+                      collectionOrders == nil || catalogueRun?.contains(outputURL) == true,
                       !OutputFileSafety.isFiledCatalogue(at: outputURL) else { continue }
                 var review = enclosureDateReviews[source]
                 let coverName = coverSource?.lastPathComponent
@@ -2458,11 +2492,12 @@ extension OCRProcessor {
 
                 let current = jobs[j].appliedTags
                 var updated = current
-                var dateChange: (before: DateRoute.Decision, after: DateRoute.Decision)?
-                if let review, let inheritance = review.inheritance, let before = review.decision {
-                    let after = inheritance.resolve(cover: cover.map { (tags: $0, file: coverName) },
-                                                    coverDatedByFolder: coverDatedByFolder)
-                    if after != before, before.evidenceClass == .inherited || after.evidenceClass == .inherited {
+                var dateChange: DateRoute.Decision?
+                if let review, let before = review.decision {
+                    let after = redated ?? review.inheritance?.resolve(cover: cover.map { (tags: $0, file: coverName) },
+                                                                       coverDatedByFolder: coverDatedByFolder)
+                    if let after, after != before,
+                       redated != nil || before.evidenceClass == .inherited || after.evidenceClass == .inherited {
                         var date = after.dateTags
                         if let month = review.phoneMonth, date.year?.hasSuffix("s") != true { date.month = month }
                         let previous = GeneratedTags(year: tags.year, month: tags.month, day: tags.day,
@@ -2473,30 +2508,38 @@ extension OCRProcessor {
                             updated.replaceSubrange(start..<(start + previous.count), with: date.allTags)
                             (tags.year, tags.month, tags.day, tags.dateUncertain) =
                                 (date.year, date.month, date.day, date.dateUncertain)
-                            dateChange = (before, after)
+                            dateChange = after
                         }
                     }
                 }
 
                 updated = Self.replacingSentWithTokens(in: updated, with: Self.sentWithTokens(for: tags))
                 if updated != current {
-                    guard tagOutput(updated, at: outputURL, source: source,
-                                    appColor: Self.authoritativeColor(forJob: jobs[j]),
-                                    colorIsAuthoritative: true, stampUnread: outputSettings.stampUnread) else { continue }
+                    let wroteTags = tagOutput(updated, at: outputURL, source: source,
+                                              appColor: Self.authoritativeColor(forJob: jobs[j]),
+                                              colorIsAuthoritative: true, stampUnread: outputSettings.stampUnread)
+                    // The catalogue still holds the settled date when a Finder tag write raises a warning.
+                    guard wroteTags || collectionOrders != nil else { continue }
                     jobs[j].appliedTags = updated
                 }
                 if appliedGeneratedTags[source] != nil { appliedGeneratedTags[source] = tags }
                 if catalogueRunLease != nil, var fields = catalogueDocumentFields[source] {
                     let updatedFacts = ProcessorCatalogueRecord.documentFields(
                         tags: tags, type: nil, dateIsUserSet: false,
-                        subjectsAreUserSet: false, dating: dateChange?.after ?? review?.decision,
+                        subjectsAreUserSet: false, dating: dateChange ?? review?.decision,
                         itemFields: nil, entities: nil)
                     fields.sentWith = updatedFacts.sentWith
                     if dateChange != nil { fields.documentDate = updatedFacts.documentDate }
                     catalogueDocumentFields[source] = fields
                 }
                 if let dateChange {
-                    review?.decision = dateChange.after
+                    review?.decision = dateChange
+                    if redated != nil {
+                        if let inheritance = review?.inheritance {
+                            review?.inheritance = .init(base: dateChange, folder: inheritance.folder)
+                        }
+                        if source == seg.pdfURLs.first { redatedCovers.insert(source) }
+                    }
                 }
                 enclosureDateReviews[source] = review
             }
