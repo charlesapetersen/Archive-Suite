@@ -34,8 +34,7 @@ extension NavigationWindowView {
                         ForEach(cloud, id: \.tag) { item in
                             let active = model.filter.hasSubject(item.tag)
                             Button {
-                                if active { model.filter.removeSubject(item.tag) }
-                                else { model.filter.insertSubject(item.tag) }
+                                toggleFilterTag(item.tag, active: active)
                             } label: {
                                 Text(item.tag)
                                     .font(.system(size: tagCloudFontSize(item.count, max: maxCount)))
@@ -48,10 +47,9 @@ extension NavigationWindowView {
                             .accessibilityIdentifier("ar.tagCloud.tag")
                             .contextMenu {
                                 Button(active ? "Remove from tag filter" : "Add to tag filter") {
-                                    if active { model.filter.removeSubject(item.tag) }
-                                    else { model.filter.insertSubject(item.tag) }
+                                    toggleFilterTag(item.tag, active: active)
                                 }
-                                Button("Filter to only this tag") { model.filter.subjects = [item.tag] }
+                                Button("Filter to only this tag") { model.changeFilters { $0.subjects = [item.tag] } }
                                 // Both open Window ▸ Tags (W40.tag-window-reader).
                                 Button("Rename tag…") {
                                     openWindow(id: WindowID.tags)
@@ -90,15 +88,17 @@ extension NavigationWindowView {
     var filterBar: some View {
         HStack(spacing: 8) {
             readFilterPicker
-            FilenameFilterField(text: $model.filterSearchText)
+            FilenameFilterField(text: Binding(get: { model.filterSearchText }, set: { model.editFilterText(.name, to: $0) }),
+                                onEndEditing: { model.endFilterTextEdit(.name) }, onEscape: focusDocumentList)
                 .frame(minWidth: 100, maxWidth: .infinity)
                 .help("Filter the list by file name")
                 .accessibilityLabel("Filter file name")
                 .accessibilityIdentifier("ar.filter.name")
-            TextField("Search OCR text…", text: $model.fullTextQuery)
+            TextField("Search OCR text…", text: Binding(get: { model.fullTextQuery }, set: { model.editFilterText(.ocr, to: $0) }))
                 .textFieldStyle(.roundedBorder)
                 .frame(minWidth: 125, maxWidth: .infinity)
                 .focused($searchFocused)
+                .onExitCommand(perform: focusDocumentList)
                 .help("Search document OCR text. If the index has no direct match, Reader tries similar spellings.")
                 .accessibilityLabel("Search OCR text")
                 .accessibilityIdentifier("ar.filter.ocr")
@@ -125,15 +125,18 @@ extension NavigationWindowView {
             .fixedSize()
             .accessibilityIdentifier("ar.filter.more")
             .popover(isPresented: $showingFilters, arrowEdge: .bottom) {
-                switch filterPanel {
-                case .overview: filtersOverview
-                case .dates: dateFilterPopover
-                case .containers:
-                    ContainerFacetFilterPopover(model: model, done: { filterPanel = .overview }) {
-                        showingFilters = false
-                        model.openContainerLevels()
+                Group {
+                    switch filterPanel {
+                    case .overview: filtersOverview
+                    case .dates: dateFilterPopover
+                    case .containers:
+                        ContainerFacetFilterPopover(model: model, done: { filterPanel = .overview }) {
+                            showingFilters = false
+                            model.openContainerLevels()
+                        }
                     }
                 }
+                .onExitCommand(perform: focusDocumentList)
             }
         }
         .padding(8)
@@ -187,7 +190,7 @@ extension NavigationWindowView {
     }
 
     private var readFilterPicker: some View {
-        Picker("Read state", selection: $model.filter.read) {
+        Picker("Read state", selection: filterBinding(\.read)) {
             Text("All files").tag(ReadFilter.all)
             Text("Unread").tag(ReadFilter.unread)
             Text("Read").tag(ReadFilter.read)
@@ -208,7 +211,9 @@ extension NavigationWindowView {
                 Toggle("Q\(q)", isOn: Binding(
                     get: { model.filter.qualities.contains(q) },
                     set: { on in
-                        if on { model.filter.qualities.insert(q) } else { model.filter.qualities.remove(q) }
+                        model.changeFilters {
+                            if on { $0.qualities.insert(q) } else { $0.qualities.remove(q) }
+                        }
                     }))
                 .toggleStyle(.button)
                 .controlSize(.small)
@@ -297,11 +302,11 @@ extension NavigationWindowView {
                 Button("Cancel") { filterPanel = .overview }
                 Spacer()
                 Button("Done") {
-                    var filter = model.filter
-                    filter.dateFromYear = yearRangeDraft.dateFromYear
-                    filter.dateToYear = yearRangeDraft.dateToYear
-                    filter.dateRangeRole = yearRangeDraft.dateRangeRole
-                    model.filter = filter
+                    model.changeFilters {
+                        $0.dateFromYear = yearRangeDraft.dateFromYear
+                        $0.dateToYear = yearRangeDraft.dateToYear
+                        $0.dateRangeRole = yearRangeDraft.dateRangeRole
+                    }
                     filterPanel = .overview
                 }
                 .keyboardShortcut(.defaultAction)
@@ -325,7 +330,7 @@ extension NavigationWindowView {
             // filters adds no width to the filter bar, so the content column can't be pushed past the window
             // and the file table no longer shifts left. See SubjectFilterTokenField + KNOWN_ISSUES_HISTORY.md.
             SubjectFilterTokenField(
-                subjects: $model.filter.subjects,
+                subjects: filterBinding(\.subjects),
                 suggestions: tagSuggestions,
                 placeholder: "Filter by tag…",
                 focusToken: showingFilters ? tagFilterFocusToken : 0
@@ -335,4 +340,13 @@ extension NavigationWindowView {
         }
     }
 
+    private func filterBinding<Value>(_ key: WritableKeyPath<LibraryFilter, Value>) -> Binding<Value> {
+        Binding(get: { model.filter[keyPath: key] }, set: { value in model.changeFilters { $0[keyPath: key] = value } })
+    }
+
+    private func toggleFilterTag(_ tag: String, active: Bool) {
+        model.changeFilters {
+            if active { $0.removeSubject(tag) } else { $0.insertSubject(tag) }
+        }
+    }
 }

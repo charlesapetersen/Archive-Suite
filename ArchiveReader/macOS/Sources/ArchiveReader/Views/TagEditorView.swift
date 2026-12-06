@@ -24,6 +24,7 @@ struct TagEditorView: View {
     /// The folded Sent-with date: open when the selection has one.
     @State private var sentWithOpen = false
     @FocusState private var focusedField: DateField?
+    @Environment(\.inspectorCloseFocus) private var closeFocus
 
     var body: some View {
         let files = targetFiles
@@ -33,6 +34,7 @@ struct TagEditorView: View {
                 Text(s.count == 1 ? "Inspector" : "Inspector — \(s.count) files").font(.headline)
                 Spacer()
                 Button("Close") { addSubject(); commitDateFields(); if invalidFields.isEmpty { onClose() } }
+                    .inspectorFocusTarget(closeFocus)
                     .help("Hide Inspector (\(ReaderCommand.showInspector.glyph))")
                     .accessibilityIdentifier("ar.tagEditor.done")
             }

@@ -29,6 +29,8 @@ enum AppSettings {
     private static var d: UserDefaults { .standard }
     private static func bool(_ k: String, _ def: Bool) -> Bool { d.object(forKey: k) as? Bool ?? def }
 
+    static var returnOpensSelection: Bool { bool(SettingsKey.returnOpensSelection, true) }
+
     static var linkFormatter: FileLinkFormatter {
         let fmt = LinkFormat(rawValue: d.string(forKey: SettingsKey.linkFormat) ?? "") ?? .fileURL
         let n = d.object(forKey: SettingsKey.linkNewlines) as? Int ?? 1

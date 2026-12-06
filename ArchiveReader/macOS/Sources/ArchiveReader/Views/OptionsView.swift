@@ -14,7 +14,7 @@ struct OptionsView: View {
     @AppStorage(SettingsKey.copyTitleCase) private var copyTitleCase: Bool = true
     @AppStorage(SettingsKey.copyCleanedOnCommandC) private var copyCleanedOnCommandC: Bool = false
     @AppStorage(SettingsKey.viewerSplit) private var viewerSplit: Double = 0.667
-    @AppStorage(SettingsKey.returnOpensSelection) private var returnOpensSelection = false
+    @AppStorage(SettingsKey.returnOpensSelection) private var returnOpensSelection = true
     @AppStorage(SettingsKey.readFilterDefault) private var readFilterDefault: ReadFilter = .all
     @AppStorage("ar.listFontSize") private var listFontSize: Double = 13
     @AppStorage(DisplayCalendarSettings.enabledKey) private var calendarsEnabled = false

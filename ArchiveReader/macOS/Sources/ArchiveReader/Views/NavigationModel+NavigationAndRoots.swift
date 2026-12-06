@@ -44,8 +44,10 @@ extension NavigationModel {
         pendingRevealJPEGRelativePath = jpegRelativePath
         pendingRevealSettledMisses = 0
         // Exit any narrowing so the target is visible.
+        let leaving = visit
+        if scope != nil { exitScope() }
         clearUserFilters(recompute: false)
-        if scope != nil { setFolderScope(nil) }
+        recordMove(leaving: leaving)
         recompute()
         applyPendingRevealIfPossible()
     }
@@ -319,6 +321,8 @@ extension NavigationModel {
         batchRetry = nil
         // A scope from the old root can't apply to a new one, nor can its folders' Back and Forward.
         exitScope()
+        filterTextEdit = nil
+        nameFilterHasDraft = false
         placeHistory.clear()
         pendingVisitSelection = nil
         indexer.resetPruneState()   // old root's pending-prune set is invalid for the new root

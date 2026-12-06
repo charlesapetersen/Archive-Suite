@@ -234,7 +234,7 @@ final class ExtractedTextView: NSTextView {
     }
 
     /// W40.reader-page-nav: the text wraps, so ← / → have no pan to do and turn the page, as on a fitted PDF
-    /// page (a held key turns once). A swipe turns it, and so does a scroll past the text's top or bottom
+    /// page (a held key turns once). A scroll past the text's top or bottom also turns it
     /// (`PageTurnMonitor`, watching the whole scroll view: a short text leaves the clip view under the pointer).
     override func keyDown(with event: NSEvent) {
         guard let next = event.plainHorizontalArrow, let turn = controller?.turnPage else {

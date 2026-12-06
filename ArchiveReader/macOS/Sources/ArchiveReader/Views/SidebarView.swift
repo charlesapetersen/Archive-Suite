@@ -21,6 +21,7 @@ struct SidebarView: View {
     static let smartPrefix = "SS:"
 
     @State private var selection: String?
+    var keyboardFocus: FocusState<Bool>.Binding
 
     var body: some View {
         List(selection: $selection) {
@@ -91,6 +92,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .focused(keyboardFocus)
         .onAppear { syncSelectionFromModel() }
         .onChange(of: selection) { _, new in applySelection(new) }
         .onChange(of: model.filter.pathPrefix) { _, _ in syncSelectionFromModel() }
@@ -138,6 +140,7 @@ struct SidebarView: View {
 
     /// Perform the action for a newly-clicked row: enter a smart-folder scope, or scope to a folder.
     private func applySelection(_ new: String?) {
+        guard new != modelSelection else { return }
         if let new, new.hasPrefix(SidebarView.smartPrefix) {
             let id = String(new.dropFirst(SidebarView.smartPrefix.count))
             if let s = model.savedSearches.searches.first(where: { $0.id.uuidString == id }) {
@@ -151,9 +154,12 @@ struct SidebarView: View {
     /// Mirror the model's scope / folder into the sidebar highlight. When a smart folder is the
     /// active scope, highlight it; otherwise highlight the folder / All Files.
     private func syncSelectionFromModel() {
-        let want = model.scope.map { SidebarView.smartPrefix + $0.id.uuidString }
+        if selection != modelSelection { selection = modelSelection }
+    }
+
+    private var modelSelection: String {
+        model.scope.map { SidebarView.smartPrefix + $0.id.uuidString }
             ?? (model.filter.pathPrefix ?? SidebarView.allFilesTag)
-        if selection != want { selection = want }
     }
 }
 

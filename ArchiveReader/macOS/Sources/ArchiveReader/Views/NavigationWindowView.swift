@@ -29,6 +29,9 @@ struct NavigationWindowView: View {
     /// The filter bar's Save to "<name>" is asking before it replaces the smart folder's rules.
     @State var confirmingSaveFiltersToScope = false
     @FocusState var searchFocused: Bool     // C5: ⌥⌘F focuses OCR search
+    @FocusState private var sidebarFocused: Bool
+    @FocusState private var inspectorFocused: Bool
+    @State private var listFocusRequest = 0
     @State var tagFilterFocusToken = 0       // C5: ⌘L focuses the tag filter
     /// The preview sheet's viewer model while that sheet is up — see `publishedPreviewViewer`.
     @State var previewViewer: DocumentViewerModel?
@@ -45,7 +48,7 @@ struct NavigationWindowView: View {
     var body: some View {
         HStack(spacing: 0) {
             if showingSidebar {
-                SidebarView(model: model)
+                SidebarView(model: model, keyboardFocus: $sidebarFocused)
                     .frame(width: sidebarWidth)
                     .transition(.move(edge: .leading))
                 PanelDivider(width: $sidebarWidth, panelOnLeft: true, range: 140...350, label: "Sidebar width", id: "ar.divider.sidebar")
@@ -78,9 +81,18 @@ struct NavigationWindowView: View {
             .frame(width: model.showingEditor ? infoWidth : 0)
             .clipped().opacity(model.showingEditor ? 1 : 0)
             .disabled(!model.showingEditor).accessibilityHidden(!model.showingEditor)
+            .environment(\.inspectorCloseFocus, $inspectorFocused)
         }
         .frame(minWidth: minimumWidth, minHeight: 560)
+        .background(ReaderWindowNavigation(escapeSearch: { _ in
+            guard searchFocused else { return false }
+            focusDocumentList()
+            return true
+        }) { forward in
+            if forward { model.goForward() } else { model.goBack() }
+        })
         .background(WindowAccessor { found in
+            found.tabbingMode = .disallowed
             // Also called from `updateNSView`, where state must not change: the next turn of the run loop.
             DispatchQueue.main.async {
                 guard window !== found else { return }
@@ -97,7 +109,16 @@ struct NavigationWindowView: View {
         .onChange(of: model.filter) { model.filterOrSortChanged() }
         .onChange(of: model.sort) { model.filterOrSortChanged() }
         .onChange(of: calendarsEnabled) { model.refreshDisplayedRows() }
-        .onChange(of: model.showingEditor) { _, visible in infoVisible = visible }
+        .onChange(of: model.showingEditor) { _, visible in
+            infoVisible = visible
+            if !visible { focusDocumentList() }
+        }
+        .onChange(of: showingSidebar) { _, visible in
+            if !visible, sidebarFocused { focusDocumentList() }
+        }
+        .onChange(of: searchFocused) { _, focused in
+            if !focused { model.endFilterTextEdit(.ocr) }
+        }
         .sheet(isPresented: $model.showingTagChanges) { TagChangesSheet(model: model) }
         .sheet(isPresented: $model.showingSaveDialog) { SaveSearchSheet(model: model) }
         .sheet(isPresented: Binding(get: { model.containerLevelsDraft != nil },
@@ -137,13 +158,13 @@ struct NavigationWindowView: View {
         } message: {
             Text(SmartFolderReplace.message)
         }
-        .onChange(of: model.focusSearchRequest) { showingFilters = false; searchFocused = true }              // C5 ⌥⌘F
+        .onChange(of: model.focusSearchRequest) { focusNavigationPane(.search) }
         .onChange(of: model.focusTagFilterRequest) {
             filterPanel = .overview
             showingFilters = true
             tagFilterFocusToken &+= 1
         }       // C5 ⌘L
-        .sheet(isPresented: $model.showingPreview) {
+        .sheet(isPresented: $model.showingPreview, onDismiss: focusDocumentList) {
             PreviewSheet(selection: model.documentSelection(), nav: model, published: $previewViewer,
                          size: PreviewSheet.fittedSize(in: contentSize)) {
                 model.showingPreview = false
@@ -155,6 +176,7 @@ struct NavigationWindowView: View {
         .focusedSceneObject(model)
         .focusedSceneObject(publishedPreviewViewer)   // W26.previewzoom — the preview sheet's viewer
         .focusedSceneValue(\.openSelection) { openSelection() }
+        .focusedSceneValue(\.focusNavigationPane) { focusNavigationPane($0) }
         .focusedSceneValue(\.windowUndoManager, undoManager)   // W49.reader-undo-menu-names
         // W23.m4 — page-link publication + the deep-link "open the viewer ON the cited page" bridge.
         // Extracted into one modifier: adding them inline blew this body's type-check budget.
@@ -251,18 +273,11 @@ struct NavigationWindowView: View {
             onOpenFile: { file in
                 model.showingPreview = false
                 openWindow(id: WindowID.document, value: DocumentSelection(filePaths: [file.path]))
-            }
+            },
+            focusRequest: listFocusRequest,
+            onPreviewSelection: { if !model.selectedFiles.isEmpty { model.showingPreview = true } }
         )
         .overlay { tableOverlay }
-        // Focus-scoped Space → preview (fires only when the list has key focus, so Space still types
-        // into the filter text fields). The inline tag editor lives inside the table, so SwiftUI counts
-        // the list as focused while it is edited: every bare-key handler here stands down while the key
-        // window's first responder is a field editor (W40.fix-reader-inline-keys).
-        .onKeyPress(.space) {
-            guard !Self.isEditingText, !model.selectedFiles.isEmpty else { return .ignored }
-            model.showingPreview = true
-            return .handled
-        }
         // G4 keyboard triage — a focus-scoped key cluster (fires only when the list has key focus, so it
         // never triggers while typing in the filter / search fields, and bare keys don't shadow the ⌘
         // menu accelerators). Physical cluster on a US layout: [ = previous unread, ] = next unread,
@@ -280,6 +295,23 @@ struct NavigationWindowView: View {
 
     /// Whether the key window's first responder is a field editor, i.e. text is being typed somewhere inside it.
     static var isEditingText: Bool { NSApp.keyWindow?.firstResponder is NSText }
+
+    func focusDocumentList() { focusNavigationPane(.list) }
+
+    private func focusNavigationPane(_ pane: LibraryFocusPane) {
+        let destination = pane.available(sidebar: showingSidebar, inspector: model.showingEditor)
+        showingFilters = false
+        switch destination {
+        case .sidebar: sidebarFocused = true
+        case .list:
+            searchFocused = false
+            sidebarFocused = false
+            inspectorFocused = false
+            listFocusRequest &+= 1
+        case .search: searchFocused = true
+        case .inspector: inspectorFocused = true
+        }
+    }
 
     /// Build an NSMenu for the table's right-click context menu (bridges SwiftUI actions to AppKit).
     func buildNSContextMenu() -> NSMenu {

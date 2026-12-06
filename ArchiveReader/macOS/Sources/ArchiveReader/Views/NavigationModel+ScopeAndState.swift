@@ -51,7 +51,12 @@ extension NavigationModel {
     func applyScope(_ search: SavedSearch, saved: Bool = true) {
         let leaving = visit
         defer { recordMove(leaving: leaving) }
-        guard saved || search.search.isActive else { exitScope(); clearUserFilters(); return }
+        guard saved || search.search.isActive else {
+            exitScope()
+            clearUserFilters(recompute: false)
+            recomputeInBackground()
+            return
+        }
         setScope(search, saved: saved, announce: true)
         clearUserFilters(recompute: false)
         recomputeInBackground()
@@ -337,9 +342,19 @@ extension NavigationModel {
 
     /// Reset user-applied filters to neutral (preserving the base scope). Every Clear All site calls this.
     func clearUserFilters(recompute doRecompute: Bool = true) {
+        let leaving = visit
         filter = LibraryFilter()
         filter.read = AppSettings.defaultReadFilter
+        nameFilterHasDraft = false
         filterSearchText = ""
+        resetFullTextSearch()
+        if doRecompute {
+            recordMove(leaving: leaving)
+            recomputeInBackground()
+        }
+    }
+
+    func resetFullTextSearch() {
         fullTextQuery = ""
         ftsSearchTask?.cancel()
         ftsGeneration += 1
@@ -349,7 +364,6 @@ extension NavigationModel {
         if sort.first?.field == .relevance, baseRank == nil, scopeRules?.rankingExpression == nil {
             sort = LibrarySort.default
         }
-        if doRecompute { recompute() }
     }
 
     /// Run the base scope's text rules through the index, one query each, into `baseTextHits`. The previous

@@ -48,7 +48,7 @@ extension NavigationModel {
 
     /// A chip's ✕: turn that one filter or search off, leaving the rest.
     func removeFilter(_ facet: FilterFacet) {
-        let leaving = visit   // the smart folder's chip leaves it, a move Back returns from
+        let leaving = visit
         defer { recordMove(leaving: leaving) }
         switch facet {
         case .smartFolder:
@@ -56,12 +56,10 @@ extension NavigationModel {
         case .text:
             // `runFullTextSearch`'s reset, without its task's main-thread recompute, which would undo the
             // background build below (W40.fix-reader-scope-exit-main).
-            fullTextQuery = ""
-            ftsSearchTask?.cancel()
-            ftsGeneration += 1   // a search still running is dropped
+            resetFullTextSearch()
             if sort.first?.field == .relevance, scopeRules?.rankingExpression == nil { sort = LibrarySort.default }
-            ftsPaths = nil; ftsRank = nil; ftsSnippets = [:]
         case .name:
+            nameFilterHasDraft = false
             filterSearchText = ""
             filter = filter.removing(facet)
         default:
@@ -800,16 +798,20 @@ extension NavigationModel {
     /// Shows `files` (their `ids`) among their neighbours, as `showInAllFiles()` does with the selection: also how a
     /// container warning's Show reaches a file the list does not show now (W49.reader-ct-warnings-all).
     func showInAllFiles(ids: Set<ArchiveFile.ID>, files: [ArchiveFile]) {
+        showFileLocation(folder: nil, ids: ids, files: files)
+    }
+
+    private func showFileLocation(folder: String?, ids: Set<ArchiveFile.ID>, files: [ArchiveFile]) {
         guard !ids.isEmpty else { return }
         let leaving = visit
         clearUserFilters(recompute: false)
         if scope != nil { exitScope() }
-        filter.pathPrefix = nil
+        filter.pathPrefix = folder
         if !files.allSatisfy(filter.matches) { filter.read = .all }
         selection = []
         recomputeInBackground()
         recordMove(leaving: leaving)
-        pendingVisitSelection = (.folder(nil), ids, selection)
+        pendingVisitSelection = (.folder(folder), ids, selection)
         visitAwaitsList = listBuildPending
         reapplyVisitSelection()
     }
@@ -824,57 +826,172 @@ extension NavigationModel {
         case search(SavedSearch)
     }
 
-    /// A place and the rows selected there when it was left, which a return selects again, as Finder does.
+    /// The filters and selected rows on leaving a place. These visits live only in the window's history.
     struct Visit {
         let place: Place
+        let filter: LibraryFilter
+        let query: String
         let selection: Set<ArchiveFile.ID>
+
+        func hasSameLocation(as other: Visit) -> Bool {
+            place == other.place && filter == other.filter && query == other.query
+        }
     }
+
+    enum FilterText { case name, ocr }
 
     var currentPlace: Place {
         guard let scope else { return .folder(filter.pathPrefix) }
         return scopeIsSaved ? .smartFolder(scope.id) : .search(scope)
     }
 
-    var visit: Visit { Visit(place: currentPlace, selection: selection) }
+    var visit: Visit {
+        var snapshot = filter
+        if nameFilterHasDraft { snapshot.searchText = filterSearchText }
+        return Visit(place: currentPlace, filter: snapshot, query: fullTextQuery, selection: selection)
+    }
 
-    var canGoBack: Bool { placeHistory.back.contains(where: placeExists) }
-    var canGoForward: Bool { placeHistory.forward.contains(where: placeExists) }
+    func changeFilters(_ edit: (inout LibraryFilter) -> Void) {
+        let leaving = visit
+        var updated = filter
+        edit(&updated)
+        guard filter != updated else { return }
+        filter = updated
+        recordMove(leaving: leaving)
+        recomputeInBackground()
+    }
+
+    /// Typing in a field is one visit. Return to the filter in effect before that editing session began.
+    func editFilterText(_ field: FilterText, to text: String) {
+        guard text != (field == .name ? filterSearchText : fullTextQuery) else { return }
+        if filterTextEdit?.field != field {
+            finishFilterTextEdit(at: visit)
+            filterTextEdit = (field, visit)
+        }
+        pendingVisitSelection = nil
+        if field == .name {
+            nameFilterHasDraft = true
+            filterSearchText = text
+        } else {
+            fullTextQuery = text
+        }
+    }
+
+    func endFilterTextEdit(_ field: FilterText) {
+        if filterTextEdit?.field == field { finishFilterTextEdit(at: visit) }
+    }
+
+    private func finishFilterTextEdit(at ending: Visit) {
+        guard let edit = filterTextEdit else { return }
+        filterTextEdit = nil
+        if !edit.start.hasSameLocation(as: ending) { placeHistory.record(leaving: edit.start) }
+    }
+
+    private var hasUnrecordedFilterEdit: Bool {
+        filterTextEdit.map { !$0.start.hasSameLocation(as: visit) } ?? false
+    }
+
+    var canGoBack: Bool { hasUnrecordedFilterEdit || placeHistory.back.contains(where: placeExists) }
+    var canGoForward: Bool { !hasUnrecordedFilterEdit && placeHistory.forward.contains(where: placeExists) }
 
     func goBack() {
+        finishFilterTextEdit(at: visit)
         guard let to = placeHistory.goBack(from: visit, isAvailable: placeExists) else { return }
         travel(to)
     }
 
     func goForward() {
+        guard canGoForward else { return }
+        finishFilterTextEdit(at: visit)
         guard let to = placeHistory.goForward(from: visit, isAvailable: placeExists) else { return }
         travel(to)
     }
 
-    /// A smart folder deleted since it was shown is skipped.
+    /// Deleted smart folders and folders outside the open workspace are skipped.
     func placeExists(_ visit: Visit) -> Bool {
-        guard case .smartFolder(let id) = visit.place else { return true }
-        return savedSearches.searches.contains { $0.id == id }
+        switch visit.place {
+        case .smartFolder(let id): return savedSearches.searches.contains { $0.id == id }
+        case .folder(let path?): return archivePrefixes.isEmpty || archiveStore(containingPath: path) != nil
+        default: return true
+        }
     }
 
     func recordMove(leaving: Visit) {
-        guard !travelling, leaving.place != currentPlace else { return }
+        guard !leaving.hasSameLocation(as: visit) else { return }
+        finishFilterTextEdit(at: leaving)
         placeHistory.record(leaving: leaving)
         pendingVisitSelection = nil
     }
 
     func travel(_ to: Visit) {
         pendingVisitSelection = nil
-        travelling = true
-        switch to.place {
-        case .folder(let path): setFolderScope(path)
-        case .smartFolder(let id):
-            if let search = savedSearches.searches.first(where: { $0.id == id }) { applyScope(search) }
-        case .search(let search): applyScope(search, saved: false)
+        if to.place != currentPlace {
+            switch to.place {
+            case .folder: if scope != nil { exitScope() }
+            case .smartFolder(let id):
+                if let search = savedSearches.searches.first(where: { $0.id == id }) { setScope(search, saved: true, announce: true) }
+            case .search(let search): setScope(search, saved: false, announce: true)
+            }
         }
-        travelling = false
+        if to.query != fullTextQuery { resetFullTextSearch() }
+        filter = to.filter
+        nameFilterHasDraft = false
+        filterSearchText = to.filter.searchText
+        fullTextQuery = to.query
+        recomputeInBackground()
         pendingVisitSelection = (to.place, to.selection, selection)
         visitAwaitsList = listBuildPending
         reapplyVisitSelection()
+    }
+
+    /// From a folder, go up one level. From results or All Files, show the selected file's
+    /// physical folder. The top-level folder is represented by All Files in a single archive.
+    private var enclosingDestination: (folder: String?, file: ArchiveFile?)? {
+        if scope == nil, let folder = filter.pathPrefix, let root = archiveStore(containingPath: folder)?.discoveredPathPrefix {
+            let parent = (folder as NSString).deletingLastPathComponent
+            return (folder == root || (parent == root && !hasAdditionalArchives) ? nil : parent, nil)
+        }
+        if selectedFiles.count == 1, let file = selectedFiles.first,
+           let root = archiveStore(containingPath: file.path)?.discoveredPathPrefix {
+            let folder = (file.path as NSString).deletingLastPathComponent
+            if folder != root || hasAdditionalArchives || scope != nil || canShowInAllFiles {
+                return (folder == root && !hasAdditionalArchives ? nil : folder, file)
+            }
+        }
+        return scope == nil ? nil : (nil, nil)
+    }
+
+    private var enclosingContainerFacet: ContainerFacet? {
+        guard filter.pathPrefix == nil || scope != nil else { return nil }
+        return filter.activeContainerFacets.last?.facet
+    }
+
+    var canGoToEnclosingFolder: Bool { enclosingContainerFacet != nil || enclosingDestination != nil }
+
+    func goToEnclosingFolder() {
+        if let facet = enclosingContainerFacet {
+            changeFilters { $0.setContainerFacet(facet, nil) }
+            return
+        }
+        guard let destination = enclosingDestination else { return }
+        if let file = destination.file {
+            showEnclosingFolder(of: file)
+        } else {
+            setFolderScope(destination.folder)
+        }
+    }
+
+    /// Also used by the Document window. Reuse Show in All Files' selection path so a background
+    /// rebuild cannot leave the document selected in the list that was just left.
+    func showEnclosingFolder(of file: ArchiveFile) {
+        let folder = (file.path as NSString).deletingLastPathComponent
+        guard let root = archiveStore(containingPath: file.path)?.discoveredPathPrefix else { return }
+        showFileLocation(folder: folder == root && !hasAdditionalArchives ? nil : folder, ids: [file.id], files: [file])
+    }
+
+    func showEnclosingFolder(of path: String) {
+        guard let file = presentationLibrary.files(atPaths: [path]).first else { return }
+        showEnclosingFolder(of: file)
     }
 
     /// Select the returned-to place's rows that are listed. Rows a smart folder's text rules bring in later are

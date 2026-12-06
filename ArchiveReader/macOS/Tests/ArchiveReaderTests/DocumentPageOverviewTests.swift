@@ -84,8 +84,8 @@ final class DocumentPageOverviewTests: XCTestCase {
             reader.setShowingAllPages(true)
             XCTAssertFalse(reader.showingAllPages)
         }
-        XCTAssertFalse(NSWindow.allowsAutomaticWindowTabbing,
-                       "Reader's View menu must not offer automatic window tabbing")
+        XCTAssertTrue(NSWindow.allowsAutomaticWindowTabbing,
+                      "The page overview is independent of native document window tabs")
     }
 
     func testPageThumbnailCacheFollowsMovedRootAndIsolatesCopies() async throws {

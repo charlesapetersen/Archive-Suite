@@ -145,9 +145,9 @@ extension NavigationWindowView {
                 .accessibilityIdentifier("ar.status.health")
                 .popover(isPresented: $showingHealth) {
                     DataQualityView(model: model,
-                                    showNeedsAttention: { model.filter.needsAttentionOnly = true; showingHealth = false },
-                                    showAmbiguousDates: { model.filter.ambiguousDatesOnly = true; showingHealth = false },
-                                    showBothReadStates: { model.filter.bothReadStatesOnly = true; showingHealth = false },
+                                    showNeedsAttention: { model.changeFilters { $0.needsAttentionOnly = true }; showingHealth = false },
+                                    showAmbiguousDates: { model.changeFilters { $0.ambiguousDatesOnly = true }; showingHealth = false },
+                                    showBothReadStates: { model.changeFilters { $0.bothReadStatesOnly = true }; showingHealth = false },
                                     showContainerWarning: { model.showContainerWarning($0); showingHealth = false })
                 }
             Spacer()

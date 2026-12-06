@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// W40.reader-commands-table (owner's Reader notes, 2026-11-10, point 14): the one place each command's name,
@@ -16,6 +17,17 @@ struct CommandKey: Hashable, Sendable {
     init(_ key: KeyEquivalent, _ modifiers: EventModifiers = .command) {
         character = key.character
         self.modifiers = modifiers
+    }
+
+    init?(event: NSEvent) {
+        guard event.type == .keyDown, let character = event.charactersIgnoringModifiers?.first else { return nil }
+        let flags = event.modifierFlags
+        var modifiers: EventModifiers = []
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        self.init(KeyEquivalent(character), modifiers)
     }
 
     var shortcut: KeyboardShortcut { KeyboardShortcut(KeyEquivalent(character), modifiers: modifiers) }
@@ -64,6 +76,7 @@ enum CommandContext: Hashable, Sendable, CaseIterable {
 enum ReaderCommand: String, CaseIterable, Sendable {
     // View
     case showSidebar, showTagCloud, showInspector, showJPEG
+    case focusSidebar, focusDocumentList, focusLibrarySearch, focusInspector
     // Edit
     case copyExact, copyCleaned, copyPageLink, options
     // File
@@ -96,7 +109,8 @@ enum ReaderCommand: String, CaseIterable, Sendable {
     // The image page's right-click menu, beside Reveal in Finder (W40.reader-image-context-menu)
     case copyImage
     // Go ▸ Back and Forward: page jumps in a viewer, folders in the navigation window (W40.reader-back-forward)
-    case goBack, goForward
+    case goBack, goForward, enclosingFolder, openSelectedDocument, showEnclosingFolder
+    case previousDocumentTab, nextDocumentTab
 
     var context: CommandContext {
         switch self {
@@ -191,6 +205,15 @@ enum ReaderCommand: String, CaseIterable, Sendable {
         case .copyImage: return "Copy Image"
         case .goBack: return "Back"
         case .goForward: return "Forward"
+        case .enclosingFolder: return "Enclosing Folder"
+        case .showEnclosingFolder: return "Show in Enclosing Folder"
+        case .openSelectedDocument: return "Open Selected Document"
+        case .focusSidebar: return "Focus Sidebar"
+        case .focusDocumentList: return "Focus Document List"
+        case .focusLibrarySearch: return "Focus Filter & Search"
+        case .focusInspector: return "Focus Inspector"
+        case .previousDocumentTab: return "Previous Document Tab"
+        case .nextDocumentTab: return "Next Document Tab"
         }
     }
 
@@ -279,6 +302,15 @@ enum ReaderCommand: String, CaseIterable, Sendable {
         case .copyImage: return nil
         case .goBack: return CommandKey("[")
         case .goForward: return CommandKey("]")
+        case .enclosingFolder: return CommandKey(.upArrow)
+        case .openSelectedDocument: return CommandKey(.downArrow)
+        case .showEnclosingFolder: return CommandKey(.upArrow, [.command, .option])
+        case .focusSidebar: return CommandKey("1")
+        case .focusDocumentList: return CommandKey("2")
+        case .focusLibrarySearch: return CommandKey("3")
+        case .focusInspector: return CommandKey("4")
+        case .previousDocumentTab: return CommandKey("[", [.command, .shift])
+        case .nextDocumentTab: return CommandKey("]", [.command, .shift])
         }
     }
 
@@ -330,8 +362,8 @@ enum ReaderCommand: String, CaseIterable, Sendable {
         case .showThumbnails: return "Show or hide a thumbnail of each scan of the open files beside the page"
         case .contactSheet: return "Show every PDF page of the open files as a numbered tile"
         case .copyImage: return "Copy the image page as it is shown, turned as the viewer turns it"
-        case .goBack: return "Go back to the folder you were looking at before"
-        case .goForward: return "Go forward to the folder you went back from"
+        case .goBack: return "Go back to the previous folder, search, or filter"
+        case .goForward: return "Go forward to the folder, search, or filter you went back from"
         case .previewPreviousFile: return "Previous file in the list (\(glyph); ⇧\(glyph) adds it to the selection)"
         case .previewNextFile: return "Next file in the list (\(glyph); ⇧\(glyph) adds it to the selection)"
         case .previewPreviousPage: return "Previous page in the selection"

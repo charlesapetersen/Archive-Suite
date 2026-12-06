@@ -210,9 +210,15 @@ final class ContextMenuTableView: NSTableView {
     /// model sets the selection.
     var onExtendSelection: ((Int) -> Void)?
     var onOpenSelection: (() -> Void)?
+    var onPreviewSelection: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         onUserInput?()   // Page Down, Home and End move the list without changing the selection
+        if window?.firstResponder === self, numberOfSelectedRows > 0, CommandKey(event: event) == ReaderCommand.listPreview.key,
+           let onPreviewSelection {
+            if !event.isARepeat { onPreviewSelection() }
+            return
+        }
         if let delta = Self.extendDelta(event), let onExtendSelection { onExtendSelection(delta); return }
         super.keyDown(with: event)
     }
@@ -222,14 +228,15 @@ final class ContextMenuTableView: NSTableView {
     static func openSelection(for event: NSEvent) -> Bool {
         guard isUnmodifiedReturn(event), let window = event.window ?? NSApp.keyWindow,
               window.isKeyWindow, let table = window.firstResponder as? ContextMenuTableView,
-              table.numberOfSelectedRows > 0, UserDefaults.standard.bool(forKey: SettingsKey.returnOpensSelection),
+              table.numberOfSelectedRows > 0, AppSettings.returnOpensSelection,
               let open = table.onOpenSelection else { return false }
         if !event.isARepeat { open() }
         return true
     }
 
     static func isUnmodifiedReturn(_ event: NSEvent) -> Bool {
-        event.keyCode == 36 && event.modifierFlags.intersection([.shift, .control, .option, .command]).isEmpty
+        event.type == .keyDown && event.keyCode == 36
+            && event.modifierFlags.intersection([.shift, .control, .option, .command]).isEmpty
     }
 
     /// -1 for ⇧↑, 1 for ⇧↓, nil for any other key or modifier.

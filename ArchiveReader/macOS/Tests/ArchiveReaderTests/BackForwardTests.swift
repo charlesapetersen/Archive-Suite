@@ -208,6 +208,79 @@ final class BackForwardTests: XCTestCase {
         XCTAssertEqual(model.currentPlace, .folder(nil), "the deleted smart folder is skipped")
     }
 
+    func testHistoryRestoresFiltersWithinSmartFoldersAndAcrossHierarchy() throws {
+        let model = fixtureNavigationModel(pinnedTo: try makeRoot())
+        let smith = folder(model, "Smith")
+        var rule = SearchRule(field: .fileName)
+        rule.text = "memo"
+        let id = try XCTUnwrap(model.savedSearches.add(name: "Memos", search: AdvancedSearch(combine: .all, rules: [rule])))
+        model.applyScope(try XCTUnwrap(model.savedSearches.searches.first { $0.id == id }))
+        model.changeFilters { $0.pathPrefix = smith }
+        let memo = try XCTUnwrap(model.displayed.first)
+        model.selection = [memo.id]
+        model.goToEnclosingFolder()
+        XCTAssertEqual(model.currentPlace, .folder(smith))
+        XCTAssertEqual(model.displayed.count, 2)
+        XCTAssertEqual(model.selection, [memo.id])
+        model.goBack()
+        XCTAssertEqual(model.currentPlace, .smartFolder(id))
+        XCTAssertEqual(model.filter.pathPrefix, smith)
+        XCTAssertEqual(model.displayed.map(\.id), [memo.id])
+        XCTAssertEqual(model.selection, [memo.id])
+        model.goBack()
+        XCTAssertNil(model.filter.pathPrefix)
+        XCTAssertEqual(model.displayed.count, 2)
+        model.goForward()
+        XCTAssertEqual(model.displayed.map(\.id), [memo.id])
+    }
+
+    func testTextEditsAreOneVisitAndARevertedEditPreservesForward() throws {
+        let model = fixtureNavigationModel(pinnedTo: try makeRoot())
+        model.editFilterText(.name, to: "S")
+        model.editFilterText(.name, to: "Smith")
+        XCTAssertTrue(model.canGoBack)
+        model.goBack()
+        XCTAssertTrue(model.filterSearchText.isEmpty)
+        XCTAssertFalse(model.canGoBack, "the intermediate typing is not a visit")
+        model.editFilterText(.name, to: "temporary")
+        XCTAssertFalse(model.canGoForward)
+        model.editFilterText(.name, to: "")
+        model.endFilterTextEdit(.name)
+        model.goForward()
+        XCTAssertEqual(model.filter.searchText, "Smith")
+        XCTAssertEqual(model.filterSearchText, "Smith", "Forward restores the field and the applied filter")
+        XCTAssertEqual(model.displayed.count, 2)
+
+        model.editFilterText(.ocr, to: "printed")
+        model.endFilterTextEdit(.ocr)
+        model.goBack()
+        XCTAssertTrue(model.fullTextQuery.isEmpty)
+        model.goForward()
+        XCTAssertEqual(model.fullTextQuery, "printed")
+        XCTAssertEqual(model.filterSearchText, "Smith")
+    }
+
+    func testContainerFilterAndClearAllHaveSeparateVisits() throws {
+        let model = fixtureNavigationModel(pinnedTo: try makeRoot())
+        let facet = ContainerFacet.container
+        model.changeFilters { $0.setContainerFacet(.collection, "Letters") }
+        model.changeFilters { $0.setContainerFacet(facet, "Box 1") }
+        model.changeFilters { $0.setContainerFacet(facet, "Box 2") }
+        model.goToEnclosingFolder()
+        XCTAssertNil(model.filter.containerFacet(facet))
+        XCTAssertEqual(model.filter.containerFacet(.collection), "Letters")
+        model.goBack()
+        XCTAssertEqual(model.filter.containerFacet(facet), "Box 2")
+        model.clearUserFilters()
+        XCTAssertNil(model.filter.containerFacet(facet))
+        model.goBack()
+        XCTAssertEqual(model.filter.containerFacet(facet), "Box 2")
+        model.goBack()
+        XCTAssertEqual(model.filter.containerFacet(facet), "Box 1")
+        model.goForward()
+        XCTAssertEqual(model.filter.containerFacet(facet), "Box 2")
+    }
+
     // MARK: Show in All Files (W40.reader-show-in-all-files)
 
     func testShowInAllFilesFromASmartFolderSelectsTheRowAmongItsNeighboursAndBackReturns() throws {

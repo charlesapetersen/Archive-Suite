@@ -2,7 +2,7 @@ import AppKit
 
 /// W40.reader-page-nav (owner's Reader notes, 2026-11-17): next and previous page from the trackpad and the plain
 /// arrow keys, not only ⌘⇧↑ / ⌘⇧↓. ← / → turn the page when the page fits or the pan has reached that edge; a
-/// horizontal swipe turns it; and a scroll that keeps pushing past an edge the page already sat at turns it.
+/// scroll that keeps pushing past an edge the page already sat at turns it.
 /// A zoomed page still pans: a scroll or arrow that has somewhere to go moves the view, never the page.
 enum PageEdge: CaseIterable {
     case top, bottom, left, right
@@ -99,7 +99,7 @@ struct PageTurnScroll {
     }
 }
 
-/// Watches one pane's scroll and swipe events, and turns the page when `PageTurnScroll` says so. A local event
+/// Watches one pane's scroll events, and turns the page when `PageTurnScroll` says so. A local event
 /// monitor rather than a `scrollWheel(with:)` override: a PDFView's scroll events go to the NSScrollView inside it,
 /// which handles them and never passes them up to the PDFView, and a short extracted text leaves the clip view,
 /// not the text view, under the pointer. The monitor acts only on an event in the pane's window whose hit view is
@@ -119,7 +119,7 @@ final class PageTurnMonitor {
         self.turn = turn
         guard area.window != nil else { stop(); return }
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .swipe]) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             nonisolated(unsafe) let event = event   // local monitors run on the main thread
             return MainActor.assumeIsolated { self?.consumes(event) ?? false } ? nil : event
         }
@@ -138,11 +138,6 @@ final class PageTurnMonitor {
               let hit = content.hitTest(content.superview?.convert(event.locationInWindow, from: nil)
                                         ?? event.locationInWindow),
               hit.isDescendant(of: area), let turn = turn(), let clip = clip() else { return false }
-        if event.type == .swipe {
-            guard let next = event.swipeTurnsToNext else { return false }
-            turn(next)
-            return true
-        }
         switch scroll.handle(phase: event.phase, momentum: event.momentumPhase, dx: event.scrollingDeltaX,
                              dy: event.scrollingDeltaY, time: event.timestamp, edges: PageEdge.reached(by: clip)) {
         case .scroll: return false
@@ -169,8 +164,8 @@ extension NSEvent {
     }
 
     /// A horizontal swipe (the trackpad's swipe-between-pages gesture when it is set to three fingers, which
-    /// AppKit delivers as `swipe(with:)`): fingers moving left read on. Nil for a vertical swipe.
-    var swipeTurnsToNext: Bool? {
+    /// AppKit delivers as `swipe(with:)`): fingers moving left go forward. Nil for a vertical swipe.
+    var horizontalHistorySwipe: Bool? {
         guard type == .swipe, deltaX != 0 else { return nil }
         return deltaX < 0
     }

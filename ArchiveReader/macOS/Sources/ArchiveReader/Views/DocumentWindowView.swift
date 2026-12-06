@@ -26,6 +26,7 @@ struct DocumentWindowView: View {
     @AppStorage("ar.doc.invertImages") private var invertImages = false
     @State private var fraction: CGFloat = 0.667   // left pane share; default ⅔
     @FocusState private var findFocused: Bool
+    @FocusState private var inspectorFocused: Bool
     @State private var didConfigureWindow = false
     @State private var docWindow: NSWindow?
     @State private var openingPagePane: DocumentViewerModel.Pane?
@@ -67,12 +68,24 @@ struct DocumentWindowView: View {
             tagInspector.frame(width: model.showingTagEditor ? infoWidth : 0)
                 .clipped().opacity(model.showingTagEditor ? 1 : 0)
                 .disabled(!model.showingTagEditor).accessibilityHidden(!model.showingTagEditor)
+                .environment(\.inspectorCloseFocus, $inspectorFocused)
         }
         .frame(minWidth: 900, minHeight: 600)
+        .background(ReaderWindowNavigation(escapeSearch: { editingText in
+            guard model.showingFind, findFocused || !editingText else { return false }
+            model.endFind()
+            return true
+        }) { forward in
+            if forward { model.goForward() } else { model.goBack() }
+        })
         #if DEBUG
         .overlay(alignment: .topLeading) { if let probe = ViewerSwitchProbe.shared { ViewerSwitchProbeLabel(probe: probe) } }
         #endif
         .background(WindowAccessor { window in
+            if window.tabbingIdentifier != "ArchiveReader.Document" {
+                window.tabbingIdentifier = "ArchiveReader.Document"
+                window.tabbingMode = .automatic   // Honor the Mac's preference for tabs.
+            }
             // Registration can deliver a citation. Defer it beyond the AppKit view update.
             DispatchQueue.main.async { configureWindow(window) }
         })
@@ -81,13 +94,17 @@ struct DocumentWindowView: View {
         .toolbar { toolbar }
         .focusedSceneObject(model)   // Document commands act on the front window
         .focusedSceneValue(\.resetDocumentZoom) { resetZoom() }
+        .focusedSceneValue(\.focusDocumentInspector) { inspectorFocused = true }
         // W23.m4: publish the link target here too, so "Copy Archive Link to This Page" is ENABLED in
         // the document window — it used to require a focused NavigationModel this scene never has.
         .focusedSceneValue(\.archiveLinkContext, linkContext)
         // W40.fix-reader-menus-follow-window: the Tags menu acts on this window's open file.
         .focusedSceneValue(\.documentTagActions, DocumentTagActions(router: router, viewer: model))
         .focusedSceneValue(\.windowUndoManager, undoManager)   // W49.reader-undo-menu-names
-        .onChange(of: model.showingTagEditor) { _, visible in infoVisible = visible }
+        .onChange(of: model.showingTagEditor) { _, visible in
+            infoVisible = visible
+            if !visible, !findFocused { restoreReadingFocus() }
+        }
         .onChange(of: model.showingThumbnails) { _, visible in thumbnailsVisible = visible }
         .onChange(of: model.invertingImages) { _, on in invertImages = on }
         .onChange(of: findFocused) { model.findFieldFocused = findFocused }
@@ -128,7 +145,9 @@ struct DocumentWindowView: View {
         .onChange(of: model.index) { prefetchImagePages() }
         .onReceive(model.imagePrefetcher.$generation) { imageGeneration = $0 }
         .onChange(of: model.findFocusRequest) { focusFindField() }
-        .onChange(of: model.showingFind) { if model.showingFind { focusFindField() } }
+        .onChange(of: model.showingFind) { _, showing in
+            if showing { focusFindField() } else { restoreReadingFocus() }
+        }
         // DV-1: on close, the current window size becomes the default for the next viewer.
         .onDisappear {
             if let w = docWindow {
@@ -313,7 +332,6 @@ struct DocumentWindowView: View {
                 .accessibilityIdentifier("ar.doc.findCount")
             Spacer()
             Button(ReaderCommand.endFind.title) { model.endFind() }
-                .keyboardShortcut(.endFind)
         }
         .padding(8)
     }
@@ -322,6 +340,13 @@ struct DocumentWindowView: View {
         DispatchQueue.main.async {
             docWindow?.makeFirstResponder(nil)
             findFocused = true
+        }
+    }
+
+    private func restoreReadingFocus() {
+        DispatchQueue.main.async {
+            guard docWindow?.isKeyWindow == true, !model.showingAllPages else { return }
+            model.focusPane(model.focusedPane)
         }
     }
 
@@ -433,6 +458,7 @@ struct DocumentWindowView: View {
                 Button("Open Archive Reader Window") { openWindow(id: WindowID.navigation) }
                     .accessibilityIdentifier("ar.doc.reopenNavigation")
                 Button("Close") { model.showingTagEditor = false }
+                    .inspectorFocusTarget($inspectorFocused)
             }
             .padding()
         }
@@ -480,7 +506,6 @@ struct DocumentWindowView: View {
     private func configureWindow(_ window: NSWindow) {
         guard !didConfigureWindow else { return }
         didConfigureWindow = true
-        window.tabbingMode = .disallowed   // View ▸ All Pages Tiled is about pages, never window tabs.
         docWindow = window   // kept so onDisappear can persist the final size (DV-1)
         if !model.urls.isEmpty { router.documentWindows.register(window, viewer: model, selection: selection) }
         // Target: the user's remembered size, else maximize (first ever open). The `> 2` guards skip a

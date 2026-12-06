@@ -863,8 +863,8 @@ final class ReaderPDFView: PDFView {
 
     /// W40.fix-reader-text-zoom: the Document menu shows ⌘+ / ⌘− for Zoom In / Out, and a menu item holds
     /// one shortcut. The others — ⌘= (⌘+ without Shift), and the ⌘↑ / ⌘↓ that came first — are answered
-    /// here. A window offers key equivalents to every view in it, so this catches them wherever the
-    /// focus is (the find field included), and both panes forward to the same focused-pane zoom.
+    /// here. Both panes forward to the same focused-pane zoom. The window lets editable text
+    /// process command-arrow keys first, since they move the insertion point there.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if let zoomIn = Self.zoomKey(event), let zoom = paneController?.zoomFocused {
             zoom(zoomIn)
@@ -961,7 +961,7 @@ final class ReaderPDFView: PDFView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         monitorLinks()
-        // A swipe, or a scroll past the page's edge, turns the page (W40.reader-page-nav).
+        // A scroll past the page's edge turns the page (W40.reader-page-nav).
         pageTurns.follow(self, clip: { [weak self] in self?.documentView?.enclosingScrollView?.contentView },
                          turn: { [weak self] in self?.paneController?.turnPage })
         guard window != nil, paneController?.holdsFocus?() == true else { return }

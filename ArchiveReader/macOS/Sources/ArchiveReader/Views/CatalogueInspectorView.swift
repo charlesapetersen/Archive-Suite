@@ -10,6 +10,7 @@ struct CatalogueInspectorView: View {
     let onClose: () -> Void
     @StateObject private var feed = InspectorFeed()
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.inspectorCloseFocus) private var closeFocus
     @State private var chosenPage: Int?
     @State private var addedFields: Set<OptionalField> = []
 
@@ -24,7 +25,9 @@ struct CatalogueInspectorView: View {
             HStack {
                 Text(rows.count <= 1 ? "Inspector" : "Inspector — \(rows.count) files").font(.headline)
                 Spacer()
-                Button("Close", action: onClose).accessibilityIdentifier("ar.tagEditor.done")
+                Button("Close", action: onClose)
+                    .inspectorFocusTarget(closeFocus)
+                    .accessibilityIdentifier("ar.tagEditor.done")
             }
             .padding()
             if let row = rows.first, rows.count == 1 {

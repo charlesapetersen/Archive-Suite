@@ -23,6 +23,24 @@ final class ReaderCommandTableTests: XCTestCase {
         }
     }
 
+    func testLibraryFocusSkipsHiddenPanesAndTextKeepsItsArrowCommands() {
+        XCTAssertEqual(LibraryFocusPane.sidebar.available(sidebar: false, inspector: true), .list)
+        XCTAssertEqual(LibraryFocusPane.inspector.available(sidebar: true, inspector: false), .list)
+        XCTAssertEqual(LibraryFocusPane.sidebar.available(sidebar: true, inspector: false), .sidebar)
+        XCTAssertEqual(LibraryFocusPane.inspector.available(sidebar: false, inspector: true), .inspector)
+        XCTAssertEqual(LibraryFocusPane.search.available(sidebar: false, inspector: false), .search)
+
+        let owns = ReaderWindowNavigation.EventView.belongsToTextEditor
+        XCTAssertTrue(owns(CommandKey(.upArrow)))
+        XCTAssertTrue(owns(CommandKey(.downArrow)))
+        XCTAssertTrue(owns(CommandKey(.upArrow, [.command, .shift])))
+        XCTAssertTrue(owns(CommandKey(.downArrow, [.command, .shift])))
+        XCTAssertFalse(owns(CommandKey(.upArrow, [.command, .option])))
+        XCTAssertFalse(owns(CommandKey("2")))
+        XCTAssertFalse(owns(CommandKey("[")))
+        XCTAssertFalse(owns(CommandKey(.space, [])))
+    }
+
     func testTheInspectorIsOnOptionCommandIAndCommandIIsFree() {
         XCTAssertEqual(ReaderCommand.showInspector.key, CommandKey("i", [.command, .option]))
         XCTAssertEqual(ReaderCommand.showInspector.title, "Show Inspector")

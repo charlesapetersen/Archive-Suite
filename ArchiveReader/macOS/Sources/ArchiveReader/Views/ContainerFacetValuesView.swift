@@ -29,8 +29,8 @@ struct ContainerFacetFilterPopover: View {
             ContainerFacetValuesView(scope: .init(facet: facet, constraints: constraints,
                                                   revision: model.containerCatalogRevision),
                                      catalog: model.presentationContainerCatalog, selected: model.filter.containerFacet(facet),
-                                     clear: { model.filter.setContainerFacet(facet, nil) },
-                                     choose: { model.filter.setContainerFacet(facet, $0) })
+                                     clear: { model.changeFilters { $0.setContainerFacet(facet, nil) } },
+                                     choose: { value in model.changeFilters { $0.setContainerFacet(facet, value) } })
             HStack {
                 if model.containerTree != nil {
                     Button(ReaderCommand.containerLevels.title, action: openLevels)

@@ -52,12 +52,16 @@ struct PreviewSheet: View {
             content
         }
         .frame(width: size.width, height: size.height)
+        .background(ReaderWindowNavigation { forward in
+            if forward { model.goForward() } else { model.goBack() }
+        })
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Document preview")
         .accessibilityIdentifier("ar.preview.content")
         .archiveLinkCopyError(model: model)
         .onAppear {
-            model.canReadDocument = { [weak nav] in nav?.liveDocumentIsGranted($0) == true }
+            let navigation = nav
+            model.canReadDocument = { [weak navigation] in navigation?.liveDocumentIsGranted($0) == true }
             model.followCatalogueRotation(nav)
             model.showingThumbnails = thumbnailsVisible
             model.invertingImages = invertImages

@@ -289,13 +289,18 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
 
 *Navigation window*
 - `↑/↓` move selection · `⇧↑/⇧↓` extend · `⌘A` select all · type letters/digits = type-select *(native `Table`)*
-- `Space` Quick-Look-style **Preview** (2-up peek; fires only when the list has key focus) · `⌘Y` Preview (menu) ·
-  double-click or `⌘O` open in the document window
+- `Space` opens a two-up **Preview** when the list has key focus, or use Go ▸ Preview (`⌘Y`).
+  `⌘↓`, `⌘O`, double-click, or Return in the list open the selected documents in a document window.
 - `⌃⌘P` Tags ▸ Flag as Poor OCR / Remove Poor OCR Flag (the `OCR Poor` tag, through `TagWriter`; W44.reocr-reader)
 - `⌘R` Mark Read · `⌘U` Mark Unread · `⌥⌘I` View ▸ Show/Hide Inspector (Edit Info until `W40.reader-commands-table`; `⌘I` is now free, as in Notes, where it is Italic) · `⌘⇧F` Toggle Flag · `⌘Z` Edit ▸ Undo, named for the newest change of the tag ledger (grouped), the viewer's turns and the window's container edits · `⇧⌘Z` Edit ▸ Redo (the newest undo, until a new change; `W40.fix-reader-redo`, `W49.reader-undo-menu-names`); with the caret in a text field ⌘Z / ⇧⌘Z undo and redo the typing instead (`TextUndoGuard`)
-- `⌘[`/`⌘]` Go ▸ Back/Forward through the folders, smart folders and unsaved Advanced Searches shown, the selection put
-  back on return, as in Finder; also the toolbar's ‹ › buttons, disabled at the ends (`W40.reader-back-forward`). A
-  smart folder's edit, rename or deletion and a new archive folder are not moves; a deleted smart folder is skipped
+- `⌘[`/`⌘]` Go ▸ Back/Forward restore folders, smart folders, Advanced Searches, filters, and selected rows.
+  The toolbar's ‹ › buttons and the Mac's three-finger **Swipe between pages** gesture use the same history.
+  Typing in one search field makes one visit. Deleted smart folders and folders outside the open archives are skipped.
+- `⌘↑` Go ▸ Enclosing Folder goes up one level in the folder tree, or shows the selected file in its folder
+  from All Files or search results. When browsing by container filters, it removes the most specific container
+  filter and keeps the broader ones.
+- `⌘1` focuses the Sidebar, `⌘2` the Document List, `⌘3` the Filter & Search bar, and `⌘4` the open
+  Inspector. Find these commands in View. Escape leaves a search or filter and returns to the list with the query intact.
 - **Keyboard triage (G4):** `⌥⌘]`/`⌥⌘[` Next/Previous Unread (`⌘]`/`⌘[` until `W40.reader-back-forward`) · `⌘⇧M` Mark Read & Next Unread (mark Read via `TagWriter`,
   then jump to the next `Unread`). Focus-scoped bare-key equivalents fire only when the list has key focus
   (text-field-safe, like `Space`): `]`/`[` = next/previous unread, `\` = mark read & advance. All read-state
@@ -304,7 +309,7 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
 - `⌘L` focus tag filter · `⌘F` or `⌘⌥F` Search OCR text (⌘F is Find… in the document window) · `⌘⇧K` Clear All (every filter and search; inside a smart folder, back to its own rules). Each filter chip's ✕ and the OCR box's ✕ clear just that one
 - `⌃⌘S` Show/Hide Sidebar · `⌃⌘T` Show/Hide Tag Cloud (View menu, this window only). ⌃⌘S is the Mac's sidebar key;
   they were `⌥⌘S`/`⌥⌘T` until `W40.fix-suite-shortcuts`, and ⌥⌘T is the Mac's Show/Hide Toolbar
-- `Return` opens the selected rows when enabled in Settings ▸ File list and the list has keyboard focus.
+- Return is enabled by default for the document list. Settings ▸ File list can turn it off.
 - `⌘⌥R` Rescan Archive Folder · `⌘⌥J` Show JPEG/PDF Image (document window and preview)
 - *Menu-only (no shortcut):* Sort by Date/Name/Quality/Read-state · Rename Tag… · Find Similar Tags… ·
   Save Current Search… · Select Document Run
@@ -315,12 +320,16 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
 
 *Document window* (the **focused pane** carries an accent border; click a pane or switch it with `⌘⌥←`/`⌘⌥→`)
 - `←/→/↑/↓` **pan** the focused PDF page, stopping at its edges; a fitted page stays put. In the extracted-text pane, ↑/↓ and modified arrows keep their native text-navigation behavior (W40.fix-reader-doc-keys-focus).
-- `←`/`→` **turn the page** when the pan has nowhere to go that way (a fitted page, or a zoomed one at that edge; a held key only pans), from either pane; in the extracted-text pane they always turn. A horizontal swipe turns it, and so does a trackpad scroll that pushes past an edge the page already sat at when it began (one page per gesture; its momentum is swallowed), or a mouse-wheel run that starts at one. ↑/↓ only pan (`W40.reader-page-nav`, `PageTurnInput.swift`).
+- `←`/`→` **turn the page** when the pan has nowhere to go that way (a fitted page, or a zoomed one at that edge; a held key only pans), from either pane; in the extracted-text pane they always turn. A trackpad scroll that pushes past an edge the page already sat at when it began also turns it (one page per gesture; its momentum is swallowed), as does a mouse-wheel run that starts at one. ↑/↓ only pan (`W40.reader-page-nav`, `PageTurnInput.swift`).
 - `⌘⇧↑/⌘⇧↓` previous/next page in the segment (the opened run/selection)
 - `⌘[`/`⌘]` Go ▸ Back/Forward through this window's page jumps — a thumbnail or contact-sheet click, a find hit —
   as in Preview; stepping a page is not a jump, and a new jump after Back ends the forward list. The preview sheet
-  keeps its own, forgetting places in files a new selection no longer holds (`W40.reader-back-forward`)
-- `⌘⌥←`/`⌘⌥→` focus image pane / focus text pane
+  keeps its own, forgetting places in files a new selection no longer holds. The Mac's three-finger
+  **Swipe between pages** gesture follows the same history.
+- `⌥⌘↑` Go ▸ Show in Enclosing Folder shows the open file in the library. `⌥⌘←`/`⌥⌘→` focus the image or
+  text pane in View, and `⌘4` focuses the open Inspector. Escape from Find returns to the reading pane.
+- Document windows support native macOS tabs. Go ▸ Previous/Next Document Tab (`⇧⌘[`/`⇧⌘]`) switches tabs.
+  The Mac's default Control-Tab and Control-Shift-Tab also work.
 - `⌘+`/`⌘−` zoom in/out the focused pane (also `⌘=`, and `⌘↑`/`⌘↓`, answered by the panes since a menu item
   holds one shortcut) · `⌘0` fit the focused page · `⌥⌘0` reset the split to the saved default (not
   necessarily ⅔) and fit both panes. On a single-page PDF the text pane is the page's text layer as plain

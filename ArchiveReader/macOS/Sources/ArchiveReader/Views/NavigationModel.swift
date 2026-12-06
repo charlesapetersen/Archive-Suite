@@ -434,7 +434,9 @@ final class NavigationModel: ObservableObject {
         $filterSearchText
             .debounce(for: .milliseconds(150), scheduler: DispatchQueue.main)
             .sink { [weak self] text in MainActor.assumeIsolated {
-                guard let self, self.filter.searchText != text else { return }
+                guard let self else { return }
+                self.nameFilterHasDraft = false
+                guard self.filter.searchText != text else { return }
                 self.filter.searchText = text
             } }
             .store(in: &cancellables)
@@ -712,7 +714,8 @@ final class NavigationModel: ObservableObject {
     var rowPatchesForTesting = 0
     var pendingVisitSelection: (place: Place, ids: Set<ArchiveFile.ID>, applied: Set<ArchiveFile.ID>)?
     var visitAwaitsList = false
-    var travelling = false
+    var nameFilterHasDraft = false
+    var filterTextEdit: (field: FilterText, start: Visit)?
     var smartFolderCountGeneration = 0
     var smartFolderBasis: [UUID: CountBasis] = [:]
     var smartFolderCountsLive = false

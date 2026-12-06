@@ -220,19 +220,25 @@ final class DocumentPaneKeysUITests: XCTestCase {
         XCTAssertGreaterThan(extractedText.frame.height, heightBack + 1, "Zoom In still follows the text pane")
         captureScreenshot("doc-keys-6-back-to-extracted")
 
-        // 6. The Find field's caret survives a cycle: the rebuilt panes do not take the focus from it.
+        // 6. The Find field keeps the caret and selection shortcuts while it is being edited.
         app.typeKey("f", modifierFlags: .command)
         settle()
         let find = app.textFields["ar.doc.findField"]
         XCTAssertTrue(find.waitForExistence(timeout: 5), "⌘F shows the Find field")
         find.typeText("br")
+        app.typeKey(.upArrow, modifierFlags: .command)
         app.typeKey(.downArrow, modifierFlags: [.command, .shift])
+        find.typeText("chr")
         settle()
-        XCTAssertTrue(showing("charlie"), "⌘⇧↓ cycles with the caret in the Find field")
+        XCTAssertTrue(showing("bravo"), "the editor kept the arrows and the viewer stayed on the same page")
+        XCTAssertEqual(find.value as? String, "chr", "the arrows selected the entered query")
+        app.menuBars.menuBarItems["Go"].menuItems["Next Page in Segment"].click()
+        settle()
+        XCTAssertTrue(showing("charlie"), "the explicit menu action still cycles with Find open")
         find.typeText("x")
         settle()
         captureScreenshot("doc-keys-7-find-kept")
-        XCTAssertEqual(find.value as? String, "brx", "typing after the cycle still goes into the Find field")
+        XCTAssertEqual(find.value as? String, "chrx", "typing after the cycle still goes into the Find field")
     }
 
     /// W40.reader-page-nav: on a fitted page ← / → turn the page from either pane, and a scroll past the page's

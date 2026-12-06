@@ -29,7 +29,6 @@ struct ArchiveReaderApp: App {
     /// -only-testing:ArchiveReaderTests` never takes the owner's screen (→ `ArchiveTestHost`).
     init() {
         MainActor.assumeIsolated {
-            NSWindow.allowsAutomaticWindowTabbing = false
             ArchiveTestHost.suppressWindowsIfUnitTestHost()
 #if DEBUG
             let appearanceForced = UITestAppearance.applyIfRequested()   // the layout guard's light/dark passes (W40.e9)
@@ -85,7 +84,9 @@ struct ArchiveReaderApp: App {
             if ArchiveTestHost.isUnitTestHost {
                 ArchiveTestHost.HiddenWindowStub()
             } else {
-                ReaderTagsWindow().environmentObject(deepLinkRouter)
+                ReaderTagsWindow()
+                    .environmentObject(deepLinkRouter)
+                    .background(WindowAccessor { $0.tabbingMode = .disallowed })
             }
         }
         .defaultSize(width: 560, height: 640)
@@ -93,6 +94,7 @@ struct ArchiveReaderApp: App {
         Settings {
             OptionsView()
                 .environmentObject(deepLinkRouter)   // the navigation window's root, for Excluded folders
+                .background(WindowAccessor { $0.tabbingMode = .disallowed })
         }
     }
 

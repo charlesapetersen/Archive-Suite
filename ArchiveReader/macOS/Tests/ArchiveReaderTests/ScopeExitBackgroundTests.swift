@@ -166,10 +166,10 @@ final class ScopeExitBackgroundTests: XCTestCase {
         let unread = try XCTUnwrap(model.displayed.first { $0.readState == .unread }).id
         let read = try XCTUnwrap(model.displayed.first { $0.readState == .read }).id
         model.selection = [unread, read]
+        // Leave immediately after changing the filter, before the list has pruned the old selection.
+        model.filter.read = .unread
         model.setFolderScope(folder(2))
         await model.listPresented()
-        model.filter.read = .unread
-        model.recompute()
 
         model.goBack()
         await model.listPresented()

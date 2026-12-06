@@ -5,6 +5,8 @@ import SwiftUI
 /// cell's single editing-session undo, which made the whole query disappear on the first ⌘Z.
 struct FilenameFilterField: NSViewRepresentable {
     @Binding var text: String
+    var onEndEditing: () -> Void = {}
+    var onEscape: (() -> Void)?
 
     func makeNSView(context: Context) -> FilenameFilterTextField {
         let field = FilenameFilterTextField()
@@ -26,12 +28,15 @@ struct FilenameFilterField: NSViewRepresentable {
 
     func updateNSView(_ field: FilenameFilterTextField, context: Context) {
         field.onChange = { text = $0 }
+        field.onEndEditing = onEndEditing
+        (field.cell as? FilenameFilterCell)?.editor.onEscape = onEscape
         field.synchronize(text)
     }
 }
 
 final class FilenameFilterTextField: NSTextField {
     var onChange: ((String) -> Void)?
+    var onEndEditing: (() -> Void)?
 
     override class var cellClass: AnyClass? {
         get { FilenameFilterCell.self }
@@ -51,6 +56,11 @@ final class FilenameFilterTextField: NSTextField {
         super.textDidChange(notification)
         onChange?(stringValue)
     }
+
+    override func textDidEndEditing(_ notification: Notification) {
+        super.textDidEndEditing(notification)
+        onEndEditing?()
+    }
 }
 
 /// NSTextField's shared editor uses NSCellUndoManager, which keeps one editing-session undo.
@@ -66,8 +76,14 @@ private final class FilenameFilterCell: NSTextFieldCell {
 }
 
 private final class FilenameFilterEditor: NSTextView {
+    var onEscape: (() -> Void)?
     private lazy var history = FilenameFilterUndoManager(editor: self)
     override var undoManager: UndoManager? { history }
+
+    override func cancelOperation(_ sender: Any?) {
+        guard !hasMarkedText(), let onEscape else { super.cancelOperation(sender); return }
+        onEscape()
+    }
 
     override func didChangeText() {
         super.didChangeText()

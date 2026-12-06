@@ -184,6 +184,7 @@ struct AppKitTableView: NSViewRepresentable {
         coordinator.observeScrolling(of: scrollView)
         tableView.onUserInput = { [weak coordinator] in coordinator?.parent.model.userMovedInList() }
         tableView.onOpenSelection = { [weak coordinator] in coordinator?.parent.onDoubleClick() }
+        tableView.onPreviewSelection = { [weak coordinator] in coordinator?.parent.onPreviewSelection?() }
         tableView.onExtendSelection = { [weak coordinator] in coordinator?.parent.model.extendSelectionInList($0) }
         scrollView.onScrollWheel = tableView.onUserInput
         coordinator.columnFitter = Self.fitColumns(of: tableView)
@@ -200,10 +201,20 @@ struct AppKitTableView: NSViewRepresentable {
         return scrollView
     }
 
+    var focusRequest = 0
+    var onPreviewSelection: (() -> Void)?
+
     @MainActor
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let coordinator = context.coordinator
         guard let tableView = coordinator.tableView else { return }
+        if coordinator.lastFocusRequest != focusRequest {
+            coordinator.lastFocusRequest = focusRequest
+            DispatchQueue.main.async { [weak tableView] in
+                guard let tableView, let window = tableView.window, window.attachedSheet == nil else { return }
+                window.makeFirstResponder(tableView)
+            }
+        }
 
         coordinator.parent = self
 

@@ -8,6 +8,7 @@ import SwiftUI
 /// visibility changes (`Equatable`), and its editor follows the model through an `InspectorFeed` only while it
 /// is shown, so a hidden inspector, in the library window or in each document window, costs nothing per publish.
 struct TagInspectorView: View, Equatable {
+    @Environment(\.inspectorCloseFocus) private var closeFocus
     let model: NavigationModel
     let paths: [String]
     /// Changes exactly when `paths` names other files: the library window passes its `inspectorTarget`'s
@@ -41,7 +42,9 @@ struct TagInspectorView: View, Equatable {
                     HStack {
                         Text("Inspector").font(.headline)
                         Spacer()
-                        Button("Close", action: onClose).accessibilityIdentifier("ar.tagEditor.done")
+                        Button("Close", action: onClose)
+                            .inspectorFocusTarget(closeFocus)
+                            .accessibilityIdentifier("ar.tagEditor.done")
                     }
                     Text("Select a file or group to edit its info.").foregroundStyle(.secondary)
                     Spacer()
@@ -65,9 +68,15 @@ struct TagInspectorView: View, Equatable {
 extension EnvironmentValues {
     /// False inside an inspector that is kept mounted but hidden (`TagInspectorView.isVisible`).
     @Entry var inspectorShown = true
+    @Entry var inspectorCloseFocus: FocusState<Bool>.Binding? = nil
 }
 
 extension View {
+    @ViewBuilder func inspectorFocusTarget(_ focus: FocusState<Bool>.Binding?) -> some View {
+        // Make the existing Close control a focus target even when macOS limits Tab to editable controls.
+        if let focus { focusable(interactions: [.activate, .edit]).focused(focus) } else { self }
+    }
+
     /// Takes an inspector's selectable text out of the window while its inspector is hidden
     /// (W49.reader-audit-preview-thumbs-viewer-orphan). The hidden inspector is kept mounted at zero width so a draft
     /// survives ⌥⌘I, but `accessibilityHidden` on it does not reach text with `.textSelection(.enabled)`, which

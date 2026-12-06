@@ -1,11 +1,24 @@
+import AppKit
 import SwiftUI
 
 private struct ResetDocumentZoomKey: FocusedValueKey { typealias Value = () -> Void }
+private struct LibraryPaneFocusKey: FocusedValueKey { typealias Value = (LibraryFocusPane) -> Void }
+private struct DocumentInspectorFocusKey: FocusedValueKey { typealias Value = () -> Void }
 
 extension FocusedValues {
     var resetDocumentZoom: (() -> Void)? {
         get { self[ResetDocumentZoomKey.self] }
         set { self[ResetDocumentZoomKey.self] = newValue }
+    }
+
+    var focusNavigationPane: ((LibraryFocusPane) -> Void)? {
+        get { self[LibraryPaneFocusKey.self] }
+        set { self[LibraryPaneFocusKey.self] = newValue }
+    }
+
+    var focusDocumentInspector: (() -> Void)? {
+        get { self[DocumentInspectorFocusKey.self] }
+        set { self[DocumentInspectorFocusKey.self] = newValue }
     }
 }
 
@@ -45,6 +58,8 @@ struct ArchiveReaderCommands: Commands {
     @FocusedObject private var doc: DocumentViewerModel?
     @FocusedValue(\.resetDocumentZoom) private var resetDocumentZoom: (() -> Void)?
     @FocusedValue(\.openSelection) private var openSelection: (() -> Void)?
+    @FocusedValue(\.focusNavigationPane) private var focusNavigationPane: ((LibraryFocusPane) -> Void)?
+    @FocusedValue(\.focusDocumentInspector) private var focusDocumentInspector: (() -> Void)?
     // W23.m4: the root + marker a page link needs, published by EVERY window that shows a document.
     // Reading it as a focused value (instead of reaching through `nav`) is what makes
     // "Copy Archive Link to This Page" work in the document window, where there is no NavigationModel.
@@ -64,6 +79,7 @@ struct ArchiveReaderCommands: Commands {
     @ObservedObject private var readingHistory = PageTurnStore.shared
 
     private var noReadingPane: Bool { doc == nil || doc?.showingAllPages == true }
+    private var hasDocumentTabs: Bool { (NSApp.keyWindow?.tabbedWindows?.count ?? 0) > 1 }
 
     private var noSelection: Bool { nav?.selectedFiles.isEmpty ?? true }
     /// W40.fix-reader-menus-follow-window: the Tags menu follows the window in front. With the navigation
@@ -122,6 +138,30 @@ struct ArchiveReaderCommands: Commands {
             }
             .keyboardShortcut(.showInspector)
             .disabled(nav == nil && !(docTags?.canTag ?? false))
+            if findSearchesLibrary {
+                Button(ReaderCommand.focusSidebar.title) { focusNavigationPane?(.sidebar) }
+                    .keyboardShortcut(.focusSidebar).disabled(!showingSidebar)
+                Button(ReaderCommand.focusDocumentList.title) { focusNavigationPane?(.list) }
+                    .keyboardShortcut(.focusDocumentList)
+                Button(ReaderCommand.focusLibrarySearch.title) { focusNavigationPane?(.search) }
+                    .keyboardShortcut(.focusLibrarySearch)
+                Button(ReaderCommand.focusTagFilter.title) { nav?.requestFocusTagFilter() }
+                    .keyboardShortcut(.focusTagFilter)
+                Button(ReaderCommand.searchOCRText.title) { nav?.requestFocusSearch() }
+                    .keyboardShortcut(.searchOCRText)
+            }
+            if findSearchesLibrary || documentTags != nil {
+                Button(ReaderCommand.focusInspector.title) {
+                    if nav != nil { focusNavigationPane?(.inspector) } else { focusDocumentInspector?() }
+                }
+                .keyboardShortcut(.focusInspector).disabled(!inspectorShown)
+            }
+            if doc != nil {
+                Button(ReaderCommand.focusImagePane.title) { doc?.focusPane(.left) }
+                    .keyboardShortcut(.focusImagePane).disabled(noReadingPane)
+                Button(ReaderCommand.focusTextPane.title) { doc?.focusPane(.right) }
+                    .keyboardShortcut(.focusTextPane).disabled(noReadingPane)
+            }
             // Preview's page views, on its keys (W40.reader-page-views), in the document window and the preview
             // sheet alike. Show/Hide Thumbnails is one item named by its state (W40.reader-thumbnails-toggle);
             // the contact sheet keeps its checked item, and choosing it again returns to the page it was opened
@@ -286,7 +326,7 @@ struct ArchiveReaderCommands: Commands {
 
         // Go — Back and Forward, as in Finder and Preview (W40.reader-back-forward). A viewer in front (a document
         // window, or the preview sheet over the navigation window) steps through its page jumps; the navigation
-        // window alone, through the folders it has shown.
+        // window alone, through the folders, searches and filters it has shown.
         CommandMenu("Go") {
             Button(ReaderCommand.goBack.title) { if let doc { doc.goBack() } else { nav?.goBack() } }
                 .keyboardShortcut(.goBack)
@@ -294,6 +334,38 @@ struct ArchiveReaderCommands: Commands {
             Button(ReaderCommand.goForward.title) { if let doc { doc.goForward() } else { nav?.goForward() } }
                 .keyboardShortcut(.goForward)
                 .disabled(!(doc.map(\.canGoForward) ?? nav?.canGoForward ?? false))
+            if findSearchesLibrary {
+                Divider()
+                Button(ReaderCommand.enclosingFolder.title) { nav?.goToEnclosingFolder() }
+                    .keyboardShortcut(.enclosingFolder).disabled(nav?.canGoToEnclosingFolder != true)
+                Button(ReaderCommand.openSelectedDocument.title) { openSelection?() }
+                    .keyboardShortcut(.openSelectedDocument).disabled(openSelection == nil || noSelection)
+                Button(ReaderCommand.preview.title) { nav?.showingPreview = true }
+                    .keyboardShortcut(.preview).disabled(noSelection)
+            } else if documentTags != nil, let path = doc?.currentFilePath {
+                Divider()
+                Button(ReaderCommand.showEnclosingFolder.title) {
+                    router.requestOnNavigation(openNavigationWindow: { openWindow(id: WindowID.navigation) }) {
+                        $0.showEnclosingFolder(of: path)
+                    }
+                }
+                .keyboardShortcut(.showEnclosingFolder)
+                .disabled(router.navigationModel().archiveStore(containingPath: path) == nil)
+            }
+            if let doc {
+                Divider()
+                Button(ReaderCommand.previousPage.title) { doc.previous() }
+                    .keyboardShortcut(.previousPage)
+                Button(ReaderCommand.nextPage.title) { doc.next() }
+                    .keyboardShortcut(.nextPage)
+            }
+            if documentTags != nil {
+                Divider()
+                Button(ReaderCommand.previousDocumentTab.title) { NSApp.keyWindow?.selectPreviousTab(nil) }
+                    .keyboardShortcut(.previousDocumentTab).disabled(!hasDocumentTabs)
+                Button(ReaderCommand.nextDocumentTab.title) { NSApp.keyWindow?.selectNextTab(nil) }
+                    .keyboardShortcut(.nextDocumentTab).disabled(!hasDocumentTabs)
+            }
             if let doc, !doc.pageLinks.isEmpty {
                 Divider()
                 Menu("Links on This Page") {
@@ -307,9 +379,6 @@ struct ArchiveReaderCommands: Commands {
             Button(ReaderCommand.open.title) { openSelection?() }
                 .keyboardShortcut(.open)
                 .disabled(openSelection == nil || noSelection)
-            Button(ReaderCommand.preview.title) { nav?.showingPreview = true }
-                .keyboardShortcut(.preview)
-                .disabled(noSelection)
             // These six follow the window in front too (W49.reader-doc-window-parity): a document window's open file.
             Button(ReaderCommand.revealInFinder.title) { if let nav { nav.revealInFinder() } else { docTags?.revealInFinder() } }
                 .keyboardShortcut(.revealInFinder)
@@ -438,16 +507,12 @@ struct ArchiveReaderCommands: Commands {
             .keyboardShortcut(.clearAll)
             .disabled(nav == nil)
             Divider()
-            Button(ReaderCommand.focusTagFilter.title) { nav?.requestFocusTagFilter() }
-                .keyboardShortcut(.focusTagFilter).disabled(nav == nil)
-            Button(ReaderCommand.searchOCRText.title) { nav?.requestFocusSearch() }
-                .keyboardShortcut(.searchOCRText).disabled(nav == nil)
             Button(ReaderCommand.advancedSearch.title) { nav?.openAdvancedSearch() }
                 .keyboardShortcut(.advancedSearch).disabled(nav == nil)
             Divider()
             Toggle(ReaderCommand.showPoorOCROnly.title, isOn: Binding(
                 get: { nav?.filter.poorOCROnly ?? false },
-                set: { nav?.filter.poorOCROnly = $0 }))
+                set: { value in nav?.changeFilters { $0.poorOCROnly = value } }))
                 .disabled(nav == nil)
         }
 
@@ -455,10 +520,6 @@ struct ArchiveReaderCommands: Commands {
         // bound here). The focused pane (⌘⌥←/→) is what ⌘+/⌘− zoom. A menu item holds one shortcut, so
         // ⌘= and the older ⌘↑/⌘↓ are answered by the panes themselves (`ReaderPDFView.performKeyEquivalent`).
         CommandMenu("Document") {
-            Button(ReaderCommand.previousPage.title) { doc?.previous() }
-                .keyboardShortcut(.previousPage).disabled(doc == nil)
-            Button(ReaderCommand.nextPage.title) { doc?.next() }
-                .keyboardShortcut(.nextPage).disabled(doc == nil)
             if documentTags != nil {
                 Button("Open Page in New Window") {
                     if let selection = doc?.newWindowSelection() {
@@ -467,11 +528,6 @@ struct ArchiveReaderCommands: Commands {
                 }
                 .disabled(noReadingPane || doc?.imagePage == nil)
             }
-            Divider()
-            Button(ReaderCommand.focusImagePane.title) { doc?.focusPane(.left) }
-                .keyboardShortcut(.focusImagePane).disabled(noReadingPane)
-            Button(ReaderCommand.focusTextPane.title) { doc?.focusPane(.right) }
-                .keyboardShortcut(.focusTextPane).disabled(noReadingPane)
             Divider()
             Button(ReaderCommand.zoomIn.title) { doc?.zoomFocusedIn() }
                 .keyboardShortcut(.zoomIn).disabled(noReadingPane)

@@ -33,6 +33,8 @@ extension AppKitTableView {
         private var rowsWaitingForEdit = false
         var columnFitter: TableColumnFitter?
 
+        var lastFocusRequest = 0
+
         init(_ parent: AppKitTableView) {
             self.parent = parent
             self.currentFontSize = parent.fontSize
