@@ -45,7 +45,7 @@ enum ProcessorManualReviewFiling {
         let isBox: Bool
         let name: String
 
-        fileprivate var itemType: ItemType { isBox ? .box : .folder }
+        var itemType: ItemType { isBox ? .box : .folder }
         fileprivate var classification: DocumentClassification { isBox ? .boxLabel : .folderLabel }
 
         fileprivate func applying(to filename: String) -> ContainerMarker {

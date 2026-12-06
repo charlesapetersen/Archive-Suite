@@ -18,7 +18,12 @@ enum ProcessorManualReviewRecord {
                      sourcePages: [ProcessorCatalogueRecord.SourcePage],
                      provenance: [ProcessorManualReviewFiling.PageOrigin], identity: CataloguePDFIdentity,
                      preservation: ProcessorPreservationFiling) throws -> Data {
-        var documentFields = ProcessorCatalogueRecord.DocumentFields()
+        let type = marker?.itemType
+        let tags = type.map(TagGenerator.markerTags(for:)) ?? GeneratedTags()
+        var documentFields = ProcessorCatalogueRecord.documentFields(
+            tags: tags, type: type, dateIsUserSet: false, subjectsAreUserSet: false,
+            dating: nil, itemFields: nil, entities: nil
+        )
         documentFields.title = string(.title, in: fields)
         documentFields.documentKind = string(.documentType, in: fields)
         documentFields.byline = list(.author, in: fields)
@@ -27,18 +32,16 @@ enum ProcessorManualReviewRecord {
         documentFields.sentWith = try date(.sentWith, in: fields, uncertain: false)
         documentFields.publicationDate = try date(.publicationDate, in: fields, uncertain: false)
         if !fields.addedSubjects.isEmpty || !fields.removedSubjects.isEmpty {
-            let subjects = fields.applyingSubjects(to: [])
+            let subjects = fields.applyingSubjects(to: tags.subjectTags)
             documentFields.subjects = .init(subjects.isEmpty ? nil : subjects, origin: "user")
         }
-        if let marker { documentFields.itemType = .init(marker.isBox ? "box" : "folder", origin: "user") }
 
         let document = ProcessorCatalogueRecord.Document(id: UUID(), ownerFileID: identity.fileID,
                                                          fields: documentFields, enclosedWith: nil)
         // A newly filed copy starts unread, as ordinary Processor filing marks it.
-        var fileFields = ProcessorCatalogueRecord.FileFields(readState: .init("unread", origin: "model"))
-        if provenance.contains(where: { $0.ocr == .failed }) {
-            fileFields.ocrFailed = .init(true, origin: "model")
-        }
+        let fileFields = ProcessorCatalogueRecord.fileFields(
+            tags: tags, quality: nil, unread: true, failed: provenance.contains { $0.ocr == .failed }
+        )
         let candidate = try ProcessorCatalogueRecord(identity: identity, sourcePages: sourcePages, document: document,
                                                      fileFields: fileFields,
                                                      preservationManifestSHA256: preservation.manifest.digest()).encoded()

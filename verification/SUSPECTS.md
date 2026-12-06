@@ -1942,7 +1942,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** ManualReview/ProcessorManualReviewRecord.swift, make; Tagging/TagGenerator.swift, generateTagsReporting; OCR/ProcessorCatalogueRecord.swift, documentFields and fileFields.
 - **Suspected behaviour:** The reviewed marker receives its item type. The record omits the configured file colour and automatic type subject written by the ordinary tagging route.
 - **Would confirm or clear it:** Set an explicit non-default box or folder colour in a scratch profile. Export that marker in ManualReviewUITests, read its catalogue record and compare the type, type subject and colour with an ordinarily tagged marker. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s107-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s107-verify` (this commit). Review Saved Photos uses the ordinary marker metadata for newly prepared exports and retains explicit subject edits. [Red and green results](evidence/processor/W49.proc-s107-verify.md).
 
 ### S-108 · Review Saved Photos can ignore PDF image and layout settings
 

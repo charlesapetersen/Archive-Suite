@@ -564,6 +564,7 @@ enum TextLayerTestDriver {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(50))
                 if processor.awaitingRetryDecision { processor.continueWithoutRetry() }
+                if processor.awaitingFinalReview { processor.confirmFinalReview() }
             }
         }
         defer { autoAccept.cancel() }
@@ -630,6 +631,33 @@ enum TextLayerTestDriver {
                 && itemTypeValue(labelRecords[0]) == "box"
                 && itemTypeValue(labelRecords[1]) == "folder",
               "got \(labelRecords.map { itemTypeValue($0) ?? "nil" })")
+        // S-107: the ordinary marker control for ManualReviewUITests, with both colours set explicitly.
+        let taggedOut = dir.appendingPathComponent("automatically tagged labels", isDirectory: true)
+        try? fm.createDirectory(at: taggedOut, withIntermediateDirectories: true)
+        let savedColours = ItemTypeColourSetting.driverOverride
+        ItemTypeColourSetting.driverOverride = ItemTypeColors(box: .blue, folder: .yellow)
+        defer { ItemTypeColourSetting.driverOverride = savedColours }
+        processor.taggingMode = .automatic
+        processor.preGroupedBoundaries = [true, true]
+        processor.preGroupedTypes = [.box, .folder]
+        await processor.startProcessing(files: inputs, provider: .appleVision, model: model, thinkingLevel: nil,
+                                        apiKey: "", outputDirectory: taggedOut, batchMode: false,
+                                        enableTagging: true, reviewFreshDocumentSegmentation: false, segmentationContext: .init())
+        let taggedRecords = inputs.compactMap { processor.outputURLMap[$0] }.compactMap { catalogueRecord(at: $0) }
+        func subjects(_ record: CatalogueRecord) -> [String]? {
+            if case .value(let value) = record.documents.first?.fields?.subjects?.current { return value }
+            return nil
+        }
+        func colour(_ record: CatalogueRecord) -> String? {
+            if case .value(let value) = record.fileFields.colour?.current { return value }
+            return nil
+        }
+        check("9 S-107 ordinary Process Files records Box / blue and Folder / yellow",
+              taggedRecords.map(itemTypeValue) == ["box", "folder"]
+                && taggedRecords.map(subjects) == [["Box"], ["Folder"]]
+                && taggedRecords.map(colour) == ["blue", "yellow"],
+              "types: \(taggedRecords.map(itemTypeValue)), subjects: \(taggedRecords.map(subjects)), "
+                + "colours: \(taggedRecords.map(colour)); \(processor.statusMessage)")
         check("9 fresh, split, merge and retry leave all original bytes intact",
               originals == inputs.map { try? Data(contentsOf: $0) })
     }

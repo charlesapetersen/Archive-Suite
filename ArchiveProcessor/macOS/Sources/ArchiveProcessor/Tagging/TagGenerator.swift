@@ -4,6 +4,10 @@ import ArchiveCore
 @MainActor
 class TagGenerator: ObservableObject {
 
+    nonisolated static func markerTags(for type: ItemType) -> GeneratedTags {
+        GeneratedTags(subjectTags: [type.tokenName], colorTag: ItemTypeColourSetting.colorTag(for: type))
+    }
+
     func generateTags(
         for segment: DocumentSegment,
         nearbySegments: [DocumentSegment],
@@ -36,14 +40,11 @@ class TagGenerator: ObservableObject {
         localAgent: LocalAgentConfig? = nil,
         dayFirst: Bool = false
     ) async -> (tags: GeneratedTags, failure: String?) {
-        // Box/folder: the item-type token, and the user's colour for it if any (W40.suite-item-types)
         if segment.isBox {
-            return (GeneratedTags(subjectTags: [ItemType.box.tokenName], colorTag: ItemTypeColourSetting.colorTag(for: .box)),
-                    nil)
+            return (Self.markerTags(for: .box), nil)
         }
         if segment.isFolder {
-            return (GeneratedTags(subjectTags: [ItemType.folder.tokenName],
-                                  colorTag: ItemTypeColourSetting.colorTag(for: .folder)), nil)
+            return (Self.markerTags(for: .folder), nil)
         }
 
         let text = segment.combinedText

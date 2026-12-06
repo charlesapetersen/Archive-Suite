@@ -34,6 +34,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-05) — Reviewed box and folder exports lacked catalogue subjects and colours
+
+Review Saved Photos now gives a box or folder label the same generated subject and configured colour as ordinary
+tagging when preparing the export. The catalogue also carries the reviewer's subject edits.
+[Verification record](../verification/evidence/processor/W49.proc-s107-verify.md).
+(accepted: fixed by W49.proc-s107-verify in this commit)
+
 ## FIXED (2026-12-05) — Resume could bill the Anthropic API for Claude document breaks
 
 Resuming an interrupted run keeps its saved Claude connection and window answers. If the saved plan cannot finish and the

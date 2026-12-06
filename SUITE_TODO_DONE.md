@@ -20994,3 +20994,8 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W52.notes-copy-scannable-cite — Add "Copy Scannable Cite" action on Zotero chips and inspector rows in Archive Notes [S]** · §Broader historian adoption & 1.1 feature batch — W52 (owner, 2026-12-04) (lane: notes) (uses: build) — Completed 2026-12-05 (this commit).
   Right-click a Zotero item or attachment source chip or an inspector entry and choose **Copy Scannable Cite**. The marker uses the local Zotero API's personal library ID or the linked group ID, with Zotero's `zu:0` form for an unsynced personal library. A linked attachment cites its parent work when it has one. The action copies plain text and leaves the note untouched. A lookup failure preserves the clipboard. No migration written: nothing to migrate.
   <!-- /W52.notes-copy-scannable-cite -->
+
+- [x] **W49.proc-s107-verify — Verify and fix S-107: reviewed box and folder marker records omit configured colour and generated type subjects [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) — Completed 2026-12-05 (this commit).
+  The unpatched Manual Review VM test filed both marker types but omitted the subjects and configured colours. Newly prepared exports now share the ordinary tagging rule. The reviewed box filed with `Box` and blue, the folder with `Folder` and yellow, and the document retained the reviewer's `Housing` subject.
+  The Debug build, 62 Processor unit tests, two focused VM tests, catalogue checks, output-safety checks and tag vocabulary checks passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s107-verify.md).
+  <!-- /W49.proc-s107-verify -->

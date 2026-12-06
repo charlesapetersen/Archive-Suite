@@ -121,6 +121,76 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: photo), original)
     }
 
+    /// S-107: reviewed labels carry the same catalogue metadata as normally filed labels.
+    func testExportedMarkersMatchOrdinaryCatalogueMetadata() throws {
+        continueAfterFailure = false
+        let review = try ReviewFixture(photos: 3, width: 100, height: 150)
+        defer { review.remove() }
+        // Set Blue and Yellow in the app's launch argument domain, without saving preferences.
+        let app = review.launch(["-itemTypeColourBox", "4", "-itemTypeColourFolder", "5"])
+        defer { app.terminate() }
+        review.open(app)
+        review.begin(app)
+
+        for (page, type, name) in [(1, "Box", "Box 12"), (2, "Folder", "Folder 7")] {
+            app.buttons["manualReview.page.\(page)"].click()
+            app.buttons["\(type) Label…"].click()
+            let label = app.textFields["Label"].firstMatch
+            XCTAssertTrue(label.waitForExistence(timeout: 8), app.debugDescription)
+            label.click()
+            label.typeText(name)
+            let save = app.buttons["Save Label"]
+            save.click()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 8), app.debugDescription)
+        }
+
+        // Label exports travel with the following document. Its own subject must remain a user edit.
+        app.buttons["manualReview.page.3"].click()
+        app.buttons["manualReview.start"].click()
+        app.buttons["manualReview.end"].click()
+        let subject = app.textFields["manualReview.subject"].firstMatch
+        XCTAssertTrue(subject.waitForExistence(timeout: 8), app.debugDescription)
+        subject.click()
+        subject.typeText("Housing")
+        subject.typeKey(.return, modifierFlags: [])
+        app.buttons["manualReview.saveCard"].click()
+
+        let export = app.buttons["Export Reviewed Copies…"]
+        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        export.click()
+        let confirm = app.buttons["Confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 15), app.debugDescription)
+        confirm.click()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 20), app.debugDescription)
+
+        let batch = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: review.output, includingPropertiesForKeys: nil)
+            .first { !$0.lastPathComponent.hasPrefix(".") })
+        let companions = try FileManager.default.contentsOfDirectory(at: batch, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasSuffix(".pdf.archivesuite.json") }
+        XCTAssertEqual(companions.count, 3)
+        func fields(for name: String) throws -> (document: [String: Any], file: [String: Any]) {
+            let url = try XCTUnwrap(companions.first { $0.lastPathComponent.hasSuffix(" \(name).pdf.archivesuite.json") })
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            let document = try XCTUnwrap((json["documents"] as? [[String: Any]])?.first)
+            return (try XCTUnwrap(document["fields"] as? [String: Any]),
+                    try XCTUnwrap(json["fileFields"] as? [String: Any]))
+        }
+
+        let document = try fields(for: "Document").document
+        let subjects = document["subjects"] as? [String: Any]
+        XCTAssertEqual(subjects?["value"] as? [String], ["Housing"])
+        XCTAssertEqual(subjects?["origin"] as? String, "user")
+        XCTAssertNil(document["itemType"])
+        // These are the ordinary Process Files values checked by TextLayerTestDriver on the same settings.
+        continueAfterFailure = true
+        for (name, type, colour) in [("Box 12", "Box", "blue"), ("Folder 7", "Folder", "yellow")] {
+            let record = try fields(for: name)
+            XCTAssertEqual((record.document["itemType"] as? [String: Any])?["value"] as? String, type.lowercased())
+            XCTAssertEqual((record.document["subjects"] as? [String: Any])?["value"] as? [String], [type], name)
+            XCTAssertEqual((record.file["colour"] as? [String: Any])?["value"] as? String, colour, name)
+        }
+    }
+
     /// S-093: Cancel while Export reads the photos with Apple Vision stops the preparation and opens no preview.
     func testCancelDuringExportPreparationOpensNoPreview() throws {
         continueAfterFailure = false
