@@ -2,27 +2,107 @@ import Darwin
 import Foundation
 
 /// A staged group is visible only after all its source bytes and metadata have been verified.
-enum MigrationIntake {
+public enum MigrationIntake {
     static let directory = [".archivesuite", "processor-intake"]
     static let pendingPrefix = ".migration-intake-"
-    private static let sidecarName = "migration-intake.json"
+    public static let sidecarName = "migration-intake.json"
 
-    private struct Page: Encodable {
-        let filename: String
+    public struct Page: Codable, Sendable {
+        public let filename: String
         let sourcePath: String
         let byteCount: Int64
         let sha256: String
     }
 
-    private struct Sidecar: Encodable {
-        let schemaVersion = 1
+    public struct Sidecar: Codable, Sendable {
+        let schemaVersion: Int
         let reviewSHA256: String
         let entryID: String
-        let target: String
-        let pages: [Page]
-        let documentFields: [String: MigrationManifest.Fact]
-        let fileFields: [String: MigrationManifest.Fact]
-        let containers: [String: MigrationManifest.Fact]
+        public let target: String
+        public let pages: [Page]
+        public let documentFields: [String: MigrationManifest.Fact]
+        public let fileFields: [String: MigrationManifest.Fact]
+        public let containers: [String: MigrationManifest.Fact]
+
+        public func imageURLs(in folder: URL) -> [URL] {
+            pages.map { folder.appendingPathComponent($0.filename, isDirectory: false) }
+        }
+
+        public func verifyImages(in folder: URL) throws {
+            try validate()
+            try MigrationFiles.reader.withoutDownload {
+                try MigrationFiles.reader.withRoot(folder) { try MigrationIntake.verifyPagesIn($0, pages: pages) }
+            }
+        }
+
+        fileprivate func validate() throws {
+            guard schemaVersion == 1, target.utf8.count <= 900, MigrationFiles.relativePath(target),
+                  target.components(separatedBy: "/").allSatisfy(MigrationDryRun.validComponent),
+                  !pages.isEmpty,
+                  pages.enumerated().allSatisfy({ index, page in
+                      let ext = (page.filename as NSString).pathExtension
+                      return page.filename == String(format: "%06d", index + 1) + "." + ext &&
+                          PreservationCopy.Format(extension: ext).map { $0 != .pdf && $0.rawValue == ext } == true
+                  }) else {
+                throw MigrationError.invalid("The Processor intake record has an unsupported version, path, or page order.")
+            }
+            _ = try MigrationContainers.levels(containers)
+        }
+
+        /// Overlay reviewed facts using exactly the same field encoding as a directly imported PDF.
+        public func applying(to record: CatalogueRecord) throws -> CatalogueRecord {
+            func object(_ data: Data) throws -> [String: Any] {
+                guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw MigrationError.invalid("The Processor intake needs a catalogue record.")
+                }
+                return json
+            }
+            var json = try object(record.originalJSON)
+            guard var documents = json["documents"] as? [[String: Any]], documents.count == 1 else {
+                throw MigrationError.invalid("The Processor intake needs one catalogue document.")
+            }
+            if !documentFields.isEmpty {
+                guard let fields = documents[0]["fields"] as? [String: Any] else {
+                    throw MigrationError.invalid("The filed PDF must own the approved document fields.")
+                }
+                let approved = try object(MigrationFiles.json(documentFields.mapValues(MigrationPair.Field.init)))
+                documents[0]["fields"] = fields.merging(approved) { _, imported in imported }
+            }
+            json["documents"] = documents
+            let file = json["fileFields"] as? [String: Any] ?? [:]
+            let approved = try object(MigrationFiles.json(fileFields.mapValues(MigrationPair.Field.init)))
+            json["fileFields"] = file.merging(approved) { _, imported in imported }
+            return try CatalogueRecord(json: JSONSerialization.data(withJSONObject: json, options: .sortedKeys))
+        }
+
+        public func containerRecord(for pdfNames: [String], otherPDFs: [String] = []) throws -> ContainerFile {
+            let levels = try MigrationContainers.levels(containers)
+            return MigrationContainers.makeFile(pdfNames.map { ($0, levels) } + otherPDFs.map { ($0, [:]) })
+        }
+    }
+
+    /// Read a selected staging folder. Only absence means ordinary intake. A present but invalid
+    /// sidecar must never silently discard reviewed metadata.
+    public static func read(in folder: URL, verifyPages: Bool = true) throws -> Sidecar? {
+        try MigrationFiles.reader.withoutDownload {
+            try MigrationFiles.reader.withRoot(folder) { directory in
+                if try !exists(sidecarName, in: directory.descriptor) { return nil }
+                let sidecar = try MigrationFiles.reader.withFile(sidecarName, in: directory, artifact: .companion) {
+                    let file = FileHandle(fileDescriptor: $0.descriptor, closeOnDealloc: false)
+                    let limit = ContainerFile.maxFileBytes
+                    guard $0.info.st_size <= limit, let bytes = try file.read(upToCount: limit + 1),
+                          bytes.count == $0.info.st_size else {
+                        throw MigrationError.invalid("The Processor intake record is too large.")
+                    }
+                    return try JSONDecoder().decode(Sidecar.self, from: bytes)
+                }
+                try sidecar.validate()
+                if verifyPages {
+                    try verifyPagesIn(directory, pages: sidecar.pages)
+                }
+                return sidecar
+            }
+        }
     }
 
     static func run(_ entry: MigrationManifest.Entry, inputs: [MigrationImport.Input], output: MigrationDestination,
@@ -41,7 +121,7 @@ enum MigrationIntake {
             return Page(filename: String(format: "%06d", index + 1) + "." + format.rawValue,
                         sourcePath: input.file.path, byteCount: input.file.bytes, sha256: sha256)
         }
-        let sidecar = try MigrationFiles.json(Sidecar(reviewSHA256: reviewSHA256, entryID: entry.id, target: target,
+        let sidecar = try MigrationFiles.json(Sidecar(schemaVersion: 1, reviewSHA256: reviewSHA256, entryID: entry.id, target: target,
                                                      pages: pages, documentFields: entry.documentFields,
                                                      fileFields: entry.fileFields, containers: entry.containers))
         let pending = pendingPrefix + entry.id
@@ -72,14 +152,19 @@ enum MigrationIntake {
     }
 
     private static func verify(_ folder: CatalogueReadDirectory.Entry, pages: [Page], sidecar: Data) throws {
-        guard Set(try MigrationFiles.entries(in: folder.descriptor)) == Set(pages.map(\.filename) + [sidecarName]) else {
+        try verifyPagesIn(folder, pages: pages, exact: true)
+        try MigrationFiles.reader.withFile(sidecarName, in: folder, artifact: .companion) {
+            try checkSidecar(sidecar, reading: $0.descriptor)
+        }
+    }
+
+    private static func verifyPagesIn(_ folder: CatalogueReadDirectory.Entry, pages: [Page], exact: Bool = false) throws {
+        if exact, Set(try MigrationFiles.entries(in: folder.descriptor)) != Set(pages.map(\.filename) + [sidecarName]) {
             throw MigrationError.invalid("The Processor intake contains unexpected or missing files.")
         }
         for page in pages {
+            try Task.checkCancellation()
             try MigrationFiles.reader.withFile(page.filename, in: folder, artifact: .pdf) { try checkPage(page, reading: $0.descriptor) }
-        }
-        try MigrationFiles.reader.withFile(sidecarName, in: folder, artifact: .companion) {
-            try checkSidecar(sidecar, reading: $0.descriptor)
         }
     }
 

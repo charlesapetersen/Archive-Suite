@@ -18,13 +18,15 @@ public struct MappingRoute: Sendable {
             self.endpoint = URL(string: "https://api.openai.com/v1/chat/completions")!
             self.cloud = true
         } else {
-            let model = String(name.dropFirst("local:".count))
-            guard name.hasPrefix("local:"), model.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}/) != nil else {
-                throw MigrationError.invalid("Use --route local:MODEL for LM Studio on this Mac or --route \(Self.cloudName).")
+            let parts = name.dropFirst("local:".count).split(separator: "@", omittingEmptySubsequences: false)
+            guard name.hasPrefix("local:"), (1...2).contains(parts.count), let model = parts.first,
+                  model.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}/) != nil,
+                  let port = UInt16(parts.count == 2 ? parts[1] : "1234"), port > 0 else {
+                throw MigrationError.invalid("Use --route local:MODEL[@PORT] for a model on this Mac or --route \(Self.cloudName).")
             }
             self.name = name
-            self.model = model
-            self.endpoint = URL(string: "http://127.0.0.1:1234/v1/chat/completions")!
+            self.model = String(model)
+            self.endpoint = URL(string: "http://127.0.0.1:\(port)/v1/chat/completions")!
             self.cloud = false
         }
     }
@@ -42,7 +44,7 @@ public struct MappingRoute: Sendable {
         return rounded
     }
 
-    func authorize(cap: String, priorSpendUSD: Decimal = 0, environment: [String: String]) throws -> String {
+    func authorize(cap: String, priorSpendUSD: Decimal = 0, credential: () -> String?) throws -> String {
         let projected = priorSpendUSD + maximumUSD
         guard cap.wholeMatch(of: /[0-9]{1,7}(\.[0-9]{1,6})?/) != nil,
               let value = Decimal(string: cap, locale: Locale(identifier: "en_US_POSIX")),
@@ -52,14 +54,13 @@ public struct MappingRoute: Sendable {
             }
             throw MigrationError.invalid("Set --max-usd to at least $\(maximumUSD) for this one request.")
         }
-        if cloud {
-            guard let key = environment["ARCHIVE_MIGRATION_OPENAI_KEY"],
-                  !key.isEmpty, key.utf8.allSatisfy({ (33...126).contains($0) }) else {
-                throw MigrationError.invalid("Set ARCHIVE_MIGRATION_OPENAI_KEY in the environment for the confirmed cloud request.")
-            }
-            return key
+        let key = credential() ?? (cloud ? "" : "local")
+        guard !key.isEmpty, key.utf8.allSatisfy({ (33...126).contains($0) }) else {
+            throw MigrationError.invalid(cloud
+                ? "Save an OpenAI key in Archive Processor Settings and allow Keychain access for this command, or supply ARCHIVE_MIGRATION_OPENAI_KEY."
+                : "The local model server credential is invalid.")
         }
-        return "local"
+        return key
     }
 
     func requestBody(data: String, approvalID: UUID) throws -> Data {

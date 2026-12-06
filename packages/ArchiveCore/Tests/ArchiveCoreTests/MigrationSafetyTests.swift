@@ -4,6 +4,26 @@ import XCTest
 
 /// W49.migration-kit-safety-and-scale: mixed folders, folder spellings, large PDFs and source rechecks.
 final class MigrationSafetyTests: XCTestCase {
+    func testMappingCredentialIsRequestedOnlyAfterCostCheck() throws {
+        let cloud = try MappingRoute("openai:gpt-6-luna")
+        var lookups = 0
+        func savedKey() -> String? {
+            lookups += 1
+            return "fixture-key"
+        }
+        XCTAssertThrowsError(try cloud.authorize(cap: "0.29", credential: savedKey))
+        XCTAssertEqual(lookups, 0)
+        XCTAssertEqual(try cloud.authorize(cap: "0.30", credential: savedKey), "fixture-key")
+        XCTAssertEqual(lookups, 1)
+        XCTAssertThrowsError(try cloud.authorize(cap: "0.30", credential: { "bad\nheader" }))
+        let local = try MappingRoute("local:studio/model@11434")
+        XCTAssertEqual(local.endpoint.absoluteString, "http://127.0.0.1:11434/v1/chat/completions")
+        XCTAssertEqual(try local.authorize(cap: "0", credential: { nil }), "local")
+        XCTAssertThrowsError(try MappingRoute("local:model@0"))
+        XCTAssertThrowsError(try MappingRoute("local:model@1234/redirect"))
+        XCTAssertEqual(try MappingRoute("local:model").endpoint.port, 1234)
+    }
+
     private let spec = #"""
     {"schemaVersion":1,"sourceProfile":{"roots":["primary"]},
      "pairing":{"imageGrouping":{"mode":"folder-as-document","sortBy":"natural-filename","importMode":"wrap-image-pdf"}},

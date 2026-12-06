@@ -148,11 +148,15 @@ For image-only groups, choose a mapping mode before review.
   every original file byte for byte in a `Preservation` subfolder alongside the PDF. The wrapper refuses
   multi-frame or unreadable images and images over 100 megapixels.
 - **Stage for Processor** keeps the group's numbered original images and `migration-intake.json`
-  under `DERIVED/.archivesuite/processor-intake/`. In Processor, choose **Process Files → Add Files…**
-  and use **Go to Folder** (Shift-Command-G) to enter the staged group's full path. Add the numbered
-  images and check their order and document grouping before running OCR. Choose an output folder
-  outside the intake tree. The sidecar is a reference for applying approved metadata manually. It also
-  records the source checksums and page order.
+  under `DERIVED/.archivesuite/processor-intake/`. Run the `open -R` command printed by `import`
+  to reveal a staged folder in Finder, then drag the folder into **Process Files**. You can also
+  select a visible copy of the folder with **Add Files…**. Open **Approved Migration Kit metadata
+  and containers** in the Files pane to review the imported values. Start with complete staged
+  folders in their own batch and choose an output folder outside the intake tree. Processor checks the
+  image checksums, reads the pages in the approved order and produces one PDF per staged folder.
+  It files each PDF below the output folder at the reviewed group path, with the approved document
+  and file fields in its catalogue companion and the approved container values in the folder record.
+  If the output folder already has a differing container record, choose a fresh folder for this run.
 
 For an archive with only staged images, `qpdf` is unnecessary.
 After building, run `python3 ArchiveProcessor/scripts/test-migration-import.py` to reproduce the offline
@@ -171,10 +175,13 @@ route=local:MODEL
 "$tool" prepare-disclosure "$state" --route "$route"
 ```
 
-Use the model identifier from LM Studio with its local server on port 1234. The preview shows
-the exact endpoint and the full JSON request. For cloud suggestions, use `--route openai:gpt-6-luna`
-and supply your own API key in the `ARCHIVE_MIGRATION_OPENAI_KEY` environment variable when you
-confirm. The standard cloud request currently requires a per-request cap of at least $0.30.
+Use the model identifier from an OpenAI-compatible server on this Mac. `local:MODEL` uses LM Studio's
+default port 1234. Add the port for another loopback server, such as `local:MODEL@11434` for Ollama or
+`local:MODEL@8080` for mlx-vlm. The preview shows the exact endpoint and full JSON request.
+For cloud suggestions, use `--route openai:gpt-6-luna`. After you confirm, the command can use the
+OpenAI key saved in Archive Processor under **Settings → Accounts**. macOS may ask for permission to
+read the key the first time the command runs. An explicit `ARCHIVE_MIGRATION_OPENAI_KEY` override
+still works. The standard cloud request currently requires a per-request cap of at least $0.30.
 The ceiling uses the provider's full input context limit, long-context rates and a 4,096-token
 output limit. The preview shows the exact request size, a rough token estimate and the ceiling.
 The server can report exact token counts after the request. [OpenAI rates](https://developers.openai.com/api/docs/models/gpt-6-luna).
@@ -193,7 +200,7 @@ The server can report exact token counts after the request. [OpenAI rates](https
 
 Use repeatable `--redact 'REGEX'` options at any tier to mask spans in headings or selected samples.
 The request body is limited to 48 KiB. Read `llm-disclosure-preview.md` and `llm-payload.json` in state. When ready, copy the displayed
-payload SHA-256 and confirm the same route. Use a zero-dollar cap for LM Studio.
+payload SHA-256 and confirm the same route. Use a zero-dollar cap for a local server.
 
 ```sh
 "$tool" propose-mapping "$state" --route "$route" --confirm-disclosure "$digest" --max-usd 0
@@ -207,8 +214,8 @@ to `dry-run`. Add an explicit image grouping mode by editing the mapping if need
 uses the same offline evaluator as the starter or a hand-written mapping.
 
 To verify the workflow on synthetic files after building, run
-`python3 ArchiveProcessor/scripts/test-migration-mapping.py` from the repository root. The test uses a
-stub on loopback port 1234, which must be free, and consumes no API credits.
+`python3 ArchiveProcessor/scripts/test-migration-mapping.py` from the repository root. The test uses
+a loopback stub on a temporary port and consumes no API credits.
 
 ## Mapping reference
 

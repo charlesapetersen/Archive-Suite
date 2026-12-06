@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ProcessorCore
 
 /// W47.ct-processor-intake — Route B in Process Files: a folder given as a tree ("Glotzer papers/Box 17/Folder 8") is
 /// read recursively (`ContainerTree`), and each output is filed in the same folders below the output folder, so the
@@ -123,6 +124,21 @@ extension OCRProcessor {
 
 /// What a drop or the Add Files panel gives Process Files (W47.ct-processor-intake).
 enum ProcessFilesTree {
+    nonisolated static func migrationGroups(in files: [URL], verifyPages: Bool) throws -> [StagedMigrationBatch.Group] {
+        var seen = Set<String>()
+        return try files.compactMap { file in
+            let folder = file.deletingLastPathComponent().standardizedFileURL
+            guard seen.insert(folder.path).inserted else { return nil }
+            var info = stat()
+            let sidecar = folder.appendingPathComponent(MigrationIntake.sidecarName)
+            if lstat(sidecar.path, &info) != 0, errno == ENOENT { return nil }
+            guard let record = try MigrationIntake.read(in: folder, verifyPages: verifyPages) else {
+                throw CocoaError(.fileReadNoSuchFile)
+            }
+            return .init(folder: folder, record: record)
+        }
+    }
+
     struct Intake: Equatable {
         var files: [URL] = []
         /// For each file from a folder read as a tree, its folder below the output folder (`ContainerTree.relativePath`).

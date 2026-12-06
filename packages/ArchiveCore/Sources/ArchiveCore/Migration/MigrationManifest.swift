@@ -485,7 +485,7 @@ enum MigrationDryRun {
         return path
     }
 
-    private static func validComponent(_ component: String) -> Bool {
+    static func validComponent(_ component: String) -> Bool {
         !component.isEmpty && component != "." && component != ".." && component.utf8.count <= 255 &&
             ![".archivesuite", "preservation", ".git"].contains(component.lowercased()) &&
             !component.lowercased().hasPrefix(MigrationIntake.pendingPrefix) &&

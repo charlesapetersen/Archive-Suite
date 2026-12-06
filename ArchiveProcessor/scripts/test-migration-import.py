@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import shlex
 import struct
 import subprocess
 import tempfile
@@ -35,6 +36,7 @@ def run(state, command, *args, error=None):
         assert result.returncode == 0, (command, result.stdout, result.stderr)
     else:
         assert result.returncode != 0 and error in result.stderr, (command, result.stdout, result.stderr)
+    return result.stdout
 
 
 def review(state, source, mapping, originals=None, skip=()):
@@ -298,7 +300,7 @@ def sideways_tiff():
 
 
 def images_import(scratch, mode):
-    state, source, output = (scratch / name for name in ("state", "source", "derived"))
+    state, source, output = (scratch / name for name in ("state", "source", "historian's derived archive"))
     album = source / "Album"
     album.mkdir(parents=True)
     state.mkdir(mode=0o700)
@@ -319,7 +321,7 @@ def images_import(scratch, mode):
     }
     review(state, source, mapping)
     before = snapshot(source)
-    run(state, "import", output)
+    handoff = run(state, "import", output)
     derived = snapshot(output)
 
     if mode == "wrap-image-pdf":
@@ -336,6 +338,8 @@ def images_import(scratch, mode):
         assert (folder / "source-2.tiff").read_bytes() == second
     else:
         group = output / ".archivesuite" / "processor-intake" / "Album"
+        reveal, = (line for line in handoff.splitlines() if line.startswith("  open -R "))
+        assert shlex.split(reveal) == ["open", "-R", str(group.resolve())]
         metadata = json.loads((group / "migration-intake.json").read_bytes())
         assert [page["sourcePath"] for page in metadata["pages"]] == ["Album/page2.png", "Album/page10.tif"]
         title = metadata["documentFields"]["title"]

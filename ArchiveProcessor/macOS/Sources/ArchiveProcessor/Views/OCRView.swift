@@ -32,7 +32,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var segmentationChatGPTRoute: ChatGPTRoute = .apiKey
     /// Who segments with the current settings (W36.seg-opt-review).
     private var segmentationPlan: SegmentationPlan {
-        SegmentationPlan.resolve(tagging: taggingMode,
+        SegmentationPlan.resolve(tagging: isMigrationIntake ? .none : taggingMode,
                                  approach: visionLocalAutoDate ? .manual
                                      : SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach)
     }
@@ -56,7 +56,7 @@ struct OCRView: View {
     private var hasCaptureGrouping: Bool { captureBoundaries.count == droppedFiles.count && !droppedFiles.isEmpty }
 
     private var windowSegmentationSpec: ApproachSpec? {
-        guard !droppedFiles.isEmpty, !isPDFOnlyReOCR, preOCRedInput || !hasCaptureGrouping,
+        guard !droppedFiles.isEmpty, !isMigrationIntake, !isPDFOnlyReOCR, preOCRedInput || !hasCaptureGrouping,
               case .windows(let approach) = segmentationPlan,
               let options = SegmentationOptionsStore.shared else { return nil }
         // Pre-OCRed inputs still go through the window stage. A pure PDF rebuild and staged photos
@@ -181,6 +181,12 @@ struct OCRView: View {
     @State private var showingPendingIntake = false
     /// S-048: which files the last addition left out because the list already held them.
     @State private var repeatedIntakeNote: String?
+    @State private var migrationPreview: [StagedMigrationBatch.Group] = []
+    @State private var migrationIntakeError: String?
+    @State private var migrationPreviewFiles: [URL] = []
+    @State private var startsQueuedIntake = false
+    @State private var startingMigration = false
+    private var isMigrationIntake: Bool { !preOCRedInput && !migrationPreview.isEmpty }
     /// The level map offered at Start for a tree, and why saving it was refused.
     @State private var containerLevels: ContainerLevelsDraft?
     @State private var containerLevelsError: String?
@@ -347,7 +353,8 @@ struct OCRView: View {
     /// Folder-tree inputs already have a filing destination. Check only files that could use Collection ID
     /// so that a mixed selection can still flag loose images, while rebuilt multi-page PDFs are ignored.
     private var visionCollectionIDUnavailable: Bool {
-        guard useAppleVision, !visionUseLLMJudgment, enableCollectionSegmentation, imageFileCount > 0 else { return false }
+        guard !isMigrationIntake, useAppleVision, !visionUseLLMJudgment,
+              enableCollectionSegmentation, imageFileCount > 0 else { return false }
         let subfolders = plannedSubfolders
         return droppedFiles.contains { file in
             subfolders[file] == nil && (preOCRedInput || !droppedHasMultiPagePDF || !PDFToImageConverter.isMultiPagePDF(file))
@@ -357,10 +364,11 @@ struct OCRView: View {
     /// The Tagging mode is one transcription-only Apple Vision cannot run, so the Tagging box says so instead of
     /// describing what the mode would do (W40.fix-processor-settings-backend-mismatch).
     private var visionTaggingUnavailable: Bool {
-        useAppleVision && !visionUseLLMJudgment && !visionLocalAutoDate
+        !isMigrationIntake && useAppleVision && !visionUseLLMJudgment && !visionLocalAutoDate
             && taggingMode != .none
     }
     private var taggingSummary: String {
+        if isMigrationIntake { return "Uses the metadata already approved in Migration Kit." }
         if isPDFOnlyReOCR { return "Not applied to a multi-page PDF. Processing rebuilds it as one file." }
         if visionTaggingUnavailable {
             return "Apple Vision only transcribes. In Settings › Processing, choose No tagging or turn on the text-only model."
@@ -378,7 +386,11 @@ struct OCRView: View {
     /// CLI first; rotation, the cascade, the refusal fallback, page readers and the institutional import are all
     /// skipped off the direct route; segmentation windows read their own keys.
     private var runNeedsAPIKey: Bool {
-        useAppleVision ? visionUseLLMJudgment : !useLocalAgent
+        useAppleVision ? usesVisionJudgmentForRun : !useLocalAgent
+    }
+
+    private var usesVisionJudgmentForRun: Bool {
+        useAppleVision && visionUseLLMJudgment && !isMigrationIntake
     }
 
     private var apiKeyAccount: String? {
@@ -440,7 +452,7 @@ struct OCRView: View {
     /// The image subset's estimate (nil when every dropped file is a multi-page PDF).
     private var costEstimate: CostEstimate? {
         guard imageFileCount > 0 else { return nil }
-        let model = useAppleVision && visionUseLLMJudgment ? selectedModel : effectiveModel
+        let model = usesVisionJudgmentForRun ? selectedModel : effectiveModel
         let readersDelta = pageKindsActive
             ? pageReaderPlan.ocrCostDelta(runModel: effectiveModel, imageScale: imageScale / 100.0,
                                           sendPreviousImage: sendPreviousImage && segmentationPlan.usesPerPageClassifier,
@@ -452,8 +464,8 @@ struct OCRView: View {
         return CostEstimator.estimate(
             fileCount: imageFileCount,
             model: model,
-            enableTagging: taggingMode.llmTags,
-            enableCollectionSegmentation: enableCollectionSegmentation,
+            enableTagging: !isMigrationIntake && taggingMode.llmTags,
+            enableCollectionSegmentation: !isMigrationIntake && enableCollectionSegmentation,
             preOCRedInput: preOCRedInput,
             sendPreviousImage: sendPreviousImage && segmentationPlan.usesPerPageClassifier,
             contextCharCount: 0,
@@ -461,7 +473,7 @@ struct OCRView: View {
             rotationMode: rotationMode,
             useGateway: useGateway || useAppleVision,
             imageTokenProvider: useGateway ? gatewayUpstreamProvider : nil,
-            visionTextOnly: useAppleVision && visionUseLLMJudgment,
+            visionTextOnly: usesVisionJudgmentForRun,
             classifyPreOCRedInput: classifyPreOCRedInput,
             gatewayRotation: gatewayRotation,
             measuredRoute: DateRoute.measuredRoute(gateway: useGateway ? currentGatewayConfig : nil,
@@ -525,17 +537,17 @@ struct OCRView: View {
     /// Processing-time estimate for the current batch (LLM/processing time only).
     private var timeEstimate: TimeEstimate? {
         guard !droppedFiles.isEmpty else { return nil }
-        let model = useAppleVision && visionUseLLMJudgment ? selectedModel : effectiveModel
+        let model = usesVisionJudgmentForRun ? selectedModel : effectiveModel
         // Warm whole-page reads on the M3 Pro (segbench-results/ocr-time-like-for-like.md).
         let localReading: (secondsPerPage: Double, workers: Int)? = useAppleVision
             ? (usesSystemReader ? 3.97 : 0.19, VisionClient.recommendedConcurrency) : nil
         return TimeEstimator.estimate(
             fileCount: imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount),
             model: model, rotationMode: rotationMode,
-            sequentialOCR: false, enableTagging: imageFileCount > 0 && taggingMode.llmTags
-                && (!useAppleVision || visionUseLLMJudgment),
-            enableCollectionSegmentation: imageFileCount > 0 && enableCollectionSegmentation
-                && (!useAppleVision || visionUseLLMJudgment),
+            sequentialOCR: false, enableTagging: !isMigrationIntake && imageFileCount > 0 && taggingMode.llmTags
+                && (!useAppleVision || usesVisionJudgmentForRun),
+            enableCollectionSegmentation: !isMigrationIntake && imageFileCount > 0 && enableCollectionSegmentation
+                && (!useAppleVision || usesVisionJudgmentForRun),
             preOCRedInput: preOCRedInput, useGateway: useGateway || useAppleVision, ocrWorkers: ocrWorkerCount,
             localSecondsPerPage: currentGatewayConfig.flatMap {
                 $0.isLocalModel ? LocalModelRoute.secondsPerPage(modelID: $0.modelID) : nil },
@@ -1444,17 +1456,20 @@ struct OCRView: View {
         if processor.pendingRunInfo != nil { return "Resume or dismiss the interrupted run above first." }
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
         if checkingInputLocation { return "Checking the selected files’ location…" }
+        if startingMigration { return "Verifying the staged Migration Kit images…" }
         if isImportingClusterText { return "Reading institutional computing folder…" }
         if checkingCodexSignIn { return "Checking the Codex CLI sign-in…" }
         if droppedFiles.isEmpty {
             return preOCRedInput ? "Add PDFs or folders containing PDFs." : "Add images, PDFs or folders to process."
         }
+        if migrationPreviewFiles != droppedFiles && !preOCRedInput { return "Checking the selected folders…" }
         if !stagedSelection.isEmpty,
            capture.hasCompletedHandoff(in: droppedFiles.filter { stagedSelection.contains($0) }) {
             return "This selection includes photos already filed. To process another capture, start from Live Capture."
         }
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
-        if !visionWorkflowIsSupported {
+        if let migrationIntakeError, !preOCRedInput { return migrationIntakeError }
+        if !isMigrationIntake && !visionWorkflowIsSupported {
             if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
             return "Apple Vision can read these pages on this Mac, but the current tagging choice needs more setup."
         }
@@ -1476,7 +1491,7 @@ struct OCRView: View {
     }
 
     private var canAddFiles: Bool {
-        !isInReviewMode && !checkingInputLocation && treeQuestion == nil
+        !isInReviewMode && !checkingInputLocation && (!startingMigration || processor.isProcessing) && treeQuestion == nil
     }
 
     private var filePanel: some View {
@@ -1499,7 +1514,7 @@ struct OCRView: View {
                     if !droppedFiles.isEmpty || !foldersBeyondDepth.isEmpty || !processor.treeIntakeWarnings.isEmpty {
                         Button("Clear") { replaceFiles(with: []); processor.jobs = []; processor.segments = []; processor.collectionSegments = []; processor.progress = 0; processor.statusMessage = ""; processor.failedFiles = [:] }
                             .buttonStyle(.bordered)
-                            .disabled(processor.isProcessing)   // Clear mid-run would wipe processor.jobs out from under the running task (wasted paid calls, discarded output)
+                            .disabled(processor.isProcessing || startingMigration)
                     }
                 }
             }
@@ -1527,6 +1542,7 @@ struct OCRView: View {
                         dropZone
                             .frame(minHeight: 300)
                     } else {
+                        if isMigrationIntake { migrationIntakeDetails }
                         fileList
                     }
 
@@ -1572,6 +1588,7 @@ struct OCRView: View {
                 }
             }
         }
+        .task(id: droppedFiles) { await refreshMigrationPreview(for: droppedFiles) }
         .sheet(isPresented: Binding(
             get: { editingFileIndex != nil },
             set: { if !$0 { editingFileIndex = nil } }
@@ -1582,6 +1599,48 @@ struct OCRView: View {
                 }
             }
         }
+    }
+
+    private func refreshMigrationPreview(for files: [URL]) async {
+        let preview = await PDFGenerator.runWorker(priority: .utility) {
+            Result { try StagedMigrationBatch(selection: files, groups: ProcessFilesTree.migrationGroups(in: files, verifyPages: false)) }
+        }
+        guard !Task.isCancelled, droppedFiles == files else { return }
+        switch preview {
+        case .success(let batch):
+            migrationPreview = batch?.groups ?? []
+            migrationIntakeError = nil
+        case .failure(let error):
+            migrationPreview = []
+            migrationIntakeError = "Check the staged Migration Kit files. \(error.localizedDescription)"
+        }
+        migrationPreviewFiles = files
+        if startsQueuedIntake {
+            startsQueuedIntake = false
+            if isActive && canStartProcessing { startProcessing() }
+        }
+    }
+
+    private var migrationIntakeDetails: some View {
+        DisclosureGroup("Approved Migration Kit metadata and containers") {
+            ForEach(migrationPreview, id: \.folder) { group in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(group.record.target).fontWeight(.medium)
+                    let fields = group.record.documentFields.merging(group.record.fileFields) { current, _ in current }
+                        .merging(group.record.containers) { current, _ in current }
+                    ForEach(fields.keys.sorted(), id: \.self) { name in
+                        if let fact = fields[name] {
+                            let label = ContainerField(rawValue: name)?.label ??
+                                name.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2",
+                                                          options: .regularExpression).capitalized
+                            LabeledContent(label,
+                                           value: fact.value.display)
+                        }
+                    }
+                }
+            }
+        }
+        .font(.caption)
     }
 
     private var treeIntakeWarnings: [String] {
@@ -2107,7 +2166,7 @@ struct OCRView: View {
     private var runQueueConditions: ProcessingRunQueue.AdvanceConditions {
         var conditions = processor.runQueueConditions
         conditions.intakeBusy = checkingInputLocation || treeQuestion != nil || readingTree
-            || collectionInterview != nil
+            || collectionInterview != nil || startingMigration
         conditions.listHasNewFiles = !Set(droppedFiles).isSubset(of: lastRunFiles)
         return conditions
     }
@@ -2123,7 +2182,9 @@ struct OCRView: View {
         }
         add(ProcessFilesTree.Intake(files: files, subfolders: next.subfolders,
                                     foldersBeyondDepth: next.foldersBeyondDepth, flatDotFolders: next.flatDotFolders))
-        if canStartProcessing {
+        if !preOCRedInput && !files.isEmpty {
+            startsQueuedIntake = true
+        } else if canStartProcessing {
             startProcessing()
         }
     }
@@ -2192,6 +2253,10 @@ struct OCRView: View {
         foldersBeyondDepth = []
         processor.treeIntakeWarnings = []
         repeatedIntakeNote = nil
+        migrationPreview = []
+        migrationIntakeError = nil
+        migrationPreviewFiles = []
+        startsQueuedIntake = false
         showingPendingIntake = false
         intakeGeneration += 1
         readingTree = false
@@ -2367,7 +2432,7 @@ struct OCRView: View {
              "reading and tagging the pages"),
         ]
         // Apple Vision's judgement pass sends its text to the chosen provider on that provider's key.
-        if useAppleVision && visionUseLLMJudgment {
+        if usesVisionJudgmentForRun {
             ways.append((SettingsTraining.readingWay(provider: selectedProvider, modelID: selectedModel.id, gateway: false,
                                                      localAgent: nil), "judging and tagging Vision's text"))
         }
@@ -2418,7 +2483,7 @@ struct OCRView: View {
             processor.statusMessage = ProcessFilesTree.overlapMessage(tree)
             return
         }
-        if let draft = ProcessFilesTree.levelsToOffer(files: droppedFiles, subfolders: plannedSubfolders,
+        if !isMigrationIntake, let draft = ProcessFilesTree.levelsToOffer(files: droppedFiles, subfolders: plannedSubfolders,
                                                       outputDirectory: outDir) {
             containerLevelsError = nil
             containerLevels = draft
@@ -2455,7 +2520,7 @@ struct OCRView: View {
             return
         }
         if !confirmedMonthlyLimit, let limit = settingsStore.resolver(at: outDir).monthlyLimitUSD {
-            let pricedModel = useAppleVision && visionUseLLMJudgment && !isPDFOnlyReOCR ? selectedModel : model
+            let pricedModel = usesVisionJudgmentForRun && !isPDFOnlyReOCR ? selectedModel : model
             let usesReader = !preOCRedInput || classifyPreOCRedInput
             guard !usesReader || ProcessFilesMonthlySpend.hasPrice(model: pricedModel, gateway: currentGatewayConfig,
                                                      localAgent: currentLocalAgentConfig,
@@ -2518,7 +2583,7 @@ struct OCRView: View {
         let trimmedPrompt = customOCRPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let context = SegmentationContext(
             previousTextCharCount: 0,
-            sendPreviousImage: !useAppleVision && sendPreviousImage && segmentationPlan.usesPerPageClassifier,
+            sendPreviousImage: !isMigrationIntake && !useAppleVision && sendPreviousImage && segmentationPlan.usesPerPageClassifier,
             customPrompt: trimmedPrompt.isEmpty ? nil : trimmedPrompt,
             imageScale: imageScale / 100.0
         )
@@ -2559,14 +2624,16 @@ struct OCRView: View {
 
         let gateway = currentGatewayConfig
         let chatGPTWindowRoute = segmentationChatGPTRoute
+        startingMigration = isMigrationIntake
         processor.processingTask = Task {
+            defer { startingMigration = false }
             await processor.startProcessing(
                 files: droppedFiles,
                 provider: provider,
                 model: model,
                 thinkingLevel: !useAppleVision && !useGateway && model.supportsThinking ? selectedThinking : nil,
                 apiKey: useAppleVision ? "" : apiKey,
-                visionTextAPIKey: useAppleVision && visionUseLLMJudgment ? apiKey : nil,
+                visionTextAPIKey: usesVisionJudgmentForRun ? apiKey : nil,
                 outputDirectory: outDir,
                 batchMode: useBatch,
                 enableTagging: enableTagging,

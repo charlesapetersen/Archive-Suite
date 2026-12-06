@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Staged Migration Kit folders required manual metadata entry
+
+Process Files now reads the approved intake record when a staged folder is added, checks its pages,
+and carries the reviewed catalogue and container fields into the OCR output. The CLI prints a Finder
+command for each staged folder and can use Processor's saved OpenAI key after disclosure confirmation.
+(accepted: fixed by W52.migration-kit-handoff-polish)
+
 ## FIXED (2026-12-06) — Migration Kit rejected valid model proposals that explicitly kept folder paths
 
 The proposal validator now recognizes the mapping schema's `preserve-relative-paths` option. The loopback

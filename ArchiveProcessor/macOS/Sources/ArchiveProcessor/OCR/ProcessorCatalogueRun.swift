@@ -2,6 +2,7 @@ import ArchiveCore
 import CryptoKit
 import Darwin
 import Foundation
+import ProcessorCore
 
 /// Frozen Process Files outputs. A completed pair can be reverified after relaunch without
 /// rerunning OCR or reserving a new destination.
@@ -53,6 +54,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
     /// Captured source bytes at run start. When the output plan is frozen, only successfully
     /// read sources represented in the plan stay here, so recovery can complete the same handoff.
     var captureHandoffPhotos: [URL: PreservationCopy.Fingerprint]?
+    var migration: StagedMigrationBatch?
 
     private struct DirectoryIdentity: Codable, Equatable, Sendable {
         let device: dev_t
@@ -79,7 +81,8 @@ struct ProcessorCatalogueRun: Codable, Sendable {
 
     static func create(outputRoot: URL, sources: [URL], journal: URL,
                        preservationIntake: [URL: ProcessorPreservationFiling.Intake]?,
-                       captureHandoffPhotos: [URL: PreservationCopy.Fingerprint]? = nil) throws -> Self {
+                       captureHandoffPhotos: [URL: PreservationCopy.Fingerprint]? = nil,
+                       migration: StagedMigrationBatch? = nil) throws -> Self {
         let working = journal.deletingLastPathComponent()
             .appendingPathComponent("catalogue-work-" + UUID().uuidString.lowercased(), isDirectory: true)
         try FileManager.default.createDirectory(at: working, withIntermediateDirectories: false,
@@ -87,7 +90,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
         guard let identity = DirectoryIdentity(working) else { throw CocoaError(.fileWriteNoPermission) }
         let run = Self(outputRoot: outputRoot.standardizedFileURL, workingRoot: working, workingDirectory: identity,
                        openedAt: Date(), sources: sources, preservationIntake: preservationIntake,
-                       captureHandoffPhotos: captureHandoffPhotos)
+                       captureHandoffPhotos: captureHandoffPhotos, migration: migration)
         do {
             try run.save(to: journal, new: true)
             return run
@@ -118,7 +121,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
         let prefix = "catalogue-work-"
         guard run.workingRoot.deletingLastPathComponent().standardizedFileURL == stateRoot,
               name.hasPrefix(prefix), UUID(uuidString: String(name.dropFirst(prefix.count))) != nil,
-              run.outputRoot.isFileURL, run.hasWorkingDirectory,
+              run.outputRoot.isFileURL, run.hasWorkingDirectory, run.migration.map({ $0.files == run.sources }) ?? true,
               (run.regeneratedOutputsAwaitingNoteLinks ?? []).allSatisfy({ $0.isFileURL && run.contains($0) }),
               (run.files ?? []).allSatisfy({ run.contains($0.workingPDF) && run.contains($0.prepared) && $0.filing.root == run.outputRoot
                   && $0.exports.allSatisfy { run.contains($0.prepared) } }) else {
@@ -189,6 +192,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
 
     func fileOutputs() throws -> [URL] {
         guard hasWorkingDirectory, let files else { throw CocoaError(.fileReadCorruptFile) }
+        try fileMigrationContainers(for: files, apply: false)
         for file in files {
             try Task.checkCancellation()
             do {
@@ -198,6 +202,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
                 throw PreservationFilingError(filename: file.destination.lastPathComponent, underlying: error)
             }
         }
+        try fileMigrationContainers(for: files, apply: true)
         var unfiled: [URL] = []
         for file in files {
             for export in file.exports {
@@ -206,5 +211,40 @@ struct ProcessorCatalogueRun: Codable, Sendable {
             }
         }
         return unfiled
+    }
+
+    private func fileMigrationContainers(for files: [File], apply: Bool) throws {
+        guard let migration else { return }
+        let filesByFirstPage = Dictionary(grouping: files) { $0.sources.first }
+        for group in migration.groups where !group.record.containers.isEmpty {
+            try Task.checkCancellation()
+            guard let matches = filesByFirstPage[group.files.first], matches.count == 1,
+                  let file = matches.first, file.sources == group.files else {
+                throw StagedMigrationBatch.Failure.incompleteOutput
+            }
+            let folder = group.destination(in: outputRoot)
+            guard file.destination.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            try file.filing.withFiledDirectory { descriptor in
+                let name = file.destination.lastPathComponent
+                let otherPDFs = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter {
+                    $0 != name && ($0 as NSString).pathExtension.lowercased() == "pdf"
+                }
+                let record = try group.record.containerRecord(for: [name], otherPDFs: otherPDFs)
+                let conflict = StagedMigrationBatch.Failure.containerConflict(folder.lastPathComponent)
+                switch ContainerFileStore.load(directory: folder) {
+                case .loaded(let current, let stamp) where current == record && !stamp.droppedOnReading:
+                    return
+                case .missing:
+                    guard apply else { return }
+                    try ContainerFileStore.write(record, directory: folder, expecting: nil, holdingDirectory: descriptor)
+                    guard case .loaded(let saved, let stamp) = ContainerFileStore.load(directory: folder),
+                          saved == record, !stamp.droppedOnReading else { throw conflict }
+                default:
+                    throw conflict
+                }
+            }
+        }
     }
 }

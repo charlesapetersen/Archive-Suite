@@ -3484,8 +3484,47 @@ extension OCRProcessor {
         // mode this is a safe no-op. IncrementalSkip is conservative: any ambiguity → PROCESS, so a
         // re-run can never silently miss a file that needed output.
         var files = files
+        var migration: StagedMigrationBatch?
+        if !preOCRedInput, resumingMixedPDF == nil {
+            let selection = files
+            do {
+                migration = try await PDFGenerator.runWorker(priority: .utility) {
+                    let groups = try ProcessFilesTree.migrationGroups(in: selection, verifyPages: true)
+                    let batch = try StagedMigrationBatch(selection: selection, groups: groups)
+                    func path(_ url: URL) -> [String] {
+                        url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+                            .map { $0.precomposedStringWithCanonicalMapping.lowercased() }
+                    }
+                    let intakes = groups.map { group in
+                        let source = path(group.folder)
+                        return source.indices.first { index in
+                            index > 0 && source[index] == "processor-intake" && source[index - 1] == ".archivesuite"
+                        }.map { Array(source[...$0]) } ?? source
+                    }
+                    let output = path(outputDirectory)
+                    let destinations = groups.map { path($0.destination(in: outputDirectory)) }
+                    guard intakes.allSatisfy({ intake in
+                        !output.starts(with: intake) &&
+                            !destinations.contains { $0.starts(with: intake) || intake.starts(with: $0) }
+                    }) else {
+                        throw StagedMigrationBatch.Failure.outputOverlapsIntake
+                    }
+                    return batch
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                statusMessage = "Could not open the staged Migration Kit files. \(error.localizedDescription)"
+                return
+            }
+        }
+        if let migration { files = migration.files }
+        let enableTagging = enableTagging && migration == nil
+        let enableCollectionSegmentation = enableCollectionSegmentation && migration == nil
+        let confirmCollectionIDs = confirmCollectionIDs && migration == nil
+        let reviewDocumentSegmentation = reviewDocumentSegmentation && migration == nil
         var incrementalSkipped = 0
-        if resumingMixedPDF == nil && skipAlreadyProcessed && preGroupedBoundaries.isEmpty
+        if migration == nil && resumingMixedPDF == nil && skipAlreadyProcessed && preGroupedBoundaries.isEmpty
             && !enableCollectionSegmentation && !mergeDocuments {
             let decision = Self.incrementalPartition(files, outputDirectory: outputDirectory,
                                                      subfolders: preOCRedInput ? [:] : plannedSubfolders,
@@ -3550,10 +3589,14 @@ extension OCRProcessor {
         let keepsPreservationCopies = resumingMixedPDF?.runtimeConfig.keepPreservationCopies
             ?? SettingsLayerStore.shared.keepsPreservationCopies
         guard await beginCatalogueRun(outputRoot: outputDirectory, sources: files, resuming: resumingMixedPDF != nil,
-                                      keepPreservationCopies: keepsPreservationCopies, confirmResume: {
+                                      keepPreservationCopies: keepsPreservationCopies, migration: migration, confirmResume: {
             guard let resumingMixedPDF else { return true }
             return Self.loadPendingMixedPDF()?.integrity == resumingMixedPDF.integrity
         }) else { return }
+        if migration != nil {
+            taggingMode = .none
+            mergeDocuments = true
+        }
         if let resumingMixedPDF {
             activeChatGPTWindowRoute = resumingMixedPDF.runtimeConfig.chatGPTWindowRoute
         } else {

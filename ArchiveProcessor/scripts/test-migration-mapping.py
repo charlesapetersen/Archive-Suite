@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end disclosure contract using a temporary archive and a loopback stub at port 1234."""
+"""End-to-end disclosure contract using a temporary archive and a loopback stub."""
 
 import base64
 import hashlib
@@ -14,7 +14,6 @@ import threading
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "ArchiveProcessor/scripts/migrate-archive.sh"
-LOCAL = "local:migration-test"
 CLOUD = "openai:gpt-6-luna"
 IMAGE = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZ+e1sAAAAASUVORK5CYII="
@@ -78,6 +77,7 @@ class Stub(http.server.BaseHTTPRequestHandler):
 
 
 def exercise(scratch, server):
+    local = f"local:migration-test@{server.server_port}"
     source, state = scratch / "source-secret", scratch / "state"
     source.mkdir()
     state.mkdir(mode=0o700)
@@ -98,7 +98,8 @@ def exercise(scratch, server):
     report = state / "llm-disclosure-preview.md"
     proposal = state / "migration-proposal.json"
     env = os.environ.copy()
-    env.pop("ARCHIVE_MIGRATION_OPENAI_KEY", None)
+    # Force the invalid-credential case without touching the user's real Keychain.
+    env["ARCHIVE_MIGRATION_OPENAI_KEY"] = ""
 
     def run(command, *args, error=None):
         process = subprocess.run(
@@ -131,8 +132,13 @@ def exercise(scratch, server):
     april = next(entry for entry in json.loads(frozen_manifest)["entries"] if entry["sourceKey"].endswith("Meeting.pdf"))
     assert april["documentFields"]["documentDate"]["value"]["date"] == "1964-04"
 
-    run("prepare-disclosure", "--route", LOCAL)
+    run("prepare-disclosure", "--route", local)
     raw, approval, data = inspect(0)
+    assert f"http://127.0.0.1:{server.server_port}/v1/chat/completions" in report.read_text()
+    wrong_port = 1 if server.server_port != 1 else 2
+    run("propose-mapping", "--route", f"local:migration-test@{wrong_port}",
+        "--confirm-disclosure", approval, "--max-usd", "0",
+        error="The disclosure, route or inventory changed")
     assert set(data).isdisjoint({"samplePaths", "sampleRows", "textExcerpts"})
     assert any(key.startswith("YYYY-MM-DD") for key in data["filenameTemplates"])
     assert data["sidecarTables"][0]["id"] == "table-1"
@@ -140,27 +146,27 @@ def exercise(scratch, server):
         assert forbidden.encode() not in raw
     assert server.requests == []
 
-    run("propose-mapping", "--route", LOCAL, "--max-usd", "0", error="Usage")
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", "0" * 64, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--max-usd", "0", error="Usage")
+    run("propose-mapping", "--route", local, "--confirm-disclosure", "0" * 64, "--max-usd", "0",
         error="The disclosure, route or inventory changed")
     run("propose-mapping", "--route", CLOUD, "--confirm-disclosure", approval, "--max-usd", "1",
         error="The disclosure, route or inventory changed")
     payload.write_bytes(raw + b" ")
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="The disclosure, route or inventory changed")
     payload.write_bytes(raw)
     preview = report.read_bytes()
     report.write_bytes(preview + b"edited")
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="The disclosure, route or inventory changed")
     report.write_bytes(preview)
     inventory = state / "inventory.json"
     saved_inventory = inventory.read_bytes()
     inventory.write_bytes(saved_inventory + b" ")
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="The disclosure, route or inventory changed")
     inventory.write_bytes(saved_inventory)
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "-1",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "-1",
         error="Set --max-usd")
     assert server.requests == [] and not proposal.exists()
     run("prepare-disclosure", "--route", CLOUD)
@@ -174,20 +180,20 @@ def exercise(scratch, server):
         "--sample-path", str(scan.relative_to(source)), "--sample-row", table.name, "1", "--redact", "PrivateName",
         "--redact", r"/absolute-secret/\w+",
     ]
-    run("prepare-disclosure", "--route", LOCAL, *samples, error="Choose Tier 1 or 2")
-    run("prepare-disclosure", "--route", LOCAL, "--tier", "1", *samples)
+    run("prepare-disclosure", "--route", local, *samples, error="Choose Tier 1 or 2")
+    run("prepare-disclosure", "--route", local, "--tier", "1", *samples)
     raw, approval, data = inspect(1)
     assert data["samplePaths"] == ["[REDACTED]/1964-03-02_[REDACTED].pdf"]
     assert data["sampleRows"][0]["cells"]["column-2"] == "[REDACTED] entry"
     assert data["sampleRows"][0]["cells"]["column-3"] == "[REDACTED]"
     assert "textExcerpts" not in data and b"PrivateName" not in raw
-    run("prepare-disclosure", "--route", LOCAL, "--tier", "2", "--excerpt", "page.png",
+    run("prepare-disclosure", "--route", local, "--tier", "2", "--excerpt", "page.png",
         error="require inventoried UTF-8")
     note.write_text("changed after inventory")
-    run("prepare-disclosure", "--route", LOCAL, "--tier", "2", "--excerpt", note.name,
+    run("prepare-disclosure", "--route", local, "--tier", "2", "--excerpt", note.name,
         error="changed after inventory")
     note.write_text(text)
-    run("prepare-disclosure", "--route", LOCAL, "--tier", "2", "--excerpt", note.name, *samples)
+    run("prepare-disclosure", "--route", local, "--tier", "2", "--excerpt", note.name, *samples)
     raw, approval, data = inspect(2)
     excerpt = data["textExcerpts"][0]["excerpt"]
     assert len(excerpt) == 500 and excerpt.startswith("[REDACTED] attended")
@@ -195,11 +201,11 @@ def exercise(scratch, server):
     assert server.requests == []
 
     proposal.symlink_to(note)
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="must be a regular file")
     assert server.requests == []
     proposal.unlink()
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0")
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0")
     assert server.requests == [("/v1/chat/completions", raw)]
     result = json.loads(proposal.read_bytes())
     assert result["sourceProfile"]["sidecars"][0]["path"] == table.name
@@ -208,7 +214,7 @@ def exercise(scratch, server):
     assert "123 input, 49 output" in (state / "mapping-rationale.md").read_text()
     assert (state / "migration-spec.json").read_bytes() == frozen_mapping
     assert (state / "migration-manifest.json").read_bytes() == frozen_manifest
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="approval was used")
     assert len(server.requests) == 1
 
@@ -222,17 +228,17 @@ def exercise(scratch, server):
     )
     for requests, invalid in enumerate(refused_mappings, start=2):
         server.mapping = invalid
-        run("prepare-disclosure", "--route", LOCAL)
+        run("prepare-disclosure", "--route", local)
         _, approval, _ = inspect(0)
-        run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+        run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
             error="did not satisfy the migration mapping rules")
         assert proposal.read_bytes() == accepted_bytes
         assert len(server.requests) == requests
 
     server.redirect = True
-    run("prepare-disclosure", "--route", LOCAL)
+    run("prepare-disclosure", "--route", local)
     _, approval, _ = inspect(0)
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+    run("propose-mapping", "--route", local, "--confirm-disclosure", approval, "--max-usd", "0",
         error="HTTP 307")
     assert len(server.requests) == len(refused_mappings) + 2
     assert all(path == "/v1/chat/completions" for path, _ in server.requests)
@@ -246,7 +252,7 @@ def exercise(scratch, server):
 
 
 if __name__ == "__main__":
-    with http.server.HTTPServer(("127.0.0.1", 1234), Stub) as server:
+    with http.server.HTTPServer(("127.0.0.1", 0), Stub) as server:
         server.requests, server.mapping, server.redirect = [], MAPPING, False
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:

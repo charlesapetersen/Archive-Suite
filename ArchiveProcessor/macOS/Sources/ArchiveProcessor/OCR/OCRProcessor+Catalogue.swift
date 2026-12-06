@@ -16,6 +16,7 @@ extension OCRProcessor {
     /// general layer now, for a run that has no config of its own yet.
     func beginCatalogueRun(outputRoot: URL, sources: [URL], resuming: Bool = false,
                            keepPreservationCopies: Bool? = nil,
+                           migration: StagedMigrationBatch? = nil,
                            confirmResume: () -> Bool = { true }) async -> Bool {
         do {
             let lease = try ProcessorCatalogueRun.Lease(journal: Self.pendingCatalogueURL)
@@ -34,6 +35,11 @@ extension OCRProcessor {
                     checkForPendingBatch()
                     statusMessage = "A Process Files working copy is still saved. Resume it before starting another run."
                     return false
+                }
+                if let migration = saved.migration {
+                    try await PDFGenerator.runWorker(priority: .utility) {
+                        for group in migration.groups { try group.record.verifyImages(in: group.folder) }
+                    }
                 }
                 catalogueRun = saved
                 catalogueRunLease = lease
@@ -66,7 +72,8 @@ extension OCRProcessor {
                 } : nil
             catalogueRun = try ProcessorCatalogueRun.create(outputRoot: outputRoot, sources: sources,
                                                             journal: Self.pendingCatalogueURL, preservationIntake: intake,
-                                                            captureHandoffPhotos: captureHandoff.isEmpty ? nil : captureHandoff)
+                                                            captureHandoffPhotos: captureHandoff.isEmpty ? nil : captureHandoff,
+                                                            migration: migration)
             catalogueRunLease = lease
             return true
         } catch {
@@ -153,6 +160,7 @@ extension OCRProcessor {
         let preOCRed: Bool
         let mergeInputs: [CatalogueMergeInput]?
         let preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
+        let migration: MigrationIntake.Sidecar?
     }
 
     /// Reserve final destinations and prepare derivative copies after review, then freeze the whole plan
@@ -171,12 +179,14 @@ extension OCRProcessor {
                                                  written: written)
                 let workingRoot = run.workingRoot
                 let outputRoot = run.outputRoot
+                let migration = run.migration
                 let captureCandidates: [URL: PreservationCopy.Fingerprint] = run.captureHandoffPhotos.map { snapshot in
                     let read = Set(jobs.lazy.filter { $0.status == .succeeded }.map(\.sourceURL))
                     let warnings = Set(placeholderOutputs)
                     return snapshot.filter { read.contains($0.key) && !warnings.contains($0.key.lastPathComponent) }
                 } ?? [:]
                 let prepared = try await PDFGenerator.runWorker(priority: .utility) {
+                    for group in migration?.groups ?? [] { try group.record.verifyImages(in: group.folder) }
                     return try Self.prepareCatalogueFiles(drafts, workingRoot: workingRoot, outputRoot: outputRoot,
                                                           captureSources: Set(captureCandidates.keys))
                 }
@@ -278,6 +288,12 @@ extension OCRProcessor {
         }
         var seen = Set<URL>()
         let distinct = jobs.compactMap { work[$0.sourceURL] }.filter { seen.insert($0).inserted }
+        var migrationBySource: [URL: StagedMigrationBatch.Group] = [:]
+        for group in run.migration?.groups ?? [] {
+            guard let first = group.files.first, let pdf = work[first],
+                  sourcesByPDF[pdf] == group.files else { throw StagedMigrationBatch.Failure.incompleteOutput }
+            migrationBySource[first] = group
+        }
         let finalSegments = segments.isEmpty && run.sources.count == jobs.count
             ? currentSegments(files: jobs.map(\.sourceURL)) : segments
         let jobBySource = Dictionary(jobs.map { ($0.sourceURL, $0) }, uniquingKeysWith: { first, _ in first })
@@ -358,8 +374,17 @@ extension OCRProcessor {
                 exports = artifacts.filter { $0.source != pdf }.map { .init(prepared: $0.source, destination: $0.destination) }
                 reserved.formUnion(artifacts.map { OutputFileSafety.pathKey($0.destination) })
             } else {
-                let desired = try catalogueOutputFolder(for: first, in: run.outputRoot)
-                    .appendingPathComponent(pdf.lastPathComponent)
+                let desired: URL
+                if let group = migrationBySource[first] {
+                    let folder = group.destination(in: run.outputRoot)
+                    try ProcessorCatalogueFiling.prepareDirectory(folder, in: run.outputRoot)
+                    let name = folder.lastPathComponent + ".pdf"
+                    let companion = CatalogueRecord.companionFilename(forPDFFilename: name)
+                    desired = folder.appendingPathComponent(companion.utf8.count <= Int(NAME_MAX) ? name : "Reading.pdf")
+                } else {
+                    desired = try catalogueOutputFolder(for: first, in: run.outputRoot)
+                        .appendingPathComponent(pdf.lastPathComponent)
+                }
                 destination = OutputFileSafety.reserveUniqueDestination(preferred: desired, reservedPaths: &reserved,
                                                                         reserveCatalogueCompanion: true)
                 let images = sources.compactMap { exportedImageMap[$0] }
@@ -384,7 +409,8 @@ extension OCRProcessor {
             guard exports.allSatisfy({ run.contains($0.prepared) }) else { throw CocoaError(.fileWriteInvalidFileName) }
             return DraftFile(pdf: pdf, sources: sources, destination: destination, identity: identity,
                              document: document, fileFields: fileFields, exports: exports, preOCRed: preOCRed,
-                             mergeInputs: catalogueMergeInputs[pdf], preservationIntake: run.preservationIntake)
+                             mergeInputs: catalogueMergeInputs[pdf], preservationIntake: run.preservationIntake,
+                             migration: migrationBySource[first]?.record)
         }
     }
 
@@ -498,14 +524,22 @@ extension OCRProcessor {
             guard sourcePages.reduce(0, { $0 + $1.roles.count }) == pdf.pageCount else {
                 throw PDFError.sourceUnreadable(draft.pdf)
             }
+            if let migration = draft.migration {
+                guard sourcePages.count == migration.pages.count, !(0..<pdf.pageCount).contains(where: {
+                    pdf.page(at: $0)?.string?.hasPrefix(PDFGenerator.imagePlaceholderPrefix) == true
+                }) else { throw StagedMigrationBatch.Failure.incompleteOutput }
+            }
             let preservation = try draft.preservationIntake.map { intake in
                 let inputs = try Self.preservationPages(for: draft, pages: sourcePages, intake: intake)
                 return try ProcessorPreservationFiling(fileID: draft.identity.fileID, pages: sourcePages, inputs: inputs)
                     .named(for: draft.destination)
             }
-            let data = try ProcessorCatalogueRecord(identity: draft.identity, sourcePages: sourcePages,
+            var data = try ProcessorCatalogueRecord(identity: draft.identity, sourcePages: sourcePages,
                                                       document: draft.document, fileFields: draft.fileFields,
                                                       preservationManifestSHA256: preservation?.manifest.digest()).encoded()
+            if let migration = draft.migration {
+                data = try migration.applying(to: CatalogueRecord(json: data)).originalJSON
+            }
             let prepared = workingRoot.appendingPathComponent(draft.identity.fileID.uuidString + ".prepared.pdf")
             // A working PDF written with its identity is filed as it is; any other gets a copy that adds one.
             let carried = try Data(contentsOf: draft.pdf)

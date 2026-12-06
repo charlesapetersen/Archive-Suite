@@ -25,7 +25,8 @@ extension OCRProcessor {
         func stop() -> Bool { cleanupTempFiles(); return false }
 
         let segPlan = segmentationPlan(tagging: mode, runConfig: runConfig)
-        let preGrouped = plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty
+        let migration = catalogueRun?.migration
+        let preGrouped = migration != nil || (plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty)
         let combinedWindow = tagging && (mode == .autoDate || mode == .human)
             && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
         let reviewPerPage = (segPlan == .perPageReview || segPlan == .noTagging)
@@ -114,7 +115,17 @@ extension OCRProcessor {
 
         // Segmentation: pre-grouped from Live Capture, else the window segmenter and its review, else the
         // per-page review. Resume skips only the whole-run review the user turned off.
-        if preGrouped {
+        if let migration {
+            let starts = Set(migration.groups.compactMap { $0.files.first })
+            for index in jobs.indices {
+                let classification: DocumentClassification = starts.contains(jobs[index].sourceURL) ? .documentStart : .documentContinuation
+                jobs[index].classification = classification
+                if let result = jobs[index].result {
+                    jobs[index].result = result.with(classification: classification, rotationDegrees: result.rotationDegrees)
+                }
+            }
+            segments = migration.groups.map { DocumentSegment(pdfURLs: $0.files) }
+        } else if preGrouped {
             // Groups were defined on the phone — apply them directly, skip LLM segmentation.
             applyPreGroupedClassifications(files: files)
             rebuildSegments(files: files)
@@ -281,7 +292,7 @@ extension OCRProcessor {
         // outputURLMap and before organization moves files. No-op unless the run exports originals.
         await exportOriginalImages(runConfig: runConfig)
 
-        let mergeDocuments = lateRunOutputSettings(for: runConfig).mergeDocuments
+        let mergeDocuments = migration != nil || lateRunOutputSettings(for: runConfig).mergeDocuments
         guard !Task.isCancelled else { return stop() }
 
         // Merge multi-page documents (before collection organization moves files).

@@ -68,20 +68,27 @@ enum MigrationContainers {
         var items: [(String, [ContainerLevel: ContainerFieldSet])] = []
         for entry in entries {
             guard let target = entry.target else { throw MigrationError.invalid("An accepted container assignment has no target.") }
-            var levels: [ContainerLevel: ContainerFieldSet] = [:]
-            for (name, fact) in entry.containers {
-                guard let field = ContainerField(rawValue: name), case .text(let value) = fact.value else {
-                    throw MigrationError.invalid("An approved container assignment is invalid.")
-                }
-                let level = field.homeLevel ?? .folder
-                levels[level, default: ContainerFieldSet()][field] = ContainerValue(value, source: .path, reader: fact.rule)
-            }
-            items.append(((target as NSString).lastPathComponent, levels))
+            items.append(((target as NSString).lastPathComponent, try levels(entry.containers)))
         }
-        items.sort { ContainerOrder.precedes($0.0, $1.0) }
+        return makeFile(items)
+    }
+
+    static func levels(_ facts: [String: MigrationManifest.Fact]) throws -> [ContainerLevel: ContainerFieldSet] {
+        var levels: [ContainerLevel: ContainerFieldSet] = [:]
+        for (name, fact) in facts {
+            guard let field = ContainerField(rawValue: name), case .text(let value) = fact.value else {
+                throw MigrationError.invalid("An approved container assignment is invalid.")
+            }
+            let level = field.homeLevel ?? .folder
+            levels[level, default: ContainerFieldSet()][field] = ContainerValue(value, source: .path, reader: fact.rule)
+        }
+        return levels
+    }
+
+    static func makeFile(_ items: [(String, [ContainerLevel: ContainerFieldSet])]) -> ContainerFile {
         var prior: [ContainerLevel: ContainerFieldSet] = [:]
         var runs: [ContainerRun] = []
-        for (name, levels) in items {
+        for (name, levels) in items.sorted(by: { ContainerOrder.precedes($0.0, $1.0) }) {
             // A run resets its own level and every deeper run. Re-emit any deeper levels that
             // still apply, and use an empty run to end a value absent from the next assignment.
             if let first = ContainerLevel.allCases.first(where: { prior[$0] != levels[$0] }) {

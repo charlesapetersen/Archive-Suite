@@ -83,6 +83,11 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
         return try body(parent)
     }
 
+    func withFiledDirectory(_ operation: (Int32) throws -> Void) throws {
+        let filer = try Self.filer(root: root, instance: rootInstanceID)
+        try filer.withDestinationDirectory(at: occurrence, matching: destination, operation)
+    }
+
     /// File a secondary export after the authoritative pair verifies. The working export is available
     /// until the enclosing Finish commits its ledger. An export is an image or a table CSV (W49.proc-table-csv-verify).
     func fileExport(_ source: URL, to export: URL, acceptMatchingCSV: Bool = false) throws {

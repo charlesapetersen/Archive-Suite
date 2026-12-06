@@ -137,6 +137,7 @@ public final class MigrationSession {
 
     @discardableResult
     public func propose(route: MappingRoute, confirmation: String, cap: String,
+                        credential: () -> String? = { nil },
                         progress: MigrationProgress.Handler? = nil) async throws -> MigrationSpec {
         try MigrationProgress.report(progress, .mapping, 0, 1)
         let approval = try MigrationFiles.reader.withoutDownload {
@@ -158,11 +159,11 @@ public final class MigrationSession {
             } else {
                 priorSpend = 0
             }
-            let key = try route.authorize(cap: cap, priorSpendUSD: priorSpend, environment: ProcessInfo.processInfo.environment)
             let snapshot = try validated(inventory)
             // Refuse an unsafe output before spending or disclosing anything.
             _ = try inspect(Self.proposalName)
             _ = try inspect(Self.rationaleName)
+            let key = try route.authorize(cap: cap, priorSpendUSD: priorSpend, credential: credential)
             record.used = true
             let updatedLedger = SpendLedger(totalUSD: priorSpend + route.maximumUSD)
             try publish([

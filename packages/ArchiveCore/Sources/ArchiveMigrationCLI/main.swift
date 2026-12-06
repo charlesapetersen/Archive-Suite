@@ -1,6 +1,7 @@
 import ArchiveCore
 import Darwin
 import Foundation
+import Security
 
 struct MigrationCommandError: LocalizedError {
     let message: String
@@ -25,8 +26,28 @@ Usage
   migrate-archive.sh containers STATE DESTINATION
 
 STATE is an existing private directory outside the source and originals directories.
-ROUTE is local:MODEL (LM Studio) or openai:gpt-6-luna.
+ROUTE is local:MODEL[@PORT] (a server on this Mac, port 1234 by default) or openai:gpt-6-luna.
 """
+
+/// The OpenAI account saved by Processor. Keychain may ask for permission on the
+/// first confirmed request from this executable.
+func processorOpenAIKey() -> String? {
+    if let override = ProcessInfo.processInfo.environment["ARCHIVE_MIGRATION_OPENAI_KEY"] {
+        return override
+    }
+    let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.archiveprocessor.app",
+        kSecAttrAccount as String: "OpenAI",
+        kSecReturnData as String: true,
+        kSecMatchLimit as String: kSecMatchLimitOne
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else {
+        return nil
+    }
+    return String(data: data, encoding: .utf8)
+}
 
 func withoutDownloads<T>(_ body: () throws -> T) throws -> T {
     let kind = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
@@ -65,7 +86,9 @@ func run(_ args: [String]) async throws {
               let route = options["--route"]?.first?.first,
               let confirmed = options["--confirm-disclosure"]?.first?.first,
               let cap = options["--max-usd"]?.first?.first else { throw MigrationCommandError(usage) }
-        try await state.propose(route: MappingRoute(route), confirmation: confirmed, cap: cap)
+        let mappingRoute = try MappingRoute(route)
+        try await state.propose(route: mappingRoute, confirmation: confirmed, cap: cap,
+                                credential: { mappingRoute.cloud ? processorOpenAIKey() : nil })
         print("Mapping proposal saved as migration-proposal.json. Read mapping-rationale.md before running dry-run.")
         return
     }
@@ -110,8 +133,15 @@ func run(_ args: [String]) async throws {
             try state.decide(action: action, reasons: reason.components(separatedBy: ","))
             print("Decisions applied. Open the refreshed review-sheet.html for further edits.")
         case ("import", 3):
-            try state.runImport(.apply, destination: args[2], preparePDF: prepareReadingPDF)
+            let result = try state.runImport(.apply, destination: args[2], preparePDF: prepareReadingPDF)
             print("Verified the derived archive. Read verify-report.md in the state directory.")
+            if !result.processorIntakeFolders.isEmpty {
+                print("To reveal a staged folder in Finder, run its command, then drag the folder into Processor’s Process Files window:")
+                for folder in result.processorIntakeFolders {
+                    let quotedPath = "'" + folder.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+                    print("  open -R \(quotedPath)")
+                }
+            }
         case ("verify", 3):
             try state.runImport(.verify, destination: args[2], preparePDF: prepareReadingPDF)
             print("Verified the derived archive. Read verify-report.md in the state directory.")

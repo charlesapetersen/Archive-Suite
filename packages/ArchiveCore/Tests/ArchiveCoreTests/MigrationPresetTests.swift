@@ -207,10 +207,11 @@ final class MigrationPresetTests: XCTestCase {
         XCTAssertEqual(result.processorIntakeFolders.count, 2)
         XCTAssertTrue(result.filedPDFs.isEmpty)
         XCTAssertNotNil(result.receipt)
-        for (folder, paths) in zip(result.processorIntakeFolders, approved.plan.entries.filter { $0.decision == .accept }.map(\.sourcePaths)) {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("migration-intake.json").path))
-            for (index, path) in paths.enumerated() {
-                let staged = folder.appendingPathComponent(String(format: "%06d.png", index + 1))
+        for (folder, entry) in zip(result.processorIntakeFolders, approved.plan.entries.filter { $0.decision == .accept }) {
+            let intake = try XCTUnwrap(MigrationIntake.read(in: folder))
+            XCTAssertEqual(intake.target, entry.target)
+            XCTAssertEqual(intake.pages.count, entry.sourcePaths.count)
+            for (staged, path) in zip(intake.imageURLs(in: folder), entry.sourcePaths) {
                 XCTAssertEqual(try Data(contentsOf: staged), try Data(contentsOf: source.appendingPathComponent(path)))
             }
         }

@@ -21318,3 +21318,10 @@ the same three lines and landing them separately would silently revert part of t
   The signed Release audit passed under the shared heavy-work lock, covering the apps, libusb linkage and notices, DMG staging inputs and Agent Tools. Binary distribution requires a release-matched libusb relink kit and a clean-machine relink check.
   The [wired capture specification](SPEC/live-capture-android-usb.md) records the protocol and packaging requirements. [W52.capture-android-aoa-smoke](execution-plans/items/W52.capture-android-aoa-smoke.md) tracks signed-app verification with a physical phone.
   <!-- /W52.capture-android-aoa-build -->
+- [x] **W52.migration-kit-handoff-polish — Auto-apply staged Migration Kit metadata and reuse Processor Keychain keys [S-M]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: processor,core) (uses: build) · Completed 2026-12-06 (this commit).
+  The CLI prints a Finder reveal command for each staged folder. Process Files previews approved values, checks staged image hashes and uses the reviewed order to build one PDF per group. It keeps the approved document and file facts with their evidence and files the reviewed container values in the destination folder. The run journal retains the approved facts for recovery.
+  Confirmed mapping requests can read the saved OpenAI key from Processor's Keychain account. The CLI also accepts a model and port for OpenAI-compatible servers on this Mac. The preview binds the endpoint and payload to one confirmation, and the cost check precedes credential lookup.
+  Under the heavy lock, ArchiveCore, both Migration Kit CLI proofs, all 120 ArchiveProcessorTests via `xcrun xctest`, Reader and Notes unit smoke tests, release-driver lint, and the catalogue write-surface lint passed. The credential test used a stand-in key.
+  A scratch CLI-to-Processor run used Apple Vision to file two ordered pages in one searchable PDF. Read-back confirmed the approved title and box record, and the CLI reverified the staged archive after OCR.
+  No migration written: nothing to migrate.
+  <!-- /W52.migration-kit-handoff-polish -->
