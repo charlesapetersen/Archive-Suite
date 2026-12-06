@@ -2,12 +2,15 @@ import AppKit
 import SwiftUI
 import ArchiveCoreUI
 import ArchiveCore
+import ProcessorCore
 
 @main
 struct ArchiveProcessorApp: App {
     @NSApplicationDelegateAdaptor(ProcessorAppDelegate.self) private var appDelegate
     // The Backup Folder has one active capture roster, even with multiple Process Files windows.
     @StateObject private var capture = CaptureSession()
+    // All main windows share the startup prompt sequence.
+    @State private var firstLaunchOnboarding = FirstLaunchOnboarding()
 
     init() {
         var appearanceForced = false
@@ -47,10 +50,10 @@ struct ArchiveProcessorApp: App {
             if ProcessorAppDelegate.launchesWindowlessTest {
                 ArchiveTestHost.HiddenWindowStub()
             } else {
-                ContentView(capture: capture)
+                ContentView(capture: capture, firstLaunchOnboarding: $firstLaunchOnboarding)
             }
 #else
-            ContentView(capture: capture)
+            ContentView(capture: capture, firstLaunchOnboarding: $firstLaunchOnboarding)
 #endif
         }
         .windowStyle(.titleBar)

@@ -337,6 +337,15 @@ emulator's launcher at two densities. (accepted: fixed history, W40.fix-android-
   [Owner walkthrough evidence](../verification/evidence/processor/W40.g3-owner-walkthrough-20261123.md).
   (accepted: fixed by W40.fix-processor-local-notice)
 
+## FIXED (2026-12-05) — Processor first-launch prompts overlapped
+
+- On a clean install, the local-storage alert covered the Secure API Key Storage sheet. Processor now
+  waits for the alert to close before showing the Keychain sheet and for that sheet to close before
+  showing any remaining automatic setup prompt.
+  [Sonoma evidence](../verification/evidence/core/W50.rc-older-macos-functional.md) ·
+  [Sequoia evidence](../verification/evidence/core/W50.rc-sequoia-vm-smoke.md).
+  (accepted: fixed by W40.fix-processor-stacked-first-launch-modals)
+
 ## FIXED (2026-11-28) — Processor Settings made common controls hard to find
 
 - Processing puts the privacy switch and setup questions beside the workflow presets. A single

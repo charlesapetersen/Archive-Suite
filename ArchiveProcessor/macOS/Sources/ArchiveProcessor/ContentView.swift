@@ -1,10 +1,12 @@
 import ArchiveCore
 import ArchiveCoreUI
+import ProcessorCore
 import SwiftUI
 
 struct ContentView: View {
     @StateObject private var processor = OCRProcessor()
     @ObservedObject var capture: CaptureSession
+    @Binding var firstLaunchOnboarding: FirstLaunchOnboarding
     @ObservedObject private var gemma = ManagedGemma.shared
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
 #if DEBUG
@@ -21,9 +23,9 @@ struct ContentView: View {
         ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1" ? .live : .files
 #endif
     @AppStorage(DefaultsKeys.hasSeenKeyOnboarding) private var hasSeenKeyOnboarding = false
-    @State private var showKeyOnboarding = false
     @AppStorage(DefaultsKeys.hasSeenGeneralInterview) private var hasSeenGeneralInterview = false
-    @State private var showGeneralInterview = false
+    @AppStorage(DefaultsKeys.keychainExplained) private var keychainExplained = false
+    @State private var onboardingSheet: FirstLaunchOnboarding.Sheet?
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
@@ -169,11 +171,15 @@ struct ContentView: View {
             SegmentationProofDriver.runIfRequested()         // PAID (cents) W36 one real folder through real models
 #endif
             Task { @MainActor in
-                CloudDriveWarning.showAtFirstLaunch(
-                    testLaunch: KeychainHelper.isHeadlessTestMode,
-                    title: "Keep files for this app stored locally"
-                )
-                maybePresentKeyOnboarding()
+                if firstLaunchOnboarding.beginLocalStorageNotice() {
+                    // This runs an AppKit modal loop. Only release the sheets after it returns.
+                    CloudDriveWarning.showAtFirstLaunch(
+                        testLaunch: KeychainHelper.isHeadlessTestMode,
+                        title: "Keep files for this app stored locally"
+                    )
+                    firstLaunchOnboarding.localStorageNoticeDidFinish()
+                }
+                presentNextOnboardingSheet()
             }
         }
 #if DEBUG
@@ -199,10 +205,30 @@ struct ContentView: View {
             mode = .files
             DispatchQueue.main.async { NotificationCenter.default.post(name: .improveOCRHandoff, object: nil) }
         }
-        .sheet(isPresented: $showKeyOnboarding) {
-            ProviderKeyWizard(allowCredentialInteraction: false) {
-                showKeyOnboarding = false
-                hasSeenKeyOnboarding = true
+        .onChange(of: mode) { _, currentMode in
+            if currentMode == .files { presentNextOnboardingSheet() }
+        }
+        .sheet(item: $onboardingSheet, onDismiss: {
+            firstLaunchOnboarding.sheetDidDismiss()
+            presentNextOnboardingSheet()
+        }) { sheet in
+            switch sheet {
+            case .keychainExplanation:
+                KeychainExplanationSheet {
+                    keychainExplained = true
+                    onboardingSheet = nil
+                }
+            case .generalInterview:
+                GeneralInterviewView {
+                    hasSeenGeneralInterview = true
+                    hasSeenKeyOnboarding = true   // the interview offers the key wizard itself
+                    onboardingSheet = nil
+                }
+            case .keyWizard:
+                ProviderKeyWizard(allowCredentialInteraction: false) {
+                    hasSeenKeyOnboarding = true
+                    onboardingSheet = nil
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .processorShortcutOpenURLs)) { _ in
@@ -249,32 +275,20 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 700)
-        // On this view rather than beside the key wizard's sheet, so neither is a second sheet on one view.
-        .sheet(isPresented: $showGeneralInterview) {
-            GeneralInterviewView {
-                showGeneralInterview = false
-                hasSeenGeneralInterview = true
-                hasSeenKeyOnboarding = true   // the interview offers the key wizard itself
-            }
-        }
     }
 
-    /// At first launch, the general interview (W46.settings-interviews), which shows the keys found and offers the
-    /// key wizard. After it, the key wizard alone still opens once for a Mac with no key of any kind (dismissible;
-    /// always re-openable from Settings). Only whether a key exists is checked, so no Keychain prompt. Skipped in the
-    /// headless test modes.
-    private func maybePresentKeyOnboarding() {
+    private func presentNextOnboardingSheet() {
         var askedByUITest = false
 #if DEBUG
         askedByUITest = ProcessorUITestConfiguration.showsGeneralInterview
 #endif
-        if askedByUITest || (!hasSeenGeneralInterview && !KeychainHelper.isHeadlessTestMode) {
-            showGeneralInterview = true
-            return
-        }
-        guard !KeychainHelper.isHeadlessTestMode else { return }
-        guard !hasSeenKeyOnboarding else { return }
-        let hasAnyKey = MacInventory.keyAccounts.contains { KeychainHelper.exists(account: $0.account) }
-        if !hasAnyKey { showKeyOnboarding = true }
+        let isHeadless = KeychainHelper.isHeadlessTestMode
+        guard let next = firstLaunchOnboarding.takeNextSheet(
+            needsKeychainExplanation: mode == .files && !keychainExplained,
+            needsGeneralInterview: askedByUITest || (!isHeadless && !hasSeenGeneralInterview),
+            needsKeyWizard: !isHeadless && !hasSeenKeyOnboarding
+                && !MacInventory.keyAccounts.contains { KeychainHelper.exists(account: $0.account) }
+        ) else { return }
+        onboardingSheet = next
     }
 }
