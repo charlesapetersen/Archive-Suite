@@ -225,6 +225,24 @@ printf -- '- [ ] **W9.plain**\n' > "$T/todo.md"
 OUT="$(AUTONOMOUS_PLAN="$T/plan.md" AUTONOMOUS_TODO="$T/todo.md" AUTONOMOUS_TODO_DONE="$T/nonexistent.md" bash "$CHECK" 2>&1)"; RC=$?
 [ "$RC" = 0 ] && ok "a missing archive is a no-op, not an error" || bad "missing archive broke it: rc=$RC $OUT"
 
+# ---- 12. Audit review records beside the tracker under test ------------------------------------------
+mkdir "$T/old"
+printf 'This pass filed no tracker items.\n' > "$T/old/W49.proc-arch-review-fixture.md"
+run '## WORK QUEUE
+- [ ] **W49.other — unrelated work**
+## HOLD QUEUE' '- [ ] **W49.other — unrelated work**'
+case "$RC $OUT" in
+  "1   ⚠ UNQUEUED CANDIDATES IN old/ — old/W49.proc-arch-review-fixture.md:"*)
+    ok "an unqueued review in the tracker fixture has a readable diagnostic" ;;
+  *) bad "unqueued review not reported: rc=$RC $OUT" ;;
+esac
+
+refute='- [ ] **W49.fixture-refute — Refute candidates in old/W49.proc-arch-review-fixture.md**'
+run "## WORK QUEUE
+$refute
+## HOLD QUEUE" "$refute"
+[ "$RC" = 0 ] && ok "a queued refute item accounts for its review" || bad "queued review flagged: rc=$RC $OUT"
+
 echo
 echo "  $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

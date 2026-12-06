@@ -125,11 +125,12 @@ for path in sys.argv[2:]:
 PY
 )" || baduses="uses audit could not run"
 
-# Owner, 2026-12-05: prevent unqueued bug candidates from being stranded in gitignored `old/` review records.
-orphancands="$(python3 -I - "$ROOT" "$TODO" <<'PY'
+# Owner, 2026-12-05: prevent unqueued bug candidates from being stranded in `old/` review records.
+# Use the archive beside the tracker being checked so scratch trackers never audit live review records.
+orphancands="$(python3 -I - "$TODO" <<'PY'
 import glob, os, re, sys
-root, todo_path = sys.argv[1], sys.argv[2]
-old_dir = os.path.join(root, "old")
+todo_path = sys.argv[1]
+old_dir = os.path.join(os.path.dirname(os.path.abspath(todo_path)), "old")
 if not os.path.isdir(old_dir):
     sys.exit(0)
 todo = open(todo_path, encoding="utf-8").read()
@@ -152,7 +153,7 @@ if [ -n "$baduses" ]; then
 fi
 
 if [ -n "$orphancands" ]; then
-  printf '%s\n' "$orphancands" | sed 's/^/  ⚠ UNQUEUED CANDIDATES IN old/ — /'
+  printf '%s\n' "$orphancands" | sed 's|^|  ⚠ UNQUEUED CANDIDATES IN old/ — |'
   echo "      Put pending candidates in verification/SUSPECTS.md or queue an open refute item in SUITE_TODO.md + AUTONOMOUS_PLAN.md (owner, 2026-12-05)."
 fi
 

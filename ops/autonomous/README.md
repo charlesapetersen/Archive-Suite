@@ -925,6 +925,8 @@ is that drift is silent**, so `health-gate.sh` now runs `check-tracker-sync.sh` 
   would report phantom drift. Portable POSIX awk only (macOS `/usr/bin/awk` has no 3-arg `match()`).
 - Run it directly anytime: `ops/autonomous/check-tracker-sync.sh` (read-only; `0` in sync, `1` drift,
   `2` bad input; `TRACKER_SYNC_QUIET=1` silences the success line but never a divergence).
+- The review-candidate audit reads `old/` beside the selected `SUITE_TODO.md`. A scratch tracker passed
+  through `AUTONOMOUS_TODO` uses the review records beside that fixture.
 - It doubles as the **equivalence check for the tracker consolidation** — "do both sources report the same
   item state?" is exactly the assertion a strangler migration needs while both lists still exist.
 
