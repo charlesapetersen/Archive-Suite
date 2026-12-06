@@ -169,9 +169,10 @@ fun CaptureScreen(vm: CaptureViewModel) {
             // the only way back to the QR scanner — e.g. to switch a USB-paired phone (host 127.0.0.1)
             // over to Wi-Fi. Captured photos are kept and upload after reconnecting.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(vm.endpoint?.let { "Connected · ${it.name}" } ?: "Not connected",
-                     color = Color(0xFF8E8E93), style = MaterialTheme.typography.labelMedium)
-                Spacer(Modifier.weight(1f))
+                Text(vm.endpoint?.let {
+                    if (it.isAoa && !vm.usbConnected) "USB disconnected · ${it.name}" else "Connected · ${it.name}"
+                } ?: "Not connected", Modifier.weight(1f),
+                    color = Color(0xFF8E8E93), style = MaterialTheme.typography.labelMedium)
                 // Backup safety net: copy what's on the phone to the gallery if it won't transfer.
                 if (vm.items.isNotEmpty()) {
                     TextButton(onClick = { withGalleryAccess { vm.saveToPhone() } }) { Text("Save to phone", color = Color.White) }
@@ -180,6 +181,13 @@ fun CaptureScreen(vm: CaptureViewModel) {
                     onClick = { showRepairConfirm = true },
                     modifier = Modifier.semantics { contentDescription = "Re-pair with a Mac" }
                 ) { Text("Re-pair", color = Color.White) }
+            }
+
+            if (vm.endpoint?.isAoa == true && !vm.usbConnected) {
+                Text(vm.usbStatus, color = Color(0xFF8E8E93), style = MaterialTheme.typography.labelMedium)
+                if (vm.usbStatus.startsWith("USB access was denied")) {
+                    TextButton(onClick = vm::retryUsbPermission) { Text("Allow USB", color = Color.White) }
+                }
             }
 
             // End segment — above the photos and away from the shutter, to avoid accidental taps. This is

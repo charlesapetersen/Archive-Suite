@@ -76,6 +76,9 @@ targets:
         product: VisionOCRKit
       - package: ProcessorCore
       - sdk: AppIntents.framework
+      - sdk: IOKit.framework
+      - sdk: CoreFoundation.framework
+      - sdk: Security.framework
     # The pinned static PDFium the Improve OCR writer links (W44.reocr-processor; owner, 2026-11-12). The script checks
     # the installed copy's SHA-256 and installs it from the machine's cached zip when missing; it never downloads.
     # Static because a separate dylib cannot pass library validation under the suite's self-signed certificate.
@@ -83,8 +86,19 @@ targets:
       - name: PDFium (pinned static build)
         script: '"$PROJECT_DIR/../scripts/bootstrap-pdfium.sh"'
         basedOnDependencyAnalysis: false
+      - name: libusb (pinned static build)
+        script: '"$PROJECT_DIR/../scripts/bootstrap-libusb.sh"'
+        basedOnDependencyAnalysis: false
     # Before Xcode signs the outer app: relocate the compression tools, then sign their changed Mach-O files.
     postBuildScripts:
+      - name: Bundle libusb license
+        script: |
+          dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/ThirdParty/libusb"
+          mkdir -p "$dst"
+          cp "$PROJECT_DIR/Vendor/libusb/COPYING" "$dst/COPYING"
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdParty/libusb/COPYING
       - name: Bundle searchable PDF compression (Release)
         script: 'python3 "$PROJECT_DIR/../scripts/bundle-compression-tools.py"'
         basedOnDependencyAnalysis: false
@@ -98,10 +112,11 @@ targets:
         INFOPLIST_FILE: Sources/ArchiveProcessor/Info.plist
         SWIFT_VERSION: "6.0"
         SWIFT_INCLUDE_PATHS: "$(PROJECT_DIR)/PDFium"
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/ArchiveProcessor/Models/KeychainQuery.h
+        HEADER_SEARCH_PATHS: ["$(inherited)", "$(PROJECT_DIR)/Vendor/libusb/include"]
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/ArchiveProcessor/ArchiveProcessor-Bridging-Header.h
         # FoundationModels (the macOS 27 on-device reader, OnDeviceModelClient) is weak, so the app still launches on
         # macOS 14-26, where the reader says it needs macOS 27.
-        OTHER_LDFLAGS: ["$(inherited)", "$(PROJECT_DIR)/Vendor/pdfium/lib/libpdfium.a", "-weak_framework", "FoundationModels"]
+        OTHER_LDFLAGS: ["$(inherited)", "$(PROJECT_DIR)/Vendor/pdfium/lib/libpdfium.a", "$(PROJECT_DIR)/Vendor/libusb/lib/libusb.a", "-weak_framework", "FoundationModels"]
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         Debug:

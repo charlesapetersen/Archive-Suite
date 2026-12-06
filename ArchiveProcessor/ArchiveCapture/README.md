@@ -39,8 +39,13 @@ Without a cable, copy the APK to the phone and open it; Android asks once to all
 
 1. On the Mac, open Archive Processor's **Live Capture** tab and click **Start**. The **Pair the phone** box shows a QR code.
 2. In Archive Capture, choose how the phone is connected, then point the camera at the QR code:
-   - **Wired (USB cable)** — the most reliable, and needs no shared network. Needs USB debugging on; the Processor
-     keeps `adb reverse` in place itself.
+   - **Wired (USB cable)** — choose this on a supported USB accessory phone, use a data cable, and allow USB
+     access if the Mac or Android asks. Scan the QR the first time. The phone can take photos while unplugged and
+     sends the saved queue after reconnecting. Physical USB compatibility is tracked in the
+     [wired smoke check](../../execution-plans/items/W52.capture-android-aoa-smoke.md).
+   - **Wired with USB debugging** — choose this if you already use Android platform-tools and USB debugging.
+     The Processor keeps `adb reverse` in place. Saved debugging pairings still reconnect the same way.
+     Replug if switching requires Android to leave accessory mode.
    - **Wi-Fi (same network)** — phone and Mac on one network (port 48627). Use it only on a network you trust.
    - **Cloud (Google Drive)** — for networks that block direct connections. In **Settings ▸ Capture**,
      sign in to Drive on the Mac before starting Live Capture. Sign in with the same Google account

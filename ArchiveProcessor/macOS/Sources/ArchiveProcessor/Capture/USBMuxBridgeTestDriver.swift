@@ -1,5 +1,7 @@
 #if DEBUG // a test driver, compiled out of Release
+import AppKit
 import Foundation
+import ProcessorCore
 import Network
 
 /// Headless, $0 test of the iPhone cable route's Mac end (W40.i-usb-mac; REFERENCE.md §Live Capture, USB local relay
@@ -586,6 +588,260 @@ enum USBMuxBridgeTestDriver {
             ?? NSTemporaryDirectory() + "usbmux-test.txt"
         try? report.write(toFile: outPath, atomically: true, encoding: .utf8)
         NSLog("USBMUX DONE: \(passed ? "ALL PASS" : "SOME FAILED") → \(outPath)")
+    }
+}
+
+@MainActor
+extension USBMuxBridgeTestDriver {
+    /// Windowless scratch run of the production framed host, loopback socket and CaptureServer.
+    @MainActor
+    enum AOA {
+        nonisolated static var requested: Bool {
+            ProcessInfo.processInfo.environment["AOA_TEST_ROOT"] != nil
+        }
+
+        static func runIfRequested() {
+            let env = ProcessInfo.processInfo.environment
+            guard let path = env["AOA_TEST_ROOT"], let backupPath = env["ARCHIVEPROC_TEST_BACKUP_ROOT"] else { return }
+            let temp = URL(fileURLWithPath: "/private/tmp", isDirectory: true).resolvingSymlinksInPath()
+            let root = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+            let backup = root.appendingPathComponent("backup", isDirectory: true)
+            let actualBackup = URL(fileURLWithPath: backupPath, isDirectory: true).resolvingSymlinksInPath()
+            guard root.lastPathComponent.hasPrefix("aoa-test."), root.deletingLastPathComponent().path == temp.path,
+                  actualBackup.path == backup.path else {
+                NSLog("AOA test requires a dedicated scratch backup root")
+                return
+            }
+            Task {
+                let report: String
+                do {
+                    try await exercise()
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\n"
+                } catch {
+                    report = "FAILED: \(error)\n"
+                }
+                try? report.write(to: root.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8)
+            }
+        }
+
+        private static func exercise() async throws {
+            let sender = UUID()
+            let session = CaptureSession()
+            let token = session.lanToken
+            let first = try await listen(session)
+            defer { first.stop() }
+            let initial = try Phone(port: session.cableListenPort, token: token)
+            let ledger = session.incomingFolder.appendingPathComponent("aoa-drain.json")
+            let positive = request("POST", "/phone/status", token: token, headers: status(sender, revision: 10, pending: 1))
+            // A directory at the scratch ledger path causes the atomic replacement to fail.
+            try FileManager.default.createDirectory(at: ledger, withIntermediateDirectories: false)
+            try check(try await initial.exchange(positive) == 500 && session.aoaPhonePendingCount == 1,
+                      "a failed heartbeat write is refused and holds Finish in memory")
+            try FileManager.default.removeItem(at: ledger)
+            try check(try await initial.exchange(positive) == 200, "same positive heartbeat durably retried")
+            try check(CablePeers.lastResolvedKey?.hasPrefix("aoa:") == true, "AOA receiver peer namespace")
+            try check(FileManager.default.fileExists(atPath: ledger.path), "positive heartbeat ack followed durable write")
+            initial.host.close()
+            first.stop()
+            try await wait { session.cableListenPort == 0 }
+
+            let reopened = CaptureSession()
+            try check(reopened.incomingFolder == session.incomingFolder && reopened.aoaPhonePendingCount == 1,
+                      "restored a hold before the first JPEG")
+            try check(reopened.relayPhonePendingCount == 0, "AOA held independently from Drive")
+            let server = try await listen(reopened)
+            defer { server.stop() }
+            let jpeg = try makeJPEG()
+            let headers = ["X-Group": "aoa-scratch", "X-Seq": "1", "X-Type": "document", "X-Quality": "Q2",
+                           "X-Year": "1968", "X-Month": "7", "X-Device": "Synthetic phone"]
+            let photo = request("POST", "/photo", token: token, headers: headers, body: jpeg)
+            let interrupted = try Phone(port: reopened.cableListenPort, token: token)
+            try interrupted.begin(Data(photo.dropLast(jpeg.count / 2)), finish: false)
+            interrupted.host.close()
+            try await Task.sleep(for: .milliseconds(25))
+            try check(reopened.photos.isEmpty && reopened.aoaPhonePendingCount == 1, "interrupted JPEG never admitted")
+
+            let retry = try Phone(port: reopened.cableListenPort, token: token)
+            try check(try await retry.exchange(request("GET", "/ping", token: token)) == 200, "authenticated ping")
+            reopened.manifestWriteOverride = { _, _ in false }
+            try check(try await retry.exchange(photo) == 500 && reopened.photoRosterNeedsSave, "manifest failure refuses receipt")
+            reopened.manifestWriteOverride = nil
+            try retry.begin(photo)
+            try await wait { !reopened.photoRosterNeedsSave && reopened.photos.count == 1 }
+            retry.host.close()   // No subsequent host step delivered the durable receipt to this phone.
+
+            let restarted = try Phone(port: reopened.cableListenPort, token: token)
+            try check(try await restarted.exchange(photo) == 200 && reopened.photos.count == 1, "lost receipt replays once")
+            guard let received = reopened.photos.first else { throw Failure.check("missing staged JPEG") }
+            try check(received.groupId == "aoa-scratch" && received.seq == 1 && received.quality == "Q2"
+                        && received.year == 1968 && received.month == 7 && (try Data(contentsOf: received.url)) == jpeg,
+                      "staged JPEG and metadata match wire bytes")
+            let complete = request("POST", "/segment/complete", token: token, headers: headers)
+            reopened.manifestWriteOverride = { _, _ in false }
+            try check(try await restarted.exchange(complete) == 500 && reopened.pendingTagGroup == nil,
+                      "segment marker refused without manifest")
+            reopened.manifestWriteOverride = nil
+            try check(try await restarted.exchange(complete) == 200 && reopened.pendingTagGroup?.id == "aoa-scratch",
+                      "segment marker retries and exposes one tag card")
+            let finish = request("POST", "/session/complete", token: token)
+            try check(try await restarted.exchange(finish) == 500, "Finish waits on durable cable hold")
+            let legacy = request("POST", "/phone/status", token: token, headers: ["X-Pending": "0"])
+            try check(try await restarted.exchange(legacy) == 400 && reopened.aoaPhonePendingCount == 1,
+                      "AOA rejects unstructured heartbeat")
+            let stale = request("POST", "/phone/status", token: token, headers: status(sender, revision: 9, pending: 0))
+            try check(try await direct(port: reopened.listenPort, request: stale) == 200 && reopened.aoaPhonePendingCount == 1,
+                      "fallback stale zero preserves hold")
+            let zero = request("POST", "/phone/status", token: token, headers: status(sender, revision: 11, pending: 0))
+            try check(try await direct(port: reopened.listenPort, request: zero) == 200 && reopened.aoaPhonePendingCount == 0,
+                      "same sender's newer fallback zero releases hold")
+            try check(try await restarted.exchange(finish) == 200, "Finish accepts drained queue")
+            restarted.host.close()
+        }
+
+        private static func listen(_ session: CaptureSession) async throws -> CaptureServer {
+            session.cableBridgeEnabled = false
+            session.beginStageSessionForTest()
+            let server = CaptureServer(session: session)
+            server.start()
+            do { try await wait { session.listenPort != 0 && session.cableListenPort != 0 } }
+            catch { server.stop(); throw error }
+            return server
+        }
+
+        private static func status(_ sender: UUID, revision: Int, pending: Int) -> [String: String] {
+            ["X-Phone-Sender": sender.uuidString, "X-Phone-Status-Revision": "\(revision)", "X-Pending": "\(pending)"]
+        }
+
+        private static func request(_ method: String, _ route: String, token: String,
+                                    headers: [String: String] = [:], body: Data = Data()) -> Data {
+            var head = "\(method) \(route) HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer \(token)\r\n"
+            for (name, value) in headers { head += "\(name): \(value)\r\n" }
+            head += "Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+            return Data(head.utf8) + body
+        }
+
+        private static func makeJPEG() throws -> Data {
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 32, pixelsHigh: 32, bitsPerSample: 8,
+                samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                let bytes = bitmap.bitmapData else { throw Failure.check("prepare JPEG fixture") }
+            bytes.update(repeating: 0x8b, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+            guard let jpeg = bitmap.representation(using: .jpeg, properties: [:]) else { throw Failure.check("encode JPEG fixture") }
+            return jpeg
+        }
+
+        private static func direct(port: UInt16, request: Data) async throws -> Int {
+            let socket = try AOASocket(port: port, peer: UUID().uuidString)
+            defer { socket.close() }
+            guard try socket.write(request) == request.count else { throw Failure.check("short local fallback write") }
+            socket.finishWriting()
+            var response = Data()
+            let deadline = ContinuousClock.now.advanced(by: .seconds(4))
+            while ContinuousClock.now < deadline {
+                if let next = try socket.read() {
+                    if next.isEmpty { return try responseStatus(response) }
+                    response.append(next)
+                }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            throw Failure.check("fallback response timed out")
+        }
+
+        private static func responseStatus(_ bytes: Data) throws -> Int {
+            guard let separator = bytes.range(of: Data("\r\n\r\n".utf8)),
+                  let head = String(data: bytes[..<separator.lowerBound], encoding: .utf8),
+                  let first = head.components(separatedBy: "\r\n").first,
+                  let code = first.split(separator: " ").dropFirst().first.flatMap({ Int($0) }),
+                  let length = head.components(separatedBy: "\r\n").first(where: { $0.lowercased().hasPrefix("content-length: ") }),
+                  Int(length.dropFirst("content-length: ".count)) == bytes.count - separator.upperBound else {
+                throw Failure.check("incomplete receiver reply")
+            }
+            return code
+        }
+
+        private static func wait(_ condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(4))
+            while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            try check(condition(), "receiver did not reach expected state")
+        }
+
+        private static func check(_ condition: Bool, _ message: String) throws {
+            if !condition { throw Failure.check(message) }
+        }
+
+        private enum Failure: Error { case check(String) }
+
+        private final class MockBulk: AOABulkIO {
+            var toHost = Data()
+            var toPhone = Data()
+            func read() throws -> Data { defer { toHost.removeAll() }; return toHost }
+            func write(_ record: Data) throws { toPhone.append(record) }
+        }
+
+        @MainActor
+        private final class Phone {
+            let host: AOAHostLink
+            private let bulk = MockBulk()
+            private let decoder = AOAFrame.Decoder()
+            private let keys: AOAKeys
+            private var id: UInt32 = 0
+
+            init(port: UInt16, token: String) throws {
+                let phone = Data(UUID().uuidString.utf8.prefix(32))
+                let mac = Data(UUID().uuidString.utf8.prefix(32))
+                let peer = UUID().uuidString
+                keys = AOAKeys(token: token, phone: phone, mac: mac)
+                host = AOAHostLink(token: token, challenge: { mac }) { try AOASocket(port: port, peer: peer) }
+                bulk.toHost = try AOAFrame(.clientHello, 0, phone).encode()
+                try host.step(bulk)
+                try decode()
+                guard let hello = try decoder.next(), hello.kind == .serverHello,
+                      keys.verify(Data(hello.body.suffix(32)), mac: true) else { throw Failure.check("Mac proof") }
+                bulk.toHost = try AOAFrame(.clientProof, 0, keys.proof(mac: false)).encode()
+                try host.step(bulk)
+                try decode()
+                guard try decoder.next(cipher: keys.macToPhone) == AOAFrame(.ready) else { throw Failure.check("READY") }
+            }
+
+            func begin(_ bytes: Data, finish: Bool = true) throws {
+                try check(bytes.count < AOAFrame.chunkSize, "fixture fits a single USB record")
+                id = id == 0 ? 1 : id + 2
+                try send(AOAFrame(.open, id))
+                try send(AOAFrame(.data, id, bytes))
+                if finish { try send(AOAFrame(.fin, id)) }
+                try host.step(bulk)
+            }
+
+            func exchange(_ request: Data) async throws -> Int {
+                try begin(request)
+                var response = Data()
+                let deadline = ContinuousClock.now.advanced(by: .seconds(4))
+                while ContinuousClock.now < deadline {
+                    try host.step(bulk)
+                    try decode()
+                    while let frame = try decoder.next(cipher: keys.macToPhone) {
+                        try check(frame.stream == id, "reply matches request stream")
+                        switch frame.kind {
+                        case .data:
+                            response.append(frame.body)
+                            try send(AOAFrame(.credit, id, Data([1])))
+                        case .fin:
+                            return try responseStatus(response)
+                        case .credit: break
+                        default: throw Failure.check("unexpected receiver frame")
+                        }
+                    }
+                    try await Task.sleep(for: .milliseconds(5))
+                }
+                throw Failure.check("cable response timed out")
+            }
+
+            private func decode() throws {
+                defer { bulk.toPhone.removeAll() }
+                try decoder.append(bulk.toPhone)
+            }
+
+            private func send(_ frame: AOAFrame) throws { bulk.toHost.append(try frame.encode(cipher: keys.phoneToMac)) }
+        }
     }
 }
 #endif

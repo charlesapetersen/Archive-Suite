@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import Combine
 import ArchiveCore
+import ProcessorCore
 
 /// Owns a live-capture session: the incoming folder, the pairing token, the received photos
 /// (grouped as the phone marked them), and the receiver server lifecycle. The `CaptureServer`
@@ -13,6 +14,7 @@ final class CaptureSession: ObservableObject {
     @Published private(set) var serverRunning = false
     @Published private(set) var listenPort: UInt16 = 0
     /// The iPhone cable route (W40.i-usb-mac): what `USBMuxBridge` last reported, for the pane's cable line.
+    @Published private(set) var androidCableStatus: AOABridge.Status?
     @Published private(set) var cableStatus: USBMuxBridge.Status = .noDevice
     /// The loopback-only port `CaptureServer` splices cable tunnels into (0 while it is not listening).
     @Published private(set) var cableListenPort: UInt16 = 0
@@ -45,6 +47,12 @@ final class CaptureSession: ObservableObject {
     private var savedRelayReports: [UUID: PhoneReport] = [:]
     private var relayDrainURL: URL { incomingFolder.appendingPathComponent("relay-drain.json") }
     private var hasSeenRelayTraffic = false
+    @Published private var aoaDrain = AOADrainLedger()
+    private var savedAOADrain = AOADrainLedger()
+    nonisolated private static let aoaDrainFile = "aoa-drain.json"
+    private var aoaDrainURL: URL { incomingFolder.appendingPathComponent(Self.aoaDrainFile) }
+    var aoaPhonePendingCount: Int { aoaDrain.pendingCount }
+
     private var directPhoneReports: [UUID: PhoneQueueStatus] = [:]
     private var relayWatcherUnavailable = false
     private var relayScanFailed = 0
@@ -81,12 +89,15 @@ final class CaptureSession: ObservableObject {
         let reported = phoneReports.values.lazy.filter {
             $0.holdsRelayDrain || now.timeIntervalSince($0.receivedAt) < 20
         }.map(\.status.pending).max() ?? 0
-        return max(legacy, reported)
+        return max(legacy, reported, aoaPhonePendingCount)
     }
     var phonePendingActive: Bool { phonePendingCount > 0 }
 
-    func updatePhonePending(_ count: Int, status: PhoneQueueStatus? = nil) {
+    @discardableResult
+    func updatePhonePending(_ count: Int, status: PhoneQueueStatus? = nil, viaAOA: Bool = false) -> Bool {
+        var durable = true
         if let status {
+            durable = updateAOADrain(status, viaAOA: viaAOA)
             if status.revision > (directPhoneReports[status.sender]?.revision ?? 0) {
                 directPhoneReports[status.sender] = status
             }
@@ -99,6 +110,24 @@ final class CaptureSession: ObservableObject {
         if headlessAutostart { FileHandle.standardError.write(Data("LIVECAPTURE_PHONE_PENDING \(count)\n".utf8)) }
         notePhoneContact()
         if processingMode == .live { liveProcessor.phoneStatusChanged() }
+        return durable
+    }
+
+    private func updateAOADrain(_ status: PhoneQueueStatus, viaAOA: Bool) -> Bool {
+        var next = aoaDrain
+        next.report(sender: status.sender, revision: status.revision, pending: status.pending, viaAOA: viaAOA,
+                    knownRevision: phoneReports[status.sender]?.status.revision ?? 0)
+        guard next != savedAOADrain else { return true }
+        do {
+            try JSONEncoder().encode(next).write(to: aoaDrainURL, options: .atomic)
+            aoaDrain = next
+            savedAOADrain = next
+            return true
+        } catch {
+            // Keep a positive hold in memory. A failed clearing write leaves the prior hold armed.
+            if status.pending > 0 { aoaDrain = next }
+            return false
+        }
     }
 
     func beginRelayScan() -> Int {
@@ -124,6 +153,7 @@ final class CaptureSession: ObservableObject {
 
     func updateRelayPhonePending(_ status: PhoneQueueStatus) {
         let previous = relayPhonePendingCount
+        _ = updateAOADrain(status, viaAOA: false)
         recordPhoneStatus(status, viaRelay: true)
         // A delayed positive superseded by a saved zero cannot bring historical activity back.
         if status.pending > 0, phoneReports[status.sender]?.holdsRelayDrain == true {
@@ -753,6 +783,10 @@ final class CaptureSession: ObservableObject {
             savedRelayReports = reports
             phoneReports = reports
         }
+        if let ledger = Self.loadAOADrain(incomingFolder) {
+            aoaDrain = ledger
+            savedAOADrain = ledger
+        }
         // A ledger without saved queue reports gives us no confirmation that the relay drained.
         hasSeenRelayTraffic = savedRelayReports.values.contains(where: \.holdsRelayDrain)
             || (savedRelayReports.isEmpty && ["relay-processed.json", "relay-processed-cloud.json"]
@@ -812,6 +846,7 @@ final class CaptureSession: ObservableObject {
         automaticReceiversRequested = false
         LocalModelSupervisor.shared.liveCaptureEnded(self)
         stopConnectionTimer()
+        cableListenerDidStop()
         if processingMode == .live { liveProcessor.cancelPendingFinish() }
         // Stopping the watcher cannot vouch for the final Cloud queue scan.
         relayScanExpected = hasSeenRelayTraffic || !savedRelayReports.isEmpty
@@ -898,6 +933,9 @@ final class CaptureSession: ObservableObject {
     }
 
     private var cableBridge: USBMuxBridge?
+    private var androidCableBridge: AOABridge?
+    private var cableSleepObservers: [NSObjectProtocol] = []
+    private var androidTerminationObserver: NSObjectProtocol?
     /// DEBUG test seam: a test driver that runs its own bridge against a fake usbmuxd turns the session's
     /// off, so the two do not both answer the fake's devices.
     var cableBridgeEnabled = true
@@ -905,8 +943,7 @@ final class CaptureSession: ObservableObject {
     /// `CaptureServer`'s cable listener is up: keep idle usbmux tunnels open into any USB-attached iPhone,
     /// spliced into that port. The iPhone's counterpart of `USBBridge.startReverse`.
     func cableListenerDidStart(port: UInt16) {
-        cableBridge?.stop()
-        cableBridge = nil
+        cableListenerDidStop()
         cableListenPort = port
         guard cableBridgeEnabled else { return }
         let generation = UUID()
@@ -919,11 +956,61 @@ final class CaptureSession: ObservableObject {
         }
         cableBridge = bridge
         bridge.start()
+        // Synthetic and emulator smoke runs must never select an attached physical phone.
+        if !headlessAutostart {
+            startAndroidBridge(port: port, generation: generation)
+            androidTerminationObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stopAndroidBridge() }
+            }
+            let workspace = NSWorkspace.shared.notificationCenter
+            cableSleepObservers = [
+                workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.stopAndroidBridge() }
+                },
+                workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, self.cableBridgeGeneration == generation else { return }
+                        self.startAndroidBridge(port: port, generation: generation)
+                    }
+                },
+            ]
+        }
+    }
+
+    private var androidBridgeGeneration: UUID?
+
+    private func startAndroidBridge(port: UInt16, generation: UUID) {
+        stopAndroidBridge()
+        let attachment = UUID()
+        androidBridgeGeneration = attachment
+        let android = AOABridge(port: port, token: lanToken) { [weak self] status in
+            Task { @MainActor in
+                guard let self, self.cableBridgeGeneration == generation,
+                      self.androidBridgeGeneration == attachment else { return }
+                self.androidCableStatus = status
+            }
+        }
+        androidCableBridge = android
+        android.start()
+    }
+
+    private func stopAndroidBridge() {
+        androidBridgeGeneration = nil
+        androidCableBridge?.stop()
+        androidCableBridge = nil
+        androidCableStatus = nil
     }
     /// Ignores a status the previous bridge queued before it was stopped.
     private var cableBridgeGeneration: UUID?
 
     func cableListenerDidStop() {
+        stopAndroidBridge()
+        for observer in cableSleepObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        cableSleepObservers.removeAll()
+        if let observer = androidTerminationObserver { NotificationCenter.default.removeObserver(observer) }
+        androidTerminationObserver = nil
         cableBridge?.stop()
         cableBridge = nil
         cableBridgeGeneration = nil
@@ -1115,6 +1202,19 @@ final class CaptureSession: ObservableObject {
 
     /// Finish a Clear after the capture and staging recovery rosters were committed.
     func finishPreparedClear() {
+        // The Clear journal is already committed. If the drain replacement fails, keep the hold
+        // and its recovery marker so restart can retry; the source images are still recoverable.
+        if aoaPhonePendingCount > 0 {
+            let cleared = aoaDrain.clearingHolds()
+            do {
+                try JSONEncoder().encode(cleared).write(to: aoaDrainURL, options: .atomic)
+                aoaDrain = cleared
+                savedAOADrain = cleared
+            } catch {
+                statusMessage = "Could not save the cleared Android queue. Check the Backup Folder and try again."
+                return
+            }
+        }
         for p in photos { Self.trashOrRemove(p.url) }   // to Trash, not a hard delete — recoverable
         photos = []
         handedOffFiles.removeAll()
@@ -1365,7 +1465,7 @@ final class CaptureSession: ObservableObject {
     /// the last segment if the operator finished without tapping End segment — so nothing is stranded.
     @discardableResult
     func completeAllOpenDocGroups() -> Bool {
-        guard relayPhonePendingCount == 0 else { return false }
+        guard relayPhonePendingCount == 0, aoaPhonePendingCount == 0 else { return false }
         var newlyCompleted: [String] = []
         for g in groups where g.type == .document && !resolvedGroupIds.contains(g.id)
             && !filedGroupIds.contains(g.id) {
@@ -1575,6 +1675,11 @@ final class CaptureSession: ObservableObject {
         return nil
     }
 
+    nonisolated private static func loadAOADrain(_ folder: URL) -> AOADrainLedger? {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(aoaDrainFile)) else { return nil }
+        return try? JSONDecoder().decode(AOADrainLedger.self, from: data)
+    }
+
     /// Newest session folder that still has photos + a manifest (received but not yet cleared).
     static func latestUnprocessedSession(under root: URL) -> (folder: URL, photos: [CapturedPhoto], completed: Set<String>, resolved: Set<String>, macTags: [String: MacSegmentTags], filed: Set<String>, clearPhase: String?, clearToken: String?, containerFields: [String: ContainerFieldSet], containerFallbacks: [String: ContainerLabelCapture.Fallback], completedHandoff: [String: PreservationCopy.Fingerprint])? {
         let fm = FileManager.default
@@ -1582,8 +1687,12 @@ final class CaptureSession: ObservableObject {
         // ISO-8601 folder names sort lexically = chronologically; check newest first.
         for folder in subdirs.sorted(by: { $0.lastPathComponent > $1.lastPathComponent }) {
             let manifest = folder.appendingPathComponent("manifest.json")
+            let waitingOnAndroid = isSessionIdName(folder.lastPathComponent) && (loadAOADrain(folder)?.pendingCount ?? 0) > 0
             guard let data = try? Data(contentsOf: manifest),
-                  let decoded = decodeManifest(data) else { continue }
+                  let decoded = decodeManifest(data) else {
+                if waitingOnAndroid { return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:]) }
+                continue
+            }
             var restored: [CapturedPhoto] = []
             for e in decoded.entries {
                 // Defense-in-depth: never resolve a manifest name that could escape the folder
@@ -1599,7 +1708,7 @@ final class CaptureSession: ObservableObject {
             }
             // With no surviving sources, the durable ledger still marks this as the active session. Restore
             // its epoch so a late phone retry is checked against the same set after relaunch.
-            if !restored.isEmpty || !decoded.filed.isEmpty || !decoded.completedHandoff.isEmpty
+            if waitingOnAndroid || !restored.isEmpty || !decoded.filed.isEmpty || !decoded.completedHandoff.isEmpty
                 || decoded.clearPhase == "prepared" || decoded.clearPhase == "committed" {
                 restored.sort { $0.seq < $1.seq }
                 return (folder, restored, decoded.completed, decoded.resolved, decoded.macTags,
@@ -1719,6 +1828,7 @@ final class CaptureSession: ObservableObject {
                 continue                                                      // an empty _processed is spent
             }
             if sourceImageExts.contains(entry.pathExtension.lowercased()) { return false }  // (c) recoverable
+            if entryName == aoaDrainFile, let ledger = loadAOADrain(folder), ledger.pendingCount == 0 { continue }
             if knownMetadata.contains(entryName) { continue }                 // (d) spent metadata → disposable
             if entryName == ".DS_Store" || (entryName.hasPrefix(".") && entryName.hasSuffix(".part")) { continue }
             return false                                                      // (d) UNKNOWN content → keep

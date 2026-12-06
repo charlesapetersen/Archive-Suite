@@ -23,6 +23,14 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
     /// failed-auth throttle can key its peers `cable:<device>` instead of 127.0.0.1 (shared with
     /// `adb reverse` and every local process), and so a rogue app on one phone cannot back the others off.
     private var cableListener: NWListener?
+    private let cableLifecycleLock = NSLock()
+    private var cableLifecycle = 0
+    private func nextCableGeneration() -> Int {
+        cableLifecycleLock.withLock { cableLifecycle += 1; return cableLifecycle }
+    }
+    private func isCableGeneration(_ generation: Int) -> Bool {
+        cableLifecycleLock.withLock { cableLifecycle == generation }
+    }
     private let queue = DispatchQueue(label: "capture.server")
     /// The LAN/USB bearer this receiver authenticates: the session's high-entropy `lanToken`, NOT the
     /// SPEC-pinned Drive-relay `token` (W16.lan2 split the two). Constant for the receiver's lifetime.
@@ -120,10 +128,13 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
     /// No Bonjour service. A failure costs only the cable route; the LAN listener is unaffected.
     private func startCableListener() {
         guard cableListener == nil else { return }
+        let generation = nextCableGeneration()
         let params = NWParameters.tcp
         params.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
         guard let listener = try? NWListener(using: params) else {
-            Task { @MainActor in self.session?.cableListenerDidStop() }
+            Task { @MainActor in
+                if self.isCableGeneration(generation) { self.session?.cableListenerDidStop() }
+            }
             return
         }
         // Runs on `queue`. Only the current listener reports, so a stopped one's late `.cancelled` cannot
@@ -133,11 +144,18 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
             switch state {
             case .ready:
                 let boundPort = listener.port?.rawValue ?? 0
-                Task { @MainActor in self.session?.cableListenerDidStart(port: boundPort) }
+                Task { @MainActor in
+                    if self.isCableGeneration(generation), boundPort != 0 {
+                        self.session?.cableListenerDidStart(port: boundPort)
+                    }
+                }
             case .failed:
                 self.cableListener = nil
                 listener.cancel()
-                Task { @MainActor in self.session?.cableListenerDidStop() }
+                let stopped = self.nextCableGeneration()
+                Task { @MainActor in
+                    if self.isCableGeneration(stopped) { self.session?.cableListenerDidStop() }
+                }
             default:
                 break
             }
@@ -154,7 +172,10 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
             if let cable = self.cableListener {
                 self.cableListener = nil
                 cable.cancel()
-                Task { @MainActor in self.session?.cableListenerDidStop() }
+                let stopped = self.nextCableGeneration()
+                Task { @MainActor in
+                    if self.isCableGeneration(stopped) { self.session?.cableListenerDidStop() }
+                }
             }
             let openConnections = self.connections.values.map(\.connection)
             self.connections.removeAll()
@@ -257,10 +278,10 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
                     }
                     if bodyPrefix.count == head.contentLength {
                         timeout.cancel()
-                        self.process(ParsedRequest(head: head, body: bodyPrefix), on: conn)
+                        self.process(ParsedRequest(head: head, body: bodyPrefix, source: source), on: conn)
                     } else {
                         self.readBody(
-                            conn, head: head, accumulator: BodyAccumulator(bodyPrefix), timeout: timeout)
+                            conn, head: head, accumulator: BodyAccumulator(bodyPrefix), timeout: timeout, source: source)
                     }
                 }
             case .tooLarge:
@@ -284,12 +305,13 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
         _ conn: NWConnection,
         head: ParsedHead,
         accumulator: BodyAccumulator,
-        timeout: TimeoutHandle
+        timeout: TimeoutHandle,
+        source: String
     ) {
         let remaining = head.contentLength - accumulator.data.count
         guard remaining > 0 else {
             timeout.cancel()
-            process(ParsedRequest(head: head, body: accumulator.data), on: conn)
+            process(ParsedRequest(head: head, body: accumulator.data, source: source), on: conn)
             return
         }
         conn.receive(minimumIncompleteLength: 1, maximumLength: min(1 << 20, remaining)) {
@@ -303,12 +325,12 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
             }
             if accumulator.data.count == head.contentLength {
                 timeout.cancel()
-                self.process(ParsedRequest(head: head, body: accumulator.data), on: conn)
+                self.process(ParsedRequest(head: head, body: accumulator.data, source: source), on: conn)
             } else if error != nil || isComplete {
                 timeout.cancel()
                 self.respond(conn, status: "400 Bad Request", json: ["error": "incomplete request"])
             } else {
-                self.readBody(conn, head: head, accumulator: accumulator, timeout: timeout)
+                self.readBody(conn, head: head, accumulator: accumulator, timeout: timeout, source: source)
             }
         }
     }
@@ -319,11 +341,14 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
         let headers: [String: String]   // lowercased keys
         let body: Data
 
-        init(head: ParsedHead, body: Data) {
+        let source: String
+
+        init(head: ParsedHead, body: Data, source: String) {
             method = head.method
             path = head.path
             headers = head.headers
             self.body = body
+            self.source = source
         }
     }
 
@@ -471,7 +496,8 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
     }
 
     static func cableSourceKey(remotePort: UInt16) -> String {
-        let key = CablePeers.deviceID(forLocalPort: remotePort).map { "cable:\($0)" } ?? "cable:unregistered"
+        let key = CablePeers.aoaPeer(forLocalPort: remotePort).map { "aoa:\($0)" }
+            ?? CablePeers.deviceID(forLocalPort: remotePort).map { "cable:\($0)" } ?? "cable:unregistered"
         CablePeers.lastResolvedKey = key
         return key
     }
@@ -642,8 +668,21 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
             } else {
                 status = nil
             }
-            Task { @MainActor [weak self] in self?.session?.updatePhonePending(max(0, pending ?? 0), status: status) }
-            respond(conn, status: "200 OK", json: ["ok": true])
+            let viaAOA = req.source.hasPrefix("aoa:")
+            if viaAOA, status == nil {
+                respond(conn, status: "400 Bad Request", json: ["error": "revisioned phone status required"])
+                return
+            }
+            if status != nil {
+                Task { @MainActor [weak self] in
+                    guard let self, let session = self.session else { conn.cancel(); return }
+                    let durable = session.updatePhonePending(max(0, pending ?? 0), status: status, viaAOA: viaAOA)
+                    self.respond(conn, status: durable ? "200 OK" : "500 Internal Server Error", json: ["ok": durable])
+                }
+            } else {
+                Task { @MainActor [weak self] in self?.session?.updatePhonePending(max(0, pending ?? 0)) }
+                respond(conn, status: "200 OK", json: ["ok": true])
+            }
 
         case "POST /session/disconnect":
             // The phone re-paired (best-effort notice; there's no persistent connection for the Mac to

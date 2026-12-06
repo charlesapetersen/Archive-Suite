@@ -1,14 +1,8 @@
 package com.archiveprocessor.capture.net
 
 /**
- * The narrow phone→Mac transfer surface the durable upload queue depends on, abstracted so a
- * non-HTTP transport (the planned Google Drive cloud relay) can be dropped in without touching the
- * queue, retry, dedup, or capture logic. [MacClient] (direct HTTP to the Mac's `CaptureServer`) is
- * the default implementation; a `DriveRelayTransport` will be a second one.
- *
- * These are exactly the methods `CaptureViewModel` invokes on its stored `client`. Pairing-time
- * reachability classification stays on the concrete [MacClient] for now (it is HTTP-specific); it
- * joins this interface when the cloud transport needs a generic connect preflight.
+ * The photo and control requests issued by the durable phone queue. MacClient, UsbAccessoryTransport
+ * and DriveRelayTransport deliver the same operations to the Mac through their respective connections.
  *
  * Contract every implementation MUST uphold (the "never lose a photo" invariant): [postPhoto]
  * returns `true` ONLY once the Mac holds the bytes durably (idempotent on `(group, seq)`), so the

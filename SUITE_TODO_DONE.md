@@ -21310,3 +21310,11 @@ the same three lines and landing them separately would silently revert part of t
   DocDiff weights are cached and its OCR arm is unmeasured. BLN600's existing 40-excerpt Vision result stands. The YOLOv8s signature weights require account acceptance and DocTr++ still lacks a public checkpoint. Rebuilt ArchiveOCRBench. No new Colab or paid calls.
   No migration written: nothing to migrate.
   <!-- /W46.licence-freed-rest -->
+
+- [x] **W52.capture-android-aoa-build — Wired Android Live Capture over Android Open Accessory [L · Tier-2]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: processor) (uses: build) · Completed 2026-12-06 (this commit).
+  Archive Capture offers **Wired (USB cable)** with the Android accessory permission prompt and the Mac's existing pairing QR. The Mac uses pinned libusb 1.0.30 to carry authenticated, encrypted frames to the existing Live Capture receiver. Photos remain queued until the Mac confirms durable receipt, and a saved pending report holds Finish across a disconnect or restart. Wi-Fi and the explicit USB-debugging route remain available.
+  The Mac passed 132 ArchiveProcessorTests, including all 13 AOAHostLinkTests, plus the iPhone cable and Drive relay scratch regressions. Android passed all 107 offline unit tests, including 11 AOA tests, and the Robolectric screenshot comparison. The chooser baselines were refreshed in light and dark mode. Release-driver lint passed for 97 files.
+  The headless Mac scratch run exercised the real receiver over a simulated accessory, including an interrupted JPEG, refused manifest write, lost receipt and duplicate retry. It confirmed that the pending count survives a restart and that Finish waits for a newer zero report from the same phone.
+  The signed Release audit passed under the shared heavy-work lock, covering the apps, libusb linkage and notices, DMG staging inputs and Agent Tools. Binary distribution requires a release-matched libusb relink kit and a clean-machine relink check.
+  The [wired capture specification](SPEC/live-capture-android-usb.md) records the protocol and packaging requirements. [W52.capture-android-aoa-smoke](execution-plans/items/W52.capture-android-aoa-smoke.md) tracks signed-app verification with a physical phone.
+  <!-- /W52.capture-android-aoa-build -->

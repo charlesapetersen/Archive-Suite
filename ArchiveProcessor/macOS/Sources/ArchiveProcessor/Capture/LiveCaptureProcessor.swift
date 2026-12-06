@@ -2720,7 +2720,7 @@ final class LiveCaptureProcessor: ObservableObject {
         guard !stagingManifestBlocked, pendingFinish else { return }
         let scanMessage = session.relayScanWaitMessage(finishAfterRelayScan)
         if finishRelayScanMessage != scanMessage { finishRelayScanMessage = scanMessage }
-        guard scanMessage == nil, session.relayPhonePendingCount == 0 else { return }
+        guard scanMessage == nil, session.relayPhonePendingCount == 0, session.aoaPhonePendingCount == 0 else { return }
         if finishNeedsOpenGroupCompletion, !completeOpenGroupsForFinish() { return }
         // An open sheet needs to finish dismissing before presenting the next Finish sheet.
         guard session.pendingTagGroup == nil, processingCount == 0, !session.phonePendingActive,

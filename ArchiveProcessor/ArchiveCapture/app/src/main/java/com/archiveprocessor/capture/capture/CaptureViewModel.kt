@@ -15,8 +15,11 @@ import com.archiveprocessor.capture.net.DriveClient
 import com.archiveprocessor.capture.net.DriveRelayTransport
 import com.archiveprocessor.capture.net.MacClient
 import com.archiveprocessor.capture.net.SegmentTransport
-import com.archiveprocessor.capture.net.PhoneQueueStatus
 import com.archiveprocessor.capture.net.MacEndpoint
+import com.archiveprocessor.capture.net.AoaBulkIo
+import com.archiveprocessor.capture.net.Reachability
+import com.archiveprocessor.capture.net.UsbAccessoryConnection
+import com.archiveprocessor.capture.net.UsbAccessoryTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -40,8 +43,25 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
 
     var endpoint by mutableStateOf(prefs.loadEndpoint())
         private set
-    // Abstracted behind SegmentTransport so the durable queue/retry/dedup below never sees the transport:
-    // LAN/USB → MacClient (HTTP), cloud → DriveRelayTransport (Google Drive). See transportFor().
+    var usbStatus by mutableStateOf("")
+        private set
+    var usbConnected by mutableStateOf(false)
+        private set
+    private var usbDrainReady = false
+    private var usbAttachment = 0L
+    private var usbPairJob: Job? = null
+    private var usbSelected = false
+    private val usb = UsbAccessoryConnection(app, viewModelScope, aoaBulkForTest) { message, connected ->
+        usbStatus = message
+        val changed = usbConnected != connected
+        usbConnected = connected
+        if (changed) usbAttachment++
+        if (!connected) usbDrainReady = false
+        if (changed && connected && endpoint?.isAoa == true) {
+            sendStatusReport()
+            resendEndedSegments()
+        }
+    }
     private var client: SegmentTransport? = endpoint?.let { transportFor(it) }
 
     val items = mutableStateListOf<CapturedItem>()
@@ -133,7 +153,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     private val storeChannel = Channel<StoreOperation>(Channel.CONFLATED)
     /** One ordered heartbeat writer. Independent launch-per-report coroutines could reach the Mac out of
      *  order, allowing an older zero to overwrite a newer nonzero. Conflation keeps the newest queued state. */
-    private data class StatusSnapshot(val client: SegmentTransport, val status: PhoneQueueStatus)
+    private data class StatusSnapshot(val client: SegmentTransport, val pending: Int, val attachment: Long)
     private val statusChannel = Channel<StatusSnapshot>(Channel.CONFLATED)
 
     init {
@@ -182,7 +202,18 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
-            for (snap in statusChannel) runCatching { snap.client.reportStatus(snap.status) }
+            for (snap in statusChannel) {
+                val status = prefs.nextPhoneStatus(snap.pending) ?: continue
+                val delivered = runCatching { snap.client.reportStatus(status) }.getOrDefault(false)
+                if (delivered && snap.client is UsbAccessoryTransport) {
+                    withContext(Dispatchers.Main) {
+                        if (snap.client === client && snap.attachment == usbAttachment && usbConnected && !usbDrainReady) {
+                            usbDrainReady = true
+                            resumeUploads()
+                        }
+                    }
+                }
+            }
         }
         // Crash resilience: restore any prior session and re-send whatever wasn't confirmed uploaded.
         store.load()?.let { r ->
@@ -295,18 +326,82 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     /** Build the transport for an endpoint: HTTP for LAN/USB, the Google Drive relay for cloud. The
      *  cloud transport pulls a fresh Google access token per call via [DriveAuth]. */
     private fun transportFor(ep: MacEndpoint): SegmentTransport =
-        if (ep.isCloud) DriveRelayTransport(driveClientForTest ?: DriveClient(token = { driveAuth.accessTokenBlocking() }), ep.token)
-        else MacClient(ep)
+        when {
+            ep.isCloud -> DriveRelayTransport(driveClientForTest ?: DriveClient(token = { driveAuth.accessTokenBlocking() }), ep.token)
+            ep.isAoa -> UsbAccessoryTransport(ep, usb)
+            else -> MacClient(ep)
+        }
 
     companion object {
         /** Test-only (W49.relay-suspects): the cloud relay's [DriveClient], so a JVM test can run the real view
          *  model and [DriveRelayTransport] against a mock Drive with no Google sign-in. Never set in the app. */
         internal var driveClientForTest: DriveClient? = null
+        internal var aoaBulkForTest: (() -> AoaBulkIo?)? = null
+    }
+
+    fun setUsbForeground(value: Boolean) {
+        val saved = endpoint?.takeIf { it.isAoa }
+        if (saved != null) usb.configure(true, saved.token)
+        usb.setForeground(value)
+    }
+
+    fun usbAttachmentChanged() = usb.reconcile()
+
+    fun selectUsb(value: Boolean) {
+        usbSelected = value
+        if (!value) {
+            usbPairJob?.cancel()
+            usbPairJob = null
+        }
+        val saved = endpoint?.takeIf { it.isAoa }
+        usb.configure(value || saved != null, saved?.token)
+    }
+
+    fun cancelPairingAttempt() {
+        usbPairJob?.cancel()
+        usbPairJob = null
+    }
+
+    fun retryUsbPermission() = usb.retryPermission()
+
+    private fun connectUsb(ep: MacEndpoint, onResult: (Boolean) -> Unit) {
+        if (!usbSelected || ep.isCloud) { onResult(false); return }
+        val wired = MacEndpoint("", 0, ep.token, ep.name, "aoa")
+        usbPairJob?.cancel()
+        usb.configure(true, wired.token)
+        val transport = UsbAccessoryTransport(wired, usb)
+        usbPairJob = viewModelScope.launch {
+            repeat(90) {
+                if (usbConnected) {
+                    val result = withContext(Dispatchers.IO) { transport.reachability() }
+                    if (result == Reachability.OK) {
+                        retirePreviousPairing()
+                        endpoint = wired
+                        client = transport
+                        prefs.saveEndpoint(wired)
+                        sendStatusReport()
+                        resendEndedSegments()
+                        onResult(true)
+                        return@launch
+                    }
+                    statusMessage = "Live Capture did not answer. Check the Mac and scan its current QR."
+                    onResult(false)
+                    return@launch
+                }
+                if (usbStatus.startsWith("The QR does not match") || usbStatus.startsWith("USB access was denied")) {
+                    onResult(false)
+                    return@launch
+                }
+                delay(100)
+            }
+            onResult(false)
+        }
     }
 
     fun connect(host: String, port: Int, token: String, name: String = "Mac", onResult: (Boolean) -> Unit) {
         val ep = MacEndpoint(host, port, token, name)
-        viewModelScope.launch {
+        cancelPairingAttempt()
+        usbPairJob = viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { MacClient(ep).reachability() }
             if (r == com.archiveprocessor.capture.net.Reachability.OK) {
                 retirePreviousPairing()   // W23.m1: the Mac we were paired with owns nothing from here on
@@ -331,15 +426,19 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun connectFromQr(payload: String, wired: Boolean, onResult: (Boolean) -> Unit) {
+    fun connectFromQr(payload: String, wired: Boolean, onResult: (Boolean) -> Unit) =
+        connectFromQr(payload, debugging = wired, accessory = false, onResult = onResult)
+
+    fun connectFromQr(payload: String, debugging: Boolean, accessory: Boolean, onResult: (Boolean) -> Unit) {
         val ep = MacEndpoint.fromQrPayload(payload)
         if (ep == null) { onResult(false); return }
-        if (!wired && !ep.hasHost) {
+        if (accessory) { connectUsb(ep, onResult); return }
+        if (!debugging && !ep.hasHost) {
             statusMessage = "This Mac has no network address, so Wi-Fi can't reach it. Use Wired (USB cable) or Cloud."
             onResult(false); return
         }
         // Wired: reach the Mac at 127.0.0.1 over the adb-reverse tunnel; keep the QR's port + token.
-        val host = if (wired) "127.0.0.1" else ep.host
+        val host = if (debugging) "127.0.0.1" else ep.host
         connect(host, ep.port, ep.token, ep.name, onResult)
     }
 
@@ -348,7 +447,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  and if the Mac's cloud session isn't up yet the upload simply stays FAILED and auto-retries — the
      *  never-lose contract holds, so nothing is ever dropped waiting for the Mac. */
     fun connectCloud(ep: MacEndpoint, onResult: (Boolean) -> Unit) {
-        viewModelScope.launch {
+        cancelPairingAttempt()
+        usbPairJob = viewModelScope.launch {
             retirePreviousPairing()   // W23.m1: the Mac we were paired with owns nothing from here on
             endpoint = ep
             client = transportFor(ep)
@@ -362,11 +462,14 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnect() {
         // Best-effort: tell the Mac we're re-pairing so it re-shows the QR (there's no persistent
         // connection for it to notice the drop). Fire before clearing the client; ignore failure.
-        client?.let { c -> viewModelScope.launch { withContext(Dispatchers.IO) { runCatching { c.sessionDisconnect() } } } }
+        val old = endpoint
+        if (old?.isAoa == true) usb.disconnect(old)
+        else client?.let { c -> viewModelScope.launch { withContext(Dispatchers.IO) { runCatching { c.sessionDisconnect() } } } }
         retirePreviousPairing()
         prefs.clearEndpoint()
         endpoint = null
         client = null
+        selectUsb(false)
     }
 
     /** W23.m1 — hand ownership of the queue to the next endpoint. Rotating the generation invalidates every
@@ -720,6 +823,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     private fun trySendSegmentComplete(group: String) {
         val tags = endedSegments[group] ?: return
         val c = client ?: return
+        if (c is UsbAccessoryTransport && (!usbConnected || segmentJobs.isNotEmpty())) return
         // Gate: any page of this group not yet UPLOADED (PENDING/UPLOADING/FAILED) → wait for it.
         if (items.any { it.groupId == group && it.state != UploadState.UPLOADED }) return
         val token = pairing.current
@@ -734,7 +838,11 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 // Same ownership rule as the photo upload (W23.m1), same predicate so they can't drift: an
                 // ack from a Mac we have since unpaired from must NOT drop the segment — the Mac paired now
                 // has never heard of it, and only [endedSegments] would still make it deliver.
-                if (sendAck(ok, pairing.isCurrent(token)) == SendAck.CONFIRM) { endedSegments.remove(group); persist() }
+                if (sendAck(ok, pairing.isCurrent(token)) == SendAck.CONFIRM) {
+                    endedSegments.remove(group)
+                    persist()
+                    sendStatusReport()
+                }
             } finally {
                 inFlightSegments.release(group, token)
                 segmentJobs.remove(group)
@@ -755,7 +863,9 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     private fun sendStatusReport() {
         val c = client ?: return
         val pending = pendingReportCount(items)
-        statusChannel.trySend(StatusSnapshot(c, prefs.nextPhoneStatus(pending)))
+        // Preserve a positive cable report through an explicit re-pair until the End marker lands.
+        if (pending == 0 && endedSegments.isNotEmpty()) return
+        statusChannel.trySend(StatusSnapshot(c, pending, usbAttachment))
     }
 
     private fun startNewGroup() {
@@ -769,6 +879,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun enqueueUpload(item: CapturedItem) {
         val c = client ?: return
+        if (c is UsbAccessoryTransport && (!usbDrainReady || uploadJobs.isNotEmpty())) return
         // W23.m8 — the single choke point every send passes through (resume, auto-retry, manual Retry,
         // finalize). A page recovered against a manifest that never reached disk carries a group nobody
         // chose; sending it files it into the archive under that guess, and the Mac's half has no undo.
@@ -846,6 +957,10 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 if (wasOurs && !pairing.isCurrent(token)) markSendableAgain(item.id)
             }
             resendItem?.let { enqueueUpload(it) }
+            if (c is UsbAccessoryTransport && pairing.isCurrent(token)) {
+                items.firstOrNull { it.id != item.id && (it.state == UploadState.PENDING || it.needsResend) }
+                    ?.let { enqueueUpload(it) }
+            }
         }
         uploadJobs[item.id] = uploadJob
     }
@@ -931,6 +1046,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        usb.setForeground(false)
         driveAuth.dispose()   // release AppAuth's Custom Tabs service binding
         super.onCleared()
     }

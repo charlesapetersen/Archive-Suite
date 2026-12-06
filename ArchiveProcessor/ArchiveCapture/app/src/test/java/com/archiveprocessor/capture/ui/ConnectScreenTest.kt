@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * W40.e8 — the pairing flow, rendered by Robolectric with no emulator and no camera. Robolectric denies the
- * camera permission, so the scanner is never bound; what is checked is the flow around it: the three modes,
+ * camera permission, so the scanner is never bound; what is checked is the flow around it: the four modes,
  * the manual-entry fallback each offers, and the way back. The view model is the real one, on Robolectric's
  * scratch app storage.
  */
@@ -54,22 +54,30 @@ class ConnectScreenTest {
     }
 
     @Test
-    fun `the chooser offers all three connection types`() {
+    fun `the chooser offers accessory and debugging as separate routes`() {
         show()
         compose.onNodeWithText("Connect to the Mac").assertIsDisplayed()
         compose.onNodeWithText("Wired (USB cable)").assertIsDisplayed()
+        compose.onNodeWithText("Wired with USB debugging").assertIsDisplayed()
         compose.onNodeWithText("Wi-Fi (same network)").assertIsDisplayed()
         compose.onNodeWithText("Cloud (Google Drive)").assertIsDisplayed()
     }
 
     @Test
-    fun `wired without the camera says so, and manual entry starts on the USB host`() {
+    fun `wired without the camera says so and does not ask for a network host`() {
         show()
         compose.onNodeWithText("Wired (USB cable)").performClick()
         compose.onNodeWithText("Wired — scan the QR").assertIsDisplayed()
         compose.onNodeWithText("Camera permission is needed to scan the QR code.").assertIsDisplayed()
         compose.onNodeWithText("public / guest / hotel Wi-Fi", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Enter manually instead").assertDoesNotExist()
+        compose.onNodeWithText("Host").assertDoesNotExist()
+    }
 
+    @Test
+    fun `USB debugging manual entry starts on the loopback host`() {
+        show()
+        compose.onNodeWithText("Wired with USB debugging").performClick()
         compose.onNodeWithText("Enter manually instead").performClick()
         compose.onNodeWithText("Host").assert(fieldValue("127.0.0.1"))
         // The scanner region and the form are exclusive: the form replaces the permission notice.
@@ -90,7 +98,7 @@ class ConnectScreenTest {
     @Test
     fun `connect without a port does nothing`() {
         show()
-        compose.onNodeWithText("Wired (USB cable)").performClick()
+        compose.onNodeWithText("Wired with USB debugging").performClick()
         compose.onNodeWithText("Enter manually instead").performClick()
         compose.onNodeWithText("Port").performTextInput("ab")   // digits only: nothing lands
         compose.onNodeWithText("Token").performTextInput("t0ken")
@@ -103,7 +111,7 @@ class ConnectScreenTest {
     @Test
     fun `back returns to the chooser from every mode`() {
         show()
-        for (mode in listOf("Wired (USB cable)", "Wi-Fi (same network)", "Cloud (Google Drive)")) {
+        for (mode in listOf("Wired (USB cable)", "Wired with USB debugging", "Wi-Fi (same network)", "Cloud (Google Drive)")) {
             compose.onNodeWithText(mode).performClick()
             compose.onNodeWithText("← Choose connection type").performClick()
             compose.onNodeWithText("Connect to the Mac").assertIsDisplayed()
@@ -150,7 +158,7 @@ class ConnectScreenTest {
     @Test
     fun `screenshot wired manual entry`() {
         show()
-        compose.onNodeWithText("Wired (USB cable)").performClick()
+        compose.onNodeWithText("Wired with USB debugging").performClick()
         compose.onNodeWithText("Enter manually instead").performClick()
         compose.onRoot().captureRoboImage()
     }

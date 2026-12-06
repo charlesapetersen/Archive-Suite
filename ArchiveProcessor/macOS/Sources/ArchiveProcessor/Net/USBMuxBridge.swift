@@ -588,6 +588,12 @@ enum CablePeers {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var byPort: [UInt16: Int] = [:]
 
+    nonisolated(unsafe) private static var aoaByPort: [UInt16: String] = [:]
+
+    static func registerAOA(localPort: UInt16, peer: String) { lock.withLock { aoaByPort[localPort] = peer } }
+    static func unregisterAOA(localPort: UInt16) { lock.withLock { _ = aoaByPort.removeValue(forKey: localPort) } }
+    static func aoaPeer(forLocalPort port: UInt16) -> String? { lock.withLock { aoaByPort[port] } }
+
     static func register(localPort: UInt16, deviceID: Int) { lock.withLock { byPort[localPort] = deviceID } }
     static func unregister(localPort: UInt16) { lock.withLock { _ = byPort.removeValue(forKey: localPort) } }
     static func deviceID(forLocalPort port: UInt16) -> Int? { lock.withLock { byPort[port] } }

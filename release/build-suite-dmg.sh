@@ -13,6 +13,8 @@
 #   TEAM_ID          Optional DEVELOPMENT_TEAM when signing with a Developer ID certificate
 #   NOTARY_PROFILE   Keychain profile for `xcrun notarytool submit --wait` + `xcrun stapler staple`
 #                    (requires a Developer ID Application SIGN_IDENTITY)
+#   LIBUSB_RELINK_KIT  Release-matched ZIP required for DMG packaging (see libusb-relink.md).
+#                     Audit-only verifies the ZIP when supplied and otherwise checks signing and notices.
 #   MCPB_COMMAND, MCPB_SIGN_CERT, MCPB_SIGN_KEY, MCPB_SIGN_INTERMEDIATE   see build-agent-tools.sh
 #
 # The DMG is a build artifact — never commit it. Without SIGN_IDENTITY/NOTARY_PROFILE, builds use
@@ -41,6 +43,18 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 TEAM_ID="${TEAM_ID:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+LIBUSB_RELINK_KIT="${LIBUSB_RELINK_KIT:-}"
+LIBUSB_NOTICE_NAME="libusb Notice.txt"
+LIBUSB_KIT_NAME="libusb Relink Kit.zip"
+
+if [ "$AUDIT_ONLY" != 1 ] && [ -z "$LIBUSB_RELINK_KIT" ]; then
+  echo "✗ DMG packaging requires LIBUSB_RELINK_KIT. See release/libusb-relink.md." >&2
+  exit 2
+fi
+if [ -n "$LIBUSB_RELINK_KIT" ] && [ ! -f "$LIBUSB_RELINK_KIT" ]; then
+  echo "✗ LIBUSB_RELINK_KIT must point to a release-matched ZIP file." >&2
+  exit 2
+fi
 
 IS_DEV_ID=0
 case "$SIGN_IDENTITY" in
@@ -125,13 +139,38 @@ for a in "${APPS[@]}"; do
   fi
   audit_inputs=("$src")
   if [ "$scheme" = ArchiveProcessor ]; then
-    audit_inputs+=("$ROOT/$projdir/Vendor/pdfium/lib/libpdfium.a")
+    LIBUSB_NOTICE="$src/Contents/Resources/ThirdParty/libusb/NOTICE.txt"
+    audit_inputs+=("$ROOT/$projdir/Vendor/pdfium/lib/libpdfium.a"
+      --libusb-library "$ROOT/$projdir/Vendor/libusb/lib/libusb.a"
+      --libusb-source "$ROOT/$projdir/Vendor/libusb/libusb-1.0.30.tar.bz2")
+    if [ -n "$LIBUSB_RELINK_KIT" ]; then
+      audit_inputs+=(--libusb-relink-kit "$LIBUSB_RELINK_KIT")
+    fi
   fi
   python3 "$ROOT/release/audit-macos-app.py" "${audit_inputs[@]}" || exit 1
 done
+
+verify_libusb_packaging() {
+  local dir="$1"
+  cmp -s "$LIBUSB_NOTICE" "$dir/$LIBUSB_NOTICE_NAME" || return 1
+  if [ -n "$LIBUSB_RELINK_KIT" ]; then
+    cmp -s "$LIBUSB_RELINK_KIT" "$dir/$LIBUSB_KIT_NAME" || return 1
+  fi
+}
+
+stage_libusb_packaging() {
+  local dir="$1"
+  cp "$LIBUSB_NOTICE" "$dir/$LIBUSB_NOTICE_NAME" || return 1
+  if [ -n "$LIBUSB_RELINK_KIT" ]; then
+    cp "$LIBUSB_RELINK_KIT" "$dir/$LIBUSB_KIT_NAME" || return 1
+  fi
+  verify_libusb_packaging "$dir"
+}
+
 if [ "$AUDIT_ONLY" = 1 ]; then
-  AUDIT_STAGE="$(mktemp -d)"
+  AUDIT_STAGE="$(mktemp -d)" || exit 1
   trap 'rm -rf "$AUDIT_STAGE"' EXIT
+  stage_libusb_packaging "$AUDIT_STAGE" || { echo "✗ libusb DMG staging inputs failed verification" >&2; exit 1; }
   if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$AUDIT_STAGE/Agent Tools"; then
     echo "✗ Agent Tools build or signing failed" >&2
     exit 1
@@ -152,7 +191,10 @@ if [ "$AUDIT_ONLY" = 1 ]; then
   if [ ! -d "$AUDIT_STAGE/Agent Tools/Notices" ] || [ -z "$(ls -A "$AUDIT_STAGE/Agent Tools/Notices" 2>/dev/null)" ]; then
     echo "✗ Agent Tools missing third-party Notices"; exit 1
   fi
-  echo "✓ Signed Release app + Agent Tools audit passed"
+  echo "✓ Signed Release app, libusb DMG staging inputs + Agent Tools audit passed"
+  if [ -z "$LIBUSB_RELINK_KIT" ]; then
+    echo "  DMG packaging awaits a release-matched libusb relink kit and clean-machine relink check."
+  fi
   exit 0
 fi
 
@@ -170,6 +212,7 @@ for a in "${APPS[@]}"; do
   echo "  ⤷ staging $appname (signed & verified)"
   cp -R "$ROOT/$projdir/build/rel/Build/Products/$REL/$appname" "$STAGE/" || exit 1
 done
+stage_libusb_packaging "$STAGE" || { echo "✗ libusb DMG staging inputs failed verification" >&2; exit 1; }
 ln -s /Applications "$STAGE/Applications"
 if [ -n "$NOTARY_PROFILE" ]; then
   swift "$ROOT/release/make-dmg-background.swift" --notarized "$STAGE/.background/dmg-background.png" >/dev/null \
@@ -217,6 +260,18 @@ hdiutil detach "$DEV" >/dev/null 2>&1 || hdiutil detach "$MNT" -force >/dev/null
 hdiutil convert /tmp/ArchiveSuite-rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null || { echo "✗ hdiutil convert failed"; exit 1; }
 rm -f /tmp/ArchiveSuite-rw.dmg
 rm -rf "$STAGE_PARENT"
+
+CHECK_MOUNT="$(mktemp -d)" || exit 1
+if ! hdiutil attach "$DMG" -readonly -nobrowse -noautoopen -mountpoint "$CHECK_MOUNT" >/dev/null; then
+  rmdir "$CHECK_MOUNT"
+  echo "✗ could not inspect packaged libusb notice and relink kit" >&2
+  exit 1
+fi
+libusb_ok=0
+verify_libusb_packaging "$CHECK_MOUNT" && libusb_ok=1
+hdiutil detach "$CHECK_MOUNT" >/dev/null || exit 1
+rmdir "$CHECK_MOUNT" 2>/dev/null || true
+[ "$libusb_ok" = 1 ] || { echo "✗ packaged libusb notice or relink kit failed verification" >&2; exit 1; }
 
 # ---- optional Developer ID DMG signing & notarization --------------------
 if [ "$IS_DEV_ID" = 1 ]; then

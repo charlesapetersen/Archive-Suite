@@ -9,12 +9,17 @@ import java.util.UUID
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("archivecapture", Context.MODE_PRIVATE)
 
-    // A stable installation ID and ordered reports let the same phone drain across a route change.
-    fun nextPhoneStatus(pending: Int): PhoneQueueStatus {
+    private companion object {
+        val statusWriteLock = Any()
+    }
+
+    // Called by the off-main status writer. A report can create a durable hold on the Mac, so
+    // the phone must be able to identify itself and advance its revision after a process death.
+    fun nextPhoneStatus(pending: Int): PhoneQueueStatus? = synchronized(statusWriteLock) {
         val sender = sp.getString("statusSender", null) ?: UUID.randomUUID().toString()
         val revision = maxOf(System.currentTimeMillis(), sp.getLong("statusRevision", 0) + 1)
-        sp.edit().putString("statusSender", sender).putLong("statusRevision", revision).apply()
-        return PhoneQueueStatus(sender, revision, pending)
+        val saved = sp.edit().putString("statusSender", sender).putLong("statusRevision", revision).commit()
+        if (saved) PhoneQueueStatus(sender, revision, pending) else null
     }
 
     fun saveEndpoint(e: MacEndpoint) {
@@ -27,6 +32,7 @@ class Prefs(context: Context) {
         val token = sp.getString("token", null) ?: return null
         val name = sp.getString("name", "Mac") ?: "Mac"
         val mode = sp.getString("mode", "lan") ?: "lan"
+        if (mode == "aoa") return MacEndpoint("", 0, token, name, "aoa")
         if (mode == "cloud") return MacEndpoint("", 0, token, name, "cloud", sp.getString("account", null))
         val host = sp.getString("host", null) ?: return null
         val port = sp.getInt("port", 0)

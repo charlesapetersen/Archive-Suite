@@ -1,0 +1,10 @@
+This application statically links libusb 1.0.30.
+Copyright (c) the libusb authors and contributors.
+libusb is licensed under the GNU Lesser General Public License,
+version 2.1 or (at your option) any later version. See COPYING.
+
+Binary distributions must include the release-matched libusb Relink Kit.zip
+alongside this installer. See release/libusb-relink.md for its location
+and instructions for replacing libusb, rebuilding and signing locally.
+You may modify the linked application for your own use and reverse
+engineer it as needed to debug those modifications under LGPL section 6.

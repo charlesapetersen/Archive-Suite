@@ -45,7 +45,7 @@ import com.archiveprocessor.capture.net.DriveAuth
 import com.archiveprocessor.capture.net.MacEndpoint
 import com.archiveprocessor.capture.net.QrAnalyzer
 
-private enum class ConnMode { WIRED, WIFI, CLOUD }
+private enum class ConnMode { WIRED, DEBUGGING, WIFI, CLOUD }
 
 /** Pairing flow: pick a connection type, then scan the Mac's QR (or enter manually). */
 @Composable
@@ -54,7 +54,7 @@ fun ConnectScreen(vm: CaptureViewModel, onConnected: () -> Unit) {
     when (mode) {
         null -> ModeChooser { mode = it }
         ConnMode.CLOUD -> CloudPairing(vm = vm, onBack = { mode = null }, onConnected = onConnected)
-        else -> Pairing(vm = vm, wired = mode == ConnMode.WIRED, onBack = { mode = null }, onConnected = onConnected)
+        else -> Pairing(vm = vm, accessory = mode == ConnMode.WIRED, debugging = mode == ConnMode.DEBUGGING, onBack = { mode = null }, onConnected = onConnected)
     }
 }
 
@@ -70,18 +70,24 @@ private fun ModeChooser(onChoose: (ConnMode) -> Unit) {
         Button(onClick = { onChoose(ConnMode.WIRED) }, modifier = Modifier.fillMaxWidth()) { Text("Wired (USB cable)") }
         OutlinedButton(onClick = { onChoose(ConnMode.WIFI) }, modifier = Modifier.fillMaxWidth()) { Text("Wi-Fi (same network)") }
         OutlinedButton(onClick = { onChoose(ConnMode.CLOUD) }, modifier = Modifier.fillMaxWidth()) { Text("Cloud (Google Drive)") }
+        OutlinedButton(onClick = { onChoose(ConnMode.DEBUGGING) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Wired with USB debugging")
+        }
         Text(
-            "Wired is the most reliable and needs no shared Wi-Fi. Cloud relays through Google Drive — use it " +
-                "when the Mac must stay on venue Wi-Fi and USB isn't available. All three scan a QR from Live Capture on the Mac.",
+            "Wired uses a data cable on supported phones. Pair by scanning the Live Capture QR on the Mac.",
             style = MaterialTheme.typography.bodySmall
         )
     }
 }
 
 @Composable
-private fun Pairing(vm: CaptureViewModel, wired: Boolean, onBack: () -> Unit, onConnected: () -> Unit) {
+private fun Pairing(vm: CaptureViewModel, accessory: Boolean, debugging: Boolean, onBack: () -> Unit, onConnected: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(accessory) {
+        if (accessory) vm.selectUsb(true)
+        onDispose { vm.selectUsb(false) }
+    }
     var hasCam by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -94,9 +100,15 @@ private fun Pairing(vm: CaptureViewModel, wired: Boolean, onBack: () -> Unit, on
     var connecting by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(if (wired) "Wired — scan the QR" else "Wi-Fi — scan the QR", style = MaterialTheme.typography.headlineSmall)
+        Text(if (accessory || debugging) "Wired — scan the QR" else "Wi-Fi — scan the QR", style = MaterialTheme.typography.headlineSmall)
         Text("Point the camera at the QR code in Live Capture on the Mac.", style = MaterialTheme.typography.bodyMedium)
-        if (!wired) {
+        if (accessory) {
+            Text(vm.usbStatus, style = MaterialTheme.typography.bodySmall)
+            if (vm.usbStatus.startsWith("USB access was denied")) {
+                TextButton(onClick = vm::retryUsbPermission) { Text("Allow USB") }
+            }
+        }
+        if (!accessory && !debugging) {
             Text(
                 "On public / guest / hotel Wi-Fi that hides devices from each other, the scan may do nothing. " +
                     "Use a personal hotspot (join both devices to it), or the USB cable instead.",
@@ -112,7 +124,7 @@ private fun Pairing(vm: CaptureViewModel, wired: Boolean, onBack: () -> Unit, on
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ManualConnect(vm, wired, onConnected)
+                ManualConnect(vm, debugging, onConnected)
             }
         } else if (hasCam) {
             val controller = remember { LifecycleCameraController(context) }
@@ -121,7 +133,7 @@ private fun Pairing(vm: CaptureViewModel, wired: Boolean, onBack: () -> Unit, on
                 QrAnalyzer { payload ->
                     if (!connecting) {
                         connecting = true
-                        vm.connectFromQr(payload, wired) { ok ->
+                        vm.connectFromQr(payload, debugging = debugging, accessory = accessory) { ok ->
                             connecting = false
                             // Re-arm on failure so simply pointing at the QR again retries — the analyzer
                             // latches after one decode, so without this a failed scan is a dead end.
@@ -152,11 +164,11 @@ private fun Pairing(vm: CaptureViewModel, wired: Boolean, onBack: () -> Unit, on
 
         if (vm.statusMessage.isNotEmpty()) Text(vm.statusMessage, style = MaterialTheme.typography.bodySmall)
 
-        TextButton(onClick = { showManual = !showManual }) {
+        if (!accessory) TextButton(onClick = { showManual = !showManual }) {
             Text(if (showManual) "Hide manual entry — scan instead" else "Enter manually instead")
         }
 
-        TextButton(onClick = onBack) { Text("← Choose connection type") }
+        TextButton(onClick = { vm.cancelPairingAttempt(); onBack() }) { Text("← Choose connection type") }
     }
 }
 

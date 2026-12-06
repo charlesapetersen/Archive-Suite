@@ -1,9 +1,11 @@
 package com.archiveprocessor.capture
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,13 +14,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.archiveprocessor.capture.capture.CaptureViewModel
 import com.archiveprocessor.capture.ui.ArchiveCaptureTheme
 import com.archiveprocessor.capture.ui.CaptureScreen
 import com.archiveprocessor.capture.ui.ConnectScreen
 
 class MainActivity : ComponentActivity() {
+    private val capture: CaptureViewModel by viewModels()
+
+    override fun onStart() {
+        super.onStart()
+        capture.setUsbForeground(true)
+    }
+
+    override fun onStop() {
+        capture.setUsbForeground(false)
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        capture.usbAttachmentChanged()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Draw edge-to-edge (transparent system bars) so the capture preview can reach under the status
         // bar. CaptureScreen handles its own insets (preview to the top, controls above the nav bar);
@@ -28,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark = isSystemInDarkTheme()
             ArchiveCaptureTheme(darkTheme = dark) {
-                val vm: CaptureViewModel = viewModel()
+                val vm = capture
                 // Derive from the observable endpoint so disconnect()/re-pair are reflected — a
                 // one-way remembered flag would diverge from the source of truth.
                 val onCaptureScreen = vm.endpoint != null

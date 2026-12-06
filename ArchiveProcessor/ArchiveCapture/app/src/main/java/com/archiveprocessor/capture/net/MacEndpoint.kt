@@ -27,6 +27,7 @@ data class MacEndpoint(
     val relay: String? = null
 ) {
     val baseUrl: String get() = "http://$host:$port"
+    val isAoa: Boolean get() = mode == "aoa"
     val isCloud: Boolean get() = mode == "cloud"
     /** False for a QR from a Mac with no network address (S-037): usable over Wired or Cloud, not Wi-Fi. */
     val hasHost: Boolean get() = host.isNotBlank()

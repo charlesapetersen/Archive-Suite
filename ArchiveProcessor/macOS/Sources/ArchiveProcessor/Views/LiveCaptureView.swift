@@ -280,6 +280,13 @@ struct LiveCaptureView: View {
                                     Text(cable).font(.caption)
                                 }
                             }
+                            if let android = session.androidCableStatus, android != .waiting {
+                                Text(android.rawValue).font(.caption)
+                            }
+                            if session.aoaPhonePendingCount > 0 && session.androidCableStatus != .connected {
+                                Text("Reconnect the Android phone or re-pair over another connection to send \(session.aoaPhonePendingCount) pending photos.")
+                                    .font(.caption)
+                            }
                             if session.driveWatching || session.cloudRelayStarted || driveConfigured {
                                 HStack(spacing: 6) {
                                     Circle().fill(session.driveWatching ? .green : .secondary).frame(width: 6, height: 6)

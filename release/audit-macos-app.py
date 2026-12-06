@@ -2,18 +2,27 @@
 """Audit the signed macOS app before release packaging."""
 
 from pathlib import Path
+import argparse
+import hashlib
+import json
 import plistlib
 import re
 import subprocess
 import sys
+import tarfile
+import zipfile
 
 
 MINIMUM = (14, 0, 0)
 SYSTEM_PATHS = ("/System/Library/", "/usr/lib/")
+LIBUSB_SOURCE = "libusb-1.0.30.tar.bz2"
+LIBUSB_SHA256 = "fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"
 NOTICES = {
     "ArchiveProcessor": (
         "ThirdParty/PDFium-LICENSE.txt",
         "ThirdParty/PPLCNetDocOri-LICENSE.txt",
+        "ThirdParty/libusb/COPYING",
+        "ThirdParty/libusb/NOTICE.txt",
         "ThirdParty/compression/jbig2enc-COPYING",
         "ThirdParty/compression/jbig2enc-PATENTS",
         "ThirdParty/compression/leptonica-leptonica-license.txt",
@@ -43,13 +52,16 @@ def version(value):
     return tuple(int(part) for part in (value + ".0.0").split(".")[:3])
 
 
-def audit_binary(binary, app, executable, archive=False):
+def audit_binary(binary, app, executable, archive=False, universal_archive=False):
     label = binary.name if archive else str(binary.relative_to(app))
     slices = run("lipo", "-archs", binary).split()
     compression_helper = not archive and app.stem == "ArchiveProcessor" and label in (
         "Contents/Resources/jbig2", "Contents/Resources/qpdf"
     )
-    if archive:
+    if universal_archive:
+        architectures = ["arm64", "x86_64"]
+        require(set(slices) == set(architectures), f"{label} requires {architectures}, found {slices}")
+    elif archive:
         require("arm64" in slices, f"{label} has no arm64 slice: {slices}")
         architectures = ["arm64"]
     else:
@@ -58,10 +70,10 @@ def audit_binary(binary, app, executable, archive=False):
 
     for architecture in architectures:
         audit_slice(binary, app, executable, archive, architecture, f"{label} ({architecture})",
-                    system_only=compression_helper)
+                    system_only=compression_helper, exact_minimum=universal_archive)
 
 
-def audit_slice(binary, app, executable, archive, architecture, label, *, system_only):
+def audit_slice(binary, app, executable, archive, architecture, label, *, system_only, exact_minimum):
     load_commands = run("otool", "-arch", architecture, "-l", binary)
     load_paths = re.findall(r"^\s*(?:name|path) (.+?) \(offset \d+\)$", load_commands, re.M)
     for path in load_paths:
@@ -75,6 +87,8 @@ def audit_slice(binary, app, executable, archive, architecture, label, *, system
                           load_commands)
     require(minimums and all(version(value) <= MINIMUM for value in minimums),
             f"{label} needs macOS {', '.join(sorted(set(minimums))) or 'unknown'} (limit 14.0)")
+    if exact_minimum:
+        require(max(map(version, minimums)) == MINIMUM, f"{label} must target macOS 14.0")
     if not archive:
         def local_path(encoded):
             for prefix, parent in (("@loader_path", binary.parent),
@@ -95,6 +109,9 @@ def audit_slice(binary, app, executable, archive, architecture, label, *, system
         dylibs = run("otool", "-arch", architecture, "-L", binary).splitlines()[1:]
         for line in dylibs:
             dependency = line.strip().split(" (compatibility version", 1)[0]
+            if app.stem == "ArchiveProcessor":
+                require(not Path(dependency).name.startswith("libusb"),
+                        f"{label} uses dynamic libusb: {dependency}")
             # otool -L includes the dylib's install ID, which is not a load.
             if dependency.startswith(SYSTEM_PATHS) or (install_id and dependency == install_id[1]):
                 continue
@@ -115,7 +132,74 @@ def audit_slice(binary, app, executable, archive, architecture, label, *, system
     print(f"  {label}  min macOS {max(minimums, key=version)}")
 
 
-def audit_app(app, archives):
+def sha256(stream):
+    digest = hashlib.sha256()
+    for data in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def audit_libusb(app, executable, library, source):
+    audit_binary(library, app, executable, archive=True, universal_archive=True)
+    with source.open("rb") as stream:
+        require(sha256(stream) == LIBUSB_SHA256, f"{source} does not match pinned libusb SHA-256")
+    notices = app / "Contents/Resources/ThirdParty/libusb"
+    with tarfile.open(source, "r:bz2") as upstream:
+        license_member = upstream.getmember("libusb-1.0.30/COPYING")
+        require(license_member.isfile(), f"invalid libusb license in {source}")
+        with upstream.extractfile(license_member) as license_stream:
+            require((notices / "COPYING").read_bytes() == license_stream.read(),
+                    "signed libusb COPYING differs from upstream 1.0.30")
+    notice = (notices / "NOTICE.txt").read_text(encoding="utf-8")
+    for label in ("libusb", "1.0.30", "LGPL", "libusb Relink Kit.zip"):
+        require(label in notice, f"signed libusb notice is missing {label}")
+
+    symbols = run("nm", "-arch", "arm64", "-gU", executable)
+    require(re.search(r"\bT _libusb_init$", symbols, re.M), "Processor is missing static libusb symbols")
+    runtime = run("codesign", "-dvv", app)
+    require(re.search(r"flags=0x[0-9a-f]+\([^)]*\bruntime\b", runtime),
+            "signed Processor is missing the hardened runtime flag")
+    signed = subprocess.check_output(("codesign", "-d", "--entitlements", "-", "--xml", app),
+                                     stderr=subprocess.PIPE)
+    expected = {"com.apple.security.network.client": True,
+                "com.apple.security.files.user-selected.read-write": True}
+    require(plistlib.loads(signed) == expected, "signed Processor entitlements differ from the release profile")
+    print("  libusb 1.0.30 static linkage, pinned license and signed Processor release profile verified")
+
+
+def audit_relink_kit(kit, executable, info):
+    with zipfile.ZipFile(kit) as bundle:
+        for name in ("README.md", "ArchiveProcessor-relink-inputs.zip", LIBUSB_SOURCE, "relink-check.json"):
+            require(bundle.namelist().count(name) == 1 and bundle.getinfo(name).file_size > 0,
+                    f"libusb relink kit requires exactly one nonempty {name}")
+        with bundle.open(LIBUSB_SOURCE) as stream:
+            require(sha256(stream) == LIBUSB_SHA256, "relink kit libusb source differs from pinned source")
+        with bundle.open("ArchiveProcessor-relink-inputs.zip") as stream:
+            inputs_digest = sha256(stream)
+        with bundle.open("ArchiveProcessor-relink-inputs.zip") as stream, zipfile.ZipFile(stream) as inputs:
+            for name in ("LICENSE", "ArchiveProcessor/macOS/project.yml",
+                         "ArchiveProcessor/scripts/bootstrap-libusb.sh"):
+                require(name in inputs.namelist() and inputs.getinfo(name).file_size > 0,
+                        f"libusb relink kit source inputs are missing {name}")
+        with executable.open("rb") as stream:
+            binary_digest = sha256(stream)
+        check = json.loads(bundle.read("relink-check.json"))
+        require(isinstance(check, dict), "relink check must be a JSON object")
+        for field, value in (("version", info["CFBundleShortVersionString"]),
+                             ("git_sha", info["ArchiveGitSHA"]), ("processor_sha256", binary_digest),
+                             ("inputs_sha256", inputs_digest)):
+            require(check.get(field) == value, f"relink check does not match this release: {field}")
+        for field in ("toolchain", "modified_libusb_marker", "clean_machine_result"):
+            value = check.get(field)
+            require(isinstance(value, str) and value.strip(), f"relink check is missing {field}")
+        modified_digest = check.get("modified_processor_sha256")
+        require(isinstance(modified_digest, str) and re.fullmatch(r"[0-9a-f]{64}", modified_digest)
+                and modified_digest != binary_digest, "relink check needs the modified Processor's distinct SHA-256")
+        require(bundle.testzip() is None, "libusb relink kit is damaged")
+    print("  libusb relink kit and recorded clean-machine relink match this signed release")
+
+
+def audit_app(app, archives, libusb_library=None, libusb_source=None, libusb_relink_kit=None):
     contents = app / "Contents"
     with (contents / "Info.plist").open("rb") as stream:
         info = plistlib.load(stream)
@@ -139,11 +223,24 @@ def audit_app(app, archives):
     require(not required, f"missing Mach-O: {', '.join(str(path) for path in sorted(required))}")
     for archive in archives:
         audit_binary(archive, app, executable, archive=True)
+    if app.stem == "ArchiveProcessor":
+        require(libusb_library and libusb_source, "Processor audit requires the pinned libusb library and source")
+        audit_libusb(app, executable, libusb_library, libusb_source)
+        if libusb_relink_kit:
+            audit_relink_kit(libusb_relink_kit, executable, info)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("app", type=Path)
+    parser.add_argument("archives", type=Path, nargs="*")
+    parser.add_argument("--libusb-library", type=Path)
+    parser.add_argument("--libusb-source", type=Path)
+    parser.add_argument("--libusb-relink-kit", type=Path)
+    args = parser.parse_args()
     try:
-        app, *archives = sys.argv[1:]
-        audit_app(Path(app).resolve(), [Path(archive).resolve() for archive in archives])
-    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        audit_app(args.app.resolve(), [archive.resolve() for archive in args.archives],
+                  args.libusb_library, args.libusb_source, args.libusb_relink_kit)
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError,
+            zipfile.BadZipFile, plistlib.InvalidFileException) as error:
         sys.exit(f"✗ macOS release audit: {error}")

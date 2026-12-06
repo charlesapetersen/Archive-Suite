@@ -8,7 +8,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     private var navigationMonitor: Any?
 #if DEBUG
     nonisolated static var launchesWindowlessTest: Bool {
-        LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch
+        LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch || USBMuxBridgeTestDriver.AOA.requested
     }
 #endif
 
@@ -18,7 +18,9 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         }
         OCRProcessor.quitApp = { NSApp.terminate(nil) }
 #if DEBUG
-        if LocalModelsTestDriver.isWindowlessLaunch {
+        if USBMuxBridgeTestDriver.AOA.requested {
+            USBMuxBridgeTestDriver.AOA.runIfRequested()
+        } else if LocalModelsTestDriver.isWindowlessLaunch {
             LocalModelsTestDriver.runIfRequested()
         } else if ProcessFilesTestDriver.isWindowlessSmokeLaunch {
             ProcessFilesTestDriver.runIfRequested()

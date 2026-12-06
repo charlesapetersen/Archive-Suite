@@ -261,7 +261,7 @@ wait_for_label(){
 release_flow(){
   local port="$1" route="$2" mode="Wi-Fi (same network)"
   if [ "$route" = usb ]; then
-    mode="Wired (USB cable)"
+    mode="Wired with USB debugging"
     "$ADB" reverse "tcp:$port" "tcp:$port" || die "adb reverse failed"
   fi
   release_launch
@@ -272,6 +272,11 @@ release_flow(){
   shot 05-connected || die "connected screenshot failed"
   if [ "$route" = usb ]; then
     "$ADB" reverse --remove "tcp:$port" || die "could not interrupt the USB route"
+  else
+    "$ADB" shell am force-stop "$PKG" || die "force-stop failed"
+    release_launch
+    wait_for_label "Box"
+    log "Saved Wi-Fi pairing reopened without a new scan"
   fi
   tap_shutter
   shot doc1-captured || die "capture screenshot failed"
