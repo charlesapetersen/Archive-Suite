@@ -871,10 +871,12 @@ def headline(routes, family_rerun, printed_pilot=None):
     with OCR_PAGES.open(newline="") as f:
         by = {}
         for r in csv.DictReader(f):
-            by.setdefault(r["route"], {})[r["page"]] = (r["ok"] == "True", float(r["nes"]), r["failure"])
+            word_f1 = r.get("word_f1")
+            by.setdefault(r["route"], {})[r["page"]] = (
+                r["ok"] == "True", float(r["nes"]), r["failure"], float(word_f1) if word_f1 else None)
     if printed_pilot:
         for rid, route in printed_pilot["owner_tesseract"].items():
-            by[rid] = {p["page"]: (p["ok"], p["nes"], p["failure"]) for p in route["pages"]}
+            by[rid] = {p["page"]: (p["ok"], p["nes"], p["failure"], p.get("word_f1")) for p in route["pages"]}
     with OCR_SCORERS_PAGES.open(newline="") as f:
         public = Counter((r["route"], r["family"]) for r in csv.DictReader(f) if r["set"] == "public895")
     with LOGPROB_PAGES.open(newline="") as f:
@@ -894,17 +896,23 @@ def headline(routes, family_rerun, printed_pilot=None):
             sys.exit(f"{r['id']}: unclassified failures {dict(fails)}")
         both = [p for p in ans if base[p][0]]
         twin = PUBLIC_TWIN.get(r["id"])
+        rescored = all(pp[p][3] is not None for p in pp)
+        if not rescored and any(pp[p][3] is not None for p in pp):
+            sys.exit(f"{r['id']}: only some of its 96 pages have word F1")
         out.append({"id": r["id"], "name": r["name"], "pages": len(pages), "answered": len(ans),
                     "nes_answered": round(100 * sum(pp[p][1] for p in ans) / len(ans), 2),
                     "strict": round(100 * sum(pp[p][1] for p in pages) / len(pages), 2),
+                    "word_f1": round(100 * sum(pp[p][3] for p in pages) / len(pages), 2) if rescored else None,
+                    "word_f1_answered": round(100 * sum(pp[p][3] for p in ans) / len(ans), 2) if rescored else None,
                     "transport": fails["transport"], "model": sum(fails[k] for k in MODEL_FAILURES),
                     **{k: fails[k] for k in MODEL_FAILURES},
-                    "vs_baseline": None if r["id"] == BASELINE else bootstrap([pp[p][1] - base[p][1] for p in both]),
+                    "vs_baseline": bootstrap([pp[p][1] - base[p][1] for p in both])
+                    if r["id"] != BASELINE and rescored == (base[UNCORRECTABLE][3] is not None) else None,
                     "p081": [pp[UNCORRECTABLE][0], round(100 * pp[UNCORRECTABLE][1], 2)],
                     "public_pages": public.get(twin, 0) if twin else 0})
     for rid, model in family_rerun["models"].items():
         out.append({"id": rid, "name": FAMILY_RUNS[rid][0], **model["headline"]})
-    out.sort(key=lambda h: -h["nes_answered"])
+    out.sort(key=lambda h: (h.get("word_f1") is None, -h["nes_answered"]))
     return {"baseline": BASELINE, "uncorrectable": UNCORRECTABLE, "rows": out}
 
 
@@ -2101,8 +2109,13 @@ def main():
                   and not r["id"].startswith(("gw-regions-", "dewarp-", "enh-", "colour-"))]
     # ocr-pages.csv now holds every whole-page route (W46.ocr-rescore-offline); the difficulty fit keeps the 28 routes
     # and the FarmShare Qwen run it was built on, so its figures do not move with the headline table's additions.
+    # A historical cluster score cannot set the difficulty of a corrected reference.
+    fitted = {*app_routes, "qwen3.6-27b-farmshare"}
+    with OCR_PAGES.open(newline="") as source:
+        reader = csv.DictReader(source)
+        prior_truth = {r["route"] for r in reader if "word_f1" in r and not r["word_f1"]}
     diff = difficulty.analyse({r["id"]: r["std"] for r in routes}, {r["id"]: r["name"] for r in routes},
-                              app_routes, fitted={*app_routes, "qwen3.6-27b-farmshare"})
+                              app_routes, fitted=fitted - prior_truth)
     dating = json.loads(DATING.read_text()) if DATING.exists() else None
     if dating:  # FarmShare dating runs too large for the Mac, at OpenRouter's rate for their cached token means
         for k, m in dating.get("open_models", {}).items():
@@ -2194,8 +2207,22 @@ def main():
             if row["n"] != chart["n"]:
                 sys.exit(f"{rid}: wrong panel size for {chart['key']}")
             chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
+    ranking = headline(routes, family_rerun, printed_pilot)
+    if prior_truth:
+        refreshed = {r["id"] for r in ranking["rows"] if r.get("word_f1") is not None}
+        if fm96 and fm96.get("word_f1") is not None:
+            refreshed.add("apple-fm-27")
+        for r in routes:
+            r["prior_ocr_truth"] = r["id"] not in refreshed
+            if r["prior_ocr_truth"]:
+                r["name"] += " (earlier truth)"
+        for r in ranking["rows"]:
+            if r["id"] not in refreshed:
+                r["name"] += " (earlier truth)"
+        for e in extra:
+            e["name"] += " (earlier truth)"
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()), "note_link_rules": json.loads(NOTE_LINK_RULES.read_text()),
-             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes, family_rerun, printed_pilot), "rerun_noise": rerun_noise(),
+             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": ranking, "rerun_noise": rerun_noise(),
              "regions_orderfree": regions_orderfree(), "public_segmentation": public_segmentation(),
              "kind_classifier": json.loads(KIND_CLASSIFIER.read_text()) if KIND_CLASSIFIER.exists() else None,
              "kind_atrium": json.loads(KIND_ATRIUM.read_text()) if KIND_ATRIUM.exists() else None,

@@ -1,5 +1,7 @@
 # W41.mac-local-measure — Qwen3-VL 8B at 4-bit on our Mac
 
+The [December 5 rescore](ocr-96-rescore-truth-fixes.md) updates the chart inputs in `ocr-mac-local-groups.csv`. This run report records the earlier measurements.
+
 Reproduce: `ocr_mac_local.py collect` under the Vision OCR lab's `run-guarded.sh`, then `ocr_mac_local.py report`. Model `mlx-community/Qwen3-VL-8B-Instruct-4bit` (mlx-vlm), on an Apple M3 Pro with 18 GB. Same 2400 px JPEG inputs, prompt, max_tokens 8192 and temperature 0 as the [hosted panel](ocr-panel-local.md); the hosted reference is its `qwen3-vl-8b` row (Parasail, bf16). Scoring is the panel's own `score()`. No money. Raw text stays in the private cache.
 
 ## Accuracy, paired on the same pages

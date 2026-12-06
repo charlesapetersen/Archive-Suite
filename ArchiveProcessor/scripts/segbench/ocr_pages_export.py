@@ -6,7 +6,7 @@ Reads the panels' private caches (scores.json and the readings behind them) and 
 and writes, in segbench-results/:
 
   ocr-pages.csv        one row per route and page: the page's kind (truth), the kind the route said, answered or
-                       not, NES, the measured cost, truth and reply word counts, output tokens
+                       not, NES, order-free word F1, measured cost, truth and reply word counts, output tokens
   ocr-pages-agree.csv  NES between two cheap readers' texts on the same page, for every pair of the cheap readers
                        (free, or $1 or less per 1,000 pages), the disagreement a cascade could see without truth
 
@@ -46,7 +46,7 @@ CHEAP = ('apple-vision', *MAC, 'qwen3.5-9b', 'mistral-small-24b', 'gemma4-31b', 
 PAGES_CSV = P.RESULTS / 'ocr-pages.csv'
 AGREE_CSV = P.RESULTS / 'ocr-pages-agree.csv'
 FIELDS = ['route', 'page', 'kind', 'said_kind', 'vision_kind', 'ok', 'failure', 'nes', 'cost', 'words', 'hyp_words',
-          'completion_tokens', 'finish']
+          'completion_tokens', 'finish', 'word_f1']
 # W41.bench-vision-kind: vision_kind/run.sh's output for the panel's originals and the bulk pilot's 2,000 pages.
 VISION_KIND = CACHES / 'vision-kind'
 BULK_KIND_CSV = P.RESULTS / 'farmshare' / 'bulk' / 'vision-kind.csv'
@@ -168,6 +168,7 @@ def main():
                 r = fs[p]
                 # finish is the decoder's where the run kept one, else the harness's status (ok, cap, unparsed)
                 row = {'ok': r['ok'] == 'True', 'nes': float(r['nes']), 'cost': 0, 'words': r['words'],
+                       'word_f1': r.get('word_f1', ''),
                        'hyp_words': r.get('hyp_words', ''), 'completion_tokens': r.get('completion_tokens', ''),
                        'said_kind': '', 'finish': r.get('finish') or r.get('status') or ''}
                 row['failure'] = farmshare_failure(r, summary)
@@ -188,16 +189,19 @@ def main():
                        'finish': meta.get('finish', '')}
             else:
                 r = panel[(route, p)]
-                row = {k: r[k] for k in ('ok', 'nes', 'cost', 'words', 'hyp_words', 'completion_tokens')}
+                score = S.score(truth[p], parsed['text'] if parsed else '')
+                row = {**score, **{k: r[k] for k in ('ok', 'cost', 'completion_tokens')}}
                 row['finish'] = meta.get('finish_reason') or meta.get('finish') or ''
                 if bool(parsed) != bool(row['ok']):
                     raise SystemExit(f'{route} {p}: scores.json and the reading disagree on whether it answered')
             if route not in farmshare:
                 row['failure'] = failure(row['ok'], row['finish'], row['completion_tokens'], meta)
                 row['said_kind'] = (parsed or {}).get('kind') or ''
+            word_f1 = row['word_f1']
             rows.append({'route': route, 'page': p, 'kind': truth_kind[p],
                          'vision_kind': vk.get(p, {}).get('vision_kind', ''), **row,
-                         'nes': round(float(row['nes']), 6)})
+                         'nes': round(float(row['nes']), 6),
+                         'word_f1': round(float(word_f1), 6) if word_f1 != '' else ''})
             if route in CHEAP and parsed:
                 texts[(route, p)] = parsed['text']
     S.write_csv(PAGES_CSV, rows, FIELDS)

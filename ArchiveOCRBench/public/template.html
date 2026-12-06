@@ -809,16 +809,20 @@ function drawRank(focusKey) {
   get("headline-note").textContent = showCompleted
     ? `“Completed pages only” uses a separate check of up to ${comparable} photographs. That check set aside one photograph with a disputed reference transcript. A dash means the check had no result for that reader.`
     : "The table includes every model measured on this material, including those scoring below the chart cutoff.";
+  if (data.routes.some(route => route.prior_ocr_truth)) {
+    get("headline-note").textContent += " “Earlier truth” marks results awaiting the four December 5 reference corrections. Word F1 measures how many words match in any order.";
+  }
   const query = get("model-search").value.trim().toLowerCase(), filter = get("model-filter").value;
   const modelRows = Object.entries(chart.scores).map(([id, [accuracy, completed, count]]) => {
     const route = routes.get(id);
-    return {...route, accuracy, completed, count, completedAccuracy: headline.get(id)?.nes_answered,
+    return {...route, accuracy, completed, count, completedAccuracy: headline.get(id)?.nes_answered, wordF1: headline.get(id)?.word_f1,
       price: (chart.prices?.[id] ?? route).std};
   });
   const matches = modelRows.filter(row => row.name.toLowerCase().includes(query) &&
     (filter === "all" || filter === row.panel || (filter === "gpu" && row.panel === "cluster")));
   if (!showCompleted && sort.key === "completedAccuracy") Object.assign(sort, {key: "accuracy", direction: "descending"});
   matches.sort((a, b) => {
+    if (a.prior_ocr_truth !== b.prior_ocr_truth) return a.prior_ocr_truth ? 1 : -1;
     const x = a[sort.key], y = b[sort.key];
     if (x == null || y == null) return (x == null) - (y == null);
     const order = typeof x === "number" ? x - y : x.localeCompare(y);
@@ -829,7 +833,8 @@ function drawRank(focusKey) {
     ["Where it runs", row => row.panel === "cluster" || row.panel === "gpu" ? "Rented GPU" : panelNames[row.panel], false, "panel"],
     ["Reading accuracy", row => pct(row.accuracy, 2), true, "accuracy"],
     ["Pages finished", row => fraction(row.completed, row.count), true, "completed"],
-    ...(showCompleted ? [["Completed pages only", row => pct(row.completedAccuracy, 2), true, "completedAccuracy"]] : []),
+    ...(showCompleted ? [["Completed pages only", row => pct(row.completedAccuracy, 2), true, "completedAccuracy"],
+      ["Word F1", row => pct(row.wordF1, 2), true, "wordF1"]] : []),
     ["US$ per 1,000 pages", priceLabel, true, "price"],
   ], matches, {className: "limit", label: "Reading model comparison", sort, onSort: key => {
     sort.direction = sort.key === key ? (sort.direction === "ascending" ? "descending" : "ascending") :

@@ -1,5 +1,7 @@
 # W46.ocr-family-coverage: readers from families never measured, on the 895 and the 96
 
+The [December 5 rescore](../ocr-96-rescore-truth-fixes.md) updates the DeepSeek and MinerU owner-panel figures in the aggregate JSON. The tables here record the original run.
+
 The owner asked on 2026-11-17 for readers from families the bench had never measured. Four came back from Sherlock.
 **CHURRO-3B leads N6 (Devanagari print)** at 91.97 strict, +13.30 points (+11.72 to +14.98) over Xiaomi-OCR-0,
 the next Settings candidate. It also leads after the eight test-image matches are excluded. All 40 pages come from

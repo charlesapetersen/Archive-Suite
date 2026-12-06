@@ -1,5 +1,7 @@
 # W46.r1-foundation — the macOS 27 on-device model as a free first reader
 
+The 96-page scores include the December 5 reference corrections. See the [rescore measurement card](ocr-96-rescore-truth-fixes.md).
+
 Reproduce: `ArchiveProcessor/scripts/segbench/fm_foundation.py` (its header has every step and every setting fixed before the first answer). Model: Apple's on-device `SystemLanguageModel` on macOS 27.2, on the M3 Pro with 18 GB; Private Cloud Compute never called. No money, no network. Page text stays in the cache.
 
 ## Findings
@@ -16,7 +18,7 @@ Reproduce: `ArchiveProcessor/scripts/segbench/fm_foundation.py` (its header has 
 
 | set | read / n | NES % (failures empty) | NES % answered | NES %, loops cut (post hoc) | Apple Vision NES % (27.2) | difference from Vision, points (95% interval) | failures |
 |---|---:|---:|---:|---:|---:|---:|---|
-| The owner's 96 | 63/96 of 96 | 42.4 | 64.5 | 46.8 | 83.1 | -40.7 (-49.0 to -32.5) | length 33 |
+| The owner's 96 | 63/96 of 96 | 42.7 | 65.1 | 47.2 | 83.2 | -40.5 (-48.9 to -32.2) | length 33 |
 | 100 Latin pages of the 440 reference set (25 from each of L5-L8) | 45/100 of 100 | 10.6 | 23.6 | 14.9 | 40.9 | -30.2 (-35.7 to -24.9) | length 55 |
 
 ### The owner's 96: by group
@@ -25,10 +27,10 @@ The columns on the pages it read, and their intervals, were added after the 96 w
 
 | group | n | read | on-device NES % | Vision NES % | on-device NES %, pages it read | Vision NES %, the same pages | difference on those pages (95% interval) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| handwritten | 16 | 13 | 54.8 | 60.6 | 67.5 | 61.5 | +5.9 (-3.8 to +15.8) |
+| handwritten | 16 | 13 | 54.9 | 60.7 | 67.5 | 61.6 | +5.9 (-3.9 to +15.8) |
 | mixed | 2 | 2 | 49.5 | 70.8 | 49.5 | 70.8 | – |
-| printed | 28 | 15 | 28.0 | 80.5 | 52.2 | 77.6 | -25.4 (-40.6 to -11.4) |
-| typewritten | 50 | 33 | 46.1 | 92.2 | 69.9 | 90.3 | -20.4 (-27.9 to -13.5) |
+| printed | 28 | 15 | 29.2 | 80.8 | 54.5 | 78.1 | -23.6 (-40.0 to -7.9) |
+| typewritten | 50 | 33 | 46.1 | 92.3 | 69.9 | 90.3 | -20.4 (-27.9 to -13.5) |
 
 ### 100 Latin pages of the 440 reference set (25 from each of L5-L8): by group
 
@@ -115,7 +117,7 @@ Paired, pages in an exact document, bootstrap over truth documents:
 ## Measurement card
 
 - **Truth.** The owner's 96 pages (99 less the three agreement-only letters), truth drafted by Claude Opus 5.5 and Gemini 3.8 Flash and adjudicated by the owner where they differed (`ocr-truth.md`), corrected on 2026-10-29 (W46.truth-edits). Words the two drafters wrote alike were not adjudicated; since then the owner has checked samples of them blind: 59 places on 20 pages where Qwen3.6-27B differs (answered 2026-10-21, `ocr-truth-bias-score.md`: 4 truth errors, the bias not material) and every place where Qwen3.6-27B or LightOnOCR-3 4B differs on the 16 hand pages, with 19 typed controls (answered 2026-10-31, `ocr-hands-rescore.md`: 12 corrections, 10 places unresolved). Agreed words that no third-family reader disputes stay unchecked, so a drafter-family route can still gain where the truth shares its mistake. The 100 Latin pages carry their public sets' own transcriptions (corpus/README), scored at each page's stratum. Deaver's segmentation truth is the bench's development-box truth (data.py). No drafter is scored here.
-- **Selection.** The 96 are every accuracy page; the 100 are a seeded draw, 25 from each of the 440 reference set's four Latin-script strata (L5-L8, where Vision's readings are cached; not the 895's nine strata), made before any reading (SEED in the script); Deaver is the development box seg_window_gateway already read at K = 3. None chosen by a route's reading or by ABBYY text. Every page where Apple Vision (26.6) read fewer than 20 words was replaced at the draw (19 of them, 4 tagged Handwritten; `ocr-truth.md`), so the 96 hold no page Vision reads as empty, and every comparison with Vision on them is on pages Vision could read.
+- **Selection.** The 96 are every accuracy page; the 100 are a seeded draw, 25 from each of the 440 reference set's four Latin-script strata (L5-L8, where Vision's readings are cached; not the 895's nine strata), made before any reading (SEED in the script); Deaver is the development box seg_window_gateway already read at K = 3. None chosen by a route's reading or by ABBYY text. Every page where Apple Vision (26.6) read fewer than 20 words was replaced at the draw (19 of them, 4 tagged Handwritten; `ocr-truth.md`), so the 96 hold no page Vision reads as empty, and every comparison with Vision on them is on pages Vision could read. By the owner's answers, 15 of the 19 replaced pages were few-word pages, and 19 of 200 drawn owner pages (about 10%) hold only a few words (`ocr-vision-unfiltered.md`).
 - **Comparison.** Apple Vision on the same images (the shipped free reader), its macOS 27.2 re-read (W46.vision-27-reread), so both readers ran on the same OS build; for segmentation, Gemini 3.7 Flash's k3-t and k3-it on the same windows and prompt. The on-device model gets a plain transcription prompt where the panel's routes get the KIND/TEXT prompt; that difference is the route as an app would call it, and is named here.
 - **Noise.** n = 96 and 100 pages, paired bootstrap intervals on the page differences. The rerun floor on the 96 is `ocr-rerun-noise.md`'s: a gap under 0.49 NES points, or a paired interval across 0, is a tie. Greedy decoding on one Mac; one reading of each page. Segmentation n = one box (149 pages), intervals over its truth documents.
 - **Scope.** One Mac, one OS build, one prompt; the 100 are Latin script only, from L5-L8 of the 440; text-only segmentation on one box, not the three. The loops-cut score, the answered-page groups and intervals and the answered-page AUCs were added after the 96 were read. Apple may change the model with an OS update, so these figures are for macOS 27.2 (26B123), both readers.

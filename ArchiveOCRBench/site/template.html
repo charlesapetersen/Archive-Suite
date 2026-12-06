@@ -85,7 +85,8 @@ footer p { font-size: 13px; }
   <section class="panel" aria-labelledby="headhead">
     <div class="head"><h2 id="headhead">The ranking: accuracy on the pages each route answered</h2><span class="meta" id="head-meta"></span></div>
     <p class="note">The headline score is NES on the pages a route answered, with its failures beside it: a page that fails goes on to another reader, so it is not inaccurate text. The charts below score a failed page 0, which let a route's failures, not its reading, set the top of the ranking (the measurement audit's OCR-2, 2026-10-30). Failures are split: <em>provider</em> is the provider or the connection losing the request (a 5xx, an interrupted or broken stream), so the model never answered; <em>model</em> is the model's own (caps: ran to the token cap, nearly always a loop; refusals: a content filter, or Gemini's refusal of reprinted text; empty: stopped with nothing usable). The paired column is the route less Qwen3.6 27B (the local panel's hosted reading) on the pages both answered, with a 95% bootstrap interval over pages; an interval that crosses 0 is a tie, and so is a gap under twice the rerun spread (the next panel). Page p081 is reported apart, since the owner cannot correct its truth. A route marked "96 only" has not read the 895 public pages itself, so it is missing from the comparison on independent truth (W43.sweep holds most hosted routes). Sources include <code>ocr-pages.csv</code> and the DeepSeek and MinerU aggregate rerun.</p>
-    <div class="tbl"><table><thead><tr><th>#</th><th>Route</th><th>NES, answered</th><th>Answered</th><th>Failed: provider</th><th>Failed: model</th><th>Less Qwen3.6 27B, pages both answered</th><th>Strict NES</th><th>p081</th><th>The 895</th></tr></thead><tbody id="head-rows"></tbody></table></div>
+    <p class="note" id="ocr-truth-note" hidden></p>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Route</th><th>NES, answered</th><th>Answered</th><th>Failed: provider</th><th>Failed: model</th><th>Less Qwen3.6 27B, pages both answered</th><th>Strict NES</th><th>Word F1</th><th>p081</th><th>The 895</th></tr></thead><tbody id="head-rows"></tbody></table></div>
   </section>
 
   <section class="panel" aria-labelledby="rerunhead" id="rerun">
@@ -1468,14 +1469,19 @@ function renderNews() {
 const DF = DATA.difficulty;
 const f2 = v => v === null || v === undefined ? '—' : v.toFixed(2);
 const HL = DATA.headline;
+if (DATA.routes.some(r => r.prior_ocr_truth)) {
+  const note = document.getElementById('ocr-truth-note');
+  note.textContent = 'The four December 5 reference corrections are reflected in rows with word F1. “Earlier truth” marks results still awaiting rescore. Word F1 matches words without requiring the same order. Paired differences use the same reference revision.';
+  note.hidden = false;
+}
 document.getElementById('head-meta').textContent = HL.rows[0].pages + ' pages, p081 apart';
 document.getElementById('head-rows').innerHTML = HL.rows.map((h, i) => {
   const why = ['cap', 'refusal', 'empty'].filter(k => h[k]).map(k => h[k] + ' ' + (k === 'cap' ? 'capped' : k === 'refusal' ? 'refused' : 'empty')).join(', ');
   const v = h.vs_baseline;
   return '<tr><td>' + (i + 1) + '</td><td>' + h.name + '</td><td>' + f2(h.nes_answered) + '</td><td>' + h.answered + '/' + h.pages +
     '</td><td>' + (h.transport || '—') + '</td><td>' + (h.model ? h.model + ' (' + why + ')' : '—') + '</td><td>' +
-    (v ? (v.delta > 0 ? '+' : '') + f2(v.delta) + ' (' + f2(v.lo) + ' to ' + f2(v.hi) + '), ' + v.n + ' pages' : 'the baseline') +
-    '</td><td>' + f2(h.strict) + '</td><td>' + (h.p081 == null ? '—' : h.p081[0] ? f2(h.p081[1]) : 'failed') + '</td><td>' +
+    (v ? (v.delta > 0 ? '+' : '') + f2(v.delta) + ' (' + f2(v.lo) + ' to ' + f2(v.hi) + '), ' + v.n + ' pages' : (h.id === HL.baseline ? 'the baseline' : '—')) +
+    '</td><td>' + f2(h.strict) + '</td><td>' + f2(h.word_f1) + '</td><td>' + (h.p081 == null ? '—' : h.p081[0] ? f2(h.p081[1]) : 'failed') + '</td><td>' +
     (h.public_pages ? h.public_pages + (h.id === 'deepseek-ocr-2' ? ' pages, with newspaper crops' : ' pages') : '96 only') + '</td></tr>';
 }).join('');
 const RN = DATA.rerun_noise;

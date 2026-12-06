@@ -6,9 +6,9 @@
  "arm": "low (thinkingLevel low, temperature 0, 8,192 output tokens, default media resolution)",
  "second_arm": "not run: the low arm spent $1.1286 of the $2.00 cap, and the default (dynamic) thinking is expected to spend at least as many thinking tokens as low (not measured), so a second arm of the same pages would pass the cap",
  "headline95": {
-  "gemini4-hydrogen": 0.9690375726204796,
-  "gemini3.8-flash": 0.964707333432243,
-  "qwen3.6-27b": 0.9538375377885339
+  "gemini4-hydrogen": 0.975112368938878,
+  "gemini3.8-flash": 0.9676333344767016,
+  "qwen3.6-27b": 0.9488187741409013
  },
  "service_tiers": [
   "standard"
@@ -17,22 +17,22 @@
   "gemini4-hydrogen": {
    "pages": 96,
    "answered": 96,
-   "nes_answered": 0.9688955658566879,
-   "nes_all": 0.9688955658566879,
+   "nes_answered": 0.9749070830467695,
+   "nes_all": 0.9749070830467695,
    "kind_right": 93
   },
   "gemini3.8-flash": {
    "pages": 96,
    "answered": 94,
-   "nes_answered": 0.964424280099674,
-   "nes_all": 0.9443321075975973,
+   "nes_answered": 0.967319153473447,
+   "nes_all": 0.9471666711094168,
    "kind_right": 87
   },
   "qwen3.6-27b": {
    "pages": 96,
    "answered": 95,
-   "nes_answered": 0.9534259238470003,
-   "nes_all": 0.9434944038069274,
+   "nes_answered": 0.9484599892903955,
+   "nes_all": 0.9385801977352872,
    "kind_right": 86
   }
  },
@@ -41,22 +41,22 @@
    "gemini4-hydrogen": {
     "pages": 16,
     "answered": 16,
-    "nes_answered": 0.9464556543605458,
-    "nes_all": 0.9464556543605458,
+    "nes_answered": 0.9481565725713819,
+    "nes_all": 0.9481565725713819,
     "kind_right": 16
    },
    "gemini3.8-flash": {
     "pages": 16,
     "answered": 16,
-    "nes_answered": 0.9581102963099426,
-    "nes_all": 0.9581102963099426,
+    "nes_answered": 0.9581336773728941,
+    "nes_all": 0.9581336773728941,
     "kind_right": 15
    },
    "qwen3.6-27b": {
     "pages": 16,
     "answered": 16,
-    "nes_answered": 0.9261108074708119,
-    "nes_all": 0.9261108074708119,
+    "nes_answered": 0.9279001735239817,
+    "nes_all": 0.9279001735239817,
     "kind_right": 12
    }
   },
@@ -87,22 +87,22 @@
    "gemini4-hydrogen": {
     "pages": 28,
     "answered": 28,
-    "nes_answered": 0.962708289479518,
-    "nes_all": 0.962708289479518,
+    "nes_answered": 0.9802789999696796,
+    "nes_all": 0.9802789999696796,
     "kind_right": 27
    },
    "gemini3.8-flash": {
     "pages": 28,
     "answered": 26,
-    "nes_answered": 0.9391655431147529,
-    "nes_all": 0.8720822900351276,
+    "nes_answered": 0.9473914212828276,
+    "nes_all": 0.8797206054769113,
     "kind_right": 25
    },
    "qwen3.6-27b": {
     "pages": 28,
     "answered": 28,
-    "nes_answered": 0.9481867524935138,
-    "nes_all": 0.9481867524935138,
+    "nes_answered": 0.9282705024167983,
+    "nes_all": 0.9282705024167983,
     "kind_right": 27
    }
   },
@@ -110,22 +110,22 @@
    "gemini4-hydrogen": {
     "pages": 50,
     "answered": 50,
-    "nes_answered": 0.9879950099219298,
-    "nes_all": 0.9879950099219298,
+    "nes_answered": 0.9891532312249288,
+    "nes_all": 0.9891532312249288,
     "kind_right": 50
    },
    "gemini3.8-flash": {
     "pages": 50,
     "answered": 50,
-    "nes_answered": 0.9873313001377626,
-    "nes_all": 0.9873313001377626,
+    "nes_answered": 0.9884887234929124,
+    "nes_all": 0.9884887234929124,
     "kind_right": 46
    },
    "qwen3.6-27b": {
     "pages": 50,
     "answered": 49,
-    "nes_answered": 0.974865326939783,
-    "nes_all": 0.9553680204009873,
+    "nes_answered": 0.9760339261728413,
+    "nes_all": 0.9565132476493845,
     "kind_right": 46
    }
   }
@@ -134,48 +134,48 @@
   "gemini4-hydrogen": {
    "pages": 16,
    "answered": 16,
-   "nes_answered": 0.9464556543605458,
-   "nes_all": 0.9464556543605458,
+   "nes_answered": 0.9481565725713819,
+   "nes_all": 0.9481565725713819,
    "kind_right": 16
   },
   "gemini3.8-flash": {
    "pages": 16,
    "answered": 16,
-   "nes_answered": 0.9581102963099426,
-   "nes_all": 0.9581102963099426,
+   "nes_answered": 0.9581336773728941,
+   "nes_all": 0.9581336773728941,
    "kind_right": 15
   },
   "qwen3.6-27b": {
    "pages": 16,
    "answered": 16,
-   "nes_answered": 0.9261108074708119,
-   "nes_all": 0.9261108074708119,
+   "nes_answered": 0.9279001735239817,
+   "nes_all": 0.9279001735239817,
    "kind_right": 12
   }
  },
  "paired": {
   "hydrogen_minus_38": {
    "n": 94,
-   "delta": 0.005394753980756306,
-   "p": 0.4062593740625937,
-   "lo": -0.00400585066293075,
-   "hi": 0.017716187930665588,
+   "delta": 0.008436866752540368,
+   "p": 0.30216978302169784,
+   "lo": -0.003246905240975296,
+   "hi": 0.023808909729446073,
    "verdict": "tie"
   },
   "hydrogen_minus_qwen": {
    "n": 95,
-   "delta": 0.015433653153460816,
-   "p": 0.145985401459854,
-   "lo": -0.0047967106299342185,
-   "hi": 0.03508734557732872,
-   "verdict": "tie"
+   "delta": 0.02647438402846408,
+   "p": 0.00029997000299970003,
+   "lo": 0.011588261212466155,
+   "hi": 0.04575193605509867,
+   "verdict": "ahead"
   },
   "hands_hydrogen_minus_38": {
    "n": 16,
-   "delta": -0.011654641949396832,
-   "p": 0.48025197480251974,
-   "lo": -0.03855640825124682,
-   "hi": 0.006309655736660626,
+   "delta": -0.009977104801512204,
+   "p": 0.6108389161083891,
+   "lo": -0.03680615657300786,
+   "hi": 0.007498683442930899,
    "verdict": "tie"
   }
  },
@@ -490,7 +490,7 @@
   "p018": {
    "gemini4-hydrogen": {
     "ok": true,
-    "nes": 0.8706382978723404,
+    "nes": 0.8896672504378283,
     "kind_right": true
    },
    "gemini3.8-flash": {
@@ -500,7 +500,7 @@
    },
    "qwen3.6-27b": {
     "ok": true,
-    "nes": 0.8548936170212766,
+    "nes": 0.8380035026269702,
     "kind_right": true
    }
   },
@@ -762,17 +762,17 @@
   "p034": {
    "gemini4-hydrogen": {
     "ok": true,
-    "nes": 0.3988439306358381,
+    "nes": 0.8717948717948718,
     "kind_right": true
    },
    "gemini3.8-flash": {
     "ok": true,
-    "nes": 0.21965317919075145,
+    "nes": 0.4335260115606936,
     "kind_right": true
    },
    "qwen3.6-27b": {
     "ok": true,
-    "nes": 0.9884393063583815,
+    "nes": 0.4476744186046512,
     "kind_right": true
    }
   },
@@ -1085,17 +1085,17 @@
   "p054": {
    "gemini4-hydrogen": {
     "ok": true,
-    "nes": 0.9019607843137255,
+    "nes": 0.9291754756871036,
     "kind_right": true
    },
    "gemini3.8-flash": {
     "ok": true,
-    "nes": 0.9287925696594427,
+    "nes": 0.9291666666666667,
     "kind_right": true
    },
    "qwen3.6-27b": {
     "ok": true,
-    "nes": 0.810838445807771,
+    "nes": 0.8394683026584867,
     "kind_right": true
    }
   },
@@ -1459,17 +1459,17 @@
   "p076": {
    "gemini4-hydrogen": {
     "ok": true,
-    "nes": 0.9413995174077904,
+    "nes": 0.9993105825577387,
     "kind_right": true
    },
    "gemini3.8-flash": {
     "ok": true,
-    "nes": 0.9410954185325525,
+    "nes": 0.9989665862900448,
     "kind_right": true
    },
    "qwen3.6-27b": {
     "ok": true,
-    "nes": 0.9420489824077268,
+    "nes": 0.9993103448275862,
     "kind_right": true
    }
   },

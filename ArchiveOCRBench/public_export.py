@@ -164,7 +164,8 @@ def export_route(route):
         where += ", second test setup"
     row = {
         "id": public_route_id(route["id"]),
-        "name": reader_name(route["name"], where),
+        "name": reader_name(route["name"], where) + (" (earlier truth)" if route.get("prior_ocr_truth") else ""),
+        "prior_ocr_truth": route.get("prior_ocr_truth", False),
         "run_detail": sanitize_route_name(route["name"]),
         "panel": panel,
         "std": gpu_rental_usd(hours) if estimated else None if panel == "cluster" else route["std"],
@@ -209,7 +210,7 @@ def export_charts(charts, allowed, keys, routes):
 def export_headline(headline, allowed):
     rows = [
         {"id": allowed[row["id"]], **select(row, "pages", "answered", "nes_answered", "strict",
-                                           "transport", "model", "cap", "refusal", "empty", "public_pages")}
+                                           "transport", "model", "cap", "refusal", "empty", "public_pages", "word_f1")}
         for row in headline["rows"] if row["id"] in allowed
     ]
     return {"scorable_pages": max((row["pages"] for row in rows), default=None), "rows": rows}
@@ -782,7 +783,8 @@ def build_public_payload(built: dict) -> dict:
     overall = scores["overall"]
 
     def best(panels):
-        row = max((row for row in routes if row["panel"] in panels and row["id"] in overall),
+        row = max((row for row in routes if row["panel"] in panels and row["id"] in overall
+                   and not row["prior_ocr_truth"]),
                   key=lambda row: overall[row["id"]][0], default=None)
         if row is None:
             return None
