@@ -30,9 +30,12 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
   beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
   (queued: W49.proc-external-server-turns-verify)
-- The release-driver lint accepts a new test suite appended to an allowlisted driver (this range's one metadata call
-  tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
-  (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
+
+## FIXED (2026-12-06) — Grandfathered drivers could take new suites and a Live Capture test hook compiled into Release
+
+The release-driver lint checks each grandfathered file’s top-level enum, struct, and final class names against its
+allowlist and verifies that all code sits inside the outer Debug guard. Live Capture's unread-scan test hook now
+compiles only in Debug. (accepted: fixed by W49.proc-driver-lint-growth in this commit)
 
 ## FIXED (2026-12-06) — Same-named files could erase each other's printed-note warnings
 

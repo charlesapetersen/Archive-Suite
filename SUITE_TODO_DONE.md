@@ -21086,3 +21086,10 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, all 115 warning checks, the focused note-link checks with two PDF/A-2b validations, and all 64 Processor unit tests passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s120-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s120-verify -->
+
+- [x] **W49.proc-driver-lint-growth — Prevent new test suites in grandfathered Processor drivers and guard the Live Capture test hook [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  A planted enum inside the allowlisted Date Route driver passed the original lint. The lint now checks file-scope enum, struct, and final class names against the per-file manifest and requires a single outer Debug guard. Existing suites can grow within their types, and old suites can be removed as their tests move to XCTest.
+  Live Capture’s unread-scan test hook now compiles only in Debug. The Vision photo reread message formatting check moved to ProcessorCore’s unit suite. The result-copy and run-history checks still exercise app-only types in the headless contract.
+  Verified all 97 drivers, the release-driver and pipeline seam self-tests, a clean Debug build, and all 65 Processor unit tests. The focused Live Capture note-link checks and both Vision photo reread configurations passed on scratch fixtures. Independent review found no remaining blockers.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-driver-lint-growth -->

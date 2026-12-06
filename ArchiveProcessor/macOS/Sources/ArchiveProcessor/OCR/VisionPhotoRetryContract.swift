@@ -140,14 +140,6 @@ enum VisionPhotoRetryContract {
         let preserved = failed.with(classification: .documentStart, rotationDegrees: 90)
         check(preserved.visionPhotoRetryFailed == true,
               "visionPhotoRetryFailed should survive reclassification and rotation")
-        let doneProcessor = OCRProcessor()
-        var failedJob = OCRJob(sourceURL: pages[0])
-        failedJob.status = .succeeded
-        failedJob.result = preserved
-        doneProcessor.jobs = [failedJob]
-        let doneMsg = doneProcessor.runDoneMessage(succeeded: 1, failed: 0)
-        check(doneMsg.contains("Optional Ovis photo reread failed on 1 page; kept Apple Vision text."),
-              "Finished run summary should surface failed optional Ovis reread: \(doneMsg)")
         let historySnapshot = RunHistorySnapshot(
             startedAt: Date(), provider: .appleVision, gatewayConfig: nil, localAgent: nil,
             imageTokenProvider: nil, model: model, visionTextProvider: nil, visionTextModel: nil,

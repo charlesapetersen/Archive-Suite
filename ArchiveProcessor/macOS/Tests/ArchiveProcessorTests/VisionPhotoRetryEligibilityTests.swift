@@ -52,4 +52,12 @@ final class VisionPhotoRetryEligibilityTests: XCTestCase {
         XCTAssertFalse(VisionPhotoRetryEligibility.eligible(kind: .printed, photographed: true,
                                                              confidence: floor.nextDown, minimumConfidence: floor))
     }
+
+    func testRunSummaryOnlyReportsFailedRereadsAndUsesThePageCount() {
+        XCTAssertEqual(VisionPhotoRetryNotice.runSummarySuffix(failedPages: 0), "")
+        XCTAssertEqual(VisionPhotoRetryNotice.runSummarySuffix(failedPages: 1),
+                       " Optional Ovis photo reread failed on 1 page; kept Apple Vision text.")
+        XCTAssertEqual(VisionPhotoRetryNotice.runSummarySuffix(failedPages: 2),
+                       " Optional Ovis photo reread failed on 2 pages; kept Apple Vision text.")
+    }
 }

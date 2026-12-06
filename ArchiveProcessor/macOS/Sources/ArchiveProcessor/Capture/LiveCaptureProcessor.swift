@@ -4104,6 +4104,7 @@ final class LiveCaptureProcessor: ObservableObject {
         return (o.movedFiles, o.failedMoves, o.filedGroupIds, o.allFiled)
     }
 
+#if DEBUG
     /// W49.proc-s074-notice-live — exercise `executePlans` finish summary with optional `unreadScanNotes`.
     nonisolated static func _testFinalizeUnreadSummary(
         folder: URL, pdfURL: URL, unreadScanNotes: [NoteLinkNotice]?
@@ -4115,6 +4116,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let plan = MovePlan(folder: folder, name: "Doc", appending: false, segments: [seg])
         return executePlans([plan], requireCatalogue: false).summary
     }
+#endif
 
     /// Legacy staging-manifest migration (KNOWN_ISSUES #1 — "rotation review skips legacy-manifest segments").
     /// A **legacy** manifest is the bare `[StagedSegment]` array written before per-segment `retained` inputs

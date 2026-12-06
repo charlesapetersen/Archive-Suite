@@ -1042,7 +1042,7 @@ extension OCRProcessor {
         return "Done. \(succeeded) succeeded, \(failed) failed."
             + (secondRead == 0 ? "" : " \(secondRead) \(secondRead == 1 ? "page" : "pages") read by a second reader.")
             + (routed == 0 ? "" : " \(routed) \(routed == 1 ? "page" : "pages") read by the reader \(routed == 1 ? "its" : "their") kind chose.")
-            + (failedPhotoRereads == 0 ? "" : " Optional Ovis photo reread failed on \(failedPhotoRereads) \(failedPhotoRereads == 1 ? "page" : "pages"); kept Apple Vision text.")
+            + VisionPhotoRetryNotice.runSummarySuffix(failedPages: failedPhotoRereads)
             + (failedVotes == 0 ? "" : " Comparative rotation check failed on \(failedVotes) \(failedVotes == 1 ? "page" : "pages"). Apple Vision checked rotation instead.")
             + (leftUnturned == 0 ? "" : " \(leftUnturned) \(leftUnturned == 1 ? "page" : "pages") left unturned, rotation unsure.")
             + (turned == 0 ? "" : " \(turned) \(turned == 1 ? "page was" : "pages were") turned, rotation unsure.")

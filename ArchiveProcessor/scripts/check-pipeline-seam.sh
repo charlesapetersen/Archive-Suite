@@ -82,11 +82,12 @@ filers='OCR/OCRProcessor+Catalogue.swift
 ManualReview/ProcessorManualReviewFiling.swift
 Capture/LiveCaptureProcessor.swift
 Adoption/AdoptionConversion.swift'
+driver_paths=$(cut -f 1 "$(dirname "$script")/release-driver-allowlist.txt")
 while IFS= read -r hit; do
     [ -z "$hit" ] && continue
     grep -qxF "${hit%%:*}" <<<"$filers" && continue
     # A whole-file DEBUG test (listed and guard-checked by lint-release-drivers.sh) files records on purpose.
-    grep -qxF "macOS/Sources/ArchiveProcessor/${hit%%:*}" "$(dirname "$script")/release-driver-allowlist.txt" && continue
+    grep -qxF "macOS/Sources/ArchiveProcessor/${hit%%:*}" <<<"$driver_paths" && continue
     echo "FAIL a catalogue record is filed outside the reviewed filers (list it in check-pipeline-seam.sh with its scope):"
     echo "  $hit"
     status=1
