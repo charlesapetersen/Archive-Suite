@@ -52,6 +52,32 @@ test("toggleQ3 flips the override on and off") {
     check(q.toggleQ3(99) == nil, "unknown id")
 }
 
+test("toggling Q3 on a delivered page while unpaired keeps it queued through End segment") {
+    var q = makeQueue()
+    let page = q.addDocument(fileURL: url("a"))
+    q.setState(page.id, .uploaded)
+    // With no client, the view model persists the toggle but cannot start an upload.
+    let changed = q.toggleQ3(page.id)!
+    check(changed.quality == "Q3", "the override is set")
+    check(q.heartbeatCount == 1, "the heartbeat counts the undelivered override")
+    check(CaptureQueue.requiresDeleteConfirmation(changed), "delete asks before losing the override")
+    check(q.resumeCandidates.map(\.id) == [page.id], "reconnect will resend the page")
+    check(q.autoRetryCandidates.map(\.id) == [page.id], "auto-retry will resend the page")
+
+    q.pendingTagGroupId = page.groupId
+    let end = q.endSegment(quality: "Q2", year: 1968, month: 3)!
+    check(end.toUpload.map(\.quality) == ["Q3"], "End segment queues the per-page override")
+    check(end.confirmed.isEmpty, "End segment cannot remove the page before the resend")
+    check(q.readySegment(page.groupId) == nil, "completion must wait for the resend")
+
+    var restored = makeQueue()
+    let recovery = restored.restore(q.snapshot(), fileExists: { _ in true })
+    check(recovery.dropped.isEmpty, "reopening retains the ended segment's page")
+    check(restored.resumeCandidates.map(\.quality) == ["Q3"], "the override survives reopening")
+    restored.setState(page.id, .uploaded)
+    check(restored.readySegment(page.groupId) != nil, "completion is ready after the resend is confirmed")
+}
+
 test("reclassify builds the full replaces chain (SPEC A3) and resets the page to pending") {
     var q = makeQueue()
     let a = q.addDocument(fileURL: url("a"))

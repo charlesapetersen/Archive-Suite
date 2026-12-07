@@ -30,6 +30,8 @@ import java.io.File
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -225,6 +227,65 @@ class AoaCaptureRecoveryTest {
             heartbeats.map { it.headers.getValue("x-phone-status-revision").toLong() }
         assertTrue(revisions.zipWithNext().all { (older, newer) -> older < newer })
         assertTrue(pages.none { it.file.exists() })
+    }
+
+    @Test fun q3ToggleResendsAnUploadedPageAfterTheCableBecomesIdle() {
+        Prefs(app).saveEndpoint(MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa"))
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val requests = ConcurrentLinkedQueue<AoaTestRequest>()
+        val releaseSecondPage = CountDownLatch(1)
+        nextAttachment.set(MockAoaMac(statusFor = { request ->
+            requests.add(request)
+            if (request.route == "/photo" && request.headers["x-seq"] == "2") {
+                check(releaseSecondPage.await(15, TimeUnit.SECONDS))
+            }
+            200
+        }))
+        val vm = newModel()
+        vm.setUsbForeground(true)
+        val firstJpeg = jpeg(Color.BLACK)
+        vm.addDocumentPhoto(vm.newCaptureFile().apply { writeBytes(firstJpeg) })
+        waitFor("the first page to be confirmed") { vm.items.single().state == UploadState.UPLOADED }
+        val page = vm.items.single()
+        vm.addDocumentPhoto(vm.newCaptureFile().apply { writeBytes(jpeg(Color.WHITE)) })
+
+        try {
+            waitFor("the second page to hold the cable upload slot") {
+                requests.any { it.route == "/photo" && it.headers["x-seq"] == "2" }
+            }
+            vm.toggleQ3(page.id)
+            val changed = vm.items.first { it.id == page.id }
+            assertEquals("Q3", changed.quality)
+            assertEquals("The heartbeat must count the changed page and the in-flight page", 2,
+                pendingReportCount(vm.items))
+            vm.deleteItem(page.id)
+            assertEquals(page.id, vm.pendingDeleteId)
+            vm.cancelPendingDelete()
+            vm.finishDocumentSegment()
+            vm.applyTagsAndContinue("Q2", 1968, 3)
+            assertTrue("End segment must retain the Q3 page", vm.items.any { it.id == page.id })
+            assertTrue(page.file.exists())
+            waitFor("the undelivered Q3 change to be saved") {
+                store.load()?.items?.any { it.id == page.id && it.quality == "Q3" &&
+                    requiresDeleteConfirmation(it) } == true
+            }
+        } finally {
+            releaseSecondPage.countDown()
+        }
+
+        waitFor("Q3 resend, segment completion, and queue cleanup") {
+            vm.items.isEmpty() && store.load()?.endedSegments?.isEmpty() == true &&
+                requests.lastOrNull { it.route == "/phone/status" }?.headers?.get("x-pending") == "0"
+        }
+        val received = requests.toList()
+        val resend = received.single { it.route == "/photo" && it.headers["x-quality"] == "Q3" }
+        val completion = received.single { it.route == "/segment/complete" }
+        assertEquals(page.groupId, resend.headers["x-group"])
+        assertEquals(page.seq.toString(), resend.headers["x-seq"])
+        assertArrayEquals(firstJpeg, resend.body)
+        assertTrue(received.indexOf(resend) < received.indexOf(completion))
+        assertTrue(received.indexOf(completion) < received.indexOfLast { it.route == "/phone/status" })
+        assertFalse(page.file.exists())
     }
 
     @Test fun corruptManifestHoldsBothPhotosUntilReviewEvenAfterAnotherRestart() {

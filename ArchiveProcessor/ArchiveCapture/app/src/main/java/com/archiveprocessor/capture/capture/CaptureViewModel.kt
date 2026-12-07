@@ -540,7 +540,9 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         val i = items.indexOfFirst { it.id == itemId }
         if (i < 0) return
         val it = items[i]
-        val updated = it.copy(quality = if (it.quality == "Q3") null else "Q3")
+        // Persist the page as pending even if the connection or a busy cable prevents an immediate resend.
+        val state = if (it.state == UploadState.UPLOADED) UploadState.PENDING else it.state
+        val updated = it.copy(quality = if (it.quality == "Q3") null else "Q3", state = state)
         items[i] = updated
         persist()
         // The page may already be on the Mac (pages stream as shot) — re-send it so the Q3 override lands

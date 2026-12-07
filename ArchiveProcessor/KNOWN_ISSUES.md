@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — A page’s Q3 change could be lost while its upload was delayed
+
+- Archive Capture on Android and iPhone keeps the page queued until the Mac confirms its updated quality. The pending change counts in queue status, requires confirmation before deletion, and survives End segment and reopening. [Verification record](../verification/SUSPECTS.md#s-210--toggling-per-page-q3-on-an-already-uploaded-page-can-silently-drop-the-override) (accepted: fixed by W50.rc2-comp-s210-verify)
+
 ## FIXED (2026-12-07) — An interrupted catalogue write could strand a filing retry
 
 - ArchiveCore publishes each staged companion and journal at its reserved name only after the write completes. Retrying the same filing can finish it once storage is available. [Verification record](../verification/SUSPECTS.md#s-131--a-partial-staging-write-can-strand-a-catalogue-filing-retry) (accepted: fixed by W50.rc2-core-s131-verify)

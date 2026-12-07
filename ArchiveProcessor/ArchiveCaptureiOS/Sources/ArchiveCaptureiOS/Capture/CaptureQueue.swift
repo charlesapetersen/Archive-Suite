@@ -128,6 +128,8 @@ struct CaptureQueue {
     mutating func toggleQ3(_ id: Int64) -> CapturedItem? {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return nil }
         items[i].quality = (items[i].quality == "Q3") ? nil : "Q3"
+        // The view model persists this change even when there is no client to start a resend.
+        if items[i].state == .uploaded { items[i].state = .pending }
         return items[i]
     }
 

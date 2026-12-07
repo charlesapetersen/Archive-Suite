@@ -21752,3 +21752,9 @@ No migration written: nothing to migrate.
   Verified `ArchiveNotesTests/NoteExportTests` passed under `mac-heavy-lock` (`** TEST SUCCEEDED **`).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s208-verify -->
+
+- [x] **W50.rc2-comp-s210-verify — Persist and deliver per-page Q3 toggles when an upload cannot start immediately [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Confirmed [S-210](verification/SUSPECTS.md#s-210--toggling-per-page-q3-on-an-already-uploaded-page-can-silently-drop-the-override) on unpatched `19b0becd4` with a busy Android cable and an unpaired iOS queue. Both apps now save the changed page as pending before trying to resend it. Android delivered the original JPEG with Q3 before segment completion. iOS retained the override through End segment and reopening.
+  All 131 Android `./gradlew testDebugUnitTest` tests and 369 iOS host checks passed. The iOS simulator build and Tier-2 review passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s210-verify -->
