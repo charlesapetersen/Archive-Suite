@@ -21924,3 +21924,9 @@ No migration written: nothing to migrate.
   Both regressions passed after the fix. The focused SwiftPM harness compiled the production Notes search, reload and editor code and passed all 51 reload, navigation and body tests in serial. One existing relevance test failed in the concurrent run and passed in serial.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s213-verify -->
+- [x] **W50.rc2-notes-s171-verify — Preserve linked selection across pending list recompute [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-171](verification/SUSPECTS.md#s-171--opening-a-note-during-list-recompute-can-lose-the-linked-selection) on `8b4fdc26d`. With 2,000 items, a passage link selected a scratch note visible in the old list. Publication of an excluding Quality or kind filter dropped both the selection and the passage. The stale list also caused Notes to clear a matching Quality filter when the new result was about to include the note.
+  A linked open now checks the current window filters, keyword matches and shared scope. If those inputs hide the target, Notes resets the window filters and adjusts the kind or scope as needed before selecting. Matching inputs stay in effect when they show the target.
+  The focused SwiftPM harness passed 51 tests, including all four regression cases. ArchiveNotesCore passed 33 Swift Testing tests and two XCTest tests.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s171-verify -->

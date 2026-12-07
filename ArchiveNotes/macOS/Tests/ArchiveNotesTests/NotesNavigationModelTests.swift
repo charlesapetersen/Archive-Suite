@@ -442,6 +442,56 @@ struct NotesNavigationModelTests {
         #expect(Set(nav.displayed.map(\.id)) == [a.id, b.id])
     }
 
+    enum LinkedOpenFilterChange: CaseIterable {
+        case excludesTarget, excludesTargetByKind, keepsTarget, includesTarget
+    }
+
+    @Test(arguments: LinkedOpenFilterChange.allCases)
+    func linkedPassageSurvivesPendingFilterRecompute(change: LinkedOpenFilterChange) async throws {
+        let (model, index, root) = try await makeModel()
+        defer { Task { await cleanup(root, index) } }
+        let store = NoteStore(root: root)
+        let item = Item(id: UUID(), kind: .note, title: "Linked note", dateUncertain: false,
+                        quality: 2, tags: [], zotero: [], roundup: false, created: Date(), modified: Date(),
+                        schema: 1, blocks: [
+                            Block(kind: .freeform, markdown: "Introduction.\n", unknownHeaderFields: []),
+                            Block(kind: .freeform, markdown: "Linked passage.\n", unknownHeaderFields: []),
+                        ], unknownFrontMatter: [])
+        _ = try await store.create(item)
+        let target = try #require(await store.allItemSummaries().first)
+        let saved = try await store.load(target.id)
+        try #require(saved.blocks.count == 2)
+        model.replaceItems([target] + (1...1_999).map { sum("Other note \($0)", kind: .note) })
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        if change == .includesTarget { nav.filter.qualities = [1] }
+        await nav.waitForPendingRecompute()
+        try #require(nav.displayed.contains { $0.id == target.id } == (change != .includesTarget))
+        let previousGeneration = nav.displayedGeneration
+
+        switch change {
+        case .excludesTarget: nav.filter.qualities = [1]
+        case .excludesTargetByKind: nav.kindFilter = .extracts
+        case .keepsTarget, .includesTarget: nav.filter.qualities = [2]
+        }
+        // The detached computation can finish, but it cannot publish until this main-actor test yields.
+        try #require(nav.displayedGeneration == previousGeneration)
+        nav.openLink(id: target.id, block: 1)
+        let request = try #require(model.pendingOpen)
+        nav.visitOpenRequest(request)
+        model.consumeOpen(ifCurrent: request)
+        try #require(nav.selectedItemID == target.id)
+        try #require(nav.passageRequest == request)
+
+        await nav.waitForPendingRecompute()
+        #expect(nav.displayedGeneration > previousGeneration)
+        #expect(nav.selectedItemID == target.id)
+        #expect(nav.passageRequest == request)
+        #expect(nav.location.block == 1)
+        #expect(nav.displayed.contains { $0.id == target.id })
+        #expect(nav.kindFilter == .notes)
+        #expect(nav.filter.qualities == (change == .keepsTarget || change == .includesTarget ? [2] : []))
+    }
+
     @Test func smartFolderBadgeCountsSavedQueryAndRefreshesOnItemsAndMembership() async throws {
         let (model, index, root) = try await makeModel()
         defer { Task { await cleanup(root, index) } }

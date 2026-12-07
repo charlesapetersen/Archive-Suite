@@ -659,10 +659,9 @@ final class NotesNavigationModel: ObservableObject {
         filter.dateRangeRole = .own
     }
 
-    /// Reset the per-window user filter + keyword to neutral, keeping only the window's kind (the
-    /// segmented control is always visible). Mirrors Reader's `clearUserFilters`
-    /// (`NavigationModel.swift:239-248`): also invalidates any in-flight search and drops relevance sort.
-    func clearUserFilters() {
+    /// Reset the per-window user filter + keyword to neutral, keeping the window's kind by default.
+    /// Like Reader's `clearUserFilters`, this invalidates any in-flight search and drops relevance sort.
+    func clearUserFilters(kind: KindFilter? = nil) {
         keywordSearchTask?.cancel()
         answeredKeyword = ""
         ftsGeneration &+= 1        // invalidate any in-flight FTS result so it can't repopulate
@@ -671,7 +670,7 @@ final class NotesNavigationModel: ObservableObject {
         searchExcerpts = [:]
         searchText = ""
         if sort.first?.field == .relevance { sort = NotesSort.default }
-        filter = NotesFilter(kind: filter.kind)   // triggers didSet → recompute (if changed)
+        filter = NotesFilter(kind: kind ?? filter.kind)   // triggers didSet → recompute (if changed)
         recompute()                                // ensure a recompute even when filter was already neutral
     }
 
@@ -728,18 +727,23 @@ final class NotesNavigationModel: ObservableObject {
         }
     }
 
-    /// Make `id` reachable in this window's list before an open request selects it (W7-S3). Clears the
-    /// window's user filters when the row is not displayed; when the SHARED folder/smart-folder scope
-    /// also excludes it, widens that scope to All Notes and says so, since otherwise the editor loads
-    /// the note (it reads `allItems`) with no list row highlighted (W40.fix-notes-jump-pending-template).
-    /// The scope is shared, so the other window's list widens too; it shows the same sidebar selection.
+    /// Make `id` reachable in this window's list before an open request selects it (W7-S3).
+    /// Clears filters when the current list inputs hide the target. The displayed rows can still
+    /// belong to an older computation. When the shared folder/smart-folder scope also hides it,
+    /// widen that scope to All Notes so the open note has a highlighted row.
+    /// The scope is shared, so the other window's list and sidebar selection follow it.
     /// Returns whether the scope was widened.
     @discardableResult
     func revealForOpen(_ id: UUID) -> Bool {
-        if !displayed.contains(where: { $0.id == id }) { clearUserFilters() }
-        guard let scope = model.scope, let target = model.allItems.first(where: { $0.id == id }) else { return false }
-        let context = NotesRuleContext(textHits: scopeTextHits, folderItems: model.folderItems(for: scope))
-        guard NotePassageResolve.scopeHides(target, scope: scope, context: context) else { return false }
+        guard let target = model.allItems.first(where: { $0.id == id }) else { return false }
+        let scopeHidesTarget = scopeHasUnansweredTextRules
+            || NotePassageResolve.scopeHides(target, scope: scope, context: scopeRuleContext)
+        let filterItemIDs = filter.folderId.map { model.organization.subtreeItemIDs(of: $0) }
+        if scopeHidesTarget || !filter.matches(target, folderItemIDs: filterItemIDs) || ftsIDs?.contains(id) == false {
+            let targetKind: KindFilter = target.kind == .note ? .notes : .extracts
+            clearUserFilters(kind: filter.kind == .all ? .all : targetKind)
+        }
+        guard scopeHidesTarget else { return false }
         model.setAllNotesScope()
         model.statusMessage = NotePassageResolve.scopeWidenedStatus
         return true
@@ -1289,15 +1293,22 @@ final class NotesNavigationModel: ObservableObject {
         pendingRecompute?.cancel()
     }
 
+    private var scopeRuleContext: NotesRuleContext {
+        NotesRuleContext(textHits: scopeTextHits,
+                         folderItems: scope.map { model.folderItems(for: $0) } ?? [:])
+    }
+
+    private var scopeHasUnansweredTextRules: Bool {
+        scope?.textRules.contains { scopeTextHits[$0.id] == nil } == true
+    }
+
     private func makeRecomputeSnapshot(_ source: [ItemSummary]) -> RecomputeSnapshot {
-        let scopeContext = NotesRuleContext(textHits: scopeTextHits,
-                                            folderItems: scope.map { model.folderItems(for: $0) } ?? [:])
         let filterItemIDs = filter.folderId.map { model.organization.subtreeItemIDs(of: $0) }
         return RecomputeSnapshot(
             source: source,
             scope: scope,
-            scopeContext: scopeContext,
-            scopePending: scope.map { s in s.textRules.contains { scopeTextHits[$0.id] == nil } } ?? false,
+            scopeContext: scopeRuleContext,
+            scopePending: scopeHasUnansweredTextRules,
             filter: filter,
             filterItemIDs: filterItemIDs,
             ftsIDs: ftsIDs,

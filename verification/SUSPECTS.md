@@ -2487,7 +2487,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteEditorPane.handleOpen`, `NotesNavigationModel.visitOpenRequest`, `revealForOpen` and `applyRecompute`.
 - **Suspected behaviour:** At 2,000 items and above, changing a filter can leave the previous rows visible while the new result is computed. `revealForOpen` checks that previous list to decide whether to clear the window's filters. A link to a note visible only in the old list is selected and its open request consumed. The pending result then excludes the note, clears the selection and drops the passage request.
 - **Would confirm or clear it:** Hold a corpus-sized list recompute for a filter that excludes the target while the old rows are still published. Open the target through a scratch related-note or passage link, then finish the recompute. Require the selection and intended passage to survive. Check a target that already matches the new filter as a control.
-- **Status:** `open` · `W50.rc2-notes-s171-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s171-verify`). On `8b4fdc26d`, the [scratch regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesNavigationModelTests.swift) lost the linked note and passage when an excluding Quality or kind filter published. It also cleared a matching Quality filter when the old rows hid the target. Opening a link now checks the current list inputs, keeps matching filters, and resets exclusions so the selected note and passage survive publication.
 
 ### S-172 · An out of range archive page value can crash Notes preview
 

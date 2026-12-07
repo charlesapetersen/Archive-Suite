@@ -13,6 +13,11 @@ Reload Library and editor saves now refresh the active keyword matches, relevanc
 The search keeps the current query and table sort.
 (accepted: fixed by W50.rc2-notes-s213-verify)
 
+## FIXED (W50.rc2-notes-s171-verify, 2026-12-07) — A list refresh could lose a linked note selection
+
+Notes checks the current filters when opening a link, so the refreshed list keeps the note selected and the passage open.
+(accepted: fixed by W50.rc2-notes-s171-verify)
+
 ## FIXED (W50.rc2-notes-s209-verify, 2026-12-07) — An invalid quality rating could crash or stall the list
 
 The list's Quality menu now shows a dash and reports “None” to assistive technology for ratings outside 1–3.
