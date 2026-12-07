@@ -20,6 +20,7 @@ import com.archiveprocessor.capture.net.AoaBulkIo
 import com.archiveprocessor.capture.net.Reachability
 import com.archiveprocessor.capture.net.UsbAccessoryConnection
 import com.archiveprocessor.capture.net.UsbAccessoryTransport
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -33,7 +34,11 @@ import java.util.UUID
 
 /** Owns the capture session: the paired endpoint, the current group, captured items, on-phone
  *  minimal tagging (quality + date), and the durable-ish upload of each item. */
-class CaptureViewModel(app: Application) : AndroidViewModel(app) {
+class CaptureViewModel internal constructor(
+    app: Application,
+    sessionWriterDispatcher: CoroutineDispatcher
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, Dispatchers.IO)
     private val prefs = Prefs(app)
     private val sessionDir: File = File(app.filesDir, "capture").apply { mkdirs() }
 
@@ -150,6 +155,27 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  serialize + write on IO so the UI never blocks on disk during capture/upload bursts. */
     private data class SaveSnapshot(val items: List<CapturedItem>, val seq: Int, val nextId: Long, val group: String,
                                     val pendingTag: String?, val ended: List<SessionStore.EndedSeg>)
+    private class SavedSession(snapshot: SaveSnapshot) {
+        val group = snapshot.group
+        val pages = snapshot.items.associateBy { it.id }
+        val ended = snapshot.ended.associateBy { it.group }
+
+        fun containsPhoto(item: CapturedItem): Boolean =
+            pages[item.id]?.copy(state = item.state, savedToPhone = item.savedToPhone,
+                needsResend = item.needsResend) == item
+
+        fun allowsRetirement(item: CapturedItem): Boolean {
+            val saved = pages[item.id] ?: return false
+            return saved.state == UploadState.UPLOADED && !saved.needsResend && containsPhoto(item) &&
+                (item.type != GroupType.DOCUMENT || item.groupId != group)
+        }
+    }
+    // A queued snapshot does not protect its identities yet. Only a publication confirmed by the
+    // serial writer can release a photo send, segment signal, or acknowledged JPEG retirement.
+    private var savedSession: SavedSession? = null
+    private val segmentsWaitingForSave = linkedSetOf<String>()
+    private val retirementsWaitingForSave = linkedSetOf<Long>()
+
     private sealed interface StoreOperation {
         data class Save(val snapshot: SaveSnapshot) : StoreOperation
         data class Clear(val files: List<File>, val sessionJobs: List<Job>) : StoreOperation
@@ -167,10 +193,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         val manifestWasStale = store.manifestIsStale()
         val loaded = store.loadSession()
         // Start the off-main session writer first, so any persist() during restore is handled off the UI thread.
-        // W23.m8 — confined to this one writer coroutine, so reporting a change of state costs a main-thread
-        // hop only when it actually changes, not on every capture.
-        var lastPublishLanded = true
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(sessionWriterDispatcher) {
             for (operation in storeChannel) {
                 when (operation) {
                     is StoreOperation.Save -> operation.snapshot.let { snap ->
@@ -178,9 +201,12 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                         // lost one, so it is the only place that can say so. Conflation makes this
                         // self-correcting: a later snapshot that lands clears a flag an earlier one raised.
                         val durable = store.save(snap.items, snap.seq, snap.nextId, snap.group, snap.pendingTag, snap.ended)
-                        if (durable != lastPublishLanded) {
-                            lastPublishLanded = durable
-                            withContext(Dispatchers.Main) { sessionNotSaved = !durable }
+                        val saved = if (durable) SavedSession(snap) else null
+                        withContext(Dispatchers.Main) {
+                            if (!isClearing) {
+                                sessionNotSaved = !durable
+                                if (saved != null) resumeSavedWork(saved)
+                            }
                         }
                     }
                     is StoreOperation.Clear -> {
@@ -190,7 +216,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                         operation.sessionJobs.forEach { it.cancelAndJoin() }
                         operation.files.forEach { runCatching { it.delete() } }
                         store.clear()   // drops the staleness flag with the manifest (W23.m8)
-                        lastPublishLanded = true
                         withContext(Dispatchers.Main) {
                             inFlightUploads.clear()
                             uploadJobs.clear()
@@ -230,6 +255,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             seqCounter = seqAfterRestore(r.seq, manifestWasStale)
             nextId = r.nextId
             r.groupId?.let { currentGroupId = it }
+            savedSession = SavedSession(SaveSnapshot(r.items, r.seq, r.nextId, currentGroupId,
+                r.pendingTagGroupId, r.endedSegments))
             // Restore segments ended-but-not-yet-acked so their completion signal is re-sent below (each
             // still gated on all its pages being uploaded), even across an app kill.
             r.endedSegments.forEach { endedSegments[it.group] = SegTags(it.quality, it.year, it.month, it.seqs) }
@@ -277,11 +304,23 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun persist() {
         if (isClearing) return
-        // trySend on a CONFLATED channel never blocks and always keeps the latest snapshot; the IO
-        // consumer writes it near-immediately, preserving crash durability without main-thread disk I/O.
+        // The channel keeps the newest waiting snapshot. The writer confirms which state reached
+        // disk before the corresponding sends or retirements can proceed.
         val ended = endedSegments.map { (g, t) -> SessionStore.EndedSeg(g, t.quality, t.year, t.month, t.seqs) }
         storeChannel.trySend(StoreOperation.Save(
             SaveSnapshot(items.toList(), seqCounter, nextId, currentGroupId, pendingTagGroupId, ended)))
+    }
+
+    private fun resumeSavedWork(saved: SavedSession) {
+        savedSession = saved
+        // Each operation rechecks the live queue and can wait again if this write predated an edit.
+        pumpUploads()
+        val retirements = retirementsWaitingForSave.toSet()
+        retirementsWaitingForSave.clear()
+        items.filter { it.id in retirements }.forEach(::removeConfirmed)
+        val segments = segmentsWaitingForSave.toList()
+        segmentsWaitingForSave.clear()
+        segments.forEach(::trySendSegmentComplete)
     }
 
     /** Re-enqueue anything not confirmed uploaded. Idempotent on the Mac (same group+seq → replace).
@@ -305,6 +344,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             while (true) {
                 delay(8_000)
+                if (sessionNotSaved) persist()
                 // Flush anything not confirmed on the Mac — failed uploads and any still-PENDING page
                 // (document pages now stream as shot, so a PENDING doc just hasn't reached the Mac yet).
                 val needsSend = items.filter {
@@ -731,12 +771,18 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         // Guard by identity + state so a stale delayed-removal can never delete a different/newer photo
         // that reused this id (e.g. after Clear resets the id counter) — only the same, still-UPLOADED file.
         val i = items.indexOfFirst { it.id == item.id && it.file == item.file }
-        if (i < 0 || items[i].state != UploadState.UPLOADED) return
+        if (i < 0) return
+        val current = items[i]
+        if (current.state != UploadState.UPLOADED || current.needsResend) return
         // Document pages stream to the Mac as shot, but their icons stay in the strip until "End segment"
         // (while they're still in the current, un-ended group) so the operator sees the segment growing.
         // Markers (complete 1-photo segments) leave as soon as they're confirmed.
-        if (items[i].type == GroupType.DOCUMENT && items[i].groupId == currentGroupId) return
-        runCatching { items[i].file.delete() }
+        if (current.type == GroupType.DOCUMENT && current.groupId == currentGroupId) return
+        if (savedSession?.allowsRetirement(current) != true) {
+            retirementsWaitingForSave.add(current.id)
+            return
+        }
+        runCatching { current.file.delete() }
         items.removeAt(i)
         if (selectedItemId == item.id) clearSelection()
         persist()
@@ -843,6 +889,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         pendingTagGroupId = null            // FIRST (mirrors iOS, where the sheet's dismiss-binding re-fires on nil)
         year?.let { prefs.noteYear(it) }
         val pages = items.count { it.groupId == gid && it.type == GroupType.DOCUMENT }
+        val toUpload = mutableListOf<CapturedItem>()
         for (i in items.indices) {
             val it = items[i]
             if (it.groupId == gid && it.type == GroupType.DOCUMENT) {
@@ -852,22 +899,25 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 val stamped = it.copy(quality = it.quality ?: quality, year = year, month = month,
                     needsReview = false)
                 items[i] = stamped
-                if (stamped.state != UploadState.UPLOADED) enqueueUpload(stamped)
+                if (stamped.state != UploadState.UPLOADED) toUpload.add(stamped)
             }
         }
         // Rotate only when the segment just finalized IS the open one. Every pre-existing caller finalizes
         // the current group, so this is unchanged for them — but a held recovery segment (W23.m8) is
         // reviewed while a restored in-progress segment is still open, and rotating there would abandon the
         // segment the operator is still shooting into.
-        if (gid == currentGroupId) startNewGroup()   // gid is now finalized (differs from the new currentGroupId)
+        // Publish the group rotation and ended roster together.
+        if (gid == currentGroupId) currentGroupId = newGroupId()
         // SPEC A5: snapshot page seqs at End-segment so the Mac can verify all pages arrived.
         val seqs = items.filter { it.groupId == gid && it.type == GroupType.DOCUMENT }
             .joinToString(",") { it.seq.toString() }.ifEmpty { null }
         endedSegments[gid] = SegTags(quality, year, month, seqs)
         persist()
+        toUpload.forEach(::enqueueUpload)
         // Already-uploaded pages are done (bytes on the Mac; tags via the signal) → they leave the strip now.
         items.filter { it.groupId == gid && it.type == GroupType.DOCUMENT && it.state == UploadState.UPLOADED }
             .toList().forEach { removeConfirmed(it) }
+        sendStatusReport()                  // keep Finish waiting while End segment is saved and sent
         trySendSegmentComplete(gid)         // sends now iff all pages already uploaded; else deferred to upload/retry
         // Feedback (display only): a persistent status line + the transient banner so ending a segment is
         // never silent. This changes NOTHING about what End segment sends to the Mac (the completion signal
@@ -888,6 +938,10 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         // previous segment cannot be completed while that copy still belongs to it.
         if (items.any { it.state != UploadState.UPLOADED &&
                 (it.groupId == group || it.replacesGroupId?.split(',')?.contains(group) == true) }) return
+        if (savedSession?.ended?.get(group) != SessionStore.EndedSeg(group, tags.quality, tags.year, tags.month, tags.seqs)) {
+            segmentsWaitingForSave.add(group)
+            return
+        }
         val token = pairing.current
         if (!inFlightSegments.claim(group, token)) return   // a send for this group is already running
         val segmentJob = viewModelScope.launch {
@@ -919,14 +973,10 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         endedSegments.keys.toList().forEach { trySendSegmentComplete(it) }
     }
 
-    /** Heartbeat every photo not yet confirmed on the Mac. FAILED pages are included because [startAutoRetry]
-     *  sends them again automatically; reporting zero while one exists can let the Mac finish a partial
-     *  session. The count reaches zero only when every retained page is confirmed UPLOADED. */
+    /** Keep Finish waiting for pending photos and ended segments awaiting acknowledgement. */
     private fun sendStatusReport() {
         val c = client ?: return
-        val pending = pendingReportCount(items)
-        // Preserve a positive cable report through an explicit re-pair until the End marker lands.
-        if (pending == 0 && endedSegments.isNotEmpty()) return
+        val pending = maxOf(pendingReportCount(items), if (endedSegments.isEmpty()) 0 else 1)
         statusChannel.trySend(StatusSnapshot(c, pending, usbAttachment))
     }
 
@@ -942,7 +992,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     private fun enqueueUpload(item: CapturedItem) {
         if (client == null || isClearing || inFlightUploads.contains(item.id) ||
             item.id in deletingItems || !isSendable(item)) return
-        waitingUploadIds.add(item.id)
+        if (waitingUploadIds.add(item.id) && savedSession?.containsPhoto(item) != true) sendStatusReport()
         pumpUploads()
     }
 
@@ -955,10 +1005,15 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         } else 2
         while (uploadJobs.size < limit && waitingUploadIds.isNotEmpty()) {
             val id = waitingUploadIds.first()
-            waitingUploadIds.remove(id)
             // Use the latest fields and respect any delete or review hold set while this ID waited.
-            val item = items.firstOrNull { it.id == id } ?: continue
-            if (id in deletingItems || !isSendable(item) || !requiresDeleteConfirmation(item)) continue
+            val item = items.firstOrNull { it.id == id }
+            if (item == null || id in deletingItems || !isSendable(item) || !requiresDeleteConfirmation(item)) {
+                waitingUploadIds.remove(id)
+                continue
+            }
+            // The writer wakes this queue when it publishes the current photo metadata.
+            if (savedSession?.containsPhoto(item) != true) return
+            waitingUploadIds.remove(id)
             startUpload(item, c)
         }
     }
@@ -1047,7 +1102,9 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun retryFailed() {
-        items.filter { it.state == UploadState.FAILED }.forEach { enqueueUpload(it) }
+        val failed = items.filter { it.state == UploadState.FAILED }
+        if (failed.any { savedSession?.containsPhoto(it) != true }) persist()
+        failed.forEach(::enqueueUpload)
     }
 
     /** Backup: copy every photo still on the phone into the shared gallery (Pictures/Archive Capture), so
@@ -1087,6 +1144,9 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         isClearing = true
         pendingDocumentCaptures = 0
         waitingUploadIds.clear()
+        savedSession = null
+        segmentsWaitingForSave.clear()
+        retirementsWaitingForSave.clear()
         val filesToDelete = items.map { it.file }
         val sessionJobsToJoin = (uploadJobs.values + segmentJobs.values).distinct()
         sessionJobsToJoin.forEach { it.cancel() }

@@ -151,8 +151,8 @@ class CaptureReconnectDrainTest {
             main.idleFor(Duration.ofSeconds(8))
             waitFor("automatic retry and drained heartbeat") { vm.sentCount == pageCount && heartbeats.lastOrNull() == 0 }
             main.idleFor(Duration.ofMillis(650))
+            waitFor("acknowledgements saved and JPEGs retired") { vm.items.isEmpty() }
             assertEquals((1..pageCount).toSet(), acked)
-            assertTrue(vm.items.isEmpty())
             println("S-196 Android drained all $pageCount JPEGs, retried the failed page, and reported zero pending")
         } finally {
             release.countDown()

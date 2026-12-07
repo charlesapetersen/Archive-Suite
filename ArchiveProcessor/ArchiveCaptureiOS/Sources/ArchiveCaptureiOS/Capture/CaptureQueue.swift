@@ -527,7 +527,7 @@ struct CaptureQueue {
     /// are dropped — EXCEPT document pages of the current, un-ended segment, which aren't tagged yet. The tag
     /// sheet re-opens only if the app stopped mid-tagging a group that still has document pages.
     mutating func restore(_ snap: SessionStore.Snapshot, fileExists: (CapturedItem) -> Bool) -> Restored {
-        let missing = snap.items.filter { !fileExists($0) }
+        let missing = snap.items.filter { ($0.state != .uploaded || $0.needsResend == true) && !fileExists($0) }
         items = snap.items.filter(fileExists).map { item in
             var item = item
             if item.needsResend == true { item.state = .pending; item.needsResend = nil }
@@ -562,6 +562,39 @@ struct CaptureQueue {
         return .init(items: items, seq: seqCounter, nextId: nextId, groupId: currentGroupId,
                      pendingTagGroupId: pendingTagGroupId, endedSegments: ended)
     }
+}
+
+/// The last published queue state. A snapshot waiting for the writer does not protect a wire
+/// identity, an ended group's tags, or a successful receipt across a process interruption.
+struct SavedCaptureSession {
+    let groupId: String?
+    private let photos: [Int64: CapturedItem]
+    private let ended: [String: CaptureQueue.SegTags]
+
+    init(_ snapshot: SessionStore.Snapshot) {
+        groupId = snapshot.groupId
+        photos = Dictionary(snapshot.items.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        ended = Dictionary((snapshot.endedSegments ?? []).map { segment in
+            (segment.group, CaptureQueue.SegTags(quality: segment.quality, year: segment.year,
+                                                month: segment.month, seqs: segment.seqs))
+        }, uniquingKeysWith: { _, last in last })
+    }
+
+    func containsPhoto(_ item: CapturedItem) -> Bool {
+        guard var saved = photos[item.id] else { return false }
+        saved.state = item.state
+        saved.savedToPhone = item.savedToPhone
+        saved.needsResend = item.needsResend
+        return saved == item
+    }
+
+    func allowsRetirement(_ item: CapturedItem) -> Bool {
+        guard let saved = photos[item.id] else { return false }
+        return saved.state == .uploaded && saved.needsResend != true && containsPhoto(item)
+            && (item.type != .document || item.groupId != groupId)
+    }
+
+    func containsSegment(_ group: String, tags: CaptureQueue.SegTags) -> Bool { ended[group] == tags }
 }
 
 /// Ended-but-unacked segments keyed by group, kept in the order they were first ended. Re-ending a group already

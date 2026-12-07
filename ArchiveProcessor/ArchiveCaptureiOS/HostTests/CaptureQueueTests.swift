@@ -902,6 +902,94 @@ test("after a stale restore a new page never reuses a seq the open group already
     check(next.groupId == "g1" && next.seq > lost.seq, "(g1, \(next.seq)) can't replace (g1, \(lost.seq)) on the Mac")
 }
 
+test("an interrupted snapshot cannot let a fresh photo replace an acknowledged Wi-Fi page") {
+    try withScratchStore(publish: SessionStore.replaceDurably) { store, photos, _ in
+        var q = makeQueue()
+        let open = q.snapshot()
+        check(store.save(open), "the open group is already on disk")
+        var saved = SavedCaptureSession(open)
+        var writer = SessionWriteMailbox<SessionStore.Snapshot>()
+        @MainActor func publishWaitingSnapshot() throws {
+            guard case .save(let pending)? = writer.take() else {
+                check(false, "a snapshot is waiting")
+                return
+            }
+            check(store.save(pending), "the snapshot reaches disk")
+            saved = SavedCaptureSession(try XCTUnwrap(store.load()))
+        }
+        // Two distinct 1×1 JPEGs, with a different comment in the second one.
+        let original = try XCTUnwrap(Data(base64Encoded:
+            "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBwUFRofHh0aHBwg"
+            + "JC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAA"
+            + "AAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"))
+        let fresh = original.prefix(2) + Data([0xff, 0xfe, 0, 3, 1]) + original.dropFirst(2)
+        let firstURL = photos.appendingPathComponent("img_original.jpg")
+        try original.write(to: firstURL)
+        let page = q.addDocument(fileURL: firstURL)
+        _ = writer.offerSave(q.snapshot())
+        check(!store.manifestIsStale(), "the writer is held before entering save")
+        check(!saved.containsPhoto(page), "the first send waits for the page's identity and grouping")
+        try publishWaitingSnapshot()
+        check(saved.containsPhoto(page), "the durable page can send")
+
+        // Model the Mac's active Wi-Fi roster (CaptureSession.ingest keys the file and row by group + seq).
+        var received: [String: Data] = [:]
+        func receive(_ item: CapturedItem) throws {
+            received["\(item.groupId)/\(item.seq)"] = try Data(contentsOf: item.fileURL)
+        }
+        try receive(page)
+        // A process interruption before recording the receipt restores and replays the original page.
+        var replay = makeQueue()
+        _ = replay.restore(try XCTUnwrap(store.load())) {
+            FileManager.default.fileExists(atPath: $0.fileURL.path)
+        }
+        try receive(try XCTUnwrap(replay.resumeCandidates.first))
+        check(received.count == 1, "same-photo replay replaces the same row")
+
+        _ = q.setState(page.id, .uploaded)
+        q.pendingTagGroupId = q.currentGroupId
+        let end = try XCTUnwrap(q.endSegment(quality: "Q2", year: 1968, month: 3))
+        let confirmed = try XCTUnwrap(end.confirmed.first)
+        let tags = try XCTUnwrap(q.readySegment(end.group))
+        _ = writer.offerSave(q.snapshot())
+        check(!saved.allowsRetirement(confirmed), "an acknowledged JPEG stays on the phone while End waits")
+        check(!saved.containsSegment(end.group, tags: tags), "the segment signal waits for its saved roster")
+        check(!store.manifestIsStale(), "a paused writer has not set the stale flag")
+        var interrupted = makeQueue()
+        _ = interrupted.restore(try XCTUnwrap(store.load())) {
+            FileManager.default.fileExists(atPath: $0.fileURL.path)
+        }
+        let early = interrupted.addDocument(fileURL: photos.appendingPathComponent("img_early.jpg"))
+        check(early.seq > page.seq, "even before End commits, the recoverable counter covers the acknowledged page")
+        check(FileManager.default.fileExists(atPath: firstURL.path), "the original still exists for replay")
+
+        try publishWaitingSnapshot()
+        check(saved.allowsRetirement(confirmed), "the saved receipt and group rotation release the JPEG")
+        check(saved.containsSegment(end.group, tags: tags), "the published roster and tags can be sent")
+        let removed = try XCTUnwrap(q.removeConfirmed(confirmed))
+        try FileManager.default.removeItem(at: removed.fileURL)
+        q.acknowledgeSegment(end.group)
+        _ = writer.offerSave(q.snapshot())
+
+        // Interrupt after retirement but before the cleanup save can create the stale flag.
+        check(!store.manifestIsStale(), "no stale flag can warn the next process")
+        var reopened = makeQueue()
+        let restored = reopened.restore(try XCTUnwrap(store.load())) {
+            FileManager.default.fileExists(atPath: $0.fileURL.path)
+        }
+        check(restored.missing.isEmpty, "a retired, acknowledged page needs no retake warning")
+        check(reopened.readySegment(end.group) == tags, "End remains replayable until its acknowledgement is saved")
+        let nextURL = photos.appendingPathComponent("img_fresh.jpg")
+        try fresh.write(to: nextURL)
+        let next = reopened.addDocument(fileURL: nextURL)
+        try receive(next)
+        check(next.groupId != page.groupId, "the ended group does not reopen")
+        check(received["\(page.groupId)/\(page.seq)"] == original, "the original acknowledged JPEG survives")
+        check(received["\(next.groupId)/\(next.seq)"] == fresh && received.count == 2,
+              "a distinct identity carries the fresh JPEG")
+    }
+}
+
 test("the session writer keeps only the newest snapshot and orders a Clear") {
     var m = SessionWriteMailbox<Int>()
     check(m.offerSave(1), "the first offer starts a writer")

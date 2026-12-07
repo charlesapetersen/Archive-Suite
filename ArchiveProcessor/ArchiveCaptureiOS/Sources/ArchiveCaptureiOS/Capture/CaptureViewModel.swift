@@ -89,6 +89,9 @@ final class CaptureViewModel: ObservableObject {
     private var waitingUploads: Set<Int64> = []
     private static let maxPhotoUploads = 2
     private var segmentTasks: [String: Task<Void, Never>] = [:]
+    private var savedSession: SavedCaptureSession?
+    private var segmentsWaitingForSave: Set<String> = []
+    private var retirementsWaitingForSave: Set<Int64> = []
     private let store: SessionStore
     private let defaults: UserDefaults
     /// Unsent photos live in the store's Application Support directory, never Caches (W40.i-fix-ios-photo-storage).
@@ -485,8 +488,8 @@ final class CaptureViewModel: ObservableObject {
         let gid = end.group, pages = end.pages
         if let y = year { noteYear(y) }
         // Pages still waiting to upload now carry the segment's tags; send them.
-        for item in end.toUpload { enqueueUpload(item) }
         persist()
+        for item in end.toUpload { enqueueUpload(item) }
         // Already-uploaded pages are done (bytes on the Mac; tags via the signal) → they leave the strip now.
         for item in end.confirmed { removeConfirmed(item) }
         trySendSegmentComplete(group: gid)   // sends now iff all pages already uploaded; else deferred to upload/retry
@@ -503,6 +506,10 @@ final class CaptureViewModel: ObservableObject {
     private func trySendSegmentComplete(group: String) {
         // Gate: any page of this group not yet UPLOADED (pending/uploading/failed) → wait for it.
         guard let tags = queue.readySegment(group), let c = client else { return }
+        guard savedSession?.containsSegment(group, tags: tags) == true else {
+            segmentsWaitingForSave.insert(group)
+            return
+        }
         guard queue.beginSegmentSend(group) else { return }   // a send for this group is already running
         let generation = queue.generation, pairing = queue.pairing
         segmentTasks[group] = Task {
@@ -568,18 +575,27 @@ final class CaptureViewModel: ObservableObject {
     private func enqueueUpload(_ item: CapturedItem) {
         guard client != nil, CaptureQueue.isSendable(item),
               !queue.isDeleting(item.id), !queue.isUploading(item.id) else { return }
-        if waitingUploads.insert(item.id).inserted { waitingUploadIds.append(item.id) }
+        if waitingUploads.insert(item.id).inserted {
+            waitingUploadIds.append(item.id)
+            if savedSession?.containsPhoto(item) != true { sendStatusReport() }
+        }
         pumpUploads()
     }
 
     private func pumpUploads() {
         guard let c = client else { return }
-        while uploadTasks.count < Self.maxPhotoUploads && !waitingUploadIds.isEmpty {
-            let id = waitingUploadIds.removeFirst()
-            waitingUploads.remove(id)
+        while uploadTasks.count < Self.maxPhotoUploads, let id = waitingUploadIds.first {
             // Use the latest fields and respect any delete or review hold set while this ID waited.
             guard let item = queue.item(id), CaptureQueue.macStillNeeds(item),
-                  CaptureQueue.isSendable(item), !queue.isDeleting(id) else { continue }
+                  CaptureQueue.isSendable(item), !queue.isDeleting(id) else {
+                waitingUploadIds.removeFirst()
+                waitingUploads.remove(id)
+                continue
+            }
+            // The writer wakes this queue when it publishes the current photo metadata.
+            guard savedSession?.containsPhoto(item) == true else { return }
+            waitingUploadIds.removeFirst()
+            waitingUploads.remove(id)
             startUpload(item, client: c)
         }
     }
@@ -659,7 +675,11 @@ final class CaptureViewModel: ObservableObject {
         }
     }
 
-    func retryFailed() { queue.failedItems.forEach { enqueueUpload($0) } }
+    func retryFailed() {
+        let failed = queue.failedItems
+        if failed.contains(where: { savedSession?.containsPhoto($0) != true }) { persist() }
+        failed.forEach(enqueueUpload)
+    }
 
     /// Backup: save every photo still on the phone into the Photos library, so the operator can retrieve
     /// the originals if they won't transfer to the Mac. Independent of the transfer queue — these copies
@@ -724,6 +744,7 @@ final class CaptureViewModel: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
                 guard let self else { return }
+                if self.sessionNotSaved { self.persist() }
                 guard self.client != nil else { continue }
                 // Flush anything not confirmed on the Mac — failed uploads, any still-PENDING page
                 // (document pages now stream as shot, so a PENDING doc just hasn't reached the Mac yet),
@@ -744,7 +765,15 @@ final class CaptureViewModel: ObservableObject {
     /// identity + state, and keeps document pages of the current, un-ended segment in the strip until "End
     /// segment" so the operator sees the segment growing; markers leave as soon as they're confirmed.
     private func removeConfirmed(_ item: CapturedItem) {
-        guard let removed = queue.removeConfirmed(item) else { return }
+        guard let current = queue.item(item.id), current.fileURL == item.fileURL,
+              current.state == .uploaded, current.needsResend != true,
+              !queue.isDeleting(current.id),
+              current.type != .document || current.groupId != queue.currentGroupId else { return }
+        guard savedSession?.allowsRetirement(current) == true else {
+            retirementsWaitingForSave.insert(current.id)
+            return
+        }
+        guard let removed = queue.removeConfirmed(current) else { return }
         try? FileManager.default.removeItem(at: removed.fileURL)
         if selectedItemId == item.id { clearSelection() }
         persist()
@@ -763,6 +792,9 @@ final class CaptureViewModel: ObservableObject {
         waitingUploadIds.removeAll()
         waitingUploads.removeAll()
         segmentTasks.removeAll()
+        savedSession = nil
+        segmentsWaitingForSave.removeAll()
+        retirementsWaitingForSave.removeAll()
         for item in removed { try? FileManager.default.removeItem(at: item.fileURL) }
         clearSelection()
         sentCount = 0
@@ -781,6 +813,7 @@ final class CaptureViewModel: ObservableObject {
         let loaded = store.loadSession()
         var dropped: Set<String> = []
         if let snap = loaded.snapshot {
+            savedSession = SavedCaptureSession(snap)
             // The core restores ended-but-unacked segments (their signal is re-sent below, still gated on all
             // their pages being uploaded), drops items already confirmed on the Mac except the current segment's
             // untagged document pages, and re-opens the tag card only if the app stopped mid-tagging. A listed photo
@@ -817,6 +850,19 @@ final class CaptureViewModel: ObservableObject {
 
     private var sessionWrites = SessionWriteMailbox<SessionStore.Snapshot>()
 
+    private func resumeSavedWork(_ saved: SavedCaptureSession) {
+        savedSession = saved
+        // Each operation rechecks the live queue and can wait again if this write predated an edit.
+        pumpUploads()
+        let retirements = retirementsWaitingForSave
+        retirementsWaitingForSave.removeAll()
+        queue.items.filter { retirements.contains($0.id) }.forEach(removeConfirmed)
+        let segments = segmentsWaitingForSave
+        segmentsWaitingForSave.removeAll()
+        // Walk the queue's order, since the Mac shows tag cards in the order segments ended.
+        for group in queue.endedSegments.keys where segments.contains(group) { trySendSegmentComplete(group: group) }
+    }
+
     /// The one session writer, draining the mailbox (W40.i-fix-ios-session-durability). It runs on the main actor, as
     /// every offer does, so the mailbox needs no lock; each file operation runs on a detached task so the camera UI
     /// never waits on storage. One writer at a time keeps the writes in order. It is the only place that can tell a
@@ -832,8 +878,16 @@ final class CaptureViewModel: ObservableObject {
             while let operation = sessionWrites.take() {
                 switch operation {
                 case .save(let snapshot):
-                    let saved = await Task.detached { store.save(snapshot) }.value
-                    if sessionNotSaved == saved { sessionNotSaved = !saved }
+                    let saved = await Task.detached {
+                        store.save(snapshot) ? SavedCaptureSession(snapshot) : nil
+                    }.value
+                    // Clear may have been requested while I/O was in flight. Its barrier runs before
+                    // any snapshot of the new queue, and this old save cannot release new work.
+                    if !sessionWrites.clearWaiting {
+                        let failed = saved == nil
+                        if sessionNotSaved != failed { sessionNotSaved = failed }
+                        if let saved { resumeSavedWork(saved) }
+                    }
                 case .clear:
                     await Task.detached { store.clear() }.value
                     sessionNotSaved = false

@@ -12,9 +12,11 @@ import com.archiveprocessor.capture.net.MacClient
 import com.archiveprocessor.capture.net.MacEndpoint
 import com.archiveprocessor.capture.net.PhoneQueueStatus
 import com.archiveprocessor.capture.net.RelayObjectFormat
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,11 +32,13 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketException
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
 
-/** S-193 regression for a saved pairing whose last report still holds Finish on the Mac. */
+/** Scratch restart regressions through the real companion queue and transport. */
 @RunWith(RobolectricTestRunner::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class CaptureStartupStatusTest {
@@ -64,12 +68,7 @@ class CaptureStartupStatusTest {
         if (queue != DiskQueue.EMPTY) {
             val dir = File(app.filesDir, "capture").apply { mkdirs() }
             // A synthetic 1×1 grayscale JPEG.
-            val jpeg = Base64.getDecoder().decode(
-                "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwg" +
-                    "JC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAA" +
-                    "AAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
-            )
-            val orphan = File(dir, "img_0001.jpg").apply { writeBytes(jpeg) }
+            val orphan = File(dir, "img_0001.jpg").apply { writeBytes(scratchJpeg()) }
             if (queue == DiskQueue.HELD_ORPHAN) {
                 val interruptedStore = SessionStore(app.filesDir) { _, _ -> false }
                 val page = CapturedItem(1, orphan, "gSaved", 1, GroupType.DOCUMENT)
@@ -84,8 +83,127 @@ class CaptureStartupStatusTest {
     private fun verifyWifi(queue: DiskQueue) {
         val statuses = ConcurrentLinkedQueue<PhoneQueueStatus>()
         val uploads = AtomicInteger()
+        withWifiReceiver({ path, headers, _ ->
+            when (path) {
+                "/phone/status" -> {
+                    statuses.add(PhoneQueueStatus(headers.getValue("x-phone-sender"),
+                        headers.getValue("x-phone-status-revision").toLong(), headers.getValue("x-pending").toInt()))
+                    "204 No Content"
+                }
+                "/photo" -> {
+                    uploads.incrementAndGet()
+                    "503 Service Unavailable" // Keep the photo unacknowledged during inspection.
+                }
+                else -> "404 Not Found"
+            }
+        }) { endpoint ->
+            val prior = prepareRestart(queue, endpoint)
+            assertTrue(MacClient(endpoint).reportStatus(prior))
+            assertEquals(prior, statuses.remove())
+            verifyFirstStatus(queue, prior, statuses)
+            if (queue == DiskQueue.ORPHAN) waitUntil("startup Wi-Fi upload") { uploads.get() > 0 }
+            else assertEquals(0, uploads.get())
+        }
+    }
+
+    @Test fun interruptedWriterKeepsAcknowledgedPageIdentityAndBytesAcrossRestart() {
+        val received = ConcurrentHashMap<Pair<String, Int>, ByteArray>()
+        val ends = ConcurrentLinkedQueue<Map<String, String>>()
+        val pendingCounts = ConcurrentLinkedQueue<Int>()
+        withWifiReceiver({ path, headers, body ->
+            when (path) {
+                "/photo" -> received[headers.getValue("x-group") to headers.getValue("x-seq").toInt()] = body
+                "/segment/complete" -> ends.add(headers)
+                "/phone/status" -> pendingCounts.add(headers.getValue("x-pending").toInt())
+            }
+            "204 No Content"
+        }) { endpoint ->
+            prepareRestart(DiskQueue.EMPTY, endpoint)
+            // Stopping this dispatcher leaves the last snapshot intact and never enters SessionStore.save.
+            val writes = ConcurrentLinkedQueue<Runnable>()
+            val writer = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) { writes.add(block) }
+            }
+            var before = CaptureViewModel(app, writer).also { model = it }
+            val original = scratchJpeg()
+            val file = before.newCaptureFile().apply { writeBytes(original) }
+            before.addDocumentPhoto(file)
+            val page = before.items.single()
+            val key = page.groupId to page.seq
+
+            val sentWhileHeld = spinUntil(400) { before.sentCount == 1 }
+            if (!sentWhileHeld) writes.remove().run()
+            waitUntil("original Wi-Fi acknowledgement") { before.items.single().state == UploadState.UPLOADED }
+            assertArrayEquals(original, received[key])
+            if (!sentWhileHeld) {
+                // The acknowledged state still waits for storage. A real reopen replays the page
+                // from the earlier snapshot under the same wire identity.
+                assertEquals(UploadState.PENDING, store.load()?.items?.single()?.state)
+                waitUntil("original zero pending report") { pendingCounts.lastOrNull() == 0 }
+                before.viewModelScope.cancel()
+                writes.clear()
+                pendingCounts.clear()
+                before = CaptureViewModel(app, writer).also { model = it }
+                waitUntil("replayed Wi-Fi acknowledgement") { before.sentCount == 1 }
+                waitUntil("zero pending photos before End segment") { pendingCounts.lastOrNull() == 0 }
+            } else {
+                assertTrue(MacClient(endpoint).postPhoto(original, page.groupId, page.seq, "document",
+                    null, null, null, "Scratch", null))
+            }
+            assertEquals(1, received.size)
+            assertArrayEquals(original, received[key])
+
+            before.finishDocumentSegment()
+            before.applyTagsAndContinue("Q2", 1968, 3)
+            val retiredWhileHeld = !file.exists()
+            if (!retiredWhileHeld) {
+                waitUntil("Finish hold while the End segment snapshot waits") { pendingCounts.lastOrNull() == 1 }
+                assertTrue("End segment was signalled before it was saved", ends.isEmpty())
+                check(spinUntil(10000) {
+                    writes.poll()?.run()
+                    !file.exists()
+                }) { "Timed out waiting for checkpointed retirement" }
+            }
+            waitUntil("original segment acknowledgement") { ends.any { it["x-group"] == page.groupId } }
+            if (!retiredWhileHeld) waitUntil("Finish hold released after End segment") { pendingCounts.lastOrNull() == 0 }
+            assertEquals("Q2", ends.first()["x-quality"])
+            assertEquals(page.seq.toString(), ends.first()["x-seqs"])
+            assertFalse(store.manifestIsStale())
+            // Interrupt before the writer drains any further state, with the old JPEG gone from the phone.
+            before.viewModelScope.cancel()
+            val after = CaptureViewModel(app).also { model = it }
+            val fresh = scratchJpeg(comment = 1)
+            after.addDocumentPhoto(after.newCaptureFile().apply { writeBytes(fresh) })
+            val newPage = after.items.single { it.file.exists() }
+            val newKey = newPage.groupId to newPage.seq
+            waitUntil("fresh Wi-Fi acknowledgement") { after.sentCount == 1 }
+            assertTrue("reused $key after relaunch; original JPEG retained: " +
+                "${received[key]?.contentEquals(original)}", key != newKey)
+            assertArrayEquals(original, received[key])
+            assertArrayEquals(fresh, received[newKey])
+            assertFalse("upload ran before the first snapshot entered the writer", sentWhileHeld)
+            assertFalse("End retired the file while its snapshot was still waiting", retiredWhileHeld)
+            assertTrue("End opened a new document after relaunch", newPage.groupId != page.groupId)
+        }
+    }
+
+    private fun scratchJpeg(comment: Byte? = null): ByteArray {
+        val jpeg = Base64.getDecoder().decode(
+            "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwg" +
+                "JC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAA" +
+                "AAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
+        )
+        // Insert a valid JPEG COM segment so the second image has different bytes.
+        return if (comment == null) jpeg else
+            jpeg.copyOfRange(0, 2) + byteArrayOf(-1, -2, 0, 3, comment) + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    private fun withWifiReceiver(
+        receive: (String, Map<String, String>, ByteArray) -> String,
+        test: (MacEndpoint) -> Unit
+    ) {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
-            thread(isDaemon = true, name = "capture-status-mac") {
+            thread(isDaemon = true, name = "capture-test-mac") {
                 while (!server.isClosed) {
                     val connection = try {
                         server.accept()
@@ -98,30 +216,13 @@ class CaptureStartupStatusTest {
                         val path = input.readHttpLine().split(' ')[1]
                         val headers = generateSequence { input.readHttpLine() }.takeWhile { it.isNotEmpty() }
                             .associate { it.substringBefore(": ").lowercase() to it.substringAfter(": ") }
-                        input.readNBytes(headers.getValue("content-length").toInt())
-                        val response = when (path) {
-                            "/phone/status" -> {
-                                statuses.add(PhoneQueueStatus(headers.getValue("x-phone-sender"),
-                                    headers.getValue("x-phone-status-revision").toLong(), headers.getValue("x-pending").toInt()))
-                                "204 No Content"
-                            }
-                            "/photo" -> {
-                                uploads.incrementAndGet()
-                                "503 Service Unavailable" // Keep the photo unacknowledged during inspection.
-                            }
-                            else -> "404 Not Found"
-                        }
+                        val body = input.readNBytes(headers.getValue("content-length").toInt())
+                        val response = receive(path, headers, body)
                         socket.getOutputStream().write("HTTP/1.1 $response\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
                     }
                 }
             }
-            val endpoint = MacEndpoint("127.0.0.1", server.localPort, token, "Mac")
-            val prior = prepareRestart(queue, endpoint)
-            assertTrue(MacClient(endpoint).reportStatus(prior))
-            assertEquals(prior, statuses.remove())
-            verifyFirstStatus(queue, prior, statuses)
-            if (queue == DiskQueue.ORPHAN) waitUntil("startup Wi-Fi upload") { uploads.get() > 0 }
-            else assertEquals(0, uploads.get())
+            test(MacEndpoint("127.0.0.1", server.localPort, token, "Mac"))
         }
     }
 
@@ -194,13 +295,17 @@ class CaptureStartupStatusTest {
     }
 
     private fun waitUntil(what: String, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 10_000_000_000L
+        check(spinUntil(10000, condition)) { "Timed out waiting for $what" }
+    }
+
+    private fun spinUntil(milliseconds: Long, condition: () -> Boolean): Boolean {
+        val deadline = System.nanoTime() + milliseconds * 1_000_000
         do {
             // Run the main-thread tasks due now while keeping the eight-second retry tick paused.
             shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
+            if (condition()) return true
             Thread.sleep(10)
         } while (System.nanoTime() < deadline)
-        error("Timed out waiting for $what")
+        return false
     }
 }

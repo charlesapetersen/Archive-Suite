@@ -21796,3 +21796,10 @@ No migration written: nothing to migrate.
   All 27 ProcessorCore SwiftPM tests passed. ArchiveCore reported 629 XCTest cases with 7 opt-in skips and zero failures, plus 270 passing Swift Testing cases. The write-surface lint passed, and the offline replay compiled and linked with ProcessorCore.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s129-verify -->
+- [x] **W50.rc2-comp-s187-verify — Preserve capture identity across an interrupted phone snapshot [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-187](verification/SUSPECTS.md#s-187--both-companions-can-reuse-an-acknowledged-page-identity-after-a-crash) with the writer paused before it marked the snapshot stale. After the phone retired the acknowledged JPEG and restarted, a fresh shot reused its identity and displaced the original bytes.
+  Android and iOS now save the page identity and grouping before upload, and save the End segment roster and acknowledgement state before signalling completion or removing JPEGs as appropriate. The Android regression uses loopback Wi-Fi HTTP. The iOS host regression uses the real Swift queue and store with a simulated receiver. Both check that replay deduplicates and that the original and fresh JPEGs survive a restart.
+  Android keeps Mac Finish waiting while End segment waits for storage or acknowledgement. The restart regression verifies that the pending handoff appears while the writer is paused and clears after the Mac acknowledges it.
+  All 139 Android tests passed with a temporary Gradle setting that gives each test class a fresh process after a Robolectric native abort in the shared process. All 476 iOS queue checks, the iOS reconnect test, and iOS simulator SDK type-checking passed. The S-195 shutter and S-196 bounded-drain regressions passed on both platforms.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s187-verify -->

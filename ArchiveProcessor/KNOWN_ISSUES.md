@@ -6,6 +6,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - Processor discards date components that exceed the integer range and keeps the rest of the model's reply. [Verification record](../verification/SUSPECTS.md#s-129--an-out-of-range-model-date-can-crash-processor) (accepted: fixed by W50.rc2-core-s129-verify)
 
+## FIXED (2026-12-07) — Reopening Archive Capture could replace an acknowledged page
+
+- Archive Capture now saves a photo’s identity and grouping before sending it, and saves the receipt and End segment state before removing the local JPEG. After reopening, a replay still uses the original identity, and a fresh shot keeps a separate copy on the Mac. [Verification record](../verification/SUSPECTS.md#s-187--both-companions-can-reuse-an-acknowledged-page-identity-after-a-crash) (accepted: fixed by W50.rc2-comp-s187-verify)
+
 ## FIXED (2026-12-07) — Reconnecting could load the entire offline photo queue into memory
 
 - Archive Capture loads up to two queued photos at a time while sending them to the Mac. The queue keeps reporting outstanding pages and automatically retries failed transfers. [Verification record](../verification/SUSPECTS.md#s-196--reconnecting-can-load-an-entire-offline-capture-queue-into-memory) (accepted: fixed by W50.rc2-comp-s196-verify)

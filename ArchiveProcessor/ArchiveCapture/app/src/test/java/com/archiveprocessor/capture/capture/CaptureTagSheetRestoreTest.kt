@@ -179,6 +179,8 @@ class CaptureTagSheetRestoreTest {
     private fun awaitSnapshot(predicate: (SessionStore.Restored) -> Boolean): SessionStore.Restored {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (System.nanoTime() < deadline) {
+            // The writer reports a published snapshot on main before draining the next one.
+            shadowOf(Looper.getMainLooper()).idle()
             val snapshot = store.load()
             if (snapshot != null && predicate(snapshot) && !store.manifestIsStale()) return snapshot
             Thread.sleep(10)
