@@ -21874,3 +21874,9 @@ No migration written: nothing to migrate.
   Verified the extracted ZIP, scan streams and renders, 14 PDFKit search terms, catalogue binding, five relocated page links and 11 offline Python tests. API spend was $0.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261207-s10 -->
+- [x] **W50.rc2-notes-s176-verify — Bind drag moves to the source table snapshot [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-176](verification/SUSPECTS.md#s-176--a-table-drag-can-remove-a-placement-from-the-wrong-folder) on `10e426361` with a scratch note filed in A and B. A drop on C removed B after a scope change during the drag or while A's rows were still displayed. An All Notes drag also removed B after a scope change. The scratch SQLite rows confirmed the loss.
+  The AppKit writer now puts the displayed source folder in the drag payload. The drop uses that source when moving a placement. A move from A to C preserves B, and Option-copy and All Notes add C while preserving A and B.
+  The focused SwiftPM harness compiled the app sources and passed 36 tests, including all five cases of the scratch regression. ArchiveNotesCore passed 33 Swift Testing tests and two XCTest tests. A separate GPT-6.2 Astra session confirmed the evidence and reviewed the diff. Cross-provider review is pending.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s176-verify -->

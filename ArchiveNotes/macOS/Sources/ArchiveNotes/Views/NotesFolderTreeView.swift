@@ -164,22 +164,18 @@ struct NotesFolderTreeView: View {
             + "Put Back in the Trash returns them under All Notes."
     }
 
-    /// Handle a table→folder drop: plain = MOVE (from the current scope), ⌥ = REPLICATE. Reads the
-    /// modifier at drop time (`NSEvent.modifierFlags`); the ids-only payload decodes to `[]` for a
-    /// foreign/stray drop (an inert no-op). `move`/`replicate` refuse a non-normal target (§5).
-    private func handleItemDrop(_ payloads: [String], onto folderId: UUID, replicate: Bool, source: UUID?) -> Bool {
-        let ids = payloads.flatMap { NotesItemDrag.decode(string: $0) }
-        guard !ids.isEmpty else { return false }
+    /// A plain drop moves the placement named by the drag. Option adds a placement.
+    @MainActor
+    static func acceptItemDrop(_ text: String, onto folderID: UUID, replicate: Bool, nav: NotesNavigationModel) async {
+        guard let payload = NotesItemDrag.decode(string: text), !payload.ids.isEmpty else { return }
+        let source = payload.sourceFolderID
         #if DEBUG
         if !(UserDefaults.standard.string(forKey: "ANUITestStorePath") ?? "").isEmpty {
-            model.statusMessage = "Drop \(replicate ? "copy" : "move") from \(source?.uuidString ?? "all") to \(folderId.uuidString)"
+            nav.model.statusMessage = "Drop \(replicate ? "copy" : "move") from \(source?.uuidString ?? "all") to \(folderID.uuidString)"
         }
         #endif
-        Task {
-            if replicate { await nav.replicate(ids, to: folderId) }
-            else { await nav.move(ids, to: folderId, from: source) }
-        }
-        return true
+        if replicate { await nav.replicate(payload.ids, to: folderID) }
+        else { await nav.move(payload.ids, to: folderID, from: source) }
     }
 
     /// The displayed sibling level that holds `id`, with that level's parent id (nil = top level).
@@ -244,10 +240,9 @@ struct NotesFolderTreeView: View {
                 target: $dropTarget,
                 resolve: { y, height in dropTarget(onto: node.id, y: y, rowHeight: height) },
                 finish: { finishedDrag = NSPasteboard(name: .drag).changeCount },
-                sourceFolder: { model.selectedFolderId },
                 dropFolder: { dragged, target in dropFolder(dragged, on: target) },
-                acceptItems: { payload, replicate, source in
-                    _ = handleItemDrop([payload], onto: node.id, replicate: replicate, source: source)
+                acceptItems: { payload, replicate in
+                    await Self.acceptItemDrop(payload, onto: node.id, replicate: replicate, nav: nav)
                 }))
             .background { dropHighlight(for: node.id) }
             // Register the payload on the native List row, including its blank area and nested rows.
@@ -564,9 +559,8 @@ private struct NotesFolderRowDropTarget: ViewModifier {
     @Binding var target: NotesFolderDropTarget?
     let resolve: @MainActor (CGFloat, CGFloat) -> NotesFolderDropTarget?
     let finish: @MainActor () -> Void
-    let sourceFolder: @MainActor @Sendable () -> UUID?
     let dropFolder: @MainActor (UUID, NotesFolderDropTarget) -> Void
-    let acceptItems: @MainActor @Sendable (String, Bool, UUID?) -> Void
+    let acceptItems: @MainActor @Sendable (String, Bool) async -> Void
     @State private var height: CGFloat = 0
     /// How far the drop area reaches past the label, above and below. A sidebar row's label is about half
     /// the row's height (16 of 32 pt in the VM), so without this, half of every row took no drop and the
@@ -583,7 +577,7 @@ private struct NotesFolderRowDropTarget: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             .onDrop(of: NotesFolderDropDelegate.types, delegate: NotesFolderDropDelegate(
                 folderID: folderID, rowHeight: height, target: $target, resolve: resolve, finish: finish,
-                sourceFolder: sourceFolder, dropFolder: dropFolder, acceptItems: acceptItems))
+                dropFolder: dropFolder, acceptItems: acceptItems))
             .padding(.vertical, -Self.reach)
     }
 }
@@ -591,8 +585,8 @@ private struct NotesFolderRowDropTarget: ViewModifier {
 /// The AppKit table writes pasteboard bytes, while SwiftUI folder drags carry NSString. Every pointer
 /// move re-resolves the target from the drag pasteboard (`NotesItemDrag.dragKind`) and the pointer's
 /// band of the row, and the drop performs the same resolution, so what is highlighted is what happens.
-/// Item drops still read their ids from the providers; modifiers and source scope are captured at drop
-/// time, since asynchronous provider loading cannot change the promised move/copy operation.
+/// Item drops read their IDs and source folder from the providers. Capture the modifier at drop time
+/// so asynchronous provider loading cannot change the promised move/copy operation.
 private struct NotesFolderDropDelegate: DropDelegate {
     static let types = [NotesItemDrag.folderTypeIdentifier, NotesItemDrag.pasteboardType.rawValue,
                         UTType.utf8PlainText.identifier, UTType.plainText.identifier]
@@ -602,11 +596,8 @@ private struct NotesFolderDropDelegate: DropDelegate {
     let resolve: @MainActor (CGFloat, CGFloat) -> NotesFolderDropTarget?
     /// Marks the drag as dropped, so no late update for it lights a row again.
     let finish: @MainActor () -> Void
-    // SwiftUI may retain the delegate across selection updates. Resolve the current scope at the
-    // drop boundary, then capture the value before any provider callback can run.
-    let sourceFolder: @MainActor @Sendable () -> UUID?
     let dropFolder: @MainActor (UUID, NotesFolderDropTarget) -> Void
-    let acceptItems: @MainActor @Sendable (String, Bool, UUID?) -> Void
+    let acceptItems: @MainActor @Sendable (String, Bool) async -> Void
 
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: Self.types) }
 
@@ -650,7 +641,6 @@ private struct NotesFolderDropDelegate: DropDelegate {
                                                  UTType.utf8PlainText.identifier, UTType.plainText.identifier])
         guard !providers.isEmpty else { return false }
         let replicate = NSEvent.modifierFlags.contains(.option)
-        let source = MainActor.assumeIsolated { sourceFolder() }
         let acceptItems = acceptItems
         for provider in providers {
             guard let type = Self.types.first(where: { provider.hasItemConformingToTypeIdentifier($0) }) else { continue }
@@ -660,7 +650,7 @@ private struct NotesFolderDropDelegate: DropDelegate {
                 if let data = item as? Data { payload = String(data: data, encoding: .utf8) }
                 else { payload = item as? String }
                 guard let payload else { return }
-                Task { @MainActor in acceptItems(payload, replicate, source) }
+                Task { @MainActor in await acceptItems(payload, replicate) }
             }
         }
         return true

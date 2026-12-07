@@ -96,6 +96,9 @@ final class NotesNavigationModel: ObservableObject {
     /// Filtered + sorted items for this window's table.
     @Published private(set) var displayed: [ItemSummary] = []
 
+    /// The folder that supplied `displayed`, while a newer scope may still be recomputing.
+    private(set) var displayedFolderID: UUID?
+
     /// Bumped whenever `displayed` changes, so the AppKit table rebuilds its O(N) id→row cache and
     /// diffs its snapshot only when needed (mirrors Reader's `NavigationModel.displayedGeneration`).
     @Published private(set) var displayedGeneration = 0
@@ -1223,10 +1226,11 @@ final class NotesNavigationModel: ObservableObject {
         pendingRecomputeCancellation?.cancel()
         pendingRecompute = nil
         pendingRecomputeCancellation = nil
+        let folderID = model.selectedFolderId
         let snapshot = makeRecomputeSnapshot(source)
         if source.count < 2_000 {
             if let result = Self.compute(snapshot, cancellation: NotesRecomputeCancellation()) {
-                applyRecompute(result, generation: generation)
+                applyRecompute(result, generation: generation, folderID: folderID)
             }
             lastRecomputeSchedulingSeconds = CFAbsoluteTimeGetCurrent() - schedulingStart
             return
@@ -1243,7 +1247,7 @@ final class NotesNavigationModel: ObservableObject {
                 Self.compute(snapshot, cancellation: cancellation)
             }.value
             guard let self, let result, !cancellation.isCancelled else { return }
-            self.applyRecompute(result, generation: generation)
+            self.applyRecompute(result, generation: generation, folderID: folderID)
         }
         lastRecomputeSchedulingSeconds = CFAbsoluteTimeGetCurrent() - schedulingStart
     }
@@ -1401,12 +1405,13 @@ final class NotesNavigationModel: ObservableObject {
         return cancellation.isCancelled ? nil : source
     }
 
-    private func applyRecompute(_ result: RecomputeResult, generation: Int) {
+    private func applyRecompute(_ result: RecomputeResult, generation: Int, folderID: UUID?) {
         let applyStart = CFAbsoluteTimeGetCurrent()
         guard generation == recomputeGeneration else { return }
         let prunedSelection = selection.intersection(result.visibleIDs)
         if prunedSelection != selection { selection = prunedSelection }
         instanceCounts = result.instanceCounts
+        displayedFolderID = folderID
         displayed = result.orderedSummaries
         displayedGeneration &+= 1
         finishRestoringLocation(visibleIDs: result.visibleIDs)

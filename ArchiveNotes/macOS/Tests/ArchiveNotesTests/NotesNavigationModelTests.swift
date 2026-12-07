@@ -1,5 +1,7 @@
 import Testing
 import Foundation
+import AppKit
+import SwiftUI
 @testable import ArchiveNotes
 @testable import ArchiveNotesCore
 
@@ -28,6 +30,68 @@ struct NotesNavigationModelTests {
         return ItemSummary(id: id, title: title, kind: kind, date: nil, datePrecision: nil,
                            dateUncertain: false, sortDate: sortDate, quality: nil,
                            created: t, modified: t, mtime: 0, managedTags: [])
+    }
+
+    enum FolderDropScenario: CaseIterable {
+        case scopeChangedAfterDrag, scopeChangedBeforeRecompute, sameScopeMove, optionCopy, allNotesDrag
+    }
+
+    @Test(arguments: FolderDropScenario.allCases)
+    func tableDragUsesTheDisplayedFolder(scenario: FolderDropScenario) async throws {
+        let (model, index, root) = try await makeModel()
+        defer { Task { await model.organization.flushPendingMirror(); await cleanup(root, index) } }
+        let a = try await model.organization.createFolder(name: "A").id
+        let b = try await model.organization.createFolder(name: "B").id
+        let c = try await model.organization.createFolder(name: "C").id
+        let store = NoteStore(root: root)
+        let item = Item(id: UUID(), kind: .note, title: "Filed in A and B", dateUncertain: false,
+                        tags: [], zotero: [], roundup: false, created: Date(), modified: Date(),
+                        schema: 1, blocks: [], unknownFrontMatter: [])
+        _ = try await store.create(item)
+        let note = try #require(await store.allItemSummaries().first)
+        try await model.organization.addMembership(item: note.id, folder: a)
+        try await model.organization.addMembership(item: note.id, folder: b)
+        let filler = scenario == .scopeChangedBeforeRecompute
+            ? (1...1_999).map { sum("Other note \($0)", kind: .note) } : []
+        model.replaceItems([note] + filler)
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        if scenario != .allNotesDrag { model.setFolderScope(a) }
+        await nav.waitForPendingRecompute()
+        #expect(nav.displayed.map(\.id) == [note.id])
+
+        if scenario == .scopeChangedBeforeRecompute {
+            let generation = nav.displayedGeneration
+            model.setFolderScope(b)
+            // The detached recompute can't publish while this test holds the main actor.
+            #expect(nav.displayedGeneration == generation)
+        }
+        let view = NotesTableView(model: nav, selection: .constant([]), onDoubleClick: {}, buildContextMenu: { _ in nil })
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(x: 0, y: 0, width: 500, height: 200)
+        host.layoutSubtreeIfNeeded()
+        let table = try #require(findTable(in: host))
+        let dataSource = try #require(table.dataSource as? NotesTableDataSource)
+        let writer = try #require(dataSource.tableView(table, pasteboardWriterForRow: 0) as? NSPasteboardItem)
+        let payload = try #require(writer.string(forType: .string))
+        #expect(writer.data(forType: NotesItemDrag.pasteboardType) == Data(payload.utf8))
+
+        if scenario == .scopeChangedAfterDrag || scenario == .allNotesDrag || scenario == .optionCopy {
+            model.setFolderScope(b)
+        }
+        await NotesFolderTreeView.acceptItemDrop(payload, onto: c, replicate: scenario == .optionCopy, nav: nav)
+
+        let shouldKeepA = scenario == .optionCopy || scenario == .allNotesDrag
+        let placements = Set(model.organization.foldersContaining(item: note.id))
+        #expect(placements.contains(a) == shouldKeepA, "The drag started in A unless it was an All Notes drag")
+        #expect(placements.contains(b), "The drop must preserve the unrelated placement in B")
+        #expect(placements.contains(c), "The drop should file the note in C")
+        let saved = try await index.allMemberships().filter { $0.itemId == note.id }
+        #expect(Set(saved.map(\.folderId)) == (shouldKeepA ? [a, b, c] : [b, c]))
+    }
+
+    private func findTable(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        return view.subviews.lazy.compactMap { findTable(in: $0) }.first
     }
 
     @Test func historyRestoresFolderSelectionAndBranchesAfterBack() async throws {
@@ -564,6 +628,6 @@ struct NotesNavigationModelTests {
         return NoteIndexRow(id: id, mtime: 0, title: title, kind: kind, tags: "",
                             body: body, date: nil, datePrecision: nil,
                             dateUncertain: false, sortDate: nil, quality: nil, created: t,
-                            modified: t, managedTags: "[]", sourceCount: 0)
+                            modified: t, managedTags: "[]", sourceCount: 0, fileRef: nil, capturedAt: .now)
     }
 }

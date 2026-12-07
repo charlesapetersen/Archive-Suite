@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s176-verify, 2026-12-07) — A note drag could remove the placement from the wrong folder
+
+Changing folders during a drag or while the list refreshes could make the drop remove a different placement.
+A move now uses the folder that supplied the dragged row. Option-copy and a drag from All Notes add a placement.
+(accepted: fixed by W50.rc2-notes-s176-verify)
+
 ## FIXED (W50.rc2-notes-s178-verify, 2026-12-07) — Stale Zotero auto-fill could overwrite a newer edit
 
 If a selected title or date changed after the confirmation preview, Apply preserves the saved note

@@ -143,6 +143,7 @@ struct NotesTableView: NSViewRepresentable {
         let dataSource = NotesTableDataSource(tableView: tableView) { [weak coordinator] tv, column, _, itemID in
             coordinator?.makeCell(tableView: tv, column: column, itemID: itemID) ?? NSView()
         }
+        dataSource.sourceFolderID = model.displayedFolderID
         coordinator.dataSource = dataSource
         tableView.delegate = coordinator
         // Rows are draggable onto folder-tree rows: MOVE (plain) / REPLICATE (⌥) — W6-S5.
@@ -187,6 +188,8 @@ struct NotesTableView: NSViewRepresentable {
         if coordinator.lastDisplayedGeneration != gen {
             coordinator.lastDisplayedGeneration = gen
             coordinator.displayedByID = Dictionary(uniqueKeysWithValues: model.displayed.map { ($0.id, $0) })
+            // Two folders can display the same IDs. The drag source changes even without a row diff.
+            coordinator.dataSource?.sourceFolderID = model.displayedFolderID
 
             let newIDs = model.displayed.map(\.id)
             if newIDs != coordinator.currentSnapshotIDs {
@@ -239,7 +242,7 @@ struct NotesTableView: NSViewRepresentable {
     final class Coordinator: NSObject, NSTableViewDelegate {
         var parent: NotesTableView
         weak var tableView: NSTableView?
-        var dataSource: NSTableViewDiffableDataSource<Int, UUID>?
+        var dataSource: NotesTableDataSource?
         var lastPushedSelection: Set<UUID> = []
         var lastCalendarsEnabled = false
         var isUpdatingSelection = false
@@ -815,13 +818,13 @@ final class ColumnPickerHeaderView: NSTableHeaderView {
 
 // MARK: - Diffable data source
 
-/// `NSTableViewDiffableDataSource` subclass that makes rows draggable, carrying the row's item id
-/// (06-viewers §5, W6-S5). The payload is **ids only** — the custom `com.archivenotes.item-ids` type
-/// plus the same JSON as `.string` (the folder drop delegate accepts both representations).
+/// Makes rows draggable, carrying the item and source folder IDs from the displayed snapshot.
+/// The drop delegate accepts the custom pasteboard type and the same JSON as `.string`.
 /// No file bytes ever cross the pasteboard.
 @MainActor
 final class NotesTableDataSource: NSTableViewDiffableDataSource<Int, UUID> {
     var onSortDescriptorsChanged: (([NSSortDescriptor]) -> Void)?
+    var sourceFolderID: UUID?
 
     // Expose the optional NSTableViewDataSource callbacks through the inherited conformance.
     @objc func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
@@ -831,9 +834,10 @@ final class NotesTableDataSource: NSTableViewDiffableDataSource<Int, UUID> {
     @objc func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
         let ids = snapshot().itemIdentifiers(inSection: 0)
         guard row >= 0, row < ids.count else { return nil }
+        let data = NotesItemDrag.encode(.init(ids: [ids[row]], sourceFolderID: sourceFolderID))
         let item = NSPasteboardItem()
-        item.setData(NotesItemDrag.encode([ids[row]]), forType: NotesItemDrag.pasteboardType)
-        item.setString(NotesItemDrag.encodedString([ids[row]]), forType: .string)
+        item.setData(data, forType: NotesItemDrag.pasteboardType)
+        item.setString(String(decoding: data, as: UTF8.self), forType: .string)
         return item
     }
 }

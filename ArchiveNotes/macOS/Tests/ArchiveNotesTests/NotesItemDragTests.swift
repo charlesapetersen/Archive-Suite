@@ -3,36 +3,31 @@ import Foundation
 import AppKit
 @testable import ArchiveNotes
 
-/// W6-S5: the pure drag-payload codec + MOVE/REPLICATE resolution. The drag carries **ids only**
-/// (no file bytes), and a malformed/foreign payload must decode to `[]` so a stray drop is inert.
-@Suite("NotesItemDrag — id-only pasteboard codec")
+@Suite("NotesItemDrag — pasteboard codec and drop operation")
 struct NotesItemDragTests {
 
-    @Test func roundTripsIDsInOrder() {
-        let ids = [UUID(), UUID(), UUID()]
-        #expect(NotesItemDrag.decode(NotesItemDrag.encode(ids)) == ids)
+    @Test func roundTripsIDsInOrderAndSourceFolder() {
+        let payload = NotesItemDrag.Payload(ids: [UUID(), UUID(), UUID()], sourceFolderID: UUID())
+        #expect(NotesItemDrag.decode(NotesItemDrag.encode(payload)) == payload)
     }
 
-    @Test func stringRoundTrips() {
-        let ids = [UUID(), UUID()]
-        #expect(NotesItemDrag.decode(string: NotesItemDrag.encodedString(ids)) == ids)
+    @Test func stringRoundTripsWithoutSourceFolder() {
+        let payload = NotesItemDrag.Payload(ids: [UUID(), UUID()], sourceFolderID: nil)
+        let text = String(decoding: NotesItemDrag.encode(payload), as: UTF8.self)
+        #expect(NotesItemDrag.decode(string: text) == payload)
     }
 
-    @Test func emptyEncodesToEmptyJSON() {
-        #expect(NotesItemDrag.encodedString([]) == "[]")
-        #expect(NotesItemDrag.decode(NotesItemDrag.encode([])) == [])
+    @Test func malformedDataCannotProduceAPayload() {
+        #expect(NotesItemDrag.decode(Data("not json".utf8)) == nil)
+        #expect(NotesItemDrag.decode(Data()) == nil)
+        #expect(NotesItemDrag.decode(string: "[\"\(UUID())\"]") == nil)
     }
 
-    @Test func malformedDataDecodesToEmpty() {
-        #expect(NotesItemDrag.decode(Data("not json".utf8)) == [])
-        #expect(NotesItemDrag.decode(Data()) == [])
-    }
-
-    @Test func foreignJSONDropsNonUUIDStrings() {
-        // A JSON array of strings where only some are UUIDs → keep only the valid UUIDs, drop the rest.
-        let good = UUID()
-        let json = "[\"\(good.uuidString)\",\"hello\",\"\"]"
-        #expect(NotesItemDrag.decode(string: json) == [good])
+    @Test func rejectsPayloadFromAnotherProcess() {
+        let json = """
+            {"ids":["\(UUID())"],"sourceFolderID":"\(UUID())","processID":"\(UUID())"}
+            """
+        #expect(NotesItemDrag.decode(string: json) == nil)
     }
 
     @Test func optionModifierPicksReplicateElseMove() {
@@ -72,9 +67,10 @@ struct NotesItemDragTests {
 
         // Note rows from the table: the ids type wins even though `.string` holds JSON too.
         let note = UUID()
+        let data = NotesItemDrag.encode(.init(ids: [note], sourceFolderID: nil))
         let item = NSPasteboardItem()
-        item.setData(NotesItemDrag.encode([note]), forType: NotesItemDrag.pasteboardType)
-        item.setString(NotesItemDrag.encodedString([note]), forType: .string)
+        item.setData(data, forType: NotesItemDrag.pasteboardType)
+        item.setString(String(decoding: data, as: UTF8.self), forType: .string)
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
         #expect(NotesItemDrag.dragKind(on: pasteboard) == .items)

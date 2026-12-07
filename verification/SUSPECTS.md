@@ -2527,7 +2527,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesTableDataSource.tableView(_:pasteboardWriterForRow:)`, `NotesFolderRowDropTarget` / `NotesFolderDropDelegate.performDrop`, and `NotesNavigationModel.move`.
 - **Suspected behaviour:** The table drag carries item IDs from its displayed snapshot. The destination reads the shared current folder only when the drop happens. If that folder changes while the old rows are still visible during corpus-scale recompute, or during the drag, an item filed in both folders can lose its placement in the second folder while the first placement remains. The move transaction faithfully removes the folder it was told to remove.
 - **Would confirm or clear it:** File one scratch note in A and B, capture a drag from A and change the shared scope to B before dropping on C. Require either A to move to C with B preserved, or an explicit stale-drag refusal. Repeat during a held list recompute and check an ordinary same-scope move and Option-copy.
-- **Status:** `open` · `W50.rc2-notes-s176-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s176-verify`). The [scratch regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesNavigationModelTests.swift) reproduced the loss of B in memory and SQLite on baseline `10e426361`, both after a drag started in A and while a scope change left A's rows visible. An All Notes drag also lost B. The drag payload now carries the source folder of the displayed snapshot, so the drop moves A to C and preserves B. Option-copy and All Notes add C and preserve both placements.
 
 ### S-177 · The note context menu can stall for a corpus sized selection
 

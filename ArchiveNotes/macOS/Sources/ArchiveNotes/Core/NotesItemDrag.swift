@@ -1,37 +1,40 @@
 import AppKit
 
-/// Pasteboard payload for dragging item rows from the table onto folder-tree rows (06-viewers §5,
-/// W6-S5). The payload is **ids only** — a JSON `[uuidString]`, no file bytes — so a drag can never
-/// carry or corrupt corpus data (Prime Directive #1). Local-only (`forLocal:`); a foreign drag whose
-/// bytes don't decode to UUIDs yields `[]`, so a stray drop is a safe no-op.
+/// Pasteboard payload for a local drag from the table to the folder tree. It carries item IDs and
+/// the displayed source folder ID. All Notes and search scopes carry no source folder.
 ///
 /// The canonical representation is the custom pasteboard type `com.archivenotes.item-ids`; the drag
 /// source also writes the same JSON as `.string`; folder rows explicitly decode either bytes or text
 /// through their drop delegate (see `NotesFolderTreeView`).
 enum NotesItemDrag {
     static let folderTypeIdentifier = "com.archivenotes.folder-id"
-    /// Custom pasteboard type carrying the id list (matches the app's other `com.archivenotes.*` UTIs).
     static let pasteboardType = NSPasteboard.PasteboardType("com.archivenotes.item-ids")
+    private static let processID = UUID()
 
-    /// Encode item ids to a deterministic JSON `[uuidString]`. Order is preserved.
-    static func encode(_ ids: [UUID]) -> Data {
-        (try? JSONEncoder().encode(ids.map { $0.uuidString })) ?? Data("[]".utf8)
+    struct Payload: Codable, Equatable {
+        let ids: [UUID]
+        let sourceFolderID: UUID?
+        fileprivate let processID: UUID
+
+        init(ids: [UUID], sourceFolderID: UUID?) {
+            self.ids = ids
+            self.sourceFolderID = sourceFolderID
+            self.processID = NotesItemDrag.processID
+        }
     }
 
-    /// Encode as a UTF-8 JSON string (the `.string` pasteboard representation).
-    static func encodedString(_ ids: [UUID]) -> String {
-        String(data: encode(ids), encoding: .utf8) ?? "[]"
+    static func encode(_ payload: Payload) -> Data {
+        (try? JSONEncoder().encode(payload)) ?? Data()
     }
 
-    /// Decode a payload back to item ids. Returns `[]` for malformed / foreign data or any string that
-    /// isn't a UUID (a stray/foreign drop must be an inert no-op, never a partial mutation).
-    static func decode(_ data: Data) -> [UUID] {
-        guard let strings = try? JSONDecoder().decode([String].self, from: data) else { return [] }
-        return strings.compactMap { UUID(uuidString: $0) }
+    static func decode(_ data: Data) -> Payload? {
+        // Only this process's drag payloads can name a placement to remove.
+        guard let payload = try? JSONDecoder().decode(Payload.self, from: data),
+              payload.processID == processID else { return nil }
+        return payload
     }
 
-    /// Decode from the `.string` representation (the SwiftUI drop path).
-    static func decode(string: String) -> [UUID] {
+    static func decode(string: String) -> Payload? {
         decode(Data(string.utf8))
     }
 
