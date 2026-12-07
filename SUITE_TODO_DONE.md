@@ -21976,3 +21976,10 @@ No migration written: nothing to migrate.
   Passed 29 focused ArchiveReaderTests via `xcodebuild test` under the shared Mac lock, plus the write-surface lint and all 33 mutation checks. A separate Tier 2 review checked the reproduction and row ownership.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s153-verify -->
+
+- [x] **W50.rc2-reader-s154-verify — Use each row's own archive when exporting a workspace list [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-154](verification/SUSPECTS.md#s-154--a-workspace-research-export-can-omit-or-misread-a-secondary-archives-records) with the routing from `66cf6b3a9`. The single-archive control passed. In the mixed list, RIS omitted the catalogue row's title and link, and CSV failed. A separate reviewer confirmed the reproduction and reviewed the fix.
+  Finding aids and research references now use the owning archive's storage mode, container metadata and durable links, including JPEG partners. Records follow display order, with all logical documents from a PDF kept together.
+  All 19 focused ArchiveReaderTests passed under the shared Mac lock. The write-surface lint and its 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s154-verify -->

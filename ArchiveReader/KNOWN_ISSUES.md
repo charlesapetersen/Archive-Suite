@@ -28,6 +28,13 @@ the rescan message stayed visible for over five minutes until another action
 replaced it. Both are S3 observations for 1.1.
 [VM evidence](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#messy-files-corrupt-index-narrow-window-and-segment-export).
 
+## FIXED (W50.rc2-reader-s154-verify, 2026-12-07) — Finding aids could fail for a workspace list
+
+- Finding aids and reference exports now read each document's metadata and durable link from its own archive.
+  Workspace exports keep the list's displayed order.
+  [Regression evidence](../verification/SUSPECTS.md#s-154--a-workspace-research-export-can-omit-or-misread-a-secondary-archives-records).
+  (accepted: fixed by W50.rc2-reader-s154-verify)
+
 ## FIXED (W50.rc2-reader-s205-verify, 2026-12-07) — Research actions could miss documents from another open archive
 
 - Zotero export and Add to Zotero, New Note in Archive Notes, and Copy Archival Location now use the selected

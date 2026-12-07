@@ -2352,7 +2352,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NavigationModel.exportResearch` and `gatherResearchRows` in `NavigationModel+ResearchExport.swift`.
 - **Suspected behaviour:** Finding Aid for Current List takes the combined displayed rows, then interprets every row with the primary root's link target, JPEG partner index, catalogue mode and container tree. A secondary row cannot produce its own durable link, so the finding aid fails. Other formats can report a successful export with missing links or the wrong source fields because the same row is treated as a primary-archive record.
 - **Would confirm or clear it:** Export a scratch workspace list with a Finder-tagged primary archive and a catalogue-mode secondary archive. Require both rows in display order, the correct per-root fields and links, and a working single-archive control.
-- **Status:** `open` · `W50.rc2-reader-s154-verify`.
+- **Confirmed:** With the export routing from `66cf6b3a9`, the single-archive CSV control passed. The mixed RIS export omitted the catalogue row's title and link, and the mixed CSV export failed. A separate reviewer confirmed the test evidence.
+- **Status:** `fixed` · `W50.rc2-reader-s154-verify`. Research exports use each row's owning archive for its metadata mode, container values, and durable link with its JPEG partner. Exports preserve display order and keep logical documents from the same PDF together. `ReaderWorkspaceTests.testCurrentListResearchExportUsesEachRowsArchive` covers the mixed exports and the single-archive control.
 
 ### S-155 · Improve OCR receipts can skip a workspace archive or be acknowledged by the wrong index
 

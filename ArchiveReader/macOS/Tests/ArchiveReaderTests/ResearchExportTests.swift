@@ -176,10 +176,10 @@ final class ResearchExportTests: XCTestCase {
             ArchiveFile(url: $0, name: $0.lastPathComponent, fileType: $0.pathExtension.uppercased(),
                         tags: tags, contentModified: nil)
         }
-        let rows = try NavigationModel.gatherResearchRows(
+        let rows = try NavigationModel.gatherResearchRowsByFile(
             files, sources: files.map { ZoteroSource(fileName: $0.name, tags: $0.tags) },
             root: directory, tree: nil, catalogue: false, target: target, index: index, format: .csv
-        )
+        ).flatMap { $0 }
         XCTAssertEqual(rows.map(\.pageCount), [3, nil])
         XCTAssertEqual(rows.first?.fields.title, "Corrected")
         XCTAssertEqual(rows.first?.people.authors, ["Sender"])
@@ -233,8 +233,10 @@ final class ResearchExportTests: XCTestCase {
                                        mainRootPath: directory.path)
         let index = JPEGPartnerIndex(jpegRootPath: directory.appendingPathComponent("no-jpgs").path,
                                      candidates: [], isClean: true, filesSeen: 0)
-        let rows = try NavigationModel.gatherResearchRows([file], sources: [earlier], root: directory, tree: nil,
-                                                          catalogue: true, target: target, index: index, format: .csv)
+        let rowsByFile = try NavigationModel.gatherResearchRowsByFile(
+            [file], sources: [earlier], root: directory, tree: nil, catalogue: true, target: target, index: index, format: .csv
+        )
+        let rows = try XCTUnwrap(rowsByFile.first)
         XCTAssertEqual(rows.map { $0.fields.title }, ["First", "Second"])
         XCTAssertEqual(rows.map(\.pageCount), [2, 1])
         XCTAssertEqual(rows.map(\.readState), [.unread, .unread])

@@ -202,6 +202,87 @@ final class ReaderWorkspaceTests: XCTestCase {
         await entry.indexer.closeForTesting()
     }
 
+    func testCurrentListResearchExportUsesEachRowsArchive() async throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let primary = scratch.appendingPathComponent("Primary", isDirectory: true)
+        let secondary = scratch.appendingPathComponent("Secondary", isDirectory: true)
+        let secondaryTree = secondary.appendingPathComponent("Archival Photos", isDirectory: true)
+        let primaryBox = primary.appendingPathComponent("Box 1", isDirectory: true)
+        let secondaryBox = secondaryTree.appendingPathComponent("Box 2", isDirectory: true)
+        let jpegPath = "Archival Photos JPEGS/Box 2/02.jpg"
+        let jpeg = secondary.appendingPathComponent(jpegPath)
+        for folder in [primaryBox, secondaryBox, jpeg.deletingLastPathComponent()] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        for tree in [primary, secondaryTree] {
+            try ContainerFileStore.writeLevelMap(.init(levels: [.box]), root: tree.resolvingSymlinksInPath(), expecting: nil)
+        }
+        for name in ["01.pdf", "03.pdf"] {
+            let pdf = primaryBox.appendingPathComponent(name)
+            try TestPDFBuilder.textPDFData(pages: ["Finder archive"]).write(to: pdf)
+            try (pdf as NSURL).setResourceValue(["Unread", "1901", "Finder subject"], forKey: .tagNamesKey)
+        }
+        try writeCatalogueLetter(to: secondaryBox.appendingPathComponent("02.pdf"))
+        try Data("Scratch JPEG partner".utf8).write(to: jpeg)
+
+        _ = try RootMarker.ensure(at: primary, kind: .reader, name: "Primary")
+        let defaults = fixtureDefaults(pinnedTo: primary)
+        let primaryIndex = ContentIndexer(url: scratch.appendingPathComponent("primary.sqlite3"))
+        let model = NavigationModel(defaults: defaults, indexer: primaryIndex, workspaceCacheDirectory: scratch)
+        model.filter = LibraryFilter()
+        model.sort = [.init(field: .name)]
+        func export(_ format: ResearchExportFormat) async throws -> [ResearchExportRow] {
+            let gather = try model.researchExportGatherer(model.researchExportFiles(currentList: true), format: format)
+            return try await Task.detached { try gather() }.value
+        }
+        func links(_ rows: [ResearchExportRow]) -> [DurableLink] {
+            rows.compactMap { $0.source.link.flatMap(URL.init(string:)).flatMap(DurableLink.init(url:)) }
+        }
+
+        try await waitUntil { model.displayed.count == 2 && model.library.jpegPartnerScanStatus == .ready }
+        let primaryGUID = try XCTUnwrap(model.rootStore.rootMarker?.guid)
+        let first = DurableLink.readerReveal(rootGUID: primaryGUID, relativePath: "Box 1/01.pdf", page: nil)
+        let last = DurableLink.readerReveal(rootGUID: primaryGUID, relativePath: "Box 1/03.pdf", page: nil)
+        let singleArchive = try await export(.csv)
+        XCTAssertEqual(links(singleArchive), [first, last])
+        XCTAssertEqual(singleArchive.compactMap(\.date), ["1901", "1901"])
+
+        // Use explicit modes because pinned fixtures share one catalogue preference.
+        model.fixtureCatalogueChoice = false
+        model.addArchive(secondary)
+        let entry = try XCTUnwrap(model.additionalRoots.first)
+        let secondaryGUID = try XCTUnwrap(entry.store.rootMarker?.guid)
+        let secondaryRoot = try XCTUnwrap(entry.store.root)
+        entry.library.start(scope: secondaryRoot, markerGUID: secondaryGUID, catalogueInstance: UUID())
+        try await waitUntil {
+            model.displayed.map(\.name) == ["01.pdf", "02.pdf", "03.pdf"]
+                && entry.library.usesCatalogue && entry.library.jpegPartnerScanStatus == .ready
+        }
+        let middle = DurableLink.readerReveal(rootGUID: secondaryGUID, relativePath: "Archival Photos/Box 2/02.pdf",
+                                             page: nil, jpegRelativePath: jpegPath)
+        let references = try await export(.ris)
+        XCTAssertEqual(links(references), [first, middle, last])
+        XCTAssertEqual(references.dropFirst().first?.fields.title, "Catalogue letter")
+        do {
+            let findingAid = try await export(.csv)
+            XCTAssertEqual(links(findingAid), [first, middle, last])
+            XCTAssertEqual(findingAid.map { $0.source.container[.container] }, ["Box 1", "Box 2", "Box 1"])
+            XCTAssertEqual(findingAid.map(\.date), ["1901", nil, "1901"])
+            let csv = String(decoding: ResearchExport.render(findingAid, as: .csv), as: UTF8.self)
+            let csvLinks = csv.components(separatedBy: "\r\n").dropFirst().dropLast().map { $0.split(separator: ",").last }
+            XCTAssertEqual(csvLinks, [first, middle, last].map { Substring($0.url.absoluteString) })
+        } catch {
+            XCTFail("Could not gather the workspace finding aid: \(error.localizedDescription)")
+        }
+
+        model.removeArchive(entry)
+        model.library.start(scope: nil)
+        primaryIndex.startIndexing([])
+        await primaryIndex.closeForTesting()
+        await entry.indexer.closeForTesting()
+    }
+
     private func writeCatalogueLetter(to url: URL) throws {
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
         let packet = Data("""

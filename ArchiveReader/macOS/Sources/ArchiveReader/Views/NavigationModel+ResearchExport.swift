@@ -6,19 +6,20 @@ extension NavigationModel {
     func researchExportFiles(paths: [String]? = nil, currentList: Bool) -> [ArchiveFile] {
         // displayed is the final sorted result, after Smart Folder scope and the filter bar.
         if currentList { return displayed }
-        return tagTargets(paths)
+        return workspaceActionFiles(paths: paths)
     }
 
     func exportResearch(_ format: ResearchExportFormat, paths: [String]? = nil, currentList: Bool = false,
                         report: ((String) -> Void)? = nil) {
         let files = researchExportFiles(paths: paths, currentList: currentList)
-        guard !files.isEmpty, let root = rootStore.root else { return }
-        let linkContext = researchLinkTarget(for: rootStore, requiringJPEGScanIn: library)
-        if format.isFindingAid, let refusal = linkContext.refusal {
-            reportResearchStatus(refusal, report: report)
+        guard !files.isEmpty else { return }
+        let gather: @Sendable () throws -> [ResearchExportRow]
+        do {
+            gather = try researchExportGatherer(files, format: format)
+        } catch {
+            reportResearchStatus(error.localizedDescription, report: report)
             return
         }
-        let linkTarget = linkContext.target
 
         let protection = SegmentExportDestination.Protection(folders: Array(Set(zoteroProtectedFolders(files))))
         let baseName = format.isFindingAid ? "Finding Aid" : "Archive References"
@@ -32,21 +33,11 @@ extension NavigationModel {
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         guard panel.runModal() == .OK, let destination = panel.url else { return }
 
-        let sources = files.map { file in
-            ZoteroSource(fileName: file.name, tags: file.tags,
-                         container: Self.zoteroContainer(containerCatalog.rows[file.path]))
-        }
-        let tree = containerTree?.url
-        let catalogue = library.usesCatalogue
-        let memory = library.catalogueSnapshot?.memory
-        let index = library.jpegPartnerIndex
         reportResearchStatus("Exporting \(files.count) \(files.count == 1 ? "file" : "files")…", report: report)
         Task { [weak self] in
             let result = await Task.detached(priority: .userInitiated) {
                 Result {
-                    let rows = try Self.gatherResearchRows(files, sources: sources, root: root, tree: tree,
-                                                           catalogue: catalogue, memory: memory, target: linkTarget,
-                                                           index: index, format: format)
+                    let rows = try gather()
                     let output = try SegmentExportDestination.publishMetadata(
                         ResearchExport.render(rows, as: format), parent: destination, baseName: baseName,
                         extension: format.rawValue, protection: protection
@@ -64,12 +55,60 @@ extension NavigationModel {
         }
     }
 
+    private struct ResearchExportBatch: Sendable {
+        let root: URL
+        let tree: URL
+        let catalogue: Bool
+        let memory: CatalogueReader.ReadMemory?
+        let target: ArchiveLinkTarget?
+        let index: JPEGPartnerIndex?
+        var entries: [(offset: Int, file: ArchiveFile, source: ZoteroSource)] = []
+    }
+
+    /// A catalogue export may walk an archive to find a split document's owner. Gather once per archive.
+    func researchExportGatherer(_ files: [ArchiveFile], format: ResearchExportFormat)
+        throws -> @Sendable () throws -> [ResearchExportRow] {
+        var batches: [ObjectIdentifier: ResearchExportBatch] = [:]
+        for (offset, file) in files.enumerated() {
+            guard let archive = workspaceArchive(containingPath: file.path), let root = archive.store.root else {
+                throw ResearchExportFailure.refusal("An archive for this export is no longer open. Reopen it and try again.")
+            }
+            let key = ObjectIdentifier(archive.store)
+            if batches[key] == nil {
+                let context = workspaceResearchLinkTarget(for: archive, requiringJPEGScan: true)
+                if format.isFindingAid, let refusal = context.refusal { throw ResearchExportFailure.refusal(refusal) }
+                batches[key] = ResearchExportBatch(
+                    root: root, tree: ReaderArchiveLayout(grantedRoot: root).mainRoot,
+                    catalogue: archive.library.usesCatalogue, memory: archive.library.catalogueSnapshot?.memory,
+                    target: context.target, index: archive.library.jpegPartnerIndex
+                )
+            }
+            let source = ZoteroSource(fileName: file.name, tags: file.tags,
+                                      container: Self.zoteroContainer(containerRow(for: file.path)))
+            batches[key]?.entries.append((offset, file, source))
+        }
+        let prepared = Array(batches.values)
+        let count = files.count
+        return {
+            // Restore list order while keeping all logical documents from each file together.
+            var byFile = [[ResearchExportRow]](repeating: [], count: count)
+            for batch in prepared {
+                let rows = try Self.gatherResearchRowsByFile(
+                    batch.entries.map(\.file), sources: batch.entries.map(\.source), root: batch.root, tree: batch.tree,
+                    catalogue: batch.catalogue, memory: batch.memory, target: batch.target, index: batch.index, format: format
+                )
+                for (entry, records) in zip(batch.entries, rows) { byFile[entry.offset] = records }
+            }
+            return byFile.flatMap { $0 }
+        }
+    }
+
     /// Reads metadata off the UI thread without materializing offline cloud documents.
-    nonisolated static func gatherResearchRows(
+    nonisolated static func gatherResearchRowsByFile(
         _ files: [ArchiveFile], sources: [ZoteroSource], root: URL, tree: URL?, catalogue: Bool,
         memory: CatalogueReader.ReadMemory? = nil, target: ArchiveLinkTarget?, index: JPEGPartnerIndex?,
         format: ResearchExportFormat
-    ) throws -> [ResearchExportRow] {
+    ) throws -> [[ResearchExportRow]] {
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
         return try CorpusWalker.withDatalessMaterializationDisabled {
@@ -81,7 +120,7 @@ extension NavigationModel {
                 grantedRoot: root, inventoryForForeignOwners: true, memory: memory
             ) : []).makeIterator()
             let legacy = catalogue ? [] : gatherZotero(sources, urls: files.map(\.url), tree: tree)
-            return try files.indices.flatMap { offset -> [ResearchExportRow] in
+            return try files.indices.map { offset -> [ResearchExportRow] in
                 let file = files[offset]
                 func archiveURL(page: Int?) throws -> String? {
                     let url = target.flatMap { target in
@@ -247,9 +286,14 @@ extension NavigationModel {
 }
 
 private enum ResearchExportFailure: LocalizedError {
+    case refusal(String)
     case archiveLink
 
     var errorDescription: String? {
-        "Reader could not make a durable link for a file in the export. Reopen the archive and try again."
+        switch self {
+        case .refusal(let message): message
+        case .archiveLink:
+            "Reader could not make a durable link for a file in the export. Reopen the archive and try again."
+        }
     }
 }
