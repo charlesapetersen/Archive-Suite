@@ -267,6 +267,85 @@ final class ContainerFileStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), strict)
     }
 
+    func testInterruptedSetAsideFallbackKeepsTheActiveDocumentAndCanBeRetried() throws {
+        try checkSetAsideInterruption(after: 1)
+    }
+
+    func testSetAsideFallbackResumesAfterPublishingTheBackup() throws {
+        try checkSetAsideInterruption(after: 2)
+    }
+
+    func testSetAsideFallbackKeepsBothVersionsAfterTheFinalRename() throws {
+        try checkSetAsideInterruption(after: 3)
+    }
+
+    private func checkSetAsideInterruption(after interruptedRename: Int) throws {
+        enum Interrupted: Error { case afterRename }
+        try FileManager.default.createDirectory(at: suite, withIntermediateDirectories: false)
+        let original = Data("not json".utf8)
+        try original.write(to: target)
+        let wrote = try ContainerFileStore.writeSettingAside(sample(), directory: dir, expecting: nil)
+        let aside = try XCTUnwrap(wrote.setAsideName)
+        let asideURL = suite.appendingPathComponent(aside)
+        let replacement = try Data(contentsOf: target)
+
+        func fallbackRename(_ fd: Int32, _ from: String, _ to: String, _ flags: UInt32) -> Int32 {
+            if flags == UInt32(RENAME_SWAP) {
+                errno = ENOTSUP
+                return -1
+            }
+            return renameatx_np(fd, from, fd, to, flags)
+        }
+        var completedRenames = 0
+        XCTAssertThrowsError(try ContainerFileStore.putBackSetAside(aside, as: ContainerFile.fileName, in: dir,
+                                                                    expecting: wrote.stamp) { fd, from, to, flags in
+            let result = fallbackRename(fd, from, to, flags)
+            if result == 0 {
+                completedRenames += 1
+                if completedRenames == interruptedRename { throw Interrupted.afterRename }
+            }
+            return result
+        }) { XCTAssertEqual($0 as? Interrupted, .afterRename) }
+        XCTAssertEqual(completedRenames, interruptedRename)
+
+        if interruptedRename == 3 {
+            XCTAssertEqual(try Data(contentsOf: target), original)
+            XCTAssertEqual(try Data(contentsOf: asideURL), replacement)
+            XCTAssertEqual(try Set(FileManager.default.contentsOfDirectory(atPath: suite.path)),
+                           [ContainerFile.fileName, aside])
+            XCTAssertThrowsError(try ContainerFileStore.putBackSetAside(aside, as: ContainerFile.fileName, in: dir,
+                                                                        expecting: wrote.stamp, rename: fallbackRename)) {
+                XCTAssertEqual($0 as? ContainerWriteError, .changedSinceRead)
+            }
+            return
+        }
+
+        XCTAssertEqual(ContainerFileStore.load(directory: dir).document, sample())
+        XCTAssertEqual(try Data(contentsOf: target), replacement)
+        if interruptedRename == 2 {
+            // Another writer occupying the backup name must not be overwritten or used for Redo.
+            let foreign = Data(repeating: 0, count: replacement.count)
+            try foreign.write(to: asideURL, options: .atomic)
+            XCTAssertThrowsError(try ContainerFileStore.putBackSetAside(aside, as: ContainerFile.fileName, in: dir,
+                                                                        expecting: wrote.stamp, rename: fallbackRename)) {
+                XCTAssertEqual($0 as? ContainerWriteError, .changedSinceRead)
+            }
+            XCTAssertEqual(try Data(contentsOf: target), replacement)
+            XCTAssertEqual(try Data(contentsOf: asideURL), foreign)
+            try replacement.write(to: asideURL, options: .atomic)
+        }
+        let back = try ContainerFileStore.putBackSetAside(aside, as: ContainerFile.fileName, in: dir,
+                                                         expecting: wrote.stamp, rename: fallbackRename)
+        XCTAssertEqual(try Data(contentsOf: target), original)
+        XCTAssertEqual(try Data(contentsOf: asideURL), replacement)
+        _ = try ContainerFileStore.putBackSetAside(aside, as: ContainerFile.fileName, in: dir,
+                                                  expecting: back, rename: fallbackRename)
+        XCTAssertEqual(try Data(contentsOf: target), replacement)
+        XCTAssertEqual(try Data(contentsOf: asideURL), original)
+        XCTAssertEqual(try Set(FileManager.default.contentsOfDirectory(atPath: suite.path)),
+                       [ContainerFile.fileName, aside])
+    }
+
     func testADocumentWithoutAnIntegerSchemaVersionIsUnreadable() throws {
         try FileManager.default.createDirectory(at: suite, withIntermediateDirectories: false)
         for body in ["{}", #"{"schemaVersion": "1", "runs": []}"#, #"{"schemaVersion": 0}"#] {

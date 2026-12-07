@@ -21704,3 +21704,10 @@ No migration written: nothing to migrate.
   Full ArchiveNotesCore `swift test` passed all 29 tests (27 Swift Testing and 2 XCTest).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s136-verify -->
+
+- [x] **W50.rc2-core-s134-verify — Keep container Undo recoverable across fallback renames [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-134](verification/SUSPECTS.md#s-134--an-interrupted-container-undo-can-leave-no-active-container-record) on `37a65c43a`. A scratch interruption just after the first real fallback rename left `containers.json` missing and caused the Undo retry to report `changedSinceRead`.
+  The fallback now preserves the active name and backs up its bytes before publishing the restored version in one rename. The regression interrupts each rename and checks retry, Redo, both versions byte for byte, and refusal of a conflicting backup.
+  The full ArchiveCore SwiftPM run reported 918 tests, seven opt-in skips and zero failures. The write-surface lint and all 33 of its self-checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s134-verify -->

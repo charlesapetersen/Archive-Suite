@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import CryptoKit
 
 // MARK: - Reading and writing the container file and the level map (W47.ct-spec, Tier-2)
 //
@@ -154,8 +155,17 @@ public enum ContainerFileStore {
     @discardableResult
     public static func putBackSetAside(_ aside: String, as name: String, in directory: URL,
                                        expecting: ContainerFileStamp) throws -> ContainerFileStamp {
+        try CatalogueReadDirectory.withoutDownload {
+            try putBackSetAside(aside, as: name, in: directory, expecting: expecting) { fd, from, to, flags in
+                renameatx_np(fd, from, fd, to, flags)
+            }
+        }
+    }
+
+    static func putBackSetAside(_ aside: String, as name: String, in directory: URL, expecting: ContainerFileStamp,
+                                rename: (Int32, String, String, UInt32) throws -> Int32) throws -> ContainerFileStamp {
         guard [ContainerFile.fileName, ContainerNames.fileName].contains(name), aside.hasPrefix("\(name).set-aside-"),
-              !aside.contains("/") else { throw ContainerWriteError.notOrdinary(aside) }
+              !aside.contains("/"), !aside.utf8.contains(0) else { throw ContainerWriteError.notOrdinary(aside) }
         let sfd: Int32
         switch openSuiteFolder(directory, create: false) {
         case .success(let fd): sfd = fd
@@ -167,10 +177,7 @@ public enum ContainerFileStore {
         try lock(sfd)
         defer { flock(sfd, LOCK_UN) }
 
-        var current = stat()
-        guard fstatat(sfd, name, &current, AT_SYMLINK_NOFOLLOW) == 0 else { throw ContainerWriteError.changedSinceRead }
-        guard (current.st_mode & S_IFMT) == S_IFREG else { throw ContainerWriteError.notOrdinary(name) }
-        guard current.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
+        guard let current = try swapEntry(sfd, name) else { throw ContainerWriteError.changedSinceRead }
         let now = makeStamp(current, dropped: false)
         guard now.inode == expecting.inode, now.size == expecting.size,
               now.modifiedSeconds == expecting.modifiedSeconds,
@@ -178,36 +185,119 @@ public enum ContainerFileStore {
               now.changedSeconds == expecting.changedSeconds, now.changedNanoseconds == expecting.changedNanoseconds else {
             throw ContainerWriteError.changedSinceRead
         }
-        var old = stat()
-        guard fstatat(sfd, aside, &old, AT_SYMLINK_NOFOLLOW) == 0 else { throw ContainerWriteError.changedSinceRead }
-        guard (old.st_mode & S_IFMT) == S_IFREG else { throw ContainerWriteError.notOrdinary(aside) }
-        guard old.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
-
-        if renameatx_np(sfd, aside, sfd, name, UInt32(RENAME_SWAP)) != 0 {
+        let asideKey = SHA256.hash(data: Data(aside.utf8)).map { String(format: "%02x", $0) }.joined()
+        let parked = ".\(name).\(asideKey).undo-swap"
+        let original: stat
+        if let interrupted = try swapEntry(sfd, parked) {
+            original = interrupted
+        } else {
+            guard let old = try swapEntry(sfd, aside) else { throw ContainerWriteError.changedSinceRead }
+            if try rename(sfd, aside, name, UInt32(RENAME_SWAP)) == 0 {
+                return try swapStamp(sfd, name, matching: old)
+            }
             let e = errno
             guard e == ENOTSUP || e == EOPNOTSUPP || e == EINVAL else { throw ContainerWriteError.io("swap", e) }
-            // A volume without an atomic swap: three exclusive renames under the lock, the first undone on failure.
-            let parked = ".\(name).\(UUID().uuidString).swap"
-            guard renameatx_np(sfd, name, sfd, parked, UInt32(RENAME_EXCL)) == 0 else {
-                throw ContainerWriteError.io("swap", errno)
+            // Park the inactive version first. The active name stays in place until the last atomic rename.
+            guard try rename(sfd, aside, parked, UInt32(RENAME_EXCL)) == 0 else {
+                throw ContainerWriteError.io("park set-aside", errno)
             }
-            guard renameatx_np(sfd, aside, sfd, name, UInt32(RENAME_EXCL)) == 0 else {
-                let e = errno
-                renameatx_np(sfd, parked, sfd, name, UInt32(RENAME_EXCL))
-                throw ContainerWriteError.io("swap", e)
+            guard let saved = try swapEntry(sfd, parked),
+                  CatalogueReadDirectory.FileVersion(saved).matchesAcrossRename(.init(old)) else {
+                throw ContainerWriteError.changedSinceRead
             }
-            guard renameatx_np(sfd, parked, sfd, aside, UInt32(RENAME_EXCL)) == 0 else {
-                // All or nothing: both go back where they were.
-                let e = errno
-                if renameatx_np(sfd, name, sfd, aside, UInt32(RENAME_EXCL)) == 0 {
-                    renameatx_np(sfd, parked, sfd, name, UInt32(RENAME_EXCL))
-                }
-                throw ContainerWriteError.io("swap", e)
+            original = saved
+        }
+        let active = try openSwapEntry(sfd, name, matching: current)
+        defer { close(active) }
+        let backup: stat
+        if let saved = try swapEntry(sfd, aside) {
+            // A retry after publishing the backup can finish only if it still holds the active bytes.
+            guard saved.st_size == current.st_size else { throw ContainerWriteError.changedSinceRead }
+            let copy = try openSwapEntry(sfd, aside, matching: saved)
+            defer { close(copy) }
+            guard try sameSwapBytes(active, copy) else { throw ContainerWriteError.changedSinceRead }
+            backup = saved
+        } else {
+            backup = try copySwapBackup(active, in: sfd, as: aside, rename: rename)
+        }
+        for (entry, expected) in [(name, current), (parked, original), (aside, backup)] {
+            guard let live = try swapEntry(sfd, entry),
+                  CatalogueReadDirectory.FileVersion(live) == .init(expected) else {
+                throw ContainerWriteError.changedSinceRead
             }
         }
-        var back = stat()
-        guard fstatat(sfd, name, &back, AT_SYMLINK_NOFOLLOW) == 0 else { throw ContainerWriteError.io("stat", errno) }
+        guard try rename(sfd, parked, name, 0) == 0 else {
+            throw ContainerWriteError.io("restore set-aside", errno)
+        }
+        return try swapStamp(sfd, name, matching: original)
+    }
+
+    private static func swapEntry(_ sfd: Int32, _ name: String) throws -> stat? {
+        var info = stat()
+        guard fstatat(sfd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
+            let e = errno
+            if e == ENOENT { return nil }
+            throw ContainerWriteError.io("stat", e)
+        }
+        guard info.st_mode & S_IFMT == S_IFREG else { throw ContainerWriteError.notOrdinary(name) }
+        guard info.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
+        return info
+    }
+
+    private static func swapStamp(_ sfd: Int32, _ name: String, matching expected: stat) throws -> ContainerFileStamp {
+        guard let back = try swapEntry(sfd, name),
+              CatalogueReadDirectory.FileVersion(back).matchesAcrossRename(.init(expected)) else {
+            throw ContainerWriteError.changedSinceRead
+        }
         return makeStamp(back, dropped: false)
+    }
+
+    private static func openSwapEntry(_ sfd: Int32, _ name: String, matching expected: stat) throws -> Int32 {
+        let fd = openat(sfd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw ContainerWriteError.io("open swap document", errno) }
+        var live = stat()
+        guard fstat(fd, &live) == 0, CatalogueReadDirectory.FileVersion(live) == .init(expected) else {
+            close(fd)
+            throw ContainerWriteError.changedSinceRead
+        }
+        return fd
+    }
+
+    private static func copySwapBackup(_ source: Int32, in sfd: Int32, as aside: String,
+                                       rename: (Int32, String, String, UInt32) throws -> Int32) throws -> stat {
+        let stage = ".\(UUID().uuidString).undo-tmp"
+        let fd = openat(sfd, stage, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw ContainerWriteError.io("create swap backup", errno) }
+        defer { close(fd) }
+        defer {
+            var held = stat(), live = stat()
+            if fstat(fd, &held) == 0, fstatat(sfd, stage, &live, AT_SYMLINK_NOFOLLOW) == 0,
+               CatalogueReadDirectory.Identity(held) == .init(live) {
+                unlinkat(sfd, stage, 0)
+            }
+        }
+        guard fcopyfile(source, fd, nil, copyfile_flags_t(COPYFILE_ALL)) == 0, fsync(fd) == 0 else {
+            throw ContainerWriteError.io("save swap backup", errno)
+        }
+        var copied = stat()
+        guard fstat(fd, &copied) == 0 else { throw ContainerWriteError.io("stat swap backup", errno) }
+        guard try rename(sfd, stage, aside, UInt32(RENAME_EXCL)) == 0 else {
+            throw ContainerWriteError.io("publish swap backup", errno)
+        }
+        guard let backup = try swapEntry(sfd, aside),
+              CatalogueReadDirectory.FileVersion(backup).matchesAcrossRename(.init(copied)) else {
+            throw ContainerWriteError.changedSinceRead
+        }
+        return backup
+    }
+
+    private static func sameSwapBytes(_ left: Int32, _ right: Int32) throws -> Bool {
+        let first = FileHandle(fileDescriptor: left, closeOnDealloc: false)
+        let second = FileHandle(fileDescriptor: right, closeOnDealloc: false)
+        while let data = try first.read(upToCount: 64 * 1024), !data.isEmpty {
+            guard try second.read(upToCount: data.count) == data else { return false }
+        }
+        return try second.read(upToCount: 1)?.isEmpty ?? true
     }
 
     /// The nearest folder at or above `directory` holding a level map, stopping at `root` (inclusive); nil outside it.

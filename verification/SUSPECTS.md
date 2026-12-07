@@ -2182,7 +2182,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ContainerFileStore.putBackSetAside`, called by Reader's container-edit Undo.
 - **Suspected behaviour:** On a volume using the three-rename fallback, the first rename parks the active record at a temporary name. Interruption before the second rename leaves the active name absent. A subsequent Undo refuses because its expected active file is missing. The files are still on disk, but the normal reader and Undo have no published recovery state.
 - **Would confirm or clear it:** Fault-inject interruption after the first fallback rename, then reopen the scratch store and retry Undo. Require a valid active record or explicit recoverable state with both versions retained. Normal Undo and Redo should still exchange the two versions.
-- **Status:** `open` · `W50.rc2-core-s134-verify`.
+- **Status:** `fixed` · 2026-12-07 · `W50.rc2-core-s134-verify`.
+- **Evidence:** Codex forced the fallback on scratch data at `37a65c43a`. After the first rename, `ContainerFileStore.load` found no active record and Undo returned `changedSinceRead` on retry. The fix keeps the active version in place until its replacement is ready. The [SwiftPM regressions](../packages/ArchiveCore/Tests/ArchiveCoreTests/ContainerFileStoreTests.swift) interrupt each rename, check both versions byte for byte through retry and Redo, and confirm a conflicting backup is preserved and refused.
 
 ### S-135 · Notes can keep indexing an old version after a disk restore
 

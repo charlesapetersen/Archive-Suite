@@ -231,9 +231,12 @@ is replaced only on the user's explicit say-so (`write(…, settingAside: true)`
 `containers.json.set-aside-<yyyyMMdd-HHmmss UTC>-<id>` in `.archivesuite`, and the new document written in its place.
 A newer document is never set aside. The same holds for an unreadable `container-names.json` (`writeNamesSettingAside`).
 An undo puts the set-aside document back by swapping the two names (`putBackSetAside`, under the lock, only while the
-file is still the one written), so the document written takes the set-aside name and nothing is deleted. The Reader
-offers it in the Inspector when an edit is refused, naming the file, what reads and the rename
-(`W49.reader-ct-set-aside`).
+file is still the one written), so the document written takes the set-aside name. If the volume lacks atomic swap,
+Undo parks the inactive version at a recovery name, publishes a flushed copy of the active version at the set-aside name,
+then atomically replaces the active file with the parked version. The active name remains present throughout.
+Retrying an interrupted swap requires the same active stamp and checks any published backup against the active bytes.
+Redo uses the same operation. The Reader offers setting aside in the Inspector when an edit is refused, naming the
+file, what reads and the rename (`W49.reader-ct-set-aside`).
 
 Writing (`ContainerFileStore.write`):
 - opens the directory and `.archivesuite` without following a link at either, creating `.archivesuite` if it is

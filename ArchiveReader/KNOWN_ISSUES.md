@@ -163,7 +163,8 @@ What it does not do, deliberately or not yet:
   after the edit; a replaced label read comes back with it. Where there was no file, undo leaves an empty one, since
   the store deletes nothing: an empty container file reads as none, and an empty standard-names file is only ever at
   the folder the Reader wrote it in, so it hides no names further up for the Reader (accepted: no delete in the
-  store's write class). Undo and Redo run on the main thread, so the step that reverses them is registered in
+  store's write class). The fallback for Undo after setting aside a record keeps the active file in place until
+  its replacement is ready (S-134). Undo and Redo run on the main thread, so the step that reverses them is registered in
   place; a folder another app holds locked can delay one by up to 5 s (accepted: the files are small and the lock
   short). The history is the window's; an edit made under another archive root is not undone after the root
   changes (accepted: the step names files of the old root).
