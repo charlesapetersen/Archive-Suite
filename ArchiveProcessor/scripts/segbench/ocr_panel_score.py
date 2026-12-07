@@ -61,6 +61,8 @@ STRATA = {
     **{s: {'keep': LONG_S_AND_LIGATURES, 'mapped': True} for s in ('L5', 'L6', 'L7', 'L8')}, 'L9': {},
     'N1': {'diacritics': True}, 'N2': {}, 'N3': {'diacritics': True}, 'N4': {'diacritics': True},
     'N5': {'nospace': True}, 'N6': {'diacritics': True},
+    # Extension strata share a strict first score. Any source-specific second score is defined with its stratum.
+    'extension-v1': {'keep': LONG_S_AND_LIGATURES},
 }
 
 

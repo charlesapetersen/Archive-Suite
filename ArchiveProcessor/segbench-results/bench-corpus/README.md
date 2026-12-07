@@ -73,6 +73,42 @@ To run an extension later, set **both** `BENCH_CORPUS_RUN` (a new run directory)
 (the extended manifest). `routes.py` refuses setting only one. Keep the original paid run and its readings
 separate. W43.sweep prices all deferred runs and obtains the owner's approval first.
 
+## Version 1 extension (W52)
+
+`manifest-ext-v1.jsonl` records later strata alongside the frozen 895. ArchiveOCRBench counts these pages in
+its extension coverage table by stratum, language, script, period and document type. The accuracy tables
+continue to use their original samples.
+
+For each new stratum, keep the image and UTF-8 transcription in the bench cache. Verify each transcription
+against its source image and record the licence for both. Record the training and evaluation sets checked
+for image overlap, which hash methods were used, and any known coverage gaps in the stratum's audit.
+The extension freeze checks exact image hashes against the 895 and the other extension rows. A training-set
+audit also needs hashes from that training set. `churro_overlap.py` provides exact-byte, exact-pixel and
+perceptual comparisons for the CHURRO-DS images it can access.
+
+Supply a JSONL draw with the existing `sample.py` metadata (`source`, `collection`, `page_id`, `stratum`,
+`item_url`, `licence`, `convention`, `contamination`, `publish_image`, `script`, `era`, `kind`, `over_cap`),
+plus `language` and the local `image` and `truth` paths. Use a language name, an ISO 15924 script code and a
+plain-language period and document type. Include the earlier frozen draw rows when extending the manifest.
+The `publish_image` input records whether the licence permits image publication. The bench manifest always
+sets its own publication flag to false. The freeze calculates checksums from the input files and preserves
+every previously frozen row. Only provenance and checksums go in Git.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/sample.py freeze-extension "$audited_draw"
+python3 ArchiveProcessor/scripts/segbench/corpus/sample.py keep-extension "$audited_draw"
+python3 ArchiveOCRBench/build.py
+```
+
+`keep-extension` makes hash-checked working copies in `bench-corpus/extension-v1/kept` in the bench cache.
+To prepare a route run on one stratum, save its frozen JSONL rows under the same filename,
+`manifest-ext-v1.jsonl`, in a run-specific cache directory. Point `BENCH_CORPUS_MANIFEST` to that snapshot
+and set `BENCH_CORPUS_RUN` to a cache directory unique to the stratum and route settings. Then
+`corpus/routes.py prepare` uses the existing image preparation and binds the run to that manifest's SHA-256.
+The existing `report` step scores cached replies with `ocr_panel_score.score(..., 'extension-v1')`. That
+profile keeps long s and historical ligatures distinct. Extension reports are written to the run directory.
+Publish aggregate scores and a measurement card with each completed route slice.
+
 ## The reference routes (2026-10-17)
 
 The 96's prompt, 2400 px inputs and scorer, through the panel's write-ahead ledger. NES %, failures scored 0;

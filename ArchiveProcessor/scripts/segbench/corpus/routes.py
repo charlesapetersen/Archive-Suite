@@ -32,14 +32,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import common as C          # noqa: E402
+import extension_manifest as E  # noqa: E402
 import ocr_cloud as OC       # noqa: E402
 import ocr_panel as P        # noqa: E402
 
-RUN = Path(os.environ.get('BENCH_CORPUS_RUN', C.CACHE / 'routes'))
 RESULTS = HERE.parents[2] / 'segbench-results' / 'bench-corpus'
 # Preserve the 440-page paid run as the corpus grows. A future sweep supplies both an
 # independent run folder and the extended manifest; never reuse its ledger for new inputs.
 MANIFEST = Path(os.environ.get('BENCH_CORPUS_MANIFEST', RESULTS / 'manifest-reference-440.jsonl'))
+DEFAULT_RUN = C.CACHE / 'extension-v1' / 'routes' if MANIFEST.name == E.NAME else C.CACHE / 'routes'
+RUN = Path(os.environ.get('BENCH_CORPUS_RUN', DEFAULT_RUN))
 INDEX = C.FROZEN / 'index.jsonl'
 ROUTES = {k: OC.MODELS[k] for k in ('gemini3.8-flash', 'qwen3-vl-235b')}
 # Of the $5.10. The 30-page probe (2026-10-17) measured $0.00334 a page for Gemini and $0.00217 for Qwen: about
@@ -64,13 +66,25 @@ def job_id(r):
 def frozen(manifest=None):
     """The committed manifest joined to the kept copies (sample.py keep; FROZEN/index.jsonl). Every checksum must
     match: a page whose bytes moved since the freeze is not the frozen page."""
-    kept = {r['key']: {'image': str(C.FROZEN / r['image']), 'truth': str(C.FROZEN / r['truth'])}
-            for r in C.read_jsonl(INDEX)}
+    path = MANIFEST if manifest is None else Path(manifest)
+    if path.name == E.NAME:
+        manifest_rows = E.read(path, C.read_jsonl(RESULTS / 'manifest.jsonl'))
+        root, keep_command = E.kept_root(), 'sample.py keep-extension DRAW'
+        index = root / 'index.jsonl'
+    else:
+        manifest_rows = C.read_jsonl(path)
+        root, index, keep_command = C.FROZEN, INDEX, 'sample.py keep'
+    if not manifest_rows:
+        return []
+    if not index.is_file():
+        raise SystemExit(f'frozen index missing (run {keep_command})')
+    kept = {r['key']: {'image': str(root / r['image']), 'truth': str(root / r['truth'])}
+            for r in C.read_jsonl(index)}
     rows = []
-    for m in C.read_jsonl(MANIFEST if manifest is None else manifest):
+    for m in manifest_rows:
         d = kept.get(key(m))
         if d is None:
-            raise SystemExit(f'{key(m)}: frozen but not kept (run sample.py keep)')
+            raise SystemExit(f'{key(m)}: frozen but not kept (run {keep_command})')
         if C.sha256(Path(d['image'])) != m['image_sha256'] or C.sha256(Path(d['truth'])) != m['truth_sha256']:
             raise SystemExit(f'{key(m)}: image or truth differs from the frozen checksum')
         rows.append({**m, 'image': d['image'], 'truth': d['truth']})
@@ -88,7 +102,10 @@ def prepare():
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None   # archival scans; the files are checked against the frozen checksums
     jobs = []
-    for r in frozen():
+    pages = frozen()
+    if MANIFEST.name == E.NAME and not pages:
+        raise SystemExit('no extension pages are frozen yet')
+    for r in pages:
         with Image.open(r['image']) as im:
             im = im.convert('RGB')
             im.thumbnail((P.SIDE, P.SIDE), Image.Resampling.LANCZOS)
@@ -183,6 +200,8 @@ def vision():
 def report():
     import ocr_panel_score as S
     m = manifest(); truth = {job_id(r): r for r in frozen()}
+    extension = MANIFEST.name == E.NAME
+    extra_axes = ['language', 'era', 'kind'] if extension else []
     out = []
     for j in m['jobs']:
         t = Path(truth[j['id']]['truth']).read_text()
@@ -199,8 +218,9 @@ def report():
                 text = (got.get('parsed') or {}).get('text')
             if not attempted:
                 continue
-            s = S.score(t, text or '', j['stratum'])
+            s = S.score(t, text or '', 'extension-v1' if extension else j['stratum'])
             out.append({'key': k, 'page': j['id'], 'stratum': j['stratum'], 'script': j['script'], 'ok': bool(text), **s,
+                        **{axis: truth[j['id']][axis] for axis in extra_axes},
                         'cost': meta.get('cost', 0), 'prompt_tokens': meta.get('prompt_tokens'),
                         'completion_tokens': meta.get('completion_tokens')})
     P.save(RUN / 'scores.json', out)
@@ -217,11 +237,12 @@ def report():
         rows.append({'route': k, 'stratum': s, **a})
     fields = ['route', 'stratum', 'n', 'ok', 'failed', 'nes', 'nes_answered', 'nes_mapped', 'nes_no_marks', 'chrf',
               'miss', 'add', 'words', 'cost']
-    S.write_csv(RESULTS / 'routes.csv', rows, fields)
+    output = RUN if extension else RESULTS
+    S.write_csv(output / 'routes.csv', rows, fields)
     # One row per route and page, for the sweep's difficulty and cascade analysis. Page ids are the public
     # datasets' own; no text leaves the cache.
-    S.write_csv(RESULTS / 'routes-pages.csv', [{**r, 'route': r['key']} for r in out],
-                ['route', 'page', 'stratum', 'script', 'ok', 'nes', 'nes_mapped', 'nes_no_marks', 'chrf', 'words',
+    S.write_csv(output / 'routes-pages.csv', [{**r, 'route': r['key']} for r in out],
+                ['route', 'page', 'stratum', 'script', *extra_axes, 'ok', 'nes', 'nes_mapped', 'nes_no_marks', 'chrf', 'words',
                  'hyp_words', 'cost', 'completion_tokens'])
     # Separation: the two paid routes paired page by page, within each stratum and pooled.
     pairs = {}
@@ -231,8 +252,8 @@ def report():
         sb = [r for r in out if r['key'] == b_key and (s == 'all' or r['stratum'] == s)]
         if len(sa) == len(sb) and sa:
             pairs[s] = S.paired([r['nes'] for r in sa], [r['nes'] for r in sb], rounds=2000)
-    P.save(RESULTS / 'routes-paired.json', {'a': a_key, 'b': b_key, 'by_stratum': pairs,
-                                             'spent': P.spent(), 'cap': CAP})
+    P.save(output / 'routes-paired.json', {'a': a_key, 'b': b_key, 'by_stratum': pairs,
+                                         'spent': P.spent(), 'cap': CAP})
     for r in rows:
         print(f"{r['route']:16s} {r['stratum']:4s} n={r['n']:3d} ok={r['ok']:3d} NES {r['nes']:.3f} "
               f"answered {r['nes_answered']:.3f} chrF {r['chrf']:.3f} ${r['cost']:.4f}")

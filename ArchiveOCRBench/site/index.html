@@ -612,6 +612,11 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Frozen corpus</h2><span class="meta">Hosted readings on added pages deferred to the pre-release sweep</span></div>
     <div class="tbl"><table><thead><tr><th>Stratum</th><th>Frozen pages</th><th>Reference routes measured</th><th>Awaiting hosted readings</th><th>Sources</th></tr></thead><tbody id="pub-inventory-rows"></tbody></table></div>
   </section>
+  <section class="panel" id="pub-extension" hidden>
+    <div class="head"><h2>Public OCR extension coverage</h2></div>
+    <p class="note">Page counts for the extension. The 895-page comparison uses its original sample.</p>
+    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Language</th><th>Script</th><th>Period</th><th>Document type</th><th>Pages</th></tr></thead><tbody id="pub-extension-rows"></tbody></table></div>
+  </section>
   <section class="panel" id="pub-table">
     <div class="head"><h2>By stratum</h2><span class="meta" id="pub-meta"></span></div>
     <div class="tbl"><table><thead><tr><th>Stratum</th><th>Pages</th><th>Route</th><th>Answered</th><th>NES</th><th>NES, answered</th><th>Second score</th><th>Cost</th></tr></thead><tbody id="pub-rows"></tbody></table></div>
@@ -39893,6 +39898,7 @@ true,
 "script":"Deva"
 }
 },
+"extension_coverage":[],
 "specialists":[
 {
 "route":"biblia",
@@ -53640,7 +53646,7 @@ true,
 "model":"nvidia/NVIDIA-Nemotron-Parse-2.0",
 "revision":"4e021c03edc92e715d5d788921a927d0cbb4b4d1",
 "route":"native",
-"prompt":"</s><s><predict_bbox><predict_classes><output_markdown><predict_no_text_in_pic>",
+"prompt":"<\/s><s><predict_bbox><predict_classes><output_markdown><predict_no_text_in_pic>",
 "dtype":"bf16",
 "job":50569392,
 "server_min":140.767,
@@ -90693,6 +90699,16 @@ if (labelResults) {
 
 // Part 7: the public strata.
 const PB = DATA.public;
+if (PB?.extension_coverage?.length) {
+  const table = document.getElementById('pub-extension-rows');
+  for (const row of PB.extension_coverage) {
+    const tr = table.insertRow();
+    for (const key of ['stratum', 'language', 'script', 'era', 'kind', 'pages']) {
+      tr.insertCell().textContent = row[key];
+    }
+  }
+  document.getElementById('pub-extension').hidden = false;
+}
 const STRATUM_NAMES = { L1: 'English letters and diaries', L2: 'English manuscripts, 1700-1850', L3: 'Typescripts and telegrams',
   L4: 'Ledgers and forms', L5: 'Dutch and Romance archival hands', L6: 'German Kurrent', L7: 'Charters before 1600',
   L8: 'Early print, incl. Fraktur', L9: 'Newspapers', N1: 'Arabic manuscripts', N2: 'Cyrillic', N3: 'Greek minuscule',

@@ -519,6 +519,9 @@ The History of Capitalism Archives parchment theme is the default. The masthead 
 theme preference when the browser allows local storage.
 
 The public page opens on Reading-Room Photographs, with a separate tab for Published Historical Collections.
+The extension coverage table appears when the [extension manifest](../ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
+contains pages. It shows page counts by language, script, period and document type alongside the original
+895-page benchmark.
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected
 material. For a timed open model with no cloud service price, the public page estimates the rental cost per

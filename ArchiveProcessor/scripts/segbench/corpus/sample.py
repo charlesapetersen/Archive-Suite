@@ -8,6 +8,8 @@
   sample.py drop KEY REASON      # drop a drawn page (wrong or misplaced truth); the next draw replaces it
   sample.py freeze               # write the committed manifest; no model call may come before its commit
   sample.py keep                 # copy the frozen pages and truth to FROZEN, each checked against the manifest
+  sample.py freeze-extension DRAW # validate and freeze an audited draw in manifest-ext-v1.jsonl
+  sample.py keep-extension DRAW   # verify and cache the extension's images and truth with a separate index
 
 The draw is a pure function of the candidates, SEED and the drops file: each stratum's candidates are sorted by
 key and shuffled with Random(f'{SEED}:{stratum}'), then taken in that order while no collection has more than a
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import importlib
 import json
 import random
@@ -32,6 +35,7 @@ import sys
 from pathlib import Path
 
 import common as C
+import extension_manifest as E
 
 SEED = 'W43.corpus-build/2026-10-16'
 TARGET = {**{f'L{i}': 80 for i in range(1, 10)}, **{f'N{i}': 40 for i in range(1, 7)}}
@@ -240,14 +244,14 @@ MANIFEST_FIELDS = ['stratum', 'source', 'collection', 'page_id', 'item_url', 'li
                    'image_sha256', 'truth_sha256', 'truth_chars']
 
 
-def cmd_freeze():
-    rows = C.read_jsonl(DRAW)
-    RESULTS.mkdir(parents=True, exist_ok=True)
+def manifest_rows(rows, fields):
     # The owner's 2026-10-16 decision: scores only, no third-party page images on the published bench,
     # whatever the licence. `licence_permits_images` keeps what the licence alone would allow.
-    frozen = [{**{f: r[f] for f in MANIFEST_FIELDS if f != 'publish_image'},
-               'licence_permits_images': r['publish_image'], 'publish_image': False} for r in rows]
-    dest = RESULTS / 'manifest.jsonl'
+    return [{**{f: r[f] for f in fields if f != 'publish_image'},
+             'licence_permits_images': r['publish_image'], 'publish_image': False} for r in rows]
+
+
+def freeze_rows(dest, frozen):
     if dest.exists():
         by_key = {r['source'] + ':' + r['page_id']: r for r in frozen}
         for old in C.read_jsonl(dest):
@@ -255,42 +259,77 @@ def cmd_freeze():
             if by_key.get(k) != old:
                 raise SystemExit(f'{k}: already frozen; refusing to change or remove it')
     C.write_jsonl(dest, frozen)
+
+
+def cmd_freeze():
+    dest = RESULTS / 'manifest.jsonl'
+    rows = manifest_rows(C.read_jsonl(DRAW), MANIFEST_FIELDS)
+    freeze_rows(dest, rows)
     C.write_jsonl(RESULTS / 'drops.jsonl', [{'key': k, 'reason': v} for k, v in sorted(drops().items())])
-    print(f'{len(rows)} pages frozen in {RESULTS / "manifest.jsonl"}')
+    print(f'{len(rows)} pages frozen in {dest}')
+
+
+def cmd_freeze_extension(draw_path):
+    rows = C.read_jsonl(draw_path)
+    for row in rows:
+        truth = Path(row['truth']).read_bytes()
+        text = truth.decode('utf-8')
+        if not text.strip():
+            raise ValueError(f"{row['source']}:{row['page_id']}: empty truth")
+        image = Path(row['image'])
+        row.update(image_sha256=C.sha256(image), truth_sha256=hashlib.sha256(truth).hexdigest(), truth_chars=len(text))
+    dest = RESULTS / E.NAME
+    frozen = manifest_rows(rows, [*MANIFEST_FIELDS, 'language'])
+    frozen.sort(key=lambda r: (r['stratum'], r['source'], r['page_id']))
+    freeze_rows(dest, E.validate(frozen, C.read_jsonl(RESULTS / 'manifest.jsonl')))
+    print(f'{len(frozen)} pages frozen in {dest}')
 
 
 def cmd_keep():
-    """Copy every frozen page's image and truth to FROZEN/<stratum>/ and check each copy's checksum against the
-    committed manifest. FROZEN/index.jsonl maps each page to its kept files. Idempotent; a kept file whose bytes
-    differ from the manifest stops it, and nothing is overwritten."""
+    keep_rows(C.read_jsonl(RESULTS / 'manifest.jsonl'), DRAW, C.FROZEN)
+
+
+def cmd_keep_extension(draw_path):
+    keep_rows(E.read(RESULTS / E.NAME, C.read_jsonl(RESULTS / 'manifest.jsonl')), draw_path, E.kept_root())
+
+
+def keep_rows(rows, draw_path, root):
+    """Keep hash-checked copies and write their relative paths to an index."""
     import shutil
-    draw = {r['source'] + ':' + r['page_id']: r for r in C.read_jsonl(DRAW)}
+    import tempfile
+    draw = {r['source'] + ':' + r['page_id']: r for r in C.read_jsonl(draw_path)}
     index = []
-    for m in C.read_jsonl(RESULTS / 'manifest.jsonl'):
+    for m in rows:
         k = m['source'] + ':' + m['page_id']
         d = draw[k]
         out = {}
         for what, src, want in (('image', Path(d['image']), m['image_sha256']),
                                 ('truth', Path(d['truth']), m['truth_sha256'])):
-            dest = C.FROZEN / m['stratum'] / (safe(k) + ('.txt' if what == 'truth' else src.suffix.lower()))
+            dest = root / m['stratum'] / (safe(k) + ('.txt' if what == 'truth' else src.suffix.lower()))
             if not dest.exists():
-                if C.sha256(src) != want:
-                    raise SystemExit(f'{k}: cached {what} differs from the manifest; not kept')
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                tmp = dest.with_name(dest.name + '.part')
-                shutil.copyfile(src, tmp)
-                tmp.replace(dest)
+                with tempfile.NamedTemporaryFile(dir=dest.parent, prefix='.copy-', delete=False) as f:
+                    tmp = Path(f.name)
+                try:
+                    shutil.copyfile(src, tmp)
+                    if C.sha256(tmp) != want:
+                        raise SystemExit(f'{k}: cached {what} differs from the manifest; not kept')
+                    tmp.replace(dest)
+                finally:
+                    tmp.unlink(missing_ok=True)
             if C.sha256(dest) != want:
                 raise SystemExit(f'{k}: kept {what} {dest} differs from the manifest')
-            out[what] = str(dest.relative_to(C.FROZEN))
+            out[what] = str(dest.relative_to(root))
         index.append({'key': k, 'stratum': m['stratum'], **out})
-    C.write_jsonl(C.FROZEN / 'index.jsonl', index)
-    print(f'{len(index)} pages kept in {C.FROZEN}, every checksum matching the manifest')
+    C.write_jsonl(root / 'index.jsonl', index)
+    print(f'{len(index)} pages kept in {root}, every checksum matching the manifest')
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('command', choices=['list', 'prefetch', 'draw', 'sanity', 'drop', 'freeze', 'keep'])
+    extension_commands = {'freeze-extension': cmd_freeze_extension, 'keep-extension': cmd_keep_extension}
+    ap.add_argument('command', choices=['list', 'prefetch', 'draw', 'sanity', 'drop', 'freeze', 'keep',
+                                        *extension_commands])
     ap.add_argument('args', nargs='*')
     a = ap.parse_args()
     if a.command == 'drop':
@@ -299,6 +338,13 @@ def main():
         cmd_drop(*a.args)
     elif a.command in ('draw', 'prefetch'):
         {'draw': cmd_draw, 'prefetch': cmd_prefetch}[a.command](a.args)
+    elif a.command in extension_commands:
+        if len(a.args) != 1:
+            ap.error(f'{a.command} requires the audited draw JSONL path')
+        try:
+            extension_commands[a.command](Path(a.args[0]))
+        except (ValueError, KeyError, OSError) as exc:
+            ap.exit(1, f'{a.command}: {exc}\n')
     else:
         {'list': cmd_list, 'sanity': cmd_sanity, 'freeze': cmd_freeze, 'keep': cmd_keep}[a.command]()
 

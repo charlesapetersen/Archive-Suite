@@ -28,6 +28,9 @@ import difficulty
 import public_export
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent / "ArchiveProcessor" / "scripts" / "segbench" / "corpus"))
+import extension_manifest  # noqa: E402
+
 RESULTS = HERE.parent / "ArchiveProcessor" / "segbench-results"
 CLOUD_MD = RESULTS / "ocr-panel-cloud.md"
 LOCAL_MD = RESULTS / "ocr-panel-local.md"
@@ -1089,6 +1092,8 @@ def public(family_rerun):
     return {"rows": rows, "farmshare": farmshare_rows,
             "paired": json.loads((PUBLIC / "routes-paired.json").read_text()),
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
+            "extension_coverage": extension_manifest.coverage(
+                extension_manifest.read(PUBLIC / extension_manifest.NAME, manifest)),
             "specialists": specialists, "open_sweep": open_sweep(num, family_rerun), "churro_overlap": churro_ov,
             "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
             "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None,
@@ -2323,7 +2328,8 @@ def main():
     if CLAUDE_GATEWAY_OCR.exists():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
-    page = TEMPLATE.read_text().replace("__DATA__", json.dumps(built, indent=0, separators=(",", ":")))
+    inline_data = json.dumps(built, indent=0, separators=(",", ":")).replace("</", "<\\/")
+    page = TEMPLATE.read_text().replace("__DATA__", inline_data)
     public_payload = public_export.build_public_payload(built)
     public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,

@@ -21432,3 +21432,9 @@ the same three lines and landing them separately would silently revert part of t
   Built and checksum-verified the 1.0.0-beta.1 local-dev RC bundle (`ArchiveSuite-1.0.0-beta.1.dmg` 73 MB with updated two-row layout, release-signed `ArchiveCapture-1.0.0-beta.1.apk` code 2 installed on Pixel 9, verified `libusb Relink Kit.zip`, `sample-mini-archive.zip`, offline `Archive Suite Student Trial.zip`, and `SHA256SUMS.txt` 4/4 OK) at `e2e32c67e`/`9d5c63bf0`. Owner cleared `W40.h3` to unblock downstream 1.0 queue items (`W49.colab-corpus-convert`, etc.).
   No migration written: nothing to migrate.
   <!-- /W40.h3 -->
+
+- [x] **W52.bench-lang-script-expand-20261206 — Slice 0, public OCR extension harness [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-06 (this commit).
+  Added [the versioned extension workflow](ArchiveProcessor/segbench-results/bench-corpus/README.md#version-1-extension-w52) with image and truth checksums, duplicate-image rejection against the frozen 895 and within the extension, a separate cache and scoring output, and an ArchiveOCRBench coverage table by language, script, period and document type. Confirmed the original 895-page manifest is byte-identical. The first audited stratum remains open under the standing W52 item.
+  Verification: 31 ArchiveOCRBench tests, 217 segbench corpus tests, 44 OCR scorer and panel tests, and a redacted secrets scan. No source images were downloaded, API spend was $0, and no Colab GPU was used. The offline test fixtures were temporary.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261206 -->

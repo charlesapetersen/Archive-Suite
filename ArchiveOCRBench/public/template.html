@@ -399,6 +399,11 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <article class="card"><h3 id="inventory-latin-title">Latin scripts</h3><div class="collections-grid" id="inventory-latin"></div>
         <h3 id="inventory-non-latin-title">Non-Latin scripts</h3><div class="collections-grid" id="inventory-non-latin"></div>
       </article>
+      <article class="card" id="extension-coverage" hidden>
+        <h3>Public OCR extension coverage</h3>
+        <p class="note">Page counts for the extension. The accuracy comparison uses the original 895 pages.</p>
+        <div id="extension-coverage-table"></div>
+      </article>
     </section>
     <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
       <div class="section-heading"><h2 id="collection-scores-title">Accuracy Across All 15 Collections</h2><p>The chart ranks tools measured on all 895 pages. The table also includes tools measured on smaller sets.</p></div>
@@ -953,6 +958,13 @@ tabs("news-tabs", "news-view", [["overall", "Overall"], ["broadsheet", "Broadshe
 });
 
 const corpus = data.public_corpus;
+if (corpus.extension_coverage?.length) {
+  showTable("extension-coverage-table", [
+    ["Stratum", row => row.stratum], ["Language", row => row.language], ["Script", row => row.script],
+    ["Period", row => row.era], ["Document type", row => row.kind], ["Pages", row => number(row.pages), true],
+  ], corpus.extension_coverage, {label: "Public OCR extension coverage"});
+  get("extension-coverage").hidden = false;
+}
 const strata = Object.entries(corpus.strata);
 for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) {
   const collections = strata.filter(([, row]) => row.group === group).map(([, row]) => row);

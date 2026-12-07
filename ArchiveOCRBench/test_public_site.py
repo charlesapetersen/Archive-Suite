@@ -77,6 +77,19 @@ class PublicPageTests(unittest.TestCase):
         for family in ("Bitter", '"Source Sans 3"', '"JetBrains Mono"'):
             self.assertIn(f'@font-face {{ font-family: {family}; src: url("data:font/woff2;base64,', self.html)
 
+    def test_extension_coverage_exports_only_counts_and_categories(self):
+        public = {"strata": {"N5": {"pages": 40, "reference_pages": 0, "script": "Hans"}},
+                  "extension_coverage": [{"stratum": "N7", "language": "Japanese", "script": "Jpan",
+                                          "era": "19th century", "kind": "print", "pages": 12,
+                                          "truth": "raw transcription", "image_sha256": "a" * 64}]}
+        got = public_export.public_corpus(public, {}, {}, {})
+        self.assertEqual(got["pages"], 40)
+        self.assertEqual(got["extension_coverage"], [
+            {"stratum": "N7", "language": "Japanese", "script": "Japanese", "era": "19th century",
+             "kind": "print", "pages": 12},
+        ])
+        self.assertIn("hidden", self.parsed.by_id["extension-coverage"][1])
+
     def test_canonical_routes_and_exact_chart_scores_and_prices(self):
         prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
         selected = {

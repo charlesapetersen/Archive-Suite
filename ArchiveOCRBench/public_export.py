@@ -38,7 +38,8 @@ STRATA = {
 }
 SCRIPTS = {
     "Latn": "Latin", "Arab": "Arabic", "Cyrl": "Cyrillic", "Grek": "Greek",
-    "Hebr": "Hebrew", "Hans": "Chinese", "Deva": "Devanagari",
+    "Hebr": "Hebrew", "Hans": "Chinese", "Hant": "Traditional Chinese", "Deva": "Devanagari",
+    "Jpan": "Japanese", "Hang": "Hangul", "Hani": "Han characters",
 }
 
 
@@ -382,6 +383,12 @@ def public_corpus(public, scorers, vision, names):
     ]
     return {
         "strata": strata, "pages": pages, "reference_pages": reference_pages,
+        "extension_coverage": [
+            {"stratum": row["stratum"], "language": sanitize_text(row["language"]),
+             "script": SCRIPTS.get(row["script"], sanitize_text(row["script"])),
+             "era": sanitize_text(row["era"]), "kind": sanitize_text(row["kind"]), "pages": row["pages"]}
+            for row in public.get("extension_coverage", [])
+        ],
         "open_sweep": sorted(models, key=lambda row: -row["nes"]),
         "references": references, "specialists": specialists,
         "hydrogen": select(hydrogen or {}, "pages", "read", "strict_nes", "answered_nes",
