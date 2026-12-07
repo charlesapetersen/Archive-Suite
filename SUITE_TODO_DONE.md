@@ -21449,3 +21449,8 @@ No migration written: nothing to migrate.
   Verification passed 31 ArchiveOCRBench tests, the generated-site freshness check, 217 segbench corpus tests, 44 OCR scorer and panel tests, and a redacted secrets scan. The original 895-page manifest was byte-identical. Scratch downloads were discarded. API spend $0 and no Colab GPU used.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261206-n7-audit -->
+- [x] **W49.proc-s128-verify — Validate the requested release against all prebuilt DMG apps [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: suite) (uses: light) · Completed 2026-12-06 (this commit).
+  The unpatched packager reached staging with an older app set and a kit that matched the older Processor. `--no-build` now checks the version, build number and Git SHA of each signed app against the requested release before staging.
+  The [shell regression](verification/evidence/core/W49.proc-s128-verify.md) rejected the old set and each single-app mismatch, and let the matching set reach staging. Shell syntax and secrets scan passed. The harness stopped before DMG creation.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s128-verify -->

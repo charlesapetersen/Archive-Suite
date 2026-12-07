@@ -2135,4 +2135,6 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** `--no-build` skips comparisons of each signed app's version, build, and Git SHA against the requested release. The kit auditor compares the receipt to the Processor found on disk. A stale signed Processor and its matching kit can pass while the DMG name, volume, and Agent Tools use the new requested version. Reader and Notes can likewise be from a different build.
 - **Would confirm it:** Use a scratch shell harness with signed-app and kit audit stand-ins. Supply an internally consistent older set for a new requested version and confirm the packaging script reaches staging. Repeat with one stale app and with three matching app identities. Stop before disk-image creation.
 - **Would clear it:** Packaging refuses any app whose identity disagrees with the intended release, and accepts the matching prebuilt set.
-- **Status:** `open` · `W49.proc-s128-verify`.
+- **Status:** `cleared` — reproduced and fixed by `W49.proc-s128-verify`. [Shell regression evidence](evidence/core/W49.proc-s128-verify.md)
+- **History:**
+  - 2026-12-06 Codex GPT-6 reproduced the stale set and each single-app mismatch reaching staging at `3e7b6df30`. The fix applies the version, build number and Git SHA checks to prebuilt bundles. All four stale cases now fail before staging and the matching set still reaches staging.

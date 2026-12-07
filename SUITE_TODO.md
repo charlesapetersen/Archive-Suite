@@ -497,7 +497,6 @@ Every `W46.settings-*` item has shipped; their entries are in `SUITE_TODO_DONE.m
 - [ ] **W49.proc-s125-verify — Preserve an idle Process Files selection during migration handoff [S]** (lane: processor) (uses: build,vm) — Reproduce S-125 from the wizard with an unrelated batch already loaded. Keep the existing selection and its metadata. Verify idle, empty-list, and active-run admissions and their messages.
 - [ ] **W49.proc-s126-verify — Reopen an interrupted Wizard filing job [S]** (lane: processor) (uses: build) — Reproduce S-126 after the first scratch file lands and the app relaunches. Restore the saved review and bound destination from the existing session, then check that retry completes without duplicate output.
 - [ ] **W49.proc-s127-verify — Keep facing-page review and catalogue filing in agreement [S]** (lane: processor) (uses: build) — Reproduce S-127 by approving distinct tags on either side of a document boundary within one split photo. Check that review and output agree on the grouping and that the archived preservation pair is intact.
-- [ ] **W49.proc-s128-verify — Validate the requested release against all prebuilt DMG apps [S]** (lane: suite) (uses: light) — Reproduce S-128 with stale prebuilt app identities and a kit that matches the stale Processor. Verify refusal before staging and a matching-set control in a shell harness without packaging a DMG.
 
 
 

@@ -4,7 +4,7 @@
 #
 # Usage:  release/build-suite-dmg.sh <version> [--no-build | --audit-only]
 #   <version>    e.g. 1.0.0  → produces /tmp/ArchiveSuite-1.0.0.dmg, volume "Archive Suite 1.0.0"
-#   --no-build   reuse existing Release .app bundles and audit them before packaging.
+#   --no-build   reuse existing Release .app bundles after checking their version, build, and Git SHA.
 #   --audit-only build and audit signed Release apps, then stop before packaging.
 #
 # Optional environment variables:
@@ -127,15 +127,13 @@ for a in "${APPS[@]}"; do
       echo "✗ $appname carries the debug entitlement $bad — refusing to package it"; exit 1
     fi
   done
-  if [ "$NO_BUILD" != 1 ]; then
-    plist="$src/Contents/Info.plist"
-    got_ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || true)"
-    got_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" 2>/dev/null || true)"
-    got_sha="$(/usr/libexec/PlistBuddy -c 'Print :ArchiveGitSHA' "$plist" 2>/dev/null || true)"
-    if [ "$got_ver" != "$VER" ] || [ "$got_build" != "$BUILD_NUMBER" ] || [ "$got_sha" != "$GIT_SHA" ]; then
-      echo "✗ $appname version mismatch: got ($got_ver, $got_build, $got_sha), expected ($VER, $BUILD_NUMBER, $GIT_SHA)"
-      exit 1
-    fi
+  plist="$src/Contents/Info.plist"
+  got_ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || true)"
+  got_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" 2>/dev/null || true)"
+  got_sha="$(/usr/libexec/PlistBuddy -c 'Print :ArchiveGitSHA' "$plist" 2>/dev/null || true)"
+  if [ "$got_ver" != "$VER" ] || [ "$got_build" != "$BUILD_NUMBER" ] || [ "$got_sha" != "$GIT_SHA" ]; then
+    echo "✗ $appname version mismatch: got ($got_ver, $got_build, $got_sha), expected ($VER, $BUILD_NUMBER, $GIT_SHA)" >&2
+    exit 1
   fi
   audit_inputs=("$src")
   if [ "$scheme" = ArchiveProcessor ]; then
