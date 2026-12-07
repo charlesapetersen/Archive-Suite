@@ -16,6 +16,8 @@ public actor NotesIndex {
     private var db: OpaquePointer?
     private let searchTokenizer = ArchiveSearchTokenizer()
     private let url: URL
+    /// Keep the cutoff after Put Back so older in-flight rows cannot become valid again.
+    private var lastDeletion: [UUID: ContinuousClock.Instant] = [:]
 
     private let TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -369,6 +371,8 @@ public actor NotesIndex {
     /// The body of a single-item upsert. Called inside an already-open transaction — fully
     /// synchronous (no await) to preserve the actor-reentrancy invariant.
     private func upsertRow(_ row: NoteIndexRow) throws {
+        if let deletedAt = lastDeletion[row.id], row.capturedAt <= deletedAt { return }
+
         // A current disk file may legitimately predate the cached row after an outside restore.
         // Verify its ref here so neither a queued scan nor a delayed save can replace it with a
         // version that has since disappeared, even if that version carried a higher mtime.
@@ -706,6 +710,7 @@ public actor NotesIndex {
         for start in stride(from: 0, to: ids.count, by: batchSize) {
             let end = min(start + batchSize, ids.count)
             let batch = ids[start..<end]
+            let cutoff = ContinuousClock.now
             try exec("BEGIN IMMEDIATE;")
             do {
                 for id in batch {
@@ -723,6 +728,8 @@ public actor NotesIndex {
                     }
                 }
                 try exec("COMMIT;")
+                // Include UUIDs without a row. Their first projection may still be in flight.
+                for id in batch { lastDeletion[id] = cutoff }
             } catch {
                 try? exec("ROLLBACK;")
                 throw error

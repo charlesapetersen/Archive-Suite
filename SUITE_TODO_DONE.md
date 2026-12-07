@@ -21836,3 +21836,9 @@ No migration written: nothing to migrate.
   Passed 5 focused ArchiveNotesCore SwiftPM tests and 37 folder-store tests in a scratch SwiftPM harness. The regressions cover opening, reloading, the read-only fallback, and an older cyclic SQLite cache.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s167-verify -->
+
+- [x] **W50.rc2-notes-s163-verify — Fence delayed index writes against Trash [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-163](verification/SUSPECTS.md#s-163--a-delayed-index-write-can-put-a-trashed-note-back-in-search) on `543563a23`. A queued row without a file reference brought a scratch note back into All Notes and full-text search while it was in Trash. The file check kept scan and editor rows out during Trash, but both could repopulate the index once Put Back moved the same file home.
+  The index records each note's deletion cutoff in memory. It discards older projections even after Put Back and accepts the fresh projection of the restored file. The three regression cases and the full ArchiveNotesCore SwiftPM suite passed (31 Swift Testing tests and 2 XCTest tests).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s163-verify -->

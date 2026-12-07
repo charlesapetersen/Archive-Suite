@@ -38,7 +38,8 @@ public struct NoteIndexRow: Sendable {
     /// One row per valid passage, including repeated references to the same source block.
     var extractPassages: [ExtractPassage] = []
     /// In-memory evidence for a row built from a real file. The index rechecks it when the row arrives.
-    var fileRef: ItemRef? = nil
+    let fileRef: ItemRef?
+    let capturedAt: ContinuousClock.Instant
 }
 
 extension NoteIndexRow {
@@ -46,6 +47,16 @@ extension NoteIndexRow {
 
     /// Build a row from an item and mtime when there is no file reference to recheck.
     public init(item: Item, mtime: Double) {
+        self.init(item: item, mtime: mtime, fileRef: nil)
+    }
+
+    /// Project the item returned by a save along with the ref captured by that same transaction.
+    public init(item: Item, ref: ItemRef) {
+        self.init(item: item, mtime: ref.mtime, fileRef: ref)
+    }
+
+    private init(item: Item, mtime: Double, fileRef: ItemRef?) {
+        let capturedAt = fileRef?.capturedAt ?? .now
         let bodyText = item.blocks.map(\.markdown).joined(separator: "\n")
         // Without the underline and highlight tags (W40.notes-underline-highlight): indexed, `<mark>` made every
         // highlighted note match a search for "mark", and `wo<u>rd</u>` would not match "word".
@@ -75,14 +86,10 @@ extension NoteIndexRow {
             additionalDates: DateValue.distinct(item.additionalDates),
             displayCalendar: item.displayCalendar,
             linkedDocs: Self.linkedDocNames(item.blocks),
-            extractPassages: item.kind == .extract ? passages : []
+            extractPassages: item.kind == .extract ? passages : [],
+            fileRef: fileRef,
+            capturedAt: capturedAt
         )
-    }
-
-    /// Project the item returned by a save along with the ref captured by that same transaction.
-    public init(item: Item, ref: ItemRef) {
-        self.init(item: item, mtime: ref.mtime)
-        self.fileRef = ref
     }
 
     /// Read a changed Markdown file off the index actor. Capture its version before decoding so the
@@ -90,7 +97,7 @@ extension NoteIndexRow {
     public init?(reading url: URL) {
         guard let id = UUID(uuidString: url.deletingLastPathComponent().lastPathComponent),
               let mtime = ItemRef.modificationTime(at: url) else { return nil }
-        let identity = FileIdentity.capture(url)
+        let ref = ItemRef(id: id, url: url, mtime: mtime, identity: FileIdentity.capture(url))
         let item: Item
         do {
             item = try NoteStore.loadMarkdown(for: id, at: url)
@@ -100,7 +107,7 @@ extension NoteIndexRow {
         } catch {
             return nil
         }
-        self.init(item: item, ref: ItemRef(id: id, url: url, mtime: mtime, identity: identity))
+        self.init(item: item, ref: ref)
     }
 
     /// Each distinct non-empty source display name, in block order.

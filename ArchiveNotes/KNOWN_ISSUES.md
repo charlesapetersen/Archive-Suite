@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s163-verify, 2026-12-07) — Delayed index writes could bring back a deleted note's search results
+
+The index discards rows captured before a note was moved to Trash. Put Back reads the restored note
+again and returns it to All Notes and keyword search.
+(accepted: fixed by W50.rc2-notes-s163-verify)
+
 ## FIXED (W50.rc2-notes-s162-verify, 2026-12-07) — Unreadable notes could go missing from search without a warning
 
 When Notes cannot read or decode a note during indexing, the search warning counts it and explains that

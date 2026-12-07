@@ -6,6 +6,8 @@ public struct ItemRef: Sendable {
     public let id: UUID
     public let url: URL
     public let mtime: Double
+    /// In-process capture time for ordering index projections against deletions, independent of file mtime.
+    let capturedAt = ContinuousClock.now
     /// Monotonic, NoteStore-local revision for this item's last save. Unlike a filesystem identifier,
     /// this changes even when a metadata-preserving replacement retains the same inode.
     public let revision: UInt64
