@@ -2134,3 +2134,131 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Status:** `cleared` — reproduced and fixed by `W49.proc-s128-verify`. [Shell regression evidence](evidence/core/W49.proc-s128-verify.md)
 - **History:**
   - 2026-12-06 Codex GPT-6 reproduced the stale set and each single-app mismatch reaching staging at `3e7b6df30`. The fix applies the version, build number and Git SHA checks to prebuilt bundles. All four stale cases now fail before staging and the matching set still reaches staging.
+
+### S-129 · An out-of-range model date can crash Processor
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `GeneratedTags.stringField` in ArchiveCore and its caller `TagGenerator.parseTagResponse` in Processor.
+- **Suspected behaviour:** The model response parser hands decoded date components to `stringField`. A numeric value that fits a `Double` but exceeds the integer range reaches a trapping `Int(d)` conversion before the normal date validation can reject it.
+- **Would confirm or clear it:** Feed the production tag-response parser a synthetic out-of-range numeric year. Require a recoverable invalid-date result and preserve the existing behavior for ordinary numeric and string dates.
+- **Status:** `open` · `W50.rc2-core-s129-verify`.
+
+### S-130 · Undoing a Reader tag change can add a subject to Processor's controlled list
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `TagChangeLog.follow` and `ProcessorTagChanges.follow`.
+- **Suspected behaviour:** Following an incoming rename or removal marks it applied even if the source spelling was absent from the controlled list. Withdrawing the change then adds the spelling to any nonempty controlled list. A subject that was only a suggestion, or was absent altogether, becomes eligible for controlled tagging after Undo.
+- **Would confirm or clear it:** Follow and withdraw a change with separate scratch suggestion and controlled lists. Require the controlled list to retain exactly its prior entries when it was untouched, and require restoration when it actually lost a spelling.
+- **Status:** `open` · `W50.rc2-core-s130-verify`.
+
+### S-131 · A partial staging write can strand a catalogue filing retry
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `CataloguePairFiler.run`, `prepare`, `create`, and `copyPreparedPDF`.
+- **Suspected behaviour:** The reserved pending companion and journal names become visible before their contents are fully written. After an interrupted write, retry skips preparing an existing journal or companion and fails to verify its partial bytes. The same operation remains stuck after storage recovers. The prepared PDF already uses a unique temporary file before publishing its reserved name.
+- **Would confirm or clear it:** Inject a partial write at each staging boundary in the scratch filer, restore successful writes, and retry the same operation. Require exactly one verified pair and receipt. An unrelated pre-existing occupant must remain intact and cause a refusal.
+- **Status:** `open` · `W50.rc2-core-s131-verify`.
+
+### S-132 · Catalogue export can omit a split-document member and report success
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `CatalogueExport.closure` and `CatalogueReader.readFile`.
+- **Suspected behaviour:** The export skips every missing companion when finding a split owner's members. That failure also occurs for an online PDF carrying Suite identity whose companion is gone. The export can publish a subset as complete even though it cannot determine whether that PDF belongs to the document.
+- **Would confirm or clear it:** Remove only the companion of a real member in the existing scratch split-export fixture. Require the owner export to withhold publication. Restore the member for a positive control and separately keep a truly plain, unrelated PDF without a companion.
+- **Status:** `open` · `W50.rc2-core-s132-verify`.
+
+### S-133 · A large year can crash Notes while entering a Hebrew date
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `DateFieldEntry.resolve`, `DisplayCalendar.monthsInYear` / `fixed(from:)`, and `CalendarArithmetic.isHebrewLeap`.
+- **Suspected behaviour:** The Date field accepts a positive year representable as an integer and constructs Hebrew month choices before checking the supported stored-date range. Leap-year arithmetic can overflow while the inspector is still resolving the typed value.
+- **Would confirm or clear it:** Exercise the date-entry path with an out-of-range year and require a validation hint. Keep ordinary dates and dates whose local Hebrew year exceeds 9999 but maps to a supported stored day as controls.
+- **Status:** `open` · `W50.rc2-core-s133-verify`.
+
+### S-134 · An interrupted container Undo can leave no active container record
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `ContainerFileStore.putBackSetAside`, called by Reader's container-edit Undo.
+- **Suspected behaviour:** On a volume using the three-rename fallback, the first rename parks the active record at a temporary name. Interruption before the second rename leaves the active name absent. A subsequent Undo refuses because its expected active file is missing. The files are still on disk, but the normal reader and Undo have no published recovery state.
+- **Would confirm or clear it:** Fault-inject interruption after the first fallback rename, then reopen the scratch store and retry Undo. Require a valid active record or explicit recoverable state with both versions retained. Normal Undo and Redo should still exchange the two versions.
+- **Status:** `open` · `W50.rc2-core-s134-verify`.
+
+### S-135 · Notes can keep indexing an old version after a disk restore
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `NotesIndex.upsertRow` and the app's `NotesIndexer.launch` / `extractRow`.
+- **Suspected behaviour:** The indexer rereads the file when its modification time changes. The index silently discards a valid disk replacement whose modification time predates the previous copy, treating it as an out-of-order app save. Normal reloads keep finding the same difference and cannot replace the stale title, search text or provenance.
+- **Would confirm or clear it:** Index a scratch note, replace it with changed bytes bearing an older ordinary modification time, and reload twice. Require only the replacement's metadata and search hits. Preserve the existing reverse-order app projection regression.
+- **Status:** `open` · `W50.rc2-core-s135-verify`.
+
+### S-136 · Imported Notes numbers can terminate indexing or folder restore
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `FrontMatterCodec.parseFrontMatter`, `Item.sortKey`, `DocumentTags.sortDateKey`, and `NotesIndex.bindItemColumns` / `insertFolder` / `updateFolder`.
+- **Suspected behaviour:** Disk decoding admits metadata integers wider than the index bindings. Out-of-range note quality or organization sort order traps on conversion to a 32-bit integer. An invalid archival date can also fall through to unchecked legacy date arithmetic before it reaches the index.
+- **Would confirm or clear it:** Exercise normal scratch library indexing and organization restore with oversized numeric quality, date and sort-order fields. Expect recoverable handling and continued access to unaffected notes and folders. Keep ordinary values and supported dates as controls.
+- **Status:** `open` · `W50.rc2-core-s136-verify`.
+
+### S-137 · An unrelated Notes edit can erase part of an unknown YAML field
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S1 source suspect at `9d392ce5c`.
+- **Where:** `FrontMatterCodec.parseFrontMatter`, `isIndented`, and `encode`.
+- **Suspected behaviour:** Unknown fields capture indented continuation lines only up to the first blank line. For a valid multiline field with multiple paragraphs, later indented lines are dropped by the outer parser and absent from the next full save. The note format promises to preserve unknown front-matter keys.
+- **Would confirm or clear it:** Save an unrelated field through the regular scratch Notes store and require the complete unknown field, blank separator and body to remain. Use a multiline literal and a nested field as fixtures.
+- **Status:** `open` · `W50.rc2-core-s137-verify`.
+
+### S-138 · A multiline Zotero title or citation can be truncated on reopening a note
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `FrontMatterCodec.quoteScalar` / `parseFrontMatter` and Notes' Zotero autofill in `NotesModel+ItemsAndBody`.
+- **Suspected behaviour:** Zotero text can contain internal line breaks. The encoder puts those breaks directly in a scalar that the decoder reads one line at a time. The freshly saved note can reopen with only its first title or citation line.
+- **Would confirm or clear it:** Save and reopen scratch Notes autofill from a synthetic multiline Zotero title and citation. Require faithful round-trip data or an explicit normalization before save. Use single-line values and literal escape characters as controls.
+- **Status:** `open` · `W50.rc2-core-s138-verify`.
+
+### S-139 · Template autosave can overwrite text saved by another editor
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S1 source suspect at `9d392ce5c`.
+- **Where:** `NoteStore.withTemplate` / `withEntry`, `NotesModel.setTemplateBody`, and `NoteEditorPane` template save.
+- **Suspected behaviour:** Template autosave sends only the in-app replacement body. The store loads the newest file and overwrites its body without comparing it with the editor's original snapshot. Ordinary note body saves already use a coordinated expected-body check.
+- **Would confirm or clear it:** Open a scratch template, change its body in a second editor, and trigger autosave from the stale template editor. Require the external text and the pending draft to remain recoverable. Keep a metadata-only external edit as a control.
+- **Status:** `open` · `W50.rc2-core-s139-verify`.
+
+### S-140 · Trash can report success and discard the note's folder placements
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S1 source suspect at `9d392ce5c`.
+- **Where:** `NoteStore.delete` / `putBack` and `NotesModel+OrganizationAndTrash.putBack`.
+- **Suspected behaviour:** The regular app moves the note before writing its Trash record and ignores a later write failure. The app then removes the original memberships. Put Back reads an absent record as an empty folder list, so the note returns without its saved placements.
+- **Would confirm or clear it:** Inject a receipt write failure into a scratch delete of a note filed in two folders. Require the delete to leave the note and placements intact or leave a recoverable receipt usable by Put Back. Keep the successful delete and restore path as a control.
+- **Status:** `open` · `W50.rc2-core-s140-verify`.
+
+### S-141 · A mismatched Notes container can shadow the right note in search
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `NoteStore.mdURL(for:in:)` / `loadEntry` / `allItemRefs`, and `NotesIndexer.extractRow`.
+- **Suspected behaviour:** The store trusts the lone Markdown file in a UUID folder without checking its internal ID. The indexer creates its row from the Markdown ID, which can disagree with the folder it walked. A mismatched restored copy can create an unopenable row or replace a genuine note's search projection. The guarded write route already checks the two IDs.
+- **Would confirm or clear it:** Load a scratch library containing a genuine note and a restored copy with a mismatched container ID. Require the genuine note to remain searchable, the mismatch to be surfaced, and an edit of the mismatched occurrence to preserve its bytes.
+- **Status:** `open` · `W50.rc2-core-s141-verify`.
+
+### S-142 · Ordinary Notes writes do not pin the destination to the selected library
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S1 source suspect at `9d392ce5c`.
+- **Where:** `NoteStore.createEntry`, `saveEntry`, and `writeReservedAsset`. The guarded counterpart is `GuardedNotesDirectory`.
+- **Suspected behaviour:** Ordinary app saves and asset writes mutate paths derived from the entry directory. Their checks compare paths against that same directory without establishing that the underlying occurrence is still inside the selected library. Ambient filesystem permission is broader than the store's library boundary.
+- **Would confirm or clear it:** Add a defensive store regression using a stand-in directory identity outside the authorized library. Require refusal before mutation and verify an ordinary in-library save and asset write still succeed.
+- **Status:** `open` · `W50.rc2-core-s142-verify`.
+
+### S-143 · Replacing CLI grants can skip fencing an active scope
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `ReadService.replaceConfiguration` / `prepare` and `Storage.acquireAllLocks`.
+- **Suspected behaviour:** Configuration replacement snapshots scope IDs under one lock acquisition and reloads policy under a later acquisition. A grant added between those steps and omitted from the replacement belongs to neither lock list. Replacement can save the revocation and retire its cache without waiting for that scope's in-flight operation.
+- **Would confirm or clear it:** Use a deterministic lock-scheduling regression with scratch grants. Require replacement to fence all operations from its actual predecessor policy, including when the initial scope list changed. Keep the existing single-revocation test as a control.
+- **Status:** `open` · `W50.rc2-core-s143-verify`.
+
+### S-144 · MCP cancellation releases the reply slot while the operation is still active
+
+- **Raised:** 2026-12-06 · Codex Pass 1 · S2 source suspect at `9d392ce5c`.
+- **Where:** `MCPStdio.handle` / `waitForReply` / `send`, and the tool handlers in `ArchiveMCP.run`.
+- **Suspected behaviour:** Cancellation cancels a reply-waiting task and clears the active ID and retained response. The SDK tool handler runs separately. A normal cancellation can release an in-progress publication's lease or admit the next request before the earlier handler finishes. Reply publication checks only whether some request is active. The existing cancellation smoke targets an unknown ID and does not cover the race.
+- **Would confirm or clear it:** Pause a scratch MCP request in flight, cancel it through the client, and check that its reply and lease cannot affect the next request. Include an in-progress response publication and keep the unknown-ID and normal sequential controls.
+- **Status:** `open` · `W50.rc2-core-s144-verify`.
