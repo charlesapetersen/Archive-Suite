@@ -1500,6 +1500,46 @@ class BuildPackRoundTripTests(unittest.TestCase):
                     gate_receipts_path=gate_path,
                 )
 
+    def test_pack_images_tar_rejects_tampered_png_sha256_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            row = _make_strip_row(
+                src,
+                strip_id="TR1_p0001_t00",
+                work_key="TR1",
+                page_index=1,
+                crop_bounds=[200, 300, 760, 580],
+                seed=701,
+                crop_px_markers=[{"label": "1", "bbox_2d": [140, 90, 160, 114]}],
+                include_targets=True,
+                split="train",
+            )
+            declared_sha = row["image_sha256"]
+            self.assertTrue(declared_sha)
+
+            # Packing untouched PNG succeeds
+            tar_ok = root / "ok.tar"
+            rel_map, rewritten = ds._pack_images_tar([([row], src)], tar_ok)
+            self.assertEqual(rel_map[rewritten[0][0]["image_rel"]], declared_sha)
+
+            # Tamper with the PNG bytes on disk without updating row["image_sha256"]
+            img_path = src / row["image_rel"]
+            tampered = Image.new("RGB", (64, 64), color=(10, 20, 30))
+            tampered.save(img_path)
+            self.assertNotEqual(ds.file_sha256(img_path), declared_sha)
+
+            # _pack_images_tar MUST fail loudly with ValueError instead of silently overwriting
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                ds._pack_images_tar([([row], src)], root / "bad.tar")
+
+            # Omitting/clearing image_sha256 still populates actual SHA-256 cleanly
+            row_no_sha = dict(row)
+            row_no_sha.pop("image_sha256", None)
+            rel_map2, rewritten2 = ds._pack_images_tar([([row_no_sha], src)], root / "nosha.tar")
+            self.assertEqual(rewritten2[0][0]["image_sha256"], ds.file_sha256(img_path))
+            self.assertEqual(rel_map2[rewritten2[0][0]["image_rel"]], ds.file_sha256(img_path))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2055,5 +2055,565 @@ class DirectMlxMergeTests(unittest.TestCase):
             self.assertIsNone(summary["merged_dir"])
 
 
+class Gate2AuditFixTests(unittest.TestCase):
+    def test_direct_mlx_merge_single_owner_cache_limit_restoration(self) -> None:
+        import types
+        import numpy as np
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out_dir = root / "out"
+            out_dir.mkdir()
+            base_dir = root / "base_snap"
+            base_dir.mkdir()
+            (base_dir / "config.json").write_text(json.dumps({"model_type": "qwen2_5_vl", "torch_dtype": "bfloat16"}))
+            (base_dir / "preprocessor_config.json").write_text(json.dumps({"min_pixels": 3136, "max_pixels": 1000000}))
+
+            adapter_dir = root / "adapter"
+            adapter_dir.mkdir()
+            (adapter_dir / "adapter_config.json").write_text(json.dumps({"peft_type": "LORA", "r": 2, "lora_alpha": 4}))
+            (adapter_dir / "adapter_model.safetensors").write_bytes(b"stub-safetensors")
+            manifest = {
+                "model_id": str(base_dir),
+                "revision": "local",
+                "coord_mode": "qwen25_abs",
+                "patch_size": 14,
+                "min_pixels": common.V2_MIN_PIXELS,
+                "max_pixels": common.V2_MAX_PIXELS,
+                "enable_thinking": False,
+                "lora_scope": "llm_only",
+                "adapter_sha256": {
+                    "adapter_config.json": hashlib.sha256((adapter_dir / "adapter_config.json").read_bytes()).hexdigest(),
+                    "adapter_model.safetensors": hashlib.sha256((adapter_dir / "adapter_model.safetensors").read_bytes()).hexdigest(),
+                },
+            }
+            (adapter_dir / "adapter_manifest.json").write_text(json.dumps(manifest))
+
+            cache_state = {"current": 8_000_000_000, "history": []}
+
+            def _set_cache_limit(val):
+                prev = cache_state["current"]
+                cache_state["current"] = int(val)
+                cache_state["history"].append((prev, int(val)))
+                return prev
+
+            class _FakeModel:
+                def __init__(self):
+                    self._params = {"language_model.model.layers.0.self_attn.q_proj.weight": np.zeros((4, 4), dtype=np.float32)}
+
+                def parameters(self):
+                    return dict(self._params)
+
+                def update(self, new_params):
+                    self._params.update(new_params)
+
+            class _FakeProc:
+                def save_pretrained(self, path):
+                    (Path(path) / "tokenizer.json").write_text("{}")
+
+            def _fake_quantize(model, config, group_size, bits, mode="affine", quant_predicate=None):
+                out_cfg = dict(config)
+                out_cfg["quantization"] = {"group_size": group_size, "bits": bits, "mode": mode}
+                out_cfg["quantization_config"] = out_cfg["quantization"]
+                return model, out_cfg
+
+            mlx_mod = types.ModuleType("mlx")
+            mx_mod = types.ModuleType("mlx.core")
+            mx_mod.set_cache_limit = _set_cache_limit
+            mx_mod.clear_cache = lambda: None
+            mx_mod.bfloat16 = np.float32
+            mx_mod.floating = np.floating
+            mx_mod.issubdtype = np.issubdtype
+            mx_mod.load = lambda _p: {
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": np.ones((2, 4), dtype=np.float32),
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": np.ones((4, 2), dtype=np.float32),
+            }
+            mlx_utils = types.ModuleType("mlx.utils")
+            mlx_utils.tree_flatten = lambda d: list(d.items())
+            mlx_utils.tree_unflatten = lambda pairs: dict(pairs)
+            mlx_utils.tree_map_with_path = lambda fn, d: {k: fn(k, v) for k, v in d.items()}
+            mlx_mod.core = mx_mod
+            mlx_mod.utils = mlx_utils
+
+            mlx_vlm_mod = types.ModuleType("mlx_vlm")
+            mlx_vlm_qu = types.ModuleType("mlx_vlm.quant_utils")
+            mlx_vlm_qu.quantize_model = _fake_quantize
+            mlx_vlm_u = types.ModuleType("mlx_vlm.utils")
+            mlx_vlm_u.MODEL_CONVERSION_DTYPES = ["float16", "bfloat16", "float32"]
+            mlx_vlm_u.fetch_from_hub = lambda p, lazy=True, trust_remote_code=False: (
+                _FakeModel(),
+                json.loads((Path(p) / "config.json").read_text()),
+                _FakeProc(),
+            )
+            mlx_vlm_u.save_weights = lambda path, _m, donate_weights=True: (
+                Path(path).mkdir(parents=True, exist_ok=True),
+                (Path(path) / "model.safetensors").write_bytes(b"w"),
+            )
+            mlx_vlm_u.save_config = lambda cfg, config_path: Path(config_path).write_text(json.dumps(cfg))
+            mlx_vlm_u.skip_multimodal_module = lambda path: "vision" in path
+            ms_mod = types.ModuleType("model_store")
+            ms_mod.use = lambda: None
+            ms_mod.snapshot = lambda repo, _rev: Path(repo)
+
+            stub_mods = {
+                "mlx": mlx_mod,
+                "mlx.core": mx_mod,
+                "mlx.utils": mlx_utils,
+                "mlx_vlm": mlx_vlm_mod,
+                "mlx_vlm.quant_utils": mlx_vlm_qu,
+                "mlx_vlm.utils": mlx_vlm_u,
+                "model_store": ms_mod,
+            }
+            with patch.dict(sys.modules, stub_mods):
+                rc = mlx_eval.main(
+                    [
+                        "merge-convert",
+                        "--adapter",
+                        str(adapter_dir),
+                        "--out",
+                        str(out_dir),
+                        "--bits",
+                        "4",
+                        "8",
+                        "--direct-mlx-merge",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            # Single owner inside _direct_mlx_merge_and_quantize_one: each bit width sees the true original 8 GB limit
+            # and restores 8 GB in finally (never double-setting 256 MiB from cmd_merge_convert!).
+            self.assertEqual(
+                cache_state["history"],
+                [
+                    (8_000_000_000, mlx_eval.MLX_CACHE_LIMIT_BYTES),
+                    (mlx_eval.MLX_CACHE_LIMIT_BYTES, 8_000_000_000),
+                    (8_000_000_000, mlx_eval.MLX_CACHE_LIMIT_BYTES),
+                    (mlx_eval.MLX_CACHE_LIMIT_BYTES, 8_000_000_000),
+                ],
+            )
+            self.assertEqual(cache_state["current"], 8_000_000_000)
+
+    def test_grad_scaler_checkpoint_persistence_overflow_accounting_and_dtype_mismatch(self) -> None:
+        import types
+        import torch
+
+        torch.manual_seed(0)
+        layer = torch.nn.Linear(4, 2, bias=False)
+        with torch.no_grad():
+            layer.weight.fill_(1.0)
+        opt = torch.optim.AdamW(layer.parameters(), lr=1e-2)
+        sched = torch.optim.lr_scheduler.LambdaLR(
+            opt, lambda s: v2.cosine_warmup_lr_multiplier(s, 10, warmup_ratio=0.5, min_lr_ratio=0.1)
+        )
+        scaler = torch.amp.GradScaler("cpu", enabled=True, init_scale=1024.0, growth_interval=100)
+        self.assertTrue(scaler.is_enabled())
+
+        optimizer_steps = 0
+        update_windows = 0
+        overflow_skips = 0
+
+        # Step 1: finite gradients -> optimizer and scheduler advance normally.
+        x = torch.ones((1, 4), dtype=torch.float32)
+        loss = (layer(x) ** 2).sum()
+        scaler.scale(loss).backward()
+        w_before_1 = layer.weight.detach().clone()
+        lr_before_1 = sched.get_last_lr()[0]
+        info1 = v2.run_amp_optimizer_step(opt, sched, scaler, list(layer.parameters()), use_fp16_scaler=True)
+        update_windows += 1
+        if info1["step_skipped"]:
+            overflow_skips += 1
+        else:
+            optimizer_steps += 1
+        self.assertFalse(info1["step_skipped"])
+        self.assertEqual(optimizer_steps, 1)
+        self.assertEqual(update_windows, 1)
+        self.assertEqual(overflow_skips, 0)
+        self.assertFalse(torch.equal(layer.weight.detach(), w_before_1))
+        self.assertGreater(sched.get_last_lr()[0], lr_before_1)
+
+        # Step 2: injected inf gradient -> GradScaler skips optimizer step & halves scale; scheduler MUST NOT advance!
+        loss2 = (layer(x) ** 2).sum()
+        scaler.scale(loss2).backward()
+        layer.weight.grad[0, 0] = float("inf")
+        w_before_2 = layer.weight.detach().clone()
+        lr_before_2 = sched.get_last_lr()[0]
+        last_epoch_before_2 = sched.last_epoch
+        info2 = v2.run_amp_optimizer_step(opt, sched, scaler, list(layer.parameters()), use_fp16_scaler=True)
+        update_windows += 1
+        if info2["step_skipped"]:
+            overflow_skips += 1
+        else:
+            optimizer_steps += 1
+        self.assertTrue(info2["step_skipped"])
+        self.assertEqual(info2["scale_before"], 1024.0)
+        self.assertEqual(info2["scale_after"], 512.0)
+        self.assertEqual(scaler.get_scale(), 512.0)
+        self.assertEqual(optimizer_steps, 1)
+        self.assertEqual(update_windows, 2)
+        self.assertEqual(overflow_skips, 1)
+        self.assertTrue(torch.equal(layer.weight.detach(), w_before_2))
+        self.assertEqual(sched.last_epoch, last_epoch_before_2)
+        self.assertEqual(sched.get_last_lr()[0], lr_before_2)
+
+        # Save & restore resume checkpoint with active FP16 GradScaler + signature compute_dtype check.
+        peft_stub = types.ModuleType("peft")
+        peft_stub.get_peft_model_state_dict = lambda m: {k: v.detach().cpu().clone() for k, v in m.state_dict().items()}
+        peft_stub.set_peft_model_state_dict = lambda m, sd: m.load_state_dict(sd, strict=True)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"peft": peft_stub}):
+            resume_pt = Path(tmp) / "resume.pt"
+            sig_fp16 = {"model": v2.DEFAULT_MODEL_ID, "compute_dtype": "float16", "seed": 42}
+            cursor_in = {
+                "epoch": 1,
+                "row_idx": 16,
+                "global_step": optimizer_steps,
+                "optimizer_steps": optimizer_steps,
+                "update_windows": update_windows,
+                "overflow_skips": overflow_skips,
+            }
+            v2.save_resume(resume_pt, layer, opt, sched, cursor_in, sig_fp16, scaler=scaler)
+
+            # Resuming into a fresh model/opt/sched/scaler restores backed-off scale=512.0 & step counters.
+            layer2 = torch.nn.Linear(4, 2, bias=False)
+            opt2 = torch.optim.AdamW(layer2.parameters(), lr=1e-2)
+            sched2 = torch.optim.lr_scheduler.LambdaLR(
+                opt2, lambda s: v2.cosine_warmup_lr_multiplier(s, 10, warmup_ratio=0.5, min_lr_ratio=0.1)
+            )
+            scaler2 = torch.amp.GradScaler("cpu", enabled=True, init_scale=65536.0, growth_interval=2000)
+            cursor_out = v2.load_resume(resume_pt, layer2, opt2, sched2, sig_fp16, scaler=scaler2)
+            self.assertEqual(scaler2.get_scale(), 512.0)
+            self.assertEqual(scaler2.state_dict()["growth_interval"], 100)
+            self.assertEqual(cursor_out["optimizer_steps"], 1)
+            self.assertEqual(cursor_out["update_windows"], 2)
+            self.assertEqual(cursor_out["overflow_skips"], 1)
+            self.assertTrue(torch.equal(layer2.weight.detach(), layer.weight.detach()))
+
+            # Resuming an FP16 checkpoint with BF16 compute_dtype signature MUST fail loudly.
+            sig_bf16 = dict(sig_fp16, compute_dtype="bfloat16")
+            with self.assertRaisesRegex(ValueError, "different inputs or training settings"):
+                v2.load_resume(resume_pt, layer2, opt2, sched2, sig_bf16, scaler=None)
+
+            # BF16 run (scaler=None or disabled scaler) saves/loads cleanly, and refuses if resumed with enabled scaler.
+            resume_bf16 = Path(tmp) / "resume_bf16.pt"
+            disabled_scaler = torch.amp.GradScaler("cuda", enabled=False)
+            v2.save_resume(resume_bf16, layer, opt, sched, cursor_in, sig_bf16, scaler=disabled_scaler)
+            cur_bf16 = v2.load_resume(resume_bf16, layer2, opt2, sched2, sig_bf16, scaler=disabled_scaler)
+            self.assertEqual(cur_bf16["optimizer_steps"], 1)
+            with self.assertRaisesRegex(ValueError, "missing required GradScaler state"):
+                v2.load_resume(resume_bf16, layer2, opt2, sched2, sig_bf16, scaler=scaler2)
+
+        # Verify run_train_full wires compute_dtype into signature and passes scaler to save_resume & load_resume.
+        src = inspect.getsource(v2.run_train_full)
+        self.assertIn('"compute_dtype": compute_dtype_str', src)
+        self.assertIn("load_resume(resume_path, model, opt, sched, signature, scaler=scaler)", src)
+        self.assertIn("scaler=scaler,", src)
+        self.assertIn('"overflow_skips": overflow_skips', src)
+        self.assertIn('"optimizer_steps": optimizer_steps', src)
+        self.assertIn('"update_windows": update_windows', src)
+
+    def _build_b13_pair(
+        self,
+        *,
+        n_pos: int = 24,
+        n_neg: int = 6,
+        deltas_pt: list[float] | None = None,
+        mlx_extra_gain: bool = False,
+        mlx_drop_count: int = 0,
+        mlx_hn_fp: int = 0,
+        torch_hn_fp: int = 0,
+    ) -> tuple[list[dict], list[dict]]:
+        mlx_list, torch_list = [], []
+        if deltas_pt is None:
+            deltas_pt = [0.0] * n_pos
+        for i in range(n_pos):
+            sid = f"pos-{i:02d}"
+            lbl = str((i % 9) + 1)
+            gt = [{"label": lbl, "bbox_2d": [100.0, 200.0, 107.0, 207.0]}]
+            d = deltas_pt[i] if i < len(deltas_pt) else 0.0
+            if mlx_extra_gain and i == n_pos - 1:
+                # Torch misses last GT marker, MLX hits it -> 1 gain, 1 unmatched_mlx_box (23/24 = 95.8% agreement)
+                tb: list[dict] = []
+                mb = [{"label": lbl, "bbox_2d": [100.0, 200.0, 107.0, 207.0]}]
+            elif i < mlx_drop_count:
+                # MLX misses GT marker that Torch hits -> paired loss + unmatched_torch_box
+                tb = [{"label": lbl, "bbox_2d": [100.0, 200.0, 107.0, 207.0]}]
+                mb = []
+            else:
+                tb = [{"label": lbl, "bbox_2d": [100.0, 200.0, 107.0, 207.0]}]
+                mb = [{"label": lbl, "bbox_2d": [100.0 + d, 200.0, 107.0 + d, 207.0]}]
+            torch_list.append(_make_receipt(sid, pred_boxes=tb, gt_boxes=gt))
+            mlx_list.append(_make_receipt(sid, pred_boxes=mb, gt_boxes=gt))
+        for j in range(n_neg):
+            sid = f"neg-{j:02d}"
+            tb = [{"label": "9", "bbox_2d": [50.0, 50.0, 57.0, 57.0]}] if j < torch_hn_fp else []
+            mb = [{"label": "9", "bbox_2d": [50.0, 50.0, 57.0, 57.0]}] if j < mlx_hn_fp else []
+            torch_list.append(_make_receipt(sid, pred_boxes=tb, gt_boxes=[]))
+            mlx_list.append(_make_receipt(sid, pred_boxes=mb, gt_boxes=[]))
+        return mlx_list, torch_list
+
+    def test_b7_strict_vs_b13_quant_parity_and_cli_metadata(self) -> None:
+        # 1) 8-bit Gate-2-like profile: median=0.0, p90=1.3, 1 MLX gain (23/24=95.8% paired agreement), 0 HN FPs.
+        #    Fails b7_strict (1 unmatched MLX box), PASSES b13_quant!
+        deltas_8bit = [0.0] * 19 + [0.4, 0.9, 1.3, 1.4, 0.0]
+        mlx_8, torch_8 = self._build_b13_pair(deltas_pt=deltas_8bit, mlx_extra_gain=True)
+        p_b7 = mlx_eval.compare_receipts(mlx_8, torch_8, parity_mode="b7_strict", min_strips=30)
+        self.assertFalse(p_b7["parity_passed"])
+        self.assertEqual(p_b7["parity_mode"], "b7_strict")
+        self.assertEqual(p_b7["unmatched_mlx_boxes"], 1)
+
+        p_b13_8bit = mlx_eval.compare_receipts(mlx_8, torch_8, parity_mode="b13_quant", min_strips=30)
+        self.assertTrue(p_b13_8bit["parity_passed"], p_b13_8bit)
+        self.assertEqual(p_b13_8bit["parity_mode"], "b13_quant")
+        self.assertEqual(p_b13_8bit["median_box_delta_pt"], 0.0)
+        self.assertLess(p_b13_8bit["p90_box_delta_pt"], 1.5)
+        self.assertEqual(p_b13_8bit["paired_center_gains"], 1)
+        self.assertEqual(p_b13_8bit["paired_center_losses"], 0)
+        self.assertEqual(p_b13_8bit["mlx_hard_negative_fp"], 0)
+        self.assertEqual(p_b13_8bit["torch_hard_negative_fp"], 0)
+        self.assertGreater(p_b13_8bit["center_f1_delta"], 0.0)
+        self.assertAlmostEqual(p_b13_8bit["paired_box_agreement"], 23.0 / 24.0, places=4)
+
+        # 2) 4-bit Gate-2-like profile: median=1.84 >= 1.5, max=15.46 -> FAILS b13_quant cleanly!
+        deltas_4bit = [1.84] * 22 + [4.2, 15.46]
+        mlx_4, torch_4 = self._build_b13_pair(deltas_pt=deltas_4bit)
+        p_b13_4bit = mlx_eval.compare_receipts(mlx_4, torch_4, parity_mode="b13_quant", min_strips=30)
+        self.assertFalse(p_b13_4bit["parity_passed"])
+        self.assertAlmostEqual(p_b13_4bit["median_box_delta_pt"], 1.84, places=4)
+        self.assertTrue(any("median_box_delta_pt" in r for r in p_b13_4bit["failure_reasons"]))
+
+        # 3) B13 regression traps: p90 >= 3.5, HN FP regression, paired loss > gain+2 / agreement < 0.90,
+        #    and structural corruptions (missing strip, malformed status, grid mismatch) MUST all fail BOTH modes!
+        deltas_bad_p90 = [0.0] * 20 + [3.6, 3.8, 4.0, 4.2]
+        mlx_p90, torch_p90 = self._build_b13_pair(deltas_pt=deltas_bad_p90)
+        r_p90 = mlx_eval.compare_receipts(mlx_p90, torch_p90, parity_mode="b13_quant", min_strips=30)
+        self.assertFalse(r_p90["parity_passed"])
+        self.assertTrue(any("p90_box_delta_pt" in r for r in r_p90["failure_reasons"]))
+
+        mlx_hn, torch_hn = self._build_b13_pair(mlx_hn_fp=1, torch_hn_fp=0)
+        r_hn = mlx_eval.compare_receipts(mlx_hn, torch_hn, parity_mode="b13_quant", min_strips=30)
+        self.assertFalse(r_hn["parity_passed"])
+        self.assertTrue(any("hard-negative FP regression" in r for r in r_hn["failure_reasons"]))
+
+        mlx_drop, torch_drop = self._build_b13_pair(mlx_drop_count=3)
+        r_drop = mlx_eval.compare_receipts(mlx_drop, torch_drop, parity_mode="b13_quant", min_strips=30)
+        self.assertFalse(r_drop["parity_passed"])
+        self.assertTrue(any("paired_center_losses" in r for r in r_drop["failure_reasons"]))
+        self.assertTrue(any("paired_box_agreement" in r for r in r_drop["failure_reasons"]))
+
+        for mode in ("b7_strict", "b13_quant"):
+            # Missing strip
+            r_miss = mlx_eval.compare_receipts(mlx_8[:-1], torch_8, parity_mode=mode, min_strips=30)
+            self.assertFalse(r_miss["parity_passed"], mode)
+            # Malformed status
+            mlx_mal = [dict(x) for x in mlx_8]
+            mlx_mal[0]["status"] = "malformed"
+            r_mal = mlx_eval.compare_receipts(mlx_mal, torch_8, parity_mode=mode, min_strips=30)
+            self.assertFalse(r_mal["parity_passed"], mode)
+            # Grid mismatch
+            mlx_gm = [dict(x) for x in mlx_8]
+            mlx_gm[0]["image_grid_thw"] = [1, 18, 40]
+            r_gm = mlx_eval.compare_receipts(mlx_gm, torch_8, parity_mode=mode, min_strips=30)
+            self.assertFalse(r_gm["parity_passed"], mode)
+            self.assertTrue(any("image_grid_thw mismatch" in r for r in r_gm["failure_reasons"]))
+
+        # 4) CLI flags & metadata helpers (input_id from colab-pack.json, bit_width from conversion_meta/config)
+        ap = mlx_eval.build_arg_parser()
+        ns_def = ap.parse_args(["eval", "--model", "m", "--pack", "p", "--out", "o"])
+        self.assertEqual(ns_def.parity_mode, "b7_strict")
+        self.assertIsNone(ns_def.input_id)
+        ns_b13 = ap.parse_args(
+            ["eval", "--model", "m", "--pack", "p", "--out", "o", "--parity-mode", "b13_quant", "--input-id", "a" * 64]
+        )
+        self.assertEqual(ns_b13.parity_mode, "b13_quant")
+        self.assertEqual(ns_b13.input_id, "a" * 64)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pack = root / "pack"
+            pack.mkdir()
+            (pack / "colab-pack.json").write_text(json.dumps({"input_id": "d" * 64}))
+            self.assertEqual(mlx_eval._resolve_pack_input_id(pack, None), "d" * 64)
+            self.assertEqual(mlx_eval._resolve_pack_input_id(pack, "e" * 64), "e" * 64)
+
+            m8 = root / "mlx-8bit"
+            m8.mkdir()
+            (m8 / "config.json").write_text(json.dumps({"quantization": {"bits": 8, "group_size": 64}}))
+            self.assertEqual(mlx_eval._resolve_model_bit_width(m8, None), 8)
+            (m8 / "conversion_meta.json").write_text(json.dumps({"bits": 4}))
+            self.assertEqual(mlx_eval._resolve_model_bit_width(m8, None), 4)
+
+    def test_validate_gate_receipts_structured_b7_and_b13_enforcement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            parity_path = p / "parity.jsonl"
+            parity_path.write_text("\n".join(json.dumps({"strip_id": f"p{i}", "key": "W_VAL1"}) for i in range(30)) + "\n")
+            parity_sha = v2.file_sha256(parity_path)
+            b7_sha = "7" * 64
+            dry_input_id = "a" * 64
+            adapter_sha = {
+                "adapter_config.json": "b" * 64,
+                "adapter_model.safetensors": "c" * 64,
+            }
+            base_cfg = {
+                "model_id": v2.DEFAULT_MODEL_ID,
+                "revision": v2.DEFAULT_REVISION,
+                "coord_mode": "qwen25_abs",
+                "patch_size": 14,
+                "min_pixels": common.V2_MIN_PIXELS,
+                "max_pixels": common.V2_MAX_PIXELS,
+                "enable_thinking": False,
+                "input_id": dry_input_id,
+                "adapter_sha256": adapter_sha,
+            }
+
+            def _make_structured_receipts(*, nested: bool = False) -> dict:
+                b7_metrics = {
+                    "parity_mode": "b7_strict",
+                    "parity_passed": True,
+                    "compared_strips": 4,
+                    "matched_gt_tp_boxes": 4,
+                    "unmatched_mlx_boxes": 0,
+                    "unmatched_torch_boxes": 0,
+                    "grid_match_rate": 1.0,
+                    "max_box_delta_pt": 0.4,
+                    "parity_tol_pt": 2.0,
+                }
+                b13_metrics = {
+                    "parity_mode": "b13_quant",
+                    "parity_passed": True,
+                    "compared_strips": 30,
+                    "matched_gt_tp_boxes": 22,
+                    "matched_pred_boxes": 23,
+                    "unmatched_mlx_boxes": 1,
+                    "unmatched_torch_boxes": 0,
+                    "grid_match_rate": 1.0,
+                    "median_box_delta_pt": 0.0,
+                    "p90_box_delta_pt": 1.3,
+                    "center_f1_delta": 0.042,
+                    "mlx_hard_negative_fp": 0,
+                    "torch_hard_negative_fp": 0,
+                    "paired_center_gains": 1,
+                    "paired_center_losses": 0,
+                    "paired_box_agreement": 23.0 / 24.0,
+                }
+                dry = {
+                    **base_cfg,
+                    "passed": True,
+                    "final_loss": 0.03,
+                    "train_metrics": v2.aggregate_receipt_metrics(_good_train_receipts(16, 4)),
+                    "shifted_metrics": _good_shifted_metrics(4),
+                    "unseen_metrics": v2.aggregate_receipt_metrics(_good_unseen_receipts(4)),
+                    "gate": {"passed": True, "failures": []},
+                }
+                if nested:
+                    b7 = {**base_cfg, "parity_mode": "b7_strict", "parity_passed": True, "parity_jsonl_sha256": b7_sha, "parity": b7_metrics}
+                    b13 = {**base_cfg, "bit_width": 8, "parity_mode": "b13_quant", "parity_passed": True, "parity_jsonl_sha256": parity_sha, "parity": b13_metrics}
+                else:
+                    b7 = {**base_cfg, "parity_jsonl_sha256": b7_sha, **b7_metrics}
+                    b13 = {**base_cfg, "bit_width": 8, "parity_jsonl_sha256": parity_sha, **b13_metrics}
+                return {"dry_run": dry, "mlx_parity_b7": b7, "mlx_parity_b13": b13}
+
+            def _check(payload: dict) -> dict:
+                (p / "gate_receipts.json").write_text(json.dumps(payload))
+                return v2.validate_gate_receipts(
+                    p,
+                    model_id=v2.DEFAULT_MODEL_ID,
+                    revision=v2.DEFAULT_REVISION,
+                    coord_mode="qwen25_abs",
+                    min_pixels=common.V2_MIN_PIXELS,
+                    max_pixels=common.V2_MAX_PIXELS,
+                    enable_thinking=False,
+                    patch_size=14,
+                )
+
+            # Valid flat and nested mlx_summary.json-style receipts BOTH pass!
+            _check(_make_structured_receipts(nested=False))
+            _check(_make_structured_receipts(nested=True))
+
+            # Missing either B7 or B13 fails loudly
+            no_b7 = _make_structured_receipts()
+            no_b7.pop("mlx_parity_b7")
+            with self.assertRaisesRegex(ValueError, "missing 'mlx_parity_b7'"):
+                _check(no_b7)
+
+            no_b13 = _make_structured_receipts()
+            no_b13.pop("mlx_parity_b13")
+            with self.assertRaisesRegex(ValueError, "missing 'mlx_parity_b13'"):
+                _check(no_b13)
+
+            # B7 checks: wrong parity_mode, <4 strips, max_box_delta_pt >= 2.0, unmatched > 0
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b7"]["parity_mode"] = "b13_quant"
+            with self.assertRaisesRegex(ValueError, "b7_strict"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b7"]["compared_strips"] = 3
+            with self.assertRaisesRegex(ValueError, "compared_strips=3 < min_strips=4"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b7"]["max_box_delta_pt"] = 2.0
+            with self.assertRaisesRegex(ValueError, "max_box_delta_pt < 2.0"):
+                _check(bad)
+
+            # B13 checks: 4-bit median >= 1.5, p90 >= 3.5, center_f1_delta < -0.05, HN FP regression,
+            # missing bit_width, wrong parity_jsonl_sha256, wrong strip count vs pack parity.jsonl
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["median_box_delta_pt"] = 1.84
+            with self.assertRaisesRegex(ValueError, "median_box_delta_pt < 1.5"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["p90_box_delta_pt"] = 3.5
+            with self.assertRaisesRegex(ValueError, "p90_box_delta_pt < 3.5"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["center_f1_delta"] = -0.06
+            with self.assertRaisesRegex(ValueError, "center_f1_delta >= -0.05"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["mlx_hard_negative_fp"] = 1
+            with self.assertRaisesRegex(ValueError, "hard-negative FP regression"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"].pop("bit_width")
+            with self.assertRaisesRegex(ValueError, "bit_width"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["parity_jsonl_sha256"] = "f" * 64
+            with self.assertRaisesRegex(ValueError, "parity_jsonl_sha256"):
+                _check(bad)
+
+            # Cross-section binding: patch_size, input_id, adapter_sha256 mismatches MUST fail!
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["patch_size"] = 16
+            with self.assertRaisesRegex(ValueError, "patch_size"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b7"]["input_id"] = "9" * 64
+            with self.assertRaisesRegex(ValueError, "input_id mismatch"):
+                _check(bad)
+
+            bad = _make_structured_receipts()
+            bad["mlx_parity_b13"]["adapter_sha256"] = {
+                "adapter_config.json": "0" * 64,
+                "adapter_model.safetensors": "c" * 64,
+            }
+            with self.assertRaisesRegex(ValueError, "adapter_sha256 mismatch"):
+                _check(bad)
+
+            # Contradictory top-level vs nested parity value MUST fail!
+            bad = _make_structured_receipts(nested=True)
+            bad["mlx_parity_b13"]["median_box_delta_pt"] = 0.0
+            bad["mlx_parity_b13"]["parity"]["median_box_delta_pt"] = 1.84
+            with self.assertRaisesRegex(ValueError, "contradictory"):
+                _check(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

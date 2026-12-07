@@ -2778,6 +2778,12 @@ def _pack_images_tar(
             if not src_path.is_file():
                 raise FileNotFoundError(f"Cannot pack missing image for {sid!r}: {src_path}")
             sha = file_sha256(src_path).lower()
+            declared_sha = str(raw_row.get("image_sha256") or "").strip().lower()
+            if declared_sha and declared_sha != sha:
+                raise ValueError(
+                    f"Image SHA-256 mismatch for {sid!r} ({src_path}): "
+                    f"row declares {declared_sha}, actual file hashes to {sha}"
+                )
             name = src_path.name
             if not name or "/" in name or "\\" in name or name in (".", ".."):
                 raise ValueError(f"Unsafe image filename for {sid!r}: {name!r}")

@@ -21,6 +21,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import gc
 import glob
@@ -55,6 +56,13 @@ DEFAULT_PATCH_SIZE = getattr(common, "QWEN25_PATCH_SIZE", 14)
 DEFAULT_MIN_PIXELS = getattr(common, "V2_MIN_PIXELS", 3136)
 DEFAULT_MAX_PIXELS = getattr(common, "V2_MAX_PIXELS", 500_192)
 VALID_NON_ERROR_STATUSES = frozenset({"accepted", "none"})
+VALID_PARITY_MODES = ("b7_strict", "b13_quant")
+B13_MAX_MEDIAN_BOX_DELTA_PT = 1.5
+B13_MAX_P90_BOX_DELTA_PT = 3.5
+B13_MIN_CENTER_F1_DELTA = -0.05
+B13_MAX_PAIRED_LOSS_EXCESS = 2
+B13_MIN_PAIRED_BOX_AGREEMENT = 0.90
+MLX_CACHE_LIMIT_BYTES = 256 * 1024 * 1024
 MANIFEST_REQUIRED_KEYS = (
     "model_id",
     "revision",
@@ -643,21 +651,28 @@ def compare_receipts(
     tol_y_pt: float = 5.0,
     expected_strip_ids: list[str] | set[str] | tuple[str, ...] | None = None,
     require_gt: bool = True,
+    parity_mode: str = "b7_strict",
 ) -> dict[str, Any]:
-    """Strictly compare MLX receipts against Torch receipts for B7/B13 backend parity.
+    """Compare MLX receipts against Torch receipts for B7 (strict pipeline) or B13 (quantization) parity.
 
-    Enforces:
-      - Zero duplicate strip IDs in either side (and in `expected_strip_ids` if supplied).
-      - Exact strip ID set equality (`torch_ids == mlx_ids`, and `== expected_strip_ids` when supplied).
-      - `len(torch_ids) >= min_strips` (default 30).
-      - 100% valid non-error statuses (`accepted`/`none`, uncapped) and valid geometry on all strips.
-      - 100% identical `image_grid_thw`.
-      - When `require_gt=True`: every strip carries matching `gt_pdf_markers`, at least 1 positive GT box exists,
-        at least 1 predicted box matches BOTH across backends (`< parity_tol_pt`) AND against a true-positive GT
-        marker (`matched_gt_tp_boxes >= 1`), and both backends achieve `center_f1 > 0.0` (blocking shared FPs on
-        negative controls from passing parity when positives are missed).
-      - Zero unmatched boxes between Torch and MLX, and unrounded `max_box_delta_pt < parity_tol_pt`.
+    Modes:
+      - `b7_strict` (default, B7 >=4 frozen positive-GT strips): preserves all strict checks
+        (`grid_match_rate == 1.0`, zero unmatched boxes, unrounded `max_box_delta_pt < parity_tol_pt`,
+        `matched_gt_tp_boxes >= 1`, no missing/dup/invalid/capped/geometry/GT issues).
+      - `b13_quant` (B13 >=30 frozen held-out strips covering positives + hard-negative controls):
+        enforces all structural hard gates (`compared_strips >= min_strips`, exact strip set equality,
+        zero invalid/capped/geometry/GT issues, `grid_match_rate == 1.0`, `matched_gt_tp_boxes >= 1`),
+        plus frozen downstream-click-tolerance quantization gates:
+          - `mlx_hard_negative_fp <= torch_hard_negative_fp`
+          - `median_box_delta_pt < 1.5`
+          - `p90_box_delta_pt < 3.5`
+          - `center_f1_delta >= -0.05`
+          - `paired_center_losses <= paired_center_gains + 2`
+          - `paired_box_agreement >= 0.90`
     """
+    if parity_mode not in VALID_PARITY_MODES:
+        raise ValueError(f"Unsupported parity_mode {parity_mode!r}; expected one of {VALID_PARITY_MODES}")
+
     mlx_list, mlx_summary = _extract_receipts_and_metrics(mlx_input)
     torch_list, torch_summary = _extract_receipts_and_metrics(torch_input)
 
@@ -700,10 +715,15 @@ def compare_receipts(
     unmatched_torch_boxes = 0
     positive_gt_strips = 0
     positive_gt_boxes = 0
+    negative_gt_strips = 0
     matched_boxes_on_positive_strips = 0
     matched_gt_tp_boxes = 0
     mlx_gt_center_tp = 0
     torch_gt_center_tp = 0
+    paired_center_gains = 0
+    paired_center_losses = 0
+    mlx_hard_negative_fp = 0
+    torch_hard_negative_fp = 0
 
     paired_mlx: list[dict[str, Any]] = []
     paired_torch: list[dict[str, Any]] = []
@@ -748,16 +768,27 @@ def compare_receipts(
             if _canonical_gt_signature(m_gt) != _canonical_gt_signature(t_gt):
                 gt_mismatch_strips.append(sid)
             gt_eff = m_gt
-        if isinstance(gt_eff, list) and len(gt_eff) > 0:
-            positive_gt_strips += 1
-            positive_gt_boxes += len(gt_eff)
 
         m_boxes = mr.get("pdf_markers") or []
         t_boxes = tr.get("pdf_markers") or []
+        if isinstance(gt_eff, list):
+            if len(gt_eff) > 0:
+                positive_gt_strips += 1
+                positive_gt_boxes += len(gt_eff)
+            else:
+                negative_gt_strips += 1
+                mlx_hard_negative_fp += len(m_boxes)
+                torch_hard_negative_fp += len(t_boxes)
+
         m_gt_map = _match_boxes_to_gt_indices(m_boxes, gt_eff, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt) if gt_eff else {}
         t_gt_map = _match_boxes_to_gt_indices(t_boxes, gt_eff, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt) if gt_eff else {}
         mlx_gt_center_tp += len(m_gt_map)
         torch_gt_center_tp += len(t_gt_map)
+        if gt_eff:
+            m_hit_gts = set(m_gt_map.values())
+            t_hit_gts = set(t_gt_map.values())
+            paired_center_gains += len(m_hit_gts - t_hit_gts)
+            paired_center_losses += len(t_hit_gts - m_hit_gts)
 
         candidates: list[tuple[float, float, int, int]] = []
         for mi, mb in enumerate(m_boxes):
@@ -799,11 +830,14 @@ def compare_receipts(
     grid_match_rate = (grid_matches / n) if n else None
     raw_match_rate = round(raw_matches / n, 6) if n else None
     status_match_rate = round(status_matches / n, 6) if n else None
-    # Keep unrounded floats for strict `< parity_tol_pt` threshold comparison.
+    # Keep unrounded floats for strict threshold comparisons.
     max_box_delta = float(max(box_deltas)) if box_deltas else None
     med_box_delta = float(statistics.median(box_deltas)) if box_deltas else None
+    p90_box_delta = float(percentile(box_deltas, 90.0)) if box_deltas else None
     max_center_delta = float(max(center_deltas)) if center_deltas else None
     med_center_delta = float(statistics.median(center_deltas)) if center_deltas else None
+    p90_center_delta = float(percentile(center_deltas, 90.0)) if center_deltas else None
+    paired_box_agreement = compared_boxes / max(1, compared_boxes + max(unmatched_mlx_boxes, unmatched_torch_boxes))
 
     mlx_f1 = _compute_center_f1_over_receipts(paired_mlx, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt)
     torch_f1 = _compute_center_f1_over_receipts(paired_torch, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt)
@@ -811,9 +845,8 @@ def compare_receipts(
         mlx_f1 = float(mlx_summary["center_f1"])
     if torch_f1 is None and isinstance(torch_summary, dict) and torch_summary.get("center_f1") is not None:
         torch_f1 = float(torch_summary["center_f1"])
-    center_f1_delta = (
-        round(mlx_f1 - torch_f1, 6) if (mlx_f1 is not None and torch_f1 is not None) else None
-    )
+    center_f1_delta_raw = (mlx_f1 - torch_f1) if (mlx_f1 is not None and torch_f1 is not None) else None
+    center_f1_delta = round(center_f1_delta_raw, 6) if center_f1_delta_raw is not None else None
 
     failure_reasons: list[str] = []
     if duplicate_expected_ids:
@@ -868,17 +901,47 @@ def compare_receipts(
                 f"non-positive localization F1 on parity split: mlx_center_f1={mlx_f1}, torch_center_f1={torch_f1}"
             )
     if compared_boxes < 1:
-        failure_reasons.append("compared_boxes == 0 (need >= 1 matched positive box; undefined max_box_delta_pt fails)")
-    if unmatched_mlx_boxes != 0 or unmatched_torch_boxes != 0:
-        failure_reasons.append(
-            f"unmatched predicted boxes: mlx={unmatched_mlx_boxes}, torch={unmatched_torch_boxes}"
-        )
-    if max_box_delta is None or not (max_box_delta < float(parity_tol_pt)):
-        failure_reasons.append(
-            f"unrounded max_box_delta_pt={max_box_delta} >= parity_tol_pt={float(parity_tol_pt)}"
-        )
+        failure_reasons.append("compared_boxes == 0 (need >= 1 matched positive box; undefined box delta fails)")
+
+    if parity_mode == "b7_strict":
+        if unmatched_mlx_boxes != 0 or unmatched_torch_boxes != 0:
+            failure_reasons.append(
+                f"unmatched predicted boxes: mlx={unmatched_mlx_boxes}, torch={unmatched_torch_boxes}"
+            )
+        if max_box_delta is None or not (max_box_delta < float(parity_tol_pt)):
+            failure_reasons.append(
+                f"unrounded max_box_delta_pt={max_box_delta} >= parity_tol_pt={float(parity_tol_pt)}"
+            )
+    else:  # b13_quant
+        if mlx_hard_negative_fp > torch_hard_negative_fp:
+            failure_reasons.append(
+                f"hard-negative FP regression: mlx_hard_negative_fp={mlx_hard_negative_fp} > "
+                f"torch_hard_negative_fp={torch_hard_negative_fp}"
+            )
+        if med_box_delta is None or not (med_box_delta < B13_MAX_MEDIAN_BOX_DELTA_PT):
+            failure_reasons.append(
+                f"median_box_delta_pt={med_box_delta} >= {B13_MAX_MEDIAN_BOX_DELTA_PT}"
+            )
+        if p90_box_delta is None or not (p90_box_delta < B13_MAX_P90_BOX_DELTA_PT):
+            failure_reasons.append(
+                f"p90_box_delta_pt={p90_box_delta} >= {B13_MAX_P90_BOX_DELTA_PT}"
+            )
+        if center_f1_delta_raw is None or not (center_f1_delta_raw >= B13_MIN_CENTER_F1_DELTA):
+            failure_reasons.append(
+                f"center_f1_delta={center_f1_delta_raw} < {B13_MIN_CENTER_F1_DELTA}"
+            )
+        if paired_center_losses > paired_center_gains + B13_MAX_PAIRED_LOSS_EXCESS:
+            failure_reasons.append(
+                f"paired_center_losses={paired_center_losses} > "
+                f"paired_center_gains + {B13_MAX_PAIRED_LOSS_EXCESS} ({paired_center_gains + B13_MAX_PAIRED_LOSS_EXCESS})"
+            )
+        if paired_box_agreement < B13_MIN_PAIRED_BOX_AGREEMENT:
+            failure_reasons.append(
+                f"paired_box_agreement={paired_box_agreement:.4f} < {B13_MIN_PAIRED_BOX_AGREEMENT}"
+            )
 
     return {
+        "parity_mode": parity_mode,
         "compared_strips": n,
         "min_strips": int(min_strips),
         "duplicate_mlx_ids": duplicate_mlx_ids,
@@ -896,6 +959,7 @@ def compare_receipts(
         "gt_mismatch_strips": gt_mismatch_strips,
         "positive_gt_strips": positive_gt_strips,
         "positive_gt_boxes": positive_gt_boxes,
+        "negative_gt_strips": negative_gt_strips,
         "grid_matches": grid_matches,
         "grid_match_rate": round(grid_match_rate, 6) if grid_match_rate is not None else None,
         "grid_mismatches": grid_mismatches,
@@ -907,12 +971,19 @@ def compare_receipts(
         "matched_gt_tp_boxes": matched_gt_tp_boxes,
         "mlx_gt_center_tp": mlx_gt_center_tp,
         "torch_gt_center_tp": torch_gt_center_tp,
+        "paired_center_gains": paired_center_gains,
+        "paired_center_losses": paired_center_losses,
+        "mlx_hard_negative_fp": mlx_hard_negative_fp,
+        "torch_hard_negative_fp": torch_hard_negative_fp,
+        "paired_box_agreement": paired_box_agreement,
         "unmatched_mlx_boxes": unmatched_mlx_boxes,
         "unmatched_torch_boxes": unmatched_torch_boxes,
         "max_box_delta_pt": max_box_delta,
         "median_box_delta_pt": med_box_delta,
+        "p90_box_delta_pt": p90_box_delta,
         "max_center_delta_pt": max_center_delta,
         "median_center_delta_pt": med_center_delta,
+        "p90_center_delta_pt": p90_center_delta,
         "mlx_center_f1": round(mlx_f1, 6) if mlx_f1 is not None else None,
         "torch_center_f1": round(torch_f1, 6) if torch_f1 is not None else None,
         "center_f1_delta": center_f1_delta,
@@ -1339,6 +1410,25 @@ def _copy_mlx_sidecars(
     _chmod_tree_writable(target_dir)
 
 
+@contextlib.contextmanager
+def _mlx_cache_limit_scope(mx_mod: Any, limit_bytes: int = MLX_CACHE_LIMIT_BYTES):
+    """Single owner for bounding MLX Metal buffer cache and restoring the caller's true original limit."""
+    prev_cache_limit = None
+    if hasattr(mx_mod, "set_cache_limit"):
+        try:
+            prev_cache_limit = mx_mod.set_cache_limit(int(limit_bytes))
+        except Exception:
+            prev_cache_limit = None
+    try:
+        yield prev_cache_limit
+    finally:
+        if prev_cache_limit is not None and hasattr(mx_mod, "set_cache_limit"):
+            try:
+                mx_mod.set_cache_limit(prev_cache_limit)
+            except Exception:
+                pass
+
+
 def _direct_mlx_merge_and_quantize_one(
     *,
     base_snapshot_path: Path,
@@ -1348,6 +1438,7 @@ def _direct_mlx_merge_and_quantize_one(
     bits: int,
     q_group_size: int = DEFAULT_Q_GROUP_SIZE,
     q_mode: str = DEFAULT_Q_MODE,
+    eager_eval: bool = False,
 ) -> dict[str, Any]:
     """Merge PEFT LoRA weights directly into loaded MLX model, quantize identically to `mlx_vlm.convert`, and save."""
     import mlx.core as mx
@@ -1388,69 +1479,58 @@ def _direct_mlx_merge_and_quantize_one(
 
         target.update(tree_map_with_path(set_dtype, target.parameters()))
 
-    prev_cache_limit = None
-    if hasattr(mx, "set_cache_limit"):
+    with _mlx_cache_limit_scope(mx, MLX_CACHE_LIMIT_BYTES):
         try:
-            prev_cache_limit = mx.set_cache_limit(256 * 1024 * 1024)
-        except Exception:
-            prev_cache_limit = None
+            flat_base = dict(tree_flatten(target.parameters()))
+            merge_stats: dict[str, Any] = {}
+            merged_flat = merge_peft_lora_into_weights(
+                flat_base,
+                adapter_weights,
+                adapter_config,
+                stats_out=merge_stats,
+                eager_eval=bool(eager_eval),
+            )
+            target.update(
+                tree_unflatten([(k, merged_flat[k]) for k in merge_stats["merged_keys"]])
+            )
+            del flat_base, merged_flat
 
-    try:
-        flat_base = dict(tree_flatten(target.parameters()))
-        merge_stats: dict[str, Any] = {}
-        merged_flat = merge_peft_lora_into_weights(
-            flat_base,
-            adapter_weights,
-            adapter_config,
-            stats_out=merge_stats,
-            eager_eval=False,
-        )
-        target.update(
-            tree_unflatten([(k, merged_flat[k]) for k in merge_stats["merged_keys"]])
-        )
-        del flat_base, merged_flat
+            config.setdefault("vision_config", {})
+            target, config = quantize_model(
+                target,
+                config,
+                q_group_size,
+                int(bits),
+                mode=q_mode,
+                quant_predicate=base_quant_predicate,
+            )
 
-        config.setdefault("vision_config", {})
-        target, config = quantize_model(
-            target,
-            config,
-            q_group_size,
-            int(bits),
-            mode=q_mode,
-            quant_predicate=base_quant_predicate,
-        )
-
-        # Stream-evaluate quantized modules one parent module at a time so each
-        # lazy BF16 weight -> FP32 LoRA delta -> quantized (weight, scales, biases)
-        # graph is materialized and its BF16/FP32 temporaries immediately freed
-        # before loading the next layer (keeps peak RAM ~3-5.5 GB instead of >11 GB).
-        module_groups: dict[str, list[Any]] = {}
-        for k, v in tree_flatten(target.parameters()):
-            prefix = k.rsplit(".", 1)[0] if "." in k else k
-            module_groups.setdefault(prefix, []).append(v)
-        for idx, (_prefix, arrs) in enumerate(module_groups.items(), 1):
-            if hasattr(mx, "eval"):
-                mx.eval(*arrs)
-            if idx % 8 == 0 and hasattr(mx, "clear_cache"):
+            # Stream-evaluate quantized modules one parent module at a time so each
+            # lazy BF16 weight -> FP32 LoRA delta -> quantized (weight, scales, biases)
+            # graph is materialized and its BF16/FP32 temporaries immediately freed
+            # before loading the next layer (keeps peak RAM ~3-5.5 GB instead of >11 GB).
+            module_groups: dict[str, list[Any]] = {}
+            for k, v in tree_flatten(target.parameters()):
+                prefix = k.rsplit(".", 1)[0] if "." in k else k
+                module_groups.setdefault(prefix, []).append(v)
+            for idx, (_prefix, arrs) in enumerate(module_groups.items(), 1):
+                if hasattr(mx, "eval"):
+                    mx.eval(*arrs)
+                if idx % 8 == 0 and hasattr(mx, "clear_cache"):
+                    mx.clear_cache()
+            del module_groups
+            gc.collect()
+            if hasattr(mx, "clear_cache"):
                 mx.clear_cache()
-        del module_groups
-        gc.collect()
-        if hasattr(mx, "clear_cache"):
-            mx.clear_cache()
 
-        target_dir.mkdir(parents=True, exist_ok=True)
-        save_weights(target_dir, target, donate_weights=True)
-        _copy_mlx_sidecars(base_snapshot_path, target_dir, processor, config)
-    finally:
-        del target, model, config, processor
-        gc.collect()
-        if hasattr(mx, "clear_cache"):
-            mx.clear_cache()
-        if prev_cache_limit is not None and hasattr(mx, "set_cache_limit"):
-            try:
-                mx.set_cache_limit(prev_cache_limit)
-            except Exception:
-                pass
+            target_dir.mkdir(parents=True, exist_ok=True)
+            save_weights(target_dir, target, donate_weights=True)
+            _copy_mlx_sidecars(base_snapshot_path, target_dir, processor, config)
+        finally:
+            del target, model, config, processor
+            gc.collect()
+            if hasattr(mx, "clear_cache"):
+                mx.clear_cache()
     return merge_stats
 
 
@@ -1529,7 +1609,6 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
 
         import mlx.core as mx
 
-        mx.set_cache_limit(256 * 2**20)
         base_snapshot_path = _resolve_base_snapshot_path(base_model, revision)
         adapter_cfg_path = adapter_dir / "adapter_config.json"
         adapter_wt_path = adapter_dir / "adapter_model.safetensors"
@@ -1729,6 +1808,58 @@ def _apply_mlx_chat_template(processor: Any, config: Any, prompt: str, *, enable
         return apply_chat_template(processor, config, prompt, num_images=1)
 
 
+def _resolve_pack_input_id(pack_dir: Path, explicit_input_id: str | None = None) -> str | None:
+    if explicit_input_id is not None and str(explicit_input_id).strip():
+        return str(explicit_input_id).strip()
+    pack_meta = pack_dir / "colab-pack.json"
+    if pack_meta.is_file():
+        try:
+            data = json.loads(pack_meta.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("input_id"):
+                return str(data["input_id"]).strip()
+        except Exception:
+            pass
+    return None
+
+
+def _resolve_model_bit_width(model_path: Path, manifest: dict[str, Any] | None = None) -> int | None:
+    def _coerce_bits(val: Any) -> int | None:
+        if isinstance(val, int) and not isinstance(val, bool) and val > 0:
+            return int(val)
+        return None
+
+    meta_path = model_path / "conversion_meta.json"
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(meta, dict):
+                bits = _coerce_bits(meta.get("bits"))
+                if bits is not None:
+                    return bits
+        except Exception:
+            pass
+
+    cfg_path = model_path / "config.json"
+    if cfg_path.is_file():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            if isinstance(cfg, dict):
+                for qkey in ("quantization", "quantization_config"):
+                    qcfg = cfg.get(qkey)
+                    if isinstance(qcfg, dict):
+                        bits = _coerce_bits(qcfg.get("bits"))
+                        if bits is not None:
+                            return bits
+        except Exception:
+            pass
+
+    if isinstance(manifest, dict):
+        bits = _coerce_bits(manifest.get("mlx_bits"))
+        if bits is not None:
+            return bits
+    return None
+
+
 def _extract_geometry(row: dict[str, Any]) -> tuple[list[int], tuple[int, int], list[float], list[float]] | None:
     raw_bounds = row.get("crop_bounds")
     if raw_bounds is None and "bounds" in row:
@@ -1792,183 +1923,187 @@ def cmd_eval(args: argparse.Namespace) -> int:
     from mlx_vlm import load, stream_generate
     from mlx_vlm.utils import prepare_inputs
 
-    mx.set_cache_limit(256 * 2**20)
+    input_id = _resolve_pack_input_id(pack_dir, getattr(args, "input_id", None))
+    bit_width = _resolve_model_bit_width(model_path, manifest)
+    parity_mode = str(getattr(args, "parity_mode", "b7_strict") or "b7_strict")
+
     swap_start = read_vm_swap_bytes()
     rusage_start = read_rusage_v4_footprint()
 
-    t_load0 = time.monotonic()
-    model, processor = load(str(args.model), trust_remote_code=False)
-    cold_load_s = round(time.monotonic() - t_load0, 4)
+    with _mlx_cache_limit_scope(mx, MLX_CACHE_LIMIT_BYTES):
+        t_load0 = time.monotonic()
+        model, processor = load(str(args.model), trust_remote_code=False)
+        cold_load_s = round(time.monotonic() - t_load0, 4)
 
-    pin_image_processor(processor, min_pixels=min_pixels, max_pixels=max_pixels)
-    vcfg = getattr(model.config, "vision_config", None)
-    patch_size = int(getattr(vcfg, "patch_size", DEFAULT_PATCH_SIZE))
-    if manifest is not None and int(manifest["patch_size"]) != patch_size:
-        raise ValueError(
-            f"Loaded model patch_size={patch_size} != adapter_manifest.json patch_size={manifest['patch_size']}"
-        )
-    image_token_index = getattr(model.config, "image_token_index", None)
-    tokenizer = getattr(processor, "tokenizer", processor)
-    prompt_str = c.build_prompt(coord_mode=coord_mode)
+        pin_image_processor(processor, min_pixels=min_pixels, max_pixels=max_pixels)
+        vcfg = getattr(model.config, "vision_config", None)
+        patch_size = int(getattr(vcfg, "patch_size", DEFAULT_PATCH_SIZE))
+        if manifest is not None and int(manifest["patch_size"]) != patch_size:
+            raise ValueError(
+                f"Loaded model patch_size={patch_size} != adapter_manifest.json patch_size={manifest['patch_size']}"
+            )
+        image_token_index = getattr(model.config, "image_token_index", None)
+        tokenizer = getattr(processor, "tokenizer", processor)
+        prompt_str = c.build_prompt(coord_mode=coord_mode)
 
-    receipts: list[dict[str, Any]] = []
-    strip_latencies: list[float] = []
-    peak_mlx_bytes_max = int(mx.get_peak_memory())
-    peak_rss_bytes_max = read_peak_rss_bytes()
-    peak_phys_bytes_max = rusage_start.get("phys_footprint") or 0
-    peak_lifetime_phys = rusage_start.get("ri_lifetime_max_phys_footprint") or 0
-    max_swap_bytes = swap_start if swap_start is not None else None
-    t_eval0 = time.monotonic()
+        receipts: list[dict[str, Any]] = []
+        strip_latencies: list[float] = []
+        peak_mlx_bytes_max = int(mx.get_peak_memory())
+        peak_rss_bytes_max = read_peak_rss_bytes()
+        peak_phys_bytes_max = rusage_start.get("phys_footprint") or 0
+        peak_lifetime_phys = rusage_start.get("ri_lifetime_max_phys_footprint") or 0
+        max_swap_bytes = swap_start if swap_start is not None else None
+        t_eval0 = time.monotonic()
 
-    for idx, row in enumerate(rows):
-        rel = row.get("image_rel") or row.get("image")
-        img_path = Path(rel) if Path(rel).is_absolute() else (pack_dir / rel)
-        img = c.load_image_rgb(img_path)
+        for idx, row in enumerate(rows):
+            rel = row.get("image_rel") or row.get("image")
+            img_path = Path(rel) if Path(rel).is_absolute() else (pack_dir / rel)
+            img = c.load_image_rgb(img_path)
 
-        t0 = time.monotonic()
-        chat_prompt = _apply_mlx_chat_template(
-            processor, model.config, prompt_str, enable_thinking=enable_thinking
-        )
-        tensors = prepare_inputs(
-            processor,
-            images=[img],
-            prompts=chat_prompt,
-            image_token_index=image_token_index,
-        )
-        grid_thw = _normalize_grid(tensors.get("image_grid_thw"))
-        if grid_thw is not None:
-            proc_w = int(grid_thw[2]) * patch_size
-            proc_h = int(grid_thw[1]) * patch_size
-        else:
-            proc_w, proc_h = img.size
-        input_tokens = int(tensors["input_ids"].size)
-
-        gen_token_ids, streamed_text, gen_tokens, capped, finish_reason = collect_mlx_stream_output(
-            stream_generate(
-                model,
+            t0 = time.monotonic()
+            chat_prompt = _apply_mlx_chat_template(
+                processor, model.config, prompt_str, enable_thinking=enable_thinking
+            )
+            tensors = prepare_inputs(
                 processor,
-                chat_prompt,
-                temperature=0.0,
-                repetition_penalty=None,
+                images=[img],
+                prompts=chat_prompt,
+                image_token_index=image_token_index,
+            )
+            grid_thw = _normalize_grid(tensors.get("image_grid_thw"))
+            if grid_thw is not None:
+                proc_w = int(grid_thw[2]) * patch_size
+                proc_h = int(grid_thw[1]) * patch_size
+            else:
+                proc_w, proc_h = img.size
+            input_tokens = int(tensors["input_ids"].size)
+
+            gen_token_ids, streamed_text, gen_tokens, capped, finish_reason = collect_mlx_stream_output(
+                stream_generate(
+                    model,
+                    processor,
+                    chat_prompt,
+                    temperature=0.0,
+                    repetition_penalty=None,
+                    max_tokens=int(args.max_tokens),
+                    verbose=False,
+                    mask=tensors.pop("attention_mask", None),
+                    **tensors,
+                ),
                 max_tokens=int(args.max_tokens),
-                verbose=False,
-                mask=tensors.pop("attention_mask", None),
-                **tensors,
-            ),
-            max_tokens=int(args.max_tokens),
-        )
-        mx.synchronize()
-        elapsed_s = round(time.monotonic() - t0, 4)
-        strip_latencies.append(elapsed_s)
+            )
+            mx.synchronize()
+            elapsed_s = round(time.monotonic() - t0, 4)
+            strip_latencies.append(elapsed_s)
 
-        raw_text, raw_with_special_tokens = decode_generated_tokens(
-            tokenizer, gen_token_ids, streamed_text
-        )
+            raw_text, raw_with_special_tokens = decode_generated_tokens(
+                tokenizer, gen_token_ids, streamed_text
+            )
 
-        peak_mlx_bytes = int(mx.get_peak_memory())
-        peak_rss_bytes = read_peak_rss_bytes()
-        ru = read_rusage_v4_footprint()
-        phys_bytes = ru.get("phys_footprint")
-        lifetime_phys = ru.get("ri_lifetime_max_phys_footprint")
-        swap_now = read_vm_swap_bytes()
+            peak_mlx_bytes = int(mx.get_peak_memory())
+            peak_rss_bytes = read_peak_rss_bytes()
+            ru = read_rusage_v4_footprint()
+            phys_bytes = ru.get("phys_footprint")
+            lifetime_phys = ru.get("ri_lifetime_max_phys_footprint")
+            swap_now = read_vm_swap_bytes()
 
-        peak_mlx_bytes_max = max(peak_mlx_bytes_max, peak_mlx_bytes)
-        peak_rss_bytes_max = max(peak_rss_bytes_max, peak_rss_bytes)
-        if phys_bytes is not None:
-            peak_phys_bytes_max = max(peak_phys_bytes_max, phys_bytes)
-        if lifetime_phys is not None:
-            peak_lifetime_phys = max(peak_lifetime_phys, lifetime_phys)
-        if swap_now is not None:
-            max_swap_bytes = swap_now if max_swap_bytes is None else max(max_swap_bytes, swap_now)
+            peak_mlx_bytes_max = max(peak_mlx_bytes_max, peak_mlx_bytes)
+            peak_rss_bytes_max = max(peak_rss_bytes_max, peak_rss_bytes)
+            if phys_bytes is not None:
+                peak_phys_bytes_max = max(peak_phys_bytes_max, phys_bytes)
+            if lifetime_phys is not None:
+                peak_lifetime_phys = max(peak_lifetime_phys, lifetime_phys)
+            if swap_now is not None:
+                max_swap_bytes = swap_now if max_swap_bytes is None else max(max_swap_bytes, swap_now)
 
-        parsed_markers, status, parse_meta = c.parse_vlm_markers(
-            raw_text,
-            coord_mode=coord_mode,
-            proc_size=(proc_w, proc_h),
-            capped=capped,
-        )
+            parsed_markers, status, parse_meta = c.parse_vlm_markers(
+                raw_text,
+                coord_mode=coord_mode,
+                proc_size=(proc_w, proc_h),
+                capped=capped,
+            )
 
-        geom = _extract_geometry(row)
-        pdf_markers: list[dict[str, Any]] | None = None
-        conversion_errors: list[str] = []
-        if geom is not None and grid_thw is not None:
-            crop_bounds, scan_size, frame, to_pdf = geom
-            pdf_markers = []
-            for m in parsed_markers:
-                try:
-                    pbox = c.proc_box_to_pdf(
-                        _marker_box(m),
-                        tuple(grid_thw),
-                        crop_bounds,
-                        scan_size,
-                        frame,
-                        to_pdf,
-                        coord_mode=coord_mode,
-                        patch_size=patch_size,
-                    )
-                    pdf_markers.append({"label": m["label"], "bbox_2d": pbox})
-                except Exception as exc:
-                    conversion_errors.append(f"{m}: {exc}")
-            if conversion_errors and not pdf_markers and status == "accepted":
-                status = "out_of_range"
-        else:
-            crop_bounds = row.get("crop_bounds")
-            scan_size = row.get("scan_size")
+            geom = _extract_geometry(row)
+            pdf_markers: list[dict[str, Any]] | None = None
+            conversion_errors: list[str] = []
+            if geom is not None and grid_thw is not None:
+                crop_bounds, scan_size, frame, to_pdf = geom
+                pdf_markers = []
+                for m in parsed_markers:
+                    try:
+                        pbox = c.proc_box_to_pdf(
+                            _marker_box(m),
+                            tuple(grid_thw),
+                            crop_bounds,
+                            scan_size,
+                            frame,
+                            to_pdf,
+                            coord_mode=coord_mode,
+                            patch_size=patch_size,
+                        )
+                        pdf_markers.append({"label": m["label"], "bbox_2d": pbox})
+                    except Exception as exc:
+                        conversion_errors.append(f"{m}: {exc}")
+                if conversion_errors and not pdf_markers and status == "accepted":
+                    status = "out_of_range"
+            else:
+                crop_bounds = row.get("crop_bounds")
+                scan_size = row.get("scan_size")
 
-        gt_pdf = row.get("gt_pdf_markers")
-        row_score = None
-        if gt_pdf is not None and pdf_markers is not None:
-            row_score = c.score_box_localization(pdf_markers, gt_pdf)
+            gt_pdf = row.get("gt_pdf_markers")
+            row_score = None
+            if gt_pdf is not None and pdf_markers is not None:
+                row_score = c.score_box_localization(pdf_markers, gt_pdf)
 
-        receipt = {
-            "row_index": idx,
-            "strip_id": v2.row_strip_id(row, idx),
-            "key": row.get("key"),
-            "page_index": row.get("page_index"),
-            "image_rel": rel,
-            "backend": "mlx",
-            "model_path": str(args.model),
-            "coord_mode": coord_mode,
-            "patch_size": patch_size,
-            "min_pixels": min_pixels,
-            "max_pixels": max_pixels,
-            "image_size": [img.width, img.height],
-            "image_grid_thw": grid_thw,
-            "proc_size": [proc_w, proc_h],
-            "crop_bounds": crop_bounds,
-            "scan_size": list(scan_size) if scan_size is not None else None,
-            "input_tokens": input_tokens,
-            "generation_tokens": gen_tokens,
-            "max_tokens": int(args.max_tokens),
-            "finish_reason": finish_reason,
-            "capped": bool(capped),
-            "raw_text": raw_text,
-            "raw_with_special_tokens": raw_with_special_tokens,
-            "generated_token_ids": gen_token_ids,
-            "status": status,
-            "parse_meta": parse_meta,
-            "parsed_markers": parsed_markers,
-            "pdf_markers": pdf_markers,
-            "conversion_errors": conversion_errors,
-            "gt_pdf_markers": gt_pdf,
-            "row_score": row_score,
-            "elapsed_s": elapsed_s,
-            "peak_mlx_bytes": peak_mlx_bytes,
-            "peak_mlx_gb": bytes_to_gb(peak_mlx_bytes),
-            "peak_mlx_gib": bytes_to_gib(peak_mlx_bytes),
-            "peak_rss_bytes": peak_rss_bytes,
-            "peak_rss_gb": bytes_to_gb(peak_rss_bytes),
-            "peak_rss_gib": bytes_to_gib(peak_rss_bytes),
-            "phys_footprint_bytes": phys_bytes,
-            "ri_lifetime_max_phys_footprint": lifetime_phys,
-            "vm_swap_bytes": swap_now,
-        }
-        receipts.append(receipt)
-        print(
-            f"  [mlx {idx + 1}/{len(rows)}] {receipt['strip_id']} grid={grid_thw} "
-            f"status={status} {elapsed_s:.2f}s mlx={receipt['peak_mlx_gib']:.2f}GiB rss={receipt['peak_rss_gib']:.2f}GiB",
-            flush=True,
-        )
+            receipt = {
+                "row_index": idx,
+                "strip_id": v2.row_strip_id(row, idx),
+                "key": row.get("key"),
+                "page_index": row.get("page_index"),
+                "image_rel": rel,
+                "backend": "mlx",
+                "model_path": str(args.model),
+                "coord_mode": coord_mode,
+                "patch_size": patch_size,
+                "min_pixels": min_pixels,
+                "max_pixels": max_pixels,
+                "image_size": [img.width, img.height],
+                "image_grid_thw": grid_thw,
+                "proc_size": [proc_w, proc_h],
+                "crop_bounds": crop_bounds,
+                "scan_size": list(scan_size) if scan_size is not None else None,
+                "input_tokens": input_tokens,
+                "generation_tokens": gen_tokens,
+                "max_tokens": int(args.max_tokens),
+                "finish_reason": finish_reason,
+                "capped": bool(capped),
+                "raw_text": raw_text,
+                "raw_with_special_tokens": raw_with_special_tokens,
+                "generated_token_ids": gen_token_ids,
+                "status": status,
+                "parse_meta": parse_meta,
+                "parsed_markers": parsed_markers,
+                "pdf_markers": pdf_markers,
+                "conversion_errors": conversion_errors,
+                "gt_pdf_markers": gt_pdf,
+                "row_score": row_score,
+                "elapsed_s": elapsed_s,
+                "peak_mlx_bytes": peak_mlx_bytes,
+                "peak_mlx_gb": bytes_to_gb(peak_mlx_bytes),
+                "peak_mlx_gib": bytes_to_gib(peak_mlx_bytes),
+                "peak_rss_bytes": peak_rss_bytes,
+                "peak_rss_gb": bytes_to_gb(peak_rss_bytes),
+                "peak_rss_gib": bytes_to_gib(peak_rss_bytes),
+                "phys_footprint_bytes": phys_bytes,
+                "ri_lifetime_max_phys_footprint": lifetime_phys,
+                "vm_swap_bytes": swap_now,
+            }
+            receipts.append(receipt)
+            print(
+                f"  [mlx {idx + 1}/{len(rows)}] {receipt['strip_id']} grid={grid_thw} "
+                f"status={status} {elapsed_s:.2f}s mlx={receipt['peak_mlx_gib']:.2f}GiB rss={receipt['peak_rss_gib']:.2f}GiB",
+                flush=True,
+            )
 
     metrics = v2.aggregate_receipt_metrics(receipts)
     swap_end = read_vm_swap_bytes()
@@ -2006,6 +2141,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
             parity_tol_pt=args.parity_tol_pt,
             min_strips=args.min_parity_strips,
             expected_strip_ids=all_expected_ids,
+            parity_mode=parity_mode,
         )
         print("TORCH_VS_MLX_PARITY:", json.dumps(parity, indent=2), flush=True)
 
@@ -2015,6 +2151,9 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "model_id": manifest["model_id"] if manifest else None,
         "revision": manifest["revision"] if manifest else None,
         "adapter_sha256": manifest.get("adapter_sha256") if manifest else None,
+        "input_id": input_id,
+        "bit_width": bit_width,
+        "parity_mode": parity_mode,
         "pack": str(pack_dir),
         "jsonl": str(jsonl_path),
         "parity_jsonl_sha256": _file_sha256(jsonl_path),
@@ -2082,6 +2221,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--max-tokens", type=int, default=512)
     p_ev.add_argument("--limit", type=int, default=None)
     p_ev.add_argument("--compare-torch", default=None, help="Torch receipts JSON path for B7/B13 parity comparison")
+    p_ev.add_argument(
+        "--parity-mode",
+        choices=VALID_PARITY_MODES,
+        default="b7_strict",
+        help="Parity gate mode: b7_strict (strict pipeline parity) or b13_quant (quantization parity)",
+    )
+    p_ev.add_argument(
+        "--input-id",
+        default=None,
+        help="Optional pack input_id override (default: read from pack colab-pack.json if present)",
+    )
     p_ev.add_argument("--parity-tol-pt", type=float, default=2.0)
     p_ev.add_argument("--min-parity-strips", type=int, default=30, help="Minimum strips required for parity pass")
     p_ev.add_argument("--enable-thinking", action=argparse.BooleanOptionalAction, default=None)

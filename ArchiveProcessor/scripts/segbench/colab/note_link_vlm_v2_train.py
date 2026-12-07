@@ -66,6 +66,12 @@ VALID_COORD_MODES = ("qwen25_abs", "qwen3_norm1000")
 REQUIRED_SPLITS = ("train", "val", "diagnostic", "sealed_fresh_test")
 REQUIRED_ADAPTER_FILES = ("adapter_config.json", "adapter_model.safetensors")
 MIN_PARITY_STRIPS = 30
+MIN_B7_PARITY_STRIPS = 4
+B13_MAX_MEDIAN_BOX_DELTA_PT = 1.5
+B13_MAX_P90_BOX_DELTA_PT = 3.5
+B13_MIN_CENTER_F1_DELTA = -0.05
+B13_MAX_PAIRED_LOSS_EXCESS = 2
+B13_MIN_PAIRED_BOX_AGREEMENT = 0.90
 COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
@@ -874,6 +880,256 @@ def _extract_adapter_sha256(section: dict[str, Any], *, label: str) -> dict[str,
     return out
 
 
+def _parity_field(section: dict[str, Any], key: str, *, label: str) -> Any:
+    """Read a parity metric from either top-level `section` or nested `section['parity']`, rejecting contradictions."""
+    has_top = key in section and section[key] is not None
+    nested = section.get("parity") if isinstance(section.get("parity"), dict) else None
+    has_nested = nested is not None and key in nested and nested[key] is not None
+    if has_top and has_nested and section[key] != nested[key]:
+        raise ValueError(
+            f"gate_receipts.json[{label}] contradictory top-level vs nested parity value for {key!r}: "
+            f"{section[key]!r} != {nested[key]!r}"
+        )
+    if has_top:
+        return section[key]
+    if has_nested:
+        return nested[key]
+    return None
+
+
+def _strict_float(val: Any, label: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{label} must be a finite number (got {val!r})")
+    f = float(val)
+    if not math.isfinite(f):
+        raise ValueError(f"{label} must be finite (got {val!r})")
+    return f
+
+
+def _validate_strict_b7_parity_section(
+    section: dict[str, Any],
+    *,
+    label: str,
+    min_strips: int,
+    require_b7_mode: bool,
+    pack_dir: Path,
+    check_pack_parity_file: bool,
+) -> None:
+    parity_passed = _parity_field(section, "parity_passed", label=label)
+    if parity_passed is not True or section.get("passed") is False:
+        raise ValueError(
+            f"gate_receipts.json[{label}] parity gate did not pass: "
+            f"parity_passed={parity_passed!r}, passed={section.get('passed')!r}"
+        )
+    pmode = _parity_field(section, "parity_mode", label=label)
+    if require_b7_mode:
+        if pmode != "b7_strict":
+            raise ValueError(
+                f"gate_receipts.json[{label}] requires parity_mode == 'b7_strict' (got {pmode!r})"
+            )
+    elif pmode is not None and pmode != "b7_strict":
+        raise ValueError(
+            f"gate_receipts.json[{label}] legacy parity requires parity_mode == 'b7_strict' when set (got {pmode!r})"
+        )
+
+    comp_strips = _strict_int(
+        _parity_field(section, "compared_strips", label=label),
+        f"gate_receipts.json[{label}].compared_strips",
+    )
+    if comp_strips < int(min_strips):
+        raise ValueError(
+            f"gate_receipts.json[{label}] compared_strips={comp_strips} < min_strips={int(min_strips)}"
+        )
+    matched_gt_tp = _strict_int(
+        _parity_field(section, "matched_gt_tp_boxes", label=label),
+        f"gate_receipts.json[{label}].matched_gt_tp_boxes",
+    )
+    if matched_gt_tp < 1:
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires matched_gt_tp_boxes >= 1 (got {matched_gt_tp})"
+        )
+    um_mlx = _strict_int(
+        _parity_field(section, "unmatched_mlx_boxes", label=label),
+        f"gate_receipts.json[{label}].unmatched_mlx_boxes",
+    )
+    um_torch = _strict_int(
+        _parity_field(section, "unmatched_torch_boxes", label=label),
+        f"gate_receipts.json[{label}].unmatched_torch_boxes",
+    )
+    if um_mlx != 0 or um_torch != 0:
+        raise ValueError(f"gate_receipts.json[{label}] has non-zero unmatched boxes (mlx={um_mlx}, torch={um_torch})")
+    gmr = _parity_field(section, "grid_match_rate", label=label)
+    if gmr != 1.0:
+        raise ValueError(f"gate_receipts.json[{label}] requires grid_match_rate == 1.0 (got {gmr!r})")
+    max_delta = _parity_field(section, "max_box_delta_pt", label=label)
+    if max_delta is None or not (_strict_float(max_delta, f"gate_receipts.json[{label}].max_box_delta_pt") < 2.0):
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires max_box_delta_pt < 2.0 pt (got {max_delta!r})"
+        )
+    rec_tol = _parity_field(section, "parity_tol_pt", label=label)
+    if rec_tol is not None and _strict_float(rec_tol, f"gate_receipts.json[{label}].parity_tol_pt") > 2.0:
+        raise ValueError(
+            f"gate_receipts.json[{label}] used relaxed parity_tol_pt={rec_tol} > 2.0 pt"
+        )
+
+    parity_sha = section.get("parity_jsonl_sha256")
+    if not is_sha256_hex(parity_sha):
+        raise ValueError(
+            f"gate_receipts.json[{label}] missing valid 64-hex parity_jsonl_sha256 (got {parity_sha!r})"
+        )
+    if check_pack_parity_file:
+        parity_path = pack_dir / "parity.jsonl"
+        if parity_path.is_file():
+            actual_parity_sha = file_sha256(parity_path).lower()
+            if str(parity_sha).lower() != actual_parity_sha:
+                raise ValueError(
+                    f"gate_receipts.json[{label}].parity_jsonl_sha256 ({parity_sha}) != "
+                    f"pack parity.jsonl sha256 ({actual_parity_sha})"
+                )
+            parity_row_count = len(load_jsonl(parity_path))
+            if comp_strips != parity_row_count:
+                raise ValueError(
+                    f"gate_receipts.json[{label}] compared_strips={comp_strips} != "
+                    f"pack parity.jsonl rows={parity_row_count}"
+                )
+
+
+def _validate_b13_quant_parity_section(
+    section: dict[str, Any],
+    *,
+    label: str,
+    min_strips: int,
+    pack_dir: Path,
+) -> None:
+    parity_passed = _parity_field(section, "parity_passed", label=label)
+    if parity_passed is not True or section.get("passed") is False:
+        raise ValueError(
+            f"gate_receipts.json[{label}] parity gate did not pass: "
+            f"parity_passed={parity_passed!r}, passed={section.get('passed')!r}"
+        )
+    pmode = _parity_field(section, "parity_mode", label=label)
+    if pmode != "b13_quant":
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires parity_mode == 'b13_quant' (got {pmode!r})"
+        )
+
+    raw_bw = section.get("bit_width")
+    if raw_bw is None and "mlx_bits" in section:
+        raw_bw = section.get("mlx_bits")
+    bw = _strict_int(raw_bw, f"gate_receipts.json[{label}].bit_width")
+    if bw <= 0:
+        raise ValueError(f"gate_receipts.json[{label}].bit_width must be > 0 (got {bw})")
+
+    comp_strips = _strict_int(
+        _parity_field(section, "compared_strips", label=label),
+        f"gate_receipts.json[{label}].compared_strips",
+    )
+    if comp_strips < int(min_strips):
+        raise ValueError(
+            f"gate_receipts.json[{label}] compared_strips={comp_strips} < min_parity_strips={int(min_strips)}"
+        )
+    matched_gt_tp = _strict_int(
+        _parity_field(section, "matched_gt_tp_boxes", label=label),
+        f"gate_receipts.json[{label}].matched_gt_tp_boxes",
+    )
+    if matched_gt_tp < 1:
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires matched_gt_tp_boxes >= 1 (got {matched_gt_tp})"
+        )
+    gmr = _parity_field(section, "grid_match_rate", label=label)
+    if gmr != 1.0:
+        raise ValueError(f"gate_receipts.json[{label}] requires grid_match_rate == 1.0 (got {gmr!r})")
+
+    med_delta = _parity_field(section, "median_box_delta_pt", label=label)
+    if med_delta is None or not (
+        _strict_float(med_delta, f"gate_receipts.json[{label}].median_box_delta_pt") < B13_MAX_MEDIAN_BOX_DELTA_PT
+    ):
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires median_box_delta_pt < {B13_MAX_MEDIAN_BOX_DELTA_PT} pt (got {med_delta!r})"
+        )
+    p90_delta = _parity_field(section, "p90_box_delta_pt", label=label)
+    if p90_delta is None or not (
+        _strict_float(p90_delta, f"gate_receipts.json[{label}].p90_box_delta_pt") < B13_MAX_P90_BOX_DELTA_PT
+    ):
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires p90_box_delta_pt < {B13_MAX_P90_BOX_DELTA_PT} pt (got {p90_delta!r})"
+        )
+    f1_delta = _parity_field(section, "center_f1_delta", label=label)
+    if f1_delta is None or not (
+        _strict_float(f1_delta, f"gate_receipts.json[{label}].center_f1_delta") >= B13_MIN_CENTER_F1_DELTA
+    ):
+        raise ValueError(
+            f"gate_receipts.json[{label}] requires center_f1_delta >= {B13_MIN_CENTER_F1_DELTA} (got {f1_delta!r})"
+        )
+
+    mlx_hn_fp = _strict_int(
+        _parity_field(section, "mlx_hard_negative_fp", label=label),
+        f"gate_receipts.json[{label}].mlx_hard_negative_fp",
+    )
+    torch_hn_fp = _strict_int(
+        _parity_field(section, "torch_hard_negative_fp", label=label),
+        f"gate_receipts.json[{label}].torch_hard_negative_fp",
+    )
+    if mlx_hn_fp < 0 or torch_hn_fp < 0 or mlx_hn_fp > torch_hn_fp:
+        raise ValueError(
+            f"gate_receipts.json[{label}] hard-negative FP regression: "
+            f"mlx_hard_negative_fp={mlx_hn_fp} > torch_hard_negative_fp={torch_hn_fp}"
+        )
+
+    gains = _parity_field(section, "paired_center_gains", label=label)
+    losses = _parity_field(section, "paired_center_losses", label=label)
+    if gains is not None or losses is not None:
+        g_int = _strict_int(gains, f"gate_receipts.json[{label}].paired_center_gains")
+        l_int = _strict_int(losses, f"gate_receipts.json[{label}].paired_center_losses")
+        if g_int < 0 or l_int < 0 or l_int > g_int + B13_MAX_PAIRED_LOSS_EXCESS:
+            raise ValueError(
+                f"gate_receipts.json[{label}] paired_center_losses={l_int} > "
+                f"paired_center_gains + {B13_MAX_PAIRED_LOSS_EXCESS} ({g_int + B13_MAX_PAIRED_LOSS_EXCESS})"
+            )
+
+    pba = _parity_field(section, "paired_box_agreement", label=label)
+    if pba is not None:
+        if _strict_float(pba, f"gate_receipts.json[{label}].paired_box_agreement") < B13_MIN_PAIRED_BOX_AGREEMENT:
+            raise ValueError(
+                f"gate_receipts.json[{label}] paired_box_agreement={pba} < {B13_MIN_PAIRED_BOX_AGREEMENT}"
+            )
+    else:
+        mp = _parity_field(section, "matched_pred_boxes", label=label)
+        if mp is None:
+            mp = _parity_field(section, "compared_boxes", label=label)
+        um = _parity_field(section, "unmatched_mlx_boxes", label=label)
+        ut = _parity_field(section, "unmatched_torch_boxes", label=label)
+        if mp is not None and um is not None and ut is not None:
+            mp_i = _strict_int(mp, f"gate_receipts.json[{label}].matched_pred_boxes")
+            um_i = _strict_int(um, f"gate_receipts.json[{label}].unmatched_mlx_boxes")
+            ut_i = _strict_int(ut, f"gate_receipts.json[{label}].unmatched_torch_boxes")
+            ratio = mp_i / max(1, mp_i + max(um_i, ut_i))
+            if ratio < B13_MIN_PAIRED_BOX_AGREEMENT:
+                raise ValueError(
+                    f"gate_receipts.json[{label}] paired_box_agreement={ratio:.4f} < {B13_MIN_PAIRED_BOX_AGREEMENT}"
+                )
+
+    parity_sha = section.get("parity_jsonl_sha256")
+    if not is_sha256_hex(parity_sha):
+        raise ValueError(
+            f"gate_receipts.json[{label}] missing valid 64-hex parity_jsonl_sha256 (got {parity_sha!r})"
+        )
+    parity_path = pack_dir / "parity.jsonl"
+    if parity_path.is_file():
+        actual_parity_sha = file_sha256(parity_path).lower()
+        if str(parity_sha).lower() != actual_parity_sha:
+            raise ValueError(
+                f"gate_receipts.json[{label}].parity_jsonl_sha256 ({parity_sha}) != "
+                f"pack parity.jsonl sha256 ({actual_parity_sha})"
+            )
+        parity_row_count = len(load_jsonl(parity_path))
+        if comp_strips != parity_row_count:
+            raise ValueError(
+                f"gate_receipts.json[{label}] compared_strips={comp_strips} != "
+                f"pack parity.jsonl rows={parity_row_count}"
+            )
+
+
 def validate_gate_receipts(
     pack_dir: Path,
     *,
@@ -883,9 +1139,10 @@ def validate_gate_receipts(
     min_pixels: int,
     max_pixels: int,
     enable_thinking: bool | None = None,
+    patch_size: int | None = None,
     min_parity_strips: int = MIN_PARITY_STRIPS,
 ) -> dict[str, Any]:
-    """Enforce passed dry_run + mlx_parity receipts with matching model config, adapter hashes, and pack digests."""
+    """Enforce passed dry_run + MLX parity receipts (structured B7+B13 or legacy single mlx_parity) with full binding."""
     receipts_path = pack_dir / "gate_receipts.json"
     if not receipts_path.is_file():
         raise ValueError(f"train_full requires gate_receipts.json in {pack_dir} (dry_run + mlx_parity)")
@@ -894,11 +1151,30 @@ def validate_gate_receipts(
         raise ValueError("gate_receipts.json must be a JSON object")
 
     dry_run = receipts.get("dry_run")
-    mlx_parity = receipts.get("mlx_parity")
     if not isinstance(dry_run, dict):
         raise ValueError("gate_receipts.json missing 'dry_run' receipt object")
-    if not isinstance(mlx_parity, dict):
-        raise ValueError("gate_receipts.json missing 'mlx_parity' receipt object")
+
+    has_b7 = "mlx_parity_b7" in receipts
+    has_b13 = "mlx_parity_b13" in receipts
+    use_two_part = has_b7 or has_b13
+    if use_two_part:
+        mlx_b7 = receipts.get("mlx_parity_b7")
+        mlx_b13 = receipts.get("mlx_parity_b13")
+        if not isinstance(mlx_b7, dict):
+            raise ValueError("gate_receipts.json missing 'mlx_parity_b7' receipt object")
+        if not isinstance(mlx_b13, dict):
+            raise ValueError("gate_receipts.json missing 'mlx_parity_b13' receipt object")
+        parity_sections: list[tuple[str, dict[str, Any]]] = [
+            ("mlx_parity_b7", mlx_b7),
+            ("mlx_parity_b13", mlx_b13),
+        ]
+    else:
+        mlx_parity = receipts.get("mlx_parity")
+        if not isinstance(mlx_parity, dict):
+            raise ValueError(
+                "gate_receipts.json missing 'mlx_parity_b7'/'mlx_parity_b13' (or legacy 'mlx_parity') receipt object"
+            )
+        parity_sections = [("mlx_parity", mlx_parity)]
 
     if dry_run.get("passed") is not True:
         raise ValueError(f"gate_receipts.json dry_run gate did not pass: passed={dry_run.get('passed')!r}")
@@ -926,12 +1202,6 @@ def validate_gate_receipts(
     if not rechecked["passed"]:
         raise ValueError(f"gate_receipts.json[dry_run] failed independent gate re-verification: {rechecked['failures']}")
 
-    if mlx_parity.get("parity_passed") is not True or mlx_parity.get("passed") is False:
-        raise ValueError(
-            f"gate_receipts.json mlx_parity gate did not pass: "
-            f"parity_passed={mlx_parity.get('parity_passed')!r}, passed={mlx_parity.get('passed')!r}"
-        )
-
     pinned_rev = require_pinned_revision(model_id, revision)
     expected: dict[str, Any] = {
         "model_id": str(model_id),
@@ -943,7 +1213,9 @@ def validate_gate_receipts(
     if enable_thinking is not None:
         expected["enable_thinking"] = bool(enable_thinking)
 
-    for section_name, section in (("dry_run", dry_run), ("mlx_parity", mlx_parity)):
+    all_sections: list[tuple[str, dict[str, Any]]] = [("dry_run", dry_run), *parity_sections]
+    seen_patch_sizes: dict[str, int] = {}
+    for section_name, section in all_sections:
         sec_model = section.get("model_id") if "model_id" in section else section.get("model")
         actual: dict[str, Any] = {
             "model_id": None if sec_model is None else str(sec_model),
@@ -964,73 +1236,70 @@ def validate_gate_receipts(
         if mismatches:
             raise ValueError(f"gate_receipts.json[{section_name}] config mismatch: {mismatches}")
 
-    # Cryptographic linkage between dry_run, mlx_parity, and the staged train_full pack.
+        raw_ps = section.get("patch_size")
+        if raw_ps is None and isinstance(section.get("adapter_manifest"), dict):
+            raw_ps = section["adapter_manifest"].get("patch_size")
+        if raw_ps is not None:
+            ps_int = _strict_int(raw_ps, f"gate_receipts.json[{section_name}].patch_size")
+            if ps_int <= 0:
+                raise ValueError(f"gate_receipts.json[{section_name}].patch_size must be > 0 (got {ps_int})")
+            if patch_size is not None and ps_int != int(patch_size):
+                raise ValueError(
+                    f"gate_receipts.json[{section_name}] config mismatch: "
+                    f"{{'patch_size': {{'expected': {int(patch_size)}, 'actual': {ps_int}}}}}"
+                )
+            seen_patch_sizes[section_name] = ps_int
+        elif use_two_part:
+            raise ValueError(f"gate_receipts.json[{section_name}] missing required integer patch_size")
+
+    if len(set(seen_patch_sizes.values())) > 1:
+        raise ValueError(f"gate_receipts.json patch_size mismatch across sections: {seen_patch_sizes}")
+
+    # Cryptographic linkage between dry_run, every parity receipt, and the staged train_full pack.
     dry_input_id = dry_run.get("input_id") or dry_run.get("dry_run_input_id")
-    mlx_input_id = mlx_parity.get("input_id") or mlx_parity.get("dry_run_input_id")
     if not is_sha256_hex(dry_input_id):
         raise ValueError(f"gate_receipts.json[dry_run] missing valid 64-hex input_id (got {dry_input_id!r})")
-    if not is_sha256_hex(mlx_input_id):
-        raise ValueError(f"gate_receipts.json[mlx_parity] missing valid 64-hex input_id (got {mlx_input_id!r})")
-    if str(dry_input_id).lower() != str(mlx_input_id).lower():
-        raise ValueError(
-            f"gate_receipts.json input_id mismatch: dry_run={dry_input_id!r} != mlx_parity={mlx_input_id!r}"
-        )
-
     dry_adapter_sha = _extract_adapter_sha256(dry_run, label="dry_run")
-    mlx_adapter_sha = _extract_adapter_sha256(mlx_parity, label="mlx_parity")
-    if dry_adapter_sha != mlx_adapter_sha:
-        raise ValueError(
-            f"gate_receipts.json adapter_sha256 mismatch between dry_run and mlx_parity: "
-            f"{dry_adapter_sha} != {mlx_adapter_sha}"
-        )
 
-    # Verify MLX parity evidence strength, strict < 2.0 pt box delta, and exact parity.jsonl digest & row count.
-    comp_strips = _strict_int(mlx_parity.get("compared_strips"), "gate_receipts.json[mlx_parity].compared_strips")
-    if comp_strips < int(min_parity_strips):
-        raise ValueError(
-            f"gate_receipts.json[mlx_parity] compared_strips={comp_strips} < min_parity_strips={int(min_parity_strips)}"
-        )
-    matched_gt_tp = _strict_int(mlx_parity.get("matched_gt_tp_boxes"), "gate_receipts.json[mlx_parity].matched_gt_tp_boxes")
-    if matched_gt_tp < 1:
-        raise ValueError(
-            f"gate_receipts.json[mlx_parity] requires matched_gt_tp_boxes >= 1 (got {matched_gt_tp})"
-        )
-    um_mlx = _strict_int(mlx_parity.get("unmatched_mlx_boxes"), "gate_receipts.json[mlx_parity].unmatched_mlx_boxes")
-    um_torch = _strict_int(mlx_parity.get("unmatched_torch_boxes"), "gate_receipts.json[mlx_parity].unmatched_torch_boxes")
-    if um_mlx != 0 or um_torch != 0:
-        raise ValueError("gate_receipts.json[mlx_parity] has non-zero unmatched boxes")
-    if mlx_parity.get("grid_match_rate") != 1.0:
-        raise ValueError(f"gate_receipts.json[mlx_parity] requires grid_match_rate == 1.0 (got {mlx_parity.get('grid_match_rate')!r})")
-    max_delta = mlx_parity.get("max_box_delta_pt")
-    if max_delta is None or not (float(max_delta) < 2.0):
-        raise ValueError(
-            f"gate_receipts.json[mlx_parity] requires max_box_delta_pt < 2.0 pt (got {max_delta!r})"
-        )
-    rec_tol = mlx_parity.get("parity_tol_pt")
-    if rec_tol is not None and float(rec_tol) > 2.0:
-        raise ValueError(
-            f"gate_receipts.json[mlx_parity] used relaxed parity_tol_pt={rec_tol} > 2.0 pt"
-        )
+    for section_name, section in parity_sections:
+        sec_input_id = section.get("input_id") or section.get("dry_run_input_id")
+        if not is_sha256_hex(sec_input_id):
+            raise ValueError(f"gate_receipts.json[{section_name}] missing valid 64-hex input_id (got {sec_input_id!r})")
+        if str(dry_input_id).lower() != str(sec_input_id).lower():
+            raise ValueError(
+                f"gate_receipts.json input_id mismatch: dry_run={dry_input_id!r} != {section_name}={sec_input_id!r}"
+            )
+        sec_adapter_sha = _extract_adapter_sha256(section, label=section_name)
+        if dry_adapter_sha != sec_adapter_sha:
+            raise ValueError(
+                f"gate_receipts.json adapter_sha256 mismatch between dry_run and {section_name}: "
+                f"{dry_adapter_sha} != {sec_adapter_sha}"
+            )
 
-    parity_sha = mlx_parity.get("parity_jsonl_sha256")
-    if not is_sha256_hex(parity_sha):
-        raise ValueError(
-            f"gate_receipts.json[mlx_parity] missing valid 64-hex parity_jsonl_sha256 (got {parity_sha!r})"
+    if use_two_part:
+        _validate_strict_b7_parity_section(
+            receipts["mlx_parity_b7"],
+            label="mlx_parity_b7",
+            min_strips=MIN_B7_PARITY_STRIPS,
+            require_b7_mode=True,
+            pack_dir=pack_dir,
+            check_pack_parity_file=False,
         )
-    parity_path = pack_dir / "parity.jsonl"
-    if parity_path.is_file():
-        actual_parity_sha = file_sha256(parity_path).lower()
-        if str(parity_sha).lower() != actual_parity_sha:
-            raise ValueError(
-                f"gate_receipts.json[mlx_parity].parity_jsonl_sha256 ({parity_sha}) != "
-                f"pack parity.jsonl sha256 ({actual_parity_sha})"
-            )
-        parity_row_count = len(load_jsonl(parity_path))
-        if comp_strips != parity_row_count:
-            raise ValueError(
-                f"gate_receipts.json[mlx_parity] compared_strips={comp_strips} != "
-                f"pack parity.jsonl rows={parity_row_count}"
-            )
+        _validate_b13_quant_parity_section(
+            receipts["mlx_parity_b13"],
+            label="mlx_parity_b13",
+            min_strips=int(min_parity_strips),
+            pack_dir=pack_dir,
+        )
+    else:
+        _validate_strict_b7_parity_section(
+            receipts["mlx_parity"],
+            label="mlx_parity",
+            min_strips=int(min_parity_strips),
+            require_b7_mode=False,
+            pack_dir=pack_dir,
+            check_pack_parity_file=True,
+        )
 
     sm_sha = receipts.get("split_manifest_sha256")
     if sm_sha is not None:
@@ -1593,6 +1862,12 @@ def select_compute_dtype(torch_mod: Any) -> tuple[Any, bool]:
     return torch_mod.float16, True
 
 
+def compute_dtype_name(dtype: Any) -> str:
+    """Return canonical compute dtype identifier (`'bfloat16'`, `'float16'`, `'float32'`)."""
+    raw = str(dtype).strip()
+    return raw[len("torch.") :] if raw.startswith("torch.") else raw
+
+
 def load_model_for_vlm(model_id: str, *, revision: str | None = None, device_map: str | None = "auto"):
     """Load Qwen2.5-VL / Qwen3-VL / Qwen3.5 via `AutoModelForImageTextToText` in BF16/FP16 (CUDA) or FP32 (CPU)."""
     import torch
@@ -1960,15 +2235,69 @@ def eval_split(
     return receipts, metrics
 
 
-def save_resume(path: Path, model: Any, opt: Any, sched: Any, cursor: dict[str, Any], signature: dict[str, Any]) -> None:
+def run_amp_optimizer_step(
+    opt: Any,
+    sched: Any,
+    scaler: Any,
+    trainable_params: Any,
+    *,
+    use_fp16_scaler: bool,
+    max_grad_norm: float = 1.0,
+) -> dict[str, Any]:
+    """Execute one grad-accum update window with AMP GradScaler overflow detection.
+
+    Only advances `sched.step()` when the optimizer actually stepped (`not step_skipped`).
+    """
+    import torch
+
+    scaler_active = bool(use_fp16_scaler and scaler is not None and getattr(scaler, "is_enabled", lambda: True)())
+    if scaler_active:
+        scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(trainable_params, max_grad_norm)
+        scale_before = float(scaler.get_scale())
+        scaler.step(opt)
+        scaler.update()
+        scale_after = float(scaler.get_scale())
+        step_skipped = scale_after < scale_before
+    else:
+        torch.nn.utils.clip_grad_norm_(trainable_params, max_grad_norm)
+        opt.step()
+        scale_before = None
+        scale_after = None
+        step_skipped = False
+
+    if not step_skipped:
+        sched.step()
+    opt.zero_grad()
+    return {
+        "step_skipped": step_skipped,
+        "scale_before": scale_before,
+        "scale_after": scale_after,
+    }
+
+
+def save_resume(
+    path: Path,
+    model: Any,
+    opt: Any,
+    sched: Any,
+    cursor: dict[str, Any],
+    signature: dict[str, Any],
+    *,
+    scaler: Any = None,
+) -> None:
     import torch
     from peft import get_peft_model_state_dict
+
+    scaler_enabled = scaler is not None and bool(getattr(scaler, "is_enabled", lambda: True)())
+    scaler_state = scaler.state_dict() if scaler_enabled else None
 
     temp = path.with_suffix(".tmp")
     payload = {
         "adapter": get_peft_model_state_dict(model),
         "optimizer": opt.state_dict(),
         "schedule": sched.state_dict(),
+        "scaler": scaler_state,
         "rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
         "cursor": cursor,
@@ -1978,7 +2307,15 @@ def save_resume(path: Path, model: Any, opt: Any, sched: Any, cursor: dict[str, 
     os.replace(temp, path)
 
 
-def load_resume(path: Path, model: Any, opt: Any, sched: Any, signature: dict[str, Any]) -> dict[str, Any]:
+def load_resume(
+    path: Path,
+    model: Any,
+    opt: Any,
+    sched: Any,
+    signature: dict[str, Any],
+    *,
+    scaler: Any = None,
+) -> dict[str, Any]:
     import torch
     from peft import set_peft_model_state_dict
 
@@ -1988,9 +2325,15 @@ def load_resume(path: Path, model: Any, opt: Any, sched: Any, signature: dict[st
             f"resume.pt belongs to different inputs or training settings: "
             f"saved={saved.get('signature')} != current={signature}"
         )
+    scaler_enabled = scaler is not None and bool(getattr(scaler, "is_enabled", lambda: True)())
+    saved_scaler = saved.get("scaler")
+    if scaler_enabled and (not isinstance(saved_scaler, dict) or not saved_scaler):
+        raise ValueError("resume.pt missing required GradScaler state for enabled FP16 scaler")
     set_peft_model_state_dict(model, saved["adapter"])
     opt.load_state_dict(saved["optimizer"])
     sched.load_state_dict(saved["schedule"])
+    if scaler_enabled and isinstance(saved_scaler, dict):
+        scaler.load_state_dict(saved_scaler)
     torch.set_rng_state(saved["rng"])
     if torch.cuda.is_available() and saved.get("cuda_rng") is not None:
         torch.cuda.set_rng_state_all(saved["cuda_rng"])
@@ -2356,13 +2699,16 @@ def run_dry_run_overfit(args: argparse.Namespace, pack_dir: Path, out_dir: Path)
         ),
     )
 
-    _, use_fp16_scaler = select_compute_dtype(torch)
+    compute_dtype, use_fp16_scaler = select_compute_dtype(torch)
+    compute_dtype_str = compute_dtype_name(compute_dtype)
     scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
 
     model.train()
     t0 = time.monotonic()
     loss_curve: list[dict[str, Any]] = []
-    global_step = 0
+    optimizer_steps = 0
+    update_windows = 0
+    overflow_skips = 0
     for ep in range(1, epochs + 1):
         order = list(range(len(train_rows)))
         random.Random(args.seed + ep - 1).shuffle(order)
@@ -2390,29 +2736,40 @@ def run_dry_run_overfit(args: argparse.Namespace, pack_dir: Path, out_dir: Path)
             ep_weighted_loss += float(w_loss.detach().item())
 
             if (k + 1) % grad_accum == 0 or (k + 1) == len(order):
-                scaler.unscale_(opt)
-                torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
-                scale_before = scaler.get_scale() if use_fp16_scaler else None
-                scaler.step(opt)
-                scaler.update()
-                if not use_fp16_scaler or scaler.get_scale() >= scale_before:
-                    sched.step()
-                opt.zero_grad()
-                global_step += 1
+                step_info = run_amp_optimizer_step(
+                    opt,
+                    sched,
+                    scaler,
+                    trainable_params,
+                    use_fp16_scaler=use_fp16_scaler,
+                    max_grad_norm=1.0,
+                )
+                update_windows += 1
+                if step_info["step_skipped"]:
+                    overflow_skips += 1
+                else:
+                    optimizer_steps += 1
 
         mean_raw = ep_raw_loss / len(order)
         mean_w = ep_weighted_loss / len(order)
         lr_now = float(sched.get_last_lr()[0])
         rec = {
             "epoch": ep,
-            "global_step": global_step,
+            "global_step": optimizer_steps,
+            "optimizer_steps": optimizer_steps,
+            "update_windows": update_windows,
+            "overflow_skips": overflow_skips,
             "loss": round(mean_raw, 5),
             "weighted_loss": round(mean_w, 5),
             "lr": lr_now,
             "elapsed_s": round(time.monotonic() - t0, 1),
         }
         loss_curve.append(rec)
-        print(f"  [dry_run ep {ep}/{epochs}] loss={rec['loss']:.4f} w_loss={rec['weighted_loss']:.4f} lr={lr_now:.2e}", flush=True)
+        print(
+            f"  [dry_run ep {ep}/{epochs}] loss={rec['loss']:.4f} w_loss={rec['weighted_loss']:.4f} "
+            f"lr={lr_now:.2e} opt_steps={optimizer_steps} skips={overflow_skips}",
+            flush=True,
+        )
 
     final_loss = float(loss_curve[-1]["loss"])
     adapter_dir = out_dir / "adapter"
@@ -2526,6 +2883,10 @@ def run_dry_run_overfit(args: argparse.Namespace, pack_dir: Path, out_dir: Path)
         "min_pixels": args.min_pixels,
         "max_pixels": args.max_pixels,
         "enable_thinking": bool(args.enable_thinking),
+        "compute_dtype": compute_dtype_str,
+        "optimizer_steps": optimizer_steps,
+        "update_windows": update_windows,
+        "overflow_skips": overflow_skips,
         "final_loss": final_loss,
         "loss_curve": loss_curve,
         "preflight": preflight,
@@ -2598,6 +2959,11 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         val_rows=val_rows,
         parity_rows=parity_rows if parity_rows else None,
     )
+    preflight_patch = (
+        int(args.patch_size)
+        if getattr(args, "patch_size", None) is not None
+        else default_patch_size_for_coord_mode(args.coord_mode)
+    )
     gate_receipts = None
     if not args.skip_gate_check:
         gate_receipts = validate_gate_receipts(
@@ -2608,13 +2974,8 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
             min_pixels=args.min_pixels,
             max_pixels=args.max_pixels,
             enable_thinking=args.enable_thinking,
+            patch_size=preflight_patch,
         )
-
-    preflight_patch = (
-        int(args.patch_size)
-        if getattr(args, "patch_size", None) is not None
-        else default_patch_size_for_coord_mode(args.coord_mode)
-    )
 
     # Upfront row preflight BEFORE loading model weights.
     row_preflight: dict[str, Any] = {
@@ -2678,6 +3039,17 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         seed=args.seed,
     )
     patch_size = detect_patch_size(model, processor)
+    if gate_receipts is not None and int(patch_size) != int(preflight_patch):
+        validate_gate_receipts(
+            pack_dir,
+            model_id=args.model,
+            revision=args.revision,
+            coord_mode=args.coord_mode,
+            min_pixels=args.min_pixels,
+            max_pixels=args.max_pixels,
+            enable_thinking=args.enable_thinking,
+            patch_size=int(patch_size),
+        )
     preflight = run_preflight_checks(
         model,
         processor,
@@ -2705,11 +3077,16 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         ),
     )
 
+    compute_dtype, use_fp16_scaler = select_compute_dtype(torch)
+    compute_dtype_str = compute_dtype_name(compute_dtype)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
+
     signature = {
         "model": args.model,
         "revision": args.revision,
         "coord_mode": args.coord_mode,
         "patch_size": int(patch_size),
+        "compute_dtype": compute_dtype_str,
         "lora_scope": args.lora_scope,
         "rank": int(args.rank),
         "lora_alpha": int(args.lora_alpha),
@@ -2734,6 +3111,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
     resume_path = out_dir / "resume.pt"
     start_epoch = 1
     start_row_idx = 0
+    optimizer_steps = 0
+    update_windows = 0
+    overflow_skips = 0
     global_step = 0
     elapsed_prior = 0.0
     prior_peak = 0
@@ -2745,10 +3125,13 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
     resumed_ep_rows_seen = 0
 
     if args.resume and resume_path.is_file():
-        cursor = load_resume(resume_path, model, opt, sched, signature)
+        cursor = load_resume(resume_path, model, opt, sched, signature, scaler=scaler)
         start_epoch = int(cursor["epoch"])
         start_row_idx = int(cursor["row_idx"])
-        global_step = int(cursor["global_step"])
+        optimizer_steps = int(cursor.get("optimizer_steps", cursor.get("global_step", 0)))
+        update_windows = int(cursor.get("update_windows", cursor.get("global_step", optimizer_steps)))
+        overflow_skips = int(cursor.get("overflow_skips", 0))
+        global_step = optimizer_steps
         elapsed_prior = float(cursor.get("elapsed_s", 0.0))
         prior_peak = int(cursor.get("prior_peak", 0))
         best_metrics = cursor.get("best_metrics")
@@ -2759,12 +3142,10 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         resumed_ep_rows_seen = int(cursor.get("epoch_rows_seen", 0))
         print(
             f"Resumed from {resume_path}: epoch={start_epoch} row_idx={start_row_idx} "
-            f"global_step={global_step} best_epoch={best_epoch} ep_seen={resumed_ep_rows_seen}",
+            f"optimizer_steps={optimizer_steps} update_windows={update_windows} overflow_skips={overflow_skips} "
+            f"best_epoch={best_epoch} ep_seen={resumed_ep_rows_seen}",
             flush=True,
         )
-
-    _, use_fp16_scaler = select_compute_dtype(torch)
-    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
 
     log_path = out_dir / "train-log.jsonl"
     t0 = time.monotonic() - elapsed_prior
@@ -2812,20 +3193,28 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                 ep_rows_seen += 1
 
                 if (k + 1) % grad_accum == 0 or (k + 1) == len(order):
-                    scaler.unscale_(opt)
-                    torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
-                    scale_before = scaler.get_scale() if use_fp16_scaler else None
-                    scaler.step(opt)
-                    scaler.update()
-                    if not use_fp16_scaler or scaler.get_scale() >= scale_before:
-                        sched.step()
-                    opt.zero_grad()
-                    global_step += 1
+                    step_info = run_amp_optimizer_step(
+                        opt,
+                        sched,
+                        scaler,
+                        trainable_params,
+                        use_fp16_scaler=use_fp16_scaler,
+                        max_grad_norm=1.0,
+                    )
+                    update_windows += 1
+                    if step_info["step_skipped"]:
+                        overflow_skips += 1
+                    else:
+                        optimizer_steps += 1
+                    global_step = optimizer_steps
 
-                    if global_step % 10 == 0 or global_step == total_opt_steps or (k + 1) == len(order):
+                    if update_windows % 10 == 0 or update_windows == total_opt_steps or (k + 1) == len(order):
                         rec = {
                             "epoch": ep,
-                            "step": global_step,
+                            "step": optimizer_steps,
+                            "optimizer_steps": optimizer_steps,
+                            "update_windows": update_windows,
+                            "overflow_skips": overflow_skips,
                             "of": total_opt_steps,
                             "row": k + 1,
                             "rows_in_epoch": len(order),
@@ -2834,12 +3223,14 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                             "lr": float(sched.get_last_lr()[0]),
                             "elapsed_s": round(time.monotonic() - t0, 1),
                         }
+                        if use_fp16_scaler:
+                            rec["grad_scale"] = step_info["scale_after"]
                         log_fh.write(json.dumps(rec) + "\n")
                         log_fh.flush()
                         print(json.dumps(rec), flush=True)
                         win_raw_loss, win_w_loss, win_n = 0.0, 0.0, 0
 
-                    if args.resume and args.save_every > 0 and global_step % args.save_every == 0 and (k + 1) < len(order):
+                    if args.resume and args.save_every > 0 and update_windows % args.save_every == 0 and (k + 1) < len(order):
                         peak = max(prior_peak, int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else 0)
                         save_resume(
                             resume_path,
@@ -2850,6 +3241,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                                 "epoch": ep,
                                 "row_idx": k + 1,
                                 "global_step": global_step,
+                                "optimizer_steps": optimizer_steps,
+                                "update_windows": update_windows,
+                                "overflow_skips": overflow_skips,
                                 "elapsed_s": round(time.monotonic() - t0, 2),
                                 "prior_peak": peak,
                                 "best_metrics": best_metrics,
@@ -2860,6 +3254,7 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                                 "epoch_rows_seen": ep_rows_seen,
                             },
                             signature,
+                            scaler=scaler,
                         )
 
             val_receipts, val_metrics = eval_split(
@@ -2956,6 +3351,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                         "epoch": ep + 1,
                         "row_idx": 0,
                         "global_step": global_step,
+                        "optimizer_steps": optimizer_steps,
+                        "update_windows": update_windows,
+                        "overflow_skips": overflow_skips,
                         "elapsed_s": round(time.monotonic() - t0, 2),
                         "prior_peak": peak,
                         "best_metrics": best_metrics,
@@ -2966,6 +3364,7 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                         "epoch_rows_seen": 0,
                     },
                     signature,
+                    scaler=scaler,
                 )
 
     final_dir = out_dir / "final_adapter"
@@ -3020,7 +3419,11 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         "max_new_tokens": int(args.max_new_tokens),
         "train_rows": len(train_rows),
         "val_rows": len(val_rows),
-        "steps": global_step,
+        "compute_dtype": compute_dtype_str,
+        "steps": optimizer_steps,
+        "optimizer_steps": optimizer_steps,
+        "update_windows": update_windows,
+        "overflow_skips": overflow_skips,
         "best_epoch": best_epoch,
         "best_metrics": best_metrics,
         "epoch_history": epoch_history,
@@ -3039,7 +3442,11 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
             "mode": "train_full",
             "best_epoch": best_epoch,
             "best_metrics": best_metrics,
-            "steps": global_step,
+            "compute_dtype": compute_dtype_str,
+            "steps": optimizer_steps,
+            "optimizer_steps": optimizer_steps,
+            "update_windows": update_windows,
+            "overflow_skips": overflow_skips,
             "wall_s": train_meta["wall_s"],
         },
     )
