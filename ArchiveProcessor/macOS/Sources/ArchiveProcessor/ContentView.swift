@@ -4,6 +4,8 @@ import ProcessorCore
 import SwiftUI
 
 struct ContentView: View {
+    static let windowID = "archive-processor-main"
+
     @StateObject private var processor = OCRProcessor()
     @ObservedObject var capture: CaptureSession
     @Binding var firstLaunchOnboarding: FirstLaunchOnboarding
@@ -314,6 +316,7 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 700)
+        .background(MainWindowIdentifierSetter(identifier: Self.windowID))
         .windowNavigation([
             .showSection(0): { mode = .files },
             .showSection(1): { mode = .live },
@@ -340,5 +343,25 @@ struct ContentView: View {
                 && !MacInventory.keyAccounts.contains { KeychainHelper.exists(account: $0.account) }
         ) else { return }
         onboardingSheet = next
+    }
+}
+
+/// Tags the main Process Files NSWindow with a stable identifier so secondary windows
+/// (like the Migration Wizard) can bring the exact main window forward without guessing.
+private struct MainWindowIdentifierSetter: NSViewRepresentable {
+    let identifier: String
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            view.window?.identifier = NSUserInterfaceItemIdentifier(identifier)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if nsView.window?.identifier?.rawValue != identifier {
+            nsView.window?.identifier = NSUserInterfaceItemIdentifier(identifier)
+        }
     }
 }

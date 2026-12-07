@@ -774,7 +774,8 @@ struct OCRView: View {
         }
         .modifier(ImproveOCRHooks(selection: $improveOCR, message: $improveOCRMessage, files: droppedFiles,
                                   canOpen: { isActive && !isInReviewMode && !processor.isProcessing },
-                                  openShortcutFiles: admitShortcutURLs))
+                                  openShortcutFiles: admitShortcutURLs,
+                                  openMigrationIntake: admitMigrationIntakeFolders))
         .onChange(of: scenePhase) { _, phase in
             // Returning from the Settings window: pick up any changed key / output folder. (The model is
             // no longer re-synced here — it is read live from `ModelSelectionStore`, which also covers the
@@ -2126,6 +2127,73 @@ struct OCRView: View {
             return .refused(isInReviewMode ? "Finish the current review and try again."
                             : "Finish the current file selection and try again.")
         }
+        return await check.value
+    }
+
+    /// W52.proc-migration-wizard-ui: hand staged Migration Kit folders directly into Process Files as a clean batch.
+    /// Validates every folder's migration-intake.json and admission gates BEFORE touching any current selection.
+    private func admitMigrationIntakeFolders(_ folders: [URL]) async -> ProcessorShortcutBridge.Admission {
+        guard !folders.isEmpty else { return .refused("No staged folders were provided.") }
+        guard canAddFiles else {
+            return .refused(isInReviewMode ? "Finish the current review and try again."
+                            : "Finish the current file selection and try again.")
+        }
+        let generation = intakeGeneration
+        let check = Task { () -> ProcessorShortcutBridge.Admission in
+            defer { inputLocationCheck = nil }
+            // 1. Verify every staged folder contains a valid migration-intake.json (never silently fall back to bare OCR).
+            struct IntakeError: LocalizedError {
+                let message: String
+                var errorDescription: String? { message }
+            }
+            let validated: Result<ProcessFilesTree.Intake, Error> = await PDFGenerator.runWorker(priority: .userInitiated) {
+                Result {
+                    var orderedFiles: [URL] = []
+                    for folder in folders {
+                        guard let record = try MigrationIntake.read(in: folder) else {
+                            throw IntakeError(message: "Missing migration-intake.json in “\(folder.lastPathComponent)”.")
+                        }
+                        let pageURLs = record.imageURLs(in: folder)
+                        guard !pageURLs.isEmpty,
+                              pageURLs.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else {
+                            throw IntakeError(message: "Staged images are missing in “\(folder.lastPathComponent)”.")
+                        }
+                        orderedFiles.append(contentsOf: pageURLs)
+                    }
+                    let groups = try ProcessFilesTree.migrationGroups(in: orderedFiles, verifyPages: false)
+                    guard groups.count == folders.count,
+                          try StagedMigrationBatch(selection: orderedFiles, groups: groups) != nil else {
+                        throw StagedMigrationBatch.Failure.incompleteSelection
+                    }
+                    return ProcessFilesTree.Intake(files: orderedFiles, subfolders: [:],
+                                                   foldersBeyondDepth: [], flatDotFolders: [:])
+                }
+            }
+            let intake: ProcessFilesTree.Intake
+            switch validated {
+            case .success(let value): intake = value
+            case .failure(let error):
+                return .refused("Could not load staged Migration Kit folders. \(error.localizedDescription)")
+            }
+
+            // 2. Confirm cloud-drive / location use BEFORE modifying the existing selection.
+            let approved = await CloudDriveWarning.confirmUse(of: folders)
+            guard !Task.isCancelled, generation == intakeGeneration else {
+                return .refused("The file selection was cancelled.")
+            }
+            guard approved else { return .refused("The location was not approved.") }
+            guard !isInReviewMode else { return .refused("Finish the current review and try again.") }
+
+            // 3. Only clear an idle selection; if a run is active or held (e.g. paused for manual tagging),
+            // keep the current run intact and enqueue the staged batch behind it.
+            let conditions = processor.runQueueConditions
+            if !conditions.runActive && !conditions.runHeld {
+                if preOCRedInput { preOCRedInput = false }
+                if !droppedFiles.isEmpty { replaceFiles(with: []) }
+            }
+            return add(intake)
+        }
+        inputLocationCheck = check
         return await check.value
     }
 

@@ -9,6 +9,7 @@ extension Notification.Name {
 enum ProcessorShortcutBridge {
     enum Request {
         case openFiles([URL])
+        case openMigrationIntake([URL])
         case improveOCR([URL])
     }
 
@@ -37,6 +38,18 @@ enum ProcessorShortcutBridge {
 
     static func enqueueURLs(_ urls: [URL]) async -> Admission {
         await submit(.openFiles(urls))
+    }
+
+    static func enqueueMigrationIntake(_ folders: [URL]) async -> Admission {
+        NotificationCenter.default.post(name: .processorShortcutShowFiles, object: nil)
+        // If the Process Files window was just opened or is switching tabs, wait briefly for OCRView to attach.
+        if handler == nil || draining {
+            for _ in 0..<40 {
+                if !draining, handler != nil { break }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+        return await submit(.openMigrationIntake(folders))
     }
 
     static func submit(_ request: Request) async -> Admission {

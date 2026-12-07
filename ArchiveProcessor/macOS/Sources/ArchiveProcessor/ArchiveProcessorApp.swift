@@ -44,7 +44,7 @@ struct ArchiveProcessorApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: ContentView.windowID) {
 #if DEBUG
             if ProcessorAppDelegate.launchesWindowlessTest {
                 ArchiveTestHost.HiddenWindowStub()
@@ -87,6 +87,11 @@ struct ArchiveProcessorApp: App {
             ProcessorManualReviewWindow()
         }
         .defaultSize(width: 1000, height: 740)
+
+        Window("Import Existing Archive", id: ArchiveMigrationWizardWindow.windowID) {
+            ArchiveMigrationWizardWindow()
+        }
+        .defaultSize(width: 920, height: 680)
 
         Settings {
             SettingsView()

@@ -180,6 +180,7 @@ struct ProcessorFileCommands: Commands {
             }
             .keyboardShortcut("o", modifiers: .command)
             Button("Review Saved Photos…") { openWindow(id: ProcessorManualReviewWindow.windowID) }
+            Button("Import Existing Archive\u{2026}") { openWindow(id: ArchiveMigrationWizardWindow.windowID) }
             Button("Choose Output Folder\u{2026}") {
                 NotificationCenter.default.post(name: .chooseOutputFolderRequested, object: nil)
             }

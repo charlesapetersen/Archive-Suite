@@ -104,6 +104,23 @@ enum ProcessorUITestConfiguration {
     static var manualReviewInput: URL? { manualReviewFolder(after: "-APUITestManualReviewInput") }
     static var manualReviewOutput: URL? { manualReviewFolder(after: "-APUITestManualReviewOutput") }
 
+    static var migrationWizardSource: URL? { migrationWizardPath(after: "-APUITestMigrationSource") }
+    static var migrationWizardMetadata: URL? { migrationWizardPath(after: "-APUITestMigrationMetadata") }
+    static var migrationWizardDestination: URL? { migrationWizardPath(after: "-APUITestMigrationDestination") }
+
+    private static func migrationWizardPath(after flag: String) -> URL? {
+        guard isActive, KeychainHelper.isHeadlessTestMode, let url = urlValue(after: flag) else { return nil }
+        let standardized = url.standardizedFileURL
+        // Allow either the Migration-wizard-* folder itself or a direct child file inside it (metadata export).
+        let candidates = [standardized, standardized.deletingLastPathComponent()]
+        guard candidates.contains(where: { candidate in
+            guard candidate.lastPathComponent.hasPrefix("Migration-wizard-") else { return false }
+            let parent = candidate.deletingLastPathComponent().resolvingSymlinksInPath().path
+            return parent == "/private/tmp" || parent.hasSuffix("/com.archiveprocessor.uitests.xctrunner/Data/tmp")
+        }) else { return nil }
+        return standardized
+    }
+
     static func interruptsManualReviewReceiptSave(input: URL, output: URL) -> Bool {
         arguments.contains("-APUITestInterruptManualReviewReceiptSave")
             && manualReviewInput?.standardizedFileURL == input.standardizedFileURL

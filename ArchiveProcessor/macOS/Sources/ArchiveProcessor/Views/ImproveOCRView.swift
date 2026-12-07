@@ -363,6 +363,7 @@ struct ImproveOCRHooks: ViewModifier {
     let files: [URL]
     let canOpen: () -> Bool
     let openShortcutFiles: ([URL]) async -> ProcessorShortcutBridge.Admission
+    let openMigrationIntake: ([URL]) async -> ProcessorShortcutBridge.Admission
     @State private var shortcutHandlerID: UUID?
     @State private var shortcutRefusal: String?
     @State private var showsHistory = false
@@ -455,6 +456,8 @@ extension ImproveOCRHooks {
         switch request {
         case .openFiles(let urls):
             return await openShortcutFiles(urls)
+        case .openMigrationIntake(let folders):
+            return await openMigrationIntake(folders)
         case .improveOCR(let urls):
             let busy = "Finish the current run or dialog and try again."
             guard canShowDialog else { return .refused(busy) }
