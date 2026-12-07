@@ -1564,13 +1564,30 @@ def load_processor_pinned(
     return processor
 
 
+def select_compute_dtype(torch_mod: Any) -> tuple[Any, bool]:
+    """Return `(base_dtype, use_fp16_scaler)` for the active device.
+
+    Uses BF16 (no scaler) on Ampere+/Ada/Hopper GPUs (`L4`, `A100`, `H100`, `G4`),
+    FP16 base + FP32 LoRA + GradScaler on Turing GPUs (`T4`) lacking native BF16,
+    and FP32 on CPU.
+    """
+    if not torch_mod.cuda.is_available():
+        return torch_mod.float32, False
+    bf16_ok = bool(getattr(torch_mod.cuda, "is_bf16_supported", lambda: False)())
+    if bf16_ok:
+        return torch_mod.bfloat16, False
+    return torch_mod.float16, True
+
+
 def load_model_for_vlm(model_id: str, *, revision: str | None = None, device_map: str | None = "auto"):
-    """Load Qwen2.5-VL / Qwen3-VL / Qwen3.5 via `AutoModelForImageTextToText` in BF16 (CUDA) or FP32 (CPU)."""
+    """Load Qwen2.5-VL / Qwen3-VL / Qwen3.5 via `AutoModelForImageTextToText` in BF16/FP16 (CUDA) or FP32 (CPU)."""
     import torch
     from transformers import AutoModelForImageTextToText
 
     use_cuda = torch.cuda.is_available()
-    dtype = torch.bfloat16 if use_cuda else torch.float32
+    dtype, use_fp16_scaler = select_compute_dtype(torch)
+    gpu_name = torch.cuda.get_device_name(0) if use_cuda else "cpu"
+    print(f"Loading {model_id}@{revision} on {gpu_name} dtype={dtype} fp16_scaler={use_fp16_scaler}", flush=True)
     kw: dict[str, Any] = {"dtype": dtype}
     if revision:
         kw["revision"] = revision
@@ -1828,7 +1845,8 @@ def eval_split(
             input_tokens = int(inputs["input_ids"].shape[1])
             inputs = inputs.to(model.device)
 
-            with torch.no_grad():
+            _, use_fp16_autocast = select_compute_dtype(torch)
+            with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_fp16_autocast):
                 gen = model.generate(**inputs, **gen_kwargs)
             trimmed = gen[:, input_tokens:]
             gen_token_ids = [int(t) for t in trimmed[0].tolist()]
@@ -2010,6 +2028,11 @@ def _setup_lora_model(
         task_type="CAUSAL_LM",
     )
     model = get_peft_model(model, lora_cfg)
+    _, use_fp16_scaler = select_compute_dtype(torch)
+    if use_fp16_scaler:
+        for p in model.parameters():
+            if p.requires_grad and p.dtype != torch.float32:
+                p.data = p.data.float()
     model.print_trainable_parameters()
     return model, processor, lora_summary
 
@@ -2319,6 +2342,9 @@ def run_dry_run_overfit(args: argparse.Namespace, pack_dir: Path, out_dir: Path)
         ),
     )
 
+    _, use_fp16_scaler = select_compute_dtype(torch)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
+
     model.train()
     t0 = time.monotonic()
     loss_curve: list[dict[str, Any]] = []
@@ -2343,15 +2369,20 @@ def run_dry_run_overfit(args: argparse.Namespace, pack_dir: Path, out_dir: Path)
             labels = enc["labels"].to(model.device)
             weight = example_loss_weight(enc["num_markers"], neg_weight=args.neg_weight)
             divisor = grad_accum_divisor(k, len(order), grad_accum)
-            w_loss, raw_ce = compute_reply_loss(model, inputs, labels, weight=weight)
-            (w_loss / divisor).backward()
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_fp16_scaler):
+                w_loss, raw_ce = compute_reply_loss(model, inputs, labels, weight=weight)
+            scaler.scale(w_loss / divisor).backward()
             ep_raw_loss += raw_ce
             ep_weighted_loss += float(w_loss.detach().item())
 
             if (k + 1) % grad_accum == 0 or (k + 1) == len(order):
+                scaler.unscale_(opt)
                 torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
-                opt.step()
-                sched.step()
+                scale_before = scaler.get_scale() if use_fp16_scaler else None
+                scaler.step(opt)
+                scaler.update()
+                if not use_fp16_scaler or scaler.get_scale() >= scale_before:
+                    sched.step()
                 opt.zero_grad()
                 global_step += 1
 
@@ -2718,6 +2749,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
             flush=True,
         )
 
+    _, use_fp16_scaler = select_compute_dtype(torch)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_fp16_scaler)
+
     log_path = out_dir / "train-log.jsonl"
     t0 = time.monotonic() - elapsed_prior
     model.train()
@@ -2751,8 +2785,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                 labels = enc["labels"].to(model.device)
                 weight = example_loss_weight(enc["num_markers"], neg_weight=args.neg_weight)
                 divisor = grad_accum_divisor(k, len(order), grad_accum)
-                w_loss, raw_ce = compute_reply_loss(model, inputs, labels, weight=weight)
-                (w_loss / divisor).backward()
+                with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_fp16_scaler):
+                    w_loss, raw_ce = compute_reply_loss(model, inputs, labels, weight=weight)
+                scaler.scale(w_loss / divisor).backward()
 
                 w_val = float(w_loss.detach().item())
                 win_raw_loss += raw_ce
@@ -2763,9 +2798,13 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                 ep_rows_seen += 1
 
                 if (k + 1) % grad_accum == 0 or (k + 1) == len(order):
+                    scaler.unscale_(opt)
                     torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
-                    opt.step()
-                    sched.step()
+                    scale_before = scaler.get_scale() if use_fp16_scaler else None
+                    scaler.step(opt)
+                    scaler.update()
+                    if not use_fp16_scaler or scaler.get_scale() >= scale_before:
+                        sched.step()
                     opt.zero_grad()
                     global_step += 1
 
