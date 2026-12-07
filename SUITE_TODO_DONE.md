@@ -21943,3 +21943,11 @@ No migration written: nothing to migrate.
   A focused SwiftPM run against the Reader sources passed five Shortcuts tests and 21 page-link tests. Reader's write-surface lint and all 33 mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s204-verify -->
+
+- [x] **W50.rc2-proc-s212-verify — Re-enable Start when a resumed Process Files run finishes [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) · Completed 2026-12-07 (this commit).
+  [S-212](verification/SUSPECTS.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) was reproduced live in Tart at `5e99299e3`. A focused unit test failed with the unchanged folder-check behavior from `8f0b6c7c9` when Resume restored the same list.
+  Process Files now restarts folder validation on every selection replacement, including Resume with the same files. It ignores results from earlier checks and still blocks Start for invalid staged Migration Kit input.
+  All 37 ProcessorCore tests passed, including three focused cases for same-selection resume, changed selection with invalid staged input, and stale results.
+  The SwiftUI folder-check code type-checked in isolation. The full Debug build timed out waiting for the shared Mac lock.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-proc-s212-verify -->

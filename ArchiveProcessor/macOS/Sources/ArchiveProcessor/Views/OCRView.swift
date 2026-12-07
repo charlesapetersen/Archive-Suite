@@ -183,12 +183,10 @@ struct OCRView: View {
     @State private var showingPendingIntake = false
     /// S-048: which files the last addition left out because the list already held them.
     @State private var repeatedIntakeNote: String?
-    @State private var migrationPreview: [StagedMigrationBatch.Group] = []
-    @State private var migrationIntakeError: String?
-    @State private var migrationPreviewFiles: [URL] = []
+    @State private var migrationPreview = ProcessFilesMigrationPreview()
     @State private var startsQueuedIntake = false
     @State private var startingMigration = false
-    private var isMigrationIntake: Bool { !preOCRedInput && !migrationPreview.isEmpty }
+    private var isMigrationIntake: Bool { !preOCRedInput && !migrationPreview.groups.isEmpty }
     /// The level map offered at Start for a tree, and why saving it was refused.
     @State private var containerLevels: ContainerLevelsDraft?
     @State private var containerLevelsError: String?
@@ -1474,13 +1472,13 @@ struct OCRView: View {
         if droppedFiles.isEmpty {
             return preOCRedInput ? "Add PDFs or folders containing PDFs." : "Add images, PDFs or folders to process."
         }
-        if migrationPreviewFiles != droppedFiles && !preOCRedInput { return "Checking the selected folders…" }
+        if migrationPreview.isChecking(droppedFiles) && !preOCRedInput { return "Checking the selected folders…" }
         if !stagedSelection.isEmpty,
            capture.hasCompletedHandoff(in: droppedFiles.filter { stagedSelection.contains($0) }) {
             return "This selection includes photos already filed. To process another capture, start from Live Capture."
         }
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
-        if let migrationIntakeError, !preOCRedInput { return migrationIntakeError }
+        if let error = migrationPreview.error, !preOCRedInput { return error }
         if !isMigrationIntake && !visionWorkflowIsSupported {
             if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
             return "Apple Vision can read these pages on this Mac, but the current tagging choice needs more setup."
@@ -1507,9 +1505,10 @@ struct OCRView: View {
     }
 
     private var filePanel: some View {
+        let migrationRequest = migrationPreview.request(for: droppedFiles)
         // The header stays put above the list, so Add Files… and Clear are in reach at any scroll position
         // (it scrolled away with 60 files; W40.fix-processor-visual-polish).
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             ProcessingQueueBar(store: processor.runQueue, wait: processor.runQueue.wait(runQueueConditions),
                                isActive: isActive)
             HStack {
@@ -1600,7 +1599,9 @@ struct OCRView: View {
                 }
             }
         }
-        .task(id: droppedFiles) { await refreshMigrationPreview(for: droppedFiles) }
+        .task(id: migrationRequest) {
+            await refreshMigrationPreview(for: migrationRequest)
+        }
         .sheet(isPresented: Binding(
             get: { editingFileIndex != nil },
             set: { if !$0 { editingFileIndex = nil } }
@@ -1613,20 +1614,12 @@ struct OCRView: View {
         }
     }
 
-    private func refreshMigrationPreview(for files: [URL]) async {
+    private func refreshMigrationPreview(for request: ProcessFilesMigrationPreview.Request) async {
+        let files = request.files
         let preview = await PDFGenerator.runWorker(priority: .utility) {
             Result { try StagedMigrationBatch(selection: files, groups: ProcessFilesTree.migrationGroups(in: files, verifyPages: false)) }
         }
-        guard !Task.isCancelled, droppedFiles == files else { return }
-        switch preview {
-        case .success(let batch):
-            migrationPreview = batch?.groups ?? []
-            migrationIntakeError = nil
-        case .failure(let error):
-            migrationPreview = []
-            migrationIntakeError = "Check the staged Migration Kit files. \(error.localizedDescription)"
-        }
-        migrationPreviewFiles = files
+        guard !Task.isCancelled, migrationPreview.apply(preview, for: request, selection: droppedFiles) else { return }
         if startsQueuedIntake {
             startsQueuedIntake = false
             if isActive && canStartProcessing { startProcessing() }
@@ -1635,7 +1628,7 @@ struct OCRView: View {
 
     private var migrationIntakeDetails: some View {
         DisclosureGroup("Approved Migration Kit metadata and containers") {
-            ForEach(migrationPreview, id: \.folder) { group in
+            ForEach(migrationPreview.groups, id: \.folder) { group in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(group.record.target).fontWeight(.medium)
                     let fields = group.record.documentFields.merging(group.record.fileFields) { current, _ in current }
@@ -2343,9 +2336,7 @@ struct OCRView: View {
         foldersBeyondDepth = []
         processor.treeIntakeWarnings = []
         repeatedIntakeNote = nil
-        migrationPreview = []
-        migrationIntakeError = nil
-        migrationPreviewFiles = []
+        migrationPreview.reset()
         startsQueuedIntake = false
         showingPendingIntake = false
         intakeGeneration += 1

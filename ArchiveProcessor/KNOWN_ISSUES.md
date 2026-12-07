@@ -46,9 +46,9 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - Archive Capture checks for saved photos before resuming uploads and reporting its queue. The Mac keeps waiting when a recovered photo is pending, including pages held for review. [Verification record](../verification/SUSPECTS.md#s-193--android-can-report-an-empty-queue-before-recovering-photos-from-disk) (accepted: fixed by W50.rc2-comp-s193-verify)
 
-## OPEN (2026-12-07) — Start can stay disabled after a resumed Process Files run finishes
+## FIXED (2026-12-07) — Start could stay disabled after a resumed Process Files run finished
 
-- When Resume Run restores the files already shown, the run can finish and leave Start disabled with “Checking the selected folders…”. Clear and re-add the same files to start another run. [Scratch VM reproduction](../verification/evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (queued: W50.rc2-proc-s212-verify)
+- Resume Run now rechecks the selected folders even when it restores the files already shown. Start becomes available after a successful check and a completed run. [Verification record](../verification/SUSPECTS.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (accepted: fixed by W50.rc2-proc-s212-verify)
 
 ## FIXED (2026-12-07) — Android could keep a recovered Box or Folder photo waiting for review
 
