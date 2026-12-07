@@ -2374,3 +2374,91 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** The connection never checks the chosen location against Reader's live grants. The shared suitability check identifies archives by an ancestor marker, but Reader can keep browsing a valid grant after its marker is removed. Choosing a local, writable child of that markerless archive can create `store.json` inside the archive and leave the connected store available for subsequent flag records and requests.
 - **Would confirm or clear it:** Open a scratch archive, remove its root marker, and select an existing child as the Improve OCR support folder. Require refusal before any store write, with a marked archive and a valid outside support folder as controls. Repeat with an additional archive.
 - **Status:** `open` · `W50.rc2-reader-s158-verify`.
+
+### S-159 · Styled autosave can corrupt a code block containing backtick fences
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `MarkdownBridge.serializeParagraph` and `serializeInlineRuns`, reached by `MarkdownEditorView.Coordinator.writeBack`.
+- **Suspected behaviour:** A valid four-backtick or tilde fence can hold a literal three-backtick line. The styled bridge keeps that line as code text but writes every code block with a three-backtick fence. A styled edit anywhere in the body serializes the whole document. On the next read, the literal line closes the block early and the generated closing fence can absorb following prose. Another styled save can remove the literal fence lines from the saved text altogether.
+- **Would confirm or clear it:** Open a scratch note with a tilde-fenced code sample containing a literal three-backtick line and prose after the block. Edit the prose in styled mode, flush, and reopen twice. Require the literal code and separate prose to survive both cycles. Use a simple fenced block as a control.
+- **Status:** `open` · `W50.rc2-notes-s159-verify`.
+
+### S-160 · A Notes folder write can erase another Mac's folder changes
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `OrganizationStore.loadGraph`, `beginMirrorMutation` and `MirrorSnapshot.write`, through `OrganizationFile.Lease.publishApp`.
+- **Suspected behaviour:** The write fence compares the external-agent generation. Ordinary Notes saves from another Mac keep that generation unchanged or absent. If a synced mirror lands after this Mac loaded its graph, the next placement write accepts the newer file bytes as the base to replace while publishing the older local graph. The launch-time mirror catch-up can overwrite the same outside changes without a local edit when it opens a populated local database.
+- **Would confirm or clear it:** Give two scratch `OrganizationStore` instances separate index databases and one library mirror. Save a placement through the second instance and then make an unrelated change through the first without reloading it. Also reopen the first database after an outside change. Require the outside placement to survive or trigger an actionable conflict.
+- **Status:** `open` · `W50.rc2-notes-s160-verify`.
+
+### S-161 · Overlapping folder commands can remove the last placement without confirmation
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `OrganizationStore.addMembership` and `removeMembership`, and `NotesIndex.insertMembership`.
+- **Suspected behaviour:** Two requests for the same placement can both pass the in-memory existence check before either publishes. SQLite's unique pair and `INSERT OR IGNORE` keep one row, but both callers append a membership to memory. `removeMembership` counts those copies as two placements, then removes both entries and the only database row without the last-placement confirmation. Two overlapping removals from distinct folders can also both pass the count check before either deletion publishes.
+- **Would confirm or clear it:** Use `membershipWriteAfterIndexHookForTesting` to overlap two adds of the same scratch placement. Check memory, SQLite and the mirror, then remove the placement through the ordinary command and require the last-placement confirmation. Also overlap removals from a note's two distinct folders.
+- **Status:** `open` · `W50.rc2-notes-s161-verify`.
+
+### S-162 · An unreadable note can disappear from search while indexing reports success
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S2 source suspect at `4a1e40a63`.
+- **Where:** `NotesIndexer.extractRow`, `launch` and `finish`, surfaced through `NotesModel.buildIndexFromDisk`.
+- **Suspected behaviour:** The disk walk admits an item whose Markdown can be located and statted. If reading, UTF-8 decoding or front-matter decoding then fails, extraction returns nil. The driver counts the item as finished and only counts failed SQLite batches toward `.incomplete`. A new note is silently missing from the list and search, or a previously indexed note can return stale text without a degradation warning.
+- **Would confirm or clear it:** Reload a scratch library containing a good note and a discoverable `.md` that fails decoding. Repeat with an existing indexed note made temporarily unreadable. Require an incomplete-search warning and verify that repaired files appear with current search text on a subsequent reload.
+- **Status:** `open` · `W50.rc2-notes-s162-verify`.
+
+### S-163 · A delayed index write can put a trashed note back in search
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S2 source suspect at `4a1e40a63`.
+- **Where:** `NotesIndexer.launch`, `NotesModel.saveEditorBody`, `NotesModel.trashItems`, and `NotesIndex.upsertRow` / `deleteItems`.
+- **Suspected behaviour:** A reload batch can hold an extracted row while a confirmed delete moves the note to Trash and removes the row. A checked editor save can likewise hold an earlier transaction while filing a recovered draft. Neither delayed upsert consults the deletion, and the mtime guard has no existing row to compare after deletion. On reload, a note present in the first disk walk is excluded from pruning even if it is missing in the second. The stale row can reappear in search and All Notes while the only file is in Trash.
+- **Would confirm or clear it:** Pause a reload after extracting a changed scratch note and before submitting its row. Trash it through the app model, release the batch, and require the note to remain absent from the live list and FTS until Put Back. Repeat with a delayed editor projection and verify a real Put Back is searchable.
+- **Status:** `open` · `W50.rc2-notes-s163-verify`.
+
+### S-164 · A stalled folder mirror can hang Quit after editor saves finish
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S2 source suspect at `4a1e40a63`.
+- **Where:** `NotesModel.observeMirrorRecoveryTriggers`, `OrganizationStore.flushMirrorSynchronously`, and `TerminateFlushCoordinator`.
+- **Suspected behaviour:** The editor timeout bounds the reply to `applicationShouldTerminate`. After that reply, `willTerminate` synchronously waits on the serial mirror queue and can perform a fresh guarded replacement there. A stalled write or filesystem sync keeps the main thread inside `mirrorQueue.sync` after the timeout has already finished. Quit and Restart and Switch never reach their recovery prompt for this work.
+- **Would confirm or clear it:** Hold the mirror queue at the existing test seam during an ordinary quit with a pending folder change. Allow the editor flush to finish and require the quit flow to reach a bounded outcome while keeping the committed graph recoverable on relaunch.
+- **Status:** `open` · `W50.rc2-notes-s164-verify`.
+
+### S-165 · New Library can create a package outside the checked location
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `StoreFolderChooser.createNewLibrary` / `placeCheck` and `RootFolderStore.openFirstLibrary` / `resolveSaved`.
+- **Suspected behaviour:** New Library checks the proposed parent before its archive question or switch confirmation. After the confirmation it creates the package through the original path with no parent identity check. If the chosen parent moves into a protected archive and its old path now resolves there, creation can write an empty package into that archive. The first-open or next-launch recheck happens after directory creation.
+- **Would confirm or clear it:** Use the New Library confirmation seam to redirect an outside scratch parent into a marked or granted scratch archive before confirming. Require refusal before any package is created in the archive and verify ordinary creation still works.
+- **Status:** `open` · `W50.rc2-notes-s165-verify`.
+
+### S-166 · Notes export can write through a destination that changed after approval
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `NoteExportWriter.export`, `writeMarkdown` and `writeNew`, after `NoteExportDestination.refusal`.
+- **Suspected behaviour:** Export checks the resolved folder once and later writes through the original path. PDF rendering, batch exports and Markdown bundles can separate the check from later writes. If the destination path now resolves into a protected archive or library, exclusive file creation still publishes into that location. It only guards against overwriting an existing name.
+- **Would confirm or clear it:** Pause a scratch export after destination validation, redirect the chosen path into a marked or granted scratch root, and continue. Require refusal before creating any output there. Check the flat-file and Markdown bundle paths with a stable outside location as a control.
+- **Status:** `open` · `W50.rc2-notes-s166-verify`.
+
+### S-167 · Reload Library can silently hide folders in a parent cycle
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S2 source suspect at `4a1e40a63`.
+- **Where:** `OrganizationStore.reloadFromMirrorIfChanged` / `loadGraph` and `NotesFolderNode.buildNormalForest`.
+- **Suspected behaviour:** Mirror adoption filters memberships to known folder IDs but accepts a pair of normal folders that each name the other as parent. The tree builder starts at root folders only, so the whole component is unreachable even with its visited set. Reload reports adoption while the folders and their placements are unavailable in the sidebar, and a later launch can keep the same graph from SQLite.
+- **Would confirm or clear it:** Load or reload a scratch mirror with two cyclic folders, a note filed in one of them, and an unaffected root folder. Require an explicit refusal or a recoverable presentation of the affected folders and verify that the unaffected folder stays usable.
+- **Status:** `open` · `W50.rc2-notes-s167-verify`.
+
+### S-168 · A body save can overwrite an outside edit made after its conflict check
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S1 source suspect at `4a1e40a63`.
+- **Where:** `NotesModel.saveEditorBody` and `NoteStore.saveBody` / `withEntry` / `saveEntry`.
+- **Suspected behaviour:** The checked save compares the editor baseline against one disk read. On the matching path, `withEntry` reads again and replaces that newer body's text without repeating the check. `NSFileCoordinator` covers participating writers, so an ordinary outside editor that replaces the Markdown without coordinating can land a change between the reads. The app can then erase that body and report a normal save with no recovered copy. The same replacement path never compares the file's bytes at publication.
+- **Would confirm or clear it:** Pause a checked save of a scratch note just after the matching-baseline decision. Atomically replace the same Markdown from a writer that uses no file coordination, then resume. Require both bodies to survive or a recoverable refusal. Include a metadata-only outside edit as a control.
+- **Status:** `open` · `W50.rc2-notes-s168-verify`.
+
+### S-169 · Put Back can report success while the restored note is unfindable
+
+- **Raised:** 2026-12-06 · Notes Store Codex Pass 1 · S2 source suspect at `4a1e40a63`.
+- **Where:** `NotesModel.putBack` and `reloadItems`, with `NotesNavigationModel.registerUndoOfDelete` consuming the restored IDs.
+- **Suspected behaviour:** Put Back moves the note out of Trash and includes its ID in `restored` before adding the index row. If the open SQLite database refuses that one upsert, the model logs the error and reloads the visible list from the same index. The note disappears from Trash without showing under All Notes, even if its placements were restored. Undo treats the returned ID as a success and registers Redo.
+- **Would confirm or clear it:** Inject a failure limited to one restored note's row upsert, keeping the index open and membership writes usable. Put Back or Undo the scratch deletion. Require the restored note to be discoverable or the partial restore to report an actionable cache failure, with a clean retry as a control.
+- **Status:** `open` · `W50.rc2-notes-s169-verify`.
