@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — iPhone Finish could open a tag card before End segment arrived
+
+- Archive Capture keeps reporting a pending handoff after the final photo receipt. It reports zero after the Mac acknowledges End segment on Wi-Fi or cable, or after Drive accepts the Cloud completion marker. [Verification record](../verification/SUSPECTS.md#s-189--iphone-can-report-a-drained-queue-before-the-final-segment-reaches-the-mac) (accepted: fixed by W50.rc2-comp-s189-verify)
+
 ## FIXED (2026-12-07) — Removing a queued page could strand Cloud segment tags
 
 - Archive Capture updates the saved page list when an operator deletes an unconfirmed page or moves a page to another group after End Segment. The retained pages keep the segment’s date and quality when the Mac opens its tag card. [Verification record](../verification/SUSPECTS.md#s-190--removing-a-queued-page-can-strand-cloud-segment-tags) (accepted: fixed by W50.rc2-comp-s190-verify)

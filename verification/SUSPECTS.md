@@ -2628,7 +2628,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** iOS `CaptureViewModel.sendStatusReport`, `trySendSegmentComplete` and upload success, `CaptureQueue.heartbeatCount`, and Mac `LiveCaptureProcessor.proceedToFinishIfReady`.
 - **Suspected behaviour** The iPhone’s heartbeat reaches zero on the last photo receipt while the independent segment-complete request can still be waiting or retrying. A pending Mac Finish can then force-complete the group and surface a tag card without the phone’s date and quality. If the operator files before the retry arrives, the Mac acknowledges the late completion for an already filed group without applying those values. Android suppresses its zero while ended segments remain queued.
 - **Would confirm or clear it** On a scratch Wi-Fi session, hold the last page, request Mac Finish after a positive heartbeat, and delay the End segment request after acknowledging that page. Require the original date and quality to reach the tag card before Finish can force-complete the group. Check a successful no-delay transfer and the Cloud publication path.
-- **Status** `open` · `W50.rc2-comp-s189-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+- **Status** `fixed` (2026-12-07, `W50.rc2-comp-s189-verify`). The Codex and Gemini source audit identified the premature zero. The host regression on baseline `82c84415b` showed that suppressing zero still let the direct hold expire while Finish waited. The iPhone now renews the hold until the Mac acknowledges End segment on Wi-Fi or cable or Drive accepts the Cloud marker. [Failing and passing host runs](evidence/capture/W50.rc2-comp-s189-verify.md).
 
 ### S-190 · Removing a queued page can strand Cloud segment tags
 

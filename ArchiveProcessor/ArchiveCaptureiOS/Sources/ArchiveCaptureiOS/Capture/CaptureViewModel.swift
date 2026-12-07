@@ -461,7 +461,8 @@ final class CaptureViewModel: ObservableObject {
         // Already-uploaded pages are done (bytes on the Mac; tags via the signal) → they leave the strip now.
         for item in end.confirmed { removeConfirmed(item) }
         trySendSegmentComplete(group: gid)   // sends now iff all pages already uploaded; else deferred to upload/retry
-        // Display only, so ending a segment is never silent; what End segment sends is unchanged.
+        sendStatusReport()   // replace any queued zero and keep Finish waiting even if every photo already arrived
+        // Confirm the segment ended on the phone.
         statusMessage = "Segment ended · \(pages) page\(pages == 1 ? "" : "s")"
         if pages > 0 { flash("Segment → Mac · \(pages) page\(pages == 1 ? "" : "s")") }
     }
@@ -503,20 +504,17 @@ final class CaptureViewModel: ObservableObject {
         for group in queue.endedSegments.keys { trySendSegmentComplete(group: group) }
     }
 
-    /// Heartbeat the count of photos the Mac must still receive so it can surface "phone still has N photos to
-    /// send" and hold Finish until they arrive — reaching 0 once every page is confirmed. What it counts is
-    /// `CaptureQueue.reportableHeartbeatCount`. Reports go through one writer, newest first, so an older count can never
-    /// land after a newer one (`HeartbeatMailbox`). The writer runs on the main actor, as does every offer, so the
-    /// mailbox needs no lock.
+    /// Report the pending count so the Mac holds Finish until the photos and ended segments are handed off.
+    /// The main-actor mailbox sends in order and keeps only the latest waiting report.
     private func sendStatusReport() {
-        guard let c = client, let pending = queue.reportableHeartbeatCount else { return }
+        guard let c = client else { return }
         let defaults = UserDefaults.standard
         let sender = defaults.string(forKey: "statusSender").flatMap(UUID.init(uuidString:)) ?? UUID()
         let revision = max(Int64(Date().timeIntervalSince1970 * 1000),
                            Int64(defaults.integer(forKey: "statusRevision")) + 1)
         defaults.set(sender.uuidString, forKey: "statusSender")
         defaults.set(revision, forKey: "statusRevision")
-        let status = PhoneQueueStatus(sender: sender, revision: revision, pending: pending)
+        let status = PhoneQueueStatus(sender: sender, revision: revision, pending: queue.reportableHeartbeatCount)
         guard heartbeat.offer(StatusReport(client: c, status: status)) else { return }
         Task {
             while let next = heartbeat.take() { _ = await next.client.reportStatus(next.status) }

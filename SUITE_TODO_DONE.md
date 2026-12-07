@@ -21764,3 +21764,9 @@ No migration written: nothing to migrate.
   All 133 Android Gradle unit tests and 385 iOS host checks passed. The real receiver applied the corrected marker with the original date and quality on its first scan in an offline test with a scratch capture-session sink. The intact two-page control still waited for page two. The check covers a saved edit and relaunch. An interruption between JPEG deletion and the asynchronous snapshot write can still leave a stale roster on disk.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s190-verify -->
+
+- [x] **W50.rc2-comp-s189-verify — Keep iPhone Finish waiting for the final segment tags [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-189](verification/SUSPECTS.md#s-189--iphone-can-report-a-drained-queue-before-the-final-segment-reaches-the-mac) on `82c84415b`. After the last photo receipt, silence let the Mac’s Wi-Fi and cable holds expire while End segment was pending.
+  The iPhone renews the positive report until the last ended segment is acknowledged on Wi-Fi or cable or its Cloud marker is published. All 419 iOS host checks passed, including a failed handoff, retry and delivery of the original date and quality in the completion payload. [Host evidence and review](verification/evidence/capture/W50.rc2-comp-s189-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s189-verify -->

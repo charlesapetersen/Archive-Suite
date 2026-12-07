@@ -408,17 +408,16 @@ struct CaptureQueue {
     /// reclassify during its upload) has made stale. Android's `requiresDeleteConfirmation`.
     static func macStillNeeds(_ item: CapturedItem) -> Bool { item.state != .uploaded || item.needsResend == true }
 
-    /// The count heartbeated to the Mac as "phone still has N photos to send": every page it must still receive.
+    /// The number of photos the Mac still needs to receive.
     /// FAILED pages count, because the auto-retry loop sends them again on its own; leaving them out told the Mac 0
     /// while pages were still to come, so Finish could close a partial session (W40.i-fix-ios-heartbeat-count,
     /// Android's `pendingReportCount`). It reaches 0 only when every page left is confirmed and current.
     var heartbeatCount: Int { items.filter(Self.macStillNeeds).count }
 
-    /// Hold zero until End Segment reaches the receiver. A direct report can also clear a Cloud hold
-    /// from before a re-pair, so use the same rule for every transport.
-    var reportableHeartbeatCount: Int? {
-        let pending = heartbeatCount
-        return pending == 0 && !endedSegments.isEmpty ? nil : pending
+    /// Keep Finish waiting until every ended segment has been handed off. A positive report also renews
+    /// the Mac's direct hold, which would expire if the phone went silent while retrying End segment.
+    var reportableHeartbeatCount: Int {
+        max(heartbeatCount, endedSegments.isEmpty ? 0 : 1)
     }
 
     /// Everything the Mac must still receive and may be sent now, re-sent on (re)connect. A held page counts in the

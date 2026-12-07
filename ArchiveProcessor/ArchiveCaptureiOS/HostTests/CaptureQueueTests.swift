@@ -144,6 +144,7 @@ test("a segment is ready only once every page is uploaded, and leaves on ack") {
     check(q.readySegment("g1")?.seqs == "1,2", "ready")
     q.acknowledgeSegment("g1")
     check(q.readySegment("g1") == nil && q.endedSegments.isEmpty, "acked")
+    check(q.reportableHeartbeatCount == 0, "ordinary completion reports drained")
 }
 
 for reclassify in [false, true] {
@@ -186,7 +187,7 @@ for reclassify in [false, true] {
         }
         check(tags == .init(quality: "Q2", year: 1968, month: 3, seqs: "1"),
               "only the explicitly removed page leaves the persisted roster, even after the received page is pruned")
-        check(restored.reportableHeartbeatCount == nil, "withhold zero until the completion marker is published")
+        check(restored.reportableHeartbeatCount > 0, "withhold zero until the completion marker is published")
         restored.acknowledgeSegment(group)
         check(restored.reportableHeartbeatCount == 0, "report zero after publication")
     }
@@ -240,6 +241,64 @@ test("a failed page keeps the Mac waiting: the heartbeat reaches 0 only when all
     check(q.autoRetryCandidates.map(\.id) == [b.id], "and auto-retry does send it")
     q.setState(b.id, .uploaded)
     check(q.heartbeatCount == 0, "drained")
+}
+
+for (route, usesCloud) in [("Wi-Fi", false), ("Cable", false), ("Cloud", true)] {
+    test("S-189: \(route) keeps Finish waiting for the delayed End segment handoff") {
+        var queue = makeQueue()
+        let page = queue.addDocument(fileURL: url("last-page"))
+        let group = page.groupId
+        queue.setState(page.id, .uploading)
+        // The Mac receives a positive report and the operator presses Finish.
+        var macPending: Int? = queue.reportableHeartbeatCount
+        var lastReportAt = 0
+        check(macPending == 1, "Finish starts with one outstanding photo")
+
+        queue.pendingTagGroupId = group
+        _ = queue.endSegment(quality: "Q2", year: 1968, month: 3)
+        check(queue.readySegment(group) == nil, "the last photo must arrive first")
+        queue.setState(page.id, .uploaded)
+        _ = queue.removeConfirmed(page)
+        let tags = try XCTUnwrap(queue.readySegment(group))
+        check(queue.heartbeatCount == 0, "the last photo receipt drained the photo queue")
+
+        // Hold the completion request while status calls still work. Drive holds persist,
+        // but the Mac expires a direct positive report after 20 seconds without a refresh.
+        let generation = queue.generation, pairing = queue.pairing
+        check(queue.beginSegmentSend(group), "start End segment")
+        for elapsed in [1, 8, 16, 24] {
+            let report: Int? = queue.reportableHeartbeatCount
+            if let report {
+                macPending = report
+                lastReportAt = elapsed
+            }
+        }
+        let finishStillWaiting = (macPending ?? 0) > 0 && (usesCloud || 24 - lastReportAt < 20)
+        check(finishStillWaiting, "Finish must not force-complete an untagged group after the last photo receipt")
+
+        check(queue.ackForReply(ok: false, generation: generation, pairing: pairing) == .retry,
+              "a failed handoff leaves the segment queued for retry")
+        _ = queue.finishSegmentSend(group, generation: generation, pairing: pairing)
+        check(queue.reportableHeartbeatCount != 0, "a failure must not release Finish")
+        check(queue.beginSegmentSend(group), "retry End segment")
+        if usesCloud {
+            // Cloud hands off by publishing the marker. Direct routes wait for the Mac's reply.
+            let marker = RelayObjectFormat.encodeSegment(
+                token: "S189", epoch: "EP1", group: group, quality: tags.quality,
+                year: tags.year.map(String.init), month: tags.month.map(String.init), seqs: tags.seqs
+            )
+            let fields = try XCTUnwrap(RelayObjectFormat.parse(marker))
+            check(fields["quality"] == "Q2" && fields["year"] == "1968" && fields["month"] == "3",
+                  "the published marker carries the tag card's quality and date")
+        } else {
+            check(tags.quality == "Q2" && tags.year == 1968 && tags.month == 3,
+                  "the acknowledged request carries the tag card's quality and date")
+        }
+        check(queue.ackForReply(ok: true, generation: generation, pairing: pairing) == .confirm,
+              "the segment handoff succeeded")
+        queue.acknowledgeSegment(group)
+        check(queue.reportableHeartbeatCount == 0, "Finish can advance after the final tags are handed off")
+    }
 }
 
 test("a page with a resend pending counts, and is resent by auto-retry and resume") {
