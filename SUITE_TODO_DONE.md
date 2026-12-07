@@ -21479,3 +21479,8 @@ No migration written: nothing to migrate.
   The Debug app build passed. Release-driver lint and its self-test reported the same existing `CorpusConversionTool.swift` violation on the unpatched and patched checkouts.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s125-verify -->
+- [x] **W52.bench-lang-script-expand-20261206-n7-meiji — Audit Meiji Japanese epidemic publications for OCR [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-06 (this commit).
+  Audited 40 two-page scans spanning 1877–1884 from three public-domain National Diet Library books. The [candidate inventory](ArchiveProcessor/segbench-results/bench-corpus/n7-meiji-candidates.csv) records download URLs and SHA-256 checksums for the scans and their published transcriptions. The [ledger](execution-plans/items/W52.bench-lang-script-expand.md#n7-meiji-print-candidate-audit--2026-12-06) records matching scan and text identities, reading-order spot checks, and specific modernized characters and missing text that would bias a score. N7 awaits line-by-line text review and the remaining training-image overlap checks before freezing and scoring.
+  Passed all 217 corpus tests, 44 panel and scorer tests, 31 site tests, the generated-site freshness check and a redacted secrets scan. Both benchmark manifests matched their pre-audit checksums. Source downloads and review sheets were temporary. API spend was $0, with no Colab GPU or Xcode build.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261206-n7-meiji -->
