@@ -1809,6 +1809,12 @@ def load_processor_pinned(
 ):
     """Load `AutoProcessor` with pinned pixel bounds, gracefully falling back to `size=` when needed."""
     from transformers import AutoProcessor
+    try:
+        from transformers.utils import logging as hf_logging
+
+        hf_logging.set_verbosity_error()
+    except Exception:
+        pass
 
     c = _require_common()
     kw = dict(c.processor_kwargs(min_pixels=min_pixels, max_pixels=max_pixels))
@@ -3147,7 +3153,15 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
             flush=True,
         )
 
+    if args.resume and (out_dir / "train.json").is_file():
+        existing = json.loads((out_dir / "train.json").read_text(encoding="utf-8"))
+        if existing.get("state") == "done":
+            print(f"train_full already completed ({out_dir / 'train.json'}); returning existing summary.", flush=True)
+            return existing
+
     log_path = out_dir / "train-log.jsonl"
+    slice_t0 = time.monotonic()
+    max_slice_s = float(os.environ.get("W52_MAX_SLICE_SECONDS", "0") or 0.0)
     t0 = time.monotonic() - elapsed_prior
     model.train()
 
@@ -3256,6 +3270,28 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                             signature,
                             scaler=scaler,
                         )
+                        if max_slice_s > 0.0 and (time.monotonic() - slice_t0) >= max_slice_s:
+                            pause_meta = {
+                                "state": "paused_slice",
+                                "mode": "train_full",
+                                "epoch": ep,
+                                "row_idx": k + 1,
+                                "optimizer_steps": optimizer_steps,
+                                "update_windows": update_windows,
+                                "overflow_skips": overflow_skips,
+                                "best_epoch": best_epoch,
+                                "best_metrics": best_metrics,
+                                "wall_s": round(time.monotonic() - t0, 2),
+                                "slice_wall_s": round(time.monotonic() - slice_t0, 2),
+                            }
+                            write_json_atomic(out_dir / "status.json", pause_meta)
+                            print(
+                                f"SLICE_PAUSED epoch={ep} row_idx={k + 1}/{len(order)} "
+                                f"opt_steps={optimizer_steps} windows={update_windows} "
+                                f"slice_s={pause_meta['slice_wall_s']}",
+                                flush=True,
+                            )
+                            return pause_meta
 
             val_receipts, val_metrics = eval_split(
                 model,
@@ -3366,6 +3402,28 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                     signature,
                     scaler=scaler,
                 )
+                if ep < epochs and max_slice_s > 0.0 and (time.monotonic() - slice_t0) >= max_slice_s:
+                    pause_meta = {
+                        "state": "paused_slice",
+                        "mode": "train_full",
+                        "epoch": ep + 1,
+                        "row_idx": 0,
+                        "optimizer_steps": optimizer_steps,
+                        "update_windows": update_windows,
+                        "overflow_skips": overflow_skips,
+                        "best_epoch": best_epoch,
+                        "best_metrics": best_metrics,
+                        "wall_s": round(time.monotonic() - t0, 2),
+                        "slice_wall_s": round(time.monotonic() - slice_t0, 2),
+                    }
+                    write_json_atomic(out_dir / "status.json", pause_meta)
+                    print(
+                        f"SLICE_PAUSED epoch={ep + 1} row_idx=0/{len(order)} "
+                        f"opt_steps={optimizer_steps} windows={update_windows} "
+                        f"slice_s={pause_meta['slice_wall_s']}",
+                        flush=True,
+                    )
+                    return pause_meta
 
     final_dir = out_dir / "final_adapter"
     final_dir.mkdir(parents=True, exist_ok=True)

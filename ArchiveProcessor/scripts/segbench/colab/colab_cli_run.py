@@ -215,6 +215,77 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             raise RuntimeError(f"Remote pack extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
 
+def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
+    """Sync local `<dest>/results/<pack_name>` into remote `<drive_root>/results/<pack_name>` for `--resume`."""
+    local_results = dest / "results" / pack_name
+    if not local_results.is_dir():
+        return
+
+    slug = sanitize_session(pack_name, "ur")
+    with tempfile.TemporaryDirectory(prefix="colab-upload-res-") as tmpdir:
+        chunk_names: list[str] = []
+        total_bytes = 0
+        buf = bytearray()
+
+        def flush_chunk(data: bytes) -> None:
+            nonlocal total_bytes
+            idx = len(chunk_names)
+            chunk_name = f"_ur_{slug}_{idx:04d}.part"
+            chunk_local = Path(tmpdir) / chunk_name
+            chunk_local.write_bytes(data)
+            try:
+                for attempt in range(4):
+                    try:
+                        run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                        break
+                    except subprocess.CalledProcessError:
+                        if attempt == 3:
+                            raise
+                        time.sleep(5 * (attempt + 1))
+            finally:
+                chunk_local.unlink(missing_ok=True)
+            chunk_names.append(chunk_name)
+            total_bytes += len(data)
+
+        class _ChunkStream:
+            def write(self, b: bytes) -> int:
+                buf.extend(b)
+                while len(buf) >= CHUNK_BYTES:
+                    flush_chunk(bytes(buf[:CHUNK_BYTES]))
+                    del buf[:CHUNK_BYTES]
+                return len(b)
+
+        with tarfile.open(fileobj=_ChunkStream(), mode="w|gz") as tf:
+            tf.add(local_results, arcname=pack_name)
+        if buf or not chunk_names:
+            flush_chunk(bytes(buf))
+            buf.clear()
+        print(f"Uploaded resume results {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
+
+        extract_code = (
+            "import shutil, tarfile\n"
+            "from pathlib import Path\n"
+            f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
+            f"remote_tar = Path('/content') / {f'_ur_{slug}.tar.gz'!r}\n"
+            "with remote_tar.open('wb') as out:\n"
+            "    for c in chunks:\n"
+            "        out.write(c.read_bytes())\n"
+            "        c.unlink()\n"
+            f"drive_res = Path({drive_root!r}) / 'results'\n"
+            "drive_res.mkdir(parents=True, exist_ok=True)\n"
+            f"target = drive_res / {pack_name!r}\n"
+            "if target.exists():\n"
+            "    shutil.rmtree(target)\n"
+            "with tarfile.open(remote_tar, 'r:gz') as tf:\n"
+            "    tf.extractall(drive_res)\n"
+            "remote_tar.unlink()\n"
+            "print('UPLOAD_RESULTS_OK', target, flush=True)\n"
+        )
+        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
+        if "UPLOAD_RESULTS_OK" not in proc.stdout:
+            raise RuntimeError(f"Remote results extraction failed:\n{proc.stdout}\n{proc.stderr}")
+
+
 def download_results_from_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> Path:
     slug = sanitize_session(pack_name, "rs")
     pack_code = (
@@ -307,32 +378,39 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     high_mem = args.high_mem if args.high_mem is not None else (args.gpu.upper() not in SINGLE_SHAPE_GPUS)
     started = False
+    succeeded = False
     results_dir: Path | None = None
     try:
-        start_session(colab_bin, session, args.gpu, high_mem, args.drive_root)
-        started = True
+        if not args.reuse_session:
+            start_session(colab_bin, session, args.gpu, high_mem, args.drive_root)
+            started = True
+        else:
+            started = True
         if not args.no_upload:
             upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
-        run_cmd(
-            [
-                colab_bin,
-                "exec",
-                "-s",
-                session,
-                "--timeout",
-                "0",
-                "--env",
-                f"PACK_NAME={args.pack_name}",
-                "--env",
-                f"DRIVE_ROOT={args.drive_root}",
-                "-f",
-                str(runner_script),
-            ]
-        )
+        if args.upload_results:
+            upload_results_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+        exec_cmd = [
+            colab_bin,
+            "exec",
+            "-s",
+            session,
+            "--timeout",
+            "0",
+            "--env",
+            f"PACK_NAME={args.pack_name}",
+            "--env",
+            f"DRIVE_ROOT={args.drive_root}",
+        ]
+        for kv in (args.env or []):
+            exec_cmd.extend(["--env", kv])
+        exec_cmd.extend(["-f", str(runner_script)])
+        run_cmd(exec_cmd)
         if not args.no_download:
             results_dir = download_results_from_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+        succeeded = True
     finally:
-        if started and not args.keep_session:
+        if started and (not args.keep_session or not succeeded):
             stop_session(colab_bin, session)
 
     if results_dir is not None:
@@ -399,7 +477,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--no-upload", action="store_true", help="Skip uploading local pack (reuse Drive pack)")
     p_run.add_argument("--no-download", action="store_true", help="Skip downloading Drive results")
     p_run.add_argument("--no-release", action="store_true", help="Pass --no-release to colab_pack.py fetch")
-    p_run.add_argument("--keep-session", action="store_true", help="Leave Colab runtime running after exit")
+    p_run.add_argument("--keep-session", action="store_true", help="Leave Colab runtime running after clean exit")
+    p_run.add_argument("--reuse-session", action="store_true", help="Reuse an already-running named Colab session")
+    p_run.add_argument("--upload-results", action="store_true", help="Sync existing local results/<pack> to Colab before exec for --resume")
+    p_run.add_argument("--env", action="append", default=[], help="Extra KEY=VAL env var passed to colab exec (repeatable)")
     p_run.set_defaults(func=cmd_run)
 
     p_up = sub.add_parser("upload", help="Upload a staged pack to Drive using a CPU session")
