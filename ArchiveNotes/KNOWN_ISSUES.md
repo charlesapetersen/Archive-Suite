@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s200-verify, 2026-12-07) — Long multilingual titles could make notes unreadable
+
+Note filenames now use up to 200 UTF-8 bytes for the title stem and cut only between whole characters.
+Copies and recovered drafts keep their labels, and the full title remains in the Markdown metadata.
+An embedded NUL is stripped from the filename. (accepted: fixed by W50.rc2-core-s200-verify)
+
 ## FIXED (W50.rc2-core-s140-verify, 2026-12-07) — A failed Trash receipt could lose a note's folders
 
 Notes writes the Trash receipt before moving the note and keeps its current folder placements if

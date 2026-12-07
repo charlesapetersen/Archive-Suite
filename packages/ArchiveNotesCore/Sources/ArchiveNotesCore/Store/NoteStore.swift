@@ -55,6 +55,9 @@ public struct TrashedNote: Sendable, Identifiable, Equatable {
 /// delete-last-membership guard (00-overview section 3.6) is enforced by the caller (W6 UI),
 /// not here -- this is the low-level primitive that assumes the guard already passed.
 public actor NoteStore {
+    private static let copyTitleSuffix = " copy"
+    private static let recoveredDraftTitleSuffix = " — Recovered draft"
+
     /// Each successful item/template content save advances its local revision.
     private var revisions: [UUID: UInt64] = [:]
 
@@ -146,7 +149,7 @@ public actor NoteStore {
                 if body != expectedBody && body != markdown {
                     var draft = current.item
                     draft.id = UUID()
-                    draft.title += " — Recovered draft"
+                    draft.title += Self.recoveredDraftTitleSuffix
                     draft.created = Date()
                     draft.modified = draft.created
                     draft.trailingBodyRaw = parsed.leadingText
@@ -199,7 +202,7 @@ public actor NoteStore {
     }
 
     public nonisolated static func copyTitle(_ title: String) -> String {
-        "\(title.isEmpty ? "Untitled" : title) copy"
+        (title.isEmpty ? "Untitled" : title) + copyTitleSuffix
     }
 
     /// Materialize contained symlinks: an absolute link back into the original item would otherwise
@@ -693,6 +696,7 @@ public actor NoteStore {
 
     public static func sanitizedTitle(_ title: String) -> String {
         var s = title
+            .replacingOccurrences(of: "\0", with: "")
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
             .replacingOccurrences(of: "\n", with: " ")
@@ -701,17 +705,19 @@ public actor NoteStore {
         // Trim leading/trailing whitespace and dots.
         s = s.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ".")))
 
-        if s.isEmpty { s = "Untitled" }
-
-        // Cap at ~200 UTF-16 units (APFS limit 255 bytes; headroom for .md + disambiguation).
-        if s.utf16.count > 200 {
-            let idx = s.utf16.index(s.utf16.startIndex, offsetBy: 200)
-            s = String(s[..<idx])
-            s = s.trimmingCharacters(in: .whitespaces)
-            if s.isEmpty { s = "Untitled" }
+        // Keep the stem within 200 UTF-8 bytes, leaving room for .md and a numeric collision suffix.
+        let maxBytes = 200
+        if s.utf8.count > maxBytes {
+            let suffix = [recoveredDraftTitleSuffix, copyTitleSuffix].first { s.hasSuffix($0) } ?? ""
+            var remaining = maxBytes - suffix.utf8.count
+            let prefix = s.dropLast(suffix.count).prefix { character in
+                remaining -= String(character).utf8.count
+                return remaining >= 0
+            }.trimmingCharacters(in: .whitespaces)
+            return (prefix.isEmpty ? "Untitled" : prefix) + suffix
         }
 
-        return s
+        return s.isEmpty ? "Untitled" : s
     }
 
     // MARK: - Disambiguation helpers

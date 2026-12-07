@@ -21653,3 +21653,8 @@ No migration written: nothing to migrate.
   The Tier 2 review also caught a valid JSON prefix followed by damaged data. The parser now rejects that input. After integrating S-193's startup ordering, all 130 tests passed with `./gradlew testDebugUnitTest`.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s197-verify -->
+- [x] **W50.rc2-core-s200-verify — Bound NoteStore filenames by UTF-8 bytes [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced [S-200](verification/SUSPECTS.md#s-200--long-multilingual-notes-titles-exceed-apfs-filename-limits-and-fail-with-enametoolong) from Gemini's source finding. Unpatched `0278f8768` generated filenames above 255 UTF-8 bytes, split a combining character, and rejected a NUL in guarded creation. The local APFS volume accepted individual names above 255 bytes, but reopening a note with a 190-character CJK title in a nested library hit `ENAMETOOLONG` on the full path.
+  `NoteStore` now limits the filename stem to 200 UTF-8 bytes at whole-character boundaries, strips NUL from the filename, and keeps copy and recovery labels and room for numbered collisions. Full titles round-trip in Markdown. The complete ArchiveNotesCore SwiftPM suite passed all 21 tests, including 36 parameterized create, save, guarded create and duplicate cases and the nested-library, recovered-draft and collision checks.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s200-verify -->
