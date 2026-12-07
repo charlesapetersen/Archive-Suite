@@ -6,6 +6,22 @@ Applies to every student-facing task across Archive Suite, including `W46.newspa
 
 ---
 
+## 0. Default Distribution Method: Private Google Apps Script Web App + Google Drive (owner, 2026-12-07)
+
+**Default for all browser-based student and collaborator work:** Serve the worksheet as a **private Google Apps Script web app backed by the owner's personal Google Drive** (rather than emailing offline ZIP packets). Offline ZIP packets are now the fallback only when a task genuinely requires offline work or local desktop software (such as `W50.rc-student-dogfood` cold-install testing).
+
+Why: Offline `file://` HTML packets fail on Windows when opened inside a ZIP preview, lose `localStorage` across browsers or lab PCs, and prevent students from switching between Windows and Mac computers.
+
+Every cloud-distributed worksheet must provide:
+- **Private Drive staging:** Keep all archival images, manifests, and saved JSONs inside a private (unshared) folder in the owner's Google Drive (`ArchiveSuite-Student-Work/` or task subfolder). Never publish archival images to public hosting (including public GitHub Pages).
+- **Single private link per worker:** Issue each student a personal token URL (`?t=<random-token>`) validated server-side against a private `access.json` in Drive. Requests without a valid token must see an access-denied screen with zero images or data exposed.
+- **Zero-friction Windows & Mac compatibility:** Works in Chrome, Edge, Safari, and Firefox with no installs, no unzipping, and no student logins required.
+- **Continuous automatic cloud saving:** Cache locally in the browser and auto-save to Drive (~1 second after typing pauses, and immediately on answer clicks, page flips, finish/flag actions, or tab hide) using `LockService` + server-side timestamp/conflict guards so switching computers or leaving a stale tab open never overwrites newer work. Update the JSON file in place so Drive preserves automatic revision history.
+- **Visible save status & backup controls:** Show a live `"Saved to cloud at 2:14 PM"` indicator (with an unmistakable retry warning on network failure), a `beforeunload` warning if a cloud save is mid-flight, and **Download Backup** / **Restore Backup** buttons so prior offline work can be imported cleanly.
+- **Drop-in schema compatibility:** Keep the Drive JSON format identical to what the local import/fold/scoring script expects, and archive the Apps Script deployment once the task finishes.
+
+---
+
 ## 1. Plain Language & Zero Internal Jargon
 
 Write **every** visible heading, button label, tooltip, instruction page, and email-ready handoff note in plain English for a non-technical reader:
