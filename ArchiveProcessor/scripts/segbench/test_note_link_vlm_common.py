@@ -562,9 +562,9 @@ class TilesAndStage1RoutingTests(unittest.TestCase):
         self.assertEqual(len(dedupe_tile_predictions(disjoint_same_label, center_tol_pt=6.0)), 2)
 
         chained_three = [
-            {"tile_id": 0, "label": "*", "pdf_box": [100.0, 200.0, 104.0, 206.0]},
-            {"tile_id": 2, "label": "*", "pdf_box": [102.5, 200.0, 106.5, 206.0]},
-            {"tile_id": 1, "label": "*", "pdf_box": [105.0, 200.0, 109.0, 206.0]},
+            {"tile_id": 0, "label": "*", "pdf_box": [100.0, 200.0, 104.0, 206.0], "score": 0.8},
+            {"tile_id": 2, "label": "*", "pdf_box": [102.5, 200.0, 106.5, 206.0], "score": 0.99},
+            {"tile_id": 1, "label": "*", "pdf_box": [105.0, 200.0, 109.0, 206.0], "score": 0.8},
         ]
         self.assertEqual(len(dedupe_tile_predictions(chained_three)), 2)
 
@@ -840,6 +840,35 @@ class TilesAndStage1RoutingTests(unittest.TestCase):
         one_link = [{"page": 0, "target": 0, "rect": [360.0, 412.0, 370.0, 438.0], "point": [20.0, 100.0]}]
         selected = select_stage1_pages({"pages": [p], "unread": []}, one_link)
         self.assertIn("unlinked_body_label", selected.get(0, []))
+
+        # Backmatter 1-to-1 link-to-marker matching: two unlabeled links overlapping marker 1 and marker 3
+        # MUST match (1, 3) 1-to-1 and detect the missing note 2 sequence gap!
+        p_bm = self._make_body_page(
+            0,
+            markers=[
+                {"label": "1", "box": _xywh(0.098, 0.30, 0.110, 0.31)},
+                {"label": "3", "box": _xywh(0.111, 0.30, 0.117, 0.31)},
+            ],
+        )
+        p_bm["transform"] = [1000.0, 0.0, 0.0, 1000.0, 0.0, 0.0]
+        bm_page = {
+            "index": 1,
+            "transform": p_bm["transform"],
+            "lines": [
+                {"text": "NOTES", "box": _xywh(0.42, 0.14, 0.58, 0.17)},
+                {"text": "1. Primary ledger entry.", "box": _xywh(0.11, 0.30, 0.70, 0.316)},
+                {"text": "3. Secondary ledger entry.", "box": _xywh(0.11, 0.35, 0.70, 0.366)},
+            ],
+            "markers": [],
+            "raised_labels": [],
+            "rules": [],
+        }
+        two_links = [
+            {"page": 0, "target": 1, "rect": [99.0, 300.0, 105.0, 310.0], "point": [10.0, 300.0]},
+            {"page": 0, "target": 1, "rect": [106.0, 300.0, 112.0, 310.0], "point": [10.0, 350.0]},
+        ]
+        sel_bm = select_stage1_pages({"pages": [p_bm, bm_page], "unread": []}, two_links)
+        self.assertIn("backmatter_seq_gap", sel_bm.get(0, []))
 
 
 class LocalizationScorerAndDHashTests(unittest.TestCase):

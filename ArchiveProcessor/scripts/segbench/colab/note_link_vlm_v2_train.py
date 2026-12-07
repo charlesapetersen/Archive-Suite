@@ -289,6 +289,12 @@ def is_sha256_hex(val: Any) -> bool:
     return isinstance(val, str) and bool(SHA256_RE.fullmatch(val.strip()))
 
 
+def _strict_int(val: Any, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"{name} must be a strict int (no bool/float), got {val!r}")
+    return val
+
+
 def require_pinned_revision(model_id: str, revision: Any, *, allow_local: bool = True) -> str:
     """Require a pinned 40-char Hugging Face commit SHA for remote models (never None or floating branch)."""
     if allow_local and model_id and Path(str(model_id)).is_dir():
@@ -544,12 +550,19 @@ def evaluate_dry_run_gate(
     _check("train_positive_gt", gt_total >= 1, f"gt_total={gt_total} (need >= 1)")
 
     valid_rate = float(train_metrics.get("valid_schema_rate") or 0.0)
-    invalid_n = int(train_metrics.get("invalid_schema_count") or 0)
-    capped_n = int(train_metrics.get("capped_count") or 0)
+    has_t_counts = (
+        isinstance(train_metrics.get("invalid_schema_count"), int)
+        and not isinstance(train_metrics.get("invalid_schema_count"), bool)
+        and isinstance(train_metrics.get("capped_count"), int)
+        and not isinstance(train_metrics.get("capped_count"), bool)
+    )
+    invalid_n = int(train_metrics["invalid_schema_count"]) if has_t_counts else -1
+    capped_n = int(train_metrics["capped_count"]) if has_t_counts else -1
     _check(
         "valid_schema",
-        valid_rate == 1.0 and invalid_n == 0 and capped_n == 0,
-        f"rate={valid_rate:.4f}, invalid={invalid_n}, capped={capped_n} (need 100% valid, 0 capped)",
+        has_t_counts and valid_rate == 1.0 and invalid_n == 0 and capped_n == 0,
+        f"rate={valid_rate:.4f}, invalid={train_metrics.get('invalid_schema_count')!r}, "
+        f"capped={train_metrics.get('capped_count')!r} (need 100% valid, explicit 0 invalid/capped)",
     )
 
     label_recall = float(train_metrics.get("label_recall") or 0.0)
@@ -605,8 +618,14 @@ def evaluate_dry_run_gate(
         s_verified_rows = int(shifted_metrics.get("verified_shifted_rows") or 0)
         s_unshifted = int(shifted_metrics.get("unshifted_rows") or 0)
         s_valid = float(shifted_metrics.get("valid_schema_rate") or 0.0)
-        s_invalid = int(shifted_metrics.get("invalid_schema_count") or 0)
-        s_capped = int(shifted_metrics.get("capped_count") or 0)
+        has_s_counts = (
+            isinstance(shifted_metrics.get("invalid_schema_count"), int)
+            and not isinstance(shifted_metrics.get("invalid_schema_count"), bool)
+            and isinstance(shifted_metrics.get("capped_count"), int)
+            and not isinstance(shifted_metrics.get("capped_count"), bool)
+        )
+        s_invalid = int(shifted_metrics["invalid_schema_count"]) if has_s_counts else -1
+        s_capped = int(shifted_metrics["capped_count"]) if has_s_counts else -1
         s_crec = float(shifted_metrics.get("center_recall") or 0.0)
         s_mdx = shifted_metrics.get("median_dx_pt")
         s_mdy = shifted_metrics.get("median_dy_pt")
@@ -622,14 +641,15 @@ def evaluate_dry_run_gate(
         )
         _check(
             "shifted_crop_verified",
-            s_shift_verified and s_verified_rows >= 4 and s_unshifted == 0,
-            f"shift_verified={s_shift_verified}, verified={s_verified_rows}, unshifted={s_unshifted} "
-            f"(need verified >= 4 and 0 unshifted)",
+            s_shift_verified and s_verified_rows >= 4 and s_verified_rows == s_total and s_unshifted == 0,
+            f"shift_verified={s_shift_verified}, verified={s_verified_rows}/{s_total}, unshifted={s_unshifted} "
+            f"(need 100% of >= 4 rows verified and 0 unshifted)",
         )
         _check(
             "shifted_valid_schema",
-            s_valid == 1.0 and s_invalid == 0 and s_capped == 0,
-            f"rate={s_valid:.4f}, invalid={s_invalid}, capped={s_capped} (need 100% valid, 0 capped)",
+            has_s_counts and s_valid == 1.0 and s_invalid == 0 and s_capped == 0,
+            f"rate={s_valid:.4f}, invalid={shifted_metrics.get('invalid_schema_count')!r}, "
+            f"capped={shifted_metrics.get('capped_count')!r} (need 100% valid, explicit 0 invalid/capped)",
         )
         _check("shifted_center_recall", s_crec >= 0.85, f"{s_crec:.4f} (need >= 0.85)")
         _check(
@@ -655,8 +675,14 @@ def evaluate_dry_run_gate(
         u_total = int(unseen_metrics.get("rows") or 0)
         u_scored = int(unseen_metrics.get("scored_rows") or 0)
         u_valid = float(unseen_metrics.get("valid_schema_rate") or 0.0)
-        u_invalid = int(unseen_metrics.get("invalid_schema_count") or 0)
-        u_capped = int(unseen_metrics.get("capped_count") or 0)
+        has_u_counts = (
+            isinstance(unseen_metrics.get("invalid_schema_count"), int)
+            and not isinstance(unseen_metrics.get("invalid_schema_count"), bool)
+            and isinstance(unseen_metrics.get("capped_count"), int)
+            and not isinstance(unseen_metrics.get("capped_count"), bool)
+        )
+        u_invalid = int(unseen_metrics["invalid_schema_count"]) if has_u_counts else -1
+        u_capped = int(unseen_metrics["capped_count"]) if has_u_counts else -1
         _check(
             "unseen_all_rows_scored",
             u_total >= 1 and u_scored == u_total,
@@ -664,8 +690,9 @@ def evaluate_dry_run_gate(
         )
         _check(
             "unseen_valid_schema",
-            u_valid == 1.0 and u_invalid == 0 and u_capped == 0,
-            f"rate={u_valid:.4f}, invalid={u_invalid}, capped={u_capped} (need 100% valid, 0 capped)",
+            has_u_counts and u_valid == 1.0 and u_invalid == 0 and u_capped == 0,
+            f"rate={u_valid:.4f}, invalid={unseen_metrics.get('invalid_schema_count')!r}, "
+            f"capped={unseen_metrics.get('capped_count')!r} (need 100% valid, explicit 0 invalid/capped)",
         )
 
     return {"passed": len(failures) == 0, "checks": checks, "failures": failures}
@@ -763,6 +790,11 @@ def validate_split_manifest(
 
     all_split_names = list(splits_map.keys())
     parsed_sets = {s: _extract_canonical_sets(splits_map[s]) for s in all_split_names}
+    hash_declared = {
+        s: isinstance(splits_map[s], dict)
+        and any(isinstance(splits_map[s].get(f), list) for f in ("image_sha256", "page_sha256"))
+        for s in all_split_names
+    }
     for s in REQUIRED_SPLITS:
         if not parsed_sets[s]["work_ids"]:
             raise ValueError(f"split_manifest.json split {s!r} has no recorded work identities")
@@ -805,7 +837,7 @@ def validate_split_manifest(
                         raise ValueError(
                             f"{split_name}[{idx}] ({row_strip_id(row, idx)}): image sha256 {h[:12]} collides with another split"
                         )
-                    if allowed_hashes and h not in allowed_hashes:
+                    if hash_declared[allowed_split] and h not in allowed_hashes:
                         raise ValueError(
                             f"{split_name}[{idx}] ({row_strip_id(row, idx)}): image sha256 {h[:12]} not in declared split_manifest[{allowed_split!r}] image hashes"
                         )
@@ -953,17 +985,19 @@ def validate_gate_receipts(
         )
 
     # Verify MLX parity evidence strength, strict < 2.0 pt box delta, and exact parity.jsonl digest & row count.
-    comp_strips = int(mlx_parity.get("compared_strips") or 0)
+    comp_strips = _strict_int(mlx_parity.get("compared_strips"), "gate_receipts.json[mlx_parity].compared_strips")
     if comp_strips < int(min_parity_strips):
         raise ValueError(
             f"gate_receipts.json[mlx_parity] compared_strips={comp_strips} < min_parity_strips={int(min_parity_strips)}"
         )
-    matched_gt_tp = int(mlx_parity.get("matched_gt_tp_boxes") or 0)
+    matched_gt_tp = _strict_int(mlx_parity.get("matched_gt_tp_boxes"), "gate_receipts.json[mlx_parity].matched_gt_tp_boxes")
     if matched_gt_tp < 1:
         raise ValueError(
             f"gate_receipts.json[mlx_parity] requires matched_gt_tp_boxes >= 1 (got {matched_gt_tp})"
         )
-    if int(mlx_parity.get("unmatched_mlx_boxes") or 0) != 0 or int(mlx_parity.get("unmatched_torch_boxes") or 0) != 0:
+    um_mlx = _strict_int(mlx_parity.get("unmatched_mlx_boxes"), "gate_receipts.json[mlx_parity].unmatched_mlx_boxes")
+    um_torch = _strict_int(mlx_parity.get("unmatched_torch_boxes"), "gate_receipts.json[mlx_parity].unmatched_torch_boxes")
+    if um_mlx != 0 or um_torch != 0:
         raise ValueError("gate_receipts.json[mlx_parity] has non-zero unmatched boxes")
     if mlx_parity.get("grid_match_rate") != 1.0:
         raise ValueError(f"gate_receipts.json[mlx_parity] requires grid_match_rate == 1.0 (got {mlx_parity.get('grid_match_rate')!r})")
@@ -2044,7 +2078,7 @@ def preflight_probe_models(
                 f"probe_models[{key!r}] config patch_size={cfg_ps} != image_processor patch_size={proc_ps}"
             )
         if spec.get("patch_size") is not None:
-            decl_ps = int(spec["patch_size"])
+            decl_ps = _strict_int(spec["patch_size"], f"probe_models[{key!r}].patch_size")
             if detected_ps is not None and decl_ps != int(detected_ps):
                 raise ValueError(
                     f"probe_models[{key!r}] declared patch_size={decl_ps} != model patch_size={int(detected_ps)}"

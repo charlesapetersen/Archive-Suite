@@ -1055,6 +1055,58 @@ class Blocker3GateAndSplitEnforcementTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not in declared"):
                 v2.validate_split_manifest(p, train_rows=[{"strip_id": "t_uh", "key": "W_TR1", "image_rel": "images/unlisted.png"}])
 
+            # Float compared_strips (30.5), empty image_sha256: [], omitted capped_count, and partial shift verify (4/5) MUST fail!
+            self._write_valid_manifest_and_gates(p)
+            sm_empty_h = json.loads((p / "split_manifest.json").read_text())
+            sm_empty_h["splits"]["train"]["image_sha256"] = []
+            (p / "split_manifest.json").write_text(json.dumps(sm_empty_h))
+            with self.assertRaisesRegex(ValueError, "not in declared"):
+                v2.validate_split_manifest(p, train_rows=[{"strip_id": "t_eh", "key": "W_TR1", "image_rel": "images/unlisted.png"}])
+
+            self._write_valid_manifest_and_gates(p)
+            gr_flt = json.loads((p / "gate_receipts.json").read_text())
+            gr_flt["mlx_parity"]["compared_strips"] = 30.5
+            (p / "gate_receipts.json").write_text(json.dumps(gr_flt))
+            with self.assertRaisesRegex(ValueError, "strict int"):
+                v2.validate_gate_receipts(
+                    p,
+                    model_id=v2.DEFAULT_MODEL_ID,
+                    revision=v2.DEFAULT_REVISION,
+                    coord_mode="qwen25_abs",
+                    min_pixels=common.V2_MIN_PIXELS,
+                    max_pixels=common.V2_MAX_PIXELS,
+                )
+
+            self._write_valid_manifest_and_gates(p)
+            gr_part_sh = json.loads((p / "gate_receipts.json").read_text())
+            gr_part_sh["dry_run"]["shifted_metrics"]["rows"] = 5
+            gr_part_sh["dry_run"]["shifted_metrics"]["scored_rows"] = 5
+            gr_part_sh["dry_run"]["shifted_metrics"]["verified_shifted_rows"] = 4
+            (p / "gate_receipts.json").write_text(json.dumps(gr_part_sh))
+            with self.assertRaisesRegex(ValueError, "shifted_crop_verified"):
+                v2.validate_gate_receipts(
+                    p,
+                    model_id=v2.DEFAULT_MODEL_ID,
+                    revision=v2.DEFAULT_REVISION,
+                    coord_mode="qwen25_abs",
+                    min_pixels=common.V2_MIN_PIXELS,
+                    max_pixels=common.V2_MAX_PIXELS,
+                )
+
+            self._write_valid_manifest_and_gates(p)
+            gr_nocap = json.loads((p / "gate_receipts.json").read_text())
+            gr_nocap["dry_run"]["unseen_metrics"].pop("capped_count")
+            (p / "gate_receipts.json").write_text(json.dumps(gr_nocap))
+            with self.assertRaisesRegex(ValueError, "unseen_valid_schema"):
+                v2.validate_gate_receipts(
+                    p,
+                    model_id=v2.DEFAULT_MODEL_ID,
+                    revision=v2.DEFAULT_REVISION,
+                    coord_mode="qwen25_abs",
+                    min_pixels=common.V2_MIN_PIXELS,
+                    max_pixels=common.V2_MAX_PIXELS,
+                )
+
             # Astra re-check blocker 3c: bare dry_run passed=True without metrics, relaxed tolerance (>2pt), or 30/31 compared_strips MUST fail!
             self._write_valid_manifest_and_gates(p)
             gr_no_metrics = json.loads((p / "gate_receipts.json").read_text())
@@ -1264,7 +1316,16 @@ class Blocker4EnvPinAndProbePreflightTests(unittest.TestCase):
                     processor_loader=fake_proc,
                 )
 
-        # Declared patch_size=14 conflicting with model config/processor patch_size=16 MUST fail!
+        # Declared patch_size=14 conflicting with model config/processor patch_size=16, or float 14.5, MUST fail!
+        with self.assertRaisesRegex(ValueError, "strict int"):
+            v2.preflight_probe_models(
+                [{"key": "q25", "model_id": v2.DEFAULT_MODEL_ID, "revision": v2.DEFAULT_REVISION, "patch_size": 14.5}],
+                default_coord_mode="qwen25_abs",
+                default_min_pixels=common.V2_MIN_PIXELS,
+                default_max_pixels=common.V2_MAX_PIXELS,
+                config_loader=fake_cfg,
+                processor_loader=fake_proc,
+            )
         with self.assertRaisesRegex(ValueError, "declared patch_size=14 != model patch_size=16"):
             v2.preflight_probe_models(
                 [

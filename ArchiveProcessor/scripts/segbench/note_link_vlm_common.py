@@ -1531,8 +1531,10 @@ def select_stage1_pages(
         page_by_index = {p["index"]: p for p in body_pages}
         pos_by_index = {p["index"]: pos for pos, p in enumerate(body_pages)}
 
-        # Extract linked endnote numbers per body page.
+        # Extract linked endnote numbers per body page using 1-to-1 link-to-marker matching
+        # for unlabeled links so two links on the same page can never double-claim the same marker.
         linked_nums_by_pos: dict[int, list[int]] = defaultdict(list)
+        unlabeled_links_by_src: dict[int, list[list[float]]] = defaultdict(list)
         total_bm_links = 0
         for link in baseline_links:
             src = _link_page_index(link)
@@ -1541,32 +1543,41 @@ def select_stage1_pages(
                 continue
             total_bm_links += 1
             pos = pos_by_index[src]
-            # Obtain label from link['label'] if provided, else match against evidence markers.
             num: int | None = None
             if "label" in link:
                 norm = normalize_label(str(link["label"]))
                 if norm is not None and norm.isdigit():
                     num = int(norm)
-            if num is None:
-                page = page_by_index[src]
-                t_mat = page.get("transform")
-                lrect = _link_rect_pdf(link)
-                if t_mat is not None and lrect is not None:
-                    best_dist = float("inf")
-                    lcx, lcy = _box_center(lrect)
-                    for m in page.get("markers", []):
-                        norm = normalize_label(str(m.get("label", "")))
-                        if norm is None or not norm.isdigit():
-                            continue
-                        mpdf = _transformed(_line_xyxy(m), t_mat)
-                        if _has_area(_intersection(mpdf, lrect)):
-                            mcx, mcy = _box_center(mpdf)
-                            d = math.hypot(mcx - lcx, mcy - lcy)
-                            if d < best_dist:
-                                best_dist = d
-                                num = int(norm)
             if num is not None:
                 linked_nums_by_pos[pos].append(num)
+            else:
+                lrect = _link_rect_pdf(link)
+                if lrect is not None:
+                    unlabeled_links_by_src[src].append(lrect)
+
+        for src, lrects in unlabeled_links_by_src.items():
+            page = page_by_index[src]
+            t_mat = page.get("transform")
+            if t_mat is None:
+                continue
+            num_markers: list[tuple[int, list[float]]] = []
+            for m in page.get("markers", []):
+                norm = normalize_label(str(m.get("label", "")))
+                if norm is not None and norm.isdigit():
+                    num_markers.append((int(norm), _transformed(_line_xyxy(m), t_mat)))
+            if not num_markers:
+                continue
+            edges: list[tuple[int, int, float]] = []
+            for li, lrect in enumerate(lrects):
+                lcx, lcy = _box_center(lrect)
+                for mi, (_, mpdf) in enumerate(num_markers):
+                    if _has_area(_intersection(mpdf, lrect)):
+                        mcx, mcy = _box_center(mpdf)
+                        edges.append((li, mi, math.hypot(mcx - lcx, mcy - lcy)))
+            matched_pairs = _max_card_min_cost_matching(len(lrects), len(num_markers), edges)
+            pos = pos_by_index[src]
+            for _li, mi, _cost in matched_pairs:
+                linked_nums_by_pos[pos].append(num_markers[mi][0])
 
         for ci, c_start in enumerate(chapter_starts):
             c_end = chapter_starts[ci + 1] if ci + 1 < len(chapter_starts) else len(body_pages)
@@ -1750,32 +1761,41 @@ def dedupe_tile_predictions(
         score = float(p.get("score", p.get("confidence", 1.0)))
         return (_owner_tier(owners[i]), -score, areas[i], b[1], b[0], b[3], b[2], labels[i])
 
-    # Step 2: Greedy rank-ordered NMS with per-tile 1-to-1 suppression (no transitive chaining,
-    # and a kept detection can suppress at most one same-label detection per other tile).
+    # Step 2: Clique-bounded rank-ordered NMS with per-tile 1-to-1 suppression:
+    # A kept detection `k` can absorb `idx` ONLY if `idx` directly matches EVERY member already
+    # absorbed into `k`'s cluster (so two disjoint boxes >3 pt apart can never be collapsed by
+    # an intermediate detection regardless of score or tile ID).
     order = sorted((i for i in range(n) if i not in conflicted), key=_rank_idx)
     kept_indices: list[int] = []
-    # Track which `(kept_idx, other_tile_id)` pairs have already absorbed a cross-tile duplicate.
     matched_tiles_by_kept: dict[int, set[Any]] = defaultdict(set)
+    cluster_members: dict[int, list[int]] = {}
+    same_label_adj: dict[int, set[int]] = {i: {nbr for _d, nbr in nbrs} for i, nbrs in same_label_pairs.items()}
 
     for idx in order:
-        neighbors = dict((nbr, dist) for dist, nbr in same_label_pairs.get(idx, ()))
+        idx_nbrs = same_label_adj.get(idx, set())
         suppressed = False
         tid_idx = tile_ids[idx]
         for k in kept_indices:
-            if k not in neighbors:
+            if k not in idx_nbrs:
+                continue
+            # Require mutual match with every already-absorbed member of cluster `k`.
+            if not all(m in idx_nbrs for m in cluster_members[k]):
                 continue
             tid_k = tile_ids[k]
             same_tile = tid_k is not None and tid_idx is not None and tid_k == tid_idx
             if same_tile:
+                cluster_members[k].append(idx)
                 suppressed = True
                 break
             if tid_idx is None or tid_idx not in matched_tiles_by_kept[k]:
                 if tid_idx is not None:
                     matched_tiles_by_kept[k].add(tid_idx)
+                cluster_members[k].append(idx)
                 suppressed = True
                 break
         if not suppressed:
             kept_indices.append(idx)
+            cluster_members[idx] = [idx]
 
     return sort_markers_canonical([preds[i] for i in kept_indices])
 
