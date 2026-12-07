@@ -1,6 +1,7 @@
 #if DEBUG // a test driver, compiled out of Release
 import AppKit
 import Foundation
+import PDFKit
 import ProcessorCore
 import Network
 
@@ -616,7 +617,8 @@ extension USBMuxBridgeTestDriver {
                 let report: String
                 do {
                     try await exercise()
-                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\n"
+                    try await exerciseWiFiFinish(root: root)
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\n"
                 } catch {
                     report = "FAILED: \(error)\n"
                 }
@@ -696,6 +698,110 @@ extension USBMuxBridgeTestDriver {
                       "same sender's newer fallback zero releases hold")
             try check(try await restarted.exchange(finish) == 200, "Finish accepts drained queue")
             restarted.host.close()
+        }
+
+        private static func exerciseWiFiFinish(root: URL) async throws {
+            let backup = root.appendingPathComponent("wifi-backup", isDirectory: true)
+            let output = root.appendingPathComponent("wifi-output", isDirectory: true)
+            let collection = output.appendingPathComponent("Wi-Fi Finish", isDirectory: true)
+            try FileManager.default.createDirectory(at: collection, withIntermediateDirectories: true)
+            let previousReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
+            let previousStub = LiveCaptureProcessor._recoveryTestOCRStub
+            setenv("ARCHIVEPROC_TEST_BACKUP_ROOT", backup.path, 1)
+            setenv("LIVECAPTURE_TESTOUT", output.path, 1)
+            UserDefaults.standard.set(false, forKey: DefaultsKeys.reviewRotation)
+            defer {
+                setenv("ARCHIVEPROC_TEST_BACKUP_ROOT", root.appendingPathComponent("backup").path, 1)
+                unsetenv("LIVECAPTURE_TESTOUT")
+                UserDefaults.standard.set(previousReview, forKey: DefaultsKeys.reviewRotation)
+                LiveCaptureProcessor._recoveryTestOCRStub = previousStub
+            }
+
+            let session = CaptureSession()
+            let server = try await listen(session)
+            defer { server.stop() }
+            let model = LLMModel(id: "test-model", displayName: "Test Model", provider: .gemini,
+                                 supportsThinking: false, returnsMd: false,
+                                 inputCostPer1M: 0, outputCostPer1M: 0, batchDiscount: 0)
+            let config = SessionProcessingConfig(
+                provider: .gemini, model: model, thinkingLevel: .low, apiKey: "",
+                taggingMode: .none, rotationMode: .off, mergeDocuments: true, outputDirectory: output,
+                customOCRPrompt: "", imageScale: 1, tagVocabulary: [], gateway: nil, outputImageFile: false,
+                pdfImageMB: 2, exportedImageMB: 3, textColumns: 1)
+            let staging = LiveCaptureProcessor.stagingDir(for: session)
+            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+            session._recoveryTestBeginLive(config: config, stagingDir: staging)
+            let processor = session.liveProcessor
+            defer { processor.cancelPendingFinish() }
+            let sender = UUID()
+            let group = "wifi-finish"
+            let jpeg = try makeJPEG()
+            let firstText = "First captured passage."
+            let secondText = "Second captured passage."
+            func sendPage(_ seq: Int, _ text: String, group: String) async throws {
+                LiveCaptureProcessor._recoveryTestOCRStub =
+                    OCRResult(text: text, classification: nil, errorMessage: nil, errorCode: nil)
+                let photo = request("POST", "/photo", token: session.lanToken,
+                                    headers: ["X-Group": group, "X-Seq": String(seq)], body: jpeg)
+                try check(try await direct(port: session.listenPort, request: photo) == 200, "Wi-Fi page \(seq) acknowledged")
+            }
+            func reportPending(_ pending: Int, revision: Int) async throws {
+                let heartbeat = request("POST", "/phone/status", token: session.lanToken,
+                                        headers: status(sender, revision: revision, pending: pending))
+                try check(try await direct(port: session.listenPort, request: heartbeat) == 200,
+                          "Wi-Fi heartbeat acknowledged")
+            }
+
+            try await sendPage(1, firstText, group: group)
+            try await reportPending(1, revision: 1)
+            try check(session.phonePendingCount == 1 && session.relayPhonePendingCount == 0
+                        && session.aoaPhonePendingCount == 0 && session.pendingTagGroup == nil,
+                      "only Wi-Fi has a page pending and the group is open")
+            processor.requestFinish()
+            let heldBeforePage = processor.pendingFinish && session.pendingTagGroup == nil
+                && !session.completedDocGroups.contains(group) && processor.staged.isEmpty
+            // Follow the original operator path if Finish offers the card while the second page is still held.
+            if session.pendingTagGroup?.id == group {
+                try check(session.skipMacTags(groupId: group), "resolve the early tag card")
+                try await wait { processor.staged.contains { $0.groupId == group } }
+            }
+
+            try await sendPage(2, secondText, group: group)
+            let keptOpenUntilZero = processor.pendingFinish && session.phonePendingCount == 1
+                && !session.completedDocGroups.contains(group) && session.pendingTagGroup == nil
+            let lateNotice = session.statusMessage.contains("late page arrived")
+            let secondSource = session.photos.first { $0.groupId == group && $0.seq == 2 }?.url
+            let backedUp = secondSource.flatMap { try? Data(contentsOf: $0) } == jpeg
+            try await reportPending(0, revision: 2)
+            let cardAfterZero = session.pendingTagGroup?.id == group
+            if cardAfterZero {
+                try check(session.skipMacTags(groupId: group), "resolve the drained group's tag card")
+            }
+            try await wait { processor.showFinalizeSheet }
+            let staged = processor.staged.first { $0.groupId == group }
+            let stagedText = staged?.pdfURLs.first.flatMap { PDFDocument(url: $0)?.string } ?? ""
+            var drafts = processor.drafts
+            try check(drafts.count == 1, "one collection offered at Finish")
+            drafts[0].finalName = collection.lastPathComponent
+            drafts[0].chosenExisting = collection
+            processor.finalize(drafts)
+            try await wait { !processor.isFinalizing && processor.finalizeSummary != nil }
+            let pdfs = try FileManager.default.contentsOfDirectory(at: collection, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "pdf" }
+            let filedText = pdfs.first.flatMap { PDFDocument(url: $0)?.string } ?? ""
+            let stagedBoth = staged?.pdfURLs.count == 1 && stagedText.contains(firstText) && stagedText.contains(secondText)
+            let filedBoth = pdfs.count == 1 && filedText.contains(firstText) && filedText.contains(secondText)
+
+            // A fresh group with a current zero should surface its card on the Finish tap.
+            let drainedGroup = "wifi-already-drained"
+            try await sendPage(3, firstText, group: drainedGroup)
+            try await reportPending(0, revision: 3)
+            processor.requestFinish()
+            try check(session.pendingTagGroup?.id == drainedGroup, "already-drained Wi-Fi offers the card immediately")
+            try check(heldBeforePage && keptOpenUntilZero && cardAfterZero && !lateNotice && backedUp && stagedBoth && filedBoth,
+                      "S-123 Wi-Fi Finish: held=\(heldBeforePage), open until zero=\(keptOpenUntilZero), "
+                      + "card after zero=\(cardAfterZero), late page warning=\(lateNotice), backup matches=\(backedUp), "
+                      + "staged both=\(stagedBoth), filed both=\(filedBoth), filed first=\(filedText.contains(firstText))")
         }
 
         private static func listen(_ session: CaptureSession) async throws -> CaptureServer {

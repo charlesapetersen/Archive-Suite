@@ -490,15 +490,12 @@ extension LiveCaptureRecoveryTestDriver {
               psStagedOK && psProc.isFinalized("P1") && psProc.failedGroupIds.isEmpty
                   && psProc.staged.first { $0.groupId == "P1" }?.pdfURLs.isEmpty == false)
 
-        // 2. PREMISE. The finish goes through the REAL `requestFinish`, not `finishSession` directly
-        //    (Tests 21/22 could take that shortcut; this section cannot, because the whole point is the
-        //    background entrant). Both of `requestFinish`'s documented jobs are exercised: it
-        //    force-completes the still-open doc group — which surfaces that group's Mac tag card, a
-        //    thing the shortcut never showed — and it holds the finish while the phone says it still has
-        //    a page un-sent.
+        // 2. The phone ended this segment, so its tag card is already available. A separate pending
+        //    upload holds the real Finish request until a later heartbeat can exercise the sheet gate.
+        psSession.markSegmentComplete(groupId: "P1", quality: nil, year: nil, month: nil)
         psSession.updatePhonePending(1)
         psProc.requestFinish()
-        check("a Finish pressed while the phone is still draining goes pending, and surfaces the card",
+        check("a Finish pressed while the phone is still draining goes pending with the existing tag card",
               psProc.pendingFinish && !psProc.showRotationReview && !psProc.showFinalizeSheet
                   && psSession.phonePendingActive && psSession.pendingTagGroup?.id == "P1")
 
@@ -520,7 +517,7 @@ extension LiveCaptureRecoveryTestDriver {
         //    independently false here — card resolved, nothing still processing, phone drained — so the
         //    hold is attributable to the sheet and to nothing else. Without them this check passes on a
         //    finish that is stuck for an unrelated reason, which is exactly what the first run of this
-        //    section did: `requestFinish`'s force-completion had left the card outstanding, and the card
+        //    section did: the tag card was still outstanding, and the card
         //    term of the same guard was doing all the work.
         //
         //    The negative wait is WALL-CLOCK, not an iteration count: by this point in the run a dozen

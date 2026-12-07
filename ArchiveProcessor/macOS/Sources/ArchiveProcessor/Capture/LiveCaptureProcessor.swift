@@ -2638,13 +2638,8 @@ final class LiveCaptureProcessor: ObservableObject {
 
     // MARK: - End-of-session rotation review (opt-in)
 
-    /// "Finish session" button entry point. Two jobs before the review can start:
-    ///  1) RECOVER any document that never got a Mac tag card — one the operator ended but whose
-    ///     completion signal never landed, OR never tapped End segment on — by force-completing all still-
-    ///     open doc groups so their cards surface now. This replaces the removed phone "Finish" fallback.
-    ///  2) WAIT for in-flight processing: if any segment is still OCR'ing/tagging (or a tag card is still
-    ///     pending), don't proceed yet — otherwise those segments are missing from the rotation review.
-    /// Once everything is staged, `proceedToFinishIfReady` runs `finishSession`.
+    /// "Finish session" waits for phone uploads before closing open documents and surfacing their tag cards.
+    /// Once the cards are resolved and processing is done, `proceedToFinishIfReady` runs `finishSession`.
     func requestFinish() {
         guard !stagingManifestBlocked, trainingWarning == nil,
               !showFinalizeSheet, !showRotationReview, !isFinalizing else { return }   // a finish is already in progress
@@ -2720,10 +2715,12 @@ final class LiveCaptureProcessor: ObservableObject {
         guard !stagingManifestBlocked, pendingFinish else { return }
         let scanMessage = session.relayScanWaitMessage(finishAfterRelayScan)
         if finishRelayScanMessage != scanMessage { finishRelayScanMessage = scanMessage }
-        guard scanMessage == nil, session.relayPhonePendingCount == 0, session.aoaPhonePendingCount == 0 else { return }
+        // A tag decision can stage an open group as soon as Finish completes it. Wait for every
+        // transport's pending pages before offering that decision.
+        guard scanMessage == nil, !session.phonePendingActive else { return }
         if finishNeedsOpenGroupCompletion, !completeOpenGroupsForFinish() { return }
         // An open sheet needs to finish dismissing before presenting the next Finish sheet.
-        guard session.pendingTagGroup == nil, processingCount == 0, !session.phonePendingActive,
+        guard session.pendingTagGroup == nil, processingCount == 0,
               trainingWarning == nil, !perItemSheetUp else { return }
         stopWaitingForFinish()
         guard !staged.isEmpty else {

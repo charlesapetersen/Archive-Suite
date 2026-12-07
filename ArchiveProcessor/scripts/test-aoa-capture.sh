@@ -1,6 +1,6 @@
 #!/bin/bash
 # shellcheck source-path=SCRIPTDIR
-# Windowless scratch test of framed Android USB against the real Mac receiver. No device, network service or API key.
+# Windowless scratch tests of Android USB and Wi-Fi Finish through the Mac receiver. No device, network service or API key.
 # shellcheck source=require-unsandboxed.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"
 set -euo pipefail

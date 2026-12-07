@@ -2087,10 +2087,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 
 - **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61`. The ordering survives the Finish rewrite in `22586a64b`.
 - **Where:** `LiveCaptureProcessor.proceedToFinishIfReady`, `completeOpenGroupsForFinish`, and `photoIngested`; `CaptureSession.completeAllOpenDocGroups` and `phonePendingCount`.
-- **Suspected behaviour:** Finish checks Drive and Android-accessory holds before force-completing open groups. The regular direct phone count is checked only afterward. The operator can save the newly offered tag card and stage a one-page document while the phone still reports a pending second page. Once that group is staged, the late page goes to the Backup Folder and is omitted from the document.
-- **Would confirm it:** In the scratch Live Capture driver, send page 1 over LAN with a fresh positive direct heartbeat. Click Finish, resolve a tag card if offered, wait for staging, then send page 2 and a zero heartbeat. Check the staged PDF, late-page notice, and Backup Folder. Run a drained direct control and the existing Drive and AOA controls.
-- **Would clear it:** A fresh positive direct count holds open-group completion, and the eventual staged document includes both pages.
-- **Status:** `open` · `W49.proc-s123-verify`.
+- **Reproduced:** Codex ran the windowless app at `2856d19b1`. The LAN listener acknowledged page 1 and a Wi-Fi heartbeat with one page pending. While page 2 was held, Finish offered the tag card and resolving it staged only page 1. The listener then accepted page 2 into the Backup Folder, the app displayed the late-page warning, and the PDF filed after the zero heartbeat contained only page 1.
+- **Status:** `fixed` in `W49.proc-s123-verify`. Finish waits for the phone queues to drain before closing open groups. The scratch test checks that the tag card appears after the zero heartbeat and that both pages appear in the staged and filed PDF. It also checks that an already-drained Wi-Fi phone gets its card immediately. The Android USB and Drive controls passed. [Wi-Fi and Android USB regression](../ArchiveProcessor/scripts/test-aoa-capture.sh) · [Drive controls](../ArchiveProcessor/scripts/test-filerelay.sh)
 
 ### S-124 · A queue file that cannot be retired can restore a removed batch again
 

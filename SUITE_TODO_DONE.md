@@ -21454,3 +21454,10 @@ No migration written: nothing to migrate.
   The [shell regression](verification/evidence/core/W49.proc-s128-verify.md) rejected the old set and each single-app mismatch, and let the matching set reach staging. Shell syntax and secrets scan passed. The harness stopped before DMG creation.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s128-verify -->
+
+- [x] **W49.proc-s123-verify — Wait for Wi-Fi phone pages before Finish closes open groups [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) · Completed 2026-12-06 (this commit).
+  Reproduced [S-123](verification/SUSPECTS.md#s-123--finish-can-stage-a-document-while-its-wi-fi-phone-still-has-a-page-to-send) on the unpatched app using its Wi-Fi listener. With one page still pending, Finish offered the tag card and staged a one-page PDF. The late page reached the Backup Folder, and the filed PDF contained only the first page.
+  Finish now checks the combined phone queues before closing open groups. The regression waits for the zero heartbeat, resolves the tag card, and verifies both pages in the staged and filed PDF. An already-drained Wi-Fi phone gets the tag card immediately.
+  Independent Tier-2 review and verification under the shared heavy-work lock passed. The Debug build produced no warnings. ArchiveProcessorTests via `xcrun xctest` reported 153 passes, one opt-in photograph holdout skipped, and zero failures. Release-driver lint and its self-test, the Wi-Fi and Android USB controls, all 27 Drive checks, and all 326 recovery checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s123-verify -->

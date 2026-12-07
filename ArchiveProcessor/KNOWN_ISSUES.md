@@ -24,6 +24,13 @@ changing accounts starts a watcher with the current credentials. Cloud returns t
 watcher is ready, including after a failed startup. USB and Wi-Fi pairing stay available.
 (accepted: fixed by W49.proc-s122-verify)
 
+## FIXED (2026-12-06) — Live Capture Finish could omit a pending Wi-Fi page
+
+Finish waits for the Wi-Fi phone to send its remaining pages before closing open documents and offering
+their tag cards. The scratch regression stages and files a single PDF containing both captured pages.
+[Verification record](../verification/SUSPECTS.md#s-123--finish-can-stage-a-document-while-its-wi-fi-phone-still-has-a-page-to-send)
+(accepted: fixed by W49.proc-s123-verify)
+
 ## FIXED (2026-12-06) — Staged Migration Kit folders required manual metadata entry
 
 Process Files now reads the approved intake record when a staged folder is added, checks its pages,
