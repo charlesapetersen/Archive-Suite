@@ -21484,3 +21484,10 @@ No migration written: nothing to migrate.
   Passed all 217 corpus tests, 44 panel and scorer tests, 31 site tests, the generated-site freshness check and a redacted secrets scan. Both benchmark manifests matched their pre-audit checksums. Source downloads and review sheets were temporary. API spend was $0, with no Colab GPU or Xcode build.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261206-n7-meiji -->
+
+- [x] **W52.bench-lang-script-expand-20261206-n7-freeze — Freeze the Meiji Japanese cholera reading set [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-06 (this commit).
+  Added 40 two-page scans from three 1877–1884 National Diet Library books to the [extension manifest](ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) and ArchiveOCRBench's extension table. The [freeze audit](execution-plans/items/W52.bench-lang-script-expand.md#n7-meiji-freeze--2026-12-06) records the public-domain scans and CC BY-SA 4.0 volunteer text, the reproducible main-text convention and scan-checked corrections for historical spellings and September 1877 notices.
+  Verified all 80 source hashes and reconstructed all 40 kept references from the pinned sources. The file, pixel and perceptual checks found zero duplicates against the frozen 895 images or within the draw. Apple Vision failed to create an image buffer on all 40 images and produced no score. The next comparison can resume with a working Apple Vision control, the strongest suitable local MLX reader and a checked Japanese specialist.
+  Passed 45 focused corpus and panel tests, 31 ArchiveOCRBench tests, the generated-site freshness check and a redacted secrets scan. API spend was $0, with no Colab GPU use or Xcode build.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261206-n7-freeze -->

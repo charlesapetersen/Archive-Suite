@@ -109,6 +109,26 @@ The existing `report` step scores cached replies with `ocr_panel_score.score(...
 profile keeps long s and historical ligatures distinct. Extension reports are written to the run directory.
 Publish aggregate scores and a measurement card with each completed route slice.
 
+### N7 · Meiji Japanese cholera publications
+
+N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
+They follow cholera across government notices, a hospital guide and a prevention song. The
+[source inventory](n7-meiji-candidates.csv) pairs each 2,400-pixel IIIF image with its pinned Minna de
+Honkoku transcription. The [freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n7-meiji-freeze--2026-12-06)
+records the rights, overlap checks, reference limitations and examples of terms and dates to look for.
+
+For offline reconstruction, save the files from the candidate CSV as `PID-NNN.jpg` and
+`PID-NNN.txt`, with the canvas number padded to three digits. Save the per-book IIIF manifests
+linked in the audit as `PID.json` and the [pinned release README](https://raw.githubusercontent.com/yuta1984/honkoku-data/61d67b505e316230319512a9281cb2e36625a129/README.md)
+as `release.md` in the same input folder. Run from the repository root with a separate output folder in
+the bench cache. The first command verifies the source hashes and reconstructs the reference text. The
+second verifies the derived files against the frozen manifest and restores the kept copies.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_meiji.py "$n7_inputs" "$n7_derived"
+python3 ArchiveProcessor/scripts/segbench/corpus/sample.py keep-extension "$n7_derived/draw.jsonl"
+```
+
 ## The reference routes (2026-10-17)
 
 The 96's prompt, 2400 px inputs and scorer, through the panel's write-ahead ledger. NES %, failures scored 0;
