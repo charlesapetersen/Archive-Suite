@@ -46,8 +46,12 @@ MAX_TTL_SECONDS = 7200
 
 # Owner 2026-12-04: no weekly ceiling below 100% — let gemini-ctl exhaust Claude and Codex
 # subscriptions first before spending Gemini capacity. Only refuse once actually exhausted (100% / stopped).
+# Gemini headless workers enforce the owner's 90% weekly / 88% 5h pause floor to preserve interactive headroom.
 WEEKLY_CEILING = None
 EXHAUSTED_PERCENT = 100.0
+GEMINI_WEEKLY_CEILING = 90.0
+GEMINI_SESSION_CEILING = 88.0
+GEMINI_SETTINGS_FILE = "gemini-settings.json"
 
 CLAUDE_LONG_TOKEN_SERVICE = "agent-manager-claude-token"
 CODEX_PLAN_MODE = "chatgpt"
@@ -126,6 +130,11 @@ CODEX_BIN_CANDIDATES = (
     os.path.expanduser("~/.local/bin/codex"),
     "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
     "/opt/homebrew/bin/codex",
+)
+GEMINI_BIN_CANDIDATES = (
+    "/opt/homebrew/bin/agy",
+    os.path.expanduser("~/.local/bin/agy"),
+    "/usr/local/bin/agy",
 )
 
 TAG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -482,7 +491,7 @@ def codex_auth_problem(env=None):
 
 
 def summarize_quotas(status_data):
-    """Extract subscription state, 5h/weekly used_percent, resets, and auth flags for claude and codex."""
+    """Extract subscription state, 5h/weekly used_percent, resets, and auth flags for claude, codex, and gemini."""
     out = {}
     if not isinstance(status_data, dict):
         return out
@@ -490,7 +499,9 @@ def summarize_quotas(status_data):
     # Live Agent Manager status.json publishes windows under "subscriptions"; keep "usage" as legacy fallback.
     usage_list = status_data.get("subscriptions") or status_data.get("usage") or []
     by_provider = {u.get("provider"): u for u in usage_list if isinstance(u, dict)}
-    for agent in ("claude", "codex"):
+    for agent in ("claude", "codex", "gemini"):
+        if agent == "gemini" and agent not in subs and agent not in by_provider:
+            continue
         sub = subs.get(agent) or {}
         prov = by_provider.get(agent) or {}
         session_pct = None
@@ -564,14 +575,20 @@ def quota_refusal(agent, quotas, has_long_token=False):
     if info.get("token_expired") and not claude_backed:
         return f"{agent} login token is expired in Agent Manager status (no long token active); re-sign-in before dispatching"
     wk = info.get("weekly_percent")
-    if isinstance(wk, (int, float)) and wk >= EXHAUSTED_PERCENT:
+    wk_limit = GEMINI_WEEKLY_CEILING if agent == "gemini" else EXHAUSTED_PERCENT
+    if isinstance(wk, (int, float)) and wk >= wk_limit:
         reset = format_reset(info.get("weekly_resets_at"))
         tail = f"; resets {reset}" if reset else ""
+        if agent == "gemini":
+            return f"gemini weekly window reached pause floor ({wk:.1f}% >= {wk_limit:.0f}%{tail})"
         return f"{agent} weekly window is exhausted ({wk:.0f}%{tail})"
     sess = info.get("session_percent")
-    if isinstance(sess, (int, float)) and sess >= EXHAUSTED_PERCENT:
+    sess_limit = GEMINI_SESSION_CEILING if agent == "gemini" else EXHAUSTED_PERCENT
+    if isinstance(sess, (int, float)) and sess >= sess_limit:
         reset = format_reset(info.get("session_resets_at"))
         tail = f"; resets {reset}" if reset else ""
+        if agent == "gemini":
+            return f"gemini 5-hour window reached start ceiling ({sess:.1f}% >= {sess_limit:.0f}%{tail})"
         return f"{agent} 5-hour window is exhausted ({sess:.0f}%{tail})"
     return None
 
@@ -659,14 +676,37 @@ def top_queue_items(repo, limit=6):
 
 
 def find_agent_binary(agent):
-    override = os.environ.get("GEMINI_CTL_CLAUDE" if agent == "claude" else "GEMINI_CTL_CODEX")
+    env_map = {
+        "claude": "GEMINI_CTL_CLAUDE",
+        "codex": "GEMINI_CTL_CODEX",
+        "gemini": "GEMINI_CTL_GEMINI",
+    }
+    override = os.environ.get(env_map.get(agent, "")) or (
+        os.environ.get("AGENT_ENGINE_GEMINI") if agent == "gemini" else None
+    )
     if override and os.access(override, os.X_OK):
         return override
-    candidates = CLAUDE_BIN_CANDIDATES if agent == "claude" else CODEX_BIN_CANDIDATES
-    for c in candidates:
+    cand_map = {
+        "claude": CLAUDE_BIN_CANDIDATES,
+        "codex": CODEX_BIN_CANDIDATES,
+        "gemini": GEMINI_BIN_CANDIDATES,
+    }
+    for c in cand_map.get(agent, ()):
         if os.access(c, os.X_OK):
             return c
-    return shutil.which(agent)
+    return shutil.which("agy" if agent == "gemini" else agent)
+
+
+def gemini_settings_file(state, write=True):
+    """Scoped session settings JSON for unmodified `agy --settings <path>` (matches Agent Manager/engine/launch.py)."""
+    path = Path(state) / GEMINI_SETTINGS_FILE
+    if not write:
+        return str(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"enableTerminalSandbox": True}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return str(path)
 
 
 def scrubbed_env(extra=None):
@@ -703,7 +743,7 @@ def worker_writable_dirs(repo, state, mgr_state, wt_root):
 def worker_path(agent, repo, state, current_path):
     """Prepend deny/GUI shims and Homebrew/local tool dirs to PATH (matches Agent Manager/engine/launch.py)."""
     dirs = []
-    if agent == "codex":
+    if agent in ("codex", "gemini"):
         codex_shims = state / "codex-deny-shims"
         if codex_shims.is_dir():
             dirs.append(str(codex_shims))
@@ -750,6 +790,7 @@ def build_worker_command(
     effort=None,
     fallback_model=None,
     max_budget_usd=None,
+    settings_path=None,
 ):
     if agent == "claude":
         cmd = [
@@ -774,6 +815,25 @@ def build_worker_command(
             cmd += ["--add-dir", *add_dirs]
         cmd += ["--allowedTools", *CLAUDE_ALLOWED_TOOLS]
         cmd += ["--disallowedTools", *CLAUDE_DISALLOWED_TOOLS]
+        return cmd
+    if agent == "gemini":
+        cmd = [
+            binary,
+            "--output-format",
+            "stream-json",
+            "--sandbox",
+            "--mode",
+            "accept-edits",
+        ]
+        if settings_path:
+            cmd += ["--settings", str(settings_path)]
+        for d in writable_dirs:
+            cmd += ["--add-dir", str(d)]
+        if model:
+            cmd += ["--model", str(model)]
+        if effort:
+            cmd += ["--effort", str(effort)]
+        cmd += ["-p", prompt_text]
         return cmd
     cmd = [
         binary,
@@ -1124,6 +1184,8 @@ def cmd_dispatch(args):
         long_token=(long_tok if chosen_agent == "claude" else None),
     )
 
+    settings_path = gemini_settings_file(st, write=not args.dry_run) if chosen_agent == "gemini" else None
+
     if args.dry_run:
         cmd = build_worker_command(
             chosen_agent,
@@ -1135,6 +1197,7 @@ def cmd_dispatch(args):
             effort=args.effort,
             fallback_model=args.fallback_model,
             max_budget_usd=args.max_budget_usd,
+            settings_path=settings_path,
         )
         out = {
             "dry_run": True,
@@ -1192,6 +1255,7 @@ def cmd_dispatch(args):
         effort=args.effort,
         fallback_model=args.fallback_model,
         max_budget_usd=args.max_budget_usd,
+        settings_path=settings_path,
     )
 
     t0 = time.monotonic()
@@ -1290,8 +1354,8 @@ def build_parser():
 
     p_disp = sub.add_parser("dispatch", help="Safely run an unmodified Claude/Codex worker in an isolated worktree.")
     p_disp.add_argument("tag", help="Queue item tag (e.g. W49.notes-preview-s055).")
-    p_disp.add_argument("--agent", choices=("auto", "claude", "codex"), default="auto",
-                        help="Worker agent: 'auto' (default) picks the available Claude/Codex subscription resetting soonest.")
+    p_disp.add_argument("--agent", choices=("auto", "claude", "codex", "gemini"), default="auto",
+                        help="Worker agent: 'auto' (default) picks the available Claude/Codex subscription resetting soonest; 'gemini' runs sandboxed agy -p under the 90%% weekly floor.")
     p_disp.add_argument("--brief", default=None, help="Inline task prompt.")
     p_disp.add_argument("--brief-file", default=None, help="Path to file containing task prompt.")
     p_disp.add_argument("--model", default=None, help="Optional model override (e.g. opus, fable, gpt-6.2-sol, gpt-6.2-astra).")

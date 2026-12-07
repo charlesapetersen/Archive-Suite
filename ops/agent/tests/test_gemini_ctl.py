@@ -461,6 +461,50 @@ class GeminiCtlTests(unittest.TestCase):
         self.assertEqual(Path(out3["worktree"]).name, "gemini-slot-2")
         self.assertEqual((slot1 / "uncommitted.txt").read_text(encoding="utf-8"), "keep me")
 
+    def test_dispatch_gemini_uses_sandboxed_agy_and_enforces_90_percent_floor(self):
+        fake_agy = self.root / "fake-agy"
+        fake_agy.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake_agy.chmod(0o755)
+        self.env["GEMINI_CTL_GEMINI"] = str(fake_agy)
+        now = time.time()
+        st_payload = {
+            "pool": {
+                "subs": {
+                    "claude": {"state": "stopped", "used_percent": 100.0},
+                    "codex": {"state": "open", "used_percent": 60.0},
+                    "gemini": {"state": "open", "used_percent": 62.0},
+                }
+            },
+            "subscriptions": [
+                {"provider": "gemini", "windows": [
+                    {"role": "session", "used_percent": 20.0, "resets_at": now + 3600, "read_at": now},
+                    {"role": "weekly", "used_percent": 62.0, "resets_at": now + 86400, "read_at": now},
+                ], "readings": [{"source": "agy", "status": "ok"}]}
+            ],
+        }
+        (self.mgr_state / "status.json").write_text(json.dumps(st_payload), encoding="utf-8")
+
+        r1 = self._run("dispatch", "W50.rc2-audit-core", "--agent", "gemini", "--model", "gemini-4-neon-high",
+                       "--effort", "high", "--brief", "Audit core", "--dry-run")
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        out = json.loads(r1.stdout)
+        self.assertEqual(out["agent"], "gemini")
+        self.assertEqual(out["api_keys_present"], [])
+        self.assertIn("--sandbox", out["argv"])
+        self.assertIn("stream-json", out["argv"])
+        self.assertIn("--settings", out["argv"])
+        self.assertIn("gemini-4-neon-high", out["argv"])
+        self.assertEqual(out["argv"][-2:], ["-p", "Audit core"])
+        self.assertEqual(out["quotas"]["weekly_percent"], 62.0)
+
+        # At or above 90% weekly floor -> refused cleanly
+        st_payload["pool"]["subs"]["gemini"]["used_percent"] = 90.5
+        st_payload["subscriptions"][0]["windows"][1]["used_percent"] = 90.5
+        (self.mgr_state / "status.json").write_text(json.dumps(st_payload), encoding="utf-8")
+        r2 = self._run("dispatch", "W50.rc2-audit-core", "--agent", "gemini", "--brief", "Audit core", "--dry-run")
+        self.assertEqual(r2.returncode, 4)
+        self.assertIn("pause floor", r2.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

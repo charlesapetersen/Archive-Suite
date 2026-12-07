@@ -31,7 +31,7 @@ PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 HOLD_MARK = re.compile(r"\[hold\]|needs:\s*owner", re.I)     # worker-state.py's hold test
 EFFORT = re.compile(r"\(effort:\s*(low|medium|high|xhigh|max)\)")
 AGENT = re.compile(r"\(agents?:\s*([^)]*)\)", re.I)                # the engine's per-item agents (Agent Manager CONTRACT.md)
-AGENTS = ("claude", "codex")
+AGENTS = ("claude", "codex", "gemini")
 ESTIMATE = re.compile(r"~\d+(?:-\d+)?\s+sessions?\b")         # the daemon's estimate_sessions evidence
 CHECKBOX = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s*")
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
@@ -169,12 +169,26 @@ def queue():
                 d["status"], d["reason"] = "blocked", why
         m = AGENT.search(text)
         if m:
-            names = [a.strip().lower() for a in m.group(1).split(",") if a.strip()]
-            bad = [a for a in names if a not in AGENTS]
-            if names and not bad:
-                d["agents"] = names
+            raw_names = [a.strip().lower() for a in m.group(1).split(",") if a.strip()]
+            allow, exclude, bad = [], [], []
+            for entry in raw_names:
+                neg = entry.startswith("!")
+                name = entry[1:].strip() if neg else entry
+                if name not in AGENTS:
+                    bad.append(entry)
+                elif neg:
+                    if name not in exclude:
+                        exclude.append(name)
+                else:
+                    if name not in allow:
+                        allow.append(name)
+            if raw_names and not bad:
+                if allow:
+                    d["agents"] = allow
+                if exclude:
+                    d["exclude_agents"] = exclude
             elif d["status"] == "ok":
-                d["status"], d["reason"] = "blocked", "its (agent: ...) marker names %s, not claude or codex" \
+                d["status"], d["reason"] = "blocked", "its (agent: ...) marker names %s, not claude, codex or gemini" \
                     % (", ".join(bad) or "no agent")
                 runnable -= 1
         m = EFFORT.search(text)
