@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Printed references can miss the backmatter note even when Vision finds the glyph (2026-12-06)
+
+In `PrintedNoteLinks` at `71716e467`, the range matcher compared printed folios against interleaved scan and OCR page indices. A false bare-number chapter opener also vetoed a valid chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (queued: W52.proc-note-link-matcher-fix)
+
 
 ## FIXED (2026-12-06) — Processing previews could open cloud placeholders
 

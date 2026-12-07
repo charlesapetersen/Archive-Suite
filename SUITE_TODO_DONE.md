@@ -21377,3 +21377,8 @@ the same three lines and landing them separately would silently revert part of t
   Filed the Tier-2 fix follow-up `W49.reader-segment-glyphless-copy` in `SUITE_TODO.md` and recorded the open limit in `ArchiveReader/KNOWN_ISSUES.md`. Verified under `mac-heavy-lock.py`: `ArchiveProcessor` `TEXTLAYER_CATALOGUE_ONLY=notelinks` `ALL PASS` + 2/2 `veraPDF` PDF/A-2b, `ArchiveReaderTests/SegmentPDFExportTests` 9/9 passed, `ArchiveReader/scripts/lint-write-surface.sh` clean, and `ArchiveReader/scripts/test-lint-write-surface.sh` 33/33 passed.
   No migration written: nothing to migrate.
   <!-- /W49.reader-segment-processor-text-check -->
+- [x] **W52.proc-note-link-vlm-x-diag — Diagnose LoRA-400 box drift and replay printed-note matcher fixes [S]** · §Additional 1.1 release work (lane: segbench,processor) (uses: light) · Completed 2026-12-06 (this commit).
+  Used the saved 629 pages at $0. The horizontal error was present before PDF conversion. Consecutive scan slots and guarded duplicate-chapter filtering raised Vision to 57/98 exact destinations with 0/57 wrong links. Snapping to corroborating Vision glyphs gave LoRA the same score. The line fallback gained one exact endnote and added six wrong clicks. [Diagnosis and replay](ArchiveProcessor/segbench-results/note-link-vlm-x-diag.md).
+  Passed 20 focused repository Python tests and six local replay checks. Queued W52.proc-note-link-matcher-fix for Swift wiring and scratch regressions.
+  No migration written: nothing to migrate.
+  <!-- /W52.proc-note-link-vlm-x-diag -->
