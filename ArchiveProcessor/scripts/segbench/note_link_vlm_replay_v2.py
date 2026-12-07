@@ -6,7 +6,7 @@ on both the 2 diagnostic books and the sealed fresh-book test split.
 
 Always invoke live MLX inference under Archive Suite's `heavy-run.py`:
   python3 ops/autonomous/heavy-run.py run -- \\
-      ~/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python \\
+      ~/.local/share/visionocr-ocrlab/venv/bin/python \\
       ArchiveProcessor/scripts/segbench/note_link_vlm_replay_v2.py book ...
 
 Subcommands:
@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import contextlib
+import gc
 import hashlib
 import json
 import math
@@ -52,6 +54,10 @@ SCHEMA_VERSION = "w52_whole_book_v2"
 DEFAULT_MAX_TOKENS = 512
 DEFAULT_DPI = 300.0
 LINK_MATCH_TOL_PT = 0.001
+# Thin superscript '1' and narrow symbols ('*', '†') can measure 1.4-1.9 pt wide at 300 DPI
+# while remaining >= 2.5 pt tall (10.4 px), clearly separated from 4x4 px dust specks.
+V2_MIN_INK_W_PT = 1.2
+MLX_CLEAR_CACHE_INTERVAL = 16
 
 WRONG_OUTCOMES = frozenset(
     {"source_miss", "source_ambiguity", "source_oversized", "wrong_scan", "wrong_note"}
@@ -108,16 +114,20 @@ def load_v2_model_manifest(
     *,
     expected: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Load and strictly verify `adapter_manifest.json` from a converted MLX model dir.
+    """Load and strictly verify `adapter_manifest.json` (plus `conversion_meta.json` & `preprocessor_config.json`).
 
     Calls `note_link_vlm_mlx_eval.load_and_verify_adapter_manifest(..., require_adapter_hashes=False)`
     to enforce pinned revision, non-empty SHA-256 adapter hashes, and required config keys, then
-    validates `coord_mode`, `patch_size`, `min_pixels`, `max_pixels`, and `enable_thinking`.
+    validates `coord_mode`, `patch_size`, `min_pixels`, `max_pixels`, `enable_thinking`, and cross-checks
+    `conversion_meta.json` and `preprocessor_config.json` when present.
     """
-    manifest = mlx_eval.load_and_verify_adapter_manifest(
-        Path(model_dir),
-        require_adapter_hashes=False,
-        expected=expected,
+    model_path = Path(model_dir)
+    manifest = dict(
+        mlx_eval.load_and_verify_adapter_manifest(
+            model_path,
+            require_adapter_hashes=False,
+            expected=expected,
+        )
     )
     coord_mode = manifest.get("coord_mode")
     if coord_mode not in ("qwen25_abs", "qwen3_norm1000"):
@@ -139,6 +149,68 @@ def load_v2_model_manifest(
         raise ValueError(
             f"adapter_manifest.json enable_thinking must be a bool, got {type(enable_thinking).__name__}: {enable_thinking!r}"
         )
+
+    # Cross-verify conversion_meta.json if present and capture quantization/disk provenance.
+    conv_path = model_path / "conversion_meta.json"
+    conv_meta: dict[str, Any] | None = None
+    if conv_path.is_file():
+        conv_meta = json.loads(conv_path.read_text(encoding="utf-8"))
+        if not isinstance(conv_meta, dict):
+            raise ValueError(f"conversion_meta.json must be a JSON object: {conv_path}")
+        cross_checks = (
+            ("base_model", "model_id"),
+            ("revision", "revision"),
+            ("coord_mode", "coord_mode"),
+            ("patch_size", "patch_size"),
+            ("min_pixels", "min_pixels"),
+            ("max_pixels", "max_pixels"),
+            ("enable_thinking", "enable_thinking"),
+        )
+        mismatches = {}
+        for ck, mk in cross_checks:
+            if ck in conv_meta and conv_meta[ck] != manifest.get(mk):
+                mismatches[ck] = {"conversion_meta": conv_meta[ck], "adapter_manifest": manifest.get(mk)}
+        if "bits" in conv_meta and "mlx_bits" in manifest and conv_meta["bits"] != manifest["mlx_bits"]:
+            mismatches["bits"] = {"conversion_meta": conv_meta["bits"], "adapter_manifest": manifest["mlx_bits"]}
+        if mismatches:
+            raise ValueError(f"conversion_meta.json disagrees with adapter_manifest.json: {mismatches}")
+
+    # Cross-verify preprocessor_config.json if present (catches unpatched pixel bounds or patch_size).
+    preproc_path = model_path / "preprocessor_config.json"
+    if preproc_path.is_file():
+        preproc = json.loads(preproc_path.read_text(encoding="utf-8"))
+        if isinstance(preproc, dict):
+            if "patch_size" in preproc and int(preproc["patch_size"]) != patch_size:
+                raise ValueError(
+                    f"preprocessor_config.json patch_size={preproc['patch_size']} != adapter_manifest.json patch_size={patch_size}"
+                )
+            if "min_pixels" in preproc and int(preproc["min_pixels"]) != min_pixels:
+                raise ValueError(
+                    f"preprocessor_config.json min_pixels={preproc['min_pixels']} != adapter_manifest.json min_pixels={min_pixels}"
+                )
+            if "max_pixels" in preproc and int(preproc["max_pixels"]) != max_pixels:
+                raise ValueError(
+                    f"preprocessor_config.json max_pixels={preproc['max_pixels']} != adapter_manifest.json max_pixels={max_pixels}"
+                )
+
+    bit_width = mlx_eval._resolve_model_bit_width(model_path, manifest)
+    if bit_width is not None:
+        manifest["mlx_bits"] = bit_width
+    if conv_meta is not None:
+        manifest["conversion_meta"] = {
+            k: conv_meta.get(k)
+            for k in (
+                "merge_mode",
+                "bits",
+                "q_group_size",
+                "q_mode",
+                "merged_lora_tensors",
+                "disk_bytes",
+                "disk_gb",
+                "disk_gib",
+            )
+            if k in conv_meta
+        }
     return manifest
 
 
@@ -392,11 +464,42 @@ def _resolve_candidate_boxes(
     return None
 
 
+def _linked_baseline_marker_indices(
+    base_markers: Sequence[dict[str, Any]],
+    to_pdf: Sequence[float],
+    page_link_rects: Sequence[Sequence[float]],
+) -> set[int]:
+    """Match baseline emitted links 1-to-1 to baseline OCR markers on a page."""
+    if not base_markers or not page_link_rects:
+        return set()
+    m_pdfs = [exact_replay.transformed(_parse_xyxy(m["box"]), to_pdf) for m in base_markers]
+    pair_cands: list[tuple[float, float, int, int]] = []
+    for li, lr in enumerate(page_link_rects):
+        lcx, lcy = exact_replay.center(lr)
+        for mi, mpdf in enumerate(m_pdfs):
+            inter = exact_replay.intersection(mpdf, lr)
+            if not exact_replay.has_area(inter):
+                continue
+            iarea = (inter[2] - inter[0]) * (inter[3] - inter[1])
+            mcx, mcy = exact_replay.center(mpdf)
+            pair_cands.append((math.hypot(mcx - lcx, mcy - lcy), -iarea, li, mi))
+    pair_cands.sort()
+    used_links: set[int] = set()
+    linked_markers: set[int] = set()
+    for _dist, _neg_area, li, mi in pair_cands:
+        if li in used_links or mi in linked_markers:
+            continue
+        used_links.add(li)
+        linked_markers.add(mi)
+    return linked_markers
+
+
 def merge_vlm_markers_with_report(
     evidence: dict[str, Any],
     vlm_candidates_by_page: dict[int, Sequence[dict[str, Any]]],
     *,
     frames: dict[int, tuple[list[float], int]] | None = None,
+    baseline_links: Sequence[dict[str, Any]] | None = None,
     require_host_line: bool = True,
     max_pdf_w_pt: float = common.MAX_GLYPH_W_PT,
     max_pdf_h_pt: float = common.MAX_GLYPH_H_PT,
@@ -406,17 +509,27 @@ def merge_vlm_markers_with_report(
     - Converts each candidate (`pdf_box`, `scan_box`, `ev_box`, or `box`) into evidence-space
       `{"label": ..., "box": {"x", "y", "w", "h"}}` (exact affine inverse of `to_pdf`,
       including rotated/offset pages).
-    - Never mutates `evidence` or removes baseline markers.
+    - Never mutates `evidence` or disturbs baseline-linked markers.
     - Rejects invalid labels, degenerate/out-of-page geometry, oversized PDF boxes
       (`> max_pdf_w_pt x max_pdf_h_pt`), and off-line margin specks (when `lines` exist).
     - Abstains on BOTH sides when two VLM candidates overlap with conflicting labels.
-    - Drops any VLM candidate overlapping a baseline marker (same or conflicting label)
-      or an already-accepted VLM candidate.
+    - When `baseline_links` is supplied: strictly protects every baseline-linked marker, skips
+      same-label overlaps with baseline, and allows an unambiguous VLM marker to replace an
+      *unlinked* conflicting-label Vision misread (e.g. Vision read '43' as '41' or '59' as '9').
+      When `baseline_links` is None: treats all baseline markers as protected.
     - Emits merged markers in deterministic reading order.
     """
     counts: Counter[str] = Counter()
     per_page: dict[str, dict[str, int]] = {}
     out_pages: list[dict[str, Any]] = []
+
+    link_rects_by_page: dict[int, list[list[float]]] = defaultdict(list)
+    if baseline_links is not None:
+        for lk in baseline_links:
+            if "page" in lk and "rect" in lk:
+                link_rects_by_page[int(lk["page"])].append([float(v) for v in lk["rect"]])
+            elif "source" in lk and "marker_pdf" in lk:
+                link_rects_by_page[int(lk["source"])].append(_parse_xyxy(lk["marker_pdf"]))
 
     for page in evidence.get("pages", []):
         idx = int(page["index"])
@@ -465,21 +578,38 @@ def merge_vlm_markers_with_report(
             )
             for m in base_markers
         ]
+        if baseline_links is None:
+            protected_base = set(range(len(base_markers)))
+        else:
+            protected_base = _linked_baseline_marker_indices(
+                base_markers, to_pdf, link_rects_by_page.get(idx, ())
+            )
 
-        # Pass 2: drop any VLM candidate overlapping an existing baseline marker first
-        # (baseline markers are preserved untouched; avoids polluting VLM-vs-VLM conflict stats).
+        # Pass 2: check overlap against baseline markers.
+        # - Always protect linked baseline markers (or all baseline markers when baseline_links is None).
+        # - Always skip same-label overlaps (no duplicate).
+        # - Record unlinked conflicting-label baseline markers as replaceable if the VLM candidate survives.
         disjoint_from_base: list[dict[str, Any]] = []
         for item in valid_items:
             ev_box = item["ev_box"]
             lbl = item["label"]
-            overlapping_base = [blbl for blbl, bbox in base_boxes if _boxes_overlap(ev_box, bbox)]
-            if overlapping_base:
-                if any(blbl != lbl for blbl in overlapping_base):
-                    page_counts["skipped_baseline_conflict"] += 1
-                else:
+            overlapping_indices = [
+                bi for bi, (_blbl, bbox) in enumerate(base_boxes) if _boxes_overlap(ev_box, bbox)
+            ]
+            if overlapping_indices:
+                if any(bi in protected_base for bi in overlapping_indices):
+                    if any(base_boxes[bi][0] != lbl for bi in overlapping_indices if bi in protected_base):
+                        page_counts["skipped_baseline_conflict"] += 1
+                    else:
+                        page_counts["skipped_baseline_overlap"] += 1
+                    continue
+                if any(base_boxes[bi][0] == lbl for bi in overlapping_indices):
                     page_counts["skipped_baseline_overlap"] += 1
+                    continue
+                # Overlaps ONLY unlinked conflicting-label Vision misreads -> eligible to supersede.
+                disjoint_from_base.append(dict(item, _replaces_base=tuple(overlapping_indices)))
                 continue
-            disjoint_from_base.append(item)
+            disjoint_from_base.append(dict(item, _replaces_base=()))
 
         # Pass 3: abstain on BOTH sides when offered VLM candidates overlap with conflicting labels.
         conflicted: set[int] = set()
@@ -509,6 +639,7 @@ def merge_vlm_markers_with_report(
 
         added_sites: list[dict[str, Any]] = []
         added_boxes: list[list[float]] = []
+        replaced_base_indices: set[int] = set()
 
         for item in non_conflicted:
             ev_box = item["ev_box"]
@@ -519,10 +650,16 @@ def merge_vlm_markers_with_report(
             added_sites.append({"label": lbl, "box": exact_replay.xywh(ev_box)})
             added_boxes.append(ev_box)
             page_counts["added"] += 1
+            if item["_replaces_base"]:
+                replaced_base_indices.update(item["_replaces_base"])
+                page_counts["replaced_unlinked_baseline_conflict"] += 1
 
+        kept_base_markers = [
+            m for bi, m in enumerate(base_markers) if bi not in replaced_base_indices
+        ]
         combined = (
-            _sort_evidence_markers_reading_order(base_markers + added_sites, lines)
-            if added_sites
+            _sort_evidence_markers_reading_order(kept_base_markers + added_sites, lines)
+            if (added_sites or replaced_base_indices)
             else base_markers
         )
         out_pages.append(dict(page, markers=combined))
@@ -543,6 +680,7 @@ def merge_vlm_markers_into_evidence(
     vlm_candidates_by_page: dict[int, Sequence[dict[str, Any]]],
     *,
     frames: dict[int, tuple[list[float], int]] | None = None,
+    baseline_links: Sequence[dict[str, Any]] | None = None,
     require_host_line: bool = True,
     max_pdf_w_pt: float = common.MAX_GLYPH_W_PT,
     max_pdf_h_pt: float = common.MAX_GLYPH_H_PT,
@@ -552,6 +690,7 @@ def merge_vlm_markers_into_evidence(
         evidence,
         vlm_candidates_by_page,
         frames=frames,
+        baseline_links=baseline_links,
         require_host_line=require_host_line,
         max_pdf_w_pt=max_pdf_w_pt,
         max_pdf_h_pt=max_pdf_h_pt,
@@ -586,6 +725,7 @@ class MlxTileRunner:
         manifest: dict[str, Any],
         *,
         max_tokens: int = DEFAULT_MAX_TOKENS,
+        clear_cache_interval: int = MLX_CLEAR_CACHE_INTERVAL,
     ) -> None:
         self.model_dir = Path(model_dir)
         self.manifest = dict(manifest)
@@ -595,6 +735,7 @@ class MlxTileRunner:
         self.max_pixels = int(manifest["max_pixels"])
         self.enable_thinking = bool(manifest["enable_thinking"])
         self.max_tokens = int(max_tokens)
+        self.clear_cache_interval = max(1, int(clear_cache_interval))
         self.cold_load_s: float | None = None
         self.peak_mlx_bytes: int | None = None
         self._model: Any = None
@@ -605,6 +746,27 @@ class MlxTileRunner:
         self._mx: Any = None
         self._stream_generate: Any = None
         self._prepare_inputs: Any = None
+        self._cache_scope_stack: contextlib.ExitStack | None = None
+        self._tiles_inferred: int = 0
+
+    def __enter__(self) -> "MlxTileRunner":
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        mx = self._mx
+        if mx is not None and hasattr(mx, "clear_cache"):
+            try:
+                mx.clear_cache()
+            except Exception:
+                pass
+        if self._cache_scope_stack is not None:
+            try:
+                self._cache_scope_stack.close()
+            finally:
+                self._cache_scope_stack = None
 
     def ensure_loaded(self) -> None:
         if self._model is not None:
@@ -617,26 +779,36 @@ class MlxTileRunner:
         from mlx_vlm import load, stream_generate
         from mlx_vlm.utils import prepare_inputs
 
-        mx.set_cache_limit(256 * 2**20)
-        t0 = time.monotonic()
-        model, processor = load(str(self.model_dir), trust_remote_code=False)
-        self.cold_load_s = round(time.monotonic() - t0, 4)
+        stack = contextlib.ExitStack()
+        stack.enter_context(mlx_eval._mlx_cache_limit_scope(mx, mlx_eval.MLX_CACHE_LIMIT_BYTES))
+        try:
+            t0 = time.monotonic()
+            model, processor = load(str(self.model_dir), trust_remote_code=False)
+            self.cold_load_s = round(time.monotonic() - t0, 4)
 
-        mlx_eval.pin_image_processor(processor, min_pixels=self.min_pixels, max_pixels=self.max_pixels)
-        vcfg = getattr(model.config, "vision_config", None)
-        loaded_patch = int(getattr(vcfg, "patch_size", common.QWEN25_PATCH_SIZE))
-        if loaded_patch != self.patch_size:
-            raise ValueError(
-                f"Loaded model patch_size={loaded_patch} != adapter_manifest.json patch_size={self.patch_size}"
-            )
-        self._model = model
-        self._processor = processor
-        self._tokenizer = getattr(processor, "tokenizer", processor)
-        self._image_token_index = getattr(model.config, "image_token_index", None)
-        self._mx = mx
-        self._stream_generate = stream_generate
-        self._prepare_inputs = prepare_inputs
-        self.peak_mlx_bytes = int(mx.get_peak_memory())
+            mlx_eval.pin_image_processor(processor, min_pixels=self.min_pixels, max_pixels=self.max_pixels)
+            vcfg = getattr(model.config, "vision_config", None)
+            loaded_patch = int(getattr(vcfg, "patch_size", common.QWEN25_PATCH_SIZE))
+            if loaded_patch != self.patch_size:
+                raise ValueError(
+                    f"Loaded model patch_size={loaded_patch} != adapter_manifest.json patch_size={self.patch_size}"
+                )
+            self._model = model
+            self._processor = processor
+            self._tokenizer = getattr(processor, "tokenizer", processor)
+            # Qwen2.5-VL exposes image_token_index; Qwen3-VL exposes image_token_id (with image_token_index=None).
+            img_tok = getattr(model.config, "image_token_index", None)
+            if img_tok is None:
+                img_tok = getattr(model.config, "image_token_id", None)
+            self._image_token_index = img_tok
+            self._mx = mx
+            self._stream_generate = stream_generate
+            self._prepare_inputs = prepare_inputs
+            self._cache_scope_stack = stack
+            self.peak_mlx_bytes = int(mx.get_peak_memory())
+        except Exception:
+            stack.close()
+            raise
 
     def infer_tile(self, image_rgb: Image.Image) -> dict[str, Any]:
         self.ensure_loaded()
@@ -687,6 +859,9 @@ class MlxTileRunner:
         )
         peak_mlx = int(mx.get_peak_memory())
         self.peak_mlx_bytes = max(self.peak_mlx_bytes or 0, peak_mlx)
+        self._tiles_inferred += 1
+        if self._tiles_inferred % self.clear_cache_interval == 0 and hasattr(mx, "clear_cache"):
+            mx.clear_cache()
         return {
             "raw_text": raw_text,
             "raw_with_special_tokens": raw_with_special_tokens,
@@ -735,6 +910,8 @@ def run_truth_free_vlm_stage(
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
+    min_ink_w_pt: float = V2_MIN_INK_W_PT,
+    verbose: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Run the entire V2 candidate generation pipeline strictly WITHOUT reference truth.
 
@@ -838,8 +1015,13 @@ def run_truth_free_vlm_stage(
     if s0 is not None:
         swap_samples.append(s0)
 
-    t_infer0 = time.monotonic()
-    for strip in rendered_strips:
+    # Ensure cold model load happens BEFORE tile inference loop so cold_load_s is never mixed into inference time.
+    if rendered_strips and hasattr(vlm_runner, "ensure_loaded"):
+        vlm_runner.ensure_loaded()
+
+    ink_verify_total_s = 0.0
+    t_infer_loop0 = time.monotonic()
+    for tile_pos, strip in enumerate(rendered_strips, 1):
         jid = int(strip["id"])
         meta = job_meta[jid]
         page_index = meta["page_index"]
@@ -922,6 +1104,7 @@ def run_truth_free_vlm_stage(
         ink_rejected: list[dict[str, Any]] = []
         accepted_markers: list[dict[str, Any]] = []
 
+        t_ink0 = time.monotonic()
         if parse_status == "accepted" and coord_mode == "qwen25_abs" and grid_thw is None:
             parse_status = "missing_grid"
             conversion_errors.append("qwen25_abs requires image_grid_thw")
@@ -959,6 +1142,7 @@ def run_truth_free_vlm_stage(
                     pred_crop_px,
                     gray_img,
                     dpi=dpi,
+                    min_w_pt=min_ink_w_pt,
                 )
                 if tight_crop_px is None or ink_status != "accepted":
                     ink_status_counts[ink_status] += 1
@@ -1025,6 +1209,7 @@ def run_truth_free_vlm_stage(
                 }
                 accepted_markers.append(cand_record)
                 page_preds[page_index].append(cand_record)
+        ink_verify_total_s += time.monotonic() - t_ink0
 
         parse_status_counts[parse_status] += 1
         tile_receipts.append(
@@ -1059,10 +1244,20 @@ def run_truth_free_vlm_stage(
                 "elapsed_s": tile_elapsed_s,
             }
         )
+        if verbose and (tile_pos % 25 == 0 or tile_pos == len(rendered_strips)):
+            print(
+                f"  [v2 tile {tile_pos}/{len(rendered_strips)}] page={page_index} "
+                f"status={parse_status} accepted={len(accepted_markers)} "
+                f"tile_s={tile_elapsed_s:.2f} elapsed_s={time.monotonic() - t_infer_loop0:.1f}",
+                flush=True,
+            )
 
-    vlm_infer_total_s = round(time.monotonic() - t_infer0, 4)
+    vlm_infer_loop_s = round(time.monotonic() - t_infer_loop0, 4)
+    vlm_infer_total_s = round(sum(tile_latencies), 4)
+    ink_verify_s = round(ink_verify_total_s, 4)
 
     # Step 7: Cross-Tile Deduplication per routed page
+    t_dm0 = time.monotonic()
     deduped_by_page: dict[int, list[dict[str, Any]]] = {}
     page_receipts: list[dict[str, Any]] = []
     pre_dedupe_total = 0
@@ -1095,7 +1290,9 @@ def run_truth_free_vlm_stage(
         evidence,
         deduped_by_page,
         frames=frames,
+        baseline_links=baseline_links,
     )
+    dedupe_merge_s = round(time.monotonic() - t_dm0, 4)
 
     tiles_per_page = [len(v) for v in planned_tiles_by_page.values()]
     runner_mlx_peak = getattr(vlm_runner, "peak_mlx_bytes", None)
@@ -1136,6 +1333,9 @@ def run_truth_free_vlm_stage(
             "routing_s": routing_s,
             "strip_render_s": strip_render_s,
             "vlm_infer_total_s": vlm_infer_total_s,
+            "vlm_infer_loop_s": vlm_infer_loop_s,
+            "ink_verify_s": ink_verify_s,
+            "dedupe_merge_s": dedupe_merge_s,
             "median_tile_s": (
                 round(float(mlx_eval.percentile(tile_latencies, 50.0)), 4) if tile_latencies else None
             ),
@@ -1346,6 +1546,8 @@ def run_whole_book_v2(
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
+    min_ink_w_pt: float = V2_MIN_INK_W_PT,
+    verbose: bool = False,
     expected_manifest: dict[str, Any] | None = None,
     out_path: Path | str | None = None,
     exact_bin: Path | None = None,
@@ -1424,6 +1626,7 @@ def run_whole_book_v2(
     baseline_links = list(baseline_report.get("links", []))
 
     # Runner instantiation (lazy load inside truth-free VLM stage only if tiles > 0).
+    owns_runner = vlm_runner is None
     runner = (
         vlm_runner
         if vlm_runner is not None
@@ -1431,22 +1634,28 @@ def run_whole_book_v2(
     )
 
     # Steps 3-8: Truth-free Stage-1 routing -> 2D tiles -> 300-DPI strips -> MLX -> ink -> dedupe -> merge.
-    merged_evidence, stage_telemetry = run_truth_free_vlm_stage(
-        norm_evidence,
-        baseline_links,
-        manifest=manifest,
-        scan_pdf=scan_pdf_p,
-        frames=norm_frames,
-        scan_pdf_pages=scan_pages,
-        scratch=scratch_p,
-        strip_bin=strip_bin,
-        strip_crop_fn=eff_crop,
-        vlm_runner=runner,
-        max_pages=max_pages,
-        max_tokens=max_tokens,
-        max_tile_px=max_tile_px,
-        dpi=dpi,
-    )
+    try:
+        merged_evidence, stage_telemetry = run_truth_free_vlm_stage(
+            norm_evidence,
+            baseline_links,
+            manifest=manifest,
+            scan_pdf=scan_pdf_p,
+            frames=norm_frames,
+            scan_pdf_pages=scan_pages,
+            scratch=scratch_p,
+            strip_bin=strip_bin,
+            strip_crop_fn=eff_crop,
+            vlm_runner=runner,
+            max_pages=max_pages,
+            max_tokens=max_tokens,
+            max_tile_px=max_tile_px,
+            dpi=dpi,
+            min_ink_w_pt=min_ink_w_pt,
+            verbose=verbose,
+        )
+    finally:
+        if owns_runner and hasattr(runner, "close"):
+            runner.close()
 
     # Step 9a: Primary Acceptance Gate — Single-Pass Exact Replay (preserved=(), reopen=True, strict_box=True)
     t_sp0 = time.monotonic()
@@ -1532,6 +1741,9 @@ def run_whole_book_v2(
         "routing_s": stage_telemetry["latency"]["routing_s"],
         "strip_render_s": stage_telemetry["latency"]["strip_render_s"],
         "vlm_infer_total_s": stage_telemetry["latency"]["vlm_infer_total_s"],
+        "vlm_infer_loop_s": stage_telemetry["latency"]["vlm_infer_loop_s"],
+        "ink_verify_s": stage_telemetry["latency"]["ink_verify_s"],
+        "dedupe_merge_s": stage_telemetry["latency"]["dedupe_merge_s"],
         "median_tile_s": stage_telemetry["latency"]["median_tile_s"],
         "p90_tile_s": stage_telemetry["latency"]["p90_tile_s"],
         "mean_tile_s": stage_telemetry["latency"]["mean_tile_s"],
@@ -1549,23 +1761,34 @@ def run_whole_book_v2(
     routing_info["scored_pages_total"] = len(scored_set)
     routing_info["scored_pages_routed_count"] = len(routed_set & scored_set)
 
+    conv_meta = manifest.get("conversion_meta") or {}
+    model_info = {
+        "model_dir": str(model_dir_p),
+        "model_id": manifest["model_id"],
+        "revision": manifest["revision"],
+        "adapter_sha256": manifest["adapter_sha256"],
+        "coord_mode": manifest["coord_mode"],
+        "patch_size": int(manifest["patch_size"]),
+        "min_pixels": int(manifest["min_pixels"]),
+        "max_pixels": int(manifest["max_pixels"]),
+        "enable_thinking": bool(manifest["enable_thinking"]),
+        "max_tokens": int(max_tokens),
+        "mlx_bits": manifest.get("mlx_bits"),
+        "merge_mode": conv_meta.get("merge_mode"),
+        "q_group_size": conv_meta.get("q_group_size"),
+        "q_mode": conv_meta.get("q_mode"),
+        "merged_lora_tensors": conv_meta.get("merged_lora_tensors"),
+        "disk_bytes": conv_meta.get("disk_bytes"),
+        "disk_gb": conv_meta.get("disk_gb"),
+        "disk_gib": conv_meta.get("disk_gib"),
+    }
+
     report = {
         "schema_version": SCHEMA_VERSION,
         "book_id": book_id or book_pdf_p.stem,
         "strata": _canonicalize_strata(strata, layout=layout),
         "layout": layout,
-        "model": {
-            "model_dir": str(model_dir_p),
-            "model_id": manifest["model_id"],
-            "revision": manifest["revision"],
-            "adapter_sha256": manifest["adapter_sha256"],
-            "coord_mode": manifest["coord_mode"],
-            "patch_size": int(manifest["patch_size"]),
-            "min_pixels": int(manifest["min_pixels"]),
-            "max_pixels": int(manifest["max_pixels"]),
-            "enable_thinking": bool(manifest["enable_thinking"]),
-            "max_tokens": int(max_tokens),
-        },
+        "model": model_info,
         "routing": routing_info,
         "tiling": stage_telemetry["tiling"],
         "merge": stage_telemetry["merge"],
@@ -2518,6 +2741,7 @@ def cmd_book(args: argparse.Namespace) -> int:
         max_pages=args.max_pages,
         max_tokens=args.max_tokens,
         max_tile_px=args.max_tile_px,
+        verbose=True,
         expected_manifest=_resolve_manifest_expected(args),
         out_path=Path(args.out),
         exact_bin=Path(args.exact_bin) if args.exact_bin else None,
@@ -2544,43 +2768,44 @@ def cmd_panel(args: argparse.Namespace) -> int:
 
     exact_bin = Path(args.exact_bin) if args.exact_bin else exact_replay.build_exact_bin(scratch_root)
     strip_bin = Path(args.strip_bin) if args.strip_bin else strip_compare.build_strip_bin(scratch_root)
-    shared_runner = MlxTileRunner(model_dir, manifest, max_tokens=args.max_tokens)
 
     book_reports: list[dict[str, Any]] = []
-    for idx, entry in enumerate(books):
-        if isinstance(entry, (str, Path)):
-            spec = _book_spec_from_manifest(Path(entry))
-        else:
-            spec = dict(entry)
-        bid = str(spec.get("book_id") or spec.get("key") or f"book_{idx:02d}")
-        book_pdf = Path(spec["book_pdf"])
-        scan_pdf = Path(spec.get("scan_pdf") or book_pdf)
-        reference = _load_verified_reference(Path(spec["reference"]), spec["reference_sha256"])
-        ev_path = Path(spec["evidence"]) if spec.get("evidence") else None
-        vs_counts = _load_vision_strips_counts(spec.get("vision_strips") or spec.get("vision_strips_score"))
+    with MlxTileRunner(model_dir, manifest, max_tokens=args.max_tokens) as shared_runner:
+        for idx, entry in enumerate(books):
+            if isinstance(entry, (str, Path)):
+                spec = _book_spec_from_manifest(Path(entry))
+            else:
+                spec = dict(entry)
+            bid = str(spec.get("book_id") or spec.get("key") or f"book_{idx:02d}")
+            book_pdf = Path(spec["book_pdf"])
+            scan_pdf = Path(spec.get("scan_pdf") or book_pdf)
+            reference = _load_verified_reference(Path(spec["reference"]), spec["reference_sha256"])
+            ev_path = Path(spec["evidence"]) if spec.get("evidence") else None
+            vs_counts = _load_vision_strips_counts(spec.get("vision_strips") or spec.get("vision_strips_score"))
 
-        rep = run_whole_book_v2(
-            book_pdf=book_pdf,
-            scan_pdf=scan_pdf,
-            reference=reference,
-            model_dir=model_dir,
-            scratch=scratch_root / bid,
-            evidence_path=ev_path,
-            frames=spec.get("frames"),
-            book_id=bid,
-            strata=spec.get("strata") or spec.get("stratum"),
-            layout=spec.get("layout"),
-            vision_strips_counts=vs_counts,
-            max_pages=args.max_pages,
-            max_tokens=args.max_tokens,
-            max_tile_px=args.max_tile_px,
-            expected_manifest=expected_manifest,
-            out_path=out_dir / f"{bid}_v2_report.json",
-            exact_bin=exact_bin,
-            strip_bin=strip_bin,
-            vlm_runner=shared_runner,
-        )
-        book_reports.append(rep)
+            rep = run_whole_book_v2(
+                book_pdf=book_pdf,
+                scan_pdf=scan_pdf,
+                reference=reference,
+                model_dir=model_dir,
+                scratch=scratch_root / bid,
+                evidence_path=ev_path,
+                frames=spec.get("frames"),
+                book_id=bid,
+                strata=spec.get("strata") or spec.get("stratum"),
+                layout=spec.get("layout"),
+                vision_strips_counts=vs_counts,
+                max_pages=args.max_pages,
+                max_tokens=args.max_tokens,
+                max_tile_px=args.max_tile_px,
+                verbose=True,
+                expected_manifest=expected_manifest,
+                out_path=out_dir / f"{bid}_v2_report.json",
+                exact_bin=exact_bin,
+                strip_bin=strip_bin,
+                vlm_runner=shared_runner,
+            )
+            book_reports.append(rep)
 
     panel_summary = aggregate_panel_replay(
         book_reports,

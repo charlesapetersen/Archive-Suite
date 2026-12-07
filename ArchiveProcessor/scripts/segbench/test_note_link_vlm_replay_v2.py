@@ -266,6 +266,189 @@ class ManifestValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replay_v2.load_v2_model_manifest(mdir, expected={"max_pixels": 420_000})
 
+    def test_conversion_meta_and_preprocessor_config_cross_verification(self):
+        with tempfile.TemporaryDirectory() as td:
+            mdir = Path(td) / "qwen3-mlx-8bit"
+            _write_valid_manifest(
+                mdir,
+                model_id="Qwen/Qwen3-VL-4B-Instruct",
+                revision="ebb281ec70b05090aa6165b016eac8ec08e71b17",
+                coord_mode="qwen3_norm1000",
+                patch_size=16,
+                lora_scope="llm_only",
+                mlx_bits=8,
+            )
+            conv_meta = {
+                "merge_mode": "direct_mlx",
+                "base_model": "Qwen/Qwen3-VL-4B-Instruct",
+                "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+                "bits": 8,
+                "q_group_size": 64,
+                "q_mode": "affine",
+                "merged_lora_tensors": 252,
+                "coord_mode": "qwen3_norm1000",
+                "patch_size": 16,
+                "min_pixels": common.V2_MIN_PIXELS,
+                "max_pixels": common.V2_MAX_PIXELS,
+                "enable_thinking": False,
+                "disk_bytes": 5_119_219_748,
+                "disk_gb": 5.1192,
+                "disk_gib": 4.7676,
+            }
+            (mdir / "conversion_meta.json").write_text(json.dumps(conv_meta), encoding="utf-8")
+            (mdir / "preprocessor_config.json").write_text(
+                json.dumps(
+                    {
+                        "patch_size": 16,
+                        "min_pixels": common.V2_MIN_PIXELS,
+                        "max_pixels": common.V2_MAX_PIXELS,
+                        "size": {"shortest_edge": common.V2_MIN_PIXELS, "longest_edge": common.V2_MAX_PIXELS},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            loaded = replay_v2.load_v2_model_manifest(mdir)
+            self.assertEqual(loaded["coord_mode"], "qwen3_norm1000")
+            self.assertEqual(loaded["patch_size"], 16)
+            self.assertEqual(loaded["mlx_bits"], 8)
+            self.assertEqual(loaded["conversion_meta"]["merge_mode"], "direct_mlx")
+            self.assertEqual(loaded["conversion_meta"]["disk_bytes"], 5_119_219_748)
+
+            # Tampered conversion_meta.json patch_size must fail loudly.
+            (mdir / "conversion_meta.json").write_text(json.dumps(conv_meta | {"patch_size": 14}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(mdir)
+
+            # Restore conversion_meta, tamper preprocessor_config.json patch_size -> must fail loudly.
+            (mdir / "conversion_meta.json").write_text(json.dumps(conv_meta), encoding="utf-8")
+            (mdir / "preprocessor_config.json").write_text(
+                json.dumps({"patch_size": 14, "min_pixels": common.V2_MIN_PIXELS, "max_pixels": common.V2_MAX_PIXELS}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(mdir)
+
+
+class MlxTileRunnerQwen3Tests(unittest.TestCase):
+    def test_qwen3_runner_cache_scope_image_token_id_and_clear_cache(self):
+        import types
+        from unittest import mock
+
+        cache_limit_calls: list[int] = []
+        clear_cache_calls = {"n": 0}
+        prepare_kwargs_seen: list[dict] = []
+
+        fake_mx = types.ModuleType("mlx.core")
+
+        def _set_cache_limit(val):
+            prev = cache_limit_calls[-1] if cache_limit_calls else 999_999_999
+            cache_limit_calls.append(int(val))
+            return prev
+
+        fake_mx.set_cache_limit = _set_cache_limit
+        fake_mx.get_peak_memory = lambda: 6_250_000_000
+        fake_mx.synchronize = lambda: None
+        fake_mx.clear_cache = lambda: clear_cache_calls.__setitem__("n", clear_cache_calls["n"] + 1)
+
+        fake_mlx = types.ModuleType("mlx")
+        fake_mlx.core = fake_mx
+
+        class _FakeTok:
+            all_special_tokens = ("<|im_end|>",)
+
+            def decode(self, ids, skip_special_tokens=True):
+                return "[]" if skip_special_tokens else "[]<|im_end|>"
+
+        class _FakeIP:
+            min_pixels = 0
+            max_pixels = 0
+            size = {"shortest_edge": 0, "longest_edge": 0}
+
+        class _FakeProc:
+            tokenizer = _FakeTok()
+            image_processor = _FakeIP()
+
+        class _FakeVcfg:
+            patch_size = 16
+
+        class _FakeCfg:
+            model_type = "qwen3_vl"
+            vision_config = _FakeVcfg()
+            image_token_index = None
+            image_token_id = 151655
+
+        class _FakeModel:
+            config = _FakeCfg()
+
+        class _FakeIds:
+            size = 420
+
+        class _FakePart:
+            is_draft = False
+            text = "[]"
+            finish_reason = "stop"
+            generation_tokens = 2
+            token_ids = [10, 20]
+
+        fake_mlx_vlm = types.ModuleType("mlx_vlm")
+        fake_mlx_vlm.load = lambda *_a, **_kw: (_FakeModel(), _FakeProc())
+        fake_mlx_vlm.stream_generate = lambda *_a, **_kw: iter([_FakePart()])
+
+        fake_utils = types.ModuleType("mlx_vlm.utils")
+
+        def _fake_prepare_inputs(_proc, **kw):
+            prepare_kwargs_seen.append(dict(kw))
+            return {
+                "input_ids": _FakeIds(),
+                "attention_mask": None,
+                "image_grid_thw": [[1, 20, 40]],
+            }
+
+        fake_utils.prepare_inputs = _fake_prepare_inputs
+
+        fake_prompt = types.ModuleType("mlx_vlm.prompt_utils")
+        fake_prompt.apply_chat_template = lambda *_a, **_kw: "qwen3-prompt"
+
+        fake_store = types.ModuleType("model_store")
+        fake_store.use = lambda: None
+
+        with tempfile.TemporaryDirectory() as td:
+            mdir = Path(td) / "q3-8bit"
+            manifest = _write_valid_manifest(
+                mdir,
+                model_id="Qwen/Qwen3-VL-4B-Instruct",
+                revision="ebb281ec70b05090aa6165b016eac8ec08e71b17",
+                coord_mode="qwen3_norm1000",
+                patch_size=16,
+                lora_scope="llm_only",
+            )
+            fake_modules = {
+                "mlx": fake_mlx,
+                "mlx.core": fake_mx,
+                "mlx_vlm": fake_mlx_vlm,
+                "mlx_vlm.utils": fake_utils,
+                "mlx_vlm.prompt_utils": fake_prompt,
+                "model_store": fake_store,
+            }
+            with mock.patch.dict(sys.modules, fake_modules):
+                img = Image.new("RGB", (640, 320), color=(255, 255, 255))
+                with replay_v2.MlxTileRunner(mdir, manifest, clear_cache_interval=2) as runner:
+                    out1 = runner.infer_tile(img)
+                    out2 = runner.infer_tile(img)
+                    self.assertEqual(out1["image_grid_thw"], [1, 20, 40])
+                    self.assertEqual(out1["proc_size"], [640, 320])
+                    self.assertEqual(out1["raw_text"], "[]")
+                    self.assertEqual(out1["raw_with_special_tokens"], "[]<|im_end|>")
+                    self.assertEqual(out2["peak_mlx_bytes"], 6_250_000_000)
+                    # Qwen3-VL image_token_id fallback must be forwarded to prepare_inputs
+                    self.assertEqual(prepare_kwargs_seen[0]["image_token_index"], 151655)
+                    # Periodic clear_cache fired on tile 2
+                    self.assertEqual(clear_cache_calls["n"], 1)
+                    self.assertEqual(cache_limit_calls[0], mlx_eval.MLX_CACHE_LIMIT_BYTES)
+                # Context manager exit restores original cache limit and clears cache once more!
+                self.assertEqual(cache_limit_calls[-1], 999_999_999)
+                self.assertEqual(clear_cache_calls["n"], 2)
+
 
 class MergeVlmMarkersTests(unittest.TestCase):
     def test_evidence_inversion_across_rotations_and_offset_cropboxes(self):
@@ -386,6 +569,45 @@ class MergeVlmMarkersTests(unittest.TestCase):
         self.assertEqual(rep["counts"]["skipped_vlm_overlap"], 1)
         self.assertEqual(rep["counts"]["skipped_oversized"], 1)
         self.assertEqual(rep["counts"]["skipped_off_host_line"], 1)
+
+    def test_baseline_links_protects_linked_markers_while_replacing_unlinked_misreads(self):
+        to_pdf = [500.0, 0.0, 0.0, -700.0, 0.0, 700.0]
+        # 3 baseline markers on page 0:
+        #   m0: "1" (LINKED in baseline!) -> MUST stay protected even when VLM proposes "7" there.
+        #   m1: "41" (UNLINKED Vision misread of "43"!) -> VLM proposes "43" -> REPLACED cleanly!
+        #   m2: "9" (UNLINKED Vision misread!) -> TWO conflicting VLM cands ("59" vs "69") -> BOTH abstain, m2 kept!
+        m0 = {"label": "1", "box": {"x": 0.20, "y": 0.20, "w": 0.015, "h": 0.012}}
+        m1 = {"label": "41", "box": {"x": 0.45, "y": 0.20, "w": 0.015, "h": 0.012}}
+        m2 = {"label": "9", "box": {"x": 0.70, "y": 0.20, "w": 0.015, "h": 0.012}}
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": [{"text": "Body line with three markers.", "box": {"x": 0.10, "y": 0.20, "w": 0.80, "h": 0.02}}],
+                    "markers": [m0, m1, m2],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        linked_rect_pdf = exact_replay.transformed(exact_replay.xyxy(m0["box"]), to_pdf)
+        baseline_links = [{"page": 0, "target": 2, "rect": linked_rect_pdf, "point": [10.0, 100.0]}]
+        cands = [
+            {"label": "7", "box": {"x": 0.202, "y": 0.20, "w": 0.015, "h": 0.012}},   # collides with LINKED m0 -> skip!
+            {"label": "43", "box": {"x": 0.451, "y": 0.20, "w": 0.015, "h": 0.012}},  # replaces UNLINKED m1!
+            {"label": "59", "box": {"x": 0.701, "y": 0.20, "w": 0.015, "h": 0.012}},  # conflicts with "69" -> abstain!
+            {"label": "69", "box": {"x": 0.702, "y": 0.20, "w": 0.015, "h": 0.012}},  # conflicts with "59" -> abstain!
+        ]
+        merged, rep = replay_v2.merge_vlm_markers_with_report(
+            evidence, {0: cands}, baseline_links=baseline_links
+        )
+        self.assertEqual([m["label"] for m in merged["pages"][0]["markers"]], ["1", "43", "9"])
+        self.assertEqual(rep["counts"]["skipped_baseline_conflict"], 1)
+        self.assertEqual(rep["counts"]["replaced_unlinked_baseline_conflict"], 1)
+        self.assertEqual(rep["counts"]["skipped_vlm_conflict"], 2)
+        self.assertEqual(rep["counts"]["added"], 1)
 
     def test_deterministic_reading_order_single_and_two_column(self):
         to_pdf = [500.0, 0.0, 0.0, -700.0, 0.0, 700.0]
@@ -1245,6 +1467,34 @@ class EndToEndStubbedWholeBookV2Tests(unittest.TestCase):
                 self.assertGreaterEqual(tele["tiling"]["parse_status_counts"].get("malformed", 0), 1)
             self.assertEqual(len(merged["pages"][0]["markers"]), 1)
             self.assertEqual(merged["pages"][0]["markers"][0]["label"], "1")
+            self.assertIn("ink_verify_s", tele["latency"])
+            self.assertIn("dedupe_merge_s", tele["latency"])
+
+            # Verify thin superscript "1" (6x18 px = 1.44x4.32 pt) & tiny symbols ('*', '†', '‡', '§') pass
+            # V2_MIN_INK_W_PT=1.2 while 4x4 px dust specks are still rejected as undersized!
+            thin_img = Image.new("L", (200, 100), color=250)
+            tdraw = ImageDraw.Draw(thin_img)
+            # Thin serif superscript "1": 6 px wide x 18 px tall (1.44 x 4.32 pt, ~42% ink fill)
+            tdraw.line([43, 30, 43, 47], fill=20, width=2)   # vertical stem
+            tdraw.line([40, 32, 43, 30], fill=20, width=2)   # top serif flag
+            tdraw.line([40, 47, 45, 47], fill=20, width=2)   # bottom serif
+            # Tiny 4x4 px dust speck (0.96 x 0.96 pt)
+            tdraw.rectangle([120, 35, 123, 38], fill=20)
+            tight_one, st_one = common.verify_and_tighten_ink_box(
+                [38.0, 28.0, 48.0, 49.0], thin_img, dpi=300.0, min_w_pt=replay_v2.V2_MIN_INK_W_PT
+            )
+            self.assertEqual(st_one, "accepted")
+            self.assertIsNotNone(tight_one)
+            # Confirm default MIN_GLYPH_W_PT=2.0 would have dropped this thin "1"!
+            _t_def, st_def = common.verify_and_tighten_ink_box(
+                [38.0, 28.0, 48.0, 49.0], thin_img, dpi=300.0, min_w_pt=common.MIN_GLYPH_W_PT
+            )
+            self.assertEqual(st_def, "undersized")
+            tight_dust, st_dust = common.verify_and_tighten_ink_box(
+                [118.0, 33.0, 126.0, 41.0], thin_img, dpi=300.0, min_w_pt=replay_v2.V2_MIN_INK_W_PT
+            )
+            self.assertIsNone(tight_dust)
+            self.assertEqual(st_dust, "undersized")
 
             # Strip crop driver returning truncated strip list must raise ValueError!
             with self.assertRaises(ValueError):
@@ -1260,6 +1510,247 @@ class EndToEndStubbedWholeBookV2Tests(unittest.TestCase):
                     strip_crop_fn=lambda *a: [],
                     vlm_runner=_Norm1000Runner(),
                 )
+
+    def test_end_to_end_qwen3_vl_4b_norm1000_patch16_whole_book_v2(self):
+        w_pt, h_pt = 360.0, 540.0
+        to_pdf = [w_pt, 0.0, 0.0, -h_pt, 0.0, h_pt]
+        scan_w, scan_h = int(round(w_pt * 300.0 / 72.0)), int(round(h_pt * 300.0 / 72.0))
+        lines = [
+            {"text": f"Qwen3 body text line {k + 1} with archival content.", "box": {"x": 0.10, "y": 0.08 + k * 0.04, "w": 0.80, "h": 0.020}}
+            for k in range(14)
+        ] + [
+            {"text": "1 First note anchor.", "box": {"x": 0.10, "y": 0.78, "w": 0.70, "h": 0.014}},
+            {"text": "43 Second note anchor.", "box": {"x": 0.10, "y": 0.82, "w": 0.70, "h": 0.014}},
+        ]
+
+        # Thin superscript "1" (6x18 px = 1.44x4.32 pt!) and misread "43" (Vision had unlinked "41")
+        g_one_scan = [500.0, 270.0, 507.0, 288.0]
+        g_43_scan = [900.0, 360.0, 922.0, 380.0]
+
+        def _s2e(b):
+            return [b[0] / scan_w, b[1] / scan_h, b[2] / scan_w, b[3] / scan_h]
+
+        def _s2p(b):
+            return exact_replay.transformed(_s2e(b), to_pdf)
+
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [0.75],
+                    "lines": lines,
+                    # Baseline only has UNLINKED Vision misread "41" on the "43" glyph!
+                    "markers": [{"label": "41", "box": exact_replay.xywh(_s2e(g_43_scan))}],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        note_1 = [36.0, 100.0, 42.0, 108.0]
+        note_43 = [36.0, 80.0, 42.0, 88.0]
+        reference = {
+            "scored_pages": [0],
+            "references": [
+                {"page": 0, "label": "1", "glyph": _s2p(g_one_scan), "target": 0, "note": note_1},
+                {"page": 0, "label": "43", "glyph": _s2p(g_43_scan), "target": 0, "note": note_43},
+            ],
+        }
+        pdf_pages = [{"bounds": [0.0, 0.0, w_pt, h_pt], "rotation": 0, "occupied": []}]
+
+        class _FakePDF:
+            pages = pdf_pages
+
+            def write_scratch(self, links, path):
+                path.write_bytes(b"%PDF-1.4\n")
+                return [{"page": l["page"], "target": l["target"], "rect": list(l["rect"]), "point": list(l["point"])} for l in links]
+
+        strip_preds: dict[int, tuple[list[int], list[dict]]] = {}
+
+        def _crop_q3(_bin, _mode, _pdf, folder, jobs):
+            folder = Path(folder)
+            folder.mkdir(parents=True, exist_ok=True)
+            out = []
+            for job in jobs:
+                jid = int(job["id"])
+                b = job["box"]
+                cx0 = max(0, int(round(b["x"] * scan_w)))
+                cy0 = max(0, int(round(b["y"] * scan_h)))
+                cx1 = min(scan_w, int(round((b["x"] + b["w"]) * scan_w)))
+                cy1 = min(scan_h, int(round((b["y"] + b["h"]) * scan_h)))
+                cw, ch = cx1 - cx0, cy1 - cy0
+                img = Image.new("L", (cw, ch), color=250)
+                draw = ImageDraw.Draw(img)
+                proc_h, proc_w = common.smart_resize(
+                    ch, cw, factor=32, min_pixels=common.V2_MIN_PIXELS, max_pixels=common.V2_MAX_PIXELS
+                )
+                grid_thw = [1, proc_h // 16, proc_w // 16]
+                preds = []
+                for lbl, gbox in (("1", g_one_scan), ("43", g_43_scan)):
+                    if cx0 + 2 <= gbox[0] and gbox[2] <= cx1 - 2 and cy0 + 2 <= gbox[1] and gbox[3] <= cy1 - 2:
+                        gx0, gy0, gx1, gy1 = gbox[0] - cx0, gbox[1] - cy0, gbox[2] - cx0, gbox[3] - cy0
+                        if lbl == "1":
+                            # Draw thin serif "1" (6 px wide x 18 px tall = 1.44 x 4.32 pt)
+                            draw.line([gx0 + 3, gy0, gx0 + 3, gy1 - 1], fill=20, width=2)
+                            draw.line([gx0, gy0 + 2, gx0 + 3, gy0], fill=20, width=2)
+                            draw.line([gx0, gy1 - 1, gx0 + 5, gy1 - 1], fill=20, width=2)
+                        else:
+                            draw.rectangle([gx0, gy0, gx1 - 1, gy1 - 1], outline=20, width=3)
+                        pbox = common.crop_px_to_proc_box(
+                            [gx0, gy0, gx1, gy1], (cw, ch), (1000, 1000), coord_mode="qwen3_norm1000"
+                        )
+                        preds.append({"bbox_2d": pbox, "label": lbl})
+                img.save(folder / f"strip-{jid}.png")
+                strip_preds[jid] = (grid_thw, preds)
+                out.append(
+                    {
+                        "id": jid,
+                        "page": 0,
+                        "bounds": {"x": cx0, "y": cy0, "w": cw, "h": ch},
+                        "width": cw,
+                        "height": ch,
+                        "scan_width": scan_w,
+                        "scan_height": scan_h,
+                        "lines": [],
+                        "markers": [],
+                        "elapsed_ms": 1.0,
+                    }
+                )
+            return out
+
+        class _Q3StubRunner:
+            def __init__(self):
+                self.cold_load_s = None
+                self.peak_mlx_bytes = 6_250_000_000
+                self.calls = 0
+                self.loaded = False
+
+            def ensure_loaded(self):
+                if not self.loaded:
+                    self.loaded = True
+                    self.cold_load_s = 5.25
+
+            def infer_tile(self, _img):
+                self.ensure_loaded()
+                jid = self.calls
+                self.calls += 1
+                grid_thw, preds = strip_preds[jid]
+                raw = common.format_target_json(preds) if preds else "[]"
+                return {
+                    "raw_text": raw,
+                    "raw_with_special_tokens": raw + "<|im_end|>",
+                    "generated_token_ids": [1, 2],
+                    "image_grid_thw": grid_thw,
+                    "input_tokens": 300,
+                    "generation_tokens": 2,
+                    "max_tokens": 512,
+                    "finish_reason": "stop",
+                    "capped": False,
+                    "elapsed_s": 0.05,
+                    "peak_mlx_bytes": self.peak_mlx_bytes,
+                }
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            mdir = td_p / "gate2-q3-v2" / "mlx-8bit"
+            _write_valid_manifest(
+                mdir,
+                model_id="Qwen/Qwen3-VL-4B-Instruct",
+                revision="ebb281ec70b05090aa6165b016eac8ec08e71b17",
+                coord_mode="qwen3_norm1000",
+                patch_size=16,
+                lora_scope="llm_only",
+                mlx_bits=8,
+            )
+            (mdir / "conversion_meta.json").write_text(
+                json.dumps(
+                    {
+                        "merge_mode": "direct_mlx",
+                        "base_model": "Qwen/Qwen3-VL-4B-Instruct",
+                        "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+                        "bits": 8,
+                        "q_group_size": 64,
+                        "q_mode": "affine",
+                        "merged_lora_tensors": 252,
+                        "coord_mode": "qwen3_norm1000",
+                        "patch_size": 16,
+                        "min_pixels": common.V2_MIN_PIXELS,
+                        "max_pixels": common.V2_MAX_PIXELS,
+                        "enable_thinking": False,
+                        "disk_bytes": 5_119_219_748,
+                        "disk_gb": 5.1192,
+                        "disk_gib": 4.7676,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (mdir / "preprocessor_config.json").write_text(
+                json.dumps({"patch_size": 16, "min_pixels": common.V2_MIN_PIXELS, "max_pixels": common.V2_MAX_PIXELS}),
+                encoding="utf-8",
+            )
+
+            matcher = td_p / "q3_matcher.py"
+            matcher.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "ev = json.loads(open(sys.argv[1]).read())\n"
+                "notes = {\n"
+                f"  '1': {{'x': {note_1[0]}, 'y': {note_1[1]}, 'w': 6.0, 'h': 8.0}},\n"
+                f"  '43': {{'x': {note_43[0]}, 'y': {note_43[1]}, 'w': 6.0, 'h': 8.0}},\n"
+                "}\n"
+                "links = []\n"
+                "for p in ev['pages']:\n"
+                "  a, b, c, d, tx, ty = p['transform']\n"
+                "  for m in p['markers']:\n"
+                "    if m['label'] not in notes: continue\n"
+                "    bx = m['box']\n"
+                "    x0, y0, x1, y1 = bx['x'], bx['y'], bx['x'] + bx['w'], bx['y'] + bx['h']\n"
+                "    pts = [(a*x + c*y + tx, b*x + d*y + ty) for x in (x0, x1) for y in (y0, y1)]\n"
+                "    xs, ys = [q[0] for q in pts], [q[1] for q in pts]\n"
+                "    links.append({\n"
+                "      'source': p['index'], 'target': p['index'],\n"
+                "      'marker_pdf': {'x': min(xs), 'y': min(ys), 'w': max(xs)-min(xs), 'h': max(ys)-min(ys)},\n"
+                "      'note_pdf': notes[m['label']],\n"
+                "    })\n"
+                "open(sys.argv[2], 'w').write(json.dumps({'coordinate_space': 'pdf_points', 'links': links}))\n",
+                encoding="utf-8",
+            )
+            matcher.chmod(matcher.stat().st_mode | stat.S_IEXEC)
+
+            runner = _Q3StubRunner()
+            rep = replay_v2.run_whole_book_v2(
+                book_pdf=td_p / "q3_book.pdf",
+                reference=reference,
+                model_dir=mdir,
+                scratch=td_p / "scratch",
+                evidence=evidence,
+                book_id="Q3_TEST",
+                strata=["numeric"],
+                exact_bin=matcher,
+                pdf=_FakePDF(),
+                vlm_runner=runner,
+                strip_crop_fn=_crop_q3,
+            )
+            self.assertEqual(rep["model"]["coord_mode"], "qwen3_norm1000")
+            self.assertEqual(rep["model"]["patch_size"], 16)
+            self.assertEqual(rep["model"]["mlx_bits"], 8)
+            self.assertEqual(rep["model"]["merge_mode"], "direct_mlx")
+            self.assertEqual(rep["model"]["disk_bytes"], 5_119_219_748)
+            self.assertEqual(rep["tiling"]["factor"], 32)
+            # Both thin "1" AND unlinked-misread-replaced "43" must succeed!
+            self.assertEqual(rep["baseline"]["counts"]["exact"], 0)
+            self.assertEqual(rep["primary_single_pass"]["counts"]["exact"], 2)
+            self.assertEqual(rep["primary_single_pass"]["counts"]["wrong"], 0)
+            self.assertEqual(rep["primary_single_pass"]["counts"]["duplicates"], 0)
+            self.assertEqual(rep["merge"]["counts"].get("replaced_unlinked_baseline_conflict"), 1)
+            # Verify non-overlapping latency accounting (cold_load_s=5.25 NOT included in vlm_infer_total_s!)
+            self.assertEqual(rep["latency"]["cold_load_s"], 5.25)
+            self.assertAlmostEqual(rep["latency"]["vlm_infer_total_s"], round(runner.calls * 0.05, 4), places=4)
+            self.assertLess(rep["latency"]["vlm_infer_total_s"], rep["latency"]["cold_load_s"])
+            self.assertGreaterEqual(rep["latency"]["ink_verify_s"], 0.0)
+            self.assertGreaterEqual(rep["latency"]["dedupe_merge_s"], 0.0)
+            self.assertIn("ri_lifetime_max_phys_footprint", rep["memory"])
+            self.assertIn("vm_swap_delta_bytes", rep["memory"])
 
 
 class CliAggregateAndHelpTests(unittest.TestCase):
