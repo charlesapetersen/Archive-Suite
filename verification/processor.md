@@ -8,7 +8,9 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b3`, 2026-10-21.
   checklist §2.0-2.14, Tier 2D driver list), `ArchiveProcessor/LIVE_CAPTURE_ANDROID_TEST.md` (Runs A-C, Mac side
   only), and `SPEC/tag-format.md` (§Invariants 3, 5, 6, 7 and §2-page PDF structure).
 - **Sources read at:** `8a03097c`; code traced at the same commit.
-- **Count:** `unproven 30 · works 16 · broken 4 · unverifiable-here 1 · verified 2` (synced 2026-12-02: works adds P-43, P-49, P-50; broken: P-17, P-23, P-39, P-48 — all 4 have shipped fixes awaiting `W50.rc-reverify`; unverifiable-here: P-10; verified: P-25, P-26). P-25 and P-26 read `verified`, which is not a README status (left for their owner item).
+- **Count:** `unproven 30 · works 17 · broken 3 · unverifiable-here 1 · verified 2` (2026-12-06:
+  P-17 passed the RC re-check. P-23, P-39 and P-48 await their RC re-checks. P-10 is unverifiable here.
+  P-25 and P-26 retain the status `verified` pending their owner item.)
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first, before any
 implementation file was opened (`d3db14f3`). The rest was traced afterwards by four read-only passes, and every
@@ -404,18 +406,24 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Promise:** the resolution slider targets a fraction of a standard image size (default 3 MB, set in Settings),
   so larger files are downscaled more and average or small files are left full-resolution.
 - **Promised in:** `README.md` §Cloud and on-device OCR, §Size-based image resolution; `TESTING.md` §2.1.
-- **Reached by:** ⌘, → Image resolution slider (`Views/SettingsView.swift:772`) and Standard image size (`:779`) →
-  `Views/OCRView.swift:1312` → `targetDimensionScale` (`OCR/OCRProcessor+OCR.swift:1740`, defined
-  `OCR/OCRProcessor.swift:117`).
-- **Real-path test:** `scripts/test-manifest-persistence.sh` check B8 calls `targetDimensionScale` directly. Not
-  covered: the encode itself, the batch path.
-- **Runtime evidence:** at 100% and a 3 MB target, direct Gemini submitted 602,467 B at 985×739. Gemini batch submitted the original 12,349,513 B at 2000×1500. [Independent VM evidence](evidence/processor/W49.proc-suspects-money-check.md).
-- **Status:** `broken` — W49.proc-fix-s026 (S2) for batch sizing.
+- **Reached by:** Settings ▸ Advanced ▸ Image send size and Standard image size
+  (`Views/Settings/SettingsAdvancedTab.swift:407`). Direct OCR and the batch request builders
+  share `OCRProcessor.targetDimensionScale`.
+- **Real-path test:** `ArchiveProcessorUITests/MoneyJourneyUITests.testGeminiDirectAndBatchSendTheSameImageSize`
+  and `.testGeminiBatchKeepsTheLongEdgeCap` record the app's outgoing JPEGs through direct and batch requests.
+  `scripts/test-manifest-persistence.sh` check B8 exercises `targetDimensionScale` on generated scans.
+- **Runtime evidence:** 2026-12-06 · `38456873f` · [RC verification](evidence/core/W50.rc-reverify.md#2026-12-06--focused-vm-continuation).
+  At 100% with a 3 MB target, direct and batch sent byte-identical 3,088,653 B JPEGs at 1963×1472
+  from the 12,349,513 B fixture. The separate 4000×3000 fixture went to batch at the 2048×1536 cap.
+  Before the fix, direct sent 602,467 B at 985×739, and batch sent the original 12,349,513 B at
+  2000×1500. [Independent VM evidence](evidence/processor/W49.proc-suspects-money-check.md).
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-11-21 W49.proc-suspects-money-check — `broken` for a dense JPEG in Gemini batch.
-- **Notes:** **Drift.** The batch path is not size-based: it passes the raw slider fraction to
-  `ImageEncoding.loadImageAsJPEG(scale:)` (`OCR/OCRProcessor+OCR.swift:787-801`). The shared cap remains 2,048 px (S-026).
+  - 2026-12-06 W50.rc-reverify — `broken` → `works` after re-checking the S-026 fix through both Gemini routes.
+- **Notes:** **Drift.** README §Size-based image resolution still describes the original batch behavior.
+  Both routes now estimate the JPEG size at full scale and apply the same size target and 2,048 px long-edge cap.
 
 ### P-18 · Parallel OCR workers and previous-page image context
 

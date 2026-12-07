@@ -377,12 +377,15 @@ are `ArchiveNotesTests` (unit, app-hosted), `ArchiveNotesUITests` (XCUITest, VM 
   `isIndexReady && indexFailure == nil && displayed.isEmpty`, and picks library, folder or matches in
   `emptyState` (`:275-291`).
 - **Real-path test:** `ArchiveNotesUITests/NotesGUITests.testW9D8_EmptyFolderAndNoMatchesExplainTheResult` (the
-  folder and no-match cases). No test reaches `an.list.empty.library`. No test asserts that the overlay is absent
-  over a failed index.
-- **Runtime evidence:** none.
+  folder and no-match cases) and `ArchiveNotesUITests/NoLibraryOpenUITests.testCreatingFirstLibraryKeepsTheProcessAndEnablesNewNotes`
+  (a newly created library reaches `an.list.empty.library`). The failed-index case still needs its RC re-check.
+- **Runtime evidence:** 2026-12-06 · `38456873f` · [RC verification](evidence/core/W50.rc-reverify.md#2026-12-06--focused-vm-continuation).
+  The scratch library opened in the same process and showed “No notes or extracts yet.” The no-library
+  screen showed New Library and Open Library in full, with New Note disabled until a library opened.
 - **Status:** `unproven`
 - **History:**
   - 2026-10-12 W40.b2 — row written, `unproven`.
+  - 2026-12-06 W50.rc-reverify — verified both library states. The row stays `unproven` pending the remaining empty-list cases at this baseline.
 - **Notes:**
   - Over a failed index the list is an empty table with no overlay, and the only explanation is the sidebar line
     (N-05). Tapping that line dismisses it (`Views/NotesFolderTreeView.swift:384`). The window then shows a bare
@@ -590,13 +593,17 @@ are `ArchiveNotesTests` (unit, app-hosted), `ArchiveNotesUITests` (XCUITest, VM 
   (the real switch logic, with closure stubs for load/save); `ArchiveNotesTests/TerminateFlushCoordinatorTests.boundedReplyOnTimeout`;
   `ArchiveNotesUITests/NotesW7ChecksUITests.testS1a_TypeThenSelectAnotherNoteSavesTheEditAndLoadsTheOtherFresh`
   (real keystrokes, then a real list selection, in the running app).
-- **Runtime evidence:** 2026-11-04 · [`evidence/notes/W40.fix-notes-jump-scroll-short.md`](evidence/notes/W40.fix-notes-jump-scroll-short.md): after the fix the cited block's header is drawn in the view after the jump, 9 runs of 9 in the VM (at the top of the view in 5, about 70 pt below it in 4). Before it, 2026-11-04 · [`evidence/notes/W40.notes-w7-gui-checks.md`](evidence/notes/W40.notes-w7-gui-checks.md): typed into one note and selected another at once: the edit is in the first note's file exactly once, the second loads its own text and its file is byte-identical; the run logged that the idle autosave had not yet written the file, so the switch saved it. VM runs 3, 5 and 7 (twice).
+- **Runtime evidence:** 2026-12-06 · `38456873f` · [RC verification](evidence/core/W50.rc-reverify.md#2026-12-06--focused-vm-continuation).
+  The idle save reached disk in 1.0 s. An immediate ⌘Q saved the next edit, and relaunch displayed both
+  edits with the saved file bytes, modification time, and Finder tags intact.
+  2026-11-04 · [`evidence/notes/W40.fix-notes-jump-scroll-short.md`](evidence/notes/W40.fix-notes-jump-scroll-short.md): after the fix the cited block's header is drawn in the view after the jump, 9 runs of 9 in the VM (at the top of the view in 5, about 70 pt below it in 4). Before it, 2026-11-04 · [`evidence/notes/W40.notes-w7-gui-checks.md`](evidence/notes/W40.notes-w7-gui-checks.md): typed into one note and selected another at once: the edit is in the first note's file exactly once, the second loads its own text and its file is byte-identical; the run logged that the idle autosave had not yet written the file, so the switch saved it. VM runs 3, 5 and 7 (twice).
   Earlier: [`evidence/notes/W40.d9-writing.md`](evidence/notes/W40.d9-writing.md): typing autosaves with no other action (on disk after 1.3 s); ⌘Q pressed straight after typing, inside both debounces, saved the edit; closing the window straight after typing saved it. Held in every VM run.
 - **Status:** `works`
 - **History:**
   - 2026-10-12 W40.b2 — row written, `unproven`.
   - 2026-10-15 W40.d9 — runtime evidence for idle autosave, quit and window close; stays `unproven`: switching notes with an unsaved edit was not driven.
   - 2026-11-04 W40.notes-w7-gui-checks — runtime evidence for switching notes with an unsaved edit; `works`.
+  - 2026-12-06 W50.rc-reverify — idle autosave, immediate quit, and relaunch passed at the RC baseline.
 - **Notes:**
   - `WritingJourneyUITests.testTypingAutosavesAndSurvivesQuitWithinDebounceAndRelaunch` quits the real app within
     the debounce (W40.d9; run again in this item's run 4).
