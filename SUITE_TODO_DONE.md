@@ -21730,3 +21730,9 @@ No migration written: nothing to migrate.
   All 32 ArchiveNotesCore tests passed after incorporating the upstream Notes file-ID fix.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s139-verify -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s4 — Ukraine by Two Calendars showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added a [downloadable mini-archive](docs/showcase-mini-archives/README.md) with five Ukrainian Cyrillic pages from Kyiv’s *Nova Rada* (1918). The walkthrough distinguishes the Fourth Universal’s date from the reported proclamation and issue dates, then compares how the March issues printed the calendar change. Includes a calendar-report clipping for Processor, five linked Notes citations and verified source URLs and SHA-256 checksums.
+  Inspected all five fresh-unzip renders and the clipping, verified ten PDFKit search targets and three catalogue bindings, and resolved all five Notes targets after relocation. The 44 offline Python tests, Markdown links and redacted staged and extracted-pack secrets scans passed. The optional headless Apple Vision probe stopped at an image-buffer error. API spend was $0 with no Xcode build, heavy lock or Colab GPU.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s4 -->

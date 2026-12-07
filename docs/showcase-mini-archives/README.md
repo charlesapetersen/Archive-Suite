@@ -1,8 +1,8 @@
 # Showcase mini-archives
 
-Use sources from the Library of Congress and Japan’s National Diet Library to practice filing
-correspondence, reading dates across calendars, tracing footnotes and reprints, or comparing
-how different publications describe the same event or illness.
+Use sources from the Library of Congress, Japan’s National Diet Library and the Vernadsky
+National Library of Ukraine to practice filing correspondence, reading dates across calendars,
+tracing footnotes and reprints, or comparing how publications describe the same event or illness.
 
 | Download | What you can try |
 | --- | --- |
@@ -15,6 +15,7 @@ how different publications describe the same event or illness.
 | [Cholera in Meiji Japan / 明治のコレラ](cholera-in-meiji-japan.zip?raw=true) | Search five vertical Japanese spreads for **コレラ** and **虎列刺**. Compare official notices, a hospital guide and a prevention song from 1877–1884. Includes an English walkthrough with Japanese reading cues, a Processor clipping and five linked Notes citations. |
 | [Fiestas Patrias in Tucson / Fiestas Patrias en Tucsón](fiestas-patrias-in-tucson.zip?raw=true) | Compare two published vote tallies for the queen of Tucson’s 1926 Mexican Independence Day celebration, then read how the paper covered an event it helped promote. Includes five searchable Spanish-language pages, a Processor tally clipping and five linked Notes citations. |
 | [The Triangle Fire in Yiddish](the-triangle-fire-in-yiddish.zip?raw=true) | Trace how New York’s *Der Morgen Zshurnal* counted the dead, named victims and reported funeral plans after the 1911 Triangle Shirtwaist Factory fire. Includes five searchable Yiddish front pages with Gregorian and Hebrew dates, a Processor clipping and five linked Notes citations. |
+| [Ukraine by Two Calendars / Україна за двома календарями](ukraine-by-two-calendars.zip?raw=true) | Compare the date of Ukraine’s Fourth Universal with the meeting report, then see how Kyiv’s *Nova Rada* printed Julian and Gregorian dates after the 1918 calendar reform. Includes five searchable Ukrainian pages, a Processor clipping and five linked Notes citations. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders
