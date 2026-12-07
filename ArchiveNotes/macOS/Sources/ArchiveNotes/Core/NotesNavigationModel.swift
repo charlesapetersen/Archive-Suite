@@ -258,10 +258,15 @@ final class NotesNavigationModel: ObservableObject {
         // Recompute whenever the shared item source changes (index load / refresh).
         model.$allItems
             .sink { [weak self] items in
-                self?.recompute(items: items)
-                self?.reopenLastItem(in: items)
+                guard let self else { return }
+                self.recompute(items: items)
+                self.reopenLastItem(in: items)
                 // An edit can change what a scope's text rules match; keep the old answers until the new arrive.
-                if self?.scope?.hasTextRules == true { self?.refreshScopeTextHits(clearing: false) }
+                if self.scope?.hasTextRules == true { self.refreshScopeTextHits(clearing: false) }
+                // Body edits can change keyword matches and excerpts even when the same IDs remain visible.
+                if !self.searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                    self.runFullTextSearch(preservingSort: true)
+                }
             }
             .store(in: &cancellables)
         // Mirror the shared folder/smart-folder scope from the DELIVERED value (fresh; `@Published`
@@ -1166,9 +1171,9 @@ final class NotesNavigationModel: ObservableObject {
 
     // MARK: Keyword search (FTS)
 
-    /// Debounced entry point (from the keyword field). Runs the FTS query off the main path.
-    func runFullTextSearch() {
-        let (q, generation) = beginSearch()
+    /// Runs the FTS query off the main path after keyword input or an index refresh.
+    func runFullTextSearch(preservingSort: Bool = false) {
+        let (q, generation) = beginSearch(preservingSort: preservingSort)
         keywordSearchTask = Task { [weak self] in await self?.applySearch(q, generation: generation) }
     }
 
@@ -1179,13 +1184,13 @@ final class NotesNavigationModel: ObservableObject {
         await applySearch(q, generation: generation)
     }
 
-    /// Shared prologue: bump the generation token and auto-switch the sort to/from relevance while a
-    /// query is active (mirrors `NavigationModel.runFullTextSearch` L457-466). Returns the trimmed
-    /// query + this search's generation.
-    private func beginSearch() -> (query: String, generation: Int) {
+    /// Invalidate the previous request and apply the keyword field's relevance-sort default.
+    /// Index refreshes keep the table's current sort.
+    private func beginSearch(preservingSort: Bool = false) -> (query: String, generation: Int) {
         let q = searchText.trimmingCharacters(in: .whitespaces)
         keywordSearchTask?.cancel()
         ftsGeneration &+= 1
+        guard !preservingSort else { return (q, ftsGeneration) }
         if !q.isEmpty && sort.first?.field != .relevance {
             sort = [NoteSortDescriptor(field: .relevance)]
         } else if q.isEmpty && sort.first?.field == .relevance {

@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s213-verify, 2026-12-07) — An active keyword search could show stale results
+
+Reload Library and editor saves now refresh the active keyword matches, relevance ranks and excerpts.
+The search keeps the current query and table sort.
+(accepted: fixed by W50.rc2-notes-s213-verify)
+
 ## FIXED (W50.rc2-notes-s209-verify, 2026-12-07) — An invalid quality rating could crash or stall the list
 
 The list's Quality menu now shows a dash and reports “None” to assistive technology for ratings outside 1–3.

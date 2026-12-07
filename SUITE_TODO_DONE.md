@@ -21917,3 +21917,10 @@ No migration written: nothing to migrate.
   Passed 25 focused SwiftPM tests and scratch PDF checks running the production page navigation methods and page pairing. The checks covered image and OCR pages, `Int.min`, `Int.max`, and replay after a deferred load. The write-surface lint and all 33 mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s203-verify -->
+
+- [x] **W50.rc2-notes-s213-verify — Refresh the active keyword search when the Notes index changes [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) · Completed 2026-12-07 (this commit).
+  Reproduced [S-213](verification/SUSPECTS.md#s-213--notes-can-keep-stale-keyword-results-after-reload-library) on `8b4fdc26d`. Reload Library left the old match and excerpt visible even after a fresh index query returned the replacement. Re-entering the keyword corrected the list. An editor save left the same match's excerpt stale. A separate GPT-6.1 Sol session confirmed the baseline evidence and reviewed the fix.
+  Notes now reruns the active ranked search when the index publishes refreshed items. Matches, ranks and excerpts update in each window while the query and selected sort stay in place.
+  Both regressions passed after the fix. The focused SwiftPM harness compiled the production Notes search, reload and editor code and passed all 51 reload, navigation and body tests in serial. One existing relevance test failed in the concurrent run and passed in serial.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s213-verify -->

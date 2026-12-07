@@ -24,21 +24,21 @@ struct NotesReloadLibraryTests {
         let outside: NoteStore
     }
 
-    private func makeItem(_ title: String) -> Item {
+    private func makeItem(_ title: String, body: String? = nil) -> Item {
         Item(id: UUID(), kind: .note, title: title, date: nil, datePrecision: nil,
              dateUncertain: false, quality: nil, tags: [], zotero: [], roundup: false,
              created: Date(), modified: Date(), schema: 1, blocks: [],
-             unknownFrontMatter: [], trailingBodyRaw: nil)
+             unknownFrontMatter: [], trailingBodyRaw: body)
     }
 
     /// A model shaped like the app path after `bootstrap`: graph loaded, index built from disk.
-    private func fixture(titles: [String]) async throws -> Fixture {
+    private func fixture(titles: [String], bodies: [String: String] = [:]) async throws -> Fixture {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("NotesReloadLibrary-\(UUID().uuidString)", isDirectory: true)
         let root = dir.appendingPathComponent("Library.archivenotes", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let store = NoteStore(root: root)
-        for title in titles { _ = try await store.create(makeItem(title)) }
+        for title in titles { _ = try await store.create(makeItem(title, body: bodies[title])) }
         let index = NotesIndex(url: dir.appendingPathComponent("index.sqlite3"))
         try await index.open()
         let organization = OrganizationStore(index: index, mirrorDebounce: .milliseconds(1))
@@ -69,6 +69,82 @@ struct NotesReloadLibraryTests {
     }
 
     // MARK: - Notes
+
+    private func waitForSearch(_ matches: () -> Bool) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(2)
+        while !matches() && clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @Test("S-213: Reload Library updates active keyword matches and excerpts")
+    func reloadRefreshesActiveKeywordSearch() async throws {
+        let f = try await fixture(titles: ["First", "Second"],
+                                  bodies: ["First": "Saffron in the old ledger."])
+        defer { Task { await cleanUp(f) } }
+        let first = try #require(f.model.allItems.first { $0.title == "First" }).id
+        let second = try #require(f.model.allItems.first { $0.title == "Second" }).id
+        let nav = NotesNavigationModel(model: f.model, defaultKind: .note)
+        nav.searchText = "saffron"
+        try await waitForSearch { nav.displayed.map(\.id) == [first] }
+        try #require(nav.displayed.map(\.id) == [first])
+        try #require(nav.searchExcerpts[first]?.map(\.text).joined().contains("old ledger") == true)
+        let titleSort = [NoteSortDescriptor(field: .title)]
+        nav.setSort(titleSort)
+
+        var oldMatch = try await f.outside.load(first)
+        var newMatch = try await f.outside.load(second)
+        oldMatch.trailingBodyRaw = "Cinnamon in the old ledger."
+        newMatch.trailingBodyRaw = "Saffron in the new register."
+        _ = try await f.outside.save(oldMatch)
+        _ = try await f.outside.save(newMatch)
+        await f.model.reloadLibrary()
+
+        try #require(await f.model.search("saffron") == [second], "Reload indexed the new body match")
+        try await waitForSearch { nav.displayed.map(\.id) == [second] }
+        #expect(nav.displayed.map(\.id) == [second])
+        #expect(nav.searchExcerpts[first] == nil)
+        #expect(nav.searchExcerpts[second]?.map(\.text).joined().contains("new register") == true)
+        #expect(nav.searchText == "saffron")
+        #expect(nav.sort == titleSort)
+
+        // Re-entering the same query should agree with the automatically refreshed list.
+        nav.searchText = ""
+        try await waitForSearch { nav.displayed.count == 2 }
+        try #require(nav.displayed.count == 2)
+        nav.searchText = "saffron"
+        try await waitForSearch { nav.displayed.map(\.id) == [second] }
+        #expect(nav.displayed.map(\.id) == [second])
+        #expect(nav.searchExcerpts[second]?.map(\.text).joined().contains("new register") == true)
+    }
+
+    @Test("S-213: Saving an editor body updates an active keyword excerpt for the same match")
+    func editorSaveRefreshesActiveKeywordExcerpt() async throws {
+        let f = try await fixture(titles: ["First"], bodies: ["First": "Saffron in the old ledger."])
+        defer { Task { await cleanUp(f) } }
+        let id = try #require(f.model.allItems.first).id
+        let nav = NotesNavigationModel(model: f.model, defaultKind: .note)
+        nav.searchText = "saffron"
+        try await waitForSearch {
+            nav.searchExcerpts[id]?.map(\.text).joined().contains("old ledger") == true
+        }
+        try #require(nav.displayed.map(\.id) == [id])
+        try #require(nav.searchExcerpts[id]?.map(\.text).joined().contains("old ledger") == true)
+
+        let before = try #require(await f.model.loadBody(for: id))
+        try #require(await f.model.saveEditorBody("Saffron in the revised ledger.", basedOn: before, for: id) != nil)
+        let indexed = await f.model.searchRanked("saffron", historicalSpelling: false)
+        try #require(indexed.excerpts[id]?.map(\.text).joined().contains("revised ledger") == true,
+                     "The save indexed the new body")
+
+        try await waitForSearch {
+            nav.searchExcerpts[id]?.map(\.text).joined().contains("revised ledger") == true
+        }
+        #expect(nav.searchExcerpts[id]?.map(\.text).joined().contains("revised ledger") == true)
+        #expect(nav.displayed.map(\.id) == [id])
+        #expect(nav.searchText == "saffron")
+    }
 
     @Test("a note added, edited or deleted outside the app shows after Reload Library")
     func notesChangedOnDiskAreReloaded() async throws {

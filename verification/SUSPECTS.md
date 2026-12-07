@@ -2823,9 +2823,9 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 
 - **Raised:** 2026-12-07 · Codex RC2 ledger triage at `6687f0ae0` · S2 source suspect (N-31).
 - **Where:** `ArchiveNotes/macOS/Sources/ArchiveNotes/Core/NotesModel+LibraryIndex.swift` (`reloadLibrary`, `reloadItems`) and `Core/NotesNavigationModel.swift` (the `model.$allItems` subscription, `applySearch`).
-- **Suspected behaviour:** Reload Library updates the disk-backed FTS index and publishes fresh items. The navigation model recomputes the list with its previous keyword result IDs, ranks and excerpts. It refreshes saved scope text rules on the item update but does not rerun the active keyword query. A changed note could stay hidden or keep appearing with an obsolete excerpt until the user changes the search.
-- **Would confirm or clear it:** In a scratch library, search for a body-only word, remove it from one note and add it to a second note on disk, then choose File ▸ Reload Library while keeping the search text. Require the list and excerpt to follow the refreshed index. Clear and re-enter the same query as a control. If confirmed, cover the normal editor save path too.
-- **Status:** `open` · `W50.rc2-notes-s213-verify`. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
+- **Reproduced behaviour:** On `8b4fdc26d`, Reload Library moved a body-only match to another note in the index. The active list retained the original note and excerpt until the query was re-entered. Saving in the editor updated the indexed excerpt for the same match and left the displayed excerpt stale. Codex reproduced both failures on scratch libraries, and a separate GPT-6.1 Sol session confirmed the results.
+- **Regression:** Keep the keyword field populated through Reload Library and an editor save. Check the new result IDs and excerpts against the fresh index and preserve the selected sort. Clearing and re-entering the same search is the reload control. [NotesReloadLibraryTests](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesReloadLibraryTests.swift).
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s213-verify`). Each window reruns its active ranked keyword search when the index publishes refreshed items. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
 
 ### S-214 · Processor can split one quoted CSV vocabulary term into two
 
