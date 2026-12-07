@@ -36,6 +36,13 @@ struct ProcessingQueueBar: View {
     }
 
     var body: some View {
+        if let warning = store.saveWarning {
+            Label(warning, systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("ap.runQueue.saveWarning")
+        }
         if !store.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {

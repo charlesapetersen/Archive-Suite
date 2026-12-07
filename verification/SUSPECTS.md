@@ -2073,7 +2073,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Raised:** 2026-12-06 · W49.proc-arch-review · Codex, reviewed through `f57b87bd9`.
 - **Where:** `ProcessingQueueStore.persist(in:)` and `save()`, introduced by `a5c76fb5e`.
 - **Observed:** Forced the atomic replacement write to fail by placing a directory at its target path. The unpatched store loaded the batch into memory, logged a write error, and removed the previous queue. An independent read-back through `ProcessingQueueFiles.restore` returned no batch. The same read-back recovered the batch in the successful-write control. The scratch Swift run used the production store and queue code with a path-identity stand-in for file intake.
-- **Status:** Scratch reproduction recorded. Independent reproduction and fix queued as `W49.proc-s121-verify`.
+- **Independent reproduction:** Codex ran the unpatched store at `f1564a5876` against a scratch queue. A directory at the replacement path forced the atomic write to fail. The open window held one batch, the old file disappeared, and a fresh disk read recovered zero batches. The writable control recovered one batch.
+- **Status:** `fixed` — `W49.proc-s121-verify`. The store keeps the old files until a save succeeds and reports a failure in Process Files. [Store regression](../ArchiveProcessor/macOS/Tests/ArchiveProcessorTests/ProcessingQueueStoreTests.swift) checks both old copies byte for byte after a failed write, a second window, and exactly one recoverable batch after retry.
 
 ### S-122 · Live Capture can keep advertising the old Drive sign-in
 

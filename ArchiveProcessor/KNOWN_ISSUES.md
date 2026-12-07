@@ -29,11 +29,13 @@ punctuation during extraction. MuPDF can return mixed-direction runs in visual o
   Waiting for photos or processing ends after one minute, with instructions for retrying. Cancel during a write
   stops before the next document, after the current write is safe. (accepted: fixed by W50.rc-live-finish-cancel-ux)
 
-## Found by the 2026-12-06 architecture review
+## FIXED (2026-12-06) — A failed queue save could erase waiting batches
 
-- Reopening Process Files can remove previously saved queue files even when the replacement cannot be saved.
-  The open window still shows the batches, but the next launch cannot recover them. Reproduced with a failed
-  atomic write in the unpatched queue store on scratch data. [Review record](../old/W49.proc-arch-review-20261206.md). (queued: W49.proc-s121-verify)
+- Process Files keeps the previous queue files until the replacement is saved. It warns when the queue
+  cannot be saved, and the warning clears once saving succeeds. A failed restore write on scratch data
+  previously left the batch visible in the window but erased its saved copy.
+  [Verification record](../verification/SUSPECTS.md#s-121--a-failed-queue-restore-write-can-erase-the-saved-batches).
+  (accepted: fixed by W49.proc-s121-verify in this commit)
 
 ## FIXED (2026-12-06) — Signing into Google Drive left the running Live Capture QR without Cloud pairing
 

@@ -1416,14 +1416,30 @@ final class ProcessorUITests: XCTestCase {
         relaunch(extra: ["-APUITestQueuedPath", page.path])
         XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the queued batch is shown")
         // W49.proc-run-queue-windows: each window saves its own `processing_queue-<id>.json`.
+        let state = scratchRoot.appendingPathComponent("state")
         func savedQueues() -> [String] {
-            ((try? FileManager.default.contentsOfDirectory(atPath: scratchRoot.appendingPathComponent("state").path))
-                ?? []).filter { $0.hasPrefix("processing_queue-") && $0.hasSuffix(".json") }
+            ((try? FileManager.default.contentsOfDirectory(atPath: state.path)) ?? [])
+                .filter { $0.hasPrefix("processing_queue-") && $0.hasSuffix(".json") }
         }
-        XCTAssertEqual(savedQueues().count, 1, "the queue is saved")
+        let original = savedQueues()
+        XCTAssertEqual(original.count, 1, "the queue is saved")
+
+        // W49.proc-s121-verify: a readable but unwritable scratch state folder permits restore but blocks the save.
+        let warning = element("ap.runQueue.saveWarning")
+        let permissions = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: state.path)[.posixPermissions])
+        do {
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: state.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: state.path) }
+            relaunch()
+            XCTAssertTrue(warning.waitForExistence(timeout: 10), "Process Files reports the failed queue save")
+            XCTAssertTrue(renderedText(of: warning).contains("Couldn’t save the processing queue"))
+            XCTAssertEqual(savedQueues(), original, "the old saved queue remains in the state folder")
+            attachScreenshot("processor-queue-save-warning")
+        }
 
         relaunch()
         XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the saved queue comes back")
+        XCTAssertFalse(warning.exists, "a successful save clears the warning")
         XCTAssertEqual(savedQueues().count, 1, "the reopened window saves the restored queue in its own file only")
         let note = element("ap.runQueue.note")
         XCTAssertTrue(note.waitForExistence(timeout: 5))

@@ -98,8 +98,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// W49.proc-run-queue-verify (S-081): the batches waiting in the queue, said at Quit. They are saved, and come back
-    /// paused when the app is opened again. W49.proc-run-queue-windows: every window's, all of them saved.
+    /// The batches waiting in all windows, with any save warning.
     @MainActor private static var waitingQueueNote: String? {
         let stores = ProcessingQueueStore.saved
         let batchCount = stores.reduce(0) { $0 + $1.batchCount }
@@ -107,6 +106,9 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         let urlCount = stores.reduce(0) { $0 + $1.totalURLCount }
         let batches = batchCount == 1 ? "1 batch" : "\(batchCount) batches"
         let items = urlCount == 1 ? "1 file" : "\(urlCount) files"
+        if let warning = stores.compactMap(\.saveWarning).first {
+            return "There \(batchCount == 1 ? "is" : "are") \(batches) (\(items)) waiting. \(warning)"
+        }
         return "\(batches) (\(items)) waiting in the queue \(batchCount == 1 ? "is" : "are") saved. When "
             + "you open Archive Processor again, the queue is listed, paused, until you choose Resume Queue."
     }

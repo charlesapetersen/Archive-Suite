@@ -8,7 +8,7 @@ import ProcessorCore
 class OCRProcessor: ObservableObject {
     @Published var jobs: [OCRJob] = []
     /// W49.proc-run-queue: background FIFO queue for batches added while a run is active.
-    let runQueue = ProcessingQueueStore()
+    let runQueue = ProcessingQueueStore(identity: ProcessFilesTree.fileIdentity)
     @Published var isProcessing = false {
         didSet {
             if !isProcessing {

@@ -21325,3 +21325,9 @@ the same three lines and landing them separately would silently revert part of t
   A scratch CLI-to-Processor run used Apple Vision to file two ordered pages in one searchable PDF. Read-back confirmed the approved title and box record, and the CLI reverified the staged archive after OCR.
   No migration written: nothing to migrate.
   <!-- /W52.migration-kit-handoff-polish -->
+
+- [x] **W49.proc-s121-verify — Keep the previous processing queues until the restored queue is saved [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Independently reproduced [S-121](verification/SUSPECTS.md#s-121--a-failed-queue-restore-write-can-erase-the-saved-batches) with a scratch queue and a blocked atomic write. The unpatched store still showed one batch, but a fresh read found zero. Process Files now reports the failed save and keeps the previous files recoverable. A second open window leaves those files with the window retrying the save. The regression checks that a successful retry replaces the old copies with one recoverable batch.
+  The Debug build, all 134 `ArchiveProcessorTests` via `xcrun xctest`, and release-driver lint and its self-test passed under the shared heavy-work lock. The focused Tart VM test passed under the same lock. Screenshots showed the warning above the paused queue after a failed save, the same paused batch with the warning cleared after a successful reopen, and the batch in Process Files after Resume Queue.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s121-verify -->

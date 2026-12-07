@@ -2205,7 +2205,9 @@ struct OCRView: View {
         if conditions.runActive || conditions.runHeld {
             // W49.proc-run-queue: queued behind the run, without the files it or a waiting batch already has (S-083).
             // A run waiting in manual tagging has `isProcessing` false, and its list is not to be added to either.
-            let result = processor.runQueue.enqueue(given, activeURLs: droppedFiles)
+            let result = processor.runQueue.enqueue(given.files, activeURLs: droppedFiles, subfolders: given.subfolders,
+                                                    flatDotFolders: given.flatDotFolders,
+                                                    foldersBeyondDepth: given.foldersBeyondDepth)
             repeatedIntakeNote = result.skipped.isEmpty ? nil : Self.repeatedIntakeNote(result.skipped, queued: true)
             if result.addedCount > 0 { return .queued(result.addedCount) }
             return .refused(repeatedIntakeNote ?? noFiles)

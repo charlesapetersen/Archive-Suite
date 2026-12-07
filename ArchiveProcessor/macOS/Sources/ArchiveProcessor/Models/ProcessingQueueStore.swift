@@ -14,14 +14,20 @@ final class ProcessingQueueStore: ObservableObject {
     @Published private(set) var queue = ProcessingRunQueue() {
         didSet { if queue != oldValue { save() } }
     }
-    private let id = UUID()
+    @Published private(set) var saveWarning: String?
+    private let id: UUID
+    private let identity: (URL) -> String
     private var fileURL: URL?
+    /// Keep the restored files on disk and claimed by this window until its own save completes.
+    private var restoreSources: [URL] = []
     /// Every window's queue, for the saved files they own and the quit question.
     private static let all = NSHashTable<ProcessingQueueStore>.weakObjects()
-    /// The windows' queues that are saved.
+    /// The windows whose queues use disk storage.
     static var saved: [ProcessingQueueStore] { all.allObjects.filter { $0.fileURL != nil } }
 
-    init() {
+    init(id: UUID = UUID(), identity: @escaping (URL) -> String) {
+        self.id = id
+        self.identity = identity
         Self.all.add(self)
     }
 
@@ -33,47 +39,60 @@ final class ProcessingQueueStore: ObservableObject {
     var totalURLCount: Int { queue.totalURLCount }
 
     /// Saves the queue in `directory` from now on, first restoring (paused) every queue saved there that no open
-    /// window is saving; anything queued before this call goes after the saved batches. Only the first call counts.
+    /// window is saving; anything queued before this call goes after the saved batches. Later calls can retry a save.
     func persist(in directory: URL) {
-        guard fileURL == nil else { return }
-        let owned = Set(Self.saved.compactMap { $0.fileURL?.lastPathComponent })
+        guard fileURL == nil else {
+            if saveWarning != nil { save() }
+            return
+        }
+        let stores = Self.saved
+        var owned = Set(stores.compactMap { $0.fileURL?.lastPathComponent })
+        for store in stores { owned.formUnion(store.restoreSources.map(\.lastPathComponent)) }
+
         let restored = ProcessingQueueFiles.restore(ProcessingQueueFiles.unowned(in: directory, owned: owned),
-                                                    before: queue, identity: ProcessFilesTree.fileIdentity)
-        fileURL = directory.appendingPathComponent(ProcessingQueueFiles.fileName(for: id))
+                                                    before: queue, identity: identity)
+        restoreSources = restored.read
+        // Install the restored queue before enabling saves, so the observer doesn't write it a second time.
         if let merged = restored.queue { queue = merged }
+        fileURL = directory.appendingPathComponent(ProcessingQueueFiles.fileName(for: id))
         save()
-        // Only once this window's file holds them: a crash in between leaves them in both files, never in neither.
-        for file in restored.read { try? FileManager.default.removeItem(at: file) }
     }
 
     private func save() {
         guard let fileURL else { return }
-        guard let data = queue.savedData() else {
-            try? FileManager.default.removeItem(at: fileURL)
-            return
-        }
         do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            // Write-then-rename, as the run journals are written: a crash mid-write leaves the previous queue.
-            try data.write(to: fileURL, options: .atomic)
+            if queue.isEmpty && restoreSources.isEmpty {
+                try removeQueueFile(fileURL)
+            } else {
+                // The last batch can leave memory's queue before a replacement has ever been saved.
+                // Commit that empty state before removing any previous copies, too.
+                let data = try queue.savedData() ?? JSONEncoder().encode(queue)
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                        withIntermediateDirectories: true)
+                try data.write(to: fileURL, options: .atomic)
+                for file in restoreSources { try removeQueueFile(file) }
+                restoreSources.removeAll()
+                if queue.isEmpty { try removeQueueFile(fileURL) }
+            }
+            if saveWarning != nil { saveWarning = nil }
         } catch {
             NSLog("[ArchiveProcessor] ERROR: could not save the processing queue: %@", error.localizedDescription)
+            saveWarning = "Couldn’t save the processing queue. Recent queue changes may be missing when you reopen Archive Processor."
+        }
+    }
+
+    private func removeQueueFile(_ file: URL) throws {
+        // Remove a file only. A directory at the queue path must be left in place.
+        if unlink(file.path) != 0, errno != ENOENT {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSFilePathErrorKey: file.path])
         }
     }
 
     @discardableResult
-    func enqueue(_ urls: [URL], activeURLs: [URL] = [], label: String? = nil) -> ProcessingRunQueue.EnqueueResult {
-        queue.enqueue(urls: urls, activeURLs: activeURLs, label: label, identity: ProcessFilesTree.fileIdentity)
-    }
-
-    /// S-083: a drop's files, folders already expanded, compared with the run's files by device and inode, as the
-    /// idle intake compares them (`ProcessFilesTree.withoutRepeats`).
-    @discardableResult
-    func enqueue(_ intake: ProcessFilesTree.Intake, activeURLs: [URL]) -> ProcessingRunQueue.EnqueueResult {
-        queue.enqueue(urls: intake.files, activeURLs: activeURLs, subfolders: intake.subfolders,
-                      flatDotFolders: intake.flatDotFolders, foldersBeyondDepth: intake.foldersBeyondDepth,
-                      identity: ProcessFilesTree.fileIdentity)
+    func enqueue(_ urls: [URL], activeURLs: [URL] = [], label: String? = nil, subfolders: [URL: String] = [:],
+                 flatDotFolders: [URL: String] = [:], foldersBeyondDepth: [URL] = []) -> ProcessingRunQueue.EnqueueResult {
+        queue.enqueue(urls: urls, activeURLs: activeURLs, label: label, subfolders: subfolders,
+                      flatDotFolders: flatDotFolders, foldersBeyondDepth: foldersBeyondDepth, identity: identity)
     }
 
     func advance(_ conditions: ProcessingRunQueue.AdvanceConditions) -> ProcessingRunQueue.Batch? {
