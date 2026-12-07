@@ -2637,7 +2637,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** Android `CaptureViewModel.init`, `reviewRecoveredPhotos`, `cancelTagSheet` and `finalizeSegment`.
 - **Suspected behaviour** Review opens a recovered group independently of the document being shot. After process death with its tag sheet open, Android restores the real current group and then overwrites it with the pending review group. Cancel leaves that wrong group current, so the next shutter can join a recovery group. Applying the tags rotates away from it, so the operator’s original open document also ceases to be the active segment.
 - **Would confirm or clear it** Persist an open document and a separate held recovery group with its review sheet open. Recreate the Android view model and exercise Cancel and Apply in separate runs. Require the next shot to stay with the original document. Check that the normal active document’s tag sheet still reopens.
-- **Status** `open` · `W50.rc2-comp-s191-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+- **Status** `fixed` · 2026-12-07 · `W50.rc2-comp-s191-verify`. Failing Android tests on `c5d6176df` confirmed the finding from the Codex and Gemini source audits. The next shot joined the held group after Cancel and a fresh group after Apply. `CaptureViewModel` now restores the saved sheet target separately from the active document before resuming uploads. `CaptureTagSheetRestoreTest` covers both actions on the recovery and ordinary sheets. [Audit evidence](evidence/capture/W50.rc2-audit-companions.md).
 
 ### S-192 · Android can strand a recovered photo after Box or Folder classification
 

@@ -2382,6 +2382,10 @@ Compose banner and the view model's own wiring lines — the app has no instrume
 emulator-free by Robolectric Compose tests and screenshot goldens — `scripts/test-android-unit.sh`, a gate step —
 including the capture screen's restored-session state; the `sessionNotSaved` banner itself is still unasserted.)*
 
+**2026-12-07 follow-up.** Android restores a held group's review sheet independently of the open document.
+After relaunch, both Cancel and Apply keep new shots in that open document. `CaptureTagSheetRestoreTest`
+drives the view model through both actions on the recovery and ordinary sheets. (accepted: fixed by `W50.rc2-comp-s191-verify`, [S-191](../verification/SUSPECTS.md#s-191--android-can-replace-the-active-document-with-a-recovered-group-on-relaunch))
+
 `ArchiveCapture/.../data/{SessionStore,ManifestFileWriter}.kt`, `capture/{CaptureModels,CaptureViewModel}.kt`,
 `ui/CaptureScreen.kt`.
 

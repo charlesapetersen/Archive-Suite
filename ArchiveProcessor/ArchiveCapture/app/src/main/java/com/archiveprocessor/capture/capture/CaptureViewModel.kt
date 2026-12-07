@@ -72,7 +72,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     var isClearing by mutableStateOf(false)
         private set
 
-    /** The just-finished document segment awaiting the tag sheet (null = no sheet). */
+    /** The segment shown in the tag sheet, either the current document or a held recovery group. */
     var pendingTagGroupId by mutableStateOf<String?>(null)
         private set
 
@@ -239,16 +239,13 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { i.file.delete() }; items.remove(i)
             }
             if (items.isNotEmpty()) statusMessage = "Restored ${items.size} photo(s) from last session"
-            resumeUploads()
-            // Recovered buffered document pages stay in the current in-progress segment (currentGroupId
-            // was restored above) so the operator keeps shooting and taps End segment when ready — we do
-            // NOT assume the segment is finished. Re-open the tag card ONLY if the app stopped while the
-            // user was actually mid-tagging a segment (pendingTag persisted).
+            // Restore the sheet target independently of the active capture group. Review can open the
+            // sheet for a held recovery group while the current document is still open for new shots.
             val tagGroup = r.pendingTagGroupId
             if (tagGroup != null && items.any { it.groupId == tagGroup && it.type == GroupType.DOCUMENT }) {
-                currentGroupId = tagGroup
                 pendingTagGroupId = tagGroup
             }
+            resumeUploads()
         }
         // Self-heal orphans: capture files on disk not tracked by the restored session (session.json can
         // lag/corrupt across a crash) would otherwise never be shown, uploaded, or cleaned up. Re-adopt

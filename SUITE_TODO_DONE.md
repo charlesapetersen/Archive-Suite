@@ -21633,3 +21633,10 @@ No migration written: nothing to migrate.
   Fixed [S-192](verification/SUSPECTS.md#s-192--android-can-strand-a-recovered-photo-after-box-or-folder-classification). Both marker cases failed on unpatched `218f0d764` after reopening, automatic retry and applying Review. Choosing Box or Folder now clears the selected photo's hold and sends it with the chosen type. The other recovered photo stays held until Review. The Android `./gradlew testDebugUnitTest` suite passed all 115 tests, including both marker cases, original JPEGs and the final zero-pending heartbeat.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s192-verify -->
+
+- [x] **W50.rc2-comp-s191-verify — Preserve the active Android document when restoring recovery review [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  On unpatched `c5d6176df`, both relaunch tests reproduced [S-191](verification/SUSPECTS.md#s-191--android-can-replace-the-active-document-with-a-recovered-group-on-relaunch). After Cancel, the next shot joined the held group. After Apply, it joined a fresh group. Both ordinary tag-sheet controls passed.
+  Android now restores the review sheet separately from the active document before resuming uploads. Cancel keeps the recovered pages held. Apply releases those pages with their tags. In both cases new shots stay with the open document. The ordinary sheet continues shooting after Cancel and starts a new document after Apply.
+  `./gradlew testDebugUnitTest` passed all 116 tests, including the four relaunch cases. Tier 2 review found no blocking issues.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s191-verify -->
