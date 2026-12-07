@@ -161,9 +161,12 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             try:
                 for attempt in range(4):
                     try:
-                        run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                        run_cmd(
+                            [colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"],
+                            timeout=180,
+                        )
                         break
-                    except subprocess.CalledProcessError:
+                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
                             raise
                         time.sleep(5 * (attempt + 1))
@@ -236,9 +239,12 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
             try:
                 for attempt in range(4):
                     try:
-                        run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                        run_cmd(
+                            [colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"],
+                            timeout=180,
+                        )
                         break
-                    except subprocess.CalledProcessError:
+                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
                             raise
                         time.sleep(5 * (attempt + 1))
@@ -286,7 +292,15 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
             raise RuntimeError(f"Remote results extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
 
-def download_results_from_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> Path:
+def download_results_from_session(
+    colab_bin: str,
+    session: str,
+    dest: Path,
+    pack_name: str,
+    drive_root: str,
+    *,
+    exclude_resume: bool = True,
+) -> Path:
     slug = sanitize_session(pack_name, "rs")
     pack_code = (
         "import tarfile\n"
@@ -294,9 +308,14 @@ def download_results_from_session(colab_bin: str, session: str, dest: Path, pack
         f"res_dir = Path({drive_root!r}) / 'results' / {pack_name!r}\n"
         "if not res_dir.is_dir():\n"
         "    raise SystemExit(f'Missing results dir: {res_dir}')\n"
+        f"exclude_resume = {bool(exclude_resume)!r}\n"
+        "def _filter(ti):\n"
+        "    if exclude_resume and (ti.name.endswith('/resume.pt') or ti.name.endswith('/resume.tmp')):\n"
+        "        return None\n"
+        "    return ti\n"
         f"remote_tar = Path('/content') / {f'_rs_{slug}.tar.gz'!r}\n"
         "with tarfile.open(remote_tar, 'w:gz') as tf:\n"
-        f"    tf.add(res_dir, arcname={pack_name!r})\n"
+        f"    tf.add(res_dir, arcname={pack_name!r}, filter=_filter)\n"
         f"chunk_bytes = {CHUNK_BYTES}\n"
         "count = 0\n"
         "with remote_tar.open('rb') as fh:\n"
@@ -325,7 +344,17 @@ def download_results_from_session(colab_bin: str, session: str, dest: Path, pack
         with local_tar.open("wb") as out:
             for chunk_name in chunk_names:
                 local_chunk = Path(tmpdir) / chunk_name
-                run_cmd([colab_bin, "download", "-s", session, f"content/{chunk_name}", str(local_chunk)])
+                for attempt in range(4):
+                    try:
+                        run_cmd(
+                            [colab_bin, "download", "-s", session, f"content/{chunk_name}", str(local_chunk)],
+                            timeout=180,
+                        )
+                        break
+                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                        if attempt == 3:
+                            raise
+                        time.sleep(5 * (attempt + 1))
                 out.write(local_chunk.read_bytes())
         with tarfile.open(local_tar, "r:gz") as tf:
             # Safe extraction: refuse path traversal outside local_results_root.
