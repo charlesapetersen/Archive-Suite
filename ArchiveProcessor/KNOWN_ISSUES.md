@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Live Capture could keep watching the old Google Drive account
+
+Signing out in Settings removes Cloud from the pairing QR and stops new Drive polls. Signing in or
+changing accounts starts a watcher with the current credentials. Cloud returns to the QR once the
+watcher is ready, including after a failed startup. USB and Wi-Fi pairing stay available.
+(accepted: fixed by W49.proc-s122-verify)
+
 ## FIXED (2026-12-06) — Staged Migration Kit folders required manual metadata entry
 
 Process Files now reads the approved intake record when a staged folder is added, checks its pages,

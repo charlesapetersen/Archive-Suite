@@ -58,13 +58,15 @@ final class CaptureSession: ObservableObject {
     private var relayScanFailed = 0
     private var lastRelayPhotoScan = 0
     private var relayScanExpected = false
+    private var firstScanAfterRelayRefresh = 0
     private(set) var relayScanStarted = 0
     private(set) var relayScanFinished = 0
 
     func relayScanWaitMessage(_ scan: Int) -> String? {
-        guard relayScanExpected, relayScanFinished < max(scan, lastRelayPhotoScan) else { return nil }
+        let requiredScan = max(scan, lastRelayPhotoScan, firstScanAfterRelayRefresh)
+        guard relayScanExpected, relayScanFinished < requiredScan else { return nil }
         let relayUnavailable = relayWatcherUnavailable
-            || (relayScanFailed == relayScanStarted && relayScanFailed >= scan)
+            || (relayScanFailed == relayScanStarted && relayScanFailed >= requiredScan)
         if !hasSeenRelayTraffic {
             guard !savedRelayReports.isEmpty else { return nil }
             // With only saved zeros, each phone in the relay history can account for its own queue directly.
@@ -135,7 +137,8 @@ final class CaptureSession: ObservableObject {
         return relayScanStarted
     }
 
-    func relayScanCouldNotListObjects(_ scan: Int) {
+    func relayScanCouldNotListObjects(_ scan: Int, from receiver: FileRelayReceiver) {
+        guard receiver !== retiringCloudRelay else { return }
         relayScanFailed = scan
         if processingMode == .live { liveProcessor.phoneStatusChanged() }
     }
@@ -145,8 +148,10 @@ final class CaptureSession: ObservableObject {
         lastRelayPhotoScan = scan
     }
 
-    func endRelayScan(_ scan: Int, checkedPhoneStatus: Bool) {
+    func endRelayScan(_ scan: Int, checkedPhoneStatus: Bool, from receiver: FileRelayReceiver? = nil) {
+        // The old scan can finish writing its receipts, but cannot vouch for the replacement account's queue.
         guard checkedPhoneStatus else { return }
+        if let receiver, receiver === retiringCloudRelay { return }
         relayScanFinished = scan
         if processingMode == .live, liveProcessor.pendingFinish { liveProcessor.phoneStatusChanged() }
     }
@@ -678,45 +683,80 @@ final class CaptureSession: ObservableObject {
         store: LocalDirectoryStore(dir: Self.relayDir(token: token)),
         processedURL: incomingFolder.appendingPathComponent("relay-processed.json"))
 
-    /// Created at Start or after a Settings sign-in during the session. Pairing and status redraws only
-    /// look at the published readiness flag, so the Keychain is never opened from the view body.
+    /// The requested watcher can wait for a retiring watcher to finish its last scan.
     private var cloudRelay: FileRelayReceiver?
+    private var retiringCloudRelay: FileRelayReceiver?
+    private var relayStatusMessage: String?
     @Published private(set) var cloudRelayStarted = false
     private var automaticReceiversRequested = false
     private var driveCredentialsObserver: AnyCancellable?
 
 #if DEBUG
-    var cloudRelayStoreForTest: RelayObjectStore?
+    var readCloudCredentialsForTest: (() -> DriveAuth.RelayCredentials?)?
+    var cloudRelayHTTPForTest: HTTPExecuting?
 #endif
 
     private func startCloudRelay(clientID: String, force: Bool = false) {
         guard !cloudRelayStarted else { return }
+        let credentials: DriveAuth.RelayCredentials?
+        let http: HTTPExecuting
 #if DEBUG
-        let testStore = cloudRelayStoreForTest
+        if let readCloudCredentialsForTest {
+            credentials = readCloudCredentialsForTest()
+        } else {
+            credentials = DriveAuth.RelayCredentials.read(clientID: clientID)
+        }
+        http = cloudRelayHTTPForTest ?? URLSessionHTTP()
 #else
-        let testStore: RelayObjectStore? = nil
+        credentials = DriveAuth.RelayCredentials.read(clientID: clientID)
+        http = URLSessionHTTP()
 #endif
-        let credentials = DriveAuth.RelayCredentials.read(clientID: clientID)
-        guard force || credentials != nil || testStore != nil else {
+        guard force || credentials != nil else {
             relayWatcherUnavailable = true
-            relayScanExpected = (hasSeenRelayTraffic || !savedRelayReports.isEmpty)
-                && !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            relayScanExpected = hasRelayHistory || retiringCloudRelay != nil
             return
         }
-        relayWatcherUnavailable = false
-        // Retain the receiver's serial queue across Stop/Start so its previous scan can finish before another runs.
-        if cloudRelay == nil {
-            let auth = DriveAuth(clientId: credentials?.clientID ?? clientID,
-                                 clientSecret: credentials?.clientSecret ?? "",
-                                 initialRefreshToken: credentials?.refreshToken)
-            let client = DriveClient(token: { try auth.accessToken() })
-            cloudRelay = FileRelayReceiver(session: self, token: token, epoch: sessionId,
-                                           store: testStore ?? DriveObjectStore(client: client, token: token),
-                                           processedURL: incomingFolder.appendingPathComponent("relay-processed-cloud.json"))
-        }
+
+        // Give each watcher its own auth and folder cache. A replacement must wait for the old watcher
+        // to finish its scan before it loads (or writes) the same on-disk processed set.
+        let auth = DriveAuth(clientId: credentials?.clientID ?? clientID,
+                             clientSecret: credentials?.clientSecret ?? "",
+                             refreshToken: credentials?.refreshToken, http: http)
+        let client = DriveClient(http: http, token: { try auth.accessToken() })
+        let receiver = FileRelayReceiver(session: self, token: token, epoch: sessionId,
+                                         store: DriveObjectStore(client: client, token: token),
+                                         processedURL: incomingFolder.appendingPathComponent("relay-processed-cloud.json"))
+        cloudRelay = receiver
         relayScanExpected = true
+        relayWatcherUnavailable = false
         cloudRelayStarted = true
-        cloudRelay?.start()
+        if retiringCloudRelay == nil { receiver.start() }
+    }
+
+    private var hasRelayHistory: Bool { hasSeenRelayTraffic || !savedRelayReports.isEmpty }
+
+    private func stopCloudRelay() {
+        if let cloudRelay, retiringCloudRelay == nil {
+            retiringCloudRelay = cloudRelay
+            firstScanAfterRelayRefresh = relayScanStarted + 1
+            cloudRelay.stop(waitForScan: true)
+        }
+        cloudRelay = nil
+        if cloudRelayStarted { relayRunning = false }
+        cloudRelayStarted = false
+        relayWatcherUnavailable = true
+        relayScanExpected = hasRelayHistory || retiringCloudRelay != nil
+        if statusMessage == relayStatusMessage {
+            statusMessage = serverRunning ? lanListeningMessage : "Idle"
+        }
+        relayStatusMessage = nil
+    }
+
+    private func refreshCloudRelay() {
+        stopCloudRelay()
+        let clientID = UserDefaults.standard.string(forKey: DefaultsKeys.driveClientId) ?? ""
+        startCloudRelay(clientID: clientID)
+        if processingMode == .live { liveProcessor.phoneStatusChanged() }
     }
 
     /// CI/test-only transport override (`LIVECAPTURE_TRANSPORT`): forces exactly ONE offline receiver for
@@ -804,8 +844,7 @@ final class CaptureSession: ObservableObject {
             .sink { [weak self] _ in
                 Task { @MainActor in
                     guard let self, self.automaticReceiversRequested else { return }
-                    let clientID = UserDefaults.standard.string(forKey: DefaultsKeys.driveClientId) ?? ""
-                    self.startCloudRelay(clientID: clientID)
+                    self.refreshCloudRelay()
                 }
             }
     }
@@ -819,6 +858,8 @@ final class CaptureSession: ObservableObject {
     var receiverActive: Bool { serverRunning || relayRunning }
     /// The "Watching Drive" half of the dual status: the Drive relay watcher is currently running.
     var driveWatching: Bool { relayRunning }
+    /// Cloud can be advertised only after the current watcher has set up its Drive folder.
+    var cloudPairingAvailable: Bool { cloudRelayStarted && relayRunning }
 
     /// Start receiving. In production this ALWAYS starts the LAN `CaptureServer`, and — when signed into
     /// Google Drive — ADDITIONALLY starts the Drive relay watcher, so one pairing QR serves a phone that
@@ -848,22 +889,20 @@ final class CaptureSession: ObservableObject {
         stopConnectionTimer()
         cableListenerDidStop()
         if processingMode == .live { liveProcessor.cancelPendingFinish() }
-        // Stopping the watcher cannot vouch for the final Cloud queue scan.
-        relayScanExpected = hasSeenRelayTraffic || !savedRelayReports.isEmpty
-        relayWatcherUnavailable = true
         phoneConnected = false
         server.stop()
         if forcedTestTransport == .fileRelay { fileRelay.stop() }
-        cloudRelay?.stop()
-        cloudRelayStarted = false
+        stopCloudRelay()
     }
 
     /// Relay receiver readiness (portless; called on the main actor). Mirrors the AUTOSTART READY line so
     /// the headless harness can discover the shared dir, but with no port/USBBridge (a watcher has neither).
-    func relayReceiverDidStart(relayDir: String) {
+    func relayReceiverDidStart(relayDir: String, from receiver: FileRelayReceiver) {
+        guard isCurrentRelay(receiver) else { return }
         relayWatcherUnavailable = false
         relayRunning = true
         statusMessage = "Live Capture relay watching \(relayDir) — photos arrive as the phone uploads."
+        relayStatusMessage = statusMessage
         if ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1" {
             let line = fileRelayReadyLine(relayDir: relayDir)
             if let path = ProcessInfo.processInfo.environment["LIVECAPTURE_READYFILE"] {
@@ -887,10 +926,33 @@ final class CaptureSession: ObservableObject {
     }
 #endif
 
-    func relayReceiverDidStop() { relayRunning = false }
-    func relayReceiverDidFail(_ message: String) {
+    private func isCurrentRelay(_ receiver: FileRelayReceiver) -> Bool {
+        receiver === cloudRelay || (forcedTestTransport == .fileRelay && receiver === fileRelay)
+    }
+
+    func relayReceiverDidStop(from receiver: FileRelayReceiver) {
+        if receiver === retiringCloudRelay {
+            retiringCloudRelay = nil
+            if let cloudRelay {
+                cloudRelay.start()
+            } else {
+                relayScanExpected = hasRelayHistory
+                if processingMode == .live { liveProcessor.phoneStatusChanged() }
+            }
+        } else if isCurrentRelay(receiver) {
+            relayRunning = false
+        }
+    }
+
+    func relayReceiverDidFail(_ message: String, from receiver: FileRelayReceiver? = nil) {
+        if let receiver, !isCurrentRelay(receiver) { return }
+        if receiver === cloudRelay {
+            cloudRelay = nil
+            cloudRelayStarted = false
+        }
         relayRunning = false
         statusMessage = "Relay error: \(message)"
+        relayStatusMessage = statusMessage
         relayWatcherUnavailable = true
         if processingMode == .live { liveProcessor.phoneStatusChanged() }
     }
@@ -899,7 +961,7 @@ final class CaptureSession: ObservableObject {
     func serverDidStart(port: UInt16) {
         listenPort = port
         serverRunning = true
-        statusMessage = "Listening on port \(port). Scan the QR on the phone to connect."
+        statusMessage = lanListeningMessage
         if ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1" {
             let line = lanReadyLine(port: port)
             if let path = ProcessInfo.processInfo.environment["LIVECAPTURE_READYFILE"] {
@@ -909,6 +971,10 @@ final class CaptureSession: ObservableObject {
         }
         // Keep the USB reverse tunnel asserted (re-asserted on a timer so a replug self-heals).
         USBBridge.startReverse(port: port)
+    }
+
+    private var lanListeningMessage: String {
+        "Listening on port \(listenPort). Scan the QR on the phone to connect."
     }
 
     // These test-only helpers deliberately share the exact production formatters above. The headless E2E

@@ -44,7 +44,7 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
     private var timer: DispatchSourceTimer?
     private var processed: [String: Entry] = [:]
     private var running = false
-    private var scanning = false
+    private var scanTask: Task<Void, Never>?
     private var scanCount = 0
 
     let pollInterval: TimeInterval
@@ -70,11 +70,18 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
     func start() { queue.async { self.startOnQueue() } }
 
-    func stop() {
+    func stop() { stop(waitForScan: false) }
+
+    func stop(waitForScan: Bool) {
         queue.async {
-            self.timer?.cancel(); self.timer = nil; self.running = false
-            let s = self.session
-            Task { @MainActor in s?.relayReceiverDidStop() }
+            self.timer?.cancel()
+            self.timer = nil
+            self.running = false
+            let scan = waitForScan ? self.scanTask : nil
+            Task { @MainActor in
+                await scan?.value
+                self.session?.relayReceiverDidStop(from: self)
+            }
         }
     }
 
@@ -84,13 +91,13 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
         do { try store.ensureSessionFolder() }
         catch {
             let s = session; let msg = error.localizedDescription
-            Task { @MainActor in s?.relayReceiverDidFail(msg) }
+            Task { @MainActor in s?.relayReceiverDidFail(msg, from: self) }
             running = false; return
         }
         store.publishEpoch(RelayObjectFormat.encodeEpochMarker(token: token, epoch: epoch))   // A2
         loadProcessed()
         let s = session; let dir = processedURL.deletingLastPathComponent().path
-        Task { @MainActor in s?.relayReceiverDidStart(relayDir: dir) }
+        Task { @MainActor in s?.relayReceiverDidStart(relayDir: dir, from: self) }
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now() + pollInterval, repeating: pollInterval)
         t.setEventHandler { [weak self] in self?.tick() }
@@ -99,12 +106,11 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
     }
 
     private func tick() {
-        guard !scanning else { return }   // single-flight
-        scanning = true
-        Task { [weak self] in
+        guard running, scanTask == nil else { return }   // single-flight
+        scanTask = Task { [weak self] in
             guard let self else { return }
             _ = await self.scanOnce()
-            self.queue.async { self.scanning = false }
+            self.queue.async { self.scanTask = nil }
         }
     }
 
@@ -128,7 +134,7 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
         let scan = await MainActor.run { s?.beginRelayScan() }
         guard let names = try? store.listNames() else {
             await MainActor.run {
-                if let scan { s?.relayScanCouldNotListObjects(scan) }
+                if let scan { s?.relayScanCouldNotListObjects(scan, from: self) }
             }
             return report
         }
@@ -266,7 +272,7 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
         // End Segment marker can still list a photo the operator removed from the phone queue.
         await MainActor.run {
             for status in statuses where status.pending == 0 { s?.updateRelayPhonePending(status) }
-            if let scan { s?.endRelayScan(scan, checkedPhoneStatus: checkedPhoneStatus) }
+            if let scan { s?.endRelayScan(scan, checkedPhoneStatus: checkedPhoneStatus, from: self) }
         }
 
         // A session-complete marker force-completes the whole session (completeAllOpenDocGroups → tag

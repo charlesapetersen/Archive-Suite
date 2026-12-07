@@ -377,7 +377,7 @@ struct LiveCaptureView: View {
                                     .resizable()
                                     .frame(width: 200, height: 200)
                             }
-                            Text(session.cloudRelayStarted
+                            Text(session.cloudPairingAvailable
                                  ? "Scan in Archive Capture to pair over USB, Wi-Fi, or Cloud (Google Drive)."
                                  : "Scan in Archive Capture to pair over USB or Wi-Fi.")
                                 .font(.caption).foregroundStyle(.primary)
@@ -388,7 +388,7 @@ struct LiveCaptureView: View {
                                     .font(.system(.caption, design: .monospaced))
                                     .textSelection(.enabled)
                             } else {
-                                Text(session.cloudRelayStarted
+                                Text(session.cloudPairingAvailable
                                      ? "No network address. Pair over USB or Cloud."
                                      : "No network address. Pair over USB.")
                                     .font(.caption).foregroundStyle(.primary)
@@ -398,7 +398,7 @@ struct LiveCaptureView: View {
                             }
                             // When signed into Drive, the same QR also carries the relay code (additive `relay`
                             // key); a phone that picks Cloud reads it. Shown so it can be typed for manual entry.
-                            if session.cloudRelayStarted {
+                            if session.cloudPairingAvailable {
                                 Text("Cloud relay code: \(session.token)")
                                     .font(.system(.caption2, design: .monospaced))
                                     .foregroundStyle(.primary).textSelection(.enabled)
@@ -453,7 +453,7 @@ struct LiveCaptureView: View {
             "token": session.lanToken,
             "name": Host.current().localizedName ?? "Mac"
         ]
-        if session.cloudRelayStarted { dict["relay"] = session.token }   // optional Cloud path (additive key)
+        if session.cloudPairingAvailable { dict["relay"] = session.token }   // optional Cloud path (additive key)
         return (try? JSONSerialization.data(withJSONObject: dict)).flatMap { String(data: $0, encoding: .utf8) }
     }
 

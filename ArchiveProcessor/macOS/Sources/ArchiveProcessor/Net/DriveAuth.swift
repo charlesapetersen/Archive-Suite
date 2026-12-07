@@ -7,7 +7,7 @@ import CryptoKit
 /// Persists the refresh token in the Keychain and mints/refreshes short-lived access tokens.
 ///
 /// - `accessToken()` is AUTONOMOUS (refreshes via the stored refresh token) once signed in — this is what
-///   `DriveClient`'s token provider calls. Unit-testable via a mock `HTTPExecuting`.
+///   `DriveClient`'s token provider calls. Each watcher holds the refresh token it started with.
 /// - `signIn(...)` is INTERACTIVE and OWNER-GATED: it opens the browser and runs a localhost redirect
 ///   server, so it can't run headless. Compile-verified only; the owner runs it once (the drive.file
 ///   cross-client spike already proved the account/scope work).
@@ -39,17 +39,17 @@ final class DriveAuth: @unchecked Sendable {
     private let clientSecret: String
     private let http: HTTPExecuting
     private let lock = NSLock()
-    private var initialRefreshToken: String?
+    private var refreshToken: String?
     private var cached: (token: String, expiry: Date)?
 
-    init(clientId: String, clientSecret: String, initialRefreshToken: String? = nil,
+    init(clientId: String, clientSecret: String, refreshToken: String? = nil,
          http: HTTPExecuting = URLSessionHTTP()) {
         // Trim whitespace/newlines: a pasted client id/secret very often carries a trailing space or
         // newline, which Google rejects as `invalid_client` ("client secret is invalid"). Trimming here
         // covers BOTH the interactive sign-in exchange and the autonomous relay-refresh path.
         self.clientId = clientId.trimmingCharacters(in: .whitespacesAndNewlines)
         self.clientSecret = clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.initialRefreshToken = initialRefreshToken
+        self.refreshToken = refreshToken
         self.http = http
     }
 
@@ -57,19 +57,16 @@ final class DriveAuth: @unchecked Sendable {
         KeychainHelper.delete(account: Self.refreshTokenAccount)
         lock.withLock {
             cached = nil
-            initialRefreshToken = nil
+            refreshToken = nil
         }
     }
 
-    /// A valid access token, refreshed as needed. Throws `.notSignedIn` if there's no stored refresh token.
+    /// Refresh only with this watcher's token, even if Settings has since saved another account.
     func accessToken() throws -> String {
         lock.lock(); defer { lock.unlock() }
         if let c = cached, c.expiry > Date().addingTimeInterval(60) { return c.token }
-        let refreshToken = initialRefreshToken
-            ?? KeychainHelper.load(account: Self.refreshTokenAccount, allowInteraction: false)
-        initialRefreshToken = nil
-        guard let stored = refreshToken else { throw DriveError.notSignedIn }
-        let (token, expiry) = try refreshedToken(using: stored)
+        guard let refreshToken else { throw DriveError.notSignedIn }
+        let (token, expiry) = try refreshedToken(using: refreshToken)
         cached = (token, expiry)
         return token
     }

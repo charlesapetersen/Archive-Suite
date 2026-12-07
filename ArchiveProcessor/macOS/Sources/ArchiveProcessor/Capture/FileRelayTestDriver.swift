@@ -4,13 +4,16 @@ import AppKit
 import Vision
 
 /// Headless, key-free, $0 invariant test for the FileRelay receiver, gated by `FILERELAY_TESTMODE=1`
-/// (does nothing in normal use). Drives `FileRelayReceiver.scanOnce()` DIRECTLY (no timer, no sleeps) in
-/// stage-for-later mode (so `ingest` never triggers OCR) against a temp relay dir, asserting the
-/// never-lose-a-photo contract + the v2 amendments (SPEC/relay-object-format.md). Writes results.json
+/// (does nothing in normal use). Runs Drive credential transitions with fake HTTP, then drives
+/// `FileRelayReceiver.scanOnce()` directly against a temp relay in stage-for-later mode, asserting the
+/// never-lose-a-photo contract and the v2 amendments (SPEC/relay-object-format.md). Writes results.json
 /// + DONE.txt for the Tier-2 harness. Test-only scaffolding.
 @MainActor
 enum FileRelayTestDriver {
     private static var didRun = false
+    nonisolated static var isWindowlessLaunch: Bool {
+        ProcessInfo.processInfo.environment["FILERELAY_TESTMODE"] == "1"
+    }
 
     static func runIfRequested(session: CaptureSession) {
         guard !didRun else { return }
@@ -18,7 +21,7 @@ enum FileRelayTestDriver {
         if let goldenDir = ProcessInfo.processInfo.environment["FILERELAY_EMIT_GOLDEN"] {
             didRun = true; emitGolden(to: goldenDir); return
         }
-        guard ProcessInfo.processInfo.environment["FILERELAY_TESTMODE"] == "1" else { return }
+        guard isWindowlessLaunch else { return }
         didRun = true
         Task { await run(session: session) }
     }
@@ -52,6 +55,65 @@ enum FileRelayTestDriver {
 
     private struct CaseResult: Codable { let name: String; let pass: Bool; let detail: String }
     private struct Results: Codable { let allPass: Bool; let cases: [CaseResult] }
+
+    private final class ScratchDrive: HTTPExecuting, @unchecked Sendable {
+        private let lock = NSLock()
+        private var recordedPolls: [String] = []
+        private var recordedSetups: [String] = []
+        private var epochUploads: [String: Data] = [:]
+        private var nextPollGate: DispatchSemaphore?
+        var polls: [String] { lock.withLock { recordedPolls } }
+        var setups: [String] { lock.withLock { recordedSetups } }
+
+        func publishedEpoch(_ epoch: Data, for account: String) -> Bool {
+            lock.withLock { epochUploads[account]?.range(of: epoch) != nil }
+        }
+
+        func pauseNextPoll() -> DispatchSemaphore {
+            let gate = DispatchSemaphore(value: 0)
+            lock.withLock { nextPollGate = gate }
+            return gate
+        }
+
+        func execute(method: String, url: String, headers: [String: String], body: Data?) throws
+            -> (status: Int, data: Data, headers: [String: String]) {
+            let request = URLComponents(string: url)
+            let reply: (Int, String)
+            if request?.host == "oauth2.googleapis.com",
+               let form = body.flatMap({ String(data: $0, encoding: .utf8) }),
+               let refresh = URLComponents(string: "?" + form)?.queryItems?.first(where: { $0.name == "refresh_token" })?.value {
+                let lifetime = refresh == "dana" ? 1 : 3600
+                reply = (200, #"{"access_token":"\#(refresh)","expires_in":\#(lifetime)}"#)
+            } else if let authorization = headers["Authorization"], authorization.hasPrefix("Bearer ") {
+                let account = String(authorization.dropFirst("Bearer ".count))
+                let query = request?.queryItems?.first(where: { $0.name == "q" })?.value ?? ""
+                if account == "unavailable" {
+                    reply = (403, "{}")
+                } else if method == "GET", query.hasPrefix("mimeType") {
+                    lock.withLock { recordedSetups.append(account) }
+                    reply = (200, #"{"files":[{"id":"folder-\#(account)"}]}"#)
+                } else if method == "GET", let folder = query.split(separator: "'").first {
+                    let gate: DispatchSemaphore? = lock.withLock {
+                        // The epoch upload itself lists the folder before the watcher timer starts.
+                        guard epochUploads[account] != nil else { return nil }
+                        recordedPolls.append("\(account):\(folder)")
+                        defer { nextPollGate = nil }
+                        return nextPollGate
+                    }
+                    if let gate { _ = gate.wait(timeout: .now() + 8) }
+                    reply = (200, #"{"files":[]}"#)
+                } else if method == "POST", let body {
+                    lock.withLock { epochUploads[account] = body }
+                    reply = (200, #"{"id":"scratch-epoch"}"#)
+                } else {
+                    reply = (400, "{}")
+                }
+            } else {
+                reply = (401, "{}")
+            }
+            return (reply.0, Data(reply.1.utf8), [:])
+        }
+    }
 
     static func run(session: CaptureSession) async {
         let env = ProcessInfo.processInfo.environment
@@ -96,15 +158,33 @@ enum FileRelayTestDriver {
         func photoCount(_ g: String) -> Int { session.photos.filter { $0.groupId == g }.count }
         func qualityOf(_ g: String, _ s: Int) -> String? { session.photos.first { $0.groupId == g && $0.seq == s }?.quality }
 
-        // Start without Drive, then model the Settings sign-in using the real notification and a scratch store.
+        // Settings posts this notification after saving or removing its refresh token. Let the real
+        // receiver, Drive store and auth code run, but serve the token exchanges and folders offline.
         do {
-            let dir = caseDir("drive-signin")
+            let http = ScratchDrive()
+            var credentials: DriveAuth.RelayCredentials?
+            func scratchCredentials(_ account: String) -> DriveAuth.RelayCredentials {
+                .init(clientID: "scratch-client", clientSecret: "scratch-secret", refreshToken: account)
+            }
+            func changeAccount(_ account: String?) {
+                credentials = account.map(scratchCredentials)
+                NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
+            }
+            func waitFor(_ condition: () -> Bool) async -> Bool {
+                for _ in 0..<150 {
+                    if condition() { return true }
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+                return condition()
+            }
+            session.readCloudCredentialsForTest = { credentials }
+            session.cloudRelayHTTPForTest = http
             session.modelListeningPortForTest(48627)
             session.start()
             let view = LiveCaptureView(session: session, processor: OCRProcessor(),
                                        liveProc: session.liveProcessor, onProcess: {})
-            func decodePairingQR() -> [String: Any]? {
-                guard let payload = view.pairingPayload,
+            func decodePairingQR(_ pairingView: LiveCaptureView) -> [String: Any]? {
+                guard let payload = pairingView.pairingPayload,
                       let image = LiveCaptureView.qrImage(from: payload)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
                 else { return nil }
                 let request = VNDetectBarcodesRequest()
@@ -113,32 +193,88 @@ enum FileRelayTestDriver {
                 guard let decoded = request.results?.first?.payloadStringValue else { return nil }
                 return (try? JSONSerialization.jsonObject(with: Data(decoded.utf8))) as? [String: Any]
             }
-            let before = decodePairingQR()
-            session.cloudRelayStoreForTest = LocalDirectoryStore(dir: dir)
-            NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
-            for _ in 0..<100 {
-                if session.driveWatching { break }
-                try? await Task.sleep(for: .milliseconds(20))
+            let before = decodePairingQR(view)
+            func preservesLAN(_ qr: [String: Any]?) -> Bool {
+                qr?["port"] as? Int == 48627 && ["host", "port", "token", "name"].allSatisfy {
+                    before?[$0] as? AnyHashable == qr?[$0] as? AnyHashable
+                }
             }
-            let after = decodePairingQR()
-            let marker = try? Data(contentsOf: dir.appendingPathComponent("_epoch.json"))
-            let epoch = marker.flatMap { RelayObjectFormat.parse($0) }
-            let sameLAN = ["host", "port", "token", "name"].allSatisfy {
-                before?[$0] as? AnyHashable == after?[$0] as? AnyHashable
-            }
-            rec("Drive sign-in starts watcher and updates the existing QR",
-                before?["port"] as? Int == 48627 && before?["relay"] == nil
-                && session.driveWatching && after?["relay"] as? String == session.token && sameLAN
-                && epoch?["epoch"] == session.sessionId && epoch?["token"] == session.token)
+
+            changeAccount("alice")
+            let signedIn = await waitFor { session.driveWatching && http.polls.contains("alice:folder-alice") }
+            let signedInQR = decodePairingQR(view)
+            let expectedEpoch = RelayObjectFormat.encodeEpochMarker(token: session.token, epoch: session.sessionId)
+            rec("Drive first sign-in starts a watcher and adds Cloud to the existing QR",
+                signedIn && before?["relay"] == nil
+                && signedInQR?["relay"] as? String == session.token && preservesLAN(signedInQR)
+                && http.publishedEpoch(expectedEpoch, for: "alice"))
+
+            let pollCount = http.polls.count
+            let gate = http.pauseNextPoll()
+            let inFlight = await waitFor { http.polls.count > pollCount }
+            let lastCompletedScan = session.relayScanFinished
+            changeAccount("bob")
+            let hiddenDuringSwitch = await waitFor { !session.driveWatching }
+            let switchingQR = decodePairingQR(view)
+            try? await Task.sleep(for: .milliseconds(150))
+            let waitsForOldScan = http.setups == ["alice"] && http.polls.count == pollCount + 1
+            gate.signal()
+            let replacementReady = await waitFor { session.driveWatching }
+            let withheldOldScan = session.relayScanFinished == lastCompletedScan
+            let switched = await waitFor { session.driveWatching && http.polls.contains("bob:folder-bob") }
+            let bobQR = decodePairingQR(view)
+            rec("Drive account change polls the new account and preserves LAN pairing",
+                switched && bobQR?["relay"] as? String == session.token && preservesLAN(bobQR),
+                "polls=\(http.polls)")
+            rec("Drive account change hides Cloud and waits for the in-flight scan",
+                inFlight && hiddenDuringSwitch && switchingQR?["relay"] == nil
+                && preservesLAN(switchingQR) && waitsForOldScan && replacementReady && withheldOldScan && switched
+                && http.polls.dropFirst(pollCount + 1).allSatisfy { $0 == "bob:folder-bob" })
+
+            changeAccount(nil)
+            let signedOut = await waitFor { !session.driveWatching }
+            let signedOutQR = decodePairingQR(view)
+            let pollsAtSignOut = http.polls
+            try? await Task.sleep(for: .milliseconds(1100))
+            rec("Drive sign-out removes Cloud from the QR and ends polling",
+                signedOut && signedOutQR?["relay"] == nil && preservesLAN(signedOutQR)
+                && !session.statusMessage.hasPrefix("Live Capture relay watching ")
+                && http.polls == pollsAtSignOut,
+                "polls before/after waiting: \(pollsAtSignOut) / \(http.polls)")
+
             session.stop()
             session.serverDidStop()
-            NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
-            for _ in 0..<100 {
-                if !session.driveWatching { break }
-                try? await Task.sleep(for: .milliseconds(20))
-            }
-            rec("Drive sign-in leaves a stopped session stopped", !session.cloudRelayStarted && !session.driveWatching)
-            session.cloudRelayStoreForTest = nil
+            changeAccount("carol")
+            let inactive = await waitFor { !session.driveWatching }
+            try? await Task.sleep(for: .milliseconds(100))
+            rec("Drive sign-in leaves a stopped session stopped",
+                inactive && !session.cloudRelayStarted && !session.serverRunning
+                && view.pairingPayload == nil && !http.setups.contains("carol"))
+            session.readCloudCredentialsForTest = nil
+            session.cloudRelayHTTPForTest = nil
+
+            let retrySession = CaptureSession()
+            retrySession.readCloudCredentialsForTest = { credentials }
+            retrySession.cloudRelayHTTPForTest = http
+            retrySession.modelListeningPortForTest(48627)
+            credentials = scratchCredentials("unavailable")
+            retrySession.start()
+            let retryView = LiveCaptureView(session: retrySession, processor: OCRProcessor(),
+                                            liveProc: retrySession.liveProcessor, onProcess: {})
+            let failed = await waitFor { retrySession.statusMessage.hasPrefix("Relay error:") }
+            let failedQR = decodePairingQR(retryView)
+            rec("Drive startup failure removes Cloud from the pairing QR",
+                failed && !retrySession.cloudRelayStarted && !retrySession.driveWatching
+                && failedQR?["port"] as? Int == 48627 && failedQR?["relay"] == nil)
+
+            changeAccount("dana")
+            let retried = await waitFor { retrySession.driveWatching && http.polls.contains("dana:folder-dana") }
+            rec("Drive sign-in retries failed folder setup", retried
+                && decodePairingQR(retryView)?["relay"] as? String == retrySession.token,
+                "polls=\(http.polls)")
+            retrySession.stop()
+            // Opening the retry session can prune the first session's still-empty scratch folder.
+            try? fm.createDirectory(at: session.incomingFolder, withIntermediateDirectories: true)
         }
 
         // ── Case 1: happy path + (group,seq) idempotency ──

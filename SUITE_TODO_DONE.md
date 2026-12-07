@@ -21331,3 +21331,10 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, all 134 `ArchiveProcessorTests` via `xcrun xctest`, and release-driver lint and its self-test passed under the shared heavy-work lock. The focused Tart VM test passed under the same lock. Screenshots showed the warning above the paused queue after a failed save, the same paused batch with the warning cleared after a successful reopen, and the batch in Process Files after Resume Queue.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s121-verify -->
+
+- [x] **W49.proc-s122-verify — Refresh the active Drive watcher when Settings credentials change [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Reproduced [S-122](verification/SUSPECTS.md#s-122--live-capture-can-keep-advertising-the-old-drive-sign-in) in the windowless app with a scratch relay and fake Google credentials. The old watcher kept polling after an account change and sign-out. A refused folder setup left Cloud in the QR and blocked a later retry.
+  Live Capture now drops Cloud from the QR when credentials change and waits for any in-flight scan before starting a watcher for the new account. Cloud returns after setup succeeds. The regression checks first sign-in, sign-out, account change, retry after failed setup, and sign-in while stopped. It decodes the QR to verify that LAN pairing remains available during each active transition.
+  The warning-free Debug build, 135 ArchiveProcessorTests via `xcrun xctest`, release-driver lint and its self-test, and all 27 scratch relay checks passed under the shared heavy-work lock.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s122-verify -->
