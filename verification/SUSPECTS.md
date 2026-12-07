@@ -2174,7 +2174,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `DateFieldEntry.resolve`, `DisplayCalendar.monthsInYear` / `fixed(from:)`, and `CalendarArithmetic.isHebrewLeap`.
 - **Suspected behaviour:** The Date field accepts a positive year representable as an integer and constructs Hebrew month choices before checking the supported stored-date range. Leap-year arithmetic can overflow while the inspector is still resolving the typed value.
 - **Would confirm or clear it:** Exercise the date-entry path with an out-of-range year and require a validation hint. Keep ordinary dates and dates whose local Hebrew year exceeds 9999 but maps to a supported stored day as controls.
-- **Status:** `open` · `W50.rc2-core-s133-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-core-s133-verify`) — Bounded alternate-calendar year/date arithmetic in `DisplayCalendar.swift` and `DateFieldEntry.swift` before month lookup/conversion. Verified `10/10` `DateFieldEntryCoreTests` passed including `testNotesHebrewEntryRejectsAnOversizedYear` and `testNotesDateEntryUsesEachCalendarsStoredYearLimit`.
 
 ### S-134 · An interrupted container Undo can leave no active container record
 

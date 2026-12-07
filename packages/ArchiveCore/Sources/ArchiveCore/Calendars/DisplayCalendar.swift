@@ -47,6 +47,13 @@ public enum DisplayCalendar: String, CaseIterable, Sendable, Codable {
     /// The stored years this module converts. `ArchiveDate` and the Notes date fields stay inside it.
     public static let storedYearRange = 1...9999
 
+    private static let lastStoredFixedDay = CalendarArithmetic.fixedFromGregorian(storedYearRange.upperBound, 12, 31)
+    private static let lastDisplayYears: [DisplayCalendar: Int] = Dictionary(uniqueKeysWithValues:
+        allCases.compactMap { calendar in
+            calendar.day(fromFixed: lastStoredFixedDay).map { (calendar, $0.year) }
+        }
+    )
+
     public var displayName: String {
         switch self {
         case .standard: return "Gregorian (as stored)"
@@ -73,8 +80,8 @@ public enum DisplayCalendar: String, CaseIterable, Sendable, Codable {
     public func stored(from display: CalendarDay) -> CalendarDay? {
         guard let fixed = fixed(from: display) else { return nil }
         if self == .standard { return display }
+        guard (1...Self.lastStoredFixedDay).contains(fixed) else { return nil }
         let (y, m, d) = CalendarArithmetic.gregorianFromFixed(fixed)
-        guard Self.storedYearRange.contains(y) else { return nil }
         return CalendarDay(year: y, month: m, day: d)
     }
 
@@ -93,12 +100,18 @@ public enum DisplayCalendar: String, CaseIterable, Sendable, Codable {
 
     // MARK: Validation
 
-    /// True when the triple names a day that exists in this calendar (year 1 or later).
+    /// True when the triple names an existing day within the display year limits.
     public func isValid(_ day: CalendarDay) -> Bool { fixed(from: day) != nil }
 
-    /// Months in `year` (13 in a Hebrew leap year and in every French Republican year), nil before year 1.
+    /// Bound the year before doing any arithmetic with it. The last display year can extend past
+    /// the last storable day, so storage still checks the converted day.
+    func supportsDisplayYear(_ year: Int) -> Bool {
+        year >= 1 && year <= (Self.lastDisplayYears[self] ?? 0)
+    }
+
+    /// Months in `year` (13 in a Hebrew leap year and in every French Republican year), nil outside the display year limits.
     public func monthsInYear(_ year: Int) -> Int? {
-        guard year >= 1 else { return nil }
+        guard supportsDisplayYear(year) else { return nil }
         switch self {
         case .standard, .julian, .julianEnglish1752, .islamic: return 12
         case .frenchRepublican: return 13

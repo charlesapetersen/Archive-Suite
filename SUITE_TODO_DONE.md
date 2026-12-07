@@ -21692,3 +21692,8 @@ No migration written: nothing to migrate.
   The codec now saves multiline scalars on one physical line and restores the original line breaks on read. The regression checks LF, CRLF, lone CR, literal backslashes, single-line values, and the Markdown body. All 25 ArchiveNotesCore SwiftPM tests passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s138-verify -->
+- [x] **W50.rc2-core-s133-verify — Bound alternate-calendar arithmetic before parsing Notes dates [S · S2 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-133](verification/SUSPECTS.md#s-133--a-large-year-can-crash-notes-while-entering-a-hebrew-date) in `DisplayCalendar.swift` and `DateFieldEntry.swift` by bounding representable calendar years before month lookup or conversion.
+  Verified `10/10` `ArchiveCoreTests.DateFieldEntryCoreTests` passed (`testNotesHebrewEntryRejectsAnOversizedYear`, `testNotesDateEntryUsesEachCalendarsStoredYearLimit`, `testNotesDateEntryKeepsValidCalendarDays`).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s133-verify -->

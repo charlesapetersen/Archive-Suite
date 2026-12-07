@@ -66,7 +66,7 @@ public enum DateFieldEntry {
     public static func monthChoices(yearText: String, calendar: DisplayCalendar = .standard) -> [(month: Int, name: String)] {
         guard calendar != .standard else { return monthNames.enumerated().map { ($0.offset + 1, $0.element) } }
         let y = year(yearText) ?? 1
-        let count = calendar.monthsInYear(y) ?? 12
+        guard let count = calendar.monthsInYear(y) else { return [] }
         return (1...count).map { ($0, calendar.monthName($0, year: y) ?? String($0)) }
     }
 
@@ -99,6 +99,7 @@ public enum DateFieldEntry {
             return "\(monthNames[month - 1]) \(y) has \(last) days — the day is ignored."
         }
         let local = CalendarDay(year: y, month: month, day: d)
+        guard calendar.supportsDisplayYear(y) else { return outsideStoredYearsHint }
         guard calendar.stored(from: local) == nil else { return nil }
         guard let name = calendar.monthName(month, year: y),
               let last = calendar.lastDayOfMonth(year: y, month: month) else {
@@ -152,7 +153,14 @@ public enum DateFieldEntry {
         if raw.isEmpty { return .empty }
         if calendar == .standard, let historical = historicalReading(raw) { return historical }
 
+        func invalidYearHint(_ y: Int) -> String? {
+            if y < 1 { return "The year must be 1 or later." }
+            if calendar.supportsDisplayYear(y) { return nil }
+            return calendar == .standard ? standardYearHint : outsideStoredYearsHint
+        }
+
         if let m = raw.wholeMatch(of: /(\d{2,})0\s*['’]?s/), let y = Int(m.1 + "0"), y > 0 {
+            if let hint = invalidYearHint(y) { return .unreadable(hint) }
             return .date(Fields(yearText: String(y), month: 0, dayText: ""), .decade)
         }
         var numbers: [Substring] = []
@@ -170,11 +178,15 @@ public enum DateFieldEntry {
         guard values.count == numbers.count else { return .unreadable(readHint) }
         // The older multi-component forms use a three- or four-digit year to identify its position.
         func isYear(_ i: Int) -> Bool { numbers[i].count >= 3 }
+        let yearIndex = values.indices.first(where: isYear)
+        if let yearIndex, let hint = invalidYearHint(values[yearIndex]) { return .unreadable(hint) }
+
         func make(_ y: Int, _ m: Int = 0, _ d: Int? = nil) -> Typed {
-            guard y > 0 else { return .unreadable("The year must be 1 or later.") }
-            let choices = monthChoices(yearText: String(y), calendar: calendar)
-            if m != 0, !(1...choices.count).contains(m) {
-                return .unreadable("There is no month \(m) — write the month as a word or a number up to \(choices.count).")
+            if m != 0 {
+                let count = calendar.monthsInYear(y) ?? 0
+                guard m > 0, m <= count else {
+                    return .unreadable("There is no month \(m) — write the month as a word or a number up to \(count).")
+                }
             }
             if let d, d < 1 { return .unreadable("There is no day \(d).") }
             let precision: ArchiveDate.Precision = d != nil ? .day : (m != 0 ? .month : .year)
@@ -197,7 +209,6 @@ public enum DateFieldEntry {
         }
         // A month name, possibly several words long ("Adar II", "Rabi al-Awwal").
         let phrase = words.joined(separator: " ")
-        let yearIndex = values.indices.first(where: isYear)
         let choices = monthChoices(yearText: yearIndex.map { String(values[$0]) } ?? "", calendar: calendar)
         guard let month = monthNumber(phrase, choices: choices) else {
             return .unreadable("“\(phrase)” is not a month name. \(readHint)")
@@ -295,6 +306,8 @@ public enum DateFieldEntry {
     }
 
     private static let readHint = "Type a year (1968), a decade (1960s), a month (March 1968) or a day (12 March 1968 or 1968-03-12). For a historical date, try 44 BCE or 1775..1783."
+    private static let standardYearHint = "Write a year from 10000 BCE to 9999 CE."
+    private static let outsideStoredYearsHint = "This year falls outside the years Notes can store."
 
     /// The month a typed name means: a whole name, or an unambiguous start of one at least three
     /// letters long (`mar`, `sept`). Punctuation and spacing inside a name are ignored.
@@ -449,7 +462,7 @@ public enum DateFieldEntry {
         case .unreadable(let why): return .unreadable(why)
         case .historical(let date): return .date(date, note: nil)
         case .date(let f, let precision):
-            let range = "Write a year from 10000 BCE to 9999 CE."
+            let range = standardYearHint
             guard let y = year(f.yearText) else { return .unreadable(range) }
             switch precision {
             case .interval: return .unreadable(readHint)

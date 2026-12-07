@@ -37,6 +37,58 @@ final class DateFieldEntryCoreTests: XCTestCase {
         XCTAssertEqual(written(seed.text).0, .write("1968-3-12"))
     }
 
+    func testNotesHebrewEntryRejectsAnOversizedYear() {
+        for text in ["1 Tishri \(Int.max)", "\(Int.max)-7-1", "20000-7-1", String(Int.max)] {
+            let (typed, calendar) = DateFieldEntry.resolve(text, calendar: .hebrew)
+            guard case .unreadable(let hint) = typed else {
+                XCTFail("Expected a validation hint for \(text)")
+                continue
+            }
+            XCTAssertTrue(hint.contains("outside the years Notes can store"), hint)
+            XCTAssertEqual(DateFieldEntry.commit(typed: typed, calendar: calendar, storedDate: "2024-10-03").0,
+                           .keep)
+        }
+    }
+
+    func testNotesDateEntryKeepsValidCalendarDays() {
+        let examples: [(String, DisplayCalendar, String)] = [
+            ("1 Tishri 5785", .hebrew, "2024-10-3"),
+            ("1 Adar II 5784", .hebrew, "2024-3-11"),
+            ("1 Muharram 0001", .islamic, "622-7-19"),
+            ("29 February 1968", .standard, "1968-2-29"),
+            ("29 February 1500", .standard, "1500-2-29"),
+        ]
+        for (text, calendar, expected) in examples {
+            let resolved = DateFieldEntry.resolve(text, calendar: calendar)
+            let (commit, precision) = DateFieldEntry.commit(typed: resolved.typed, calendar: resolved.calendar,
+                                                            storedDate: nil)
+            XCTAssertEqual(commit, .write(expected), text)
+            XCTAssertEqual(precision, .day, text)
+        }
+        let partial = DateFieldEntry.resolve("March 1968", calendar: .hebrew)
+        XCTAssertEqual(partial.calendar, .standard)
+        XCTAssertEqual(DateFieldEntry.commit(typed: partial.typed, calendar: partial.calendar, storedDate: nil).0,
+                       .write("1968-3"))
+    }
+
+    func testNotesDateEntryUsesEachCalendarsStoredYearLimit() throws {
+        let stored = CalendarDay(year: 9999, month: 12, day: 31)
+        for calendar in DisplayCalendar.allCases {
+            let last = try XCTUnwrap(calendar.display(stored: stored))
+            if calendar == .hebrew { XCTAssertGreaterThan(last.year, 9999) }
+            let seed = DateFieldEntry.seedText(storedDate: "9999-12-31", precision: .day, active: calendar)
+            XCTAssertEqual(seed.calendar, calendar)
+            let resolved = DateFieldEntry.resolve(seed.text, calendar: seed.calendar)
+            XCTAssertEqual(DateFieldEntry.commit(typed: resolved.typed, calendar: resolved.calendar, storedDate: nil).0,
+                           .write("9999-12-31"), seed.text)
+
+            let year = last.year + 1
+            XCTAssertNil(calendar.monthsInYear(year), calendar.displayName)
+            XCTAssertNil(calendar.lastDayOfMonth(year: Int.max, month: 12), calendar.displayName)
+            XCTAssertNil(calendar.stored(from: CalendarDay(year: year, month: 1, day: 1)), calendar.displayName)
+        }
+    }
+
     // MARK: archiveDate (W40.processor-date-field)
 
     private func date(_ text: String) -> ArchiveDate? {
