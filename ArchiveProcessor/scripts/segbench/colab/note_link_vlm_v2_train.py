@@ -1567,13 +1567,27 @@ def load_processor_pinned(
 def select_compute_dtype(torch_mod: Any) -> tuple[Any, bool]:
     """Return `(base_dtype, use_fp16_scaler)` for the active device.
 
-    Uses BF16 (no scaler) on Ampere+/Ada/Hopper GPUs (`L4`, `A100`, `H100`, `G4`),
-    FP16 base + FP32 LoRA + GradScaler on Turing GPUs (`T4`) lacking native BF16,
-    and FP32 on CPU.
+    Uses native hardware BF16 (no scaler) on Ampere+/Ada/Hopper GPUs (`L4`, `A100`, `H100`, `G4`,
+    compute capability >= 8.0), FP16 base + FP32 LoRA + GradScaler on Turing GPUs (`T4`, sm_75)
+    where PyTorch only emulates BF16 slowly, and FP32 on CPU.
     """
     if not torch_mod.cuda.is_available():
         return torch_mod.float32, False
-    bf16_ok = bool(getattr(torch_mod.cuda, "is_bf16_supported", lambda: False)())
+    fn = getattr(torch_mod.cuda, "is_bf16_supported", None)
+    bf16_ok = False
+    if fn is not None:
+        try:
+            bf16_ok = bool(fn(including_emulation=False))
+        except TypeError:
+            bf16_ok = bool(fn())
+    cap_fn = getattr(torch_mod.cuda, "get_device_capability", None)
+    if bf16_ok and cap_fn is not None:
+        try:
+            major, _minor = cap_fn(0)
+            if int(major) < 8:
+                bf16_ok = False
+        except Exception:
+            pass
     if bf16_ok:
         return torch_mod.bfloat16, False
     return torch_mod.float16, True
