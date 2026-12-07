@@ -2262,3 +2262,115 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Cancellation cancels a reply-waiting task and clears the active ID and retained response. The SDK tool handler runs separately. A normal cancellation can release an in-progress publication's lease or admit the next request before the earlier handler finishes. Reply publication checks only whether some request is active. The existing cancellation smoke targets an unknown ID and does not cover the race.
 - **Would confirm or clear it:** Pause a scratch MCP request in flight, cancel it through the client, and check that its reply and lease cannot affect the next request. Include an in-progress response publication and keep the unknown-ID and normal sequential controls.
 - **Status:** `open` · `W50.rc2-core-s144-verify`.
+
+### S-145 · An inline tag edit can land on a replacement file
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S1 source suspect at `4d423aa53`.
+- **Where:** `AppKitTableView.Coordinator.controlTextDidBeginEditing`, `commitInProgress`, `controlTextDidEndEditing`, and `NavigationModel.commitSubjectEdit` / `applyDelta`.
+- **Suspected behaviour:** The token field freezes the visible tags and a URL at edit start. If a different PDF is filed under that URL during the edit, the commit still computes the user's delta from the original tags, but `liveIdentity()` captures the replacement immediately before the write. The coordinated check then verifies the replacement against itself. Re-reading a cached row at commit time also accepts the current occupant without comparing it to the file that supplied the field.
+- **Would confirm or clear it:** Start an inline edit on a scratch Finder-tagged PDF, replace the selected occurrence at the same path while the field is open, and commit. Require a refusal, unchanged tags on both files, and a successful control when Finder changes an unrelated tag on the original file.
+- **Status:** `open` · `W50.rc2-reader-s145-verify`.
+
+### S-146 · Zotero export can write beyond the approved destination
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S1 source suspect at `4d423aa53`.
+- **Where:** `NavigationModel.exportToZotero` and `zoteroDestinationRefusal` in `NavigationModel+Zotero.swift`.
+- **Suspected behaviour:** The save panel result is checked for archive containment on the main actor. The detached task gathers the records and then atomically replaces the item at the original URL by pathname. The destination parent can change between validation and writing. The export never binds the write to the checked directory or rechecks archive containment at publication. A redirected destination can therefore put CSL-JSON into a protected tree and replace an existing file there.
+- **Would confirm or clear it:** Pause a scratch export between validation and publication and simulate a changed destination parent. Require a refusal and no changes to scratch files, with separate controls for an unchanged outside destination and a destination inside a granted archive.
+- **Status:** `open` · `W50.rc2-reader-s146-verify`.
+
+### S-147 · A failed catalogue save can consume an inline tag draft
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `AppKitTableView.Coordinator.commitInProgress`, `NavigationModel.commitSubjectEdit`, `editCatalogueSubjects`, and `editCatalogue`.
+- **Suspected behaviour:** The token field advances its edit base when the model returns true. In Catalogue Mode true means the asynchronous save started. If the writer then refuses the only target, the field still treats the failed token as saved. Return or leaving the field calculates an empty delta for that token. Continuing to type can save later tags while the refused token silently drops out on reload.
+- **Would confirm or clear it:** Force one catalogue conflict or write refusal after Return in an inline scratch edit. Keep that field active and retry after resolving the conflict. Require the refused token to remain pending and to save once, with a verified earlier token and a successful Finder-mode edit as controls.
+- **Status:** `open` · `W50.rc2-reader-s147-verify`.
+
+### S-148 · A transient PDF read failure can become a permanent search miss
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ContentIndexer.launch` and `extractRow`, `ContentIndex.existingStamps`.
+- **Suspected behaviour:** If a readable PDF temporarily fails to open after discovery, extraction produces an unreadable, empty-text row with the discovery stamp. The successful SQL write settles the pass without an indexing failure. Future passes and warm launches include the unreadable row in `existingStamps`, so an unchanged modification time, inode and size prevent retries after access returns.
+- **Would confirm or clear it:** Fail one PDF open at the existing scratch extraction seam, then restore readability without changing the stamp. Require a later full pass and warm reopen to recover a known word, with controls for readable textless and genuinely unreadable PDFs.
+- **Status:** `open` · `W50.rc2-reader-s148-verify`.
+
+### S-149 · An open SQLite index can report failed searches as no matches
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ContentIndex.open`, `rankedHits` and `catalogueHits`, `ContentIndexer.openForQuery` and `searchRanked`.
+- **Suspected behaviour:** The indexer's health check covers opening the connection. Once open, `rankedHits` returns an empty array when preparation fails and exits its step loop on a SQLite error just as on completion. A failed read from an already-open index can therefore surface a zero or partial hit count with healthy status. Catalogue rule reads also lose SQLite failures at the query boundary.
+- **Would confirm or clear it:** Open and populate a scratch index, then inject a SQLite read failure during a valid OCR query and a catalogue text rule. Require an unavailable or incomplete result through the model and keep a genuine zero-hit query as a separate control.
+- **Status:** `open` · `W50.rc2-reader-s149-verify`.
+
+### S-150 · An outdated prune can remove search rows for files that are back
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ContentIndexer.pruneIfSettled`, `pruneExcluded`, and `ContentIndex.deletePaths`.
+- **Suspected behaviour:** The two-emission prune checks its generation on the main actor, then suspends to delete on the database actor. The deletion can land after a newer snapshot has put a file back. The explicit exclusion path also launches a detached delete from a captured prefix with no supersession check. Re-including an unchanged file can leave its search row missing when indexing skipped the existing stamp before the late delete.
+- **Would confirm or clear it:** Hold a scratch prune at its final database hop, restore or re-include the file, and let the new indexing pass finish before releasing the prune. Require the expected hit to survive and verify that a genuinely absent or still-excluded row is evicted.
+- **Status:** `open` · `W50.rc2-reader-s150-verify`.
+
+### S-151 · Indexing can overwrite a newer item-field correction with an older one
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ContentIndexer.launch` and `syncUserFields`, `ContentIndex.upsertBatch` and `setUserFields`, and `NavigationModel.syncItemFieldsToIndex`.
+- **Suspected behaviour:** The extraction pass snapshots corrections before kicking off PDF work and embeds those values in every later upsert. The separate correction sync can finish in the meantime. For a first-time row `setUserFields` skips the missing row. For an existing row the extraction upsert can replace the newer projection. In either case the correct value is on disk, while the Item fields column and search can keep the older value until another pass.
+- **Would confirm or clear it:** Hold scratch extraction after the correction snapshot, save a new correction, let its sync finish, then complete extraction. Require the final column value and text hit to use the saved correction for both new and existing rows.
+- **Status:** `open` · `W50.rc2-reader-s151-verify`.
+
+### S-152 · Two byte-distinct file paths can crash ranked OCR search
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ContentIndex.readPath` and `rankedHits`, `NavigationModel.runFullTextSearch` (rank-map construction).
+- **Suspected behaviour:** SQLite and the library's byte-keyed path identity can represent two different paths whose Unicode spellings are canonically equivalent. A query returning both paths passes them straight to `Dictionary(uniqueKeysWithValues:)` using Swift `String` keys, which compare the two as equal and trap. A safe rank-map initializer alone would still collapse the hits if the surrounding path sets kept the same equivalence.
+- **Would confirm or clear it:** Seed scratch index results with two byte-distinct, canonically equivalent paths that match one OCR word. Drive the model's ranked search and require both distinct rows, separate ranks and no crash. Keep an ordinary distinct-name control.
+- **Status:** `open` · `W50.rc2-reader-s152-verify`.
+
+### S-153 · One archive can change how another archive classifies its files
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `ArchiveLibrary.setRootItemTypeColours` and `parse` in `ArchiveLibrary+WritesAndRows.swift`, `NavigationModel.startWorkspaceArchive` and `applyItemTypePreferences`.
+- **Suspected behaviour:** Each root can have its own mapping from Finder colours to older Box and Folder markers, but all `ArchiveLibrary` instances read and overwrite a single static mapping. Starting another root can change how an already-open root interprets its next full scan or file event. This can hide ordinary documents from document filters, admit markers as documents, or block Segment Export.
+- **Would confirm or clear it:** Open two scratch roots with different mappings, then rescan and re-inspect a coloured PDF in each. Require each archive to retain its own classification and marker filtering across both start orders and after removing the other root.
+- **Status:** `open` · `W50.rc2-reader-s153-verify`.
+
+### S-154 · A workspace research export can omit or misread a secondary archive's records
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `NavigationModel.exportResearch` and `gatherResearchRows` in `NavigationModel+ResearchExport.swift`.
+- **Suspected behaviour:** Finding Aid for Current List takes the combined displayed rows, then interprets every row with the primary root's link target, JPEG partner index, catalogue mode and container tree. A secondary row cannot produce its own durable link, so the finding aid fails. Other formats can report a successful export with missing links or the wrong source fields because the same row is treated as a primary-archive record.
+- **Would confirm or clear it:** Export a scratch workspace list with a Finder-tagged primary archive and a catalogue-mode secondary archive. Require both rows in display order, the correct per-root fields and links, and a working single-archive control.
+- **Status:** `open` · `W50.rc2-reader-s154-verify`.
+
+### S-155 · Improve OCR receipts can skip a workspace archive or be acknowledged by the wrong index
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `NavigationModel.checkImproveOCRReceipts`, `ContentIndexer.forget`, and `ContentIndex.bindPath`.
+- **Suspected behaviour:** The receipt scan captures paths from the primary library only, so a secondary archive never receives the forced content refresh. A root switch during a detached scan can also match an old primary path and pass it to the new primary cache. An out-of-scope path binds SQL NULL and deletes nothing, yet the caller can mark the receipt seen. A PDF whose freshness stamp survives the Processor's change can then keep stale OCR results.
+- **Would confirm or clear it:** Use a scratch receipt for an unchanged-stamp replacement in an additional archive and repeat with a controlled primary switch during the scan. Require invalidation and reload against the matching archive, or an unseen receipt if that archive is no longer open.
+- **Status:** `open` · `W50.rc2-reader-s155-verify`.
+
+### S-156 · Combined Segment Export can embed stale Finder metadata
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `SegmentPDFExport.prepare`, `open`, and `assemble` in `SegmentPDFExport.swift`.
+- **Suspected behaviour:** Legacy preparation reads current PDF bytes and current item-field corrections, but it takes subjects and dates from the selected `ArchiveFile` rows, including warm-cache rows. A Finder-tag edit leaves the PDF bytes and inode intact, so source verification passes. The new companion can record obsolete dates or subjects as facts even before the export preview is shown.
+- **Would confirm or clear it:** Edit Finder metadata on one of two scratch segments after discovery and before preparing the export. Require the resulting companion to contain verified current metadata or a clear refusal. Compare PDF source hashes and check a good unchanged export.
+- **Status:** `open` · `W50.rc2-reader-s156-verify`.
+
+### S-157 · Combined Segment Export can report success at the old path of a moved folder
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S2 source suspect at `4d423aa53`.
+- **Where:** `SegmentExportSheet.save` and `SegmentExportDestination.publish` / `checkParent`.
+- **Suspected behaviour:** The ordinary combined-segment route passes no expected destination identity. While staging is held by descriptor, moving the chosen parent to another outside-archive location leaves both ancestor checks satisfied. The exclusive rename publishes into the moved folder, then constructs a success URL from the original path. Reviewed-copy export supplies an expected parent and checks it.
+- **Would confirm or clear it:** Move or replace a scratch destination at the existing `beforePublish` seam. Require the ordinary export to refuse before publication when its chosen path changes, and verify that an unchanged destination gets exactly one PDF and companion.
+- **Status:** `open` · `W50.rc2-reader-s157-verify`.
+
+### S-158 · Improve OCR can create its support store inside a markerless archive
+
+- **Raised:** 2026-12-06 · Reader Codex Pass 1 · S1 source suspect at `4d423aa53`.
+- **Where:** `NavigationModel.chooseImproveOCRFolder` and `ImproveOCRSupport.connect` / `resolve`, through ArchiveCore's `ImproveOCRSupportIdentity.identity` and `ImproveOCRFlagStore.checkSuitable`.
+- **Suspected behaviour:** The connection never checks the chosen location against Reader's live grants. The shared suitability check identifies archives by an ancestor marker, but Reader can keep browsing a valid grant after its marker is removed. Choosing a local, writable child of that markerless archive can create `store.json` inside the archive and leave the connected store available for subsequent flag records and requests.
+- **Would confirm or clear it:** Open a scratch archive, remove its root marker, and select an existing child as the Improve OCR support folder. Require refusal before any store write, with a marked archive and a valid outside support folder as controls. Repeat with an additional archive.
+- **Status:** `open` · `W50.rc2-reader-s158-verify`.
