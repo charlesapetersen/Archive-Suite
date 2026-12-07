@@ -21742,3 +21742,8 @@ No migration written: nothing to migrate.
   Replayed unattended `W40.d1`–`d11` journeys at HEAD including `ArchiveReaderUITests/ContractJourneyUITests` (`W40.d11`) passing `113/113` markers in the off-screen Tart VM (`0` failures). Evidence: [W50.rc2-reverify-journeys-ledgers.md](verification/evidence/core/W50.rc2-reverify-journeys-ledgers.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reverify-journeys-ledgers -->
+- [x] **W50.rc2-proc-s181-verify — Keep CaptureSession Trash refusal from permanently deleting capture files [S · S1 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-181](verification/SUSPECTS.md#s-181--trash-refusal-can-permanently-delete-a-capture-file-or-drop-its-roster-entry) across `CaptureTrash.swift`, `CaptureSession.swift`, `LiveCaptureProcessor.swift`, `LiveCaptureView.swift`, and `project.yml` so Trash refusal never falls back to permanent `removeItem` and preserves unretired captures cleanly.
+  Verified `159/159` `ArchiveProcessorTests` via `xcrun xctest` (`0` failures, 1 opt-in holdout skipped) including new `CaptureTrashTests`.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-proc-s181-verify -->

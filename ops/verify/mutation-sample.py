@@ -26,6 +26,7 @@ OUT_BASE = pathlib.Path(os.environ.get("MUT_OUT", "/tmp/mutation-sample"))
 
 TAGW = "packages/ArchiveCore/Sources/ArchiveCore/Tags/TagWrite.swift"
 CSES = "ArchiveProcessor/macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift"
+CTRASH = "ArchiveProcessor/macOS/Sources/ArchiveProcessor/Capture/CaptureTrash.swift"
 LCP = "ArchiveProcessor/macOS/Sources/ArchiveProcessor/Capture/LiveCaptureProcessor.swift"
 NSTORE = "packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift"
 FMC = "packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/FrontMatterCodec.swift"
@@ -65,14 +66,14 @@ MUTANTS = {
      "public func multisetEqual(_ a: [String], _ b: [String]) -> Bool { Set(a) == Set(b) }", "verify ignores duplicate counts"),
   ],
   "processor": [
-    ("P01", CSES, "do { try fm.trashItem(at: url, resultingItemURL: nil); return true }",
-     "do { try fm.removeItem(at: url); return true }", "originals hard-deleted instead of moved to the Trash"),
-    ("P02", CSES, "catch { try? fm.removeItem(at: url); return false }",
-     "catch { return true }", "a failed Trash move is reported as done"),
+    ("P01", CTRASH, "try fm.trashItem(at: url, resultingItemURL: nil)",
+     "try fm.removeItem(at: url)", "originals hard-deleted instead of moved to the Trash"),
+    ("P02", CTRASH, "return isMissing(url, using: fm)",
+     "return true", "a failed Trash move is reported as done"),
     ("P03", CSES, "guard recordFiledGroups(idsToRecord) else { return false }",
      "_ = recordFiledGroups(idsToRecord)", "photos trashed although the filed-group ledger did not save"),
-    ("P04", CSES, "let removed = photos.filter { filed.contains($0.url) }",
-     "let removed = photos.filter { !filed.contains($0.url) }", "the UNFILED photos are trashed"),
+    ("P04", CSES, "let refused = retirePhotos { filed.contains($0.url) }",
+     "let refused = retirePhotos { !filed.contains($0.url) }", "the UNFILED photos are trashed"),
     ("P05", CSES, "guard !filedGroupIds.isSubset(of: durableFiledGroupIds) else { return true }",
      "guard filedGroupIds.isSubset(of: durableFiledGroupIds) else { return true }", "the ledger write is skipped when it is needed"),
     ("P06", CSES, "guard clearPhase == \"prepared\", clearToken == token else { return false }",
@@ -85,8 +86,8 @@ MUTANTS = {
      "safe.formUnion(sources)", "withheld sources are retired with the rest"),
     ("P10", LCP, "allPlannedFiled && segmentsStillStaged == 0",
      "allPlannedFiled || segmentsStillStaged == 0", "staging reclaimed while segments are still in it"),
-    ("P11", LCP, "if fm.fileExists(atPath: dest.path) { CaptureSession.trashOrRemove(dest, fm) }",
-     "if fm.fileExists(atPath: dest.path) { try? fm.removeItem(at: dest) }", "an existing destination is hard-deleted, not trashed"),
+    ("P11", LCP, "if replaceExisting, fm.fileExists(atPath: dest.path), !CaptureSession.trashOrRemove(dest, fm) {\n            return .failed\n        }",
+     "if replaceExisting, fm.fileExists(atPath: dest.path) { try? fm.removeItem(at: dest) }", "an existing destination is hard-deleted, not trashed"),
     ("P12", LCP, "case .failed: failedMoves += 1; return false",
      "case .failed: failedMoves += 1; return true", "a failed move counts as landed"),
     ("P13", LCP, "guard self.session.recordFiledGroups(filedGroups) else {",

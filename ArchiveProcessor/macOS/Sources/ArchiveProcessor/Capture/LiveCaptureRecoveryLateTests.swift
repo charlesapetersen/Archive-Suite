@@ -5,6 +5,69 @@ import PDFKit
 import ProcessorCore
 
 extension LiveCaptureRecoveryTestDriver {
+    static func runTrashRefusalTests(tmp: URL, stubModel: LLMModel, check: (String, Bool) -> Void) {
+        let root = tmp.appendingPathComponent("s181-backup")
+        let fm = RecoveryTestFileManager(fakeTrash: tmp.appendingPathComponent("s181-trash"))
+        let bytes = Data("synthetic capture bytes".utf8)
+        func ingest(_ session: CaptureSession, seq: Int) -> URL? {
+            session.ingest(jpeg: bytes, groupId: "s181-\(seq)", seq: seq, type: .document,
+                           quality: nil, year: nil, month: nil, deviceName: "TestPhone")
+        }
+
+        let session = CaptureSession(trashFileManager: fm, backupRootOverride: root)
+        session.beginStageSessionForTest()
+        guard let refused = ingest(session, seq: 1), let sibling = ingest(session, seq: 2),
+              let photo = session.photos.first else {
+            check("S-181: scratch captures were ingested", false)
+            return
+        }
+        fm.refusedTrashSource = refused
+        session.removePhoto(photo)
+        check("S-181: Remove Photo reports refusal and keeps the original and roster",
+              session.photos.map(\.url) == [refused, sibling] && session.statusMessage.contains("Trash")
+              && (try? Data(contentsOf: refused)) == bytes)
+        session.removePhotoIfSafe(groupId: photo.groupId, seq: photo.seq)
+        check("S-181: reclassification cleanup also keeps the refused original",
+              session.photos.map(\.url) == [refused, sibling] && (try? Data(contentsOf: refused)) == bytes)
+
+        let config = SessionProcessingConfig(
+            provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
+            taggingMode: .human, rotationMode: .off, mergeDocuments: false,
+            outputDirectory: tmp.appendingPathComponent("s181-output"),
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [], gateway: nil,
+            outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
+        session.liveProcessor._recoveryTestArm(
+            stagingDir: LiveCaptureProcessor.stagingDir(for: session), config: config, staged: [])
+        session.liveProcessor.clearSession()
+        check("S-181: Clear retires the successful sibling and reports the photo remaining",
+              session.photos.map(\.url) == [refused] && session.clearPhase == "committed"
+              && session.statusMessage.contains("Trash") && !fm.fileExists(atPath: sibling.path)
+              && fm.landedInTrash.contains { (try? Data(contentsOf: $0)) == bytes })
+        let resumed = CaptureSession(trashFileManager: fm, backupRootOverride: root)
+        check("S-181: relaunch preserves the pending Clear and its refused original",
+              resumed.photos.map(\.url) == [refused] && resumed.clearPhase == "committed"
+              && resumed.statusMessage.contains("Trash") && (try? Data(contentsOf: refused)) == bytes)
+        fm.refusedTrashSource = nil
+        resumed.liveProcessor.clearSession()
+        check("S-181: retry completes Clear when Trash accepts the remaining original",
+              resumed.photos.isEmpty && resumed.clearPhase == nil && !fm.fileExists(atPath: refused.path))
+
+        resumed.beginStageSessionForTest()
+        guard let filed = ingest(resumed, seq: 3), let filedSibling = ingest(resumed, seq: 4),
+              let unfiled = ingest(resumed, seq: 5) else {
+            check("S-181: scratch captures for Finish cleanup were ingested", false)
+            return
+        }
+        fm.refusedTrashSource = filed
+        let cleaned = resumed.clearFiled([filed, filedSibling], groupIds: ["s181-3", "s181-4"])
+        let finishRelaunch = CaptureSession(trashFileManager: fm, backupRootOverride: root)
+        check("S-181: verified Finish preserves the refused original and the filed ledger across relaunch",
+              !cleaned && resumed.statusMessage.contains("Trash") && (try? Data(contentsOf: filed)) == bytes
+              && finishRelaunch.photos.map(\.url) == [filed, unfiled]
+              && finishRelaunch.filedGroupIds == ["s181-3", "s181-4"]
+              && !fm.fileExists(atPath: filedSibling.path) && fm.removed.isEmpty)
+    }
+
     static func runTableCSVTests(tmp: URL, stubModel: LLMModel, jpeg: Data,
                                  check: (String, Bool) -> Void) async {
         let fm = FileManager.default

@@ -108,6 +108,7 @@ import ArchiveCore
 final class RecoveryTestFileManager: FileManager, @unchecked Sendable {
     let fakeTrash: URL
     var failTrash = false
+    var refusedTrashSource: URL?
     var appearedAfterListing: (file: URL, contents: Data)?
     var failMoveWhen: (URL) -> Bool = { _ in false }
     private(set) var trashed: [URL] = []
@@ -118,7 +119,7 @@ final class RecoveryTestFileManager: FileManager, @unchecked Sendable {
 
     override func trashItem(at url: URL, resultingItemURL outResultingURL: AutoreleasingUnsafeMutablePointer<NSURL?>?) throws {
         trashed.append(url)
-        if failTrash { throw CocoaError(.fileWriteNoPermission) }
+        if failTrash || url == refusedTrashSource { throw CocoaError(.fileWriteNoPermission) }
         try super.createDirectory(at: fakeTrash, withIntermediateDirectories: true, attributes: nil)
         let dest = fakeTrash.appendingPathComponent("\(UUID().uuidString)-\(url.lastPathComponent)")
         try super.moveItem(at: url, to: dest)
@@ -333,13 +334,13 @@ enum LiveCaptureRecoveryTestDriver {
         try? Data("bye".utf8).write(to: victim)
         let trashed = CaptureSession.trashOrRemove(victim)
         check("trashOrRemove removes the file from its original path", !fm.fileExists(atPath: victim.path))
-        check("trashOrRemove reports it went to the Trash (not a fallback hard delete)", trashed)
+        check("trashOrRemove reports that the existing file went to Trash", trashed)
 
         // --- Test 4b (W40.fix-mut-processor-trash-tests): Test 4 cannot tell a Trash move from a hard rm — the
         // file leaves its path either way — and a hard `removeItem` that returns true passed it (mutant P01).
         // A recording FileManager sees WHICH primitive ran and keeps the "Trash" in scratch, so the original
-        // must be found there intact. Then the Trash is made to fail (mutant P02): the fallback must remove
-        // the file and say so with `false`, never report a Trash move that did not happen.
+        // must be found there intact. If Trash fails (S-181), retirement must report the refusal and keep
+        // the original intact at its source path.
         let rfm = RecoveryTestFileManager(fakeTrash: tmp.appendingPathComponent("fake-trash", isDirectory: true))
         let victim4b = tmp.appendingPathComponent("victim4b.txt")
         try? Data("keep me".utf8).write(to: victim4b)
@@ -355,10 +356,10 @@ enum LiveCaptureRecoveryTestDriver {
         let victim4c = tmp.appendingPathComponent("victim4c.txt")
         try? Data("no trash here".utf8).write(to: victim4c)
         let trashed4c = CaptureSession.trashOrRemove(victim4c, rfmFail)
-        check("W40 P02: a failed Trash move returns false (fell back), never claims the Trash",
+        check("S-181: a failed Trash move reports refusal",
               trashed4c == false && rfmFail.trashed.count == 1)
-        check("W40 P02: the fallback removes the file rather than leave it half-deleted",
-              !fm.fileExists(atPath: victim4c.path) && rfmFail.removed.map(\.lastPathComponent) == ["victim4c.txt"])
+        check("S-181: a failed Trash move keeps the original with no permanent deletion",
+              (try? Data(contentsOf: victim4c)) == Data("no trash here".utf8) && rfmFail.removed.isEmpty)
 
         // --- Test 4c (W40.fix-mut-processor-trash-tests): the finalize move under injected failures.
         // P12 — a PDF whose move FAILS must not count as landed: the group is not filed, so its source photo is
@@ -1719,6 +1720,7 @@ enum LiveCaptureRecoveryTestDriver {
                       && preservedCorruptBytes == corruptBytes)
         }
 
+        runTrashRefusalTests(tmp: tmp, stubModel: stubModel, check: check)
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }
         let report = (passed ? "ALL PASS\n" : "SOME FAILED\n") + results.joined(separator: "\n") + "\n"
         let outPath = ProcessInfo.processInfo.environment["LIVECAPTURE_RECOVERYTEST_OUT"]

@@ -840,6 +840,7 @@ final class LiveCaptureProcessor: ObservableObject {
     }
 
     private func processWaitingPages() {
+        guard session.clearPhase != "committed" else { return }
         // Process photos already received (resume after a crash, or "chose live after some capture"). A page
         // of a staged or filed document is the session's own, not a late arrival: `photoIngested` would only
         // post the late-page warning for it, which Start's resume (W40.fix-processor-pending-invisible-after-
@@ -940,7 +941,9 @@ final class LiveCaptureProcessor: ObservableObject {
             session.finishPreparedClear()
             return true
         }
-        for r in manifest.retained { retained[r.groupId] = r }   // enables the rotation review after resume
+        // A filed group can outlive its staging roster if cleanup was interrupted or Trash refused it.
+        let filed = session.durableFiledGroupIds
+        for r in manifest.retained where !filed.contains(r.groupId) { retained[r.groupId] = r }
         if let savedDayFirst = manifest.sessionDayFirst { lockedDayFirst = savedDayFirst }
         lockedDateBounds = manifest.sessionDateBounds
         lockedLinkPrintedNotes = manifest.linkPrintedNotes
@@ -948,7 +951,7 @@ final class LiveCaptureProcessor: ObservableObject {
         if let savedDeferred = manifest.deferredGemmaLabelGroups {
             deferredGemmaLabelGroups = Set(savedDeferred)
         }
-        let restored = manifest.staged.map { record in
+        let restored = manifest.staged.filter { !filed.contains($0.groupId) }.map { record in
             guard record.pagesComplete != false,
                   (CaptureGroupType(rawValue: record.type) ?? .document) == .document,
                   retained[record.groupId]?.pages.contains(where: { Self.holdsForOCR($0.result) }) == true
@@ -2642,7 +2645,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// "Finish session" waits for phone uploads before closing open documents and surfacing their tag cards.
     /// Once the cards are resolved and processing is done, `proceedToFinishIfReady` runs `finishSession`.
     func requestFinish() {
-        guard !stagingManifestBlocked, trainingWarning == nil,
+        guard !stagingManifestBlocked, session.clearPhase != "committed", trainingWarning == nil,
               !showFinalizeSheet, !showRotationReview, !isFinalizing else { return }   // a finish is already in progress
         finishNotice = nil
         // Keep the tap's scan boundary even if relay traffic first appears while Finish is pending.
@@ -3379,10 +3382,10 @@ final class LiveCaptureProcessor: ObservableObject {
         if Self.stagingSafeToReclaim(allPlannedFiled: outcome.allFiled, segmentsStillStaged: stillStaged) {
             // A CSV that did not file can outlive its PDF's staged record. Leave it in the
             // Backup Folder even after a later batch finishes successfully.
-            if let names = try? FileManager.default.contentsOfDirectory(atPath: stagingDir.path),
-               !names.contains(where: { ($0 as NSString).pathExtension == "csv" }) {
-                CaptureSession.trashOrRemove(stagingDir)
-            } else {
+            // If Trash refuses the folder, refresh its roster so relaunch can't re-offer filed work.
+            let hasUnfiledCSV = (try? FileManager.default.contentsOfDirectory(atPath: stagingDir.path))?
+                .contains(where: { ($0 as NSString).pathExtension == "csv" }) ?? true
+            if hasUnfiledCSV || !CaptureSession.trashOrRemove(stagingDir) {
                 self.persistManifest()
             }
             // No started-once state to reset here since W3.cap-r3-fu1: `pageTasks` is that record, and
@@ -3477,7 +3480,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // stays in the backup folder + Captured pane, recoverable.
         if !self.session.clearFiled(filedSources, groupIds: filedGroups) {
             self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                + " ⚠️ The filed group IDs could not be saved, so original photos remain in the Backup Folder. Check disk space or permissions before continuing."
+                + " ⚠️ " + self.session.statusMessage
         }
     }
 
@@ -3491,9 +3494,16 @@ final class LiveCaptureProcessor: ObservableObject {
     /// Keep sources and staging intact until any in-flight Finish write has been reconciled.
     func clearSession() {
         guard !stagingManifestBlocked, !isFinalizing else { return }
+        guard session.clearPhase == "committed" || commitClearRosters() else { return }
+        session.finishPreparedClear()
+        clearSessionState()
+        session.releaseSettingsSnapshotIfEmpty()
+    }
+
+    private func commitClearRosters() -> Bool {
         guard prepareStagingDirectoryForClear() else {
             session.statusMessage = "Could not locate the staging recovery folder, so nothing was cleared. Check the Backup Folder and try again."
-            return
+            return false
         }
         // Coordinate the two recovery rosters before moving sources. A prepared capture manifest keeps the
         // original photos recoverable if the staging write fails. The shared transaction token lets recovery
@@ -3502,7 +3512,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let clearToken = UUID().uuidString
         guard session.prepareClear(token: clearToken) else {
             session.statusMessage = "Could not save the cleared capture list, so nothing was cleared. Check the Backup Folder and try again."
-            return
+            return false
         }
         guard persistManifest(staged: [], retained: [:], clearToken: clearToken) else {
             if !session.restoreManifestAfterClearFailure() {
@@ -3510,7 +3520,7 @@ final class LiveCaptureProcessor: ObservableObject {
             } else {
                 session.statusMessage = "Could not save the cleared staging list, so nothing was cleared. Check the Backup Folder and try again."
             }
-            return
+            return false
         }
         guard session.commitPreparedClear(token: clearToken) else {
             let captureRestored = session.restoreManifestAfterClearFailure()
@@ -3520,11 +3530,9 @@ final class LiveCaptureProcessor: ObservableObject {
             } else {
                 session.statusMessage = "Could not commit Clear, so nothing was cleared. Check the Backup Folder and try again."
             }
-            return
+            return false
         }
-        session.finishPreparedClear()
-        clearSessionState()
-        session.releaseSettingsSnapshotIfEmpty()
+        return true
     }
 
     /// Nothing of the current session is left here: no staged or in-flight segment, no OCR call, no Finish
@@ -4241,7 +4249,9 @@ final class LiveCaptureProcessor: ObservableObject {
         // Overwriting an existing destination is now collision-proof (numbering continues from the folder's
         // max), so this should be unreachable in practice — but if a name ever does collide, send the old
         // file to the Trash (recoverable), never a hard delete.
-        if replaceExisting, fm.fileExists(atPath: dest.path) { CaptureSession.trashOrRemove(dest, fm) }
+        if replaceExisting, fm.fileExists(atPath: dest.path), !CaptureSession.trashOrRemove(dest, fm) {
+            return .failed
+        }
         do { try fm.moveItem(at: src, to: dest); return .moved } catch { return .failed }
     }
 

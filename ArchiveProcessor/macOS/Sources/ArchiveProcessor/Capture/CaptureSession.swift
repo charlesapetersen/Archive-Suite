@@ -408,7 +408,7 @@ final class CaptureSession: ObservableObject {
     /// On first activity, fix the session's processing mode from Settings and — for live — snapshot
     /// the config so mid-session Settings changes don't affect the running session.
     func activateProcessingIfNeeded(allowCredentialInteraction: Bool = true) {
-        guard processingMode == .undecided else { return }
+        guard processingMode == .undecided, clearPhase != "committed" else { return }
         if let dir = recoveryTestStagingDir, let cfg = recoveryTestSettings {
             if recoveryTestResumesStaging {   // test-armed relaunch only; see `_recoveryTestArmRelaunch`
                 config = cfg
@@ -631,7 +631,7 @@ final class CaptureSession: ObservableObject {
     private(set) var clearToken: String?
     /// The subset known to be on disk. An in-memory-only ID still refuses late pages, but source retirement
     /// must wait until a manifest write confirms that ID is durable.
-    private var durableFiledGroupIds: Set<String> = []
+    private(set) var durableFiledGroupIds: Set<String> = []
     /// Exact Stage-for-later originals that have a verified Process Files output. They stay in
     /// the Backup Folder, outside the active roster and its Clear/Remove actions.
     private var completedHandoffPhotos: [String: PreservationCopy.Fingerprint] = [:]
@@ -653,17 +653,11 @@ final class CaptureSession: ObservableObject {
         return base.appendingPathComponent("Archive Processor Live Capture", isDirectory: true)
     }
 
-    /// Move an item to the macOS Trash instead of hard-deleting it, so anything the app removes after
-    /// processing stays recoverable (Finder → Put Back). This is the **Recovery Core Directive** in code:
-    /// the app never *permanently* deletes an irreplaceable capture. Falls back to a hard delete ONLY if
-    /// trashing genuinely fails (e.g. a volume with no Trash) — leaving a half-deleted file behind would be
-    /// worse. Returns true iff the item went to the Trash (false = fell back to remove, or nothing was
-    /// there). Safe on a missing path. `nonisolated static` so finalize/cleanup can call it from any context.
+    /// Retire an item through macOS Trash (Finder → Put Back). A confirmed missing source is already
+    /// retired. On refusal, leave the file in place and let the caller keep its recovery record.
     @discardableResult
     nonisolated static func trashOrRemove(_ url: URL, _ fm: FileManager = .default) -> Bool {
-        guard fm.fileExists(atPath: url.path) else { return false }
-        do { try fm.trashItem(at: url, resultingItemURL: nil); return true }
-        catch { try? fm.removeItem(at: url); return false }
+        CaptureTrash.move(url, using: fm)
     }
 
     /// Pre-visible-backup location (older builds stored sessions here). Any session left here is
@@ -776,12 +770,15 @@ final class CaptureSession: ObservableObject {
         return URL(fileURLWithPath: base).appendingPathComponent(token, isDirectory: true)
     }
 
-    init() {
-        let root = Self.backupRoot
+    private let trashFileManager: FileManager
+
+    init(trashFileManager: FileManager = .default, backupRootOverride: URL? = nil) {
+        self.trashFileManager = trashFileManager
+        let root = backupRootOverride ?? Self.backupRoot
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         // Move any in-flight session left by an older build into the VISIBLE root, so its photos are
         // Finder-discoverable and every further ingest for it lands there too (not the hidden container).
-        if ProcessInfo.processInfo.environment["ARCHIVEPROC_TEST_BACKUP_ROOT"] == nil {
+        if backupRootOverride == nil, ProcessInfo.processInfo.environment["ARCHIVEPROC_TEST_BACKUP_ROOT"] == nil {
             Self.migrateLegacySessions(into: root)
         }
         // Drop leftover empty session folders (their photos were already cleared at a successful finalize)
@@ -1103,7 +1100,11 @@ final class CaptureSession: ObservableObject {
             // leave the session untouched and ask the operator to retry Clear or choose Live mode.
             activateProcessingIfNeeded()
             guard clearPhase == nil else {
-                statusMessage = "A previous Clear is still being recovered. Restart Archive Processor with Live processing enabled, or Clear this session again before receiving more photos."
+                if clearPhase == "committed" {
+                    statusMessage = "Clear is still pending. Check the Backup Folder and click Clear again before receiving more photos."
+                } else {
+                    statusMessage = "A previous Clear is still being recovered. Restart Archive Processor with Live processing enabled, or Clear this session again before receiving more photos."
+                }
                 return nil
             }
         }
@@ -1210,12 +1211,7 @@ final class CaptureSession: ObservableObject {
             statusMessage = "This segment is already staged or being staged. Retry/re-stage it before removing a page."
             return
         }
-        // W3.cap-r3 — stop this page's paid OCR BEFORE its source goes to the Trash: the page is leaving the
-        // session, so nobody will ever read the result. (No-op unless live, and while its segment is
-        // mid-finalize — see `photoRemoved`.)
-        if processingMode == .live { liveProcessor.photoRemoved(photos[idx]) }
-        Self.trashOrRemove(photos[idx].url)   // to Trash, not a hard delete — recoverable
-        photos.remove(at: idx)
+        guard retirePhoto(at: idx) else { return }
         if writeManifest(), liveProcessor.trainingWarning != nil {
             releaseSettingsSnapshotIfEmpty()
         }
@@ -1228,13 +1224,37 @@ final class CaptureSession: ObservableObject {
     func removePhotoIfSafe(groupId: String, seq: Int) {
         if processingMode == .live && liveProcessor.isFinalized(groupId) { return }
         guard let idx = photos.firstIndex(where: { $0.groupId == groupId && $0.seq == seq }) else { return }
-        // W3.cap-r3 — the phone moved this page to another group, so the OCR started for the OLD copy is
-        // money nobody will read. Cancel it before the source is trashed. (The new group's own copy was
-        // ingested under a different `(groupId, seq)`; both callers skip `rg == groupId`.)
-        if processingMode == .live { liveProcessor.photoRemoved(photos[idx]) }
-        Self.trashOrRemove(photos[idx].url)   // to Trash, not a hard delete — recoverable
-        photos.remove(at: idx)
+        guard retirePhoto(at: idx) else { return }
         writeManifest()
+    }
+
+    private func retirePhoto(at index: Int) -> Bool {
+        let photo = photos[index]
+        guard Self.trashOrRemove(photo.url, trashFileManager) else {
+            statusMessage = Self.trashRefusalMessage(count: 1)
+            return false
+        }
+        // Cancel the page's OCR only after retirement succeeds. A refused move leaves its task usable.
+        if processingMode == .live { liveProcessor.photoRemoved(photo) }
+        photos.remove(at: index)
+        return true
+    }
+
+    /// Keep both unselected photos and ones whose Trash move was refused, in capture order.
+    private func retirePhotos(where shouldRetire: (CapturedPhoto) -> Bool) -> Int {
+        var refused = 0
+        photos = photos.filter { photo in
+            guard shouldRetire(photo) else { return true }
+            guard !Self.trashOrRemove(photo.url, trashFileManager) else { return false }
+            refused += 1
+            return true
+        }
+        return refused
+    }
+
+    private static func trashRefusalMessage(count: Int) -> String {
+        if count == 1 { return "Could not move 1 photo to Trash. It remains in the Backup Folder." }
+        return "Could not move \(count) photos to Trash. They remain in the Backup Folder."
     }
 
     /// Mark the beginning of a coordinated Clear without changing recoverable state. If staging invalidation
@@ -1281,22 +1301,30 @@ final class CaptureSession: ObservableObject {
                 return
             }
         }
-        for p in photos { Self.trashOrRemove(p.url) }   // to Trash, not a hard delete — recoverable
-        photos = []
+        let refused = retirePhotos { _ in true }
         handedOffFiles.removeAll()
         completedDocGroups.removeAll()
         resolvedGroupIds.removeAll(); macTags.removeAll(); containerFields.removeAll(); containerFallbacks.removeAll()   // B9: keep the persisted resolve state in sync
-        if writeManifest(preserveClearMarker: false) { clearPhase = nil; clearToken = nil }
-        statusMessage = serverRunning ? "Listening on port \(listenPort)." : "Idle"
+        let saved = writeManifest(preserveClearMarker: refused > 0)
+        if refused > 0 {
+            statusMessage = Self.trashRefusalMessage(count: refused) + " Click Clear to try again."
+        } else if saved {
+            clearPhase = nil; clearToken = nil
+            statusMessage = serverRunning ? "Listening on port \(listenPort)." : "Idle"
+        } else {
+            statusMessage = "Could not save the cleared capture list. Check the Backup Folder and click Clear to try again."
+        }
     }
 
     /// Stage-for-later and File Relay callers use the same crash-safe ordering even without a live staging
     /// manifest to coordinate.
     func clear() {
-        let token = UUID().uuidString
-        guard prepareClear(token: token), commitPreparedClear(token: token) else {
-            statusMessage = "Could not save the cleared capture list, so nothing was cleared. Check the Backup Folder and try again."
-            return
+        if clearPhase != "committed" {
+            let token = UUID().uuidString
+            guard prepareClear(token: token), commitPreparedClear(token: token) else {
+                statusMessage = "Could not save the cleared capture list, so nothing was cleared. Check the Backup Folder and try again."
+                return
+            }
         }
         finishPreparedClear()
         releaseSettingsSnapshotIfEmpty()
@@ -1328,17 +1356,20 @@ final class CaptureSession: ObservableObject {
         // The output's caller must save this ledger before reclaiming staging. Keep originals if its write
         // fails, including direct/test callers that have not recorded it yet.
         guard recordFiledGroups(idsToRecord) else { return false }
-        for p in removed { Self.trashOrRemove(p.url) }   // to Trash, not a hard delete — recoverable
-        photos = photos.filter { !filed.contains($0.url) }
+        let refused = retirePhotos { filed.contains($0.url) }
         if photos.isEmpty {
             completedDocGroups.removeAll(); resolvedGroupIds.removeAll(); macTags.removeAll(); containerFields.removeAll(); containerFallbacks.removeAll()
         }
         let refreshed = writeManifest()
-        statusMessage = serverRunning ? "Listening on port \(listenPort)." : "Idle"
+        var warnings: [String] = []
+        if refused > 0 { warnings.append(Self.trashRefusalMessage(count: refused)) }
         if !refreshed {
-            statusMessage = "Filed group IDs were saved, but the session manifest could not be refreshed after cleanup. Check the Backup Folder before continuing."
+            warnings.append("The capture list could not be saved after cleanup. Check the Backup Folder before continuing.")
         }
-        return true
+        statusMessage = warnings.isEmpty
+            ? (serverRunning ? "Listening on port \(listenPort)." : "Idle")
+            : warnings.joined(separator: " ")
+        return warnings.isEmpty
     }
 
     /// Reveal this session's backup folder in Finder. Every photo the phone sends is stored there until
@@ -1497,6 +1528,7 @@ final class CaptureSession: ObservableObject {
         // A delayed phone retry can arrive after this group was filed. Acknowledge it without reviving tag
         // state or creating a second document; `ingest` already surfaces the operator message.
         if filedGroupIds.contains(groupId) { return true }
+        guard clearPhase != "committed" else { return false }
         let previousPhotos = photos.indices.filter { photos[$0].groupId == groupId }.map {
             (index: $0, quality: photos[$0].quality, year: photos[$0].year, month: photos[$0].month)
         }
@@ -1531,7 +1563,7 @@ final class CaptureSession: ObservableObject {
     /// the last segment if the operator finished without tapping End segment — so nothing is stranded.
     @discardableResult
     func completeAllOpenDocGroups() -> Bool {
-        guard relayPhonePendingCount == 0, aoaPhonePendingCount == 0 else { return false }
+        guard clearPhase != "committed", relayPhonePendingCount == 0, aoaPhonePendingCount == 0 else { return false }
         var newlyCompleted: [String] = []
         for g in groups where g.type == .document && !resolvedGroupIds.contains(g.id)
             && !filedGroupIds.contains(g.id) {
@@ -1607,6 +1639,10 @@ final class CaptureSession: ObservableObject {
     func orderedFilesAndGroups() -> (files: [URL], boundaries: [Bool], types: [CaptureGroupType],
                                      qualities: [String?], years: [Int?], months: [Int?], subjects: [[String]],
                                      historicalDates: [ArchiveDate?]) {
+        guard clearPhase != "committed" else {
+            statusMessage = "Clear is still pending. Check the Backup Folder and click Clear again."
+            return ([], [], [], [], [], [], [], [])
+        }
         guard let recoveredStaged = liveProcessor.recoveredStagedGroupIds() else {
             statusMessage = "A saved processing record in the Backup Folder could not be verified. Files were not handed off; inspect that folder before retrying."
             return ([], [], [], [], [], [], [], [])
@@ -1765,7 +1801,8 @@ final class CaptureSession: ObservableObject {
                 // (a tampered/legacy manifest must not become a path-traversal on restore).
                 guard !e.name.contains("/"), !e.name.contains("..") else { continue }
                 let url = folder.appendingPathComponent(e.name)
-                guard fm.fileExists(atPath: url.path) else { continue }
+                // A denied lookup must not erase the entry from a pending Clear or a filed group's recovery roster.
+                guard fm.fileExists(atPath: url.path) || !CaptureTrash.isMissing(url, using: fm) else { continue }
                 restored.append(CapturedPhoto(
                     url: url, groupId: e.groupId, seq: e.seq,
                     type: CaptureGroupType(rawValue: e.type) ?? .document,
@@ -1830,8 +1867,7 @@ final class CaptureSession: ObservableObject {
             guard (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
             guard isReclaimableEmptySession(folder, relayBases: relayBases, fm: fm) else { continue }
             // Recovery Core Directive: to the Trash (Put Back), NEVER a hard `removeItem`.
-            Self.trashOrRemove(folder)
-            reclaimed.append(folder)
+            if Self.trashOrRemove(folder) { reclaimed.append(folder) }
         }
         return reclaimed
     }

@@ -523,7 +523,7 @@ struct LiveCaptureView: View {
     /// confirms the processed work being discarded and explains where copies remain recoverable.
     @ViewBuilder private var clearButton: some View {
         Button {
-            if session.photos.isEmpty {
+            if session.photos.isEmpty && session.clearPhase != "committed" {
                 confirmingEmptyPaneClear = true
             } else {
                 liveProc.clearSession()
@@ -623,17 +623,18 @@ struct LiveCaptureView: View {
                     if !sessionIsLive {
                         Button("Process \(session.photos.count) →") { stageForProcessing() }
                             .prominentButtonStyle()
-                            .disabled(processor.isProcessing)
+                            .disabled(processor.isProcessing || session.clearPhase == "committed")
                     } else if session.processingMode == .undecided {
                         // Live mode, but the session was never activated — e.g. photos recovered after
                         // a restart. Resume the live pipeline (OCR + per-segment tag cards) so these
                         // photos can be processed instead of only cleared.
                         Button("Process \(session.photos.count) →") { session.activateProcessingIfNeeded() }
                             .prominentButtonStyle()
+                            .disabled(session.clearPhase == "committed")
                     } else {
                         liveFinishControls
                     }
-                } else if liveProc.hasUnfiledWork {
+                } else if liveProc.hasUnfiledWork || session.clearPhase == "committed" {
                     // Removing the last thumbnail can leave staged work that still needs Finish or Clear.
                     clearButton
                     liveFinishControls

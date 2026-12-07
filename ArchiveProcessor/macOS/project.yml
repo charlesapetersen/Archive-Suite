@@ -148,6 +148,7 @@ targets:
       - path: Tests/Shared
       - path: Tests/ArchiveProcessorTests
         excludes: [Fixtures]
+      - path: Sources/ArchiveProcessor/Capture/CaptureTrash.swift
       - path: Sources/ArchiveProcessor/Models/ProcessingQueueStore.swift
       - path: Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift
       - path: Sources/ArchiveProcessor/OCR/ImageEncoding.swift
