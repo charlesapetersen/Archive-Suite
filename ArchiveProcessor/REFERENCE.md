@@ -136,6 +136,9 @@ as one image. Both sides of an accepted spread enter the ordinary OCR and deskew
 pages and are filed together. Their original can be viewed as a whole. Improve OCR rereads the chosen
 side from that same verified original.
 
+In Segment & Tag, choosing the first side as a document's last page includes both sides in the
+highlighted segment and tag card. The filed catalogue uses that same document grouping.
+
 PDF routes, capture handoffs, Migration Kit, paid batches, Copy Source Tags, and runs exporting
 separate originals keep the photograph whole. The setting can add one OCR read per accepted spread.
 If a split is included in a document merge, the preservation record covers every page of that PDF.

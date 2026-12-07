@@ -320,6 +320,13 @@ extension OCRProcessor {
                 segmentBySource[source] = index
             }
         }
+        if savedPostOCRProgress.manualSegmentAndTag?.completed == true {
+            for pair in run.spreadPairs {
+                guard let first = segmentBySource[pair[0]], segmentBySource[pair[1]] == first else {
+                    throw FacingSpreadFilingFailure()
+                }
+            }
+        }
         var planned: [URL: [OutputFileSafety.ArtifactMove]] = [:]
         if organizing && !collectionSegments.isEmpty {
             try CollectionSegmenter().organizeOutput(

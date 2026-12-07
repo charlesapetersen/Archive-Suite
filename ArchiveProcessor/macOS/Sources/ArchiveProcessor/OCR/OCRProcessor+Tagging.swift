@@ -1346,17 +1346,22 @@ extension OCRProcessor {
         // Build the ordered image list (excluding already-removed files). Kind + rotation seed from
         // the OCR classifications; both are user-editable in the UI.
         let folderStarts = treeFolderStarts(in: files, excluding: removedSourceURLs)
+        let spreadPairs = catalogueRun?.spreadPairs ?? []
+        let facingPages = Set(spreadPairs.joined())
+        let secondFacingPages = Set(spreadPairs.compactMap(\.last))
         var images: [ManualSegImage] = []
         for (i, url) in files.enumerated() {
             guard !removedSourceURLs.contains(url), i < jobs.count else { continue }
             let cls = jobs[i].result?.classification
-            let kind: ManualPhotoKind = cls == .boxLabel ? .box : (cls == .folderLabel ? .folder : .document)
+            let kind: ManualPhotoKind = facingPages.contains(url) ? .document
+                : cls == .boxLabel ? .box : (cls == .folderLabel ? .folder : .document)
             images.append(ManualSegImage(
                 fileIndex: i,
                 url: url,
                 rotationDegrees: jobs[i].result?.rotationDegrees ?? 0,
                 kind: kind,
-                startsTreeFolder: folderStarts.contains(i)
+                startsTreeFolder: folderStarts.contains(i),
+                isSecondFacingPage: secondFacingPages.contains(url)
             ))
         }
         guard !images.isEmpty else { return true }
@@ -1372,7 +1377,7 @@ extension OCRProcessor {
             for i in images.indices {
                 let path = images[i].url.standardizedFileURL.path
                 indexByPath[path] = i
-                if let kind = savedSeg.kinds[path] {
+                if let kind = savedSeg.kinds[path], !facingPages.contains(images[i].url) {
                     images[i].kind = kind == "box" ? .box : (kind == "folder" ? .folder : .document)
                 }
                 if let rot = savedSeg.rotations[path] {
@@ -1380,11 +1385,11 @@ extension OCRProcessor {
                 }
             }
             for path in savedSeg.removedPaths {
-                if let idx = indexByPath[path] { restoredRemoved.insert(idx) }
+                if let idx = indexByPath[path], !facingPages.contains(images[idx].url) { restoredRemoved.insert(idx) }
             }
             for entry in savedSeg.completedSegments {
                 let indices = entry.pagePaths.compactMap { indexByPath[$0] }
-                guard !indices.isEmpty else { continue }
+                guard !indices.isEmpty, Self.manualSegKeepsFacingPagesTogether(indices, in: images) else { continue }
                 var data = SegmentTagData()
                 data.year = entry.year
                 data.month = entry.month
@@ -1419,7 +1424,8 @@ extension OCRProcessor {
         defer {
             if segmentTagCollectionReview === names { segmentTagCollectionReview = nil }
         }
-        var needsReview = savedSeg?.completed != true
+        // An interrupted review that approved only one side must offer the intact pair again.
+        var needsReview = savedSeg?.completed != true || (!spreadPairs.isEmpty && manualSegPendingStart != nil)
         while !Task.isCancelled {
             if needsReview {
                 statusMessage = "Manual segmentation & tagging: \(images.count) image\(images.count == 1 ? "" : "s")."
@@ -1625,10 +1631,25 @@ extension OCRProcessor {
         }
         return end
     }
-    /// The last index of the pending segment given the current focus (clamped into the run).
+    private static func manualSegEndsBetweenFacingPages(after index: Int, in images: [ManualSegImage]) -> Bool {
+        images.indices.contains(index + 1) && images[index + 1].isSecondFacingPage
+    }
+
+    private static func manualSegKeepsFacingPagesTogether(_ indices: [Int], in images: [ManualSegImage]) -> Bool {
+        let pages = Set(indices)
+        return indices.allSatisfy { index in
+            images.indices.contains(index)
+                && (!images[index].isSecondFacingPage || pages.contains(index - 1))
+                && (!manualSegEndsBetweenFacingPages(after: index, in: images) || pages.contains(index + 1))
+        }
+    }
+
+    /// The last index shown in the pending segment. Selecting the first side includes its mate.
     var manualSegPendingEnd: Int? {
-        guard let s = manualSegPendingStart else { return nil }
-        return min(max(manualSegFocus, s), manualSegRunEnd(from: s))
+        guard let start = manualSegPendingStart else { return nil }
+        let runEnd = manualSegRunEnd(from: start)
+        let end = min(max(manualSegFocus, start), runEnd)
+        return end < runEnd && Self.manualSegEndsBetweenFacingPages(after: end, in: manualSegImages) ? end + 1 : end
     }
     /// The array-index range currently highlighted as the pending segment (nil while none).
     var manualSegPendingRange: ClosedRange<Int>? {
@@ -1714,6 +1735,7 @@ extension OCRProcessor {
     func manualSegReopenDraft(for pages: [Int]) -> Bool {
         guard awaitingManualSegTag, let first = pages.first, let last = pages.last,
               manualSegPendingStart == first, last <= manualSegRunEnd(from: first),
+              Self.manualSegKeepsFacingPagesTogether(pages, in: manualSegImages),
               manualSegDocumentPages(in: first...last) == pages else { return false }
         if let current = manualSegTaggingRange, manualSegDocumentPages(in: current) == pages { return true }
         manualSegCancelTagging()
@@ -1753,7 +1775,8 @@ extension OCRProcessor {
         guard canReviseSegmentAndTag, let lastPage = segment.indices.last else { return false }
         let updated: [CompletedManualSegment]
         if saved {
-            guard manualSegConsumed.isDisjoint(with: segment.indices) else { return false }
+            guard manualSegConsumed.isDisjoint(with: segment.indices),
+                  Self.manualSegKeepsFacingPagesTogether(segment.indices, in: manualSegImages) else { return false }
             updated = manualSegCompleted + [segment]
         } else {
             guard manualSegCompleted.last?.id == segment.id else { return false }

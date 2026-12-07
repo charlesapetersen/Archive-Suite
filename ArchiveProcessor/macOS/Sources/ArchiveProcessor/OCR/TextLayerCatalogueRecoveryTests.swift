@@ -219,8 +219,134 @@ extension TextLayerTestDriver {
             check("spread opt-in off keeps one reading page",
                   processor.outputURLMap[sources[0]].flatMap { catalogueRecord(at: $0) }
                     .map { Set($0.pages.compactMap(\.sourcePageID)).count } == 1, processor.statusMessage)
+            try await facingSpreadManualReviewChecks(in: dir, sources: [sources[1], sources[0], sources[2]], model: model)
         } catch {
             check("spread headless mixed run and recovery", false, "\(error)")
+        }
+    }
+
+    private static func facingSpreadManualReviewChecks(in dir: URL, sources: [URL], model: LLMModel) async throws {
+        let unsplit = try Data(contentsOf: sources[1])
+        func subjects(in document: CatalogueRecord.Document) -> [String] {
+            if case .value(let subjects) = document.fields?.subjects?.current { return subjects }
+            return []
+        }
+        func openReview(_ processor: OCRProcessor, run: @escaping @MainActor () async -> Void) async -> Task<Void, Never> {
+            var finished = false
+            let task = Task {
+                await run()
+                finished = true
+            }
+            processor.processingTask = task
+            let deadline = ContinuousClock.now + .seconds(30)
+            while processor.manualSegContinuation == nil, !finished, ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            return task
+        }
+        for (index, scenario) in ["first side selected", "both sides selected", "resumed review"].enumerated() {
+            let output = dir.appendingPathComponent("manual-spread-\(index)", isDirectory: true)
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+            let fresh = OCRProcessor()
+            fresh.taggingMode = .human
+            fresh.segmentationApproach = .manual
+            fresh.mergeDocuments = true
+            fresh.rotationMode = .off
+            fresh.reviewRotation = false
+            var processor = fresh
+            var task = await openReview(fresh) {
+                await fresh.startProcessing(
+                    files: sources, provider: .appleVision, model: model, thinkingLevel: nil, apiKey: "", visionTextAPIKey: "",
+                    outputDirectory: output, batchMode: false, enableTagging: true,
+                    segmentationContext: .init(), facingSpreadOrder: .leftToRight, reviewSpread: { _ in .split })
+            }
+            guard processor.manualSegContinuation != nil, processor.manualSegImages.count == 4,
+                  let pair = processor.catalogueRun?.spreadPairs.first else {
+                check("S-127 \(scenario): manual review opened with the accepted split", false, processor.statusMessage)
+                processor.cancel()
+                await task.value
+                return
+            }
+
+            if index == 2 {
+                // Seed the completed review the unpatched run could have saved before filing began.
+                let oldCards = zip([[0, 1], [2], [3]], [("1960", "Budget"), ("1958", "Trade"), ("1961", "Elections")])
+                    .map { pages, metadata in
+                        CompletedManualSegment(indices: pages,
+                                               tags: SegmentTagData(year: metadata.0, subjectTags: [metadata.1]))
+                    }
+                let saved = fresh.persistManualSegmentAndTagProgress(completed: true, segments: oldCards)
+                fresh.cancel()
+                await task.value
+                let resumed = OCRProcessor()
+                task = await openReview(resumed) { await resumed.resumeRun(apiKey: "") }
+                processor = resumed
+                guard saved, resumed.manualSegContinuation != nil, resumed.manualSegCompleted.map(\.indices) == [[3]] else {
+                    check("S-127 resume opens the incompatible cards and keeps the other approval", false, resumed.statusMessage)
+                    resumed.cancel()
+                    await task.value
+                    return
+                }
+                check("S-127 resume opens the incompatible cards and keeps the other approval", true)
+            }
+
+            processor.manualSegFocus = index == 1 ? 2 : 1
+            check("S-127 \(scenario): review highlights both halves before approval", processor.manualSegPendingRange == 0...2)
+            var approved = processor.manualSegCompleted
+            let reviewSubjects = ["Budget", "Elections", "Railways"]
+            for (index, subject) in reviewSubjects.enumerated() where processor.manualSegRemainingDocCount > 0 {
+                processor.manualSegEndAndTag()
+                processor.manualSegDraftTags.year = String(1960 + index)
+                processor.manualSegDraftTags.subjectTags = [subject]
+                if let segment = processor.manualSegCommitPendingSegment() {
+                    approved.append(segment)
+                    if index == 0 {
+                        let undone = processor.manualSegSetSegmentSaved(segment, saved: false)
+                        let reopened = processor.manualSegReopenDraft(for: segment.indices)
+                        let tags = processor.manualSegDraftTags
+                        let redone = processor.manualSegSetSegmentSaved(segment, saved: true)
+                        check("S-127 \(scenario): undo and redo restore the exact pair and its tags",
+                              undone && reopened && redone && tags.year == "1960" && tags.subjectTags == [subject])
+                    }
+                }
+            }
+            if processor.manualSegCanFinish { processor.confirmManualSegTag() } else { processor.cancel() }
+            await task.value
+
+            let filed = Set(processor.outputURLMap.values)
+            let records = filed.compactMap { catalogueRecord(at: $0) }
+            let filedTags = records.flatMap(\.documents).compactMap { document -> String? in
+                guard case .value(let date) = document.fields?.documentDate?.current else { return nil }
+                return "\(date.date.wireValue) \(subjects(in: document).joined(separator: ", "))"
+            }.sorted()
+            approved.sort { $0.indices[0] < $1.indices[0] }
+            let reviewedTags = approved.map { "\($0.tags.year) \($0.tags.subjectTags.joined(separator: ", "))" }
+            check("S-127 \(scenario): every approved date and subject has a filed document",
+                  approved.map(\.indices) == [[0, 1, 2], [3]] && filedTags == reviewedTags,
+                  "reviewed \(approved.map(\.indices)) \(reviewedTags), filed \(filedTags)")
+            guard let pdf = processor.outputURLMap[pair[0]], let record = catalogueRecord(at: pdf),
+                  let lookup = ReOCRImageInput.Lookup(root: output, relativePath: pdf.lastPathComponent,
+                                                      snapshot: try Data(contentsOf: pdf)) else {
+                check("S-127 \(scenario): the pair was filed with a verified companion", false, processor.statusMessage)
+                continue
+            }
+            check("S-127 \(scenario): the reading PDF follows the approved grouping",
+                  filed.count == 2 && processor.outputURLMap[sources[0]] == pdf && processor.outputURLMap[pair[1]] == pdf
+                    && Set(record.pages.compactMap(\.sourcePageID)).count == 3
+                    && record.documents.flatMap { subjects(in: $0) } == ["Budget"],
+                  "\(filed.count) filed PDFs, \(record.pages.count) physical pages in the facing-page PDF")
+
+            let images = record.pages.filter { $0.role != "text" }
+            guard images.count >= 2, case .success(let first) = try lookup.original(physicalPageIndex: images[images.count - 2].physicalIndex),
+                  case .success(let second) = try lookup.original(physicalPageIndex: images[images.count - 1].physicalIndex) else {
+                check("S-127 \(scenario): both sides resolve to the same untouched photograph", false)
+                continue
+            }
+            check("S-127 \(scenario): both sides resolve to the same untouched photograph",
+                  first.fileURL == second.fileURL && first.bytes == unsplit && second.bytes == unsplit
+                    && first.selection.originalPageIndex == 0 && second.selection.originalPageIndex == 0
+                    && first.selection.facingPage?.side == .left && second.selection.facingPage?.side == .right
+                    && (try? Data(contentsOf: sources[1])) == unsplit)
         }
     }
 

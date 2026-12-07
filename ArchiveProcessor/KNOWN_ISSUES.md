@@ -2,6 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Facing-page filing could drop a document approved in Segment & Tag
+
+Selecting the first half of a split photograph as a document's end now includes the second half in
+the highlighted segment and tag card. Both halves carry the approved document grouping into the
+catalogue and refer to one untouched original photograph.
+[Verification record](../verification/SUSPECTS.md#s-127--facing-page-filing-can-override-a-saved-document-boundary)
+(accepted: fixed by W49.proc-s127-verify)
+
 ## FIXED (2026-12-06) — Migration Wizard handoff could replace an idle Process Files selection
 
 When files are already listed and no run is underway, the wizard asks the user to clear the list when ready.

@@ -21505,3 +21505,9 @@ No migration written: nothing to migrate.
   Confirmed post-RC `CorpusConversionTool.swift` (`11e6b6271`) is wholly `#if DEBUG` (zero Release impact, no S1/S2 suspect filed) and noted that it currently breaks both `lint-release-drivers.sh` and `check-pipeline-seam.sh` until extracted or allowlisted. Pure light/read-only verification (`$0` API spend, no Xcode builds, no VM/Colab runs).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reverify-cross-family -->
+- [x] **W49.proc-s127-verify — Keep facing-page review and catalogue filing in agreement [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) · Completed 2026-12-06 (this commit).
+  Reproduced [S-127](verification/SUSPECTS.md#s-127--facing-page-filing-can-override-a-saved-document-boundary) on baseline `8f1704d18`: ending a document on the first half of a split facing-page photograph dropped the second approved document's catalogue record after output merged both halves.
+  Segment & Tag review now includes both halves in the selected segment and approval, verifies pair membership on save/replay, reopens incompatible saved reviews on resume, and checks shared document ownership in catalogue drafting while keeping the untouched preservation photograph intact.
+  Debug build succeeded with 0 warnings; `ArchiveProcessorTests` via `xcrun xctest` passed `154/154` (1 opt-in photograph holdout skipped, 0 failures); `test-text-layer.sh` (`ALL PASS`, including all S-127 first-side, both-sides, undo/redo, resume, and preservation checks) and `veraPDF` PDF/A-2b passed under heavy-lock; release-driver lint matched the pre-existing `CorpusConversionTool.swift` baseline.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s127-verify -->

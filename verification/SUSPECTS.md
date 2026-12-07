@@ -2122,7 +2122,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Segment & Tag lets the user end a document at the first half of a split photo and give the second half a different document's tags. At output, `outputMergeSegments` forces the halves into one PDF and can split surrounding merge groups. The catalogue still uses the reviewed segmentation for document ownership and takes the merged PDF's document fields from its first input. The second approved document can lose its only catalogue representation.
 - **Would confirm it:** In a scratch Segment & Tag run, end the first of two accepted facing pages as a document, approve distinct dates or subjects for both sides, and file. Check which boundaries and fields survived in the filed PDF and companion. Use both halves in one approved segment as a control.
 - **Would clear it:** Review enforces the pair before the user commits incompatible segmentation and tags, or filing preserves both approved document identities and fields while keeping the physical pair together.
-- **Status:** `open` · `W49.proc-s127-verify`.
+- **Status:** `fixed` (2026-12-06, `W49.proc-s127-verify`) — Reproduced on baseline `8f1704d18` where catalogue filing dropped the second approved document after merging facing halves. Patched Segment & Tag review, save/replay, resume, and catalogue drafting so both halves of a split facing-page photograph share one document owner and grouping while keeping the untouched preservation pair intact (`ArchiveProcessorTests` 154/154 + `test-text-layer.sh` ALL PASS + `veraPDF` PDF/A-2b).
 
 ### S-128 · DMG packaging can accept a libusb kit and apps from the wrong build
 
