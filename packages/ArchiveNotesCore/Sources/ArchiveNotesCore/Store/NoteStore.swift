@@ -109,7 +109,11 @@ public actor NoteStore {
     }
 
     public nonisolated static func assetsDir(root: URL, id: UUID) -> URL {
-        itemDir(root: root, id: id).appendingPathComponent("assets", isDirectory: true)
+        entryAssetsDir(itemDir(root: root, id: id))
+    }
+
+    private nonisolated static func entryAssetsDir(_ dir: URL) -> URL {
+        dir.appendingPathComponent("assets", isDirectory: true)
     }
 
     public func itemDir(_ id: UUID) -> URL { Self.itemDir(root: root, id: id) }
@@ -152,53 +156,52 @@ public actor NoteStore {
     /// extends the actor's serialization to cooperating external editors/sync clients. Metadata-only
     /// edits do not conflict. No suspension is allowed between the comparison and replacement.
     public func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) throws -> BodySave {
-        let url = try markdownCandidate(for: id, in: itemDir(id))
-        var coordinationError: NSError?
-        var result: Result<BodySave, Error>?
-        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing,
-                                                       error: &coordinationError) { _ in
-            result = Result {
-                guard try markdownCandidate(for: id, in: itemDir(id)).path == url.path else {
-                    throw StoreError.writeFailed("Note moved during save")
+        try saveBody(markdown, basedOn: expectedBody, for: id, in: itemDir(id), recoveryDirectory: itemDir)
+    }
+
+    /// Templates use the same conflict check and keep their recovered drafts under Templates.
+    public func saveTemplateBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) throws -> BodySave {
+        try saveBody(markdown, basedOn: expectedBody, for: id, in: templateDir(id), recoveryDirectory: templateDir)
+    }
+
+    private func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID,
+                          in dir: URL, recoveryDirectory: (UUID) -> URL) throws -> BodySave {
+        try coordinateEntry(id, in: dir) { url in
+            let current = try currentEntryTransaction(id, at: url)
+            let body = BlockParser.serialize(leadingText: current.item.trailingBodyRaw, blocks: current.item.blocks)
+            // An identical already-landed body needs no replacement (or modified-time change).
+            if body == markdown { return BodySave(current: current, recoveredDraft: nil) }
+
+            var edited = current.item
+            let parsed = BlockParser.parse(markdown)
+            edited.trailingBodyRaw = parsed.leadingText
+            edited.blocks = parsed.blocks
+            edited.modified = Date()
+            if body == expectedBody {
+                let ref = recordRevision(try saveEntry(edited, in: dir))
+                return BodySave(current: ItemTransaction(item: edited, ref: ref), recoveredDraft: nil)
+            }
+
+            edited.id = UUID()
+            edited.title += Self.recoveredDraftTitleSuffix
+            edited.created = edited.modified
+            let draftDir = recoveryDirectory(edited.id)
+            let fm = FileManager.default
+            try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)
+            do {
+                // Finish copying assets before publishing the recovered Markdown.
+                let sourceAssets = Self.entryAssetsDir(dir)
+                if fm.fileExists(atPath: sourceAssets.path) {
+                    try copyRecoveryAssets(from: sourceAssets, to: Self.entryAssetsDir(draftDir),
+                                           itemRoot: dir.resolvingSymlinksInPath())
                 }
-                let current = try currentItemTransaction(id)
-                let body = BlockParser.serialize(leadingText: current.item.trailingBodyRaw,
-                                                 blocks: current.item.blocks)
-                let parsed = BlockParser.parse(markdown)
-                if body != expectedBody && body != markdown {
-                    var draft = current.item
-                    draft.id = UUID()
-                    draft.title += Self.recoveredDraftTitleSuffix
-                    draft.created = Date()
-                    draft.modified = draft.created
-                    draft.trailingBodyRaw = parsed.leadingText
-                    draft.blocks = parsed.blocks
-                    // Copy before writing the recovery .md: a successful result guarantees that every
-                    // relative asset in the draft still resolves in its new item folder. A failure
-                    // leaves the original untouched and the editor's buffer dirty for retry.
-                    let sourceAssets = assetsDir(id)
-                    let draftDir = itemDir(draft.id)
-                    try FileManager.default.createDirectory(at: draftDir, withIntermediateDirectories: true)
-                    if FileManager.default.fileExists(atPath: sourceAssets.path) {
-                        try copyRecoveryAssets(from: sourceAssets, to: assetsDir(draft.id),
-                                               itemRoot: itemDir(id).resolvingSymlinksInPath())
-                    }
-                    let ref = try create(draft)
-                    return BodySave(current: current, recoveredDraft: ItemTransaction(item: draft, ref: ref))
-                }
-                // An identical already-landed body needs no replacement (or modified-time change).
-                if body == markdown { return BodySave(current: current, recoveredDraft: nil) }
-                let tx = try withEntry(id, in: itemDir(id)) { item in
-                    item.trailingBodyRaw = parsed.leadingText
-                    item.blocks = parsed.blocks
-                    item.modified = Date()
-                }
-                return BodySave(current: tx, recoveredDraft: nil)
+                let ref = recordRevision(try createEntry(edited, in: draftDir))
+                return BodySave(current: current, recoveredDraft: ItemTransaction(item: edited, ref: ref))
+            } catch {
+                try? fm.removeItem(at: draftDir)
+                throw error
             }
         }
-        if let coordinationError { throw coordinationError }
-        guard let result else { throw StoreError.writeFailed("Note save was not coordinated") }
-        return try result.get()
     }
 
     /// Duplicate Note (W49.notes-polish-small): the note's fields and body under a fresh id, titled "<title> copy". Its
@@ -303,19 +306,24 @@ public actor NoteStore {
     public func withItem(_ id: UUID,
                   _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
         let directory = itemDir(id)
-        let url = try markdownCandidate(for: id, in: directory)
-        return try coordinate(url, options: .forReplacing) { coordinated in
-            guard coordinated.path == url.path, try markdownCandidate(for: id, in: directory).path == url.path else {
-                throw StoreError.writeFailed("Note moved during save")
-            }
-            return try withEntry(id, in: directory, mutate)
-        }
+        return try coordinateEntry(id, in: directory) { _ in try withEntry(id, in: directory, mutate) }
     }
 
     /// `withItem` for a template (same atomicity, `Templates/<uuid>/` container).
     public func withTemplate(_ id: UUID,
                       _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
-        try withEntry(id, in: templateDir(id), mutate)
+        let directory = templateDir(id)
+        return try coordinateEntry(id, in: directory) { _ in try withEntry(id, in: directory, mutate) }
+    }
+
+    private func coordinateEntry<T>(_ id: UUID, in dir: URL, _ write: (URL) throws -> T) throws -> T {
+        let url = try markdownCandidate(for: id, in: dir)
+        return try coordinate(url, options: .forReplacing) { coordinated in
+            guard coordinated.path == url.path, try markdownCandidate(for: id, in: dir).path == url.path else {
+                throw StoreError.writeFailed("Markdown file moved during save")
+            }
+            return try write(url)
+        }
     }
 
     /// The atomic load→mutate→save worker behind `withItem` / `withTemplate`. **Do not add an `await`
@@ -348,7 +356,10 @@ public actor NoteStore {
     /// is used after an optimistic metadata projection loses its identity check: callers must not put
     /// the older transaction into the disposable index and briefly show stale metadata in the UI.
     public func currentItemTransaction(_ id: UUID) throws -> ItemTransaction {
-        let url = try markdownCandidate(for: id, in: itemDir(id))
+        try currentEntryTransaction(id, at: markdownCandidate(for: id, in: itemDir(id)))
+    }
+
+    private func currentEntryTransaction(_ id: UUID, at url: URL) throws -> ItemTransaction {
         let mtime = ItemRef.modificationTime(at: url) ?? Date().timeIntervalSinceReferenceDate
         let ref = ItemRef(id: id, url: url, mtime: mtime,
                           revision: revisions[id] ?? 0, identity: FileIdentity.capture(url))
@@ -549,8 +560,7 @@ public actor NoteStore {
     private func createEntry(_ item: Item, in dir: URL) throws -> ItemRef {
         let fm = FileManager.default
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        try fm.createDirectory(at: dir.appendingPathComponent("assets", isDirectory: true),
-                               withIntermediateDirectories: true)
+        try fm.createDirectory(at: Self.entryAssetsDir(dir), withIntermediateDirectories: true)
 
         let filename = Self.sanitizedTitle(item.title) + ".md"
         let fileURL = dir.appendingPathComponent(filename)

@@ -69,11 +69,10 @@ final class NotesModel: ObservableObject {
     var templateEditOwners: [UUID: UUID] = [:]
     var failedTemplateBodySaves: Set<UUID> = []
     var failedTemplateBodyLoads: Set<UUID> = []
-    /// Keep the unsaved body in the shared model if its editor pane disappears after a write error.
-    /// Returning to that template reloads this draft rather than the stale on-disk body.
-    var failedTemplateBodyDrafts: [UUID: String] = [:]
+    /// Keep the unsaved body and its original baseline across a write error, reopen, or retry.
+    var failedTemplateBodyDrafts: [UUID: NoteBodyEditorModel.HeldDraft] = [:]
     /// The last template-body save started per template, which the next one waits for.
-    var templateBodySaveTail: [UUID: Task<Bool, Never>] = [:]
+    var templateBodySaveTail: [UUID: Task<String?, Never>] = [:]
     var deletedTemplateIDs: Set<UUID> = []
 
     /// The notes waiting in the store's Trash, newest deletion first (W40.fix-notes-delete-undo).

@@ -233,9 +233,12 @@ final class EditorFlushRegistry: ObservableObject {
     func registerTemplatePane(_ id: UUID, editor: NoteBodyEditorModel, model: NotesModel,
                               waitForTransitions: @escaping () async -> Void = {}) {
         editor.load = { await model.loadTemplateBody(for: $0) }
-        editor.save = { [weak self] id, markdown in
-            await model.setTemplateBody(markdown, for: id)
+        editor.checkedSave = { [weak self] id, markdown, expectedBody in
+            let saved = await model.setTemplateBody(markdown, basedOn: expectedBody, for: id)
             self?.trackTemplateBody(id, in: model)
+            // The model retains a refused draft for retry and an emergency copy, so the pane can
+            // switch templates. On conflict, return the outside body to reload it.
+            return saved ?? markdown
         }
         register(id, flush: {
             await waitForTransitions()

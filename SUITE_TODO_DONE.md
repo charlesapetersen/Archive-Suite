@@ -21723,3 +21723,10 @@ No migration written: nothing to migrate.
   All 31 ArchiveNotesCore SwiftPM tests passed (29 Swift Testing and 2 XCTest).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s141-verify -->
+
+- [x] **W50.rc2-core-s139-verify — Protect outside template edits during Notes autosave [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 · SHIPPED 2026-12-07 (this commit)
+  Confirmed [S-139](verification/SUSPECTS.md#s-139--template-autosave-can-overwrite-text-saved-by-another-editor) on `1c3049ccf`. A stale scratch template save replaced the outside text and left no recovery copy. The metadata-only control passed.
+  Autosave now compares the body the editor started from with the body on disk. If they diverge, it leaves the original file intact and saves the pending draft as a separate template. A refused save retains the same comparison body for retry. Outside metadata is kept on ordinary saves.
+  All 32 ArchiveNotesCore tests passed after incorporating the upstream Notes file-ID fix.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s139-verify -->

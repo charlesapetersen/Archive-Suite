@@ -55,15 +55,14 @@ final class NoteBodyEditorModel: ObservableObject {
     var load: (UUID) async -> String? = { _ in nil }
     /// Persist edited body markdown for the item (→ `NotesModel.setBody`).
     var save: (UUID, String) async -> Void = { _, _ in }
-    /// Production note editors use this seam: expected body in, actual durable body out; nil means
-    /// failure. Templates retain their lease/draft-aware save seam above.
+    /// Expected body in, settled body out. Nil keeps the draft in this pane. The template adapter
+    /// can settle a refused draft by handing it to the model's template-level retry and vault.
     var checkedSave: ((UUID, String, String) async -> String?)?
     /// Inline asset tasks must land before a recovery snapshot copies the item's assets.
     var prepareSave: () async -> Void = {}
     var onExternalChange: () -> Void = {}
     /// Each checked save's outcome: false when the store refused it (the host copies the draft to the
-    /// emergency vault at once), true when it landed (the host drops that copy). Not called for the
-    /// template `save` seam, which cannot report a refusal.
+    /// emergency vault at once), true when settled (the host drops that copy).
     var onSaveResult: (Bool) -> Void = { _ in }
     /// `loadedID` or `settledSelection` changed. Called synchronously, so whatever the host derives from them is
     /// published in the same pass as the body (W40.fix-notes-inspector-jitter).

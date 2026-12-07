@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s139-verify, 2026-12-07) — Template autosave could overwrite edits made outside Notes
+
+If another editor saves different text while you edit a template in Notes, autosave preserves that file
+and keeps your draft as a separate template with “Recovered draft” in its name. Outside changes to
+metadata are kept when you save a body edit. (accepted: fixed by W50.rc2-core-s139-verify)
+
 ## FIXED (W50.rc2-core-s141-verify, 2026-12-07) — A restored copy could hide the genuine note in search
 
 Notes skips a Markdown file whose ID differs from its folder's ID. Opening or saving the

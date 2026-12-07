@@ -220,7 +220,7 @@ struct NotesModelTemplateTests {
     func editTemplateBodyThenInstantiate() async throws {
         let env = try await makeEnv(); defer { Task { await cleanup(env) } }
         let id = try #require(await env.model.createTemplate(name: "Draft", kind: .note))
-        await env.model.setTemplateBody("Template alpha\n\nSecond line", for: id)
+        await env.model.setTemplateBody("Template alpha\n\nSecond line", basedOn: "", for: id)
         #expect((await env.model.loadTemplateBody(for: id))?.contains("Second line") == true)
         await env.model.renameTemplate(id, to: "Renamed")
         let stored = try await env.store.loadTemplate(id)
@@ -250,7 +250,7 @@ struct NotesModelTemplateTests {
     func failedTemplateBodySaveCanRetry() async throws {
         let env = try await makeEnv(); defer { Task { await cleanup(env) } }
         let id = UUID()
-        #expect(!(await env.model.setTemplateBody("draft", for: id)))
+        #expect(await env.model.setTemplateBody("draft", basedOn: "", for: id) == nil)
         #expect(env.model.hasFailedTemplateBodySave(id))
         #expect(await env.model.loadTemplateBody(for: id) == nil) // missing backing template
         var item = templateItem("Recovered")
@@ -258,7 +258,7 @@ struct NotesModelTemplateTests {
         _ = try await env.store.createTemplate(item)
         await env.model.reloadTemplates()
         #expect(await env.model.loadTemplateBody(for: id) == "draft")
-        #expect(await env.model.setTemplateBody("saved", for: id))
+        #expect(await env.model.setTemplateBody("saved", basedOn: "draft", for: id) == "saved")
         #expect(!env.model.hasFailedTemplateBodySave(id))
     }
 

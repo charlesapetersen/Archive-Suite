@@ -2227,7 +2227,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteStore.withTemplate` / `withEntry`, `NotesModel.setTemplateBody`, and `NoteEditorPane` template save.
 - **Suspected behaviour:** Template autosave sends only the in-app replacement body. The store loads the newest file and overwrites its body without comparing it with the editor's original snapshot. Ordinary note body saves already use a coordinated expected-body check.
 - **Would confirm or clear it:** Open a scratch template, change its body in a second editor, and trigger autosave from the stale template editor. Require the external text and the pending draft to remain recoverable. Keep a metadata-only external edit as a control.
-- **Status:** `open` · `W50.rc2-core-s139-verify`.
+- **Evidence:** On unpatched `1c3049ccf`, the scratch template save replaced the outside text and produced no recovery template. The metadata-only control passed. With the fix, autosave compares against the editor's loaded body, preserves the outside file byte for byte on conflict, and creates a separate recovered template. The metadata-only case still saves the draft and keeps the outside metadata.
+- **Status:** `fixed` · `W50.rc2-core-s139-verify` (this commit).
 
 ### S-140 · Trash can report success and discard the note's folder placements
 

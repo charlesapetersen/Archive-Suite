@@ -811,6 +811,7 @@ struct TemplateBodyEditorPane: View {
                 .padding(8)
             }
             templateEditorView
+                .id(bodyEditor.reloadGeneration)
                 .disabled(!canEdit)
                 .accessibilityIdentifier("an.template.editor")
 #if DEBUG
@@ -868,9 +869,18 @@ struct TemplateBodyEditorPane: View {
     }
 
     private var templateEditorView: MarkdownEditorView {
-        var view = MarkdownEditorView(markdown: $bodyEditor.markdown, isRaw: $isRaw,
-                                      formatting: formatting, rejectImagePaste: true,
-                                      flushBox: flushBox)
+        let editorItemID = bodyEditor.loadedID
+        let editorGeneration = bodyEditor.reloadGeneration
+        var view = MarkdownEditorView(
+            markdown: Binding(
+                get: { bodyEditor.markdown },
+                set: { bodyEditor.acceptEditorMarkdown($0, for: editorItemID, generation: editorGeneration) }
+            ),
+            isRaw: $isRaw,
+            formatting: formatting,
+            rejectImagePaste: true,
+            flushBox: flushBox
+        )
         view.onParseFailure = { message in
             DispatchQueue.main.async { parseFailureMessage = message }
         }

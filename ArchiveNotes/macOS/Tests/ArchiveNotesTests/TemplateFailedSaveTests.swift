@@ -60,6 +60,73 @@ struct TemplateFailedSaveTests {
         return try files.filter { $0.pathExtension == "md" }.map { try String(contentsOf: $0, encoding: .utf8) }
     }
 
+    @Test(arguments: [true, false])
+    func autosavePreservesOutsideEdits(outsideBodyChanged: Bool) async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let registry = EditorFlushRegistry(vault: env.vault)
+        let editor = pane(env, UUID(), in: registry)
+        await editor.select(env.templateID)
+        #expect(editor.markdown.isEmpty)
+
+        let outside = NoteStore(root: env.root)
+        let outsideBody = outsideBodyChanged ? "Text saved outside Notes." : ""
+        _ = try await outside.withTemplate(env.templateID) { item in
+            item.trailingBodyRaw = outsideBody
+            item.tags = ["Outside metadata"]
+        }
+        let draft = "The editor's pending text."
+        let oldGeneration = editor.reloadGeneration
+        editor.markdown = draft
+        #expect(await editor.flushPending())
+
+        let saved = try await outside.loadTemplate(env.templateID)
+        #expect(saved.tags == ["Outside metadata"])
+        let recoveries = env.model.templates.filter { $0.id != env.templateID }
+        if outsideBodyChanged {
+            #expect(saved.trailingBodyRaw == outsideBody)
+            #expect(editor.markdown == outsideBody)
+            let recovery = try #require(recoveries.first)
+            #expect(recoveries.count == 1)
+            #expect(try await outside.loadTemplate(recovery.id).trailingBodyRaw == draft)
+            #expect(editor.reloadGeneration != oldGeneration)
+            editor.acceptEditorMarkdown(draft, for: env.templateID, generation: oldGeneration)
+            #expect(editor.markdown == outsideBody)
+            editor.markdown = "A new edit after the outside version was reloaded."
+            #expect(await editor.flushPending())
+            #expect(try await outside.loadTemplate(env.templateID).trailingBodyRaw == editor.markdown)
+            #expect(env.model.templates.count == 2)
+        } else {
+            #expect(saved.trailingBodyRaw == draft)
+            #expect(editor.markdown == draft)
+            #expect(recoveries.isEmpty)
+        }
+    }
+
+    @Test func retryOfRefusedTemplateSaveStillChecksOriginalBody() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let registry = EditorFlushRegistry(vault: env.vault)
+        let editor = pane(env, UUID(), in: registry)
+        await editor.select(env.templateID)
+        setWritable(env.dir, false)
+        defer { setWritable(env.dir, true) }
+        let draft = "The editor's held text."
+        editor.markdown = draft
+        await editor.flushPending()
+        let copies = try vaultTexts(env)
+        try #require(copies == [draft])
+
+        setWritable(env.dir, true)
+        let outside = NoteStore(root: env.root)
+        let outsideBody = "Text saved before retry."
+        _ = try await outside.withTemplate(env.templateID) { $0.trailingBodyRaw = outsideBody }
+        #expect(await registry.flushAll())
+
+        #expect(try await outside.loadTemplate(env.templateID).trailingBodyRaw == outsideBody)
+        let recovery = try #require(env.model.templates.first { $0.id != env.templateID })
+        #expect(try await outside.loadTemplate(recovery.id).trailingBodyRaw == draft)
+        #expect(try vaultTexts(env).isEmpty)
+    }
+
     @Test("The quit flush keeps a template editor alive until its registry is released")
     func registryReleasesTemplateEditor() async throws {
         let env = try await makeEnv(); defer { Task { await cleanup(env) } }
@@ -207,11 +274,13 @@ struct TemplateFailedSaveTests {
     func retryWaitsForNewerSave() async throws {
         let env = try await makeEnv(); defer { restore(env); Task { await cleanup(env) } }
         setWritable(env.dir, false)
-        #expect(!(await env.model.setTemplateBody("Older held body.", for: env.templateID)))
+        #expect(await env.model.setTemplateBody("Older held body.", basedOn: "", for: env.templateID) == nil)
         setWritable(env.dir, true)
-        let newer = Task { await env.model.setTemplateBody("Newer body.", for: env.templateID) }
+        let newer = Task {
+            await env.model.setTemplateBody("Newer body.", basedOn: "Older held body.", for: env.templateID)
+        }
         let retry = Task { await env.model.retryTemplateBody(env.templateID) }
-        #expect(await newer.value)
+        #expect(await newer.value == "Newer body.")
         #expect(await retry.value)
         #expect(env.model.unsavedTemplateBody(env.templateID) == nil)
         let onDisk = try await env.store.loadTemplate(env.templateID)

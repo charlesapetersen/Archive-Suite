@@ -101,7 +101,7 @@ extension NotesModel {
         do {
             let item = try await noteStore.loadTemplate(id)
             failedTemplateBodyLoads.remove(id)
-            if let draft = failedTemplateBodyDrafts[id] { return draft }
+            if let draft = failedTemplateBodyDrafts[id] { return draft.markdown }
             return BlockParser.serialize(leadingText: item.trailingBodyRaw, blocks: item.blocks)
         } catch {
             failedTemplateBodyLoads.insert(id)
@@ -110,35 +110,40 @@ extension NotesModel {
         }
     }
 
-    /// Save body edits against a freshly loaded template so a concurrent rename or metadata edit
-    /// survives. The template remains under its own store directory; this never writes the corpus.
+    /// Compare against the editor's baseline. On success return the body of the original template,
+    /// which is the outside text if a conflict required a separate recovery template.
     @discardableResult
-    func setTemplateBody(_ markdown: String, for id: UUID) async -> Bool {
-        guard let noteStore else { return false }
-        let parsed = BlockParser.parse(markdown)
+    func setTemplateBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) async -> String? {
+        guard let noteStore else { return nil }
         // Saves of one template run one after another, in call order, and each settles the refused-body
         // state inside its own task: the disk and that state always end at the LAST save, and an older
         // body never lands after a newer one (W40.fix-notes-failed-save-close-fu1).
         let previous = templateBodySaveTail[id]
-        let save = Task { @MainActor () -> Bool in
+        let save = Task { @MainActor () -> String? in
             _ = await previous?.value
+            // The editor can reopen or keep editing a held draft. That text still derives from
+            // the original saved body, even though the pane loaded the draft as its baseline.
+            var baseline = expectedBody
+            if let held = failedTemplateBodyDrafts[id], held.markdown == expectedBody {
+                baseline = held.baseline
+            }
             do {
-                _ = try await noteStore.withTemplate(id) { item in
-                    item.trailingBodyRaw = parsed.leadingText
-                    item.blocks = parsed.blocks
-                    item.modified = Date()
-                }
+                let saved = try await noteStore.saveTemplateBody(markdown, basedOn: baseline, for: id)
                 failedTemplateBodySaves.remove(id)
                 failedTemplateBodyDrafts[id] = nil
-                return true
+                if let recovery = saved.recoveredDraft {
+                    await reloadTemplates()
+                    statusMessage = "This template changed outside this editor. Your in-app draft is saved under Templates as “\(recovery.item.title)”."
+                }
+                return saved.body
             } catch {
                 report(error, "save the template body")
                 // A template trashed meanwhile has nowhere to save to; holding its body would refuse
                 // every quit.
-                guard !deletedTemplateIDs.contains(id) else { return false }
+                guard !deletedTemplateIDs.contains(id) else { return nil }
                 failedTemplateBodySaves.insert(id)
-                failedTemplateBodyDrafts[id] = markdown
-                return false
+                failedTemplateBodyDrafts[id] = .init(markdown: markdown, baseline: baseline)
+                return nil
             }
         }
         templateBodySaveTail[id] = save
@@ -153,9 +158,9 @@ extension NotesModel {
     /// A refused template body this model still holds, named for an emergency copy
     /// (W40.fix-notes-failed-save-close-fu1). Nil once it saves or the template is deleted.
     func unsavedTemplateBody(_ id: UUID) -> EditorDraft? {
-        guard let markdown = failedTemplateBodyDrafts[id] else { return nil }
+        guard let draft = failedTemplateBodyDrafts[id] else { return nil }
         let title = templates.first { $0.id == id }?.name ?? "Untitled template"
-        return EditorDraft(itemID: id, title: title, markdown: markdown)
+        return EditorDraft(itemID: id, title: title, markdown: draft.markdown)
     }
 
     /// Save a held refused template body again (close Retry, quit). True when none is left unsaved. Saves
@@ -165,8 +170,8 @@ extension NotesModel {
             _ = await pending.value
             if templateBodySaveTail[id] == pending { break }   // settled; its caller has not cleared it yet
         }
-        guard let markdown = failedTemplateBodyDrafts[id] else { return true }
-        return await setTemplateBody(markdown, for: id)
+        guard let draft = failedTemplateBodyDrafts[id] else { return true }
+        return await setTemplateBody(draft.markdown, basedOn: draft.baseline, for: id) != nil
     }
 
     /// Duplicate a template (fresh id + " copy" name), preserving kind + front-matter defaults + body.
