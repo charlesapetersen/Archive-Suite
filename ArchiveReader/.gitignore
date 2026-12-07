@@ -3,6 +3,7 @@
 *.xcodeproj/
 DerivedData/
 build/
+macOS/Vendor/
 
 # macOS
 .DS_Store

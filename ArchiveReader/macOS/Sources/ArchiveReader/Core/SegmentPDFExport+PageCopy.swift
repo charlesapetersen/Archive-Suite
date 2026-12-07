@@ -17,42 +17,51 @@ extension SegmentPDFExport {
             }
             return " "
         }
-        let packet = Data("""
-        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\
-        </rdf:RDF></x:xmpmeta>
-        """.utf8)
-        guard let withHeaders = PDFHeaderCarrier.adding(pages: headers, to: packet),
-              let metadata = identity.adding(to: withHeaders) else { throw Failure.invalidOutput }
-
-        // PDFKit carries forward the seed document's XMP when writing. The seed page is removed.
-        // Copy each PDF page instead of drawing it into a new page, which flattens annotations.
-        let seed = NSMutableData()
-        guard let consumer = CGDataConsumer(data: seed),
-              let context = CGContext(consumer: consumer, mediaBox: nil, nil) else { throw Failure.invalidOutput }
-        context.addDocumentMetadata(metadata as CFData)
-        context.beginPDFPage(nil)
-        context.endPDFPage()
-        context.closePDF()
-        guard let merged = PDFDocument(data: seed as Data), merged.pageCount == 1 else { throw Failure.invalidOutput }
+        guard let copier = SegmentPDFObjectCopy.make() else { throw Failure.invalidOutput }
+        var sourceIndices: [UTF8Key: Int] = [:]
+        var outputIndices: [SourcePage: Int] = [:]
+        var allArchival = true
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
-            guard let copy = page.original.copy() as? PDFPage else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
-            merged.insert(copy, at: index + 1)
-        }
-        merged.removePage(at: 0)
-        var outputIndices: [SourcePage: Int] = [:]
-        for (index, page) in pages.enumerated() {
-            guard outputIndices.updateValue(index, forKey: SourcePage(path: UTF8Key(page.sourcePath), index: page.sourceIndex)) == nil
-            else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+            let path = UTF8Key(page.sourcePath)
+            let error = Failure.pageChanged(page.sourcePath, page.sourceIndex)
+            let sourceIndex: Int
+            if let known = sourceIndices[path] {
+                sourceIndex = known
+            } else {
+                guard copier.addSource(page.sourceBytes) else { throw error }
+                sourceIndex = sourceIndices.count
+                sourceIndices[path] = sourceIndex
+                allArchival = allArchival && isPDFA2b(page.original.document?.documentRef)
+            }
+            guard outputIndices.updateValue(index, forKey: SourcePage(path: path, index: page.sourceIndex)) == nil,
+                  copier.appendPage(page.sourceIndex, fromSource: sourceIndex) else { throw error }
         }
         var stripped: [Int: Set<Int>] = [:]
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
-            guard let inserted = merged.page(at: index) else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
-            let removed = try rebindLinks(page, inserted, using: outputIndices, in: merged)
+            let removed = try rebindLinks(page, at: index, using: outputIndices, copier: copier)
             if !removed.isEmpty { stripped[index] = removed }
         }
-        guard let bytes = merged.dataRepresentation(), let reloaded = PDFDocument(data: bytes),
+
+        // Only carry the PDF/A identification forward when every source declares
+        // PDF/A-2b and the export can keep their shared embedded output profile.
+        let archival = allArchival && copier.copyCommonArchivalOutputIntent()
+        let identification = archival ? """
+        <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">
+        <pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>
+        </rdf:Description>
+        """ : ""
+        let packet = Data("""
+        <?xpacket begin="\u{FEFF}" id="W5M0MpCehiHzreSzNTczkc9d"?>
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        \(identification)
+        </rdf:RDF></x:xmpmeta>
+        <?xpacket end="w"?>
+        """.utf8)
+        guard let withHeaders = PDFHeaderCarrier.adding(pages: headers, to: packet),
+              let metadata = identity.adding(to: withHeaders),
+              let bytes = copier.pdf(metadata: metadata), let reloaded = PDFDocument(data: bytes),
               let cg = reloaded.documentRef, let observed = CataloguePDFIdentity.identity(in: cg),
               observed == identity, PDFHeaderCarrier.pages(of: cg) == headers,
               reloaded.pageCount == pages.count else { throw Failure.invalidOutput }
@@ -96,42 +105,52 @@ extension SegmentPDFExport {
         let index: Int
     }
 
-    /// PDFKit can retain a source page destination on copy. Resolve it against the exact
-    /// approved source-to-output map once every page is in place. Processor-generated links
-    /// outside the export are dropped. Other missing targets still refuse the export.
-    /// Returns the removed links' positions in the source page's annotation list.
-    private static func rebindLinks(_ page: Page, _ inserted: PDFPage, using indices: [SourcePage: Int],
-                                    in output: PDFDocument) throws -> Set<Int> {
-        let originals = page.original.annotations
-        let copies = inserted.annotations
+    /// Resolve the source link with PDFKit and apply it to the copied annotation
+    /// after every page has an output object. Return the original positions of stripped links.
+    private static func rebindLinks(_ page: Page, at outputIndex: Int, using indices: [SourcePage: Int],
+                                    copier: SegmentPDFObjectCopy) throws -> Set<Int> {
         let error = Failure.pageChanged(page.sourcePath, page.sourceIndex)
-        guard originals.count == copies.count else { throw error }
         let path = UTF8Key(page.sourcePath)
+        let annotations = page.original.annotations
+        guard copier.prepareAnnotations(onPage: outputIndex, count: annotations.count) else { throw error }
         var removed: Set<Int> = []
-        for (position, (original, copy)) in zip(originals, copies).enumerated() where original.type == "Link" {
+        for (position, original) in annotations.enumerated() where original.type == "Link" {
             guard let destination = inlineDestination(original) else { continue }
             guard let source = page.original.document, let destinationPage = destination.page,
                   destinationPage.document === source else { throw error }
             let index = source.index(for: destinationPage)
             guard (0..<source.pageCount).contains(index) else { throw error }
-            guard let outputIndex = indices[SourcePage(path: path, index: index)], let target = output.page(at: outputIndex)
-            else {
+            guard let target = indices[SourcePage(path: path, index: index)] else {
                 guard isSynthesizedPrintedLink(original) else {
                     throw Failure.missingLinkTarget(page.sourcePath, page.sourceIndex, index)
                 }
                 removed.insert(position)
                 continue
             }
-            let rebound = PDFDestination(page: target, at: destination.point)
-            rebound.zoom = destination.zoom
-            if original.action is PDFActionGoTo {
-                copy.action = PDFActionGoTo(destination: rebound)
-            } else {
-                copy.destination = rebound
-            }
+            guard copier.rebindLink(position, onPage: outputIndex, toPage: target, left: destination.point.x,
+                                    top: destination.point.y, zoom: destination.zoom) else { throw error }
         }
-        for position in removed { inserted.removeAnnotation(copies[position]) }
+        for position in removed.sorted(by: >) {
+            guard copier.removeAnnotation(position, onPage: outputIndex) else { throw error }
+        }
         return removed
+    }
+
+    private static func isPDFA2b(_ document: CGPDFDocument?) -> Bool {
+        guard let catalog = document?.catalog else { return false }
+        var stream: CGPDFStreamRef?
+        var format = CGPDFDataFormat.raw
+        guard CGPDFDictionaryGetStream(catalog, "Metadata", &stream), let stream,
+              let data = CGPDFStreamCopyData(stream, &format) as Data?,
+              let packet = try? XMLDocument(data: data, options: [.nodeLoadExternalEntitiesNever]) else { return false }
+        func identification(_ name: String) -> String? {
+            let predicate = "[local-name()='\(name)']"
+            let values = try? packet.nodes(forXPath: "//*\(predicate) | //@*\(predicate)")
+                .filter { $0.uri == "http://www.aiim.org/pdfa/ns/id/" }
+            guard let values, values.count == 1 else { return nil }
+            return values[0].stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return identification("part") == "2" && identification("conformance") == "B"
     }
 
     /// Processor names generated note and book-navigation links with these prefixes.

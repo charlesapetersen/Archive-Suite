@@ -96,6 +96,7 @@ enum SegmentPDFExport {
         let row: ArchiveFile
         let path: String
         let pdf: PDFDocument
+        let bytes: Data
         let sha256: String
         let record: CatalogueRecord?
         let followsPrevious: Bool
@@ -129,6 +130,7 @@ enum SegmentPDFExport {
 
     struct Page {
         let original: PDFPage
+        let sourceBytes: Data
         let sourcePath: String
         let sourceIndex: Int
         let document: DocumentKey
@@ -254,7 +256,7 @@ enum SegmentPDFExport {
             // Never reclassify an already catalogued PDF as a legacy segment.
             throw Failure.catalogue(path)
         }
-        return Source(row: row, path: path, pdf: pdf, sha256: sha256.base64EncodedString(),
+        return Source(row: row, path: path, pdf: pdf, bytes: data, sha256: sha256.base64EncodedString(),
                       record: record, followsPrevious: followsPrevious, corrections: corrections)
     }
 
@@ -305,7 +307,8 @@ enum SegmentPDFExport {
                     var origin = provenance(source, index: index, membership: membership)
                     origin["derivedFrom"] = entry["segmentSource"]
                     entry["segmentSource"] = origin
-                    pages.append(Page(original: original, sourcePath: source.path, sourceIndex: index,
+                    pages.append(Page(original: original, sourceBytes: source.bytes,
+                                      sourcePath: source.path, sourceIndex: index,
                                       document: key, header: carried?[index], catalogue: entry))
                 } else {
                     let header: PDFPageHeader?
@@ -338,7 +341,8 @@ enum SegmentPDFExport {
                         "id": UUID().uuidString, "physicalIndex": pages.count, "documentID": documents[key]!.id.uuidString,
                         "role": role, "segmentSource": provenance(source, index: index, membership: nil),
                     ]
-                    pages.append(Page(original: original, sourcePath: source.path, sourceIndex: index,
+                    pages.append(Page(original: original, sourceBytes: source.bytes,
+                                      sourcePath: source.path, sourceIndex: index,
                                       document: key, header: carried?[index], catalogue: entry))
                 }
             }

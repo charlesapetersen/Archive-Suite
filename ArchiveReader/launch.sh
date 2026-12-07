@@ -33,7 +33,7 @@ BUILD_LOG="/tmp/ar-launch-build.log"
 # `project.yml` compiles in included (ArchiveCore, UITestSupport's app and shared parts).
 PKGS="../packages"
 need_build=1
-if [ -x "$EXE" ] && [ -z "$(find "$APPDIR/Sources" "$APPDIR/project.yml" \
+if [ -x "$EXE" ] && [ -z "$(find "$APPDIR/Sources" "$APPDIR/PDFObjectCopy" "$APPDIR/project.yml" \
       "$PKGS/ArchiveCore/Sources" "$PKGS/ArchiveCore/Package.swift" \
       "$PKGS/UITestSupport/App" "$PKGS/UITestSupport/Shared" -newer "$EXE" 2>/dev/null | head -1)" ]; then
   need_build=0

@@ -242,20 +242,7 @@ final class SegmentPDFExportTests: XCTestCase {
             func exportFirstPage(_ name: String, link: String, includesTarget: Bool = false) throws -> SegmentPDFExport.Draft {
                 let bytes = twoPagesWithLink(link)
                 let book = try source(name, bytes: bytes, in: root)
-                let intake = try ReaderManualReviewIntake.make(root: root, inventory: .init(used: [book.name], skipped: []),
-                                                               reader: nil)
-                let input = try XCTUnwrap(intake.sources.first)
-                let body = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [0])
-                let notes = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [1])
-                var review = ManualReviewDraft(kind: .pdfs, root: root, sources: [input], pages: [body, notes])
-                try review.apply(.start(body.id))
-                if includesTarget { try review.apply(.continueDocument(notes.id)) }
-                try review.apply(.endDocument)
-                review.editCard { $0.pendingSubject = "Housing" }
-                try review.apply(.saveCard)
-                let document = try XCTUnwrap(review.state.orderedDocuments.first)
-                let result = try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
-                                                          protectedFolders: [root])
+                let result = try exportReviewedBook(book, in: root, includesNotes: includesTarget)
                 XCTAssertEqual(try Data(contentsOf: book.url), bytes)
                 return result
             }
@@ -285,6 +272,129 @@ final class SegmentPDFExportTests: XCTestCase {
                 guard case SegmentPDFExport.Failure.missingLinkTarget(_, 0, 1) = $0 else { return XCTFail("Wrong error \($0)") }
             }
         }
+    }
+
+    /// Synthetic Processor-style PDF/A-2b. All nonzero CIDs share one blank glyph, so only
+    /// the original ToUnicode map can recover the text. The two pages share a
+    /// font and Flate scan. The body links to a local footnote and to the notes page.
+    func testGlyphlessOCRSurvivesBodyOnlyAndFullBookExport() throws {
+        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "glyphless-ocr-book", withExtension: "pdf"))
+        let bytes = try Data(contentsOf: fixture)
+        try withScratch { root, destination in
+            let book = try source("Glyphless.pdf", bytes: bytes, in: root)
+            let original = try XCTUnwrap(PDFDocument(data: bytes))
+            let expectedText = ["Mortgage 1 and 2", "Notes: 1, 2."]
+            XCTAssertEqual((0..<original.pageCount).map { original.page(at: $0)?.string }, expectedText)
+
+            for includesNotes in [false, true] {
+                let draft = try exportReviewedBook(book, in: root, includesNotes: includesNotes)
+                XCTAssertEqual(draft.warnings, includesNotes ? [] : [try XCTUnwrap(SegmentPDFExport.strippedPrintedLinkWarning(2))])
+                let name = includesNotes ? "Glyphless-full" : "Glyphless-body"
+                let proof = try SegmentExportDestination.freeze(draft, parent: destination, name: name)
+                let published = try SegmentExportDestination.publishReviewed(draft, proof: proof, parent: destination)
+                let exported = try Data(contentsOf: published)
+                let output = try XCTUnwrap(PDFDocument(data: exported))
+                let expectedPages = includesNotes ? 2 : 1
+                XCTAssertEqual(output.pageCount, expectedPages)
+                for index in 0..<expectedPages {
+                    XCTAssertEqual(output.page(at: index)?.string, expectedText[index])
+                    let before = try XCTUnwrap(original.page(at: index)?.pageRef)
+                    let after = try XCTUnwrap(output.page(at: index)?.pageRef)
+                    XCTAssertEqual(try glyphlessStreams(of: before), try glyphlessStreams(of: after))
+                }
+                let links = try XCTUnwrap(output.page(at: 0)?.annotations)
+                XCTAssertEqual(links.compactMap { $0.value(forAnnotationKey: .name) as? String },
+                               includesNotes ? ["archivesuite-note-local", "archivesuite-note-end", "archivesuite-navigation-end"]
+                                             : ["archivesuite-note-local"])
+                let targets = links.compactMap { (($0.action as? PDFActionGoTo)?.destination ?? $0.destination)?.page }
+                XCTAssertEqual(targets.map(output.index(for:)), includesNotes ? [0, 1, 1] : [0])
+                // Known Flate payload of the fixture image. Quartz's decoded stream view alone
+                // could not detect re-encoding that happened to preserve all the pixels.
+                let rawScan = try XCTUnwrap(Data(base64Encoded: "eJxTMLV9dWdPTYLfhcMzACUBBmo="))
+                XCTAssertNotNil(exported.range(of: rawScan))
+                XCTAssertEqual(try archivalProfile(of: original), try archivalProfile(of: output))
+                let catalog = try XCTUnwrap(output.documentRef?.catalog)
+                var metadata: CGPDFStreamRef?
+                XCTAssertTrue(CGPDFDictionaryGetStream(catalog, "Metadata", &metadata))
+                let xmp = try streamBytes(XCTUnwrap(metadata))
+                let xml = String(decoding: xmp, as: UTF8.self)
+                XCTAssertTrue(xml.contains("<pdfaid:part>2</pdfaid:part>"))
+                XCTAssertTrue(xml.contains("<pdfaid:conformance>B</pdfaid:conformance>"))
+                let attachment = XCTAttachment(data: exported, uniformTypeIdentifier: "com.adobe.pdf")
+                attachment.name = name
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+            XCTAssertEqual(try Data(contentsOf: book.url), bytes)
+        }
+    }
+
+    private func exportReviewedBook(_ book: ArchiveFile, in root: URL, includesNotes: Bool) throws -> SegmentPDFExport.Draft {
+        let intake = try ReaderManualReviewIntake.make(root: root, inventory: .init(used: [book.name], skipped: []),
+                                                       reader: nil)
+        let input = try XCTUnwrap(intake.sources.first)
+        let body = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [0])
+        let notes = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [1])
+        var review = ManualReviewDraft(kind: .pdfs, root: root, sources: [input], pages: [body, notes])
+        try review.apply(.start(body.id))
+        if includesNotes { try review.apply(.continueDocument(notes.id)) }
+        try review.apply(.endDocument)
+        review.editCard { $0.pendingSubject = "Housing" }
+        try review.apply(.saveCard)
+        let document = try XCTUnwrap(review.state.orderedDocuments.first)
+        return try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
+                                             protectedFolders: [root])
+    }
+
+    private func glyphlessStreams(of page: CGPDFPage) throws -> [Data] {
+        func dictionary(_ parent: CGPDFDictionaryRef, _ key: String) throws -> CGPDFDictionaryRef {
+            var child: CGPDFDictionaryRef?
+            XCTAssertTrue(CGPDFDictionaryGetDictionary(parent, key, &child))
+            return try XCTUnwrap(child)
+        }
+        func stream(_ parent: CGPDFDictionaryRef, _ key: String) throws -> CGPDFStreamRef {
+            var child: CGPDFStreamRef?
+            XCTAssertTrue(CGPDFDictionaryGetStream(parent, key, &child))
+            return try XCTUnwrap(child)
+        }
+        let entries = try XCTUnwrap(page.dictionary)
+        var resources: CGPDFDictionaryRef?
+        if !CGPDFDictionaryGetDictionary(entries, "Resources", &resources) {
+            resources = try dictionary(dictionary(entries, "Parent"), "Resources")
+        }
+        let pageResources = try XCTUnwrap(resources)
+        let font = try dictionary(dictionary(pageResources, "Font"), "ArchiveOCR0")
+        var name: UnsafePointer<CChar>?
+        XCTAssertTrue(CGPDFDictionaryGetName(font, "BaseFont", &name))
+        XCTAssertEqual(name.map { String(cString: $0) }, "ArchiveOCR")
+        var descendants: CGPDFArrayRef?
+        XCTAssertTrue(CGPDFDictionaryGetArray(font, "DescendantFonts", &descendants))
+        var cidFont: CGPDFDictionaryRef?
+        XCTAssertTrue(CGPDFArrayGetDictionary(try XCTUnwrap(descendants), 0, &cidFont))
+        let descendant = try XCTUnwrap(cidFont)
+        let descriptor = try dictionary(descendant, "FontDescriptor")
+        let scan = try stream(dictionary(pageResources, "XObject"), "Scan")
+        var interpolate = false
+        _ = CGPDFDictionaryGetBoolean(try XCTUnwrap(CGPDFStreamGetDictionary(scan)), "Interpolate", &interpolate)
+        XCTAssertFalse(interpolate)
+        return try [stream(entries, "Contents"), stream(font, "ToUnicode"), stream(descendant, "CIDToGIDMap"),
+                    stream(descriptor, "FontFile2"), scan].map(streamBytes)
+    }
+
+    private func archivalProfile(of pdf: PDFDocument) throws -> Data {
+        let catalog = try XCTUnwrap(pdf.documentRef?.catalog)
+        var intents: CGPDFArrayRef?
+        XCTAssertTrue(CGPDFDictionaryGetArray(catalog, "OutputIntents", &intents))
+        var intent: CGPDFDictionaryRef?
+        XCTAssertTrue(CGPDFArrayGetDictionary(try XCTUnwrap(intents), 0, &intent))
+        var profile: CGPDFStreamRef?
+        XCTAssertTrue(CGPDFDictionaryGetStream(try XCTUnwrap(intent), "DestOutputProfile", &profile))
+        return try streamBytes(XCTUnwrap(profile))
+    }
+
+    private func streamBytes(_ stream: CGPDFStreamRef) throws -> Data {
+        var format = CGPDFDataFormat.raw
+        return try XCTUnwrap(CGPDFStreamCopyData(stream, &format)) as Data
     }
 
     /// W49.reader-segment-export-budget: the list path checks the page and byte budget before

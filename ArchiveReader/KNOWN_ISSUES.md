@@ -7,13 +7,13 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
-## Manual Review Segment Export can refuse Processor scans with an OCR layer (2026-12-06)
+## FIXED (W49.reader-segment-glyphless-copy, 2026-12-06) — Segment Export refused Processor scans with an OCR layer
 
-- Reader stripped the printed note link to an omitted page in the Processor writer fixture, then refused the
-  export because the copied scan's OCR text differed after reopening. The scan's rendered appearance and page
-  boxes matched. The same check refused a linked holdout scan and the writer fixture with only the cross-page
-  link. Reader stopped before publishing a PDF. [Reproduction and controls](../ArchiveProcessor/segbench-results/note-link-final-check.md#pdf-and-reader-checks).
-  (queued: W49.reader-segment-processor-text-check)
+- PDFKit's page copy collapsed the glyphless OCR font's character codes, so Reader refused the
+  export when the reopened copy's text differed. Reader now copies the original PDF objects, retaining
+  the scan and OCR streams. The export keeps links to included pages and omits generated note and
+  navigation links to excluded pages. [Reproduction and controls](../ArchiveProcessor/segbench-results/note-link-final-check.md#pdf-and-reader-checks).
+  (accepted: fixed by W49.reader-segment-glyphless-copy)
 
 ## FIXED (W23.m4-fu, 2026-12-06) — Page links opened a window for each citation
 
@@ -610,7 +610,3 @@ token is judged on its own, and the rest of the file's undo still goes ahead. Te
   xattr writes) were never serialized and still are not. (accepted: NSFileCoordinator's write claims exclude each other; Finder and raw xattr writers never coordinated).
 - **Counts are exact strings:** a re-cased copy (`unread` put back where the change removed `Unread`) is not
   counted, so undo still adds `Unread`. This is unchanged from before, and matches the path's exact matching of Read/Unread. (accepted: matches the path's exact matching of Read and Unread).
-
-### Segment Export refuses Processor glyphless-OCR PDFs (verified 2026-12-06, W49.reader-segment-processor-text-check)
-
-- **PDFKit page copy collapses `ArchiveOCR` glyphless text layers to a single character:** `SegmentPDFExport.makePDF` copies pages via `PDFPage.copy()` + `PDFDocument.insert` + `dataRepresentation()`, which causes Quartz to drop `/CIDToGIDMap`, collapse all CIDs mapped to blank GID `1` into `<0001>`, and rewrite `/ToUnicode` to a single character (turning the entire invisible OCR layer into repeated copies of the first glyph). `SegmentPDFExport.samePage` catches this text corruption and refuses both partial and full-book exports of Processor glyphless-OCR PDFs with `Failure.pageChanged` before publication; standard-font text pages are unaffected. (queued: W49.reader-segment-glyphless-copy)

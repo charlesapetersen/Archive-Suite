@@ -6,6 +6,7 @@ extension SegmentPDFExport {
     private struct ReviewedSource {
         let occurrence: ManualReviewSource
         let pdf: PDFDocument
+        let bytes: Data
         let record: CatalogueRecord?
         let rawPages: [[String: Any]]?
         let headers: [String?]?
@@ -158,7 +159,7 @@ extension SegmentPDFExport {
                   let object = try JSONSerialization.jsonObject(with: record.originalJSON) as? [String: Any],
                   let pages = object["pages"] as? [[String: Any]] else { throw Failure.catalogue(source.relativePath) }
             let ordered = pages.sorted { ($0["physicalIndex"] as? Int ?? -1) < ($1["physicalIndex"] as? Int ?? -1) }
-            return ReviewedSource(occurrence: source, pdf: pdf, record: record, rawPages: ordered,
+            return ReviewedSource(occurrence: source, pdf: pdf, bytes: bytes, record: record, rawPages: ordered,
                                   headers: carried, roles: roles, legacy: nil, legacyStarts: [])
         }
         guard identity == nil else { throw Failure.catalogue(source.relativePath) }
@@ -169,7 +170,7 @@ extension SegmentPDFExport {
             if DocumentRuns.isStart(header?.classification) { start = index }
             starts.append(start)
         }
-        return ReviewedSource(occurrence: source, pdf: pdf, record: nil, rawPages: nil,
+        return ReviewedSource(occurrence: source, pdf: pdf, bytes: bytes, record: nil, rawPages: nil,
                               headers: carried, roles: roles, legacy: legacy, legacyStarts: starts)
     }
 
@@ -218,7 +219,8 @@ extension SegmentPDFExport {
                     catalogue["id"] = id.uuidString
                     catalogue["physicalIndex"] = pages.count
                     catalogue["documentID"] = group.output.id.uuidString
-                    pages.append(Page(original: original, sourcePath: source.occurrence.relativePath, sourceIndex: index,
+                    pages.append(Page(original: original, sourceBytes: source.bytes,
+                                      sourcePath: source.occurrence.relativePath, sourceIndex: index,
                                       document: .reviewed(document.id), header: source.headers?[index], catalogue: catalogue))
                 }
             }

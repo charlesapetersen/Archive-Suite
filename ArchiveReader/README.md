@@ -140,9 +140,14 @@ Prereq: Xcode 16+ (macOS 14+ target). The `.xcodeproj` is **generated** by Xcode
 committed — run bootstrap first:
 
 ```bash
-./bootstrap.sh            # installs XcodeGen if needed, generates the project
+./bootstrap.sh
 open macOS/ArchiveReader.xcodeproj
 ```
+
+Bootstrap installs XcodeGen when needed, stages the statically linked page-copy library,
+and generates the project. The first build of that library needs CMake (`brew install cmake`)
+and downloads checksum-pinned qpdf and libjpeg-turbo source releases. Later worktrees reuse the
+local build cache. Reader uses the library in its sandbox without launching a PDF command-line tool.
 
 Or run the launcher here (or `reader` through the suite root's launcher): it builds Release if the build
 is missing or older than the Reader's sources or the shared packages it compiles in, then opens the app.
@@ -157,6 +162,10 @@ cd macOS && xcodegen generate && \
 
 Regenerate with `xcodegen generate` whenever files are added — `project.yml` is authoritative;
 never hand-edit the `.pbxproj`.
+
+The glyphless OCR regression in `SegmentPDFExportTests` attaches the published body-only and
+full-book PDFs to the XCTest result. To check their PDF/A-2b conformance, export the PDF
+attachments with `xcrun xcresulttool export attachments` and run `verapdf --flavour 2b` on both.
 
 ## Project docs
 

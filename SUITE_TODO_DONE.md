@@ -21397,3 +21397,9 @@ the same three lines and landing them separately would silently revert part of t
   Under the shared heavy-work lock, the Debug build finished without warnings, all 23 ProcessorCore SwiftPM tests passed, and `xcrun xctest` passed 153 ArchiveProcessorTests with one external photo-fixture test skipped. Release-driver lint passed all 97 checks. The scratch PDF smoke passed 64 checks and both outputs validated as PDF/A-2b.
   No migration written: nothing to migrate.
   <!-- /W52.proc-note-link-matcher-fix -->
+
+- [x] **W49.reader-segment-glyphless-copy — Preserve Processor glyphless OCR text and links in Reader Segment Export [M · Tier-2]** · §Additional 1.1 release work (owner, 2026-11-30) (lane: reader,core) · Completed 2026-12-06 (this commit).
+  Reader copies the verified source PDF objects in memory through statically linked qpdf. The export keeps the original scan and OCR streams, including the ArchiveOCR font, ToUnicode and CIDToGIDMap, and retains the existing text, page box, raster and annotation checks.
+  Body-only export keeps its same-page footnote and drops generated links to omitted pages. Full-book export rebinds the retained links with their original destination settings. Compatible PDF/A-2b sources retain their embedded output profile.
+  The synthetic fixture reproduced the original refusal from `6a6d1579b`. It checks exact OCR text, the embedded font and maps, raw scan bytes, link targets and source bytes in both published exports. Verification covered the Reader unit bundle under the heavy lock, both write-surface lint scripts, and veraPDF PDF/A-2b validation of both exports.
+  <!-- /W49.reader-segment-glyphless-copy -->

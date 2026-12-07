@@ -515,6 +515,10 @@ gen_project() {
       "$REPO/ArchiveProcessor/macOS/Vendor/catalogue-debug-tools" \
       || die "the Processor PDF preparation tool could not be staged for the guest."
   fi
+  if [ "$APP" = reader ] || [ "$NOTES_INTEGRATIONS" = 1 ]; then
+    "$REPO/ArchiveReader/scripts/bootstrap-qpdf.sh" --build \
+      || die "the Reader PDF copy library could not be staged for the guest."
+  fi
   if [ "$NOTES_INTEGRATIONS" = 1 ]; then
     log "xcodegen generate (reader, for the integration journey)…"
     xcodegen generate --spec "$REPO/$(archive_app_field reader spec)" >/dev/null
