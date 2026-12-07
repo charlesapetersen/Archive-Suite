@@ -2550,3 +2550,51 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** The intent accepts any parseable URL with the Notes scheme prefix and calls an optional router. It then returns “Opened note” even if the URL is rejected by the router or the router has not been installed yet. Shortcut automation receives success when no open request was accepted.
 - **Would confirm or clear it:** Invoke the intent with an invalid note destination and with a valid scratch link before the bridge is ready. Require a truthful refusal or a queued request confirmed by the app. Then exercise a valid UUID and a full link with a ready router.
 - **Status:** `open` · `W50.rc2-notes-s180-verify`.
+
+### S-181 · Live Capture can permanently delete an original when Trash refuses it
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S1 source suspect at `a6ad6af2f`.
+- **Where** `CaptureSession.trashOrRemove`, `removePhoto`, `finishPreparedClear` and `clearFiled`, plus the Captured pane’s page removal and Clear actions.
+- **Suspected behaviour** When macOS refuses a Trash move, the helper attempts permanent deletion. The callers discard the result and remove the photo from the session roster. Remove Photo or Clear can therefore destroy the only Mac original after the phone has discarded its copy. Finish can also erase the recoverable original after filing a derivative PDF. The Clear dialog explicitly promises recoverable Trash.
+- **Would confirm or clear it** On unpatched code, inject a Trash refusal where unlink would succeed and use the real Remove Photo, Clear and verified Finish cleanup paths on scratch copies. Require the original to remain recoverable and the failure to be visible. Include a normal successful Trash move.
+- **Status** `open` · `W50.rc2-proc-s181-verify`.
+
+### S-182 · Retrying a capture can remove the previously saved JPEG
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S2 source suspect at `a6ad6af2f`.
+- **Where** `CaptureSession.ingest` and `latestUnprocessedSession`.
+- **Suspected behaviour** An ordinary retry of a photo still in the active capture roster writes a temporary JPEG, removes the previous final JPEG, then moves the temporary file into its place. If the move fails, the catch removes the temporary file as well. A crash between unlink and move can also leave the manifest pointing at a missing final file. Recovery skips that entry and does not adopt a `.part` file. The separate replay guard for completed Process Files handoffs does not cover the active roster.
+- **Would confirm or clear it** Ingest a scratch JPEG successfully, replay identical bytes under the same key, then fail or interrupt publication after the replacement is prepared. Verify the first acknowledged JPEG and its roster entry survive restart. Check that a clean retry still records one page.
+- **Status** `open` · `W50.rc2-proc-s182-verify`.
+
+### S-183 · Relay retry can acknowledge a reclassification before all prior groups are retired
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S2 source suspect at `a6ad6af2f`.
+- **Where** `FileRelayReceiver.scanOnce` and `persistProcessed`, and `CaptureSession.removePhotoIfSafe`.
+- **Suspected behaviour** The receiver saves the new photo’s processed entry before saving the prior-group tombstones. If the second write fails, the error branch removes only the tentative tombstones from memory. A crash after the first write also leaves a valid processed record with no tombstones. On retry the unchanged-fingerprint shortcut acknowledges the new group and skips the `replaces` chain. An older relay object can then be imported back into the old group and filed as a duplicate. The existing reclassification test exercises successful writes.
+- **Would confirm or clear it** On a scratch relay, interrupt after saving the new processed entry or fail the tombstone save before it replaces that entry on disk. Replay the same new sidecar, then deliver a delayed prior-group object. Require the full chain to be durably recorded before receipt and cleanup, and require the older object to stay out of the capture roster.
+- **Status** `open` · `W50.rc2-proc-s183-verify`.
+
+### S-184 · Local Agent can wait indefinitely while sending a prompt
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S2 source suspect at `a6ad6af2f`.
+- **Where** `LocalAgentClient.runProcess` and `runAsync`, reached from Local Agent OCR and text requests.
+- **Suspected behaviour** The synchronous stdin write runs before the timed wait. A CLI that hangs before reading stdin can fill the pipe with a long custom OCR prompt or text request. The timeout then never starts, so the page and a run waiting to finish its current pages can stay busy indefinitely. Concurrent stdout and stderr drains address a different pipe.
+- **Would confirm or clear it** Run the production process wrapper with a local stub that holds stdin open without reading, a prompt larger than pipe capacity and a small timeout. Use a separate test watchdog to reap the fixture. Require a bounded timeout or Cancel and check that a stub that consumes the whole prompt still succeeds.
+- **Status** `open` · `W50.rc2-proc-s184-verify`.
+
+### S-185 · VisionOCRKit can discard an installed runtime when replacement fails
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S2 source suspect at `a6ad6af2f`.
+- **Where** `ModelDownloads.install`, reached by `NewspaperLayout.download`, `ScanNewspaperLayout.download` and other VisionOCRKit helper downloads.
+- **Suspected behaviour** The installer moves an existing destination into its scratch folder as `replaced` before moving the validated replacement into place. If the final move throws, the unconditional deferred cleanup removes the prior copy along with the scratch folder. Separate download controllers can both decide they need the shared runtime before either installs it, so the retired copy can be a newly working runtime that the other feature already uses.
+- **Would confirm or clear it** Use a tiny local download fixture with a known-good installation already at the destination. Inject failure after the old copy is moved aside, before the new install lands. Require the previous runtime to remain usable or be restored, and check a clean install and a successful replacement.
+- **Status** `open` · `W50.rc2-proc-s185-verify`.
+
+### S-186 · Process Files can leave Stop unreachable during a modal review
+
+- **Raised** 2026-12-06 · Processor and VisionOCRKit Codex Pass 1 · S2 source suspect at `a6ad6af2f`.
+- **Where** `OCRView` sheet presenters and `.stopProcessingRequested`, `ManualTaggingSheet`, `BoxFolderConfirmSheet`, `CollectionReviewSheet` and `OCRProcessor.cancel`.
+- **Suspected behaviour** The modal review sheets provide completion or Back controls and no Stop action. The parent Stop command, including ⌘., returns early whenever `SheetGuard` sees an attached sheet or the sheet as key. Manual Tagging also sets `isProcessing` false while waiting. An operator who decides to abandon the run from one of these reviews can be forced to confirm or quit the app even though `OCRProcessor.cancel` can release the waiting continuation and keep the run recoverable.
+- **Would confirm or clear it** In a scratch off-screen run, reach Manual Tagging, Confirm Box & Folder Labels and Review Collection Names. Try Stop from each sheet, including an invalid collection name that disables Confirm. Require a clean stop or an explicit stop confirmation that releases the continuation, leaves the app open, and keeps recovery available. Check normal completion through each sheet.
+- **Status** `open` · `W50.rc2-proc-s186-verify`.
