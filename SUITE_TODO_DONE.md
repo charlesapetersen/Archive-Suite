@@ -21427,3 +21427,8 @@ the same three lines and landing them separately would silently revert part of t
   The Beta 1 and public release notes, historian invitation, and offline student trial are ready for review. A clean 1280×800 offline browser passed the student packet’s disclosures, progress, typing, undo, automatic save, feedback download and backup restore. Checked Markdown paths, anchors and unpacked HTML links. Scratch checksums passed with spaces in names and rejected tampering, missing files and invalid manifests. The Agent Tools builder’s public certificate check now verifies the selected signer and CA chain without imposing an email-signing purpose. Verified against a scratch signed extension, including wrong signer, untrusted root and changed-content cases.
   [Release readiness plan](execution-plans/v1-release-readiness.md) retains the owner gates and outstanding RC evidence. No migration written: nothing to migrate.
   <!-- /W50.rc-release-kit -->
+
+- [x] **`W40.h3` — release candidate — OWNER (Tier-3)** · §W40 (lane: suite) (uses: build) — Marked done by owner 2026-12-06 (this commit).
+  Built and checksum-verified the 1.0.0-beta.1 local-dev RC bundle (`ArchiveSuite-1.0.0-beta.1.dmg` 73 MB with updated two-row layout, release-signed `ArchiveCapture-1.0.0-beta.1.apk` code 2 installed on Pixel 9, verified `libusb Relink Kit.zip`, `sample-mini-archive.zip`, offline `Archive Suite Student Trial.zip`, and `SHA256SUMS.txt` 4/4 OK) at `e2e32c67e`/`9d5c63bf0`. Owner cleared `W40.h3` to unblock downstream 1.0 queue items (`W49.colab-corpus-convert`, etc.).
+  No migration written: nothing to migrate.
+  <!-- /W40.h3 -->
