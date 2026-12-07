@@ -1,7 +1,6 @@
 import Foundation
 import ArchiveCoreUI
 import Combine
-import os
 import ArchiveCore
 
 extension ArchiveLibrary {
@@ -46,13 +45,13 @@ extension ArchiveLibrary {
                 }
                 let f = files[position]
                 patch.append((f.path, CorpusWalker.tracksReadState(write.after)
-                              ? Self.rebuilt(f, after: write.after, afterLabel: write.afterLabel) : nil))
+                              ? rebuilt(f, after: write.after, afterLabel: write.afterLabel) : nil))
             }
             if !unmatched.isEmpty {
                 for f in files {
                     guard let write = unmatched[f.url] else { continue }
                     patch.append((f.path, CorpusWalker.tracksReadState(write.after)
-                                  ? Self.rebuilt(f, after: write.after, afterLabel: write.afterLabel) : nil))
+                                  ? rebuilt(f, after: write.after, afterLabel: write.afterLabel) : nil))
                 }
             }
             commit(patch)
@@ -61,40 +60,35 @@ extension ArchiveLibrary {
 
     // MARK: - Row construction
 
-    /// W40.suite-item-types: which Finder colour meant which item type in the root's older material
-    /// (`ItemTypePreferences.rootColours`). One root is open at a time, and rows are built in static
-    /// functions, some off the main actor, so the value is process-wide behind a lock.
-    nonisolated private static let rootItemTypeColoursLock = OSAllocatedUnfairLock<ItemTypeColors>(initialState: .none)
-    nonisolated static var rootItemTypeColours: ItemTypeColors {
-        rootItemTypeColoursLock.withLock { $0 }
-    }
-
     /// Set the root's colours and re-read every listed row's type through them. Reads nothing from disk:
     /// each row's raw tags and label are re-parsed as they are.
     func setRootItemTypeColours(_ colours: ItemTypeColors) {
-        let changed = Self.rootItemTypeColoursLock.withLock { state -> Bool in
-            defer { state = colours }
-            return state != colours
-        }
-        guard changed, !usesCatalogue, !files.isEmpty else { return }
+        guard rootItemTypeColours != colours else { return }
+        rootItemTypeColours = colours
+        guard !usesCatalogue, !files.isEmpty else { return }
         commit(files.map { f in
             (f.path, ArchiveFile(url: f.url, name: f.name, fileType: f.fileType,
-                                 tags: Self.parse(f.tags.raw, f.tags.labelNumber),
+                                 tags: parse(f.tags.raw, f.tags.labelNumber),
                                  contentModified: f.contentModified,
                                  contentIdentity: f.contentIdentity, isDataless: f.isDataless,
                                  provenance: f.provenance))
         })
     }
 
-    nonisolated static func parse(_ raw: [String], _ labelNumber: Int?) -> DocumentTags {
+    private func parse(_ raw: [String], _ labelNumber: Int?) -> DocumentTags {
         DocumentTags.parse(raw: raw, labelNumber: labelNumber, colours: rootItemTypeColours)
     }
 
-    static func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?) -> ArchiveFile {
+    func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?) -> ArchiveFile {
+        Self.row(entry, tagNames: tagNames, labelNumber: labelNumber, colours: rootItemTypeColours)
+    }
+
+    static func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?,
+                    colours: ItemTypeColors = .none) -> ArchiveFile {
         ArchiveFile(url: entry.url,
                     name: entry.url.lastPathComponent,
                     fileType: shortType(uti: entry.contentTypeIdentifier, url: entry.url),
-                    tags: parse(tagNames, labelNumber),
+                    tags: DocumentTags.parse(raw: tagNames, labelNumber: labelNumber, colours: colours),
                     // `.contentModificationDateKey`, deliberately: a Finder-tag write changes ctime,
                     // not mtime, so this is the right key for the content-index freshness check and
                     // the wrong one for detecting a tag change (plan §5.12).
@@ -104,12 +98,11 @@ extension ArchiveLibrary {
                     provenance: .disk(readAt: Date()))
     }
 
-    static func row(_ entry: LibraryIndexEntry,
-                            provenance: ArchiveFileProvenance) -> ArchiveFile {
+    func row(_ entry: LibraryIndexEntry, provenance: ArchiveFileProvenance) -> ArchiveFile {
         let url = LibraryIndexPath(entry.path).fileURL
         return ArchiveFile(url: url,
                            name: entry.name,
-                           fileType: shortType(uti: nil, url: url),
+                           fileType: Self.shortType(uti: nil, url: url),
                            tags: parse(entry.tagNames, entry.labelNumber),
                            contentModified: Date(timeIntervalSince1970: entry.fingerprint.mtime),
                            contentIdentity: ContentIdentity(entry.fingerprint),
@@ -117,7 +110,7 @@ extension ArchiveLibrary {
                            provenance: provenance)
     }
 
-    static func rebuilt(_ f: ArchiveFile, after: [String], afterLabel: Int?) -> ArchiveFile {
+    func rebuilt(_ f: ArchiveFile, after: [String], afterLabel: Int?) -> ArchiveFile {
         ArchiveFile(url: f.url, name: f.name, fileType: f.fileType,
                     tags: parse(after, afterLabel),
                     contentModified: f.contentModified,

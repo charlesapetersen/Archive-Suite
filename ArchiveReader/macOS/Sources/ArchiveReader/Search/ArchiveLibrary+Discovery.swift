@@ -13,7 +13,8 @@ extension ArchiveLibrary {
     /// branch set `NSMetadataQueryLocalComputerScope` and was documented "future use" — dead code that
     /// only a Spotlight index could have served, and walking the whole Mac is not something this app
     /// should ever do.
-    func start(scope: URL?, markerGUID: UUID? = nil, catalogueInstance: UUID? = nil) {
+    func start(scope: URL?, markerGUID: UUID? = nil, catalogueInstance: UUID? = nil,
+               itemTypeColours: ItemTypeColors = .none) {
         jpegScanCancellation?.cancel()
         jpegScanCancellation = nil
         jpegScanGeneration &+= 1
@@ -60,6 +61,7 @@ extension ArchiveLibrary {
             markerGUID.map { LibraryIndexRoot(path: LibraryIndexPath(url).value, markerGUID: $0) }
         }
         root = scope
+        rootItemTypeColours = scope == nil ? .none : itemTypeColours
         rootDiscoveryPrefix = scope.map { url in
             // Falls back to the caller's spelling rather than to nil for the same reason the primitive
             // does not probe openability: `realpath` fails only when the path does not resolve at all,
@@ -389,7 +391,7 @@ extension ArchiveLibrary {
                 return !PreservationCopy.isPayloadPath(relative)
             }
             .filter(\.tracked)
-            .map { Self.row($0, provenance: .cache(asOf: snapshot.asOf)) }
+            .map { row($0, provenance: .cache(asOf: snapshot.asOf)) }
             .sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
         guard !warm.isEmpty || snapshot.asOf != nil else { return } // truly cold root
         replaceFiles(warm)

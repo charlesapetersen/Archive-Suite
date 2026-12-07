@@ -207,7 +207,7 @@ extension ArchiveLibrary {
             let resolved = rootResolver?()
             if rootResolver != nil {
                 start(scope: resolved?.url, markerGUID: resolved?.markerGUID,
-                      catalogueInstance: resolved?.catalogueInstance)
+                      catalogueInstance: resolved?.catalogueInstance, itemTypeColours: resolved?.itemTypeColours ?? .none)
             }
             else { requestRootRescan(urgent: true) }   // standalone/test library: safest fallback
             return
@@ -441,10 +441,10 @@ extension ArchiveLibrary {
                 // concurrent external content edit still invalidates the content index.
                 if CorpusWalker.tracksReadState(write.after) {
                     if case let .tracked(entry) = change.inspection {
-                        rows[path] = Self.row(entry, tagNames: write.after,
+                        rows[path] = row(entry, tagNames: write.after,
                                               labelNumber: write.afterLabel)
                     } else if let base = priorRows[path] {
-                        rows[path] = Self.rebuilt(base, after: write.after,
+                        rows[path] = rebuilt(base, after: write.after,
                                                  afterLabel: write.afterLabel)
                     }
                 }
@@ -453,7 +453,7 @@ extension ArchiveLibrary {
 
             switch change.inspection {
             case let .tracked(entry):
-                placed(Self.row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber), at: path)
+                placed(row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber), at: path)
             case .untracked:
                 break
             case .directorySymbolicLink, .nonRegular, .vanished:
@@ -481,13 +481,13 @@ extension ArchiveLibrary {
                 let path = LibraryIndexPath(entry.url)
                 if let write = verifiedWrites[entry.url], write.seq > readGeneration {
                     if CorpusWalker.tracksReadState(write.after) {
-                        rows[path] = Self.row(entry, tagNames: write.after,
+                        rows[path] = row(entry, tagNames: write.after,
                                              labelNumber: write.afterLabel)
                     } else {
                         rows.removeValue(forKey: path)
                     }
                 } else {
-                    placed(Self.row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber), at: path)
+                    placed(row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber), at: path)
                 }
             }
 
@@ -499,7 +499,7 @@ extension ArchiveLibrary {
                     && CorpusWatchRequest.contains(url.path, under: change.url.path) {
                 let path = LibraryIndexPath(url)
                 if CorpusWalker.tracksReadState(write.after), let base = priorRows[path] {
-                    rows[path] = Self.rebuilt(base, after: write.after,
+                    rows[path] = rebuilt(base, after: write.after,
                                               afterLabel: write.afterLabel)
                 } else {
                     rows.removeValue(forKey: path)
@@ -570,9 +570,9 @@ extension ArchiveLibrary {
                 if CorpusWalker.tracksReadState(write.after) {
                     if case let .tracked(entry) = change.inspection {
                         guard LibraryIndexPath(entry.url).value == path else { return nil }
-                        set(path, Self.row(entry, tagNames: write.after, labelNumber: write.afterLabel))
+                        set(path, row(entry, tagNames: write.after, labelNumber: write.afterLabel))
                     } else if let base = index.position(of: path).map({ files[$0] }) {
-                        set(path, Self.rebuilt(base, after: write.after, afterLabel: write.afterLabel))
+                        set(path, rebuilt(base, after: write.after, afterLabel: write.afterLabel))
                     }
                 }
                 continue
@@ -583,7 +583,7 @@ extension ArchiveLibrary {
                 // The walker's entry is always for the path it inspected; if not, the row's own path
                 // decides where it goes, and only the merge places it.
                 guard LibraryIndexPath(entry.url).value == path else { return nil }
-                let row = Self.row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber)
+                let row = row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber)
                 set(path, row)
                 if let prior = index.position(of: path).map({ files[$0] }), prior.tags != row.tags {
                     patch.external.append(ExternalTagChange(url: row.url, old: prior.tags, new: row.tags))
@@ -775,10 +775,10 @@ extension ArchiveLibrary {
             if let write = verifiedWrites[entry.url], write.seq > generation {
                 // The walk read this file BEFORE the write landed; the write's verified re-read wins.
                 guard CorpusWalker.tracksReadState(write.after) else { continue }
-                out.append(Self.row(entry, tagNames: write.after, labelNumber: write.afterLabel))
+                out.append(row(entry, tagNames: write.after, labelNumber: write.afterLabel))
             } else {
                 guard CorpusWalker.tracksReadState(entry.tagNames) else { continue }
-                out.append(Self.row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber))
+                out.append(row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber))
             }
         }
 

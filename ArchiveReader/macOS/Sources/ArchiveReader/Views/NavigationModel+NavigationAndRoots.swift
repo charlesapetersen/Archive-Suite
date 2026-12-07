@@ -359,7 +359,6 @@ extension NavigationModel {
                              // ftsPaths with stale old-root paths after the new library loads.
         // Asked before the scan, so the first rows are read through the answer.
         askItemTypeColoursIfNeeded()
-        applyItemTypePreferences()
         startLibrary(adopted)
     }
 

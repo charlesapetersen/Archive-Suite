@@ -268,10 +268,10 @@ extension NavigationModel {
     func startWorkspaceArchive(_ entry: ReaderWorkspaceRoot) {
         guard let url = entry.store.root else { return }
         entry.exclusions.useRoot(entry.store.exclusionIdentity, canUseLegacyKey: false)
-        entry.library.setRootItemTypeColours(ItemTypePreferences.rootColours(for: entry.store.preferenceGUID) ?? .none)
         entry.configureContentCache()
         let root = resolvedLibraryRoot(url, store: entry.store)
-        entry.library.start(scope: url, markerGUID: root.markerGUID, catalogueInstance: root.catalogueInstance)
+        entry.library.start(scope: root.url, markerGUID: root.markerGUID,
+                            catalogueInstance: root.catalogueInstance, itemTypeColours: root.itemTypeColours)
     }
 
     private func indexableWorkspaceRows(_ entry: ReaderWorkspaceRoot) -> [ArchiveFile] {

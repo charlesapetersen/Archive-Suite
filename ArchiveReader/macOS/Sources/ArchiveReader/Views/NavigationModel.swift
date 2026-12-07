@@ -608,10 +608,9 @@ final class NavigationModel: ObservableObject {
         excludedFolders.useRoot(rootStore.exclusionIdentity, canUseLegacyKey: true)
     }
 
-    /// W40.suite-item-types: read both item-type settings and give the library the root's colours. Writes
-    /// nothing; a root with no answer reads a type from its tag alone.
+    /// Apply each open archive's older-material colours to its own rows.
     func applyItemTypePreferences() {
-        let marker = ItemTypePreferences.markerColours()
+        let marker = ItemTypePreferences.markerColours(defaults)
         if marker != itemTypeMarkerColours { itemTypeMarkerColours = marker }
         let id = rootStore.preferenceGUID
         let name = rootStore.root?.lastPathComponent
@@ -621,13 +620,17 @@ final class NavigationModel: ObservableObject {
             if active.rootID != id { active.rootID = id }
             if active.rootName != name { active.rootName = name }
         }
-        library.setRootItemTypeColours(ItemTypePreferences.rootColours(for: id) ?? .none)
+        for archive in workspaceRoots {
+            guard let root = archive.store.root, archive.library.root == root else { continue }
+            let colours = ItemTypePreferences.rootColours(for: archive.store.preferenceGUID, defaults) ?? .none
+            archive.library.setRootItemTypeColours(colours)
+        }
     }
 
     /// Asked once, when the user chooses a root that has no answer yet: older material may carry the
     /// type only as a Finder colour. The answer is kept app-side, per root; Options ▸ Item types changes it.
     func askItemTypeColoursIfNeeded() {
-        guard let id = rootStore.preferenceGUID, ItemTypePreferences.rootColours(for: id) == nil else { return }
+        guard let id = rootStore.preferenceGUID, ItemTypePreferences.rootColours(for: id, defaults) == nil else { return }
         let alert = NSAlert()
         alert.messageText = "Did this folder mark box and folder photos with a colour?"
         alert.informativeText = "Box and Folder items are tagged “Box” and “Folder”. Material made before that "
@@ -636,7 +639,7 @@ final class NavigationModel: ObservableObject {
         alert.addButton(withTitle: "Red Means Box, Purple Means Folder")
         alert.addButton(withTitle: "No Colours")
         let colours: ItemTypeColors = alert.runModal() == .alertFirstButtonReturn ? .redBoxPurpleFolder : .none
-        ItemTypePreferences.setRootColours(colours, for: id)
+        ItemTypePreferences.setRootColours(colours, for: id, defaults)
     }
 
     /// Retry a root bookmark after an ejection/mount event, then apply the no-timer fallback for a

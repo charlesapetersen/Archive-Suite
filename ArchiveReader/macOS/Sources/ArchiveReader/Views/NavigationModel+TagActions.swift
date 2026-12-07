@@ -44,8 +44,7 @@ extension NavigationModel {
                 rejected += 1
                 continue
             }
-            verified.append(ArchiveLibrary.row(entry, tagNames: entry.tagNames,
-                                               labelNumber: entry.labelNumber))
+            verified.append(library.row(entry, tagNames: entry.tagNames, labelNumber: entry.labelNumber))
         }
         return (verified, rejected, outside)
     }

@@ -7,6 +7,12 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-reader-s153-verify, 2026-12-07) — Finder marker colours could leak across open archives
+
+- Each archive now uses its own Box and Folder colour settings for scanned, refreshed, and cached rows.
+  [Regression evidence](../verification/SUSPECTS.md#s-153--one-archive-can-change-how-another-archive-classifies-its-files).
+  (accepted: fixed by W50.rc2-reader-s153-verify)
+
 ## FIXED (W50.rc2-reader-s202-verify, 2026-12-07) — Inline tag entry could replace an existing tag
 
 Clicking the blank end of a row's File tags cell now places the caret after the

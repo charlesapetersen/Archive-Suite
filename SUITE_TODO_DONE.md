@@ -21970,3 +21970,9 @@ No migration written: nothing to migrate.
   Passed 131 focused ArchiveNotesTests in six suites under the shared Mac lock. The regression checks write-back, Undo and Redo for all six cases, Unicode caret placement, and link sheet completion while editing is disabled.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s207-verify -->
+- [x] **W50.rc2-reader-s153-verify — Keep Finder marker-colour interpretation per archive [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-153](verification/SUSPECTS.md#s-153--one-archive-can-change-how-another-archive-classifies-its-files) on `42893144c`. With two scratch archives and opposite colour settings, the first archive misclassified red PDFs on reinspection and rescan in both opening orders, even after the other archive closed.
+  Finder rows now use their owning archive's marker colours when scanned, refreshed, rebuilt, or loaded from cache. The held revalidation test covers a colour-setting change and reusing a library for a different root.
+  Passed 29 focused ArchiveReaderTests via `xcodebuild test` under the shared Mac lock, plus the write-surface lint and all 33 mutation checks. A separate Tier 2 review checked the reproduction and row ownership.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s153-verify -->

@@ -8,6 +8,7 @@ struct ResolvedLibraryRoot: Sendable {
     let url: URL
     let markerGUID: UUID?
     var catalogueInstance: UUID? = nil
+    var itemTypeColours: ItemTypeColors = .none
 }
 
 enum JPEGPartnerScanStatus: Equatable {
@@ -97,6 +98,9 @@ final class ArchiveLibrary: ObservableObject {
 
     /// The root being walked, so `rescan()` needs no argument.
     var root: URL?
+    /// Finder labels for this root's older Box and Folder photos. Scans and cache reads deliver raw
+    /// tag facts; rows interpret them on the main actor using the owning library's current setting.
+    var rootItemTypeColours: ItemTypeColors = .none
     var catalogueInstance: UUID?
     var usesCatalogue: Bool { catalogueInstance != nil }
     var catalogueReader: CatalogueReader?

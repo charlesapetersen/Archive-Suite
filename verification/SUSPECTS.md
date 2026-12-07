@@ -2343,7 +2343,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveLibrary.setRootItemTypeColours` and `parse` in `ArchiveLibrary+WritesAndRows.swift`, `NavigationModel.startWorkspaceArchive` and `applyItemTypePreferences`.
 - **Suspected behaviour:** Each root can have its own mapping from Finder colours to older Box and Folder markers, but all `ArchiveLibrary` instances read and overwrite a single static mapping. Starting another root can change how an already-open root interprets its next full scan or file event. This can hide ordinary documents from document filters, admit markers as documents, or block Segment Export.
 - **Would confirm or clear it:** Open two scratch roots with different mappings, then rescan and re-inspect a coloured PDF in each. Require each archive to retain its own classification and marker filtering across both start orders and after removing the other root.
-- **Status:** `open` · `W50.rc2-reader-s153-verify`.
+- **Reproduced:** On `42893144c`, two scratch archives contained identical red-labelled PDFs. In both opening orders, the first archive took on the second archive's interpretation on file reinspection and rescan, including after the second archive closed. The focused regression failed six assertions.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-reader-s153-verify`). Each library applies its archive's setting to live and cached Finder rows. A held revalidation verified that changing the setting reclassifies the owning archive's cached row and leaves the other archive's document classification intact. All 29 focused ArchiveReader tests passed through `xcodebuild test` under the shared Mac lock. [Regression tests](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ItemTypeTests.swift).
 
 ### S-154 · A workspace research export can omit or misread a secondary archive's records
 

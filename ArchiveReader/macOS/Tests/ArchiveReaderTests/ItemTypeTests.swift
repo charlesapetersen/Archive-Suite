@@ -14,7 +14,6 @@ final class ItemTypeTests: XCTestCase {
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
     }
     override func tearDownWithError() throws {
-        ArchiveLibrary().setRootItemTypeColours(.none)
         if let tempDir { try? FileManager.default.removeItem(at: tempDir) }
     }
 
@@ -104,10 +103,131 @@ final class ItemTypeTests: XCTestCase {
                                 contentModified: Date(timeIntervalSince1970: 1_000),
                                 contentTypeIdentifier: "com.adobe.pdf", isDataless: false)
         let library = ArchiveLibrary()
-        library.setRootItemTypeColours(.none)
-        XCTAssertNil(ArchiveLibrary.row(entry, tagNames: ["Purple"], labelNumber: 3).itemType)
+        library.replaceFilesForTesting([library.row(entry, tagNames: ["Purple"], labelNumber: 3)])
+        XCTAssertNil(try XCTUnwrap(library.files.first).itemType)
         library.setRootItemTypeColours(.redBoxPurpleFolder)
-        XCTAssertEqual(ArchiveLibrary.row(entry, tagNames: ["Purple"], labelNumber: 3).itemType, .folder)
+        XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, .folder)
+    }
+
+    func testFinderMarkerColoursStayWithTheirArchiveAcrossRescanAndPathRefresh() async throws {
+        let marker = try makeArchiveFixture("markers")
+        let document = try makeArchiveFixture("documents")
+
+        for markersFirst in [true, false] {
+            let marked = makeLibrary()
+            let unmarked = makeLibrary()
+            let markedRoot = (marked, marker, ItemTypeColors.redBoxPurpleFolder, ItemType.box as ItemType?)
+            let plainRoot = (unmarked, document, ItemTypeColors.none, nil as ItemType?)
+            let archives = markersFirst ? [markedRoot, plainRoot] : [plainRoot, markedRoot]
+            defer { archives.forEach { $0.0.start(scope: nil) } }
+
+            for (library, file, colours, expected) in archives {
+                library.start(scope: file.deletingLastPathComponent(), itemTypeColours: colours)
+                try await waitForSettled(library)
+                XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "initial scan")
+            }
+            for (library, file, _, expected) in archives {
+                reinspect(file, in: library)
+                XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "file reinspection")
+                library.rescan()
+                try await waitForSettled(library)
+                XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "rescan with both archives open")
+            }
+
+            let (remaining, file, _, expected) = archives[0]
+            archives[1].0.start(scope: nil)
+            remaining.rescan()
+            try await waitForSettled(remaining)
+            reinspect(file, in: remaining)
+            XCTAssertEqual(try XCTUnwrap(remaining.files.first).itemType, expected, "after removing the other archive")
+        }
+    }
+
+    func testWarmRowsUseTheirArchiveColoursAndKeepThemThroughRevalidation() async throws {
+        let marker = try makeArchiveFixture("markers")
+        let document = try makeArchiveFixture("documents")
+        let markerRoot = marker.deletingLastPathComponent()
+        let documentRoot = document.deletingLastPathComponent()
+        let database = tempDir.appendingPathComponent("library.sqlite3")
+        let markerGUID = UUID()
+
+        let cold = ArchiveLibrary(libraryIndexURL: database, catalogueCacheDirectory: nil,
+                                  watcherFactory: { _, _ in ItemTypeTestWatcher() })
+        defer { cold.start(scope: nil) }
+        cold.start(scope: markerRoot, markerGUID: markerGUID, itemTypeColours: .redBoxPurpleFolder)
+        try await waitForSettled(cold)
+        cold.start(scope: nil)
+        await cold.closeLibraryIndexForTesting()
+
+        var pending: IndexedLibraryScanRequest?
+        let warm = ArchiveLibrary(libraryIndexURL: database, catalogueCacheDirectory: nil,
+                                  watcherFactory: { _, _ in ItemTypeTestWatcher() },
+                                  indexedScanStarter: { pending = $0 })
+        let other = makeLibrary()
+        defer {
+            warm.start(scope: nil)
+            other.start(scope: nil)
+        }
+        warm.start(scope: markerRoot, markerGUID: markerGUID, itemTypeColours: .redBoxPurpleFolder)
+        other.start(scope: documentRoot)
+        try await waitForSettled(other)
+        try await wait("a warm row before revalidation") { pending != nil }
+        let cached = try XCTUnwrap(warm.files.first)
+        XCTAssertTrue(cached.provenance.isCache)
+        XCTAssertEqual(cached.itemType, .box)
+
+        warm.setRootItemTypeColours(ItemTypeColors(folder: .red))
+        let reclassified = try XCTUnwrap(warm.files.first)
+        XCTAssertEqual(reclassified.provenance, cached.provenance)
+        XCTAssertEqual(reclassified.itemType, .folder)
+        reinspect(document, in: other)
+        XCTAssertNil(try XCTUnwrap(other.files.first).itemType)
+
+        let request = try XCTUnwrap(pending)
+        request.completion(LibraryScan.revalidatedPass(root: request.root, cached: request.cached,
+                                                       isCancelled: request.isCancelled, onBatch: request.onBatch))
+        try await waitForSettled(warm)
+        let revalidated = try XCTUnwrap(warm.files.first)
+        XCTAssertFalse(revalidated.provenance.isCache)
+        XCTAssertEqual(revalidated.itemType, .folder)
+
+        other.start(scope: nil)
+        warm.start(scope: documentRoot)
+        try await waitForSettled(warm)
+        XCTAssertNil(try XCTUnwrap(warm.files.first).itemType, "the next root has no marker mapping")
+        await warm.closeLibraryIndexForTesting()
+    }
+
+    private func makeArchiveFixture(_ archive: String) throws -> URL {
+        try FileManager.default.createDirectory(at: tempDir.appendingPathComponent(archive),
+                                                withIntermediateDirectories: true)
+        return try makeFile("\(archive)/red.pdf", tags: ["Unread", "Red"], label: 6)
+    }
+
+    private func makeLibrary() -> ArchiveLibrary {
+        ArchiveLibrary(libraryIndexURL: nil, catalogueCacheDirectory: nil,
+                       watcherFactory: { _, _ in ItemTypeTestWatcher() })
+    }
+
+    private func waitForSettled(_ library: ArchiveLibrary) async throws {
+        try await wait("discovery to settle") { library.phase.isSettled }
+    }
+
+    private func wait(_ description: String, until ready: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !ready() && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(ready(), "timed out waiting for \(description)")
+    }
+
+    private func reinspect(_ file: URL, in library: ArchiveLibrary) {
+        let url = URL(fileURLWithPath: file.path)
+        let inspection = CorpusWalker.inspect(url)
+        guard case .tracked = inspection else { return XCTFail("expected a tracked scratch PDF") }
+        let change = CorpusPathChange(url: url, inspection: inspection)
+        library.finishWatchReadForTesting(CorpusWatchChangeSet(paths: [change], subtrees: []),
+                                          readGeneration: library.beginWatchReadForTesting())
     }
 
     /// The list marker: the user's colour as a dot, or, with none chosen (the default), the type's name.
@@ -125,4 +245,10 @@ final class ItemTypeTests: XCTestCase {
             disambiguator: nil, snippet: nil, fontSize: 13)
         XCTAssertTrue(dotted.attributedStringValue.string.hasPrefix("● 00001.pdf"))
     }
+}
+
+private final class ItemTypeTestWatcher: CorpusWatching {
+    func start() -> CorpusWatcherStartResult { .started }
+    func stop() {}
+    func flushSync() -> Bool { true }
 }
