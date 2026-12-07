@@ -112,10 +112,12 @@ def exec_code(
     with tempfile.TemporaryDirectory(prefix="colab-exec-") as tmpdir:
         script_path = Path(tmpdir) / "step.py"
         script_path.write_text(code, encoding="utf-8")
+        sub_timeout = (timeout + 45) if timeout and timeout > 0 else None
         return run_cmd(
             [colab_bin, "exec", "-s", session, "--timeout", str(timeout), "-f", str(script_path)],
             check=check,
             capture=capture,
+            timeout=sub_timeout,
         )
 
 
