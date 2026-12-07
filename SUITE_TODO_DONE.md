@@ -21491,3 +21491,10 @@ No migration written: nothing to migrate.
   Passed 45 focused corpus and panel tests, 31 ArchiveOCRBench tests, the generated-site freshness check and a redacted secrets scan. API spend was $0, with no Colab GPU use or Xcode build.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261206-n7-freeze -->
+
+- [x] **W49.proc-s126-verify — Reopen an interrupted Wizard filing job [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) · Completed 2026-12-06 (this commit).
+  Reproduced S-126 at `d49394cdc`. The scratch job filed one of two approved PDFs before interruption. A fresh Wizard model could not reach the review or bound destination even though the filing ledger survived.
+  Reopen Filing now loads the saved review and bound destination from the existing private session. The regression verifies the original review and note, refusal of a replacement folder at the same path, and two verified PDFs after retry with the first copy preserved. Completed sessions leave the recovery list.
+  Independent review passed. Under the shared heavy-work lock, the Debug builds for all three apps, ArchiveCore tests, Notes smoke tests, five focused Reader catalogue tests and the write-surface lint passed. The broader Reader smoke reached its time limit. ArchiveProcessorTests via `xcrun xctest` had 154 passes, one opt-in photograph holdout skipped and zero failures. Release-driver lint returned the same failure on the baseline and the fix for the Debug-only `CorpusConversionTool.swift` introduced in `11e6b6271`.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s126-verify -->

@@ -118,6 +118,24 @@ struct ArchiveMigrationWizardWindow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                if !model.interruptedFilings.isEmpty {
+                    groupCard("Interrupted Filing") {
+                        ForEach(model.interruptedFilings) { saved in
+                            HStack {
+                                Text(saved.destination.path)
+                                    .font(.callout)
+                                    .textSelection(.enabled)
+                                Spacer()
+                                Button("Reopen Filing") {
+                                    Task { await model.reopenInterruptedFiling(saved) }
+                                }
+                                .accessibilityLabel("Reopen filing in \(saved.destination.path)")
+                                .accessibilityIdentifier("migrationWizard.reopenFiling")
+                            }
+                        }
+                    }
+                }
+
                 // Read-only assurance
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "lock.shield.fill")
@@ -282,6 +300,8 @@ struct ArchiveMigrationWizardWindow: View {
             .frame(maxWidth: 700, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .disabled(model.isBusy)
+        .task { await model.findInterruptedFilings() }
     }
 
     // MARK: - Step 2: Mapping & Review
@@ -735,11 +755,9 @@ struct ArchiveMigrationWizardWindow: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(model.filingResult == nil ? "Choose Destination & File Copies" : "Migration Filed & Verified")
+                    Text(filingTitle)
                         .font(.title2.weight(.semibold))
-                    Text(model.filingResult == nil
-                         ? "Choose a separate destination folder for your new Archive Suite archive. Your source folder will not be touched."
-                         : "Every approved copy was written and verified against its source checksum.")
+                    Text(filingDescription)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -878,6 +896,22 @@ struct ArchiveMigrationWizardWindow: View {
             .frame(maxWidth: 700, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private var filingTitle: String {
+        if model.filingResult != nil { return "Migration Filed & Verified" }
+        if model.isDestinationLocked { return "Resume Filing" }
+        return "Choose Destination & File Copies"
+    }
+
+    private var filingDescription: String {
+        if model.filingResult != nil {
+            return "Every approved copy was written and verified against its source checksum."
+        }
+        if model.isDestinationLocked {
+            return "Resume with your saved review and destination. Copies already filed will be verified and reused."
+        }
+        return "Choose a separate destination folder for your new Archive Suite archive. Your source folder will not be touched."
     }
 
     // MARK: - Step 4: OCR Queue Handoff

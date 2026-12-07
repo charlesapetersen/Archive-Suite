@@ -378,6 +378,11 @@ public final class MigrationWizardModel: ObservableObject {
         case failed(String)
     }
 
+    public struct InterruptedFiling: Identifiable, Sendable {
+        public let id: URL
+        public let destination: URL
+    }
+
     // MARK: - Navigation & shared state
 
     @Published public var step: MigrationWizardStep = .source
@@ -393,6 +398,7 @@ public final class MigrationWizardModel: ObservableObject {
     @Published public var preset: MigrationSourcePreset = .folder
     @Published public var detectedPresetNote: String?
     @Published public var worksheetName: String = ""
+    @Published public private(set) var interruptedFilings: [InterruptedFiling] = []
 
     // MARK: - Step 2: Mapping & Review
 
@@ -457,7 +463,7 @@ public final class MigrationWizardModel: ObservableObject {
     }
 
     public var canScan: Bool {
-        guard !isBusy, sourceFolder != nil else { return false }
+        guard step == .source, !isBusy, sourceFolder != nil else { return false }
         if presetRequiresMetadata { return metadataFile != nil }
         return true
     }
@@ -613,8 +619,8 @@ public final class MigrationWizardModel: ObservableObject {
     }
 
     public func scanAndPropose() async {
-        guard let source = sourceFolder, canScan else { return }
         await presetDetectionTask?.value
+        guard let source = sourceFolder, canScan else { return }
 
         // Check state-root overlap BEFORE creating any directory inside stateRootURL.
         let rootValidation = MigrationWizardPathGuard.validateStateRoot(
@@ -862,6 +868,76 @@ public final class MigrationWizardModel: ObservableObject {
         await task.value
     }
 
+    // MARK: - Reopening an interrupted filing
+
+    public func findInterruptedFilings() async {
+        let root = stateRootURL
+        let saved = try? await Self.runWorker(priority: .utility) {
+            let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
+            let directories = try FileManager.default.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles
+            )
+            return directories.compactMap { directory -> InterruptedFiling? in
+                let name = directory.lastPathComponent
+                guard !Task.isCancelled, name.hasPrefix("session-"),
+                      UUID(uuidString: String(name.dropFirst("session-".count))) != nil,
+                      let values = try? directory.resourceValues(forKeys: keys),
+                      values.isDirectory == true, values.isSymbolicLink != true,
+                      let session = try? MigrationSession(stateDirectory: directory),
+                      let destination = try? session.interruptedFilingDestination() else { return nil }
+                return InterruptedFiling(id: directory, destination: destination)
+            }.sorted { $0.destination.path < $1.destination.path }
+        }
+        guard !Task.isCancelled, step == .source else { return }
+        interruptedFilings = saved ?? []
+    }
+
+    public func reopenInterruptedFiling(_ saved: InterruptedFiling) async {
+        guard step == .source, !isBusy else { return }
+        errorMessage = nil
+        isBusy = true
+        progress = .init(phaseTitle: "Opening saved filing job…")
+
+        let task = Task<Void, Never> {
+            defer {
+                self.isBusy = false
+                self.progress = nil
+                self.activeTask = nil
+            }
+            do {
+                let recovery = try await Self.runWorker {
+                    let session = try MigrationSession(stateDirectory: saved.id)
+                    return try session.interruptedFiling()
+                }
+                try Task.checkCancellation()
+                guard let restored = recovery, restored.destination == saved.destination else {
+                    self.errorMessage = "This filing job is no longer available to resume."
+                    return
+                }
+                self.presetDetectionTask?.cancel()
+                self.presetDetectionGeneration += 1
+                self.clearDownstreamState()
+                self.stateDirectoryURL = saved.id
+                self.sourceFolder = restored.source
+                self.originalsFolder = restored.originals
+                self.metadataFile = restored.metadata
+                self.destinationFolder = restored.destination
+                self.imageMode = restored.imageMode ?? .stage
+                self.applyReview(restored.review, preserveExistingDecisions: false)
+                self.approvedReview = restored.review
+                self.hasLedgerLocked = true
+                self.wasInterrupted = true
+                self.step = .destinationAndFiling
+            } catch is CancellationError {
+                self.errorMessage = "Opening the saved filing job was cancelled."
+            } catch {
+                self.errorMessage = error.localizedDescription
+            }
+        }
+        activeTask = task
+        await task.value
+    }
+
     // MARK: - Step 3 actions
 
     public func selectDestinationFolder(_ url: URL) {
@@ -874,11 +950,10 @@ public final class MigrationWizardModel: ObservableObject {
     }
 
     public func fileApprovedCopies() async {
-        guard let stateDir = stateDirectoryURL,
+        guard canStartFiling,
+              let stateDir = stateDirectoryURL,
               let approved = approvedReview,
-              let destination = destinationFolder,
-              destinationValidation.isValid,
-              !isBusy else { return }
+              let destination = destinationFolder else { return }
         errorMessage = nil
         wasInterrupted = false
         isBusy = true

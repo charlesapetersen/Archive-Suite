@@ -2,6 +2,7 @@ import ArchiveCore
 import CoreGraphics
 import Foundation
 import ImageIO
+import os
 import ProcessorCore
 import UniformTypeIdentifiers
 import XCTest
@@ -230,6 +231,142 @@ final class MigrationWizardModelTests: XCTestCase {
         model.resetForNewMigration()
         XCTAssertNil(model.sourceFolder)
         XCTAssertEqual(model.step, .source)
+    }
+
+    func testReopeningInterruptedFilingRestoresApprovedReviewAndDestination() async throws {
+        let root = try makeScratchRoot()
+        let source = root.appendingPathComponent("source", isDirectory: true)
+        try writePNG(to: source.appendingPathComponent("A/scan.png"))
+        try writePNG(to: source.appendingPathComponent("B/scan.png"), gray: 0.6)
+        try writePNG(to: source.appendingPathComponent("C/scan.png"), gray: 0.4)
+        let destination = root.appendingPathComponent("derived", isDirectory: true)
+        let stateRoot = root.appendingPathComponent("state", isDirectory: true)
+
+        func interruptFiling() async throws -> (URL, MigrationArtifacts.Review, String, Data) {
+            let preparationCount = OSAllocatedUnfairLock(initialState: 0)
+            let model = MigrationWizardModel(
+                stateRootURL: stateRoot,
+                preparePDF: { bytes, identity in
+                    let count = preparationCount.withLock { count in
+                        count += 1
+                        return count
+                    }
+                    if count == 2 { throw CancellationError() }
+                    return try Self.addIdentity(to: bytes, identity: identity)
+                },
+                handoffHandler: { _ in .sent(count: 0, message: "") }
+            )
+            model.selectSourceFolder(source)
+            model.setImageMode(.wrap)
+            await model.scanAndPropose()
+            let entries = try XCTUnwrap(model.review?.plan.entries)
+            let first = try XCTUnwrap(entries.first { $0.sourceKey == "A" })
+            let skipped = try XCTUnwrap(entries.first { $0.sourceKey == "C" })
+            model.approveAllReady()
+            model.setDecision(.skip, for: skipped.id)
+            model.notes[first.id] = "Keep the reviewed date."
+            await model.commitReviewAndContinue()
+            model.selectDestinationFolder(destination)
+            await model.fileApprovedCopies()
+            XCTAssertTrue(model.wasInterrupted)
+            XCTAssertTrue(model.canStartFiling, "Resume Filing is still available in the original wizard.")
+            XCTAssertNil(model.filingResult)
+            let state = try XCTUnwrap(model.stateDirectoryURL)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: state.appendingPathComponent(MigrationImport.ledgerName).path))
+            let approved = try XCTUnwrap(model.approvedReview)
+            let firstTarget = try XCTUnwrap(first.target)
+            let firstOutput = destination.appendingPathComponent(firstTarget)
+            XCTAssertEqual(try filedPDFPaths(in: destination), [firstTarget])
+            return (state, approved, firstTarget, try Data(contentsOf: firstOutput))
+        }
+
+        // Returning from this scope discards the original model. The next wizard has only the saved files.
+        let (state, approved, firstTarget, firstBytes) = try await interruptFiling()
+        let firstOutput = destination.appendingPathComponent(firstTarget)
+        let ledgerURL = state.appendingPathComponent(MigrationImport.ledgerName)
+        let ledgerBeforeReopen = try Data(contentsOf: ledgerURL)
+        let retryPreparations = OSAllocatedUnfairLock(initialState: 0)
+        let reopened = MigrationWizardModel(
+            stateRootURL: stateRoot,
+            preparePDF: { bytes, identity in
+                retryPreparations.withLock { $0 += 1 }
+                return try Self.addIdentity(to: bytes, identity: identity)
+            },
+            handoffHandler: { _ in .sent(count: 0, message: "") }
+        )
+        XCTAssertEqual(reopened.step, .source)
+        await reopened.findInterruptedFilings()
+        XCTAssertEqual(reopened.interruptedFilings.count, 1)
+        let saved = try XCTUnwrap(reopened.interruptedFilings.first)
+        await reopened.reopenInterruptedFiling(saved)
+
+        XCTAssertEqual(reopened.step, .destinationAndFiling)
+        XCTAssertEqual(reopened.stateDirectoryURL?.resolvingSymlinksInPath(), state.resolvingSymlinksInPath())
+        XCTAssertEqual(reopened.approvedReview?.manifest, approved.manifest)
+        XCTAssertEqual(reopened.destinationFolder?.resolvingSymlinksInPath(), destination.resolvingSymlinksInPath())
+        XCTAssertTrue(reopened.isDestinationLocked)
+        XCTAssertTrue(reopened.canStartFiling)
+        XCTAssertTrue(reopened.wasInterrupted)
+        XCTAssertEqual(reopened.imageMode, .wrap)
+        XCTAssertEqual(reopened.skippedCount, 1)
+        XCTAssertTrue(reopened.notes.values.contains("Keep the reviewed date."))
+        XCTAssertEqual(try Data(contentsOf: ledgerURL), ledgerBeforeReopen)
+        XCTAssertEqual(try filedPDFPaths(in: destination), [firstTarget])
+
+        reopened.selectDestinationFolder(root.appendingPathComponent("other"))
+        XCTAssertEqual(reopened.destinationFolder?.resolvingSymlinksInPath(), destination.resolvingSymlinksInPath())
+        reopened.goBack()
+        XCTAssertEqual(reopened.step, .destinationAndFiling)
+
+        // A replacement folder at the saved path must not be used as the original destination.
+        let displaced = root.appendingPathComponent("displaced", isDirectory: true)
+        let files = FileManager.default
+        try files.moveItem(at: destination, to: displaced)
+        try files.createDirectory(at: destination, withIntermediateDirectories: false)
+        await reopened.fileApprovedCopies()
+        XCTAssertNotNil(reopened.errorMessage)
+        XCTAssertTrue(try files.contentsOfDirectory(atPath: destination.path).isEmpty)
+        try files.removeItem(at: destination)
+        try files.moveItem(at: displaced, to: destination)
+
+        await reopened.fileApprovedCopies()
+        XCTAssertNil(reopened.errorMessage)
+        let result = try XCTUnwrap(reopened.filingResult)
+        XCTAssertEqual(result.filedPDFs.count, 2)
+        XCTAssertNotNil(result.receipt)
+        let approvedTargets = approved.plan.entries.filter { $0.decision == .accept }.compactMap(\.target)
+        XCTAssertEqual(try filedPDFPaths(in: destination), approvedTargets.sorted())
+        XCTAssertEqual(try Data(contentsOf: firstOutput), firstBytes)
+        XCTAssertEqual(retryPreparations.withLock { $0 }, 1)
+
+        reopened.resetForNewMigration()
+        await reopened.findInterruptedFilings()
+        XCTAssertTrue(reopened.interruptedFilings.isEmpty, "A completed job has a receipt and is no longer interrupted.")
+    }
+
+    private func filedPDFPaths(in directory: URL) throws -> [String] {
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(atPath: directory.path))
+        return enumerator.compactMap { $0 as? String }
+            .filter { ($0 as NSString).pathExtension == "pdf" }
+            .sorted()
+    }
+
+    private nonisolated static func addIdentity(to bytes: Data, identity: CataloguePDFIdentity) throws -> Data {
+        let source = try XCTUnwrap(CGDataProvider(data: bytes as CFData).flatMap(CGPDFDocument.init))
+        let output = NSMutableData()
+        let consumer = try XCTUnwrap(CGDataConsumer(data: output as CFMutableData))
+        let page = try XCTUnwrap(source.page(at: 1))
+        var bounds = page.getBoxRect(.mediaBox)
+        let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &bounds, nil))
+        let xmp = Data("""
+            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>
+            """.utf8)
+        context.addDocumentMetadata(try XCTUnwrap(identity.adding(to: xmp)) as CFData)
+        context.beginPDFPage(nil)
+        context.drawPDFPage(page)
+        context.endPDFPage()
+        context.closePDF()
+        return output as Data
     }
 
     // MARK: - Codex Review Regression Tests

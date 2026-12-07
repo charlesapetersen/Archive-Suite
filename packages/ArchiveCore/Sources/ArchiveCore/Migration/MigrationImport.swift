@@ -100,7 +100,7 @@ public enum MigrationImport {
         }
     }
 
-    private struct Ledger: Codable {
+    struct Ledger: Codable {
         let schemaVersion: Int
         let manifestSHA256: String
         let destinationPath: String
@@ -108,6 +108,21 @@ public enum MigrationImport {
         let rootInstanceID: UUID
         /// Recorded before the first container record is written, so `verify` checks an interrupted run.
         var containersStarted: Bool?
+
+        static func decode(_ data: Data) throws -> Self {
+            let ledger = try JSONDecoder().decode(Self.self, from: data)
+            guard ledger.schemaVersion == 1, ledger.destinationPath.hasPrefix("/"),
+                  !ledger.destinationPath.utf8.contains(0) else {
+                throw MigrationError.invalid("The migration ledger has an invalid destination or version.")
+            }
+            return ledger
+        }
+
+        func requireManifest(digest: String) throws {
+            guard manifestSHA256 == digest else {
+                throw MigrationError.invalid("The review changed after filing began. Start a new migration state and derived archive.")
+            }
+        }
     }
 
     public static let ledgerName = "migration-ledger.json"
@@ -126,10 +141,8 @@ public enum MigrationImport {
             try source.requireUnchangedSources(progress: progress)
 
             let digest = MigrationFiles.digest(manifest)
-            let prior = try state.read(ledgerName).map { try JSONDecoder().decode(Ledger.self, from: $0) }
-            if let prior, prior.schemaVersion != 1 || prior.manifestSHA256 != digest {
-                throw MigrationError.invalid("The review changed after filing began. Start a new migration state and derived archive.")
-            }
+            let prior = try state.read(ledgerName).map(Ledger.decode)
+            try prior?.requireManifest(digest: digest)
             if !command.filesCopies, prior == nil { throw MigrationError.invalid("Run import before verification or containers.") }
             try Task.checkCancellation()
             let output = try MigrationDestination(destination, state: state.path, inventory: source,

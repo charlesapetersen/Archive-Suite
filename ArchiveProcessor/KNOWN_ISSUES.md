@@ -38,6 +38,13 @@ their tag cards. The scratch regression stages and files a single PDF containing
 [Verification record](../verification/SUSPECTS.md#s-123--finish-can-stage-a-document-while-its-wi-fi-phone-still-has-a-page-to-send)
 (accepted: fixed by W49.proc-s123-verify)
 
+## FIXED (2026-12-06) — Quitting during Migration Wizard filing could strand the saved job
+
+Open Import Existing Archive and choose Reopen Filing for the saved destination. The wizard restores
+the approved review, and Resume Filing verifies and reuses the copies already written.
+[Verification record](../verification/SUSPECTS.md#s-126--quitting-during-migration-filing-leaves-the-wizard-with-no-route-back-to-the-saved-job)
+(accepted: fixed by W49.proc-s126-verify)
+
 ## FIXED (2026-12-06) — Staged Migration Kit folders required manual metadata entry
 
 Process Files now reads the approved intake record when a staged folder is added, checks its pages,

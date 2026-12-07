@@ -2112,10 +2112,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 
 - **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of `c25c0ac9d` and `fbe7fa083`.
 - **Where:** `ArchiveMigrationWizardWindow.init` and `onDisappear`; `MigrationWizardModel.init`, `scanAndPropose`, `fileApprovedCopies`, and `makePrivateStateDirectory`; `MigrationSession.fileApproved` and `MigrationImport.bind`.
-- **Suspected behaviour:** The filing ledger and reviewed plan survive in a private `session-UUID` directory. Resume Filing uses the directory, approved review, and destination held by the current model. A reopened app creates a fresh model at the source step. The wizard neither restores the saved model nor offers to reopen an existing session. Starting the scan again makes a different state directory, losing the original review and the binding needed for that job's safe retry.
-- **Would confirm it:** Interrupt a scratch migration after one of two approved files is filed, quit Processor, and reopen the wizard. Check whether it can reopen the reviewed job and finish against the same ledger. Keep an in-window Cancel → Resume Filing run as a control.
-- **Would clear it:** The reopened wizard can recover the original review and bound destination and finish with exactly one verified output per approved item.
-- **Status:** `open` · `W49.proc-s126-verify`.
+- **Reproduced:** Codex ran the Wizard model's real filing path on scratch data at `d49394cdc`. The first of two approved PDFs landed before filing was interrupted. The original model still offered Resume Filing. A fresh model, simulating relaunch, opened at Source with no route to the saved review, destination, or retry, even though the ledger and first PDF were on disk.
+- **Status:** `fixed` in `W49.proc-s126-verify`. Reopen Filing restores the review and bound destination from the private session. The [regression](../ArchiveProcessor/macOS/Tests/ArchiveProcessorTests/MigrationWizardModelTests.swift) checks that retry rejects a replacement folder at the same path and, once the original folder is back, preserves the first PDF and verifies exactly two outputs. Completed jobs are omitted from the recovery list.
 
 ### S-127 · Facing-page filing can override a saved document boundary
 

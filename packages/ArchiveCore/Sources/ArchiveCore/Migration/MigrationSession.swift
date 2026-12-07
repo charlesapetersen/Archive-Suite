@@ -260,6 +260,42 @@ public final class MigrationSession {
         try publishReview(result, snapshot: snapshot)
     }
 
+    public struct InterruptedFiling: Sendable {
+        public let destination: URL
+        public let source: URL
+        public let originals: URL?
+        public let metadata: URL?
+        public let imageMode: MigrationSpec.ImageMode?
+        public let review: MigrationArtifacts.Review
+    }
+
+    /// Read only the ledger for discovery. A Wizard filing job publishes its receipt after verification.
+    public func interruptedFilingDestination() throws -> URL? {
+        try interruptedFilingLedger().map { URL(fileURLWithPath: $0.destinationPath, isDirectory: true) }
+    }
+
+    /// Reopen the frozen review without republishing it. Filing must match the exact saved manifest bytes.
+    public func interruptedFiling() throws -> InterruptedFiling? {
+        guard let ledger = try interruptedFilingLedger() else { return nil }
+        let (inventory, mapping, manifest, snapshot) = try inputs()
+        try ledger.requireManifest(digest: MigrationFiles.digest(manifest))
+        let rendered = try MigrationArtifacts.review(inventory: inventory, mapping: mapping, manifest: manifest)
+        return InterruptedFiling(
+            destination: URL(fileURLWithPath: ledger.destinationPath, isDirectory: true),
+            source: URL(fileURLWithPath: snapshot.primary, isDirectory: true),
+            originals: snapshot.originals.map { URL(fileURLWithPath: $0, isDirectory: true) },
+            metadata: snapshot.presetMetadata.map { URL(fileURLWithPath: $0.path) },
+            imageMode: try MigrationSpec.decode(mapping).pairing?.imageGrouping?.importMode,
+            review: .init(manifest: manifest, plan: rendered.plan, report: rendered.report, sheet: rendered.sheet)
+        )
+    }
+
+    private func interruptedFilingLedger() throws -> MigrationImport.Ledger? {
+        guard try inspect(MigrationImport.receiptName) == nil,
+              let data = try read(MigrationImport.ledgerName, optional: true, limit: 64 * 1024) else { return nil }
+        return try MigrationImport.Ledger.decode(data)
+    }
+
     /// File, verify, and produce the full receipt. Retry with the same state and destination after cancellation
     /// or failure. Returned intake folders contain only groups verified against the approved review.
     public func fileApproved(_ review: MigrationArtifacts.Review, to destination: URL, progress: MigrationProgress.Handler? = nil,
