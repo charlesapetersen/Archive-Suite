@@ -1,9 +1,9 @@
 # Showcase mini-archives
 
 Use sources from the Library of Congress, Japan’s National Diet Library, the Vernadsky
-National Library of Ukraine and Boston College Library to practice filing correspondence, reading
-dates across calendars, tracing footnotes and reprints, or following a historical account in its
-original language.
+National Library of Ukraine, Boston College Library and the Biblioteca Nazionale Centrale di
+Firenze to practice filing correspondence, reading dates across calendars, tracing footnotes
+and reprints, or following a historical text in its original language.
 
 | Download | What you can try |
 | --- | --- |
@@ -18,6 +18,7 @@ original language.
 | [The Triangle Fire in Yiddish](the-triangle-fire-in-yiddish.zip?raw=true) | Trace how New York’s *Der Morgen Zshurnal* counted the dead, named victims and reported funeral plans after the 1911 Triangle Shirtwaist Factory fire. Includes five searchable Yiddish front pages with Gregorian and Hebrew dates, a Processor clipping and five linked Notes citations. |
 | [Ukraine by Two Calendars / Україна за двома календарями](ukraine-by-two-calendars.zip?raw=true) | Compare the date of Ukraine’s Fourth Universal with the meeting report, then see how Kyiv’s *Nova Rada* printed Julian and Gregorian dates after the 1918 calendar reform. Includes five searchable Ukrainian pages, a Processor clipping and five linked Notes citations. |
 | [Cyrus in Polytonic Greek / Κύρου Ἀνάβασις](cyrus-in-polytonic-greek.zip?raw=true) | Follow payments, the stated reason for the expedition and a river crossing in Xenophon’s *Anabasis*. Includes five searchable pages of Ancient Greek with scan-checked transcriptions, a Processor clipping and five linked Notes citations. |
+| [Dante in Aldine Italic / Dante in corsivo aldino](dante-in-aldine-italic.zip?raw=true) | Follow Dante from the dark wood to Virgil’s offer to guide him. Search the printed spellings **selua** and **uiaggio** in five pages of the 1502 Venetian edition, try a three-line clipping in Processor and trace five Notes citations back to the pages. Includes a line-by-line transcription. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders

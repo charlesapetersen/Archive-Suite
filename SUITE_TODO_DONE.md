@@ -21880,3 +21880,9 @@ No migration written: nothing to migrate.
   The focused SwiftPM harness compiled the app sources and passed 36 tests, including all five cases of the scratch regression. ArchiveNotesCore passed 33 Swift Testing tests and two XCTest tests. A separate GPT-6.2 Astra session confirmed the evidence and reviewed the diff. Cross-provider review is pending.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s176-verify -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s11 — Dante in Aldine Italic showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added five searchable public-domain pages from the 1502 Venetian printing of Dante’s *Inferno*, a scan-checked transcription of 148 verse lines, a Processor clipping and five Notes page citations. The [showcase](docs/showcase-mini-archives/README.md#showcase-mini-archives) credits the Florence library copy and records the original scan checksums.
+  Verified the extracted ZIP, original image bytes and pixels, 13 PDFKit searches, the catalogue binding, five relocated page links and 18 offline Python tests. API spend was $0.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s11 -->
