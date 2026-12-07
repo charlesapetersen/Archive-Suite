@@ -419,7 +419,7 @@ struct NotesAdvancedSearchTests {
         let s = search(.any, rule(.tags, .hasNone) { $0.text = "x" },
                        .group(.all, [rule(.date, .after) { $0.text = "1981-06"; $0.dateRole = .sentWith }]))
         let id = try #require(await model.createSmartFolder(name: "Kept", query: s))
-        model.organization.flushMirrorSynchronously()
+        await model.organization.flushPendingMirror()
         let reloaded = OrganizationStore(index: index)
         try await reloaded.load(storeRoot: root)
         let json = reloaded.folders.first { $0.id == id }?.queryJSON

@@ -686,7 +686,7 @@ struct OrganizationStoreTests {
         try await store1.addMembership(item: itemId, folder: folder.id)
 
         // A clean quit flushes the mirror and releases the writer lease before reopening the DB.
-        store1.flushMirrorSynchronously()
+        await store1.flushPendingMirror()
         await index.close()
         try await index.open()
 

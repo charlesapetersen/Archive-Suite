@@ -953,7 +953,7 @@ final class NotesNavigationModel: ObservableObject {
     /// Trash receipt before the move, and a failed move leaves its placements intact.
     @discardableResult
     func confirmDeletionTrashing(_ pending: PendingDeletion) async -> [UUID] {
-        do { try model.organization.beginItemPlacementChange() }
+        do { try await model.organization.beginItemPlacementChange() }
         catch { model.report(error, "move the note to Trash"); return [] }
         defer { model.organization.endItemPlacementChange() }
         let ids = pending.itemIds.filter {

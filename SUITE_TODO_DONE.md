@@ -21848,3 +21848,10 @@ No migration written: nothing to migrate.
   Put Back and Undo now report the incomplete restore and offer recovery through File ▸ Reload Library. The note and its restorable folder placements stay in the library. The focused SwiftPM regression passed and confirmed that reindexing from disk repairs the list and search after the refusal clears. The app tests cover Put Back, Undo and Reload Library and were syntax-checked only.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s169-verify -->
+
+- [x] **W50.rc2-notes-s164-verify — Bound the folder mirror work during Quit [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-164](verification/SUSPECTS.md#s-164--a-stalled-folder-mirror-can-hang-quit-after-editor-saves-finish) on `543563a23`. The shutdown drain blocked for 3.155 seconds after the editor flush succeeded and returned only when the test released the queue. A separate model confirmed the evidence and reviewed the fix.
+  Quit and Restart and Switch now wait up to five seconds for pending folder work before approving termination. A timeout cancels Quit and preserves the committed graph and recovery records while the background drain continues. A healthy mirror drains before Quit is approved, and a stale mirror still gets a final retry.
+  All 49 focused SwiftPM tests passed using the app's folder store and termination coordinator in a scratch harness, and all 33 ArchiveNotesCore tests passed. The regression holds both publication and recovery-marker cleanup, checks the durable state at the timeout, and verifies a later Quit and reopen.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s164-verify -->

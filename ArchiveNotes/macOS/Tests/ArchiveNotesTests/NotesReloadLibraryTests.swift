@@ -204,8 +204,8 @@ struct NotesReloadLibraryTests {
                                base.graph.assignments), generation: UUID(), replacing: base)
         }
 
-        #expect(throws: OrganizationError.outsideOrganizationWrite) {
-            try f.organization.beginItemPlacementChange()
+        await #expect(throws: OrganizationError.outsideOrganizationWrite) {
+            try await f.organization.beginItemPlacementChange()
         }
         let reopened = OrganizationStore(index: f.index, mirrorDebounce: .milliseconds(1))
         try await reopened.load(storeRoot: f.root)

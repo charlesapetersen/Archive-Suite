@@ -141,19 +141,18 @@ struct OrganizationMirrorCoalescingTests {
         let (store, index, root, scratch) = try await makeEnv(debounce: .seconds(30))
         defer { Task { await cleanup(scratch, index) } }
 
-        let center = NotificationCenter()
-        let model = NotesModel(organization: store, notificationCenter: center)
-        _ = await model.createFolder(name: "Last minute", under: nil)
+        try await store.createFolder(name: "Last minute")
         #expect(mirrored(root)?.folders.contains { $0.name == "Last minute" } != true,
                 "precondition: the write is still pending")
 
-        center.post(name: NSApplication.willTerminateNotification, object: nil)
+        let allowed = await withCheckedContinuation { done in
+            TerminateFlushCoordinator.finishQuit(true, organization: store) { done.resume(returning: $0) }
+        }
 
-        // Synchronously, before the notification returns: the process may end right after it.
+        #expect(allowed)
         #expect(mirrored(root)?.folders.contains { $0.name == "Last minute" } == true,
-                "the next launch inherits this file; a pending change must not be lost on quit")
+                "the mirror is written before Quit is approved")
         #expect(store.mirrorFailure == nil)
-        #expect(model.statusMessage == nil)
         expectMirrorMatchesMemory(store, root)
     }
 
@@ -187,16 +186,12 @@ struct OrganizationMirrorCoalescingTests {
         defer { Task { await cleanup(scratch, index) } }
 
         for round in 0..<8 {
-            // Back-to-back changes with no debounce: snapshots are already handed to queued writes,
-            // whose tasks need the main actor that the quit flush is about to block.
+            // Back-to-back changes with no debounce hand several snapshots to queued writes.
             for n in 0..<25 {
                 let f = try await store.createFolder(name: "R\(round)-\(n)")
                 try await store.addMembership(item: UUID(), folder: f.id)
             }
-            store.flushMirrorSynchronously()
-            expectMirrorMatchesMemory(store, root)
-            // The writes that were queued behind the flush now run; none may put an older graph back.
-            await store.flushPendingMirror()
+            await store.drainMirrorForTermination()
             expectMirrorMatchesMemory(store, root)
             #expect(store.isMirrorWritePending == false)
             #expect(store.mirrorFailure == nil)
@@ -217,9 +212,8 @@ struct OrganizationMirrorCoalescingTests {
         let (store, index, root, scratch) = try await makeEnv(debounce: .milliseconds(1))
         defer { Task { await cleanup(scratch, index) } }
 
-        // The reviewer's interleaving: write 1 is running (here, parked on the queue); write 2's
-        // snapshot is taken and its task waits on write 1. Then the app quits. Write 2's task needs
-        // the main actor, which the quit flush blocks, so the flush itself must write that graph.
+        // Write 1 is parked on the queue. Write 2's snapshot is taken and its task waits on write 1.
+        // The quit drain must wait for both snapshots to reach disk.
         let release = DispatchSemaphore(value: 0)
         store.holdMirrorQueue(until: release)
         try await store.createFolder(name: "First")
@@ -229,13 +223,11 @@ struct OrganizationMirrorCoalescingTests {
         try await waitUntilSnapshotted(store)
 
         release.signal()
-        store.flushMirrorSynchronously()
+        await store.drainMirrorForTermination()
         #expect(mirrored(root)?.folders.contains { $0.name == "Second" } == true,
-                "a change already snapshotted must not be lost because its task could not run")
+                "the quit drain includes a snapshot that was already queued")
         expectMirrorMatchesMemory(store, root)
 
-        await store.flushPendingMirror()
-        expectMirrorMatchesMemory(store, root)          // and the queued older writes stood down
         #expect(store.isMirrorWritePending == false)
     }
 
@@ -250,12 +242,10 @@ struct OrganizationMirrorCoalescingTests {
         await store.flushPendingMirror()
         #expect(store.isMirrorStale, "fixture: the first write failed")
 
-        // A retry starts a write in the background; the synchronous quit flush is queued behind it
-        // on the same serial queue, so it writes last. Its success must be what stays reported,
-        // even though the background write's outcome is applied after it.
+        // A retry starts a write in the background. The quit drain awaits its outcome.
         #expect(store.retryStaleMirrorExport())
         try setWritable(root, true)
-        store.flushMirrorSynchronously()
+        await store.drainMirrorForTermination()
         #expect(store.mirrorFailure == nil, "the last write succeeded")
         await store.flushPendingMirror()
         #expect(store.mirrorFailure == nil, "an older write's outcome must not replace the newer one")
@@ -272,7 +262,7 @@ struct OrganizationMirrorCoalescingTests {
 
         try await #require(crashed?.store).createFolder(name: "Committed, not mirrored")
         // The process dies here. The kernel releases the lease, while SQLite and the pending
-        // flag survive without the debounce or willTerminate writing the mirror.
+        // flag survive without the debounce or a quit drain writing the mirror.
         crashed = nil
         #expect(mirrored(root)?.folders.contains { $0.name == "Committed, not mirrored" } != true)
         do {

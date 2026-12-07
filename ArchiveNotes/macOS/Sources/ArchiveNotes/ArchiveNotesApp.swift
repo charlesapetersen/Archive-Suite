@@ -43,6 +43,7 @@ struct ArchiveNotesApp: App {
     }
 
     var body: some Scene {
+        let _ = appDelegate.notesModel = notesModel
         // Under a unit-test host both auto-opening windows render `HiddenWindowStub` instead of their
         // real content, so nothing reaches the owner's screen (→ `ArchiveTestHost`). The branch has to
         // live here in the `ViewBuilder` rather than around the scenes: `SceneBuilder` has no
@@ -154,6 +155,7 @@ struct ArchiveNotesApp: App {
 final class NotesAppDelegate: NSObject, NSApplicationDelegate {
     /// Registered into both windows' environments by the App; flushed here on terminate.
     let flushRegistry = EditorFlushRegistry(vault: NotesAppDelegate.draftVault())
+    weak var notesModel: NotesModel?
 
     /// Upper bound on how long quit waits for the flush before asking. A note-body write is tiny
     /// (atomic local file), so the flush path essentially always wins this race; the bound only guards a
@@ -218,14 +220,23 @@ final class NotesAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // Nothing editing → quit immediately. Otherwise flush every open editor's pending edit first, and
-        // reply as soon as it succeeds; a failure or the bound asks the user instead of quitting.
+        // Save editor drafts first, then give folder writes their own deadline before approving Quit.
         guard !isAskingAfterFailedClose else { return .terminateCancel }
-        guard !flushRegistry.isEmpty else { return .terminateNow }
+        guard !flushRegistry.isEmpty || notesModel?.organization.needsMirrorDrainForTermination == true
+        else { return .terminateNow }
         let registry = flushRegistry
         var retriedSilently = false
         TerminateFlushCoordinator(
-            reply: { NSApp.reply(toApplicationShouldTerminate: $0) },
+            reply: { [weak self] allowed in
+                TerminateFlushCoordinator.finishQuit(
+                    allowed, organization: self?.notesModel?.organization,
+                    onMirrorTimeout: { [weak self] in
+                        self?.notesModel?.statusMessage =
+                            "Quit was canceled because the folders are still saving. Try again after the save finishes."
+                    },
+                    reply: { sender.reply(toApplicationShouldTerminate: $0) }
+                )
+            },
             writeCopies: { registry.writeEmergencyCopies() },
             prompt: { copies, timedOut in
                 let drafts = registry.unsavedDrafts()

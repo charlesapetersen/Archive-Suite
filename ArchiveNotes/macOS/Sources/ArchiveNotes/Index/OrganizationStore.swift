@@ -502,8 +502,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
                       queryJSON: String? = nil) async throws -> VFolder {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         if let parent { try requireFolderExists(parent) }
         let folder = VFolder(
@@ -521,8 +520,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func renameFolder(_ id: UUID, to name: String) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard let i = folders.firstIndex(where: { $0.id == id }) else { return }
@@ -540,8 +538,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func updateSmartQuery(_ id: UUID, queryJSON: String) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard let i = folders.firstIndex(where: { $0.id == id }), folders[i].kind == .smart else { return }
@@ -556,8 +553,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func moveFolder(_ id: UUID, newParent: UUID?, sortOrder: Int) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         guard let i = folders.firstIndex(where: { $0.id == id }) else { return }
         if let newParent { try requireFolderExists(newParent) }
@@ -590,8 +586,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func deleteFolder(_ id: UUID) async throws -> [UUID] {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard folders.contains(where: { $0.id == id }) else { return [] }
@@ -648,8 +643,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         try requireNotHardDeleting(item)
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try requireFolderExists(folder)
         guard !memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else { return }
@@ -674,8 +668,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func removeMembership(item: UUID, folder: UUID) async throws -> RemoveResult {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         guard memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else {
             return .notPresent
@@ -700,8 +693,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func removeConfirmedLastMembership(item: UUID, folder: UUID) async throws -> ConfirmedRemoveResult {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         guard memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else {
             return .notPresent
@@ -718,8 +710,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func removeAllMembershipsForConfirmedDelete(item: UUID) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         guard isHardDeleting(item) else { throw OrganizationError.confirmedDeleteRequired(item) }
         try await index.deleteMembershipsForItem(item)
@@ -755,8 +746,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         try requireNotHardDeleting(item)
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try requireFolderExists(target)
         let inSource = memberships.contains { $0.itemId == item && $0.folderId == source }
@@ -851,8 +841,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func assignTemplate(_ template: UUID, to folder: UUID) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try requireFolderExists(folder)
         let a = TemplateAssignment(folderId: folder, templateId: template)
@@ -868,8 +857,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     func removeTemplateAssignment(folder: UUID) async throws {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try await index.deleteTemplateAssignment(folder: folder)
         assignments.removeAll { $0.folderId == folder }
@@ -883,8 +871,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         guard !folderIds.isEmpty else { return }
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+        try await beginMirrorMutation()
         defer { endMirrorMutation() }
         try await index.deleteTemplateAssignments(folders: folderIds)
         let cleared = Set(folderIds)
@@ -1000,8 +987,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     // outcomes are applied in sequence order, so an older write's result never overwrites a newer
     // one's on `mirrorFailure`. Each write is whole-graph, so one success heals every failure before it.
     //
-    // Quitting. `flushMirrorSynchronously()` runs from `willTerminate`: it waits for any running write
-    // and writes what is still pending before the process ends. A single file write bounds it.
+    // Quitting. The termination coordinator gives the queue a short deadline before replying to AppKit.
 
     private var organizationLease: OrganizationFile.Lease?
     private var mirrorMutations = 0
@@ -1024,14 +1010,16 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     /// Reserve the graph before a compound action creates or restores a file. A denied placement
     /// leaves the original note in Trash or the new note unwritten.
-    func beginItemPlacementChange() throws {
-        try refuseWhileReadOnly()
-        try beginMirrorMutation()
+    func beginItemPlacementChange() async throws {
+        try await beginMirrorMutation()
     }
 
     func endItemPlacementChange() { endMirrorMutation() }
 
-    private func beginMirrorMutation() throws {
+    private func beginMirrorMutation() async throws {
+        // Preparation and cleanup own the writer marker until their background I/O completes.
+        while let maintenance = mirrorLeaseMaintenance { await maintenance.value }
+        try refuseWhileReadOnly()
         if mirrorMutations == 0, !(isMirrorWritePending && organizationLease != nil), let root = storeRoot {
             let lease = try acquireOrganizationLease(at: root)
             do {
@@ -1046,15 +1034,20 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     private func markPending(using lease: OrganizationFile.Lease, base: MirrorPublication? = nil) throws {
         guard let base = base ?? publication else { throw OrganizationError.outsideOrganizationWrite }
+        try Self.markPending(using: lease, base: base, ownsRecovery: &ownsPendingRecovery)
+    }
+
+    private nonisolated static func markPending(using lease: OrganizationFile.Lease, base: MirrorPublication,
+                                                ownsRecovery: inout Bool) throws {
         do {
             try lease.requireAppRevision(base.revision)
         } catch NoteStore.GuardedError.conflict {
             throw OrganizationError.outsideOrganizationWrite
         }
-        if !ownsPendingRecovery {
+        if !ownsRecovery {
             if try lease.hasPendingAppChanges() { throw OrganizationError.pendingMirrorSave }
             try base.recordRecoveryBase(isPending: true)
-            ownsPendingRecovery = true
+            ownsRecovery = true
         }
         try lease.markPendingAppChanges()
     }
@@ -1067,17 +1060,34 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     private func releaseOrganizationLeaseIfIdle() {
         guard !isLoadingGraph, !isReloadingMirror, mirrorMutations == 0,
               !isMirrorWritePending, let lease = organizationLease else { return }
-        organizationLease = nil
-        if ownsPendingRecovery, !isMirrorStale {
-            do {
-                try lease.clearPendingAppChanges()
-                try publication?.recordRecoveryBase(isPending: false)
-                ownsPendingRecovery = false
+        guard ownsPendingRecovery, !isMirrorStale else {
+            organizationLease = nil
+            return
+        }
+        let publication = publication
+        let queue = mirrorQueue
+        mirrorLeaseMaintenance = Task { [weak self, weak lease] in
+            let failure: OrganizationMirrorFailure? = await withCheckedContinuation { done in
+                queue.async { [weak lease] in
+                    let failure: OrganizationMirrorFailure?
+                    do {
+                        guard let lease else { throw OrganizationError.outsideOrganizationWrite }
+                        try lease.clearPendingAppChanges()
+                        try publication?.recordRecoveryBase(isPending: false)
+                        failure = nil
+                    } catch {
+                        failure = .writeFailed(detail: error.localizedDescription)
+                    }
+                    done.resume(returning: failure)
+                }
             }
-            catch {
-                mirrorFailure = .writeFailed(detail: error.localizedDescription)
-                onMirrorOutcome?()
-            }
+            guard let self else { return }
+            self.organizationLease = nil
+            if failure == nil { self.ownsPendingRecovery = false }
+            self.mirrorFailure = failure
+            self.mirrorLeaseMaintenance = nil
+            if self.pendingDebounce == nil { self.startMirrorWrite() }
+            self.onMirrorOutcome?()
         }
     }
 
@@ -1087,6 +1097,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     private var pendingDebounce: Task<Void, Never>?
     /// The latest write: its snapshot written and its outcome applied once this task finishes.
     private var mirrorWriteChain: Task<Void, Never>?
+    /// The writer lease and recovery records are being prepared or finalized on the mirror queue.
+    private var mirrorLeaseMaintenance: Task<Void, Never>?
     /// The sequence number given to the latest snapshot, and that of the latest outcome applied.
     private var mirrorWriteSeq = 0
     private var appliedMirrorSeq = 0
@@ -1094,7 +1106,6 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     private(set) var mirrorWriteCount = 0
     /// Where every mirror encode and write runs, one at a time, in order.
     private let mirrorQueue = DispatchQueue(label: "ArchiveNotes.OrganizationStore.mirror", qos: .utility)
-    private let mirrorGate = MirrorWriteGate()
     /// `true` while `load` is building the graph; writes wait for it to finish.
     private var isLoadingGraph = false
 
@@ -1108,9 +1119,9 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     }
     #endif
 
-    /// `true` from a mutation until the write that carries it has landed on `mirrorFailure`.
+    /// `true` while the mirror has a scheduled write or its writer lease is being updated.
     var isMirrorWritePending: Bool {
-        mirrorDirty || pendingDebounce != nil || appliedMirrorSeq < mirrorWriteSeq
+        mirrorDirty || pendingDebounce != nil || appliedMirrorSeq < mirrorWriteSeq || mirrorLeaseMaintenance != nil
     }
 
     private func exportOrganization() {
@@ -1133,39 +1144,68 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     /// Snapshot the graph now and queue its write after any write already running.
     private func startMirrorWrite() {
-        guard mirrorDirty else { return }
+        guard mirrorDirty, mirrorLeaseMaintenance == nil else { return }
         // Mid-`load` the graph in memory may be half built: keep the change pending until it is whole.
         guard !isLoadingGraph else { return }
+        guard let root = storeRoot, let publication else {
+            mirrorDirty = false
+            mirrorFailure = .writeFailed(detail: OrganizationError.outsideOrganizationWrite.localizedDescription)
+            releaseOrganizationLeaseIfIdle()
+            onMirrorOutcome?()
+            return
+        }
+        guard let lease = organizationLease, ownsPendingRecovery else {
+            prepareMirrorLease(root: root, publication: publication)
+            return
+        }
         mirrorDirty = false
-        guard let root = storeRoot else { return }
-        guard let (snapshot, seq) = takeMirrorSnapshot(root: root) else { return }
-        let queue = mirrorQueue, gate = mirrorGate
+        mirrorWriteSeq += 1
+        mirrorWriteCount += 1
+        let seq = mirrorWriteSeq
+        let snapshot = MirrorSnapshot(folders: folders, memberships: memberships, assignments: assignments,
+                                      lease: lease, publication: publication, agentVersion: agentVersion)
+        let queue = mirrorQueue
         let previous = mirrorWriteChain
         mirrorWriteChain = Task { [weak self] in
             await previous?.value
-            let outcome: OrganizationMirrorFailure?? = await withCheckedContinuation { done in
-                queue.async { done.resume(returning: gate.write(snapshot, seq: seq)) }
+            let outcome: OrganizationMirrorFailure? = await withCheckedContinuation { done in
+                queue.async { done.resume(returning: snapshot.write()) }
             }
-            // A write skipped because a newer one already landed reports nothing; the newer did.
-            if case .some(let failure) = outcome { self?.applyMirrorOutcome(failure, seq: seq) }
+            self?.applyMirrorOutcome(outcome, seq: seq)
         }
     }
 
-    private func takeMirrorSnapshot(root: URL) -> (MirrorSnapshot, Int)? {
-        do {
-            guard let publication else { throw OrganizationError.outsideOrganizationWrite }
-            let lease = try acquireOrganizationLease(at: root)
-            if !ownsPendingRecovery { try markPending(using: lease) }
-            mirrorWriteSeq += 1
-            mirrorWriteCount += 1
-            return (MirrorSnapshot(folders: folders, memberships: memberships,
-                                   assignments: assignments, lease: lease,
-                                   publication: publication, agentVersion: agentVersion), mirrorWriteSeq)
-        } catch {
-            mirrorFailure = .writeFailed(detail: error.localizedDescription)
-            releaseOrganizationLeaseIfIdle()
-            onMirrorOutcome?()
-            return nil
+    private func prepareMirrorLease(root: URL, publication: MirrorPublication) {
+        let existingLease = organizationLease
+        let hadRecovery = ownsPendingRecovery
+        let queue = mirrorQueue
+        mirrorLeaseMaintenance = Task { [weak self] in
+            let (lease, ownsRecovery, failure):
+                (OrganizationFile.Lease?, Bool, OrganizationMirrorFailure?) = await withCheckedContinuation { done in
+                    queue.async {
+                        var ownsRecovery = hadRecovery
+                        do {
+                            let lease = try existingLease ?? OrganizationFile.Lease(root: root)
+                            if !hadRecovery {
+                                try Self.markPending(using: lease, base: publication, ownsRecovery: &ownsRecovery)
+                            }
+                            done.resume(returning: (lease, ownsRecovery, nil))
+                        } catch {
+                            done.resume(returning: (nil, ownsRecovery, .writeFailed(detail: error.localizedDescription)))
+                        }
+                    }
+                }
+            guard let self else { return }
+            self.mirrorLeaseMaintenance = nil
+            self.organizationLease = lease
+            self.ownsPendingRecovery = ownsRecovery
+            if let failure {
+                self.mirrorDirty = false
+                self.mirrorFailure = failure
+                self.onMirrorOutcome?()
+            } else {
+                self.startMirrorWrite()
+            }
         }
     }
 
@@ -1188,48 +1228,27 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         while isMirrorWritePending, !isLoadingGraph {
             cancelPendingDebounce()
             startMirrorWrite()
-            guard let chain = mirrorWriteChain else { break }
-            await chain.value
-            if mirrorWriteChain == chain, !mirrorDirty, pendingDebounce == nil {
-                mirrorWriteChain = nil
+            if let maintenance = mirrorLeaseMaintenance {
+                await maintenance.value
+            } else if let chain = mirrorWriteChain {
+                await chain.value
+                if mirrorWriteChain == chain { mirrorWriteChain = nil }
+            } else {
                 break
             }
         }
+        if !isMirrorWritePending { mirrorWriteChain = nil }
     }
 
-    /// The quit path: write the graph as it is now, synchronously, after any write already running, so
-    /// the file the next launch inherits holds every committed change. That includes a snapshot already
-    /// handed to a queued write: its task needs the main actor to run, and the main actor is blocked
-    /// here until the process ends. A mirror known to be stale is retried too (W23.m10-fu). Bounded by
-    /// one write in progress plus this one.
-    func flushMirrorSynchronously() {
-        cancelPendingDebounce()
-        if isMirrorStale, didLoadGraph { mirrorDirty = true }
-        let pending = mirrorDirty || appliedMirrorSeq < mirrorWriteSeq
-        mirrorDirty = false
-        guard pending, let root = storeRoot, !isLoadingGraph else {
-            mirrorQueue.sync {}
-            return
-        }
-        guard let (snapshot, seq) = takeMirrorSnapshot(root: root) else { return }
-        let gate = mirrorGate
-        if case .some(let failure) = mirrorQueue.sync(execute: { gate.write(snapshot, seq: seq) }) {
-            applyMirrorOutcome(failure, seq: seq)
-        }
+    var needsMirrorDrainForTermination: Bool {
+        !isLoadingGraph && (isMirrorWritePending || (isMirrorStale && didLoadGraph))
     }
-}
 
-/// Lets a queued write stand down when a newer snapshot has already been written, so a synchronous
-/// quit flush that overtakes queued writes is never renamed over by an older graph. Touched only on
-/// `mirrorQueue`, which is serial, hence `@unchecked Sendable` (W49.notes-org-export-async).
-private final class MirrorWriteGate: @unchecked Sendable {
-    private var newestWritten = 0
-
-    /// The write's outcome (`.some(nil)` on success), or `nil` when a newer snapshot already landed.
-    func write(_ snapshot: MirrorSnapshot, seq: Int) -> OrganizationMirrorFailure?? {
-        guard seq > newestWritten else { return nil }
-        newestWritten = seq
-        return .some(snapshot.write())
+    /// Finish queued writes and give a stale mirror one final retry (W23.m10-fu).
+    /// The termination coordinator can cancel Quit while this is suspended on the write queue.
+    func drainMirrorForTermination() async {
+        await flushPendingMirror()
+        if retryStaleMirrorExport() { await flushPendingMirror() }
     }
 }
 
@@ -1282,8 +1301,7 @@ private struct MirrorSnapshot: Sendable {
     let folders: [VFolder]
     let memberships: [Membership]
     let assignments: [TemplateAssignment]
-    // OrganizationStore owns the lease until it applies the result. Queued snapshots may
-    // outlive a synchronous quit flush, and must not keep the library locked afterward.
+    // OrganizationStore owns the lease until it applies the result.
     weak var lease: OrganizationFile.Lease?
     let publication: MirrorPublication
     let agentVersion: OrganizationFile.AgentVersion?

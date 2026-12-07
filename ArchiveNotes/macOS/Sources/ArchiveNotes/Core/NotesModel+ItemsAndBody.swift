@@ -30,7 +30,7 @@ extension NotesModel {
         let target = folderId ?? (kind == .extract ? organization.extractsHomeFolderId
                                                     : OrganizationStore.inboxFolderId)
         do {
-            try organization.beginItemPlacementChange()
+            try await organization.beginItemPlacementChange()
             defer { organization.endItemPlacementChange() }
             let ref = try await noteStore.create(item)
             try await file(ItemTransaction(item: item, ref: ref), into: [target],
@@ -66,7 +66,7 @@ extension NotesModel {
     private func createInboxNote(_ item: Item, tagSource: String) async -> UUID? {
         guard let noteStore, !refuseWhileFoldersReadOnly("create the note") else { return nil }
         do {
-            try organization.beginItemPlacementChange()
+            try await organization.beginItemPlacementChange()
             defer { organization.endItemPlacementChange() }
             let ref = try await noteStore.create(item)
             try await file(ItemTransaction(item: item, ref: ref), into: [OrganizationStore.inboxFolderId],
@@ -98,7 +98,7 @@ extension NotesModel {
             ? [summary.kind == .extract ? organization.extractsHomeFolderId : OrganizationStore.inboxFolderId]
             : folders
         do {
-            try organization.beginItemPlacementChange()
+            try await organization.beginItemPlacementChange()
             defer { organization.endItemPlacementChange() }
             let created = try await noteStore.duplicate(id)
             try await file(created, into: targets, noteStore: noteStore, tagSource: "the original's")
@@ -151,7 +151,7 @@ extension NotesModel {
         }
         guard !refuseWhileFoldersReadOnly("make the extract") else { return nil }
         do {
-            try organization.beginItemPlacementChange()
+            try await organization.beginItemPlacementChange()
             defer { organization.endItemPlacementChange() }
             let created = try await ExtractBuilder(store: noteStore).createExtract(from: passages)
             let projectionTx = try await noteStore.currentItemTransaction(created.id)

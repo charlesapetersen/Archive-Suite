@@ -19,6 +19,13 @@ The index discards rows captured before a note was moved to Trash. Put Back read
 again and returns it to All Notes and keyword search.
 (accepted: fixed by W50.rc2-notes-s163-verify)
 
+## FIXED (W50.rc2-notes-s164-verify, 2026-12-07) — A stalled folder save could hang Quit
+
+After editor saves finish, Notes gives the library's folder file up to five seconds to finish saving.
+If it is still busy, Notes cancels Quit and keeps the committed folder changes on this Mac. The save
+can finish in the background, and you can then quit again.
+(accepted: fixed by W50.rc2-notes-s164-verify)
+
 ## FIXED (W50.rc2-notes-s162-verify, 2026-12-07) — Unreadable notes could go missing from search without a warning
 
 When Notes cannot read or decode a note during indexing, the search warning counts it and explains that

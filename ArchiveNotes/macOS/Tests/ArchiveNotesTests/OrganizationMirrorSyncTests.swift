@@ -102,7 +102,7 @@ struct OrganizationMirrorSyncTests {
         try outsideBytes.write(to: mirror, options: .atomic)
         await local?.flushPendingMirror()
         #expect(local?.mirrorFailure == .conflictingChanges)
-        local?.flushMirrorSynchronously()
+        await local?.drainMirrorForTermination()
         #expect(try Data(contentsOf: mirror) == outsideBytes)
         local = nil
         await localIndex.close()

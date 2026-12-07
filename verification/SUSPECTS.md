@@ -2431,7 +2431,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesModel.observeMirrorRecoveryTriggers`, `OrganizationStore.flushMirrorSynchronously`, and `TerminateFlushCoordinator`.
 - **Suspected behaviour:** The editor timeout bounds the reply to `applicationShouldTerminate`. After that reply, `willTerminate` synchronously waits on the serial mirror queue and can perform a fresh guarded replacement there. A stalled write or filesystem sync keeps the main thread inside `mirrorQueue.sync` after the timeout has already finished. Quit and Restart and Switch never reach their recovery prompt for this work.
 - **Would confirm or clear it:** Hold the mirror queue at the existing test seam during an ordinary quit with a pending folder change. Allow the editor flush to finish and require the quit flow to reach a bounded outcome while keeping the committed graph recoverable on relaunch.
-- **Status:** `open` · `W50.rc2-notes-s164-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s164-verify`). On `543563a23`, the scratch editor coordinator approved Quit, then the termination drain took 3.155 seconds and returned only after the queue-release watchdog fired. Codex reproduced it and a separate Codex (GPT-6.2 Astra) session confirmed the evidence. Notes now drains before replying to AppKit and cancels Quit after five seconds if the folder work is still running. Scratch tests hold both mirror publication and pending-marker cleanup, verify the committed index and recovery marker, and reopen the library after the drain. [Regression tests](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/OrganizationMirrorTerminationTests.swift).
 
 ### S-165 · New Library can create a package outside the checked location
 

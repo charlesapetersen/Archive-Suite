@@ -577,9 +577,6 @@ final class NotesModel: ObservableObject {
     /// (W23.m10-fu). A no-op unless `organization.isMirrorStale`, so it costs nothing on a healthy
     /// store and never rewrites `organization.json` behind the operator's back.
     ///
-    /// Wired to the two moments that matter (see `observeMirrorRecoveryTriggers`), and public so the
-    /// app can call it from anywhere else that turns out to be a good moment.
-    ///
     /// The status line is updated by `onMirrorOutcome` when the retry's write lands
     /// (W49.notes-org-export-async). Adopting here, before it lands, would re-post the old warning over
     /// whatever another subsystem has said since, even when the retry is about to succeed.
@@ -587,37 +584,13 @@ final class NotesModel: ObservableObject {
         organization.retryStaleMirrorExport()
     }
 
-    /// Retry the stale-mirror export when the app is **activated** and when it is about to **quit**.
-    ///
-    /// Activation is the moment the operator comes back to the app — the one correlated with having
-    /// plugged the volume in, emptied the disk, or fixed permissions in another app — and it doubles as
-    /// the re-post of a warning that was dismissed while the volume is still bad, the way a degraded
-    /// index re-posts on every read (W23.m9-fu). Terminate is the last chance to write the mirror
-    /// before the session ends, after which the stale file is what the next launch inherits (the DB
-    /// wins at startup, so nothing else re-syncs it).
-    ///
-    /// Deliberately **not** a timer: this app does no background polling (the Zotero clipboard check
-    /// makes the same call), and the export is a disk write — tying it to something the operator did
-    /// keeps it to moments a write is expected. `queue: nil` runs the block synchronously on the
-    /// poster's thread, which is what makes the terminate leg useful at all; AppKit posts both of these
-    /// on the main thread, hence `assumeIsolated`.
-    ///
-    /// Mirror writes are coalesced and run off the main actor (W49.notes-org-export-async), so the
-    /// outcome of a mutation's write arrives after the mutation's own `adoptMirrorFailure()`;
-    /// `onMirrorOutcome` adopts it again when it lands. The terminate leg writes synchronously, both
-    /// what is still pending and a stale mirror, because the process ends when the notification returns.
+    /// Activation retries after the operator has had a chance to fix a failed save.
+    /// Quit drains the mirror before the app delegate replies to AppKit.
     private func observeMirrorRecoveryTriggers() {
         organization.onMirrorOutcome = { [weak self] in self?.adoptMirrorFailure() }
         let observers = NotificationObservers(center: notificationCenter)
         observers.observe(NSApplication.didBecomeActiveNotification) { [weak self] _ in
             MainActor.assumeIsolated { self?.retryStaleMirrorExport() }
-        }
-        observers.observe(NSApplication.willTerminateNotification) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.organization.flushMirrorSynchronously()
-                self.adoptMirrorFailure()
-            }
         }
         mirrorRecoveryObservers = observers
     }

@@ -407,6 +407,29 @@ final class TerminateFlushCoordinator {
         self.prompt = prompt
     }
 
+    /// Only approve Quit after the folder queue settles. If its deadline passes, keep the app
+    /// open so an in-flight replacement can finish with its recovery record and lease intact.
+    static func finishQuit(
+        _ editorAllowsQuit: Bool,
+        organization: OrganizationStore?,
+        timeout: Duration = .seconds(5),
+        onMirrorTimeout: @escaping @MainActor () -> Void = {},
+        reply: @escaping @MainActor (Bool) -> Void
+    ) {
+        guard editorAllowsQuit, let organization, organization.needsMirrorDrainForTermination else {
+            reply(editorAllowsQuit)
+            return
+        }
+        let deadline = ContinuousClock.now + timeout
+        TerminateFlushCoordinator(reply: { drained in
+            if !drained { onMirrorTimeout() }
+            reply(drained)
+        }).begin(flush: {
+            await organization.drainMirrorForTermination()
+            return ContinuousClock.now < deadline
+        }, timeout: timeout)
+    }
+
     /// Start the bounded flush. Two independent tasks race: one runs `flush`; one sleeps `timeout`.
     /// Whichever settles the attempt first wins and the loser is ignored, so a completed flush replies
     /// immediately (the normal case) while a stuck one is asked about after `timeout`. The tasks

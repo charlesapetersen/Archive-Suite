@@ -198,13 +198,12 @@ struct OrganizationMirrorRetryTests {
         defer { Task { await cleanup(scratch, index) } }
         defer { try? setWritable(root, true) }
 
-        let (model, center) = makeModel(store)
         try await makeRecoverableStaleMirror(store, root: root)
-        model.adoptMirrorFailure()
-        #expect(model.statusMessage?.isEmpty == false)
+        let allowed = await withCheckedContinuation { done in
+            TerminateFlushCoordinator.finishQuit(true, organization: store) { done.resume(returning: $0) }
+        }
 
-        center.post(name: NSApplication.willTerminateNotification, object: nil)
-
+        #expect(allowed)
         #expect(store.mirrorFailure == nil)
         #expect(mirroredFolderNames(at: root).contains("Missed"),
                 "the next launch inherits this file — it must not be left stale on quit")
