@@ -177,6 +177,43 @@ struct MarkdownBridgeTests {
         assertNormalized("```swift\nlet x = 1\n```", expected: "```swift\nlet x = 1\n```")
     }
 
+    @Test(arguments: [("```", "swift"), ("  `````  ", "swift"), ("  ~~~~~  ", "~lang`part")]) @MainActor
+    func styledSavesPreserveLiteralCodeFences(_ literalFence: String, _ language: String) async throws {
+        let code = "let before = 1\n\(literalFence)\nlet after = 2"
+        let markdown = "~~~~~~ \(language)\n\(code)\n~~~~~~\n\nOriginal prose."
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("code-fence-scratch-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = NoteStore(root: root)
+        let item = try FrontMatterCodec.decode("---\nid: \(UUID())\ntitle: Fence scratch\n---\n\(markdown)")
+        _ = try await store.create(item)
+
+        var prose = "Original prose."
+        for replacement in ["First edit.", "Second edit."] {
+            let loaded = try await store.load(item.id)
+            let body = try #require(loaded.trailingBodyRaw)
+            let styled = NSMutableAttributedString(attributedString: MarkdownBridge.parse(markdown: body))
+            let proseRange = (styled.string as NSString).range(of: prose)
+            try #require(proseRange.location != NSNotFound)
+            #expect(styled.attribute(.noteBlockKind, at: proseRange.location, effectiveRange: nil) as? BlockKind == .plain)
+            styled.replaceCharacters(in: proseRange, with: replacement)
+            let saved = try await store.saveBody(MarkdownBridge.serialize(styled), basedOn: body, for: item.id)
+            #expect(saved.recoveredDraft == nil)
+
+            let reopenedItem = try await store.load(item.id)
+            let reopened = MarkdownBridge.parse(markdown: try #require(reopenedItem.trailingBodyRaw))
+            let codeRange = (reopened.string as NSString).range(of: code)
+            #expect(codeRange.location != NSNotFound, "Reopened text: \(reopened.string.debugDescription)")
+            if codeRange.location != NSNotFound {
+                #expect(reopened.attribute(.noteBlockKind, at: codeRange.location, effectiveRange: nil) as? BlockKind == .codeBlock(language))
+            }
+            let reopenedProse = (reopened.string as NSString).range(of: replacement)
+            try #require(reopenedProse.location != NSNotFound)
+            #expect(reopened.attribute(.noteBlockKind, at: reopenedProse.location, effectiveRange: nil) as? BlockKind == .plain)
+            prose = replacement
+        }
+    }
+
     // MARK: - Mixed document
 
     @Test @MainActor

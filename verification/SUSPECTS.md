@@ -2391,7 +2391,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `MarkdownBridge.serializeParagraph` and `serializeInlineRuns`, reached by `MarkdownEditorView.Coordinator.writeBack`.
 - **Suspected behaviour:** A valid four-backtick or tilde fence can hold a literal three-backtick line. The styled bridge keeps that line as code text but writes every code block with a three-backtick fence. A styled edit anywhere in the body serializes the whole document. On the next read, the literal line closes the block early and the generated closing fence can absorb following prose. Another styled save can remove the literal fence lines from the saved text altogether.
 - **Would confirm or clear it:** Open a scratch note with a tilde-fenced code sample containing a literal three-backtick line and prose after the block. Edit the prose in styled mode, flush, and reopen twice. Require the literal code and separate prose to survive both cycles. Use a simple fenced block as a control.
-- **Status:** `open` · `W50.rc2-notes-s159-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s159-verify`). On unpatched `161fdc33f`, the [scratch save regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/MarkdownBridgeTests.swift) lost literal backtick lines and reopened the following prose as code. The serializer now uses a fence longer than any run of its marker in the code and uses tildes when the language hint contains a backtick. Two successive styled edits, saves and reopens preserve the code, its language hint and the separate prose.
 
 ### S-160 · A Notes folder write can erase another Mac's folder changes
 

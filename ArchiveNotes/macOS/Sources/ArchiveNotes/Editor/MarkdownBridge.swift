@@ -789,9 +789,25 @@ enum MarkdownBridge {
             return "> \(trimmed)\(separatorSuffix)"   // written above
 
         case .codeBlock(let hint):
-            let fence = "```"
-            let lang = hint ?? ""
-            return "\(fence)\(lang)\n\(trimmed)\n\(fence)\(separatorSuffix)"
+            let language = hint ?? ""
+            // CommonMark forbids backticks in a backtick fence's info string. Leave a space after
+            // a tilde fence so a language starting with a tilde cannot extend the opening fence.
+            let marker: Unicode.Scalar = language.unicodeScalars.contains("`") ? "~" : "`"
+            let info = marker == "~" ? " \(language)" : language
+            // A closing fence can be as long as the opening one or longer. Make the fence longer
+            // than any run of its marker in the code, including indented fence lines.
+            var runLength = 0
+            var longestRun = 0
+            for scalar in trimmed.unicodeScalars {
+                if scalar == marker {
+                    runLength += 1
+                    longestRun = max(longestRun, runLength)
+                } else {
+                    runLength = 0
+                }
+            }
+            let fence = String(repeating: String(marker), count: max(3, longestRun + 1))
+            return "\(fence)\(info)\n\(trimmed)\n\(fence)\(separatorSuffix)"
 
         case .listItem(let ordered, let depth, let ordinal, let checked):
             let indent = String(repeating: "    ", count: depth)

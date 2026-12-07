@@ -21803,3 +21803,9 @@ No migration written: nothing to migrate.
   All 139 Android tests passed with a temporary Gradle setting that gives each test class a fresh process after a Robolectric native abort in the shared process. All 476 iOS queue checks, the iOS reconnect test, and iOS simulator SDK type-checking passed. The S-195 shutter and S-196 bounded-drain regressions passed on both platforms.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s187-verify -->
+
+- [x] **W50.rc2-notes-s159-verify — Preserve literal fences in styled Markdown [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-159](verification/SUSPECTS.md#s-159--styled-autosave-can-corrupt-a-code-block-containing-backtick-fences) on `161fdc33f`. A styled edit followed by a scratch save dropped literal backtick lines on reopen and made the following prose part of a code block.
+  Notes now writes a fence longer than any run of its marker in the code and uses tildes if the language hint contains a backtick. The regression checks three cases through two successive styled edits, saves and reopens. All 63 Markdown bridge and construct tests passed through a temporary SwiftPM harness using the app sources, and all 30 ArchiveNotesCore tests passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s159-verify -->

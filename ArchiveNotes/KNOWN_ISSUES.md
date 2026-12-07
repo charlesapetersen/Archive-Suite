@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s159-verify, 2026-12-07) — Styled saves could break code samples that contain Markdown fences
+
+Editing a note in styled mode now preserves literal fence lines inside code samples. When the note
+reopens, the sample stays intact and the following prose stays outside the code block.
+(accepted: fixed by W50.rc2-notes-s159-verify)
+
 ## FIXED (W50.rc2-core-s139-verify, 2026-12-07) — Template autosave could overwrite edits made outside Notes
 
 If another editor saves different text while you edit a template in Notes, autosave preserves that file
