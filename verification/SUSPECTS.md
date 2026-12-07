@@ -2455,7 +2455,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OrganizationStore.reloadFromMirrorIfChanged` / `loadGraph` and `NotesFolderNode.buildNormalForest`.
 - **Suspected behaviour:** Mirror adoption filters memberships to known folder IDs but accepts a pair of normal folders that each name the other as parent. The tree builder starts at root folders only, so the whole component is unreachable even with its visited set. Reload reports adoption while the folders and their placements are unavailable in the sidebar, and a later launch can keep the same graph from SQLite.
 - **Would confirm or clear it:** Load or reload a scratch mirror with two cyclic folders, a note filed in one of them, and an unaffected root folder. Require an explicit refusal or a recoverable presentation of the affected folders and verify that the unaffected folder stays usable.
-- **Status:** `open` · `W50.rc2-notes-s167-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s167-verify`). On `07ee888b2`, the scratch mirror loaded at launch and through Reload Library, but neither cyclic folder appeared in the sidebar. Notes now lifts one folder per cycle to the top level, keeping the note placements and the rest of the hierarchy. The [SwiftPM regression](../packages/ArchiveNotesCore/Tests/ArchiveNotesCoreTests/OrganizationMirrorCycleTests.swift) also exercises a self-parent and a child of the cycle. The [folder-store regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/OrganizationFolderCycleTests.swift) covers the sidebar, read-only fallback, and recovery from an older SQLite cache.
 
 ### S-168 · A body save can overwrite an outside edit made after its conflict check
 

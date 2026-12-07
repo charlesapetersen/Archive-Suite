@@ -30,8 +30,8 @@ extension NotesFolderNode {
     ///   surfaced separately by the view (`smartFolderNodes` + the "All Notes" pseudo-row).
     /// - **Orphan-safe:** a folder whose `parentId` is not a known normal folder is attached at the
     ///   root, so an item under it can never vanish from the tree (§2 "never lost from view").
-    /// - **Cycle-safe:** a `visited` set stops a corrupt `organization.json` (a `parentId` cycle) from
-    ///   spinning the recursion — a defensive backstop on top of `OrganizationStore.moveFolder`'s guard.
+    /// - **Cycle-safe:** `OrganizationStore` recovers disconnected parent cycles before this build.
+    ///   The `visited` set bounds recursion if inconsistent input reaches the tree builder.
     ///
     /// O(F + M) modulo the sibling sorts.
     static func buildNormalForest(folders: [VFolder],

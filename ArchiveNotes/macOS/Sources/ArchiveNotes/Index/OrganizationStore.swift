@@ -271,9 +271,14 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         if let snapshot, dbFolders.isEmpty || (!isKnownBase && !matchesIndex) || (hasExternalChange && matchesIndex) {
             try await adoptMirrorGraph(snapshot.graph, agentVersion: snapshot.agentVersion)
         } else {
-            let restored = missingSystemFolders(in: folders)
-            for f in restored { try await index.insertFolder(f) }
-            folders.append(contentsOf: restored)
+            let recoveredFolders = VFolder.breakingParentCycles(in: dbFolders)
+            if recoveredFolders != dbFolders {
+                try await adoptMirrorGraph((recoveredFolders, dbMemberships, dbAssignments), agentVersion: agentVersion)
+            } else {
+                let restored = missingSystemFolders(in: folders)
+                for f in restored { try await index.insertFolder(f) }
+                folders.append(contentsOf: restored)
+            }
         }
 
         // Fixed-ID folders are now present on every load path. Preserve memberships that can revive
@@ -320,7 +325,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     private func showMirrorReadOnly(storeRoot: URL) {
         if let file = OrganizationFile.load(from: storeRoot) {
-            folders = file.folders + missingSystemFolders(in: file.folders)
+            let recoveredFolders = VFolder.breakingParentCycles(in: file.folders)
+            folders = recoveredFolders + missingSystemFolders(in: recoveredFolders)
             let live = Set(folders.map(\.id))
             memberships = file.memberships.filter { live.contains($0.folderId) }
             assignments = file.assignments.filter { live.contains($0.folderId) }

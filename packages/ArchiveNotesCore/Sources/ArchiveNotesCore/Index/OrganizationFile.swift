@@ -88,11 +88,12 @@ public enum OrganizationFile {
             return try OrganizationFile.decode(mirror.bytes, modified: mirror.modified)
         }
 
-        /// Read the graph and the revision of those same bytes. Distinguish a malformed file from
-        /// a missing one, so even a repair cannot replace bytes that arrived after this read.
+        /// Read the graph for Notes, making cyclic folders reachable. The snapshot's bytes and
+        /// revision still describe the original file, including when the graph cannot be decoded,
+        /// so an eventual save cannot replace bytes that arrived after this read.
         public func appState() throws -> (snapshot: Snapshot?, revision: Data) {
             guard let mirror = try readMirror() else { return (nil, Data()) }
-            return (try? OrganizationFile.decode(mirror.bytes, modified: mirror.modified),
+            return (try? OrganizationFile.decode(mirror.bytes, modified: mirror.modified, recoverParentCycles: true),
                     Self.revision(of: mirror.bytes))
         }
 
@@ -220,12 +221,13 @@ public enum OrganizationFile {
         return try encoder.encode(payload)
     }
 
-    private static func decode(_ data: Data, modified: Date) throws -> Snapshot {
+    private static func decode(_ data: Data, modified: Date, recoverParentCycles: Bool = false) throws -> Snapshot {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         let payload = try decoder.decode(Payload.self, from: data)
         guard payload.schema == 1 else { throw NoteStore.GuardedError.unsafe }
-        return Snapshot(graph: (payload.folders, payload.memberships, payload.assignments), modified: modified,
+        let folders = recoverParentCycles ? VFolder.breakingParentCycles(in: payload.folders) : payload.folders
+        return Snapshot(graph: (folders, payload.memberships, payload.assignments), modified: modified,
                         agentGeneration: payload.agentGeneration, bytes: data)
     }
 }

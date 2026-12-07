@@ -14,6 +14,12 @@ results may be missing or out of date. Reloading after the files are readable re
 to search and clears the warning after a successful pass.
 (accepted: fixed by W50.rc2-notes-s162-verify)
 
+## FIXED (W50.rc2-notes-s167-verify, 2026-12-07) — A parent cycle could hide folders on open or reload
+
+When imported folders point back to one another, Notes lifts one folder in each cycle to the top level
+so the folders and the notes filed in them are visible again.
+(accepted: fixed by W50.rc2-notes-s167-verify)
+
 ## FIXED (W50.rc2-notes-s161-verify, 2026-12-07) — Overlapping commands could remove a note's last placement
 
 Notes now finishes saving each folder placement change before the next command checks the note's folders.

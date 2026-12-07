@@ -21830,3 +21830,9 @@ No migration written: nothing to migrate.
   The regression and six pruning tests passed in a focused SwiftPM run using the app's indexer source. All 32 ArchiveNotesCore tests passed after rerunning outside the sandbox that blocked scratch file saves.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s162-verify -->
+- [x] **W50.rc2-notes-s167-verify — Handle cycles in imported folder graphs [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-167](verification/SUSPECTS.md#s-167--reload-library-can-silently-hide-folders-in-a-parent-cycle) on `07ee888b2`. Opening or reloading a scratch mirror kept the cyclic folders and placement in storage but hid them from the sidebar.
+  Notes now lifts one folder per cycle to the top level so the folders and the filed note are reachable. The unaffected root remains usable. The recovery uses the existing guarded save path and leaves the incoming mirror bytes intact when adoption needs no other repair.
+  Passed 5 focused ArchiveNotesCore SwiftPM tests and 37 folder-store tests in a scratch SwiftPM harness. The regressions cover opening, reloading, the read-only fallback, and an older cyclic SQLite cache.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s167-verify -->
