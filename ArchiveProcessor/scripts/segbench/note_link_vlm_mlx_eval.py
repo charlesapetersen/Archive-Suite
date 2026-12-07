@@ -1028,7 +1028,9 @@ def _is_mlx_array(arr: Any) -> bool:
     return type(arr).__module__.startswith("mlx.")
 
 
-def _merge_delta_float32(base_w: Any, lora_a: Any, lora_b: Any, scale: float) -> Any:
+def _merge_delta_float32(
+    base_w: Any, lora_a: Any, lora_b: Any, scale: float, *, eager_eval: bool = True
+) -> Any:
     """Compute `(W.float32 + scale * (B.float32 @ A.float32)).astype(W.dtype)` for MLX or NumPy."""
     if _is_mlx_array(base_w) or _is_mlx_array(lora_a) or _is_mlx_array(lora_b):
         import mlx.core as mx
@@ -1040,7 +1042,8 @@ def _merge_delta_float32(base_w: Any, lora_a: Any, lora_b: Any, scale: float) ->
             raise ValueError(f"Base weight must have floating dtype for LoRA merge, got {w.dtype}")
         delta = b.astype(mx.float32) @ a.astype(mx.float32)
         merged = (w.astype(mx.float32) + mx.array(float(scale), dtype=mx.float32) * delta).astype(w.dtype)
-        mx.eval(merged)
+        if eager_eval:
+            mx.eval(merged)
         return merged
 
     import numpy as np
@@ -1060,6 +1063,7 @@ def merge_peft_lora_into_weights(
     adapter_config: dict[str, Any],
     *,
     stats_out: dict[str, Any] | None = None,
+    eager_eval: bool = True,
 ) -> dict[str, Any]:
     """Merge PEFT LoRA weights directly into a flat MLX/HF base weight dict in float32.
 
@@ -1180,7 +1184,9 @@ def merge_peft_lora_into_weights(
             )
 
         scale = (alpha_eff / math.sqrt(float(r_eff))) if use_rslora else (alpha_eff / float(r_eff))
-        merged[target_key] = _merge_delta_float32(base_w, a_tensor, b_tensor, scale)
+        merged[target_key] = _merge_delta_float32(
+            base_w, a_tensor, b_tensor, scale, eager_eval=eager_eval
+        )
         merged_keys.append(target_key)
 
     if stats_out is not None:
@@ -1382,34 +1388,69 @@ def _direct_mlx_merge_and_quantize_one(
 
         target.update(tree_map_with_path(set_dtype, target.parameters()))
 
-    flat_base = dict(tree_flatten(target.parameters()))
-    merge_stats: dict[str, Any] = {}
-    merged_flat = merge_peft_lora_into_weights(
-        flat_base, adapter_weights, adapter_config, stats_out=merge_stats
-    )
-    target.update(
-        tree_unflatten([(k, merged_flat[k]) for k in merge_stats["merged_keys"]])
-    )
-    del flat_base, merged_flat
+    prev_cache_limit = None
+    if hasattr(mx, "set_cache_limit"):
+        try:
+            prev_cache_limit = mx.set_cache_limit(256 * 1024 * 1024)
+        except Exception:
+            prev_cache_limit = None
 
-    config.setdefault("vision_config", {})
-    target, config = quantize_model(
-        target,
-        config,
-        q_group_size,
-        int(bits),
-        mode=q_mode,
-        quant_predicate=base_quant_predicate,
-    )
+    try:
+        flat_base = dict(tree_flatten(target.parameters()))
+        merge_stats: dict[str, Any] = {}
+        merged_flat = merge_peft_lora_into_weights(
+            flat_base,
+            adapter_weights,
+            adapter_config,
+            stats_out=merge_stats,
+            eager_eval=False,
+        )
+        target.update(
+            tree_unflatten([(k, merged_flat[k]) for k in merge_stats["merged_keys"]])
+        )
+        del flat_base, merged_flat
 
-    target_dir.mkdir(parents=True, exist_ok=True)
-    save_weights(target_dir, target, donate_weights=True)
-    _copy_mlx_sidecars(base_snapshot_path, target_dir, processor, config)
+        config.setdefault("vision_config", {})
+        target, config = quantize_model(
+            target,
+            config,
+            q_group_size,
+            int(bits),
+            mode=q_mode,
+            quant_predicate=base_quant_predicate,
+        )
 
-    del target, model, config, processor
-    gc.collect()
-    if hasattr(mx, "clear_cache"):
-        mx.clear_cache()
+        # Stream-evaluate quantized modules one parent module at a time so each
+        # lazy BF16 weight -> FP32 LoRA delta -> quantized (weight, scales, biases)
+        # graph is materialized and its BF16/FP32 temporaries immediately freed
+        # before loading the next layer (keeps peak RAM ~3-5.5 GB instead of >11 GB).
+        module_groups: dict[str, list[Any]] = {}
+        for k, v in tree_flatten(target.parameters()):
+            prefix = k.rsplit(".", 1)[0] if "." in k else k
+            module_groups.setdefault(prefix, []).append(v)
+        for idx, (_prefix, arrs) in enumerate(module_groups.items(), 1):
+            if hasattr(mx, "eval"):
+                mx.eval(*arrs)
+            if idx % 8 == 0 and hasattr(mx, "clear_cache"):
+                mx.clear_cache()
+        del module_groups
+        gc.collect()
+        if hasattr(mx, "clear_cache"):
+            mx.clear_cache()
+
+        target_dir.mkdir(parents=True, exist_ok=True)
+        save_weights(target_dir, target, donate_weights=True)
+        _copy_mlx_sidecars(base_snapshot_path, target_dir, processor, config)
+    finally:
+        del target, model, config, processor
+        gc.collect()
+        if hasattr(mx, "clear_cache"):
+            mx.clear_cache()
+        if prev_cache_limit is not None and hasattr(mx, "set_cache_limit"):
+            try:
+                mx.set_cache_limit(prev_cache_limit)
+            except Exception:
+                pass
     return merge_stats
 
 
