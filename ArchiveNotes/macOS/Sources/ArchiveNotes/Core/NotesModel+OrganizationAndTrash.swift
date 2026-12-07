@@ -419,7 +419,7 @@ extension NotesModel {
     /// Put trashed notes back in the library — the Trash view's Put Back and Edit ▸ Undo after a
     /// delete. Each note goes home to `items/`, is indexed again, and is filed in the folders that
     /// held it that still exist; one whose folders are all gone is under All Notes. Returns the ids
-    /// that came back.
+    /// that came back on disk. An incomplete index update is reported with the recovery command.
     @discardableResult
     func putBack(_ ids: [UUID]) async -> [UUID] {
         guard let noteStore, !ids.isEmpty else { return [] }
@@ -430,14 +430,15 @@ extension NotesModel {
         defer { organization.endItemPlacementChange() }
         var restored: [UUID] = []
         var refused = 0
+        var indexFailures = 0
         var lostFolders = false
         var missingReceipts = 0
         var unfiled = 0
         for id in ids {
             guard !organization.isHardDeleting(id), puttingBackNoteIDs.insert(id).inserted else { continue }
             defer { puttingBackNoteIDs.remove(id) }
-            let folders: [UUID]?
-            do { folders = try await noteStore.putBackReportingPlacements(id) }
+            let result: (formerFolders: [UUID]?, indexError: (any Error)?)
+            do { result = try await noteStore.putBack(id, updating: index) }
             catch NoteStore.StoreError.notFound {
                 // Already put back (the Trash view, another window) or emptied — a stale Undo. Nothing
                 // is lost and nothing is still in the Trash, so it is not reported as a refusal.
@@ -450,13 +451,13 @@ extension NotesModel {
             }
             restored.append(id)
             trashedNoteIDs.remove(id)
-            if let index, let tx = try? await noteStore.currentItemTransaction(id) {
-                do { try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)]) }
-                catch { NSLog("NotesModel: put note \(id) back but could not index it: \(error)") }
+            if let error = result.indexError {
+                indexFailures += 1
+                NSLog("NotesModel: put note \(id) back but could not index it: \(error)")
             }
             let existing = Set(organization.folders.filter { $0.kind == .normal }.map(\.id))
-            if folders == nil { missingReceipts += 1 }
-            for folder in folders ?? [] {
+            if result.formerFolders == nil { missingReceipts += 1 }
+            for folder in result.formerFolders ?? [] {
                 guard existing.contains(folder) else { lostFolders = true; continue }
                 do { try await organization.addMembership(item: id, folder: folder) }
                 catch {
@@ -469,7 +470,19 @@ extension NotesModel {
         await reloadTrash()
         rebuild()
         adoptMirrorFailure()
-        if refused > 0 {
+        if indexFailures > 0 {
+            let affected = indexFailures == 1 ? "One note was" : "\(indexFailures) notes were"
+            var message = "\(affected) put back on disk but may be missing from the note list and search. "
+                + "Choose File ▸ Reload Library to try again."
+            if refused > 0 {
+                message += refused == 1 ? " One other note is still in the Trash."
+                    : " \(refused) other notes are still in the Trash."
+            }
+            if unfiled > 0 || missingReceipts > 0 || lostFolders {
+                message += " Some previous folders could not be restored."
+            }
+            statusMessage = message
+        } else if refused > 0 {
             statusMessage = "Couldn't put \(refused) note\(refused == 1 ? "" : "s") back — "
                 + "\(refused == 1 ? "it is" : "they are") still in the Trash."
         } else if unfiled > 0 {

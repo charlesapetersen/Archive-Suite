@@ -2471,7 +2471,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesModel.putBack` and `reloadItems`, with `NotesNavigationModel.registerUndoOfDelete` consuming the restored IDs.
 - **Suspected behaviour:** Put Back moves the note out of Trash and includes its ID in `restored` before adding the index row. If the open SQLite database refuses that one upsert, the model logs the error and reloads the visible list from the same index. The note disappears from Trash without showing under All Notes, even if its placements were restored. Undo treats the returned ID as a success and registers Redo.
 - **Would confirm or clear it:** Inject a failure limited to one restored note's row upsert, keeping the index open and membership writes usable. Put Back or Undo the scratch deletion. Require the restored note to be discoverable or the partial restore to report an actionable cache failure, with a clean retry as a control.
-- **Status:** `open` · `W50.rc2-notes-s169-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s169-verify`). On unpatched `4e7571df0`, the [SwiftPM reproduction](../packages/ArchiveNotesCore/Tests/ArchiveNotesCoreTests/NotesIndexTrashTests.swift) left the restored scratch note missing from All Notes and keyword search while its Markdown and folder placement were intact. Put Back and Undo now report the incomplete index update and direct the user to File ▸ Reload Library. With the refusal removed, reindexing from disk returned the note to both views. The [app regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesTrashTests.swift) covers both entry points and the File menu recovery path.
 
 ### S-170 · A saved archive grant can preview a PDF from a different archive
 

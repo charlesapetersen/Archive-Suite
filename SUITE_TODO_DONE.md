@@ -21842,3 +21842,9 @@ No migration written: nothing to migrate.
   The index records each note's deletion cutoff in memory. It discards older projections even after Put Back and accepts the fresh projection of the restored file. The three regression cases and the full ArchiveNotesCore SwiftPM suite passed (31 Swift Testing tests and 2 XCTest tests).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s163-verify -->
+
+- [x] **W50.rc2-notes-s169-verify — Surface a Put Back index failure [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-169](verification/SUSPECTS.md#s-169--put-back-can-report-success-while-the-restored-note-is-unfindable) on `4e7571df0`. SQLite refused the restored scratch note's index row while folder writes still worked. The note came home but disappeared from All Notes and keyword search.
+  Put Back and Undo now report the incomplete restore and offer recovery through File ▸ Reload Library. The note and its restorable folder placements stay in the library. The focused SwiftPM regression passed and confirmed that reindexing from disk repairs the list and search after the refusal clears. The app tests cover Put Back, Undo and Reload Library and were syntax-checked only.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s169-verify -->

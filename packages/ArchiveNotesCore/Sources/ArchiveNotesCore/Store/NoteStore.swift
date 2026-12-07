@@ -438,6 +438,22 @@ public actor NoteStore {
         try putBackReportingPlacements(id) ?? []
     }
 
+    /// Move the note home, then project its current Markdown into the cache. A move failure throws.
+    /// A projection failure leaves the note home and returns the receipt so callers can restore its
+    /// folders and tell the user to retry indexing from disk.
+    public func putBack(_ id: UUID, updating index: NotesIndex?) async throws
+        -> (formerFolders: [UUID]?, indexError: (any Error)?) {
+        let folders = try putBackReportingPlacements(id)
+        guard let index else { return (folders, nil) }
+        do {
+            let tx = try currentItemTransaction(id)
+            try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)])
+            return (folders, nil)
+        } catch {
+            return (folders, error)
+        }
+    }
+
     /// A nil result means the note came home with a missing or unreadable receipt. An empty array
     /// is a valid receipt for a note that had no folders.
     public func putBackReportingPlacements(_ id: UUID) throws -> [UUID]? {

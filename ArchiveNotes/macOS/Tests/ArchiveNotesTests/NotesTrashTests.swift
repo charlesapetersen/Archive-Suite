@@ -20,7 +20,7 @@ struct NotesTrashTests {
         let root: URL
     }
 
-    private func makeEnv() async throws -> Env {
+    private func makeEnv(withIndexer: Bool = false) async throws -> Env {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("notes-trash-test-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -29,7 +29,8 @@ struct NotesTrashTests {
         let org = OrganizationStore(index: index)
         try await org.load(storeRoot: root)
         let store = NoteStore(root: root)
-        let model = NotesModel(organization: org, index: index, noteStore: store)
+        let model = NotesModel(organization: org, index: index, noteStore: store,
+                               indexer: withIndexer ? NotesIndexer(index: index) : nil)
         let nav = NotesNavigationModel(model: model, defaultKind: .note)
         return Env(nav: nav, model: model, org: org, store: store, index: index, root: root)
     }
@@ -97,6 +98,49 @@ struct NotesTrashTests {
         #expect(env.model.trashedNotes.isEmpty)
         #expect(!env.model.noteWasTrashed(a))
         #expect(try await env.store.load(a).title == "Alpha", "the note's content came back intact")
+    }
+
+    @Test("Put Back and Undo explain a refused index row and Reload Library restores it", arguments: [false, true])
+    func restoreWithIndexRefusal(useUndo: Bool) async throws {
+        let env = try await makeEnv(withIndexer: true); defer { Task { await cleanup(env) } }
+        let a = try await makeNote(env, "Alpha")
+        let b = try await makeNote(env, "Beta")
+        let folder = try await env.org.createFolder(name: "Filed", parent: nil, kind: .normal).id
+        try await env.org.addMembership(item: a, folder: folder)
+        try #require(await env.nav.confirmDeletion(.init(itemId: a, folderId: nil, title: "Alpha", allInstances: true)))
+        try await env.index.executeForTesting("""
+            CREATE TRIGGER refuse_alpha_restore BEFORE INSERT ON items
+            WHEN NEW.id = '\(a.uuidString)'
+            BEGIN SELECT RAISE(ABORT, 'scratch restore upsert refusal'); END;
+            """)
+
+        let undo = UndoManager()
+        if useUndo {
+            undo.groupsByEvent = false
+            undo.beginUndoGrouping()
+            env.nav.registerUndoOfDelete(a, title: "Alpha", with: undo)
+            undo.endUndoGrouping()
+            undo.undo()
+            await env.nav.deleteHistorySettled()
+            #expect(undo.canRedo)
+        } else {
+            #expect(await env.model.putBack([a]) == [a])
+        }
+
+        #expect(env.model.trashedNotes.isEmpty)
+        #expect(try await env.store.load(a).title == "Alpha")
+        #expect(env.org.foldersContaining(item: a) == [folder])
+        #expect(env.model.allItems.map(\.id) == [b])
+        #expect(await env.index.search("alpha").isEmpty)
+        #expect(await env.index.search("beta") == [b])
+        #expect(env.model.statusMessage?.contains("Reload Library") == true)
+
+        try await env.index.executeForTesting("DROP TRIGGER refuse_alpha_restore;")
+        await env.model.reloadLibrary()
+        #expect(Set(env.model.allItems.map(\.id)) == [a, b])
+        #expect(await env.index.search("alpha") == [a])
+        #expect(env.org.foldersContaining(item: a) == [folder])
+        #expect(env.model.statusMessage?.contains("Library reloaded") == true)
     }
 
     @Test("a Trash receipt write failure keeps the note and both placements")
