@@ -367,3 +367,46 @@ Bugs found on 2026-07-30 that are worth not re-introducing:
 `AN-GUI-Fixture`. Both generate their text-bearing PDF input by default, so the VM mounts only the worktree
 and artifact directory — never a real corpus. A deliberately requested real sample remains an optional,
 read-only source override outside the normal lane; never mount anything under `~/Desktop/Google Drive`.
+
+## 4. Exploratory VM sessions (`vm-explore.py`)
+
+Use the existing `archive-gui-runner` scratch VM disk. Start with the VM stopped. The harness
+boots it with `--no-graphics --vnc-experimental --no-clipboard` and keeps that guest up for the
+whole session. It takes the Mac heavy-work lock before the shared GUI VM lock and releases
+both after shutdown. Launch adapters are available for Reader and Processor.
+
+```sh
+python3 ops/gui/vm-explore.py reader --out build/vm-explore/run-1 --limit 30 < actions.jsonl
+```
+
+For interactive exploration, omit the input redirection. After `000.png` and `000.ax.json`
+appear, inspect them and send one JSON object per line on standard input. Each subsequent
+PNG and AX summary shows the guest state after the action. Use a new output directory
+under `build/vm-explore/` for each run. A script can close stdin. A live session can send
+`{"kind":"finish"}`.
+
+| Action `kind` | Fields besides `kind` and `intent` |
+| --- | --- |
+| `click`, `double-click`, `right-click` | `x`, `y` in the latest VNC PNG |
+| `resize` | `x`, `y` of the window edge or corner, then `to_x`, `to_y` |
+| `type` | `text` of up to 160 printable ASCII characters |
+| `key` | `key` using vncdotool key names, for example `super-f` for ⌘F or `esc` |
+
+Write the expected user-visible effect in each action's `intent`. Use the paired PNG and
+AX summary to check the effect before choosing another action. For example, after opening
+a document, check that the document title and page content match before typing into Find.
+An optional `settle` field gives slower actions 0.1–5 seconds before the capture (default 0.65).
+The harness stops after the configured action or time limit, or when the target loses
+foreground, windows or accessibility visibility. A failed action can be partially delivered,
+so inspect the artifacts before replaying it. AX summaries are bounded and can omit controls.
+
+The only host mounts are the checkout (read-only) and the new evidence directory. The
+guest generates a synthetic seed and copies it to a private guest directory. The harness
+compares relative PDF paths and SHA-256 hashes before launch and again after the app
+stops. Finder tags and other metadata are outside this byte check. Read `result.json` for
+the verdict, `actions.jsonl` and numbered artifacts for the trace, and `crash-harvest.txt`
+and `crashes/` for diagnostic status and any reports. A clean run removes its guest
+fixture. A failed run retains the guest fixture if it was created.
+
+Run the lightweight harness checks with
+`python3 -m unittest discover -s ops/gui -p test_vm_explore.py`.
