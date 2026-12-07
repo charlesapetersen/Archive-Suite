@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class CaptureOrphanAdoptionTest {
     private fun orphan(stale: Boolean) =
-        adoptedOrphan(id = 7L, file = File("/tmp/img_0007.jpg"), groupId = "gREC", seq = 3, manifestStale = stale)
+        adoptedOrphan(id = 7L, file = File("/tmp/img_0007.jpg"), groupId = "gREC", seq = 3, needsReview = stale)
 
     @Test fun `against a trustworthy manifest an orphan is adopted and sent exactly as before`() {
         val item = orphan(stale = false)

@@ -6,7 +6,12 @@ import com.archiveprocessor.capture.capture.GroupType
 import com.archiveprocessor.capture.capture.UploadState
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.StandardCopyOption
+import java.util.UUID
 
 /** Crash-durable capture session. Persists every captured item + metadata + upload state so a
  *  phone crash/kill never loses photos or their grouping/tags. Rewritten (temp→rename) on change. */
@@ -30,6 +35,9 @@ class SessionStore internal constructor(
      *  failure — not against power loss, which no unfsynced directory entry survives.) */
     private val staleMarker = File(dir, "session.stale")
 
+    // Set at startup before the view model hands the store to its serial writer.
+    private var unreadableManifest = false
+
     /** A document segment the operator has ended whose segment-complete signal the Mac hasn't acked yet.
      *  Persisted so an app-kill between End segment and the ack can't strand the document. */
     data class EndedSeg(val group: String, val quality: String?, val year: Int?, val month: Int?,
@@ -37,6 +45,8 @@ class SessionStore internal constructor(
 
     data class Restored(val items: List<CapturedItem>, val seq: Int, val nextId: Long, val groupId: String?,
                         val pendingTagGroupId: String?, val endedSegments: List<EndedSeg>)
+
+    internal data class Loaded(val snapshot: Restored?, val unreadable: Boolean = false)
 
     /** Publish a snapshot of the live session.
      *
@@ -47,7 +57,7 @@ class SessionStore internal constructor(
      *  must not take down the capture flow — but it must not be mistaken for success either. */
     fun save(items: List<CapturedItem>, seq: Int, nextId: Long, currentGroupId: String, pendingTagGroupId: String?,
              endedSegments: List<EndedSeg>): Boolean {
-        markPublishInProgress()
+        if (!markPublishInProgress() || !preserveUnreadableManifest()) return false
         val published = try {
             val arr = JSONArray()
             for (it in items) {
@@ -64,7 +74,7 @@ class SessionStore internal constructor(
                     it.replacesGroupId?.let { v -> put("replacesGroupId", v) }
                     if (it.needsResend) put("needsResend", true)
                     if (it.savedToPhone) put("savedToPhone", true)
-                    // The hold on a page recovered against a stale manifest outlives the process that
+                    // The hold on a page recovered without reliable metadata outlives the process that
                     // imposed it — otherwise the next kill releases it to the Mac unclassified.
                     if (it.needsReview) put("needsReview", true)
                 })
@@ -101,21 +111,24 @@ class SessionStore internal constructor(
      *  save of the new process clears it. */
     fun manifestIsStale(): Boolean = staleMarker.exists()
 
-    private fun markPublishInProgress() {
+    private fun markPublishInProgress(): Boolean =
         runCatching {
             dir.mkdirs()
-            if (!staleMarker.exists()) staleMarker.createNewFile()
-        }
-    }
+            staleMarker.exists() || staleMarker.createNewFile()
+        }.getOrDefault(false)
 
     private fun clearPublishInProgress() {
         runCatching { staleMarker.delete() }
     }
 
-    fun load(): Restored? {
-        if (!file.exists()) return null
-        return try {
-            val root = JSONObject(file.readText())
+    fun load(): Restored? = loadSession().snapshot
+
+    internal fun loadSession(): Loaded {
+        val result = try {
+            val json = JSONTokener(Files.newBufferedReader(file.toPath()).use { it.readText() })
+            val root = json.nextValue() as JSONObject
+            // JSONObject(String) also accepts a valid prefix followed by damaged data.
+            while (json.more()) require(json.next() in " \t\r\n")
             val arr = root.getJSONArray("items")
             val items = ArrayList<CapturedItem>(arr.length())
             for (i in 0 until arr.length()) {
@@ -154,16 +167,38 @@ class SessionStore internal constructor(
                         seqs = if (o.has("seqs")) o.getString("seqs") else null))
                 }
             }
-            Restored(items, root.optInt("seq", items.size), nextId,
+            Loaded(Restored(items, root.optInt("seq", items.size), nextId,
                 if (root.has("group")) root.getString("group") else null,
                 if (root.has("pendingTag")) root.getString("pendingTag") else null,
-                ended)
-        } catch (e: Exception) {
-            null
+                ended))
+        } catch (_: NoSuchFileException) {
+            Loaded(null)
+        } catch (_: Exception) {
+            Loaded(null, unreadable = true)
         }
+        unreadableManifest = result.unreadable
+        return result
+    }
+
+    /** Called only with the stale marker in place. If the app stops after the move but before the new
+     *  snapshot lands, the marker still tells the next launch to hold the photos. If the move fails,
+     *  leave the original in place and let the caller report the failed save. */
+    private fun preserveUnreadableManifest(): Boolean {
+        if (!unreadableManifest) return true
+        val evidence = File(dir, "session.unreadable-${UUID.randomUUID()}.json")
+        try {
+            Files.move(file.toPath(), evidence.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } catch (_: NoSuchFileException) {
+            // The active manifest is already gone.
+        } catch (_: Exception) {
+            return false
+        }
+        unreadableManifest = false
+        return true
     }
 
     fun clear() {
+        if (unreadableManifest && (!markPublishInProgress() || !preserveUnreadableManifest())) return
         file.delete()
         // A session that no longer exists has nothing to be stale about; leaving the flag would make the
         // next launch quarantine a fresh session's own photos.

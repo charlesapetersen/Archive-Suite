@@ -43,7 +43,7 @@ class CaptureRecoverySequenceTest {
             ?.sortedBy { it.name } ?: emptyList()
         return adoptOrphans(onDisk.toList(), known,
             firstId = restored?.nextId ?: 1L, firstSeq = (restored?.seq ?: 0) + 1,
-            groupId = group, manifestStale = store.manifestIsStale())
+            groupId = group, needsReview = store.manifestIsStale())
     }
 
     @Test fun `a lost snapshot leaves the next launch holding its photos instead of misfiling them`() {

@@ -163,6 +163,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         // and the first successful save of this process clears the flag; reading it any later is a race whose
         // loser re-adopts recovered pages as if their classification were known.
         val manifestWasStale = store.manifestIsStale()
+        val loaded = store.loadSession()
         // Start the off-main session writer first, so any persist() during restore is handled off the UI thread.
         // W23.m8 — confined to this one writer coroutine, so reporting a change of state costs a main-thread
         // hop only when it actually changes, not on every capture.
@@ -218,7 +219,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         // Crash resilience: restore any prior session before resuming uploads.
-        store.load()?.let { r ->
+        loaded.snapshot?.let { r ->
             // Put interrupted sends back in the pending queue before cable drain starts. Preserve deferred
             // resends before pruning too: the last save can still say UPLOADED while corrected metadata is due.
             items.addAll(r.items.map { it.normalizeForRestore() })
@@ -251,19 +252,20 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         // them into a dedicated recovery segment so an un-retakeable image is never silently lost.
         val onDisk = sessionDir.listFiles { f -> f.isFile && f.name.startsWith("img_") }
             ?.sortedBy { it.name } ?: emptyList()
-        // W23.m8 — but "untracked" is only true when the manifest is trustworthy. If the last publish never
-        // landed, these files were tracked; what's missing is the record of WHAT they are. Adopting them into
-        // a default Document group would hand the Mac a classification nobody chose, so against a stale
-        // manifest they are adopted HELD instead (see [adoptedOrphan]) and the operator is told why.
+        // A stale or unreadable manifest can leave previously classified photos untracked. Hold them
+        // until the operator confirms their type, since the default Document group is only a placeholder.
+        val needsReview = manifestWasStale || loaded.unreadable
         val adopted = adoptOrphans(onDisk, items.map { it.file.path }.toHashSet(),
-            firstId = nextId, firstSeq = seqCounter + 1, groupId = newGroupId(), manifestStale = manifestWasStale)
+            firstId = nextId, firstSeq = seqCounter + 1, groupId = newGroupId(), needsReview = needsReview)
         if (adopted.isNotEmpty()) {
             items.addAll(adopted)
             nextId += adopted.size
             seqCounter += adopted.size
-            statusMessage = if (manifestWasStale)
-                "Recovered ${adopted.size} photo(s) whose box/folder wasn't saved — tap Review to tag and send."
-            else "Recovered ${adopted.size} untracked photo(s)"
+            statusMessage = when {
+                loaded.unreadable -> "Couldn't read the previous session. Review the recovered photos before sending."
+                manifestWasStale -> "Recovered ${adopted.size} photo(s) whose box/folder wasn't saved — tap Review to tag and send."
+                else -> "Recovered ${adopted.size} untracked photo(s)"
+            }
             persist()
         }
         // The first queue report must include every recovered photo, including pages held for review.
@@ -884,7 +886,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         val c = client ?: return
         if (c is UsbAccessoryTransport && (!usbDrainReady || uploadJobs.isNotEmpty())) return
         // W23.m8 — the single choke point every send passes through (resume, auto-retry, manual Retry,
-        // finalize). A page recovered against a manifest that never reached disk carries a group nobody
+        // finalize). A page recovered without reliable metadata carries a group nobody
         // chose; sending it files it into the archive under that guess, and the Mac's half has no undo.
         // It waits on the phone — safe, visible, counted as un-sent — until the operator classifies it.
         if (!isSendable(item)) return

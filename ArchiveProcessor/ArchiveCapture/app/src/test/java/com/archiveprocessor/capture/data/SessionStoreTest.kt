@@ -7,6 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -166,6 +167,50 @@ class SessionStoreTest {
         s.clear()
         assertFalse(manifest.exists())
         assertFalse(s.manifestIsStale())
+    }
+
+    @Test fun `a failed replacement keeps one copy of the damaged manifest and leaves the hold marker`() {
+        // Invalid UTF-8 should count as unreadable even when replacing it with U+FFFD would yield JSON.
+        val damaged = "{\"items\":[],\"group\":\"".toByteArray() + byteArrayOf(0xFF.toByte()) + "\"}".toByteArray()
+        manifest.writeBytes(damaged)
+        val failing = store { _, _ -> false }
+        assertEquals(SessionStore.Loaded(null, unreadable = true), failing.loadSession())
+        val held = withFilesOnDisk(listOf(page(1, needsReview = true)))
+
+        assertFalse(save(failing, held))
+        assertFalse(save(failing, held))
+        val evidence = scratch.listFiles().orEmpty().single { it.name.startsWith("session.unreadable-") }
+        assertArrayEquals(damaged, evidence.readBytes())
+
+        val reopened = store()
+        assertEquals(SessionStore.Loaded(null), reopened.loadSession())
+        assertTrue(reopened.manifestIsStale())
+        assertTrue(save(reopened, held))
+        assertFalse(reopened.manifestIsStale())
+        assertTrue(reopened.load()!!.items.single().needsReview)
+        assertArrayEquals(damaged, evidence.readBytes())
+    }
+
+    @Test fun `clear sets aside an unreadable manifest even before the first recovery save`() {
+        val damaged = "{\"items\":".toByteArray()
+        manifest.writeBytes(damaged)
+        val s = store()
+        assertTrue(s.loadSession().unreadable)
+
+        s.clear()
+
+        assertFalse(manifest.exists())
+        assertFalse(s.manifestIsStale())
+        val evidence = scratch.listFiles().orEmpty().single { it.name.startsWith("session.unreadable-") }
+        assertArrayEquals(damaged, evidence.readBytes())
+    }
+
+    @Test fun `trailing damaged data does not restore a valid prefix as the whole manifest`() {
+        manifest.writeText("{\"items\":[]}\n ")
+        assertNotNull(store().loadSession().snapshot)
+
+        manifest.appendText("{\"items\":[")
+        assertEquals(SessionStore.Loaded(null, unreadable = true), store().loadSession())
     }
 
     // ---- The hold outlives the process that imposed it ----

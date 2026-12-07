@@ -20,7 +20,7 @@ class CaptureStaleSeqTest {
     private fun nextSeqIntoRestoredGroup(manifestStale: Boolean): Int {
         var seq = seqAfterRestore(5, manifestStale)
         val adopted = adoptOrphans(listOf(File("/tmp/img_0006.jpg"), File("/tmp/img_0008.jpg")), emptySet(),
-            firstId = 6L, firstSeq = seq + 1, groupId = "gREC", manifestStale = manifestStale)
+            firstId = 6L, firstSeq = seq + 1, groupId = "gREC", needsReview = manifestStale)
         seq += adopted.size
         return seq + 1
     }

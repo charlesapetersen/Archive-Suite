@@ -2329,6 +2329,15 @@ restores them and starts a retry. (accepted: fixed, W50.rc-android-release)
 
 ---
 
+## ✅ FIXED (S-197): Android could send recovered markers as document pages after manifest damage
+
+With a saved pairing, Android sent recovered photos as documents when the session manifest was unreadable
+and no stale flag existed. It now holds those photos for classification and keeps the original manifest bytes
+in a separate `session.unreadable-*.json` file before replacing the active manifest. The stale flag keeps the
+hold in place if the replacement is interrupted. (accepted: fixed, W50.rc2-comp-s197-verify)
+
+---
+
 ## ✅ FIXED (W23.m8): the phone's crash-durable session save couldn't tell you it hadn't saved
 
 **iOS (W40.i-fix-ios-session-durability, 2026-10-21):** ported — `SessionStore.save` reports failure, a `capture-session.stale` flag, orphans held for review, the warning and Review row; an unreadable session file is set aside. iOS also moves the seq counter on after a stale launch; Android does the same since `W40.fix-android-stale-seq`.

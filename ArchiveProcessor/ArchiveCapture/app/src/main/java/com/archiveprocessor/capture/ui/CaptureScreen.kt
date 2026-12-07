@@ -230,12 +230,10 @@ fun CaptureScreen(vm: CaptureViewModel) {
                      modifier = Modifier.fillMaxWidth())
             }
 
-            // W23.m8 — pages recovered against a manifest that never reached disk. They are held here, not
-            // sent, because their box/folder is gone and the Mac would file them under a guess. Review is
-            // the only way out, and it is the ordinary tag sheet.
+            // Review confirms document pages. Choosing Box or Folder on a photo also releases its hold.
             if (vm.heldForReviewCount > 0) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("⚠︎ ${vm.heldForReviewCount} recovered photo(s) held — their box/folder wasn't saved.",
+                    Text("⚠︎ ${vm.heldForReviewCount} recovered photo(s) held. Check their type before sending.",
                          color = Color(0xFFFF9500), style = MaterialTheme.typography.bodySmall,
                          modifier = Modifier.weight(1f))
                     TextButton(onClick = { vm.reviewRecoveredPhotos() }) { Text("Review") }

@@ -227,6 +227,94 @@ class AoaCaptureRecoveryTest {
         assertTrue(pages.none { it.file.exists() })
     }
 
+    @Test fun corruptManifestHoldsBothPhotosUntilReviewEvenAfterAnotherRestart() {
+        val endpoint = MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa")
+        Prefs(app).saveEndpoint(endpoint)
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val captureDir = app.filesDir.resolve("capture").apply { mkdirs() }
+        val jpegs = listOf(jpeg(Color.BLACK), jpeg(Color.WHITE))
+        val files = jpegs.mapIndexed { index, bytes ->
+            captureDir.resolve("img_${index + 1}.jpg").apply { writeBytes(bytes) }
+        }
+        val damagedBytes = "{\"items\":[{\"type\":\"BOX\"},".toByteArray()
+        app.filesDir.resolve("session.json").writeBytes(damagedBytes)
+        assertFalse(store.manifestIsStale())
+
+        val vm = newModel()
+        assertEquals(endpoint, vm.endpoint)
+        val requests = ConcurrentLinkedQueue<AoaTestRequest>()
+        fun attach(model: CaptureViewModel) {
+            nextAttachment.set(MockAoaMac(statusFor = { request -> requests.add(request); 200 }))
+            model.setUsbForeground(true)
+        }
+        attach(vm)
+        waitFor("initial pending heartbeat") {
+            requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "2" }
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(8))
+        waitFor("unreviewed uploads or a retry heartbeat with both photos held") {
+            requests.count { it.route == "/photo" } == 2 ||
+                (vm.heldForReviewCount == 2 && requests.count { it.route == "/phone/status" } >= 2)
+        }
+        assertEquals("photo types sent before Review", emptyList<String>(),
+            requests.filter { it.route == "/photo" }.map { it.headers.getValue("x-type") })
+        assertTrue(vm.statusMessage.contains("Review"))
+        waitFor("both holds saved to disk") {
+            store.load()?.items?.count { it.needsReview } == 2 && !store.manifestIsStale()
+        }
+        val evidence = app.filesDir.listFiles().orEmpty().single { it.name.startsWith("session.unreadable-") }
+        assertArrayEquals(damagedBytes, evidence.readBytes())
+        retireModel(vm)
+
+        val reopened = newModel()
+        assertEquals(2, reopened.heldForReviewCount)
+        assertEquals(files, reopened.items.map { it.file })
+        files.zip(jpegs).forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
+        requests.clear()
+        attach(reopened)
+        waitFor("pending heartbeat after restart") {
+            requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "2" }
+        }
+        reopened.reviewRecoveredPhotos()
+        assertEquals(reopened.items.first().groupId, reopened.pendingTagGroupId)
+        assertTrue(requests.none { it.route == "/photo" })
+        reopened.applyTagsAndContinue("Q2", 1971, 4)
+        waitFor("both reviewed photos delivered and the segment completed") {
+            requests.count { it.route == "/photo" } == 2 &&
+                requests.any { it.route == "/segment/complete" } &&
+                requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "0" }
+        }
+        val photos = requests.filter { it.route == "/photo" }.sortedBy { it.headers.getValue("x-seq").toInt() }
+        photos.zip(jpegs).forEach { (request, bytes) ->
+            assertEquals("document", request.headers["x-type"])
+            assertEquals("Q2", request.headers["x-quality"])
+            assertEquals("1971", request.headers["x-year"])
+            assertEquals("4", request.headers["x-month"])
+            assertArrayEquals(bytes, request.body)
+        }
+        assertArrayEquals(damagedBytes, evidence.readBytes())
+    }
+
+    @Test fun absentManifestStillSendsAnOrphanWithoutReview() {
+        Prefs(app).saveEndpoint(MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa"))
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val captureDir = app.filesDir.resolve("capture").apply { mkdirs() }
+        val bytes = jpeg(Color.BLACK)
+        captureDir.resolve("img_1.jpg").writeBytes(bytes)
+        assertFalse(app.filesDir.resolve("session.json").exists())
+        assertFalse(store.manifestIsStale())
+
+        val vm = newModel()
+        val requests = ConcurrentLinkedQueue<AoaTestRequest>()
+        nextAttachment.set(MockAoaMac(statusFor = { request -> requests.add(request); 200 }))
+        vm.setUsbForeground(true)
+        waitFor("the first-launch orphan to upload") { requests.any { it.route == "/photo" } }
+        assertEquals(0, vm.heldForReviewCount)
+        val photo = requests.single { it.route == "/photo" }
+        assertEquals("document", photo.headers["x-type"])
+        assertArrayEquals(bytes, photo.body)
+    }
+
     @Test fun classifyingRecoveredPhotoAsBoxReleasesOnlyThatPhoto() {
         checkRecoveredMarker(GroupType.BOX)
     }

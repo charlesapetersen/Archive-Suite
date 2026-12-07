@@ -180,17 +180,17 @@ data class CapturedItem(
  *  an archival photo can't be re-taken, so a file nobody tracks must never stay invisible. What differs is
  *  what the adoption is allowed to CLAIM. Against a trustworthy manifest the file is simply one the last
  *  save hadn't caught up with, and a fresh recovery segment is an honest description of it. Against a
- *  known-stale manifest the very same adoption is a fabrication — a default Document group standing in for
- *  a classification that was lost with the unpublished write — so the page is held for review instead. */
+ *  stale or unreadable manifest, the default Document group stands in for a lost classification, so the
+ *  page is held for review. */
 internal fun adoptedOrphan(
     id: Long,
     file: File,
     groupId: String,
     seq: Int,
-    manifestStale: Boolean
+    needsReview: Boolean
 ): CapturedItem = CapturedItem(
     id = id, file = file, groupId = groupId, seq = seq, type = GroupType.DOCUMENT,
-    needsReview = manifestStale
+    needsReview = needsReview
 )
 
 /** W40.fix-android-stale-seq — how far a launch against a stale manifest moves the seq counter on. The
@@ -206,7 +206,7 @@ internal fun seqAfterRestore(restoredSeq: Int, manifestStale: Boolean): Int =
 
 /** The whole recovery sweep, as a function of what is on disk: every capture file the restored session
  *  doesn't account for, re-adopted in filename order into one recovery segment starting at [firstId] /
- *  [firstSeq]. Pure, so the contract that matters — a stale manifest yields pages that are kept but not
+ *  [firstSeq]. Pure, so the contract that matters — an unreliable manifest yields pages that are kept but not
  *  sendable — can be proven without a device. */
 internal fun adoptOrphans(
     filesOnDisk: List<File>,
@@ -214,12 +214,12 @@ internal fun adoptOrphans(
     firstId: Long,
     firstSeq: Int,
     groupId: String,
-    manifestStale: Boolean
+    needsReview: Boolean
 ): List<CapturedItem> = filesOnDisk
     .filter { it.path !in known }
     .mapIndexed { i, f ->
         adoptedOrphan(id = firstId + i, file = f, groupId = groupId, seq = firstSeq + i,
-            manifestStale = manifestStale)
+            needsReview = needsReview)
     }
 
 /** Whether a capture may go to the Mac right now. The one thing that withholds it is an unreviewed
