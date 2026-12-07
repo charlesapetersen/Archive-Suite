@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -135,6 +136,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      * the pairing generation so an upload from a previous pairing cannot release the current claim.
      * Restoring a paired queue calls enqueueUpload from init, so both registries must already exist. */
     private val inFlightUploads = OutstandingSends<Long>()
+    // Only IDs wait for admission. JPEGs are read by the active jobs, after they get a slot.
+    private val waitingUploadIds = linkedSetOf<Long>()
     private val uploadJobs = mutableMapOf<Long, Job>()
     /** A retiring capture owns its JPEG until the upload has joined and any gallery copy has finished. */
     private val deletingItems = mutableSetOf<Long>()
@@ -284,11 +287,10 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-enqueue anything not confirmed uploaded. Idempotent on the Mac (same group+seq → replace).
      *  A page whose send from the PREVIOUS pairing is still unwinding is deliberately skipped here (its
      *  guard is still claimed, so only one coroutine ever holds the file — see [OutstandingSends]); that
-     *  send returns it to PENDING as it finishes and [startAutoRetry] delivers it moments later. */
+     *  send returns it to the queue as it finishes. */
     private fun resumeUploads() {
         if (client == null) return
-        // Re-send anything not confirmed on the Mac (in-flight/failed, or still-PENDING). Document pages
-        // now stream as shot, so a PENDING doc is simply one captured while unpaired/offline — send it too.
+        // Schedule anything not confirmed on the Mac, including pages waiting for a photo slot.
         items.filter { it.state != UploadState.UPLOADED || it.needsResend }.forEach { enqueueUpload(it) }
         // Re-drive any ended segment whose completion signal hasn't been acked (each still gated on all
         // its pages being uploaded), so a reconnect flushes them.
@@ -468,7 +470,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         retirePreviousPairing()
         prefs.clearEndpoint()
         endpoint = null
-        client = null
         selectUsb(false)
     }
 
@@ -481,6 +482,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  main-thread turn, so a send started by the new endpoint can't be caught by them. */
     private fun retirePreviousPairing() {
         pairing.rotate()
+        client = null
+        waitingUploadIds.clear()
         (uploadJobs.values + segmentJobs.values).distinct().forEach { it.cancel() }
     }
 
@@ -830,7 +833,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    /** End the current document segment. Its pages already streamed to the Mac; stamp the optional
+    /** End the current document segment. Its pages are queued as they are taken; stamp the optional
      *  pre-fill tags (so any not-yet-uploaded page carries them), open the next segment, and record the
      *  segment as "ended, awaiting Mac ack". The completion signal — which is what makes the Mac present
      *  this segment's tag card — is then emitted once ALL its pages are confirmed uploaded (never for a
@@ -843,7 +846,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         for (i in items.indices) {
             val it = items[i]
             if (it.groupId == gid && it.type == GroupType.DOCUMENT) {
-                // Stamp the segment's tags so any page not yet uploaded (captured offline) carries them
+                // Stamp the segment's tags so any page still waiting to upload carries them
                 // when it uploads; already-uploaded pages get the tags via the segment-complete signal.
                 // W23.m8: applying the sheet confirms these recovered photos are document pages.
                 val stamped = it.copy(quality = it.quality ?: quality, year = year, month = month,
@@ -937,14 +940,30 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Upload ----
 
     private fun enqueueUpload(item: CapturedItem) {
-        if (item.id in deletingItems) return
+        if (client == null || isClearing || inFlightUploads.contains(item.id) ||
+            item.id in deletingItems || !isSendable(item)) return
+        waitingUploadIds.add(item.id)
+        pumpUploads()
+    }
+
+    private fun pumpUploads() {
         val c = client ?: return
-        if (c is UsbAccessoryTransport && (!usbDrainReady || uploadJobs.isNotEmpty())) return
-        // W23.m8 — the single choke point every send passes through (resume, auto-retry, manual Retry,
-        // finalize). A page recovered without reliable metadata carries a group nobody
-        // chose; sending it files it into the archive under that guess, and the Mac's half has no undo.
-        // It waits on the phone — safe, visible, counted as un-sent — until the operator classifies it.
-        if (!isSendable(item)) return
+        if (isClearing || !viewModelScope.isActive) return
+        val limit = if (c is UsbAccessoryTransport) {
+            if (!usbDrainReady) return
+            1
+        } else 2
+        while (uploadJobs.size < limit && waitingUploadIds.isNotEmpty()) {
+            val id = waitingUploadIds.first()
+            waitingUploadIds.remove(id)
+            // Use the latest fields and respect any delete or review hold set while this ID waited.
+            val item = items.firstOrNull { it.id == id } ?: continue
+            if (id in deletingItems || !isSendable(item) || !requiresDeleteConfirmation(item)) continue
+            startUpload(item, c)
+        }
+    }
+
+    private fun startUpload(item: CapturedItem, c: SegmentTransport) {
         // Stamp this send with the endpoint that owns it. `c` is captured for the whole send, so without
         // the stamp a re-pair mid-upload leaves a coroutine talking to the old Mac with no way to tell.
         val token = pairing.current
@@ -954,7 +973,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         setState(item.id, UploadState.UPLOADING)
         sendStatusReport()   // reflect a just-captured/enqueued page on the Mac immediately (not only every 8s)
         val uploadJob = viewModelScope.launch {
-            var resendItem: CapturedItem? = null
+            var resend = false
             try {
                 val bytes = withContext(Dispatchers.IO) { runCatching { item.file.readBytes() }.getOrNull() }
                 var ok = false
@@ -992,7 +1011,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                             val pendingResend = items[i].prepareDeferredResend()
                             items[i] = pendingResend
                             persist()
-                            resendItem = pendingResend
+                            resend = true
                         }
                     } else {
                         // Confirmed durably on the Mac → drop it from the phone shortly after (the brief delay
@@ -1015,12 +1034,13 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 // A send the pairing outlived — a stale ack, or one the re-pair cancelled — would otherwise
                 // leave the page UPLOADING, which neither resumeUploads nor the auto-retry loop re-sends.
                 // Put it back in the queue so it reaches the Mac that is actually paired now.
-                if (wasOurs && !pairing.isCurrent(token)) markSendableAgain(item.id)
-            }
-            resendItem?.let { enqueueUpload(it) }
-            if (c is UsbAccessoryTransport && pairing.isCurrent(token)) {
-                items.firstOrNull { it.id != item.id && (it.state == UploadState.PENDING || it.needsResend) }
-                    ?.let { enqueueUpload(it) }
+                if (wasOurs && !pairing.isCurrent(token)) {
+                    markSendableAgain(item.id)
+                    resend = true
+                }
+                if (wasOurs && resend && client != null) waitingUploadIds.add(item.id)
+                // A failure yields its slot too. Retry adds that ID at the back on the next tick.
+                pumpUploads()
             }
         }
         uploadJobs[item.id] = uploadJob
@@ -1066,6 +1086,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         sessionGeneration += 1
         isClearing = true
         pendingDocumentCaptures = 0
+        waitingUploadIds.clear()
         val filesToDelete = items.map { it.file }
         val sessionJobsToJoin = (uploadJobs.values + segmentJobs.values).distinct()
         sessionJobsToJoin.forEach { it.cancel() }

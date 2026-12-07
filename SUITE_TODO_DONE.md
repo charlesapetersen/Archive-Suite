@@ -21783,3 +21783,9 @@ No migration written: nothing to migrate.
   All 137 Android unit tests and 456 iOS host checks passed, along with iOS simulator SDK typechecking.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s195-verify -->
+
+- [x] **W50.rc2-comp-s196-verify — Bound JPEG memory when draining an offline capture queue [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-196](verification/SUSPECTS.md#s-196--reconnecting-can-load-an-entire-offline-capture-queue-into-memory) on `6d184f890`. Both companions had loaded all 48 restored photos before the stalled receiver acknowledged any. Each now admits two photo transfers at a time. Android accessory mode still admits one. Waiting pages stay on disk, and freed slots go to queued work in order.
+  Both host regressions held at two loaded JPEGs, reported 48 pending during the stall, and drained all 48 with an automatic retry and a final report of zero pending. [Host evidence and Tier-2 review](verification/evidence/capture/W50.rc2-comp-s196-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s196-verify -->

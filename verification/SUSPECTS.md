@@ -2684,7 +2684,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** Both `CaptureViewModel.resumeUploads`, `startAutoRetry` and `enqueueUpload`, and the iOS and Android `MacClient` and Drive upload paths.
 - **Suspected behaviour** A Wi-Fi or Cloud reconnect admits a task for each sendable page. Each task reads its entire JPEG before network transfer or receipt polling, and retains that data until its attempts settle. A slow peer can leave hundreds of captures resident together. AOA serializes Android photo admission, and iPhone cable limits HTTP connections but loads the whole JPEG before joining that connection queue. The phone can exhaust memory and repeat the same bulk load on restart.
 - **Would confirm or clear it** Restore a large scratch queue, stall the photo acknowledgements with a local transport, and record the number of JPEGs read and retained before the first acknowledgement. Require a bounded working set, the original queue on interruption, and complete drain when the peer resumes.
-- **Status** `open` · `W50.rc2-comp-s196-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+- **Status** `fixed` · `W50.rc2-comp-s196-verify`. Both companions loaded 48 of 48 restored JPEGs before the first acknowledgement on `6d184f890`. The fix held at two per companion, kept reporting 48 pending while stalled, and drained all 48 after the receiver resumed, including a failed page that retried automatically. [Host evidence](evidence/capture/W50.rc2-comp-s196-verify.md).
 
 ### S-197 · Android can send a recovered marker as a document after manifest damage
 

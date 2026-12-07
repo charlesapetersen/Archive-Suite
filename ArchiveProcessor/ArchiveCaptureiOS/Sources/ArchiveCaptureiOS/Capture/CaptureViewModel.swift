@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import Photos
 
 /// Explicit connect phase so the pairing UI gives immediate, honest feedback: it names what it's dialing
@@ -82,8 +84,13 @@ final class CaptureViewModel: ObservableObject {
     /// sooner: the generation and pairing checks after each send are what keep a reply that outlives them from
     /// recording anything.
     private var uploadTasks: [Int64: Task<Void, Never>] = [:]
+    // Only IDs wait for admission. On cable, two photo tasks also leave room in the four-connection pool.
+    private var waitingUploadIds: [Int64] = []
+    private var waitingUploads: Set<Int64> = []
+    private static let maxPhotoUploads = 2
     private var segmentTasks: [String: Task<Void, Never>] = [:]
-    private let store = SessionStore()
+    private let store: SessionStore
+    private let defaults: UserDefaults
     /// Unsent photos live in the store's Application Support directory, never Caches (W40.i-fix-ios-photo-storage).
     private var sessionDir: URL { store.photoDirectory }
     let deviceName = UIDevice.current.name
@@ -91,16 +98,19 @@ final class CaptureViewModel: ObservableObject {
 
     private static let endpointKey = "macEndpoint"
 
-    init() {
-        endpoint = Self.loadEndpoint()
+    init(store: SessionStore = SessionStore(), defaults: UserDefaults = .standard,
+         transport: (any SegmentTransport)? = nil) {
+        self.store = store
+        self.defaults = defaults
+        endpoint = loadEndpoint()
         // A saved Cloud pairing only stands while the phone is signed in: without a token (signed out, or a build
         // with no OAuth client, W40.i-fix-ios-drive-oauth-client) every upload would fail, so return to the
         // pairing screen instead. The queue is kept and uploads once the phone pairs again.
         if endpoint?.isCloud == true && !driveAuth.isSignedIn {
             endpoint = nil
-            UserDefaults.standard.removeObject(forKey: Self.endpointKey)
+            defaults.removeObject(forKey: Self.endpointKey)
         }
-        client = endpoint.map { Self.makeTransport(endpoint: $0, driveAuth: driveAuth) }
+        client = transport ?? endpoint.map { Self.makeTransport(endpoint: $0, driveAuth: driveAuth) }
         // The cable relay runs whatever the mode, so the Connect screen can see a Mac on the cable; it is given a
         // token, and so verifies tunnels and carries requests, only for a Cable pairing.
         USBRelay.shared.onStatus { [weak self] in self?.cableStatus = $0 }
@@ -232,7 +242,7 @@ final class CaptureViewModel: ObservableObject {
         endpoint = ep
         client = Self.makeTransport(endpoint: ep, driveAuth: driveAuth)
         USBRelay.shared.setToken(ep.isCable ? ep.token : nil)
-        Self.saveEndpoint(ep)
+        saveEndpoint(ep)
         statusMessage = status
         connectPhase = .idle
         resumeUploads()
@@ -244,7 +254,7 @@ final class CaptureViewModel: ObservableObject {
         let c = client
         if let c { Task { _ = await c.sessionDisconnect() } }
         retirePreviousPairing()
-        UserDefaults.standard.removeObject(forKey: Self.endpointKey)
+        defaults.removeObject(forKey: Self.endpointKey)
         endpoint = nil
         client = nil
         USBRelay.shared.setToken(nil)
@@ -259,16 +269,18 @@ final class CaptureViewModel: ObservableObject {
     /// can't be caught by it.
     private func retirePreviousPairing() {
         queue.rotatePairing()
+        waitingUploadIds.removeAll()
+        waitingUploads.removeAll()
         uploadTasks.values.forEach { $0.cancel() }
         segmentTasks.values.forEach { $0.cancel() }
     }
 
-    private static func loadEndpoint() -> MacEndpoint? {
-        guard let d = UserDefaults.standard.data(forKey: endpointKey) else { return nil }
+    private func loadEndpoint() -> MacEndpoint? {
+        guard let d = defaults.data(forKey: Self.endpointKey) else { return nil }
         return try? JSONDecoder().decode(MacEndpoint.self, from: d)
     }
-    private static func saveEndpoint(_ ep: MacEndpoint) {
-        if let d = try? JSONEncoder().encode(ep) { UserDefaults.standard.set(d, forKey: endpointKey) }
+    private func saveEndpoint(_ ep: MacEndpoint) {
+        if let d = try? JSONEncoder().encode(ep) { defaults.set(d, forKey: Self.endpointKey) }
     }
 
     // MARK: - Capture
@@ -461,7 +473,7 @@ final class CaptureViewModel: ObservableObject {
     /// failed save lost. Apply or Skip releases those pages to the Mac; Cancel leaves them held.
     func reviewRecoveredPhotos() { if queue.beginReview() { persist() } }
 
-    /// End the current document segment. Its pages already streamed to the Mac; stamp the optional pre-fill
+    /// End the current document segment. Its pages are queued as they are taken; stamp the optional pre-fill
     /// tags (so any not-yet-uploaded page carries them), open the next segment, and record the segment as
     /// "ended, awaiting Mac ack". The completion signal — which is what makes the Mac present this segment's
     /// tag card — is then emitted once ALL its pages are confirmed uploaded (never for a partial segment),
@@ -472,7 +484,7 @@ final class CaptureViewModel: ObservableObject {
         guard let end = queue.endSegment(quality: quality, year: year, month: month) else { return }
         let gid = end.group, pages = end.pages
         if let y = year { noteYear(y) }
-        // Pages not yet uploaded (captured offline) now carry the segment's tags; send them.
+        // Pages still waiting to upload now carry the segment's tags; send them.
         for item in end.toUpload { enqueueUpload(item) }
         persist()
         // Already-uploaded pages are done (bytes on the Mac; tags via the signal) → they leave the strip now.
@@ -525,7 +537,6 @@ final class CaptureViewModel: ObservableObject {
     /// The main-actor mailbox sends in order and keeps only the latest waiting report.
     private func sendStatusReport() {
         guard let c = client else { return }
-        let defaults = UserDefaults.standard
         let sender = defaults.string(forKey: "statusSender").flatMap(UUID.init(uuidString:)) ?? UUID()
         let revision = max(Int64(Date().timeIntervalSince1970 * 1000),
                            Int64(defaults.integer(forKey: "statusRevision")) + 1)
@@ -544,27 +555,36 @@ final class CaptureViewModel: ObservableObject {
     // MARK: - Recent years (for the tag sheet's quick chips)
 
     private static let recentYearsKey = "recentYears"
-    var recentYears: [Int] { (UserDefaults.standard.array(forKey: Self.recentYearsKey) as? [Int]) ?? [] }
+    var recentYears: [Int] { (defaults.array(forKey: Self.recentYearsKey) as? [Int]) ?? [] }
     private func noteYear(_ y: Int) {
         var ys = recentYears.filter { $0 != y }
         ys.insert(y, at: 0)
         // Recent-years cap: 5 (owner decision 2026-07-15; kept in sync with the Android companion).
-        UserDefaults.standard.set(Array(ys.prefix(5)), forKey: Self.recentYearsKey)
+        defaults.set(Array(ys.prefix(5)), forKey: Self.recentYearsKey)
     }
 
     // MARK: - Upload
 
-    /// `queue.inFlightUploads` holds the ids currently uploading, so the auto-retry loop, `resumeUploads`, and a
-    /// manual Retry can't fire the same item concurrently (double bandwidth + a racing ingest of the same
-    /// filename on the Mac). This guard is what lets `resumeUploads` safely re-enqueue everything not yet
-    /// UPLOADED. Mirrors Android.
     private func enqueueUpload(_ item: CapturedItem) {
+        guard client != nil, CaptureQueue.isSendable(item),
+              !queue.isDeleting(item.id), !queue.isUploading(item.id) else { return }
+        if waitingUploads.insert(item.id).inserted { waitingUploadIds.append(item.id) }
+        pumpUploads()
+    }
+
+    private func pumpUploads() {
         guard let c = client else { return }
-        // W23.m8's port: the one choke point every send passes through. A page recovered against a session file
-        // that never reached disk carries a group nobody chose, and the Mac's half of filing it has no undo. It
-        // waits on the phone, visible and counted as unsent, until the operator classifies it.
-        guard CaptureQueue.isSendable(item) else { return }
-        guard !queue.isDeleting(item.id) else { return }   // its delete re-queues it if the photo is kept
+        while uploadTasks.count < Self.maxPhotoUploads && !waitingUploadIds.isEmpty {
+            let id = waitingUploadIds.removeFirst()
+            waitingUploads.remove(id)
+            // Use the latest fields and respect any delete or review hold set while this ID waited.
+            guard let item = queue.item(id), CaptureQueue.macStillNeeds(item),
+                  CaptureQueue.isSendable(item), !queue.isDeleting(id) else { continue }
+            startUpload(item, client: c)
+        }
+    }
+
+    private func startUpload(_ item: CapturedItem, client c: any SegmentTransport) {
         guard queue.beginUpload(item.id) else { return }   // already uploading this id
         setState(item.id, .uploading)
         sendStatusReport()   // reflect a just-captured/enqueued page on the Mac immediately (not only every 8s)
@@ -573,21 +593,22 @@ final class CaptureViewModel: ObservableObject {
         let generation = queue.generation      // a reply after Clear records nothing (W40.i-fix-ios-clear-generation)
         let pairing = queue.pairing            // a reply from a Mac since unpaired confirms nothing (W40.i-fix-ios-pairing-generation)
         uploadTasks[item.id] = Task {
+            var resend = false
             defer {
-                // Releases only OUR claim: a retired send must never free the guard of the current Mac's send.
                 let end = queue.finishUpload(item.id, generation: generation, pairing: pairing)
-                if end.released { uploadTasks[item.id] = nil }
-                // The pairing outlived this send (a stale reply, or one the re-pair cancelled), which left the page
-                // UPLOADING: it is pending again, so send it to the Mac paired now, on a fresh Task so it runs after
-                // this one is gone (a no-op while unpaired; the next pairing's resume sends it).
+                // IDs are never reused, including after Clear. Keep the slot until even a cancelled task exits.
+                uploadTasks[item.id] = nil
                 if end.requeued {
                     persist()
                     statusMessage = queue.uploadSummary
-                    Task { @MainActor in
-                        if let latest = queue.item(item.id), latest.state == .pending { enqueueUpload(latest) }
-                        sendStatusReport()   // the Mac paired now has to count this page again
-                    }
+                    sendStatusReport()
                 }
+                if end.released, end.requeued || resend,
+                   let latest = queue.item(item.id) {
+                    enqueueUpload(latest)
+                }
+                // A failure yields its slot too. Retry adds that ID at the back on the next tick.
+                pumpUploads()
             }
             // Read the multi-MB JPEG off the main actor so the live camera UI doesn't hitch on
             // upload/retry bursts (enqueueUpload runs on the @MainActor view model).
@@ -614,12 +635,11 @@ final class CaptureViewModel: ObservableObject {
                 // sent are stale. Re-send with the CURRENT fields instead of confirming — do NOT
                 // removeConfirmed (that would drop the photo having sent only the old value). The page goes
                 // straight back to pending, never through a moment as uploaded-and-current, so neither the
-                // heartbeat nor a lost re-enqueue can treat it as delivered. The re-enqueue is scheduled on a
-                // fresh Task so it runs after this one's `defer` releases the in-flight guard.
+                // heartbeat nor a lost re-enqueue can treat it as delivered. Requeue after releasing our claim.
                 if queue.item(item.id)?.needsResend == true {
-                    if queue.prepareDeferredResend(item.id) != nil { persist() }
-                    Task { @MainActor in
-                        if let latest = queue.item(item.id), latest.state == .pending { enqueueUpload(latest) }
+                    if queue.prepareDeferredResend(item.id) != nil {
+                        persist()
+                        resend = true
                     }
                 } else {
                     setState(item.id, .uploaded)
@@ -688,9 +708,8 @@ final class CaptureViewModel: ObservableObject {
         return await writeToPhotos(fileURL)
     }
 
-    /// Re-send anything the Mac must still receive (in-flight/failed, still-PENDING, or a resend pending). Document pages now
-    /// stream as shot, so a PENDING doc is simply one captured while unpaired/offline — send it too.
-    /// Idempotent on the Mac (same group+seq → replace); the inFlightUploads guard prevents double-sends.
+    /// Schedule every sendable page the Mac still needs, including those waiting for a photo slot.
+    /// The queue's in-flight guard prevents concurrent sends of the same page.
     private func resumeUploads() {
         guard client != nil else { return }
         queue.resumeCandidates.forEach { enqueueUpload($0) }
@@ -741,7 +760,8 @@ final class CaptureViewModel: ObservableObject {
         let removed = queue.clear()
         uploadTasks.values.forEach { $0.cancel() }
         segmentTasks.values.forEach { $0.cancel() }
-        uploadTasks.removeAll()
+        waitingUploadIds.removeAll()
+        waitingUploads.removeAll()
         segmentTasks.removeAll()
         for item in removed { try? FileManager.default.removeItem(at: item.fileURL) }
         clearSelection()

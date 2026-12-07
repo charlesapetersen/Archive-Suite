@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — Reconnecting could load the entire offline photo queue into memory
+
+- Archive Capture loads up to two queued photos at a time while sending them to the Mac. The queue keeps reporting outstanding pages and automatically retries failed transfers. [Verification record](../verification/SUSPECTS.md#s-196--reconnecting-can-load-an-entire-offline-capture-queue-into-memory) (accepted: fixed by W50.rc2-comp-s196-verify)
+
 ## FIXED (2026-12-07) — A delayed shutter could put a page in the next document
 
 - Archive Capture keeps End segment unavailable until the pending document photo finishes, then includes it when tags are applied. Clear discards photos still being captured on both companions. [Verification record](../verification/SUSPECTS.md#s-195--a-late-camera-callback-can-put-a-page-in-the-next-document) (accepted: fixed by W50.rc2-comp-s195-verify)
