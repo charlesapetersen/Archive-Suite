@@ -5,7 +5,8 @@ import Foundation
 
 /// A typed deep link between Archive Suite apps.
 ///
-/// - `readerReveal`: asks Archive Reader to reveal a document and optionally pins its JPEG partner.
+/// - `readerReveal`: asks Archive Reader to reveal a document, with an optional 1-based PDF page
+///   number and JPEG partner.
 ///   URL: `archivereader://reveal?root=<lowercased-UUID>&rel=<percent-encoded-path>&jpeg=<path-or-empty>[&page=<n>]`
 /// - `notesOpen`: asks Archive Notes to open a note.
 ///   URL: `archivenotes://open?id=<lowercased-UUID>[#block-<n>]`
@@ -77,7 +78,7 @@ public enum DurableLink: Equatable, Sendable {
 
             let page: Int?
             if let pageStr = items.first(where: { $0.name == "page" })?.value {
-                guard let p = Int(pageStr) else { return nil }
+                guard let p = Int(pageStr), p >= 1 else { return nil }
                 page = p
             } else {
                 page = nil

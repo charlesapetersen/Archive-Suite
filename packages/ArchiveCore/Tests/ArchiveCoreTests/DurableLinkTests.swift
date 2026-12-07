@@ -9,17 +9,18 @@ struct DurableLinkTests {
 
     // MARK: - readerReveal
 
-    @Test func readerRevealRoundTripWithPage() {
+    @Test(arguments: [1, 2, Int.max])
+    func readerRevealRoundTripWithPage(_ page: Int) {
         let link = DurableLink.readerReveal(
             rootGUID: sampleUUID,
             relativePath: "Photos/1962/letter.pdf",
-            page: 2
+            page: page
         )
         let url = link.url
         #expect(url.scheme == "archivereader")
         #expect(url.host == "reveal")
         #expect(url.absoluteString.contains("root=7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e"))
-        #expect(url.absoluteString.contains("page=2"))
+        #expect(url.absoluteString.contains("page=\(page)"))
 
         let parsed = DurableLink(url: url)
         #expect(parsed == link)
@@ -134,8 +135,9 @@ struct DurableLinkTests {
         #expect(DurableLink(url: url) == nil)
     }
 
-    @Test func parseRejectsReaderInvalidPage() {
-        let url = URL(string: "archivereader://reveal?root=7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e&rel=a.pdf&jpeg=&page=abc")!
+    @Test(arguments: ["abc", "0", "-1", "-9223372036854775808"])
+    func parseRejectsReaderInvalidPage(_ page: String) {
+        let url = URL(string: "archivereader://reveal?root=\(sampleUUID)&rel=scratch.pdf&jpeg=&page=\(page)")!
         #expect(DurableLink(url: url) == nil)
     }
 

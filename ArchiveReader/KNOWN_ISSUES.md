@@ -23,6 +23,13 @@ the rescan message stayed visible for over five minutes until another action
 replaced it. Both are S3 observations for 1.1.
 [VM evidence](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#messy-files-corrupt-index-narrow-window-and-segment-export).
 
+## FIXED (W50.rc2-reader-s203-verify, 2026-12-07) — A malformed page link could crash Reader
+
+- Page links now require a positive page number. Direct viewer requests below page 1 go to the first page,
+  and requests past the document still land on the last page pair.
+  [Regression evidence](../verification/SUSPECTS.md#s-203--an-out-of-range-deep-link-page-value-can-crash-archive-reader).
+  (accepted: fixed by W50.rc2-reader-s203-verify)
+
 ## FIXED (W50.rc2-core-s132-verify, 2026-12-07) — Catalogue export could omit part of a split document
 
 - If a split document's PDF lost its catalogue companion, Reader could publish an incomplete export.

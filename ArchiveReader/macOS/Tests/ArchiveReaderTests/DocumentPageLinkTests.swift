@@ -213,12 +213,22 @@ final class DocumentPageLinkTests: XCTestCase {
 
     func testGoToPDFPageClampsOutOfRangePages() throws {
         let model = load(try writeInterleaved(scans: 2, named: "two-scans.pdf"))
-        model.goToPDFPage(99)                            // a link into a since-shortened document
+        model.goToPDFPage(Int.max)
         XCTAssertEqual(model.pair, model.pairCount - 1, "clamped to the last pair, not left blank")
         XCTAssertNotNil(model.imagePage)
         model.goToPDFPage(0)                             // a malformed 0/negative page
         XCTAssertEqual(model.pair, 0)
         XCTAssertNotNil(model.imagePage)
+    }
+
+    func testGoToPDFPageClampsMinimumIntegerToFirstPage() throws {
+        let model = load(try writeInterleaved(scans: 2, named: "two-scans.pdf"))
+        model.goToPDFPage(4)
+        XCTAssertEqual(model.focusedPageNumber, 4)
+
+        model.goToPDFPage(Int.min)
+        XCTAssertEqual(model.focusedPageNumber, 1)
+        XCTAssertEqual(model.focusedPane, .left)
     }
 
     func testGoToPDFPageDegradesWhenTheCitedTextPageIsGone() throws {

@@ -21911,3 +21911,9 @@ No migration written: nothing to migrate.
   All 34 ProcessorCore SwiftPM tests passed, including seven import tests. The proof covers the shared import code. The end-to-end Settings-to-tagging journey remains unproven.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-proc-s214-verify -->
+- [x] **W50.rc2-reader-s203-verify — Guard Reader deep-link page arithmetic against Int.min overflow [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-203](verification/SUSPECTS.md#s-203--an-out-of-range-deep-link-page-value-can-crash-archive-reader) on `974a008b3`. The shared parser accepted a scratch reveal URL with `page=-9223372036854775808`, and the unpatched viewer method trapped on the subtraction.
+  The parser now rejects nonpositive page numbers. The viewer clamps direct requests before converting to a zero-based index, preserving positive citations and the existing last-pair fallback.
+  Passed 25 focused SwiftPM tests and scratch PDF checks running the production page navigation methods and page pairing. The checks covered image and OCR pages, `Int.min`, `Int.max`, and replay after a deferred load. The write-surface lint and all 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s203-verify -->

@@ -181,7 +181,7 @@ extension DocumentViewerModel {
             pageAfterDownload = page
             return
         }
-        let pageIndex = max(0, page - 1)
+        let pageIndex = max(1, page) - 1
         setPair(pagePairs.pair(ofPageIndex: pageIndex))
         // Set after `setPair` — which pulls focus off a text pane that doesn't exist — and re-check
         // `textPage`, which is a function of the pair we just moved to.
