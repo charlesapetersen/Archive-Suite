@@ -10,11 +10,13 @@ extension NavigationModel {
     /// Reveal and select a file identified by a deep link. Exits any active scope/filter so the
     /// target is visible, then selects and scrolls to it. If the library is still gathering, the
     /// reveal is deferred until the target appears (or settled-absence gives up).
-    func revealAndSelect(rootGUID: UUID, relativePath: String, page: Int?, jpegRelativePath: String? = nil) {
+    /// Returns the displayed reason when the archive itself cannot be matched.
+    @discardableResult
+    func revealAndSelect(rootGUID: UUID, relativePath: String, page: Int?, jpegRelativePath: String? = nil) -> String? {
         let opened = workspaceRoots.filter { $0.store.root != nil }
         guard !opened.isEmpty else {
             statusMessage = "No archive folder is open. Choose one in the File menu."
-            return
+            return statusMessage
         }
         let matches = opened.filter { item in
             item.store.root.map { RootMarkerState.reading($0).durableMarker?.guid == rootGUID } == true
@@ -27,7 +29,7 @@ extension NavigationModel {
             } else {
                 statusMessage = "This link points at a different archive. Open its folder in the File menu."
             }
-            return
+            return statusMessage
         }
         // Built from the spelling the LIBRARY holds, because that is what `applyPendingRevealIfPossible`
         // matches `$0.path` against. Composed from the root URL, this reported "Document not found
@@ -50,6 +52,7 @@ extension NavigationModel {
         recordMove(leaving: leaving)
         recompute()
         applyPendingRevealIfPossible()
+        return nil
     }
 
     /// Try to select the pending reveal target. Called after recompute and after each
@@ -257,7 +260,8 @@ extension NavigationModel {
         }
     }
 
-    func adoptChosenRoot(_ url: URL) {
+    @discardableResult
+    func adoptChosenRoot(_ url: URL) -> RootFolderStore.RootPickRefusal? {
         // A refused pick used to be an `NSLog` and nothing else — no root, no scan, and a window
         // that looked exactly as it had before the panel opened. Say why, and leave the previous
         // root's view state alone rather than tearing it down for a root we did not get.
@@ -267,10 +271,11 @@ extension NavigationModel {
         if let refusal = rootStore.setRoot(url, allows: { allowsArchive($0, except: rootStore) }) {
             statusMessage = refusal.message
             announce(statusMessage)
-            return
+            return refusal
         }
         resetForAdoptedRoot(leaving: outgoing)
         closeViewersForDepartedGrant(previousPrefix)
+        return nil
     }
 
     /// File ▸ Open Recent (W49.reader-ux-gaps-small): reopen a folder opened before, through its bookmark. A folder

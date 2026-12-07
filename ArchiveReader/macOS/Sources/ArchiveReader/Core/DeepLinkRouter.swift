@@ -30,7 +30,7 @@ final class DeepLinkRouter: ObservableObject {
             }
             if let nav, let pendingLink {
                 self.pendingLink = nil
-                DispatchQueue.main.async { self.dispatch(pendingLink, on: nav) }
+                DispatchQueue.main.async { _ = self.dispatch(pendingLink, on: nav) }
             }
             if nav != nil {
                 DispatchQueue.main.async { ReaderShortcutBridge.shared.flushIfReady() }
@@ -75,13 +75,21 @@ final class DeepLinkRouter: ObservableObject {
     }
 
     func handle(_ url: URL) {
-        guard let link = DurableLink(url: url), case .readerReveal = link else { return }
-        if let nav { dispatch(link, on: nav) }
-        else { pendingLink = link }
+        guard let link = DurableLink(url: url) else { return }
+        reveal(link)
     }
 
-    private func dispatch(_ link: DurableLink, on nav: NavigationModel) {
-        guard case .readerReveal(let guid, let rel, let page, let jpeg) = link else { return }
-        nav.revealAndSelect(rootGUID: guid, relativePath: rel, page: page, jpegRelativePath: jpeg)
+    /// Returns an immediate refusal when Reader cannot follow the link in its open archives.
+    @discardableResult
+    func reveal(_ link: DurableLink) -> String? {
+        guard case .readerReveal = link else { return nil }
+        if let nav { return dispatch(link, on: nav) }
+        pendingLink = link
+        return nil
+    }
+
+    private func dispatch(_ link: DurableLink, on nav: NavigationModel) -> String? {
+        guard case .readerReveal(let guid, let rel, let page, let jpeg) = link else { return nil }
+        return nav.revealAndSelect(rootGUID: guid, relativePath: rel, page: page, jpegRelativePath: jpeg)
     }
 }

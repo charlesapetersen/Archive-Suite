@@ -21937,3 +21937,9 @@ No migration written: nothing to migrate.
   Passed 12 focused SwiftPM tests covering the intent, router and Reader source-link parsing. The existing named-pasteboard ticket test failed the same two assertions on both the baseline and the fix in the SwiftPM harness.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s180-verify -->
+- [x] **W50.rc2-reader-s204-verify — Queue cold-start Reader Shortcuts links and report rejected inputs honestly [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-204](verification/SUSPECTS.md#s-204--reader-shortcuts-intents-can-silently-drop-valid-requests-or-report-success-on-rejected-inputs) on `380d93fd3` with the production intents and a scratch archive. The first of two valid links was lost at startup, and malformed links, missing folders and busy-folder requests returned success wording.
+  Reader now validates and queues reveal links until navigation attaches. Shortcuts reports malformed links and immediate refusals. Folder requests check the busy guard when Reader handles them, including requests queued during startup.
+  A focused SwiftPM run against the Reader sources passed five Shortcuts tests and 21 page-link tests. Reader's write-surface lint and all 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s204-verify -->

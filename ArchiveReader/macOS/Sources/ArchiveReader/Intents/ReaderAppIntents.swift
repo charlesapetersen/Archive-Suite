@@ -1,5 +1,6 @@
 import AppIntents
 import AppKit
+import ArchiveCore
 import Foundation
 import UniformTypeIdentifiers
 
@@ -7,19 +8,57 @@ import UniformTypeIdentifiers
 final class ReaderShortcutBridge {
     static let shared = ReaderShortcutBridge()
     weak var router: DeepLinkRouter?
-    var pendingFolderURL: URL?
+    private var pendingFolderURL: URL?
     var pendingSearchQuery: String?
+    private var pendingRevealLinks: [DurableLink] = []
 
     func flushIfReady() {
-        guard let nav = router?.nav else { return }
+        guard let router, let nav = router.nav else { return }
         if let folder = pendingFolderURL {
             pendingFolderURL = nil
-            nav.adoptChosenRoot(folder)
+            _ = openFolderRefusal(folder, on: nav)
         }
         if let query = pendingSearchQuery {
             pendingSearchQuery = nil
             nav.filterSearchText = query
         }
+        let links = pendingRevealLinks
+        pendingRevealLinks.removeAll()
+        for link in links { router.reveal(link) }
+    }
+
+    func openFolder(_ folder: URL) -> IntentDialog {
+        guard let nav = router?.nav else {
+            guard CorpusWalker.canonicalRoot(folder) != nil else {
+                let refusal = RootFolderStore.RootPickRefusal.unreadable(folder)
+                return "\(refusal.message)"
+            }
+            pendingFolderURL = folder
+            return "Archive Reader will try to open \(folder.lastPathComponent) when it is ready."
+        }
+        pendingFolderURL = nil
+        if let refusal = openFolderRefusal(folder, on: nav) { return "\(refusal)" }
+        return "Opened \(folder.lastPathComponent) in Archive Reader."
+    }
+
+    private func openFolderRefusal(_ folder: URL, on nav: NavigationModel) -> String? {
+        guard nav.canChangePrimaryArchive else {
+            let message = "Finish the current archive operation before opening another folder."
+            nav.statusMessage = message
+            nav.announce(message)
+            return message
+        }
+        return nav.adoptChosenRoot(folder)?.message
+    }
+
+    func reveal(_ link: DurableLink) -> IntentDialog {
+        guard let router, router.nav != nil else {
+            pendingRevealLinks.append(link)
+            return "Archive Reader will try to follow the link when it is ready."
+        }
+        flushIfReady()
+        if let refusal = router.reveal(link) { return "\(refusal)" }
+        return "Sent the link to Archive Reader."
     }
 }
 
@@ -37,12 +76,7 @@ struct OpenFolderInReaderIntent: AppIntent {
             return .result(dialog: "Could not access the selected folder.")
         }
         NSApp.activate(ignoringOtherApps: true)
-        if let nav = ReaderShortcutBridge.shared.router?.nav {
-            nav.adoptChosenRoot(url)
-        } else {
-            ReaderShortcutBridge.shared.pendingFolderURL = url
-        }
-        return .result(dialog: "Opened \(url.lastPathComponent) in Archive Reader.")
+        return .result(dialog: ReaderShortcutBridge.shared.openFolder(url))
     }
 }
 
@@ -78,12 +112,11 @@ struct RevealLinkInReaderIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let url = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme == "archivereader" else {
-            return .result(dialog: "Expected an archivereader:// link.")
+              let target = DurableLink(url: url), case .readerReveal = target else {
+            return .result(dialog: "Expected a valid Archive Reader link.")
         }
         NSApp.activate(ignoringOtherApps: true)
-        ReaderShortcutBridge.shared.router?.handle(url)
-        return .result(dialog: "Revealed item in Archive Reader.")
+        return .result(dialog: ReaderShortcutBridge.shared.reveal(target))
     }
 }
 
