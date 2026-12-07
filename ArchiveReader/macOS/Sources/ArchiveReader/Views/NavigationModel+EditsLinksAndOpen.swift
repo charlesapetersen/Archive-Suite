@@ -28,20 +28,29 @@ extension NavigationModel {
     /// edit-start base means the delta names ONLY what the user actually changed, so `TagWriter`'s fresh
     /// read preserves any concurrent third-party tag (never dropping an untouched token). Applied as ONE
     /// delta = one write + one undo step; a no-op edit writes nothing. Subjects only — other facets stay.
-    /// Returns whether the file now has the edit: false when it could not be verified or written.
+    /// Returns whether a save started or the edit was resolved synchronously. The completion reports whether
+    /// the edit was verified, including after an asynchronous catalogue save.
     @discardableResult
-    func commitSubjectEdit(from base: [String], to edited: [String], for file: ArchiveFile) -> Bool {
-        if refuseWhileTagBatchRuns() { return false }
+    func commitSubjectEdit(from base: [String], to edited: [String], for file: ArchiveFile,
+                           completed: ((Bool) -> Void)? = nil) -> Bool {
+        func finish(_ verified: Bool) -> Bool {
+            completed?(verified)
+            return verified
+        }
+        if refuseWhileTagBatchRuns() { return finish(false) }
         if library.usesCatalogue {
             let delta = TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag))
-            guard !delta.isEmpty else { return true }
-            return editCatalogueSubjects(paths: [file.path]) { subjects in
+            guard !delta.isEmpty else { return finish(true) }
+            // This edit has one target and one document owner. For a split document the verified
+            // path can be the owner's PDF, so success is a verified record, regardless of its path.
+            let started = editCatalogueSubjects(paths: [file.path], completed: { completed?(!$0.isEmpty) }) { subjects in
                 let retained = subjects.filter { subject in !delta.remove.contains { isSameTag($0, subject) } }
                 return retained + delta.add.filter { new in !retained.contains { isSameTag($0, new) } }
             }
+            return started || finish(false)
         }
-        guard let file = reverifyCacheRow(file) else { return false }
-        return applyDelta(TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag)), to: file)
+        guard let file = reverifyCacheRow(file) else { return finish(false) }
+        return finish(applyDelta(TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag)), to: file))
     }
 
     func setReadStateInline(_ target: ReadState, for file: ArchiveFile) {

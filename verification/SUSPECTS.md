@@ -2295,7 +2295,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `AppKitTableView.Coordinator.commitInProgress`, `NavigationModel.commitSubjectEdit`, `editCatalogueSubjects`, and `editCatalogue`.
 - **Suspected behaviour:** The token field advances its edit base when the model returns true. In Catalogue Mode true means the asynchronous save started. If the writer then refuses the only target, the field still treats the failed token as saved. Return or leaving the field calculates an empty delta for that token. Continuing to type can save later tags while the refused token silently drops out on reload.
 - **Would confirm or clear it:** Force one catalogue conflict or write refusal after Return in an inline scratch edit. Keep that field active and retry after resolving the conflict. Require the refused token to remain pending and to save once, with a verified earlier token and a successful Finder-mode edit as controls.
-- **Status:** `open` · `W50.rc2-reader-s147-verify`.
+- **Reproduced:** On `25b6b0379`, a held scratch directory lock forced the second inline Return save to fail. The first tag remained on disk. The second tag incorrectly entered the edit base, and Return after unlocking left it absent from the catalogue. The Finder-mode control passed. A separate Codex reviewer confirmed the reproduction from the test and its results.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-reader-s147-verify`). Reader advances the edit base after verification. Return retries the pending draft with the field still active. Edits submitted during an in-flight save are applied from the resulting base. [Regression tests](../ArchiveReader/macOS/Tests/ArchiveReaderTests/InlineTagEditingTests.swift).
 
 ### S-148 · A transient PDF read failure can become a permanent search miss
 

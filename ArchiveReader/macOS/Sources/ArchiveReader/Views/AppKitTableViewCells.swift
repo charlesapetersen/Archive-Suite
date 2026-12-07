@@ -240,6 +240,15 @@ final class TagTokenCellView: NSTableCellView {
     }()
     var itemID: ArchiveFile.ID?
     var editBase: [String]?
+    /// A Return submission and any later draft the user submits while that save is in flight.
+    final class SubjectSave {
+        let tokens: [String]
+        var nextTokens: [String]?
+        var editingEnded = false
+
+        init(tokens: [String]) { self.tokens = tokens }
+    }
+    var subjectSave: SubjectSave?
 
     override init(frame: NSRect) {
         super.init(frame: frame)

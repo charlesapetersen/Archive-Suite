@@ -721,6 +721,7 @@ extension AppKitTableView {
                 tagCell.tokenField.placeholderString = file?.canEditDocumentFacets == false ? nil : "Add tags…"
                 tagCell.itemID = itemID
                 tagCell.editBase = nil
+                tagCell.subjectSave = nil
             }
             tagCell.tokenField.font = .systemFont(ofSize: currentFontSize)
             // Per-row accessibility id so XCUITest can target a specific row's tag cell
@@ -743,36 +744,64 @@ extension AppKitTableView {
             guard let tf = obj.object as? NSTokenField,
                   let tagCell = tf.superview as? TagTokenCellView else { return }
             tagCell.editBase = (tf.objectValue as? [String]) ?? []
+            tagCell.subjectSave = nil
             editingItemID = tagCell.itemID
         }
 
         /// Return commits the inline edit (R-23). The token field handles the key first, so pending text becomes a
         /// token and an open completion is taken. With text typed, the tags are written on the next turn and the
-        /// field keeps the keyboard, so the next tag can be typed at once (W40.fix-reader-tag-entry: the field
-        /// was left after every tag, and each further tag needed a click). Return in a field with nothing typed
-        /// ends the edit: the list takes focus back, and `controlTextDidEndEditing` commits.
+        /// field keeps the keyboard, so the next tag can be typed at once (W40.fix-reader-tag-entry).
+        /// Return also retries a tokenized draft if its save was refused. With no pending change,
+        /// Return gives focus back to the list.
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             guard let tagCell = control.superview as? TagTokenCellView,
                   commandSelector == #selector(NSResponder.insertNewline(_:)) else { return false }
             let typed = !TagEntry.pendingText(in: textView).isEmpty
+            let retry = !typed && (tagCell.subjectSave != nil || tagCell.editBase.map {
+                !TagEditing.subjectDelta(from: $0, to: tagCell.tokenField.chipTitles).isEmpty
+            } == true)
             DispatchQueue.main.async { [weak self, weak control, weak tagCell] in
                 guard let self, let control, let tagCell, control.currentEditor() != nil else { return }
-                if typed {
-                    self.commitInProgress(tagCell)
+                if typed || retry {
+                    self.commitInProgress(tagCell, edited: tagCell.tokenField.chipTitles)
                 } else if let tableView = self.tableView {
                     tableView.window?.makeFirstResponder(tableView)
                 }
             }
-            return false
+            // On a bare Return, AppKit would end editing before a retry could update the base.
+            return retry
         }
 
-        /// Writes the field's tags while it is still being edited, and makes them the base the rest of the edit
-        /// is measured from, so leaving the field later writes only what changed after this.
-        private func commitInProgress(_ tagCell: TagTokenCellView) {
-            guard let base = tagCell.editBase, let fileID = tagCell.itemID, let file = self.file(for: fileID) else { return }
-            let edited = (tagCell.tokenField.objectValue as? [String]) ?? []
-            // A write that failed leaves the base where it was, so leaving the field tries those tags again.
-            if parent.model.commitSubjectEdit(from: base, to: edited, for: file) { tagCell.editBase = edited }
+        /// Only the submitted tokens become the new base after verification. The editor may already
+        /// contain newer input by then.
+        private func commitInProgress(_ tagCell: TagTokenCellView, edited: [String]) {
+            if let save = tagCell.subjectSave {
+                save.nextTokens = edited
+                return
+            }
+            guard let base = tagCell.editBase,
+                  let fileID = tagCell.itemID, let file = self.file(for: fileID) else { return }
+            let save = TagTokenCellView.SubjectSave(tokens: edited)
+            tagCell.subjectSave = save
+            let model = parent.model
+            let rootID = model.catalogueReader?.rootInstanceID
+            let identity = rootID == nil ? nil : file.liveIdentity()
+            model.commitSubjectEdit(from: base, to: edited, for: file) { [weak self, weak tagCell, weak model] verified in
+                let activeCell = tagCell.flatMap { $0.subjectSave === save ? $0 : nil }
+                activeCell?.subjectSave = nil
+                if verified { activeCell?.editBase = edited }
+                guard let next = save.nextTokens,
+                      !TagEditing.subjectDelta(from: save.tokens, to: next).isEmpty,
+                      let model, let rootID, model.catalogueReader?.rootInstanceID == rootID,
+                      model.library.usesCatalogue,
+                      let identity, let current = file.liveIdentity(), identity.matches(current)
+                else { return }
+                if let activeCell {
+                    self?.commitInProgress(activeCell, edited: next)
+                } else if save.editingEnded {
+                    model.commitSubjectEdit(from: verified ? edited : base, to: next, for: file)
+                }
+            }
         }
 
         func controlTextDidEndEditing(_ obj: Notification) {
@@ -785,10 +814,18 @@ extension AppKitTableView {
                 catchUpRows()
                 return
             }
+            let save = tagCell.subjectSave
+            tagCell.subjectSave = nil
             tagCell.editBase = nil
             editingItemID = nil
-            let edited = (tf.objectValue as? [String]) ?? []
-            parent.model.commitSubjectEdit(from: base, to: edited, for: file)
+            let edited = tagCell.tokenField.chipTitles
+            if let save {
+                // Apply any additional edits from the verified base once the first save settles.
+                save.editingEnded = true
+                save.nextTokens = edited
+            } else if !TagEditing.subjectDelta(from: base, to: edited).isEmpty {
+                parent.model.commitSubjectEdit(from: base, to: edited, for: file)
+            }
             catchUpRows()
         }
 

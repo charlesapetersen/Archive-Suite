@@ -14,6 +14,13 @@ and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
   [Regression evidence](../verification/SUSPECTS.md#s-148--a-transient-pdf-read-failure-can-become-a-permanent-search-miss).
   (accepted: fixed by W50.rc2-reader-s148-verify)
 
+## FIXED (W50.rc2-reader-s147-verify, 2026-12-07) — A refused catalogue save could lose an inline tag
+
+- A refused File tags save keeps the draft pending while the field is active. Press Return again to
+  retry. Reader also saves subsequent edits submitted before an earlier save finishes.
+  [Regression evidence](../verification/SUSPECTS.md#s-147--a-failed-catalogue-save-can-consume-an-inline-tag-draft).
+  (accepted: fixed by W50.rc2-reader-s147-verify)
+
 ## FIXED (W50.rc2-reader-s153-verify, 2026-12-07) — Finder marker colours could leak across open archives
 
 - Each archive now uses its own Box and Folder colour settings for scanned, refreshed, and cached rows.

@@ -22002,3 +22002,9 @@ No migration written: nothing to migrate.
   Passed 48 focused ArchiveReaderTests through `xcodebuild test` under the shared Mac lock. An independent review checked the reproduction and routing. The write-surface lint and all 33 mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s155-verify -->
+- [x] **W50.rc2-reader-s147-verify — Keep refused inline catalogue edits pending [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-147](verification/SUSPECTS.md#s-147--a-failed-catalogue-save-can-consume-an-inline-tag-draft) on `25b6b0379`. When the scratch catalogue writer refused the second Return, the editor treated the unsaved tag as saved. Unlocking and pressing Return left only the earlier tag on disk.
+  Reader advances the edit base after verification and keeps the pending draft available for Return to retry in the active field. The regression also covers leaving the field with a new edit during an in-flight save, the Finder-mode control, and unchanged PDF bytes.
+  A separate Codex reviewer checked the reproduction and fix. All 37 focused ArchiveReaderTests passed via `xcodebuild test` under the shared Mac lock. The write-surface lint and all 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s147-verify -->
