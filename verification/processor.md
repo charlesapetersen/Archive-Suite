@@ -898,17 +898,16 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Promise:** a subject vocabulary can be typed one per line or imported from CSV (button or drop); when set, the
   LLM may choose only from it.
 - **Promised in:** `README.md` §Custom Tag Vocabularies; `TESTING.md` Tier 2D `test-controlled-vocabulary.sh`.
-- **Reached by:** ⌘, → Tagging, Automatic mode only (`Views/SettingsView.swift:924`): text box, Import from CSV…
-  (`:930`), drop (`:936`) → `Views/OCRView.swift:1339` → prompt (`Tagging/TagGenerator.swift:64`) →
-  `ControlledVocabulary.enforce` (`:189`).
-- **Real-path test:** `scripts/test-controlled-vocabulary.sh` compiles the real `ControlledVocabulary.swift`. The CSV
-  parser (`Views/SettingsView.swift:1105`, private) is untested.
-- **Runtime evidence:** none.
-- **Status:** `unproven` · [S-214](SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two)
-  tracks quoted fields split during CSV import.
+- **Reached by:** Settings ▸ Output ▸ Subject vocabulary (`SettingsOutputTab.swift`). Import and drop call
+  `TagVocabularySheet.load(from:)` and store the terms one per line. `ResolvedRunConfig` reads them for tagging.
+- **Tests:** `VocabularyImportTests` exercises the parser used by both import entry points.
+  `scripts/test-controlled-vocabulary.sh` covers `ControlledVocabulary.enforce`.
+- **Runtime evidence:** SwiftPM parser regression for [S-214](SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two).
+- **Status:** `unproven` for the full Settings-to-tagging journey.
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
-- **Notes:** a non-UTF-8 CSV is ignored silently (`:1106`).
+  - 2026-12-07 W50.rc2-proc-s214-verify — fixed quoted-field imports and added parser coverage.
+- **Notes:** Settings ignores files it cannot read as UTF-8.
 
 ### P-37 · Tagging review
 

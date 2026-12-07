@@ -21904,3 +21904,10 @@ No migration written: nothing to migrate.
   The list now displays invalid ratings as unrated, with a dash and the accessibility value “None.” The focused SwiftPM harness compiled the production view and passed checks for `nil`, `-1`, `0`, `4`, `Int32.max`, and ratings 1 through 3.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s209-verify -->
+
+- [x] **W50.rc2-proc-s214-verify — Preserve quoted fields when importing Processor vocabulary from CSV [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-214](verification/SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two) with the original import loop at `a6994bb0a`. The regression produced five tags from three CSV fields before the fix. A separate GPT-6.2 Astra review confirmed the failure and checked the expected output against Python's CSV reader.
+  Both Settings import paths now keep quoted commas inside one term and decode doubled quotes. Imports trim terms and keep the first case-insensitive match in source order. Plain text retains its literal quotes and comma and line separators. Quoted line breaks become spaces to keep each field on one vocabulary line.
+  All 34 ProcessorCore SwiftPM tests passed, including seven import tests. The proof covers the shared import code. The end-to-end Settings-to-tagging journey remains unproven.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-proc-s214-verify -->

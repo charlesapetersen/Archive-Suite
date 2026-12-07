@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — Vocabulary import could split a quoted CSV term
+
+- Importing a CSV from Settings or by dropping it into the editor now keeps `Washington, DC` as one term and reads doubled quotes as literal quotes. [Verification record](../verification/SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two) (accepted: fixed by W50.rc2-proc-s214-verify)
+
 ## FIXED (2026-12-07) — An oversized date number from a model could crash tagging
 
 - Processor discards date components that exceed the integer range and keeps the rest of the model's reply. [Verification record](../verification/SUSPECTS.md#s-129--an-out-of-range-model-date-can-crash-processor) (accepted: fixed by W50.rc2-core-s129-verify)

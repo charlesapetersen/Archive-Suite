@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import ArchiveCore
+import ProcessorCore
 
 /// Settings › Output (W49.proc-settings-redesign-core, §5.2): preservation copies, the PDF's form and sizes, the
 /// separate image, straightening and rotation, skipping processed files, Finder colours and the subject vocabulary.
@@ -297,16 +298,9 @@ struct TagVocabularySheet: View {
         return true
     }
 
-    /// Split on newlines and commas, trim, drop blanks, de-dupe case-insensitively (keep first seen), keep the order.
     private func load(from url: URL) {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
-        var seen = Set<String>()
-        var tags: [String] = []
-        for token in text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "," }) {
-            let tag = token.trimmingCharacters(in: .whitespaces)
-            guard !tag.isEmpty, seen.insert(tag.lowercased()).inserted else { continue }
-            tags.append(tag)
-        }
+        let tags = VocabularyImport.tags(from: text, isCSV: url.pathExtension.lowercased() == "csv")
         guard !tags.isEmpty else { return }
         vocabulary = tags.joined(separator: "\n")
     }

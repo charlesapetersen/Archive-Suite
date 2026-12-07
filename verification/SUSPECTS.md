@@ -2832,7 +2832,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsOutputTab.swift` (`TagVocabularySheet.load(from:)`).
 - **Suspected behaviour:** Import from CSV splits every comma, including a comma inside a quoted field. The current split turns a valid CSV field `"Washington, DC"` into `"Washington` and `DC"`. If the user uses the imported list to constrain automatic tagging, the intended term is unavailable and the two fragments may be treated as allowed terms.
 - **Would confirm or clear it:** Import a synthetic UTF-8 CSV containing `"Washington, DC"` and `Labor` through Settings ▸ Output. Check the preview and the vocabulary the next scratch run receives. Cover the same input by drop, and preserve plain text, case-insensitive deduplication and ordinary unquoted CSV imports.
-- **Status:** `open` · `W50.rc2-proc-s214-verify`. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
+- **Status:** `fixed` (2026-12-07, `W50.rc2-proc-s214-verify`). The SwiftPM regression ran the original import loop from `a6994bb0a` and got five tags from a three-field CSV. A separate GPT-6.2 Astra review confirmed the split and checked the expected fields with Python's CSV reader. The shared Settings loader now preserves quoted commas, decodes doubled quotes and keeps the first spelling of each trimmed term. [SwiftPM regression](../ArchiveProcessor/ProcessorCore/Tests/ProcessorCoreTests/VocabularyImportTests.swift) · [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
 
 ### S-215 · Reader File tags sort exceeds its at-size budget
 
