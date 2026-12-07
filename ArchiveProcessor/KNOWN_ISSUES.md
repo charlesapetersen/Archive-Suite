@@ -6,6 +6,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 In `PrintedNoteLinks` at `71716e467`, the range matcher compared printed folios against interleaved scan and OCR page indices. A false bare-number chapter opener also vetoed a valid chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (queued: W52.proc-note-link-matcher-fix)
 
+## Experimental LoRA-400 boxes miss printed note glyphs (2026-12-06)
+
+The cached model found 98/98 labels on the right page. With the corrected matcher, its raw boxes produced 86 wrong clicks and zero exact links on the scored pages. The development scorer's same-page/off-page check can count a misplaced click with the wrong note destination as correct. The follow-up uses exact click and destination scoring and tests high-resolution glyph recovery. [Localization plan](../execution-plans/items/W52.proc-note-link-vlm-localize.md) (queued: W52.proc-note-link-vlm-localize)
+
 
 ## FIXED (2026-12-06) — Processing previews could open cloud placeholders
 
