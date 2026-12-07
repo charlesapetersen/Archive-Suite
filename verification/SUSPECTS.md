@@ -2165,7 +2165,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `CatalogueExport.closure` and `CatalogueReader.readFile`.
 - **Suspected behaviour:** The export skips every missing companion when finding a split owner's members. That failure also occurs for an online PDF carrying Suite identity whose companion is gone. The export can publish a subset as complete even though it cannot determine whether that PDF belongs to the document.
 - **Would confirm or clear it:** Remove only the companion of a real member in the existing scratch split-export fixture. Require the owner export to withhold publication. Restore the member for a positive control and separately keep a truly plain, unrelated PDF without a companion.
-- **Status:** `open` · `W50.rc2-core-s132-verify`.
+- **Status:** `fixed` · 2026-12-07 · `W50.rc2-core-s132-verify`.
+- **Verification:** On unpatched `12f8a4c8c`, Codex removed the split member's companion from the scratch fixture. Export returned success with only the owner in its manifest and created the destination. The exporter now checks the PDF identity retained by the scan and reports the missing companion before staging. Restoring the companion lets the same export succeed with both members. An unrelated plain PDF without a companion can remain in the archive.
 
 ### S-133 · A large year can crash Notes while entering a Hebrew date
 

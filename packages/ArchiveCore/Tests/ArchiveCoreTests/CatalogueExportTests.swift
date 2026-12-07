@@ -20,7 +20,7 @@ struct CatalogueExportTests {
             let unrelated = "Unrelated.pdf"
             let memberPDF = try writePDF(member, named: memberPath, in: root)
             let ownerPDF = try writePDF(owner, named: ownerPath, in: root)
-            try writePDF(Identity(), named: unrelated, in: root)
+            try writePDF(nil, named: unrelated, in: root)
             let memberJSON = record(for: member, owner: owner)
             // Unknown keys and exact spacing must survive: the export is the companion's bytes.
             let ownerJSON = Data(String(decoding: record(for: owner, owner: owner, title: "Original"), as: UTF8.self)
@@ -94,6 +94,38 @@ struct CatalogueExportTests {
             let second = try CatalogueExport.export([enclosurePath], from: reader(root), to: out.appendingPathComponent("B"))
             #expect(second.files.map(\.path) == [enclosurePath, coverPath])
             #expect(second.files.map(\.role) == [.selected, .enclosure])
+        }
+    }
+
+    @Test func aSplitMemberWithAMissingCompanionBlocksExportUntilRestored() throws {
+        try withRoots { root, out in
+            let fm = FileManager.default
+            let ownerPath = "Original.pdf"
+            let memberPath = "Part.pdf"
+            let memberCompanion = companion(memberPath, in: root)
+            let memberJSON = record(for: member, owner: owner)
+            try writePDF(owner, named: ownerPath, in: root)
+            try writePDF(member, named: memberPath, in: root)
+            try writePDF(nil, named: "Plain.pdf", in: root)
+            try record(for: owner, owner: owner).write(to: companion(ownerPath, in: root))
+            try memberJSON.write(to: memberCompanion)
+            try fm.removeItem(at: memberCompanion)
+            let adopted = try reader(root)
+            let destination = out.appendingPathComponent("Export")
+            let before = try snapshotOfFiles(root)
+
+            #expect(throws: CatalogueExport.Failure.unavailable(path: memberPath, .missing(.companion))) {
+                try CatalogueExport.export([ownerPath], from: adopted, to: destination)
+            }
+            try #require(fm.contentsOfDirectory(atPath: out.path).isEmpty)
+            #expect(try snapshotOfFiles(root) == before)
+
+            try memberJSON.write(to: memberCompanion)
+            let manifest = try CatalogueExport.export([ownerPath], from: adopted, to: destination)
+            #expect(manifest.files.map(\.path) == [ownerPath, memberPath])
+            #expect(manifest.files.map(\.role) == [.selected, .document])
+            #expect(try Data(contentsOf: companion(memberPath, in: destination)) == memberJSON)
+            #expect(!fm.fileExists(atPath: destination.appendingPathComponent("Plain.pdf").path))
         }
     }
 

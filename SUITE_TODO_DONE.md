@@ -21679,3 +21679,10 @@ No migration written: nothing to migrate.
   The codec now keeps blank lines with the raw extension through the next unindented line. The regression verifies both fields and the Markdown body across two saves and reopens, including the literal's trailing blank lines and the body's mixed line endings. All 24 ArchiveNotesCore SwiftPM tests passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s137-verify -->
+
+- [x] **W50.rc2-core-s132-verify — Withhold incomplete split-document exports [S · S2 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-132](verification/SUSPECTS.md#s-132--catalogue-export-can-omit-a-split-document-member-and-report-success) on unpatched `12f8a4c8c`. Removing the companion from a scratch split member let the exporter publish a folder with only the owner in its manifest.
+  The exporter now uses the PDF identity retained by the scan to report the missing companion before staging. The regression checks that the destination stays empty and the source stays intact. Restoring the companion lets the same export include both members while leaving an unrelated plain PDF out.
+  The full ArchiveCore SwiftPM suite passed with 907 tests and seven opt-in skips. The write-surface lint and all 33 of its self-checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s132-verify -->

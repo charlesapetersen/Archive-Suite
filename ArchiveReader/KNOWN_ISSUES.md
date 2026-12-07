@@ -23,6 +23,13 @@ the rescan message stayed visible for over five minutes until another action
 replaced it. Both are S3 observations for 1.1.
 [VM evidence](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#messy-files-corrupt-index-narrow-window-and-segment-export).
 
+## FIXED (W50.rc2-core-s132-verify, 2026-12-07) — Catalogue export could omit part of a split document
+
+- If a split document's PDF lost its catalogue companion, Reader could publish an incomplete export.
+  The export now stops and names the PDF with the missing companion. After the companion is restored,
+  the same export includes the complete document. [Regression evidence](../verification/SUSPECTS.md#s-132--catalogue-export-can-omit-a-split-document-member-and-report-success).
+  (accepted: fixed by W50.rc2-core-s132-verify)
+
 ## FIXED (W49.reader-segment-glyphless-copy, 2026-12-06) — Segment Export refused Processor scans with an OCR layer
 
 - PDFKit's page copy collapsed the glyphless OCR font's character codes, so Reader refused the

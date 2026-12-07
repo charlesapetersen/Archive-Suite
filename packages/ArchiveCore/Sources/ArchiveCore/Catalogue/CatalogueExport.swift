@@ -247,10 +247,11 @@ public enum CatalogueExport {
             guard !owned.isEmpty else { continue }
             guard snapshot.inventory.isComplete else { throw Failure.unavailable(path: path, .incompleteInventory) }
             // A file that could not be read may be a member, so the document cannot be shown to be whole.
-            // A PDF with no companion, or one that vanished (which leaves the inventory incomplete), is not one.
+            // An identified Suite PDF may still be a member when its companion is missing.
             for (key, result) in snapshot.files.sorted(by: { $0.key.lexicographicallyPrecedes($1.key) }) {
                 switch result {
-                case .success, .failure(.missing(.companion)), .failure(.legacy): continue
+                case .success, .failure(.legacy): continue
+                case .failure(.missing(.companion)) where snapshot.reads[key]?.identity == nil: continue
                 case .failure(let reason): throw Failure.unavailable(path: String(decoding: key, as: UTF8.self), reason)
                 }
             }
