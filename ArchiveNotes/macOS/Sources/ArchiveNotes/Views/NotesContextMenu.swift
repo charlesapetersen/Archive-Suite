@@ -132,7 +132,8 @@ enum NotesItemContextMenu {
         let delete = NSMenuItem(title: selection.count > 1 ? "Delete \(selection.count) Notes…" : "Delete…",
                                 action: #selector(NotesMenuAction.fire), keyEquivalent: "\u{8}")
         delete.keyEquivalentModifierMask = .command
-        let deletable = orderedIDs.filter { id in summaries.contains { $0.id == id } }
+        let summaryIDs = Set(summaries.lazy.map(\.id))
+        let deletable = orderedIDs.filter { summaryIDs.contains($0) }
         let deleteAction = NotesMenuAction { nav.requestDeleteItems(deletable) }
         delete.target = deleteAction
         delete.representedObject = deleteAction

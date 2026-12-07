@@ -21892,3 +21892,9 @@ No migration written: nothing to migrate.
   Verified the original image streams and rendered pixels, 107 PDFKit Find hits and one expected miss, the catalogue binding, five relocated page links, eight offline pack checks and 40 existing offline Python tests. API spend was $0.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261207-s12 -->
+- [x] **W50.rc2-notes-s177-verify — Keep bulk context menu construction linear [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-177](verification/SUSPECTS.md#s-177--the-note-context-menu-can-stall-for-a-corpus-sized-selection) on `826acb75f`. Building the menu for 100,000 synthetic selected notes took 833.49 seconds in Debug and failed the two-second budget. A main-thread sample identified the repeated ID scan, and an independent GPT-6.1 Sol session confirmed the evidence and reviewed the fix.
+  The menu creates a set of eligible IDs and filters the ordered selection with expected constant-time lookups. Two patched Debug runs built the menu in 172–225 ms and staged all 100,000 IDs in display order. A three-note control and two small cases with missing and off-list IDs also passed.
+  The focused SwiftPM harness compiled the production AppKit menu and navigation code. The ArchiveNotesCore SwiftPM suite passed 33 Swift Testing tests and two XCTest tests.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s177-verify -->

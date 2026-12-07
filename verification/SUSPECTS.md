@@ -2535,7 +2535,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesItemContextMenu.make`, specifically `summaries` and `deletable`.
 - **Suspected behaviour:** The main-actor menu builder filters `orderedIDs` by scanning `summaries` for each ID. Right-clicking after Select All in a 100,000-note list can perform about five billion ID comparisons before the menu opens. `NotesTableView` enables multi-selection and passes the full selection when the clicked row is already selected.
 - **Would confirm or clear it:** Exercise the production menu builder with 100,000 synthetic summaries and the same selected IDs. Establish a bounded construction cost and verify the delete command still uses the full set in the expected order. Use a small selection as a control.
-- **Status:** `open` · `W50.rc2-notes-s177-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s177-verify`). On baseline `826acb75f`, the [menu regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesItemContextMenuTests.swift) failed its two-second limit after 833.49 seconds for 100,000 synthetic notes. A main-thread sample and independent GPT-6.1 Sol review confirmed the repeated membership scan. The menu now builds a set of eligible IDs and filters them in list order. Two fixed Debug runs took 172–225 ms and staged all 100,000 IDs in order. Small selections still excluded missing and unselected IDs.
 
 ### S-178 · Zotero auto fill can overwrite an edit made after confirmation was prepared
 
