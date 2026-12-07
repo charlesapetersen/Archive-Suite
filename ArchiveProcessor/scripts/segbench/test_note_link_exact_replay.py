@@ -56,6 +56,38 @@ class ExactClickFixture(unittest.TestCase):
         self.assertEqual(marker_scores(evidence, [self.entry, ref]),
                          {"label_recalled": 1, "center_recalled": 1})
 
+    def test_control_page_false_positive_and_rotated_destination_tolerances(self):
+        # Control page (page 1 has no references) must count as source_miss and wrong.
+        control_fp = {"page": 1, "target": 2, "rect": [54, 228, 62, 236], "point": [13, 164]}
+        counts = score([control_fp], self.reference, self.pages)["counts"]
+        self.assertEqual((counts["exact"], counts["wrong"], counts["source_miss"], counts["scored_emitted"]),
+                         (0, 1, 1, 1))
+
+        # On a 90-deg rotated target page, along-line (13 pt) is vertical (y) and perpendicular (5 pt) is horizontal (x).
+        rotated = {"bounds": [0, 0, 300, 400], "rotation": 90, "occupied": []}
+        pages = [self.pages[0], self.pages[1], rotated]
+        dest_x, dest_y = destination(self.entry["note"], rotated)
+        # 10 pt vertical drift is within 13 pt along-line tolerance -> exact
+        ok_rot = {"page": 0, "target": 2, "rect": [54, 228, 62, 236], "point": [dest_x + 4, dest_y + 10]}
+        self.assertEqual(score([ok_rot], self.reference, pages)["counts"]["exact"], 1)
+        # 10 pt horizontal drift exceeds 5 pt perpendicular tolerance -> wrong_note
+        bad_rot = {"page": 0, "target": 2, "rect": [54, 228, 62, 236], "point": [dest_x + 10, dest_y]}
+        bad_counts = score([bad_rot], self.reference, pages)["counts"]
+        self.assertEqual((bad_counts["exact"], bad_counts["wrong"], bad_counts["wrong_note"]), (0, 1, 1))
+
+    def test_overlapping_new_candidates_mutually_veto_and_exact_duplicate_is_counted(self):
+        # Two overlapping new candidates in annotations() mutually veto so neither emits a duplicate click.
+        m1 = {"source": 0, "target": 2, "marker_pdf": {"x": 56, "y": 230, "w": 4, "h": 4},
+              "note_pdf": {"x": 16, "y": 145, "w": 6, "h": 7}}
+        m2 = m1 | {"marker_pdf": {"x": 58, "y": 230, "w": 4, "h": 4}}
+        self.assertEqual(annotations([m1, m2], self.pages), [])
+
+        # Audit finding: direct score() counts exact_duplicate in duplicates & scored_emitted, not wrong.
+        click = {"page": 0, "target": 2, "rect": [54, 228, 62, 236], "point": [13, 164]}
+        dup = score([click, click], self.reference, self.pages)["counts"]
+        self.assertEqual((dup["exact"], dup["exact_duplicate"], dup["duplicates"], dup["wrong"], dup["scored_emitted"]),
+                         (1, 1, 1, 0, 2))
+
 
 if __name__ == "__main__":
     unittest.main()
