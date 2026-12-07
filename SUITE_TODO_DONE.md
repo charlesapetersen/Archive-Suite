@@ -21640,3 +21640,9 @@ No migration written: nothing to migrate.
   `./gradlew testDebugUnitTest` passed all 116 tests, including the four relaunch cases. Tier 2 review found no blocking issues.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s191-verify -->
+
+- [x] **W50.rc2-comp-s193-verify — Recover Android orphan photos before reporting the queue drained [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-193](verification/SUSPECTS.md#s-193--android-can-report-an-empty-queue-before-recovering-photos-from-disk) on `331c3236f`. Over both Wi-Fi and Cloud, the phone issued a newer zero report after its prior positive report even with an orphan photo on disk. That happened whether the photo was eligible to send or held for review. Both truly empty controls passed.
+  Android now scans disk and restores recovered photos before resuming uploads or reporting the queue. Before the retry tick, both transports count the recovered photo, start sending it when eligible, and keep it on the phone if it needs review. Both empty queues still report zero. All 125 tests passed with `./gradlew testDebugUnitTest`.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s193-verify -->

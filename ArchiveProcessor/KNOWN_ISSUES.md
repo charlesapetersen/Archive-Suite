@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — Android could report an empty queue before it found recovered photos
+
+- Archive Capture checks for saved photos before resuming uploads and reporting its queue. The Mac keeps waiting when a recovered photo is pending, including pages held for review. [Verification record](../verification/SUSPECTS.md#s-193--android-can-report-an-empty-queue-before-recovering-photos-from-disk) (accepted: fixed by W50.rc2-comp-s193-verify)
+
 ## OPEN (2026-12-07) — Start can stay disabled after a resumed Process Files run finishes
 
 - When Resume Run restores the files already shown, the run can finish and leave Start disabled with “Checking the selected folders…”. Clear and re-add the same files to start another run. [Scratch VM reproduction](../verification/evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (queued: W50.rc2-proc-s212-verify)

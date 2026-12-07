@@ -217,7 +217,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        // Crash resilience: restore any prior session and re-send whatever wasn't confirmed uploaded.
+        // Crash resilience: restore any prior session before resuming uploads.
         store.load()?.let { r ->
             // Put interrupted sends back in the pending queue before cable drain starts. Preserve deferred
             // resends before pruning too: the last save can still say UPLOADED while corrected metadata is due.
@@ -245,7 +245,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             if (tagGroup != null && items.any { it.groupId == tagGroup && it.type == GroupType.DOCUMENT }) {
                 pendingTagGroupId = tagGroup
             }
-            resumeUploads()
         }
         // Self-heal orphans: capture files on disk not tracked by the restored session (session.json can
         // lag/corrupt across a crash) would otherwise never be shown, uploaded, or cleaned up. Re-adopt
@@ -267,6 +266,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             else "Recovered ${adopted.size} untracked photo(s)"
             persist()
         }
+        // The first queue report must include every recovered photo, including pages held for review.
+        resumeUploads()
         startAutoRetry()
     }
 
