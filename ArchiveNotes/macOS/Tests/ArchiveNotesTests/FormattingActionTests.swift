@@ -93,6 +93,90 @@ struct FormattingActionTests {
         #expect(result.trimmed.contains("Hello"))
     }
 
+    enum FormattingEdit: CaseIterable {
+        case bold, italic, inlineCode, linkSelection, insertLink, removeLink
+    }
+
+    @Test(arguments: FormattingEdit.allCases) @MainActor
+    func formattingEditsScheduleWriteBackAndSupportUndoRedo(_ edit: FormattingEdit) throws {
+        let url = "https://example.com/📚/end"
+        let tv = makeTextView(edit == .removeLink ? "[Hello](https://example.com) world" : "Hello world")
+        let storage = try #require(tv.textStorage)
+        let before = MarkdownBridge.serialize(storage)
+        var markdown = before
+        let view = MarkdownEditorView(markdown: Binding(get: { markdown }, set: { markdown = $0 }),
+                                      isRaw: .constant(false))
+        let coordinator = view.makeCoordinator()
+        // Keep the editor focused in an offscreen window so AppKit does not end editing and flush immediately.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200),
+                              styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = tv
+        try #require(window.makeFirstResponder(tv))
+        coordinator.textView = tv
+        tv.delegate = coordinator
+        coordinator.recordAppliedSerialization()
+        let undo = try #require(tv.undoManager)
+        undo.groupsByEvent = false
+        let word = (tv.string as NSString).range(of: "Hello")
+        let insertionPoint = NSMaxRange(word) + 1
+        tv.setSelectedRange(edit == .insertLink ? NSRange(location: insertionPoint, length: 0) : word)
+        #expect(!coordinator.hasPendingWriteBack)
+        #expect(!undo.canUndo)
+
+        undo.beginUndoGrouping()
+        switch edit {
+        case .bold: EditorFormatting.toggleBold(tv, fontSize: fontSize)
+        case .italic: EditorFormatting.toggleItalic(tv, fontSize: fontSize)
+        case .inlineCode: EditorFormatting.toggleInlineCode(tv, fontSize: fontSize)
+        case .linkSelection: EditorFormatting.applyLink(tv, url: "https://example.com")
+        case .insertLink: EditorFormatting.applyLink(tv, url: url)
+        case .removeLink: EditorFormatting.removeLink(tv)
+        }
+        undo.endUndoGrouping()
+
+        let after = MarkdownBridge.serialize(storage)
+        #expect(after != before)
+        if edit == .insertLink {
+            #expect(tv.string == "Hello \(url)world")
+            #expect(tv.selectedRange() == NSRange(location: insertionPoint + url.utf16.count, length: 0))
+        }
+        #expect(coordinator.hasPendingWriteBack)
+        if coordinator.hasPendingWriteBack { coordinator.flushWriteBack() }
+        #expect(markdown == after)
+        #expect(undo.canUndo)
+
+        undo.undo()
+        #expect(MarkdownBridge.serialize(storage) == before)
+        // Undo and Redo must update the binding even if AppKit flushes write-back immediately.
+        #expect(coordinator.hasPendingWriteBack || markdown == before)
+        if coordinator.hasPendingWriteBack { coordinator.flushWriteBack() }
+        #expect(markdown == before)
+        #expect(undo.canRedo)
+
+        undo.redo()
+        #expect(MarkdownBridge.serialize(storage) == after)
+        #expect(coordinator.hasPendingWriteBack || markdown == after)
+        if coordinator.hasPendingWriteBack { coordinator.flushWriteBack() }
+        #expect(markdown == after)
+    }
+
+    @Test @MainActor
+    func linkSheetCompletionCannotEditADisabledEditor() throws {
+        let tv = makeTextView("Hello world")
+        let storage = try #require(tv.textStorage)
+        let before = NSAttributedString(attributedString: storage)
+        tv.isEditable = false
+        for length in [0, 5] {
+            let selection = NSRange(location: 0, length: length)
+            tv.setSelectedRange(selection)
+            EditorFormatting.applyLink(tv, url: "https://example.com")
+            #expect(storage.isEqual(to: before))
+            #expect(tv.selectedRange() == selection)
+        }
+    }
+
     // MARK: - Block formatting
 
     @Test @MainActor

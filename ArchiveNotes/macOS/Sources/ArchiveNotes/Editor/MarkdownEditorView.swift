@@ -466,7 +466,22 @@ struct MarkdownEditorView: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: MarkdownEditorView
-        weak var textView: EditorTextView?
+        weak var textView: EditorTextView? {
+            didSet {
+                guard oldValue !== textView else { return }
+                // AppKit can restore text storage during Undo or Redo without sending textDidChange.
+                let center = NotificationCenter.default
+                for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                    if let oldManager = oldValue?.undoManager {
+                        center.removeObserver(self, name: name, object: oldManager)
+                    }
+                    if let manager = textView?.undoManager {
+                        center.addObserver(self, selector: #selector(NSTextViewDelegate.textDidChange(_:)),
+                                           name: name, object: manager)
+                    }
+                }
+            }
+        }
         var formattingContext: FormattingContext?
         weak var assetStore: EditorAssetStore?
         var onRevealBlock: (@Sendable (SourceAnchor) -> Void)?

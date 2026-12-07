@@ -544,7 +544,7 @@ enum EditorFormatting {
     }
 
     static func toggleInlineCode(_ textView: NSTextView, fontSize: CGFloat) {
-        guard let storage = textView.textStorage else { return }
+        guard textView.isEditable, let storage = textView.textStorage else { return }
         let range = textView.selectedRange()
 
         if range.length == 0 {
@@ -565,27 +565,26 @@ enum EditorFormatting {
 
         let allCode = isEntireRange(storage, range: range, attribute: .noteInlineCode)
 
-        textView.undoManager?.beginUndoGrouping()
-        storage.beginEditing()
-        if allCode {
-            storage.removeAttribute(.noteInlineCode, range: range)
-            storage.removeAttribute(.backgroundColor, range: range)
-            storage.enumerateAttribute(.font, in: range) { val, r, _ in
-                if let font = val as? NSFont,
-                   NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask) {
-                    storage.addAttribute(.font, value: NSFont.systemFont(ofSize: fontSize), range: r)
+        textView.breakUndoCoalescing()
+        changeAttributes(textView, in: range) { storage in
+            if allCode {
+                storage.removeAttribute(.noteInlineCode, range: range)
+                storage.removeAttribute(.backgroundColor, range: range)
+                storage.enumerateAttribute(.font, in: range) { val, r, _ in
+                    if let font = val as? NSFont,
+                       NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask) {
+                        storage.addAttribute(.font, value: NSFont.systemFont(ofSize: fontSize), range: r)
+                    }
                 }
+            } else {
+                storage.addAttribute(.noteInlineCode, value: true, range: range)
+                storage.addAttribute(.backgroundColor, value: NSColor.quaternaryLabelColor, range: range)
+                storage.addAttribute(.font,
+                                     value: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
+                                     range: range)
             }
-        } else {
-            storage.addAttribute(.noteInlineCode, value: true, range: range)
-            storage.addAttribute(.backgroundColor, value: NSColor.quaternaryLabelColor, range: range)
-            storage.addAttribute(.font,
-                                 value: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
-                                 range: range)
+            InlineTagStyle.restoreHighlight(in: storage, range: range)
         }
-        InlineTagStyle.restoreHighlight(in: storage, range: range)
-        storage.endEditing()
-        textView.undoManager?.endUndoGrouping()
     }
 
     // MARK: Block formatting
@@ -723,34 +722,35 @@ enum EditorFormatting {
 
     /// Apply a link attribute (testable, no dialog).
     static func applyLink(_ textView: NSTextView, url: String) {
-        guard let storage = textView.textStorage else { return }
+        guard textView.isEditable, let storage = textView.textStorage else { return }
         let range = textView.selectedRange()
 
-        textView.undoManager?.beginUndoGrouping()
-        storage.beginEditing()
+        textView.breakUndoCoalescing()
         if range.length > 0 {
-            storage.addAttribute(.link, value: url, range: range)
-        } else {
-            var attrs = textView.typingAttributes
-            attrs[.link] = url
-            let linkText = NSAttributedString(string: url, attributes: attrs)
-            storage.insert(linkText, at: range.location)
-            textView.setSelectedRange(NSRange(location: range.location + url.count, length: 0))
+            changeAttributes(textView, in: range) { storage in
+                storage.addAttribute(.link, value: url, range: range)
+            }
+            return
         }
-        storage.endEditing()
-        textView.undoManager?.endUndoGrouping()
+
+        var attrs = textView.typingAttributes
+        attrs[.link] = url
+        let linkText = NSAttributedString(string: url, attributes: attrs)
+        guard textView.shouldChangeText(in: range, replacementString: linkText.string) else { return }
+        storage.replaceCharacters(in: range, with: linkText)
+        textView.didChangeText()
+        textView.setSelectedRange(NSRange(location: range.location + linkText.length, length: 0))
     }
 
     static func removeLink(_ textView: NSTextView) {
-        guard let storage = textView.textStorage else { return }
+        guard textView.isEditable else { return }
         let range = textView.selectedRange()
         guard range.length > 0 else { return }
 
-        textView.undoManager?.beginUndoGrouping()
-        storage.beginEditing()
-        storage.removeAttribute(.link, range: range)
-        storage.endEditing()
-        textView.undoManager?.endUndoGrouping()
+        textView.breakUndoCoalescing()
+        changeAttributes(textView, in: range) { storage in
+            storage.removeAttribute(.link, range: range)
+        }
     }
 
     // MARK: List indent / outdent
@@ -839,7 +839,7 @@ enum EditorFormatting {
     private static func toggleTrait(_ trait: NSFontTraitMask,
                                     textView: NSTextView,
                                     fontSize: CGFloat) {
-        guard let storage = textView.textStorage else { return }
+        guard textView.isEditable, let storage = textView.textStorage else { return }
         let range = textView.selectedRange()
 
         if range.length == 0 {
@@ -857,20 +857,19 @@ enum EditorFormatting {
 
         let allHave = isEntireRangeTrait(storage, range: range, trait: trait)
 
-        textView.undoManager?.beginUndoGrouping()
-        storage.beginEditing()
-        storage.enumerateAttribute(.font, in: range) { val, r, _ in
-            let font = val as? NSFont ?? .systemFont(ofSize: fontSize)
-            let newFont: NSFont
-            if allHave {
-                newFont = NSFontManager.shared.convert(font, toNotHaveTrait: trait)
-            } else {
-                newFont = NSFontManager.shared.convert(font, toHaveTrait: trait)
+        textView.breakUndoCoalescing()
+        changeAttributes(textView, in: range) { storage in
+            storage.enumerateAttribute(.font, in: range) { val, r, _ in
+                let font = val as? NSFont ?? .systemFont(ofSize: fontSize)
+                let newFont: NSFont
+                if allHave {
+                    newFont = NSFontManager.shared.convert(font, toNotHaveTrait: trait)
+                } else {
+                    newFont = NSFontManager.shared.convert(font, toHaveTrait: trait)
+                }
+                storage.addAttribute(.font, value: newFont, range: r)
             }
-            storage.addAttribute(.font, value: newFont, range: r)
         }
-        storage.endEditing()
-        textView.undoManager?.endUndoGrouping()
     }
 
     private static func toggleList(ordered: Bool, textView: NSTextView, fontSize: CGFloat) {

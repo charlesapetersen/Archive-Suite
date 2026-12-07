@@ -21964,3 +21964,9 @@ No migration written: nothing to migrate.
   Passed 64 focused ArchiveReaderTests via `xcodebuild test` under the Mac heavy lock, plus the write-surface lint and all 33 mutation checks.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s202-verify -->
+- [x] **W50.rc2-notes-s207-verify — Restore autosave and Undo for note formatting [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-207](verification/SUSPECTS.md#s-207--bold-italic-inline-code-and-link-formatting-edits-bypass-shouldchangetextdidchangetext-skipping-autosave-and-undo) on `8a33545c7`. All six formatting and link cases bypassed editor write-back and failed to undo. The caret also landed beyond a URL containing an emoji. The earlier Tart run confirmed that Cmd-Z left Italic applied.
+  Bold, Italic, Inline Code and link edits now use AppKit's undoable text change methods. The coordinator schedules write-back for the edit and after Undo or Redo. Inserting a link places the caret at the end of its UTF-16 range and refuses edits while the editor is disabled.
+  Passed 131 focused ArchiveNotesTests in six suites under the shared Mac lock. The regression checks write-back, Undo and Redo for all six cases, Unicode caret placement, and link sheet completion while editing is disabled.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s207-verify -->
