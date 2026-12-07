@@ -7,6 +7,22 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## Inline tag entry can replace a tag after a blank-space click (2026-12-07)
+
+Clicking the blank end of an already selected row's File tags cell can leave its
+existing tag selected. Typing a new subject then replaces the old one, and Return
+saves that replacement without warning. Moving to the end with ⌘→ before typing
+preserved both tags in the VM control. (queued: `W50.rc2-reader-s202-verify`)
+[Reproduction and screenshots](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#s-202--typing-in-apparently-empty-inline-tag-space-silently-replaces-an-existing-tag).
+
+## Filename accents and rescan status (2026-12-07)
+
+The filename filter misses `Dépôt` for `depot`. A literal ASCII substring elsewhere in
+the name still finds the file. After a successful recovery from a corrupt OCR cache,
+the rescan message stayed visible for over five minutes until another action
+replaced it. Both are S3 observations for 1.1.
+[VM evidence](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#messy-files-corrupt-index-narrow-window-and-segment-export).
+
 ## FIXED (W49.reader-segment-glyphless-copy, 2026-12-06) — Segment Export refused Processor scans with an OCR layer
 
 - PDFKit's page copy collapsed the glyphless OCR font's character codes, so Reader refused the
