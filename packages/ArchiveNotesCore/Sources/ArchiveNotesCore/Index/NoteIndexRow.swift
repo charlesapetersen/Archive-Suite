@@ -125,13 +125,19 @@ extension ItemSummary {
     public init(item: Item, mtime: Double) {
         self.init(id: item.id, title: item.title, kind: item.kind, date: item.date,
                   datePrecision: item.datePrecision, dateUncertain: item.dateUncertain,
-                  sortDate: item.sortDate, quality: item.quality,
+                  sortDate: item.sortDate, quality: Self.supportedQuality(item.quality),
                   created: item.created, modified: item.modified, mtime: mtime,
                   managedTags: item.tags, sourceNoteCount: item.blocks.distinctSourceNoteCount,
                   roundup: item.roundup, sentWith: item.sentWith,
                   sentWithUncertain: item.sentWith != nil && item.sentWithUncertain,
                   additionalDates: DateValue.distinct(item.additionalDates),
                   displayCalendar: item.displayCalendar)
+    }
+
+    // Summaries use the three-star scale. The saved metadata keeps its original value.
+    static func supportedQuality(_ value: Int?) -> Int? {
+        guard let value, (1...3).contains(value) else { return nil }
+        return value
     }
 
     /// The own date's sort key alone, never the fallback. Without a sent-with date the stored

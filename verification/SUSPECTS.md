@@ -2198,7 +2198,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `FrontMatterCodec.parseFrontMatter`, `Item.sortKey`, `DocumentTags.sortDateKey`, and `NotesIndex.bindItemColumns` / `insertFolder` / `updateFolder`.
 - **Suspected behaviour:** Disk decoding admits metadata integers wider than the index bindings. Out-of-range note quality or organization sort order traps on conversion to a 32-bit integer. An invalid archival date can also fall through to unchecked legacy date arithmetic before it reaches the index.
 - **Would confirm or clear it:** Exercise normal scratch library indexing and organization restore with oversized numeric quality, date and sort-order fields. Expect recoverable handling and continued access to unaffected notes and folders. Keep ordinary values and supported dates as controls.
-- **Status:** `open` · `W50.rc2-core-s136-verify`.
+- **Evidence:** On unpatched `37a65c43a`, Codex ran three [scratch SwiftPM regressions](../packages/ArchiveNotesCore/Tests/ArchiveNotesCoreTests/ImportedMetadataTests.swift) separately. An oversized date stopped index-row construction, and oversized quality and folder sort order each trapped on a 32-bit conversion. The regressions now verify that notes remain searchable, a Julian-valid date and ordinary ratings retain their values, and folder orders round-trip through restore, update, and reopen with their memberships and template assignments.
+- **Status:** `fixed` · `W50.rc2-core-s136-verify` (this commit).
 
 ### S-137 · An unrelated Notes edit can erase part of an unknown YAML field
 

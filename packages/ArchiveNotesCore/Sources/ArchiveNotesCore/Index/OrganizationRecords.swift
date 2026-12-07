@@ -22,6 +22,11 @@ public struct VFolder: Sendable, Equatable, Identifiable, Codable {
         self.kind = kind
         self.queryJSON = queryJSON
     }
+
+    /// At the largest stored order, share that order and let the folder list break the tie by name.
+    public static func nextSortOrder(after highest: Int?) -> Int {
+        min(highest ?? -1, Int.max - 1) + 1
+    }
 }
 
 /// A membership binding an item to a folder (many-to-many replication).

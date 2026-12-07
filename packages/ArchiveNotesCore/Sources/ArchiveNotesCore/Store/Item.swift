@@ -117,21 +117,23 @@ public struct Item: Sendable, Equatable, Identifiable {
     public static func sortKey(date: String?, precision datePrecision: DatePrecision?) -> Int? {
         if let value = archiveDate(date, precision: datePrecision) { return value.sortKey }
         guard let date, !date.hasPrefix("-"), !date.contains("..") else { return nil }
+        // Imported dates can bypass the typed parser. Bound each legacy component
+        // before applying the shared sort formula.
         switch datePrecision {
-        case .decade:
-            return DocumentTags.sortDateKey(year: nil, month: nil, day: nil, decade: Int(date))
-        case .year, .none:
-            return DocumentTags.sortDateKey(year: Int(date), month: nil, day: nil, decade: nil)
-        case .month:
+        case .decade, .year, .none:
+            guard let year = Int(date), ArchiveDate.supportedYears.contains(year) else { return nil }
+            // A year and a decade without month or day both sort by their start year.
+            return DocumentTags.sortDateKey(year: year, month: nil, day: nil, decade: nil)
+        case .month, .day:
             let parts = date.split(separator: "-")
             guard parts.count >= 2,
-                  let yr = Int(parts[0]), let mo = Int(parts[1]) else { return nil }
-            return DocumentTags.sortDateKey(year: yr, month: mo, day: nil, decade: nil)
-        case .day:
-            let parts = date.split(separator: "-")
-            guard parts.count >= 3,
-                  let yr = Int(parts[0]), let mo = Int(parts[1]), let dy = Int(parts[2]) else { return nil }
-            return DocumentTags.sortDateKey(year: yr, month: mo, day: dy, decade: nil)
+                  let year = Int(parts[0]), ArchiveDate.supportedYears.contains(year),
+                  let month = Int(parts[1]), (1...12).contains(month) else { return nil }
+            if datePrecision == .month {
+                return DocumentTags.sortDateKey(year: year, month: month, day: nil, decade: nil)
+            }
+            guard parts.count >= 3, let day = Int(parts[2]), (1...31).contains(day) else { return nil }
+            return DocumentTags.sortDateKey(year: year, month: month, day: day, decade: nil)
         case .interval:
             return nil
         }

@@ -466,12 +466,12 @@ public actor NotesIndex {
         if let d = row.date { bindText(stmt, s + 3, d) } else { sqlite3_bind_null(stmt, s + 3) }
         if let dp = row.datePrecision { bindText(stmt, s + 4, dp.rawValue) } else { sqlite3_bind_null(stmt, s + 4) }
         sqlite3_bind_int(stmt, s + 5, row.dateUncertain ? 1 : 0)
-        if let sd = row.sortDate { sqlite3_bind_int(stmt, s + 6, Int32(sd)) } else { sqlite3_bind_null(stmt, s + 6) }
-        if let q = row.quality { sqlite3_bind_int(stmt, s + 7, Int32(q)) } else { sqlite3_bind_null(stmt, s + 7) }
+        if let sd = row.sortDate { sqlite3_bind_int64(stmt, s + 6, Int64(sd)) } else { sqlite3_bind_null(stmt, s + 6) }
+        if let q = row.quality { sqlite3_bind_int64(stmt, s + 7, Int64(q)) } else { sqlite3_bind_null(stmt, s + 7) }
         sqlite3_bind_double(stmt, s + 8, row.created.timeIntervalSince1970)
         sqlite3_bind_double(stmt, s + 9, row.modified.timeIntervalSince1970)
         bindText(stmt, s + 10, row.managedTags)
-        sqlite3_bind_int(stmt, s + 11, Int32(row.sourceCount))
+        sqlite3_bind_int64(stmt, s + 11, Int64(row.sourceCount))
         sqlite3_bind_int(stmt, s + 12, row.roundup ? 1 : 0)
         if let sent = row.sentWith { bindText(stmt, s + 13, sent.wireValue) } else { sqlite3_bind_null(stmt, s + 13) }
         sqlite3_bind_int(stmt, s + 14, row.sentWithUncertain ? 1 : 0)
@@ -775,7 +775,7 @@ public actor NotesIndex {
             let name = sqlite3_column_text(stmt, 1).map { String(cString: $0) } ?? ""
             let parentId: UUID? = sqlite3_column_type(stmt, 2) == SQLITE_NULL ? nil :
                 sqlite3_column_text(stmt, 2).flatMap { UUID(uuidString: String(cString: $0)) }
-            let sortOrder = Int(sqlite3_column_int(stmt, 3))
+            let sortOrder = Int(sqlite3_column_int64(stmt, 3))
             let kindStr = sqlite3_column_text(stmt, 4).map { String(cString: $0) } ?? "normal"
             let kind = VFolder.Kind(rawValue: kindStr) ?? .normal
             let queryJSON: String? = sqlite3_column_type(stmt, 5) == SQLITE_NULL ? nil :
@@ -795,7 +795,7 @@ public actor NotesIndex {
             self.bindText(stmt, 1, f.id.uuidString)
             self.bindText(stmt, 2, f.name)
             if let p = f.parentId { self.bindText(stmt, 3, p.uuidString) } else { sqlite3_bind_null(stmt, 3) }
-            sqlite3_bind_int(stmt, 4, Int32(f.sortOrder))
+            sqlite3_bind_int64(stmt, 4, Int64(f.sortOrder))
             self.bindText(stmt, 5, f.kind.rawValue)
             if let q = f.queryJSON { self.bindText(stmt, 6, q) } else { sqlite3_bind_null(stmt, 6) }
         }
@@ -825,7 +825,7 @@ public actor NotesIndex {
             """) { stmt in
             self.bindText(stmt, 1, f.name)
             if let p = f.parentId { self.bindText(stmt, 2, p.uuidString) } else { sqlite3_bind_null(stmt, 2) }
-            sqlite3_bind_int(stmt, 3, Int32(f.sortOrder))
+            sqlite3_bind_int64(stmt, 3, Int64(f.sortOrder))
             self.bindText(stmt, 4, f.kind.rawValue)
             if let q = f.queryJSON { self.bindText(stmt, 5, q) } else { sqlite3_bind_null(stmt, 5) }
             self.bindText(stmt, 6, f.id.uuidString)
@@ -1100,15 +1100,15 @@ public actor NotesIndex {
         let datePrecision = dpStr.flatMap { Item.DatePrecision(rawValue: $0) }
         let dateUncertain = sqlite3_column_int(stmt, 5) != 0
         let sortDate: Int? = sqlite3_column_type(stmt, 6) == SQLITE_NULL ? nil :
-            Int(sqlite3_column_int(stmt, 6))
+            Int(sqlite3_column_int64(stmt, 6))
         let quality: Int? = sqlite3_column_type(stmt, 7) == SQLITE_NULL ? nil :
-            Int(sqlite3_column_int(stmt, 7))
+            ItemSummary.supportedQuality(Int(sqlite3_column_int64(stmt, 7)))
         let created = Date(timeIntervalSince1970: sqlite3_column_double(stmt, 8))
         let modified = Date(timeIntervalSince1970: sqlite3_column_double(stmt, 9))
         let mtime = sqlite3_column_double(stmt, 10)
         let tagsJSON = sqlite3_column_text(stmt, 11).map { String(cString: $0) } ?? "[]"
         let managedTags = (try? JSONDecoder().decode([String].self, from: Data(tagsJSON.utf8))) ?? []
-        let sourceCount = Int(sqlite3_column_int(stmt, 12))
+        let sourceCount = Int(sqlite3_column_int64(stmt, 12))
         // A wire value that no longer parses (hand-edited cache) reads as no sent-with date; the next
         // re-index from the authoritative `.md` repairs it.
         let sentWith: ArchiveDate? = sqlite3_column_type(stmt, 14) == SQLITE_NULL ? nil :

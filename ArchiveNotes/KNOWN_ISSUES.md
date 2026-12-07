@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s136-verify, 2026-12-07) — Oversized imported numbers could stop indexing or folder restore
+
+Notes keeps imported date and quality metadata in Markdown. Dates outside the supported range have
+no date sort key, and ratings outside the three-star scale appear unrated in summaries. Folder sort
+orders retain their full values when restored or updated. (accepted: fixed by W50.rc2-core-s136-verify)
+
 ## FIXED (W50.rc2-core-s138-verify, 2026-12-07) — Reopening a note could cut off a Zotero title or citation
 
 Notes now preserves line breaks in Zotero titles and citations when saving and reopening a note.

@@ -21697,3 +21697,10 @@ No migration written: nothing to migrate.
   Verified `10/10` `ArchiveCoreTests.DateFieldEntryCoreTests` passed (`testNotesHebrewEntryRejectsAnOversizedYear`, `testNotesDateEntryUsesEachCalendarsStoredYearLimit`, `testNotesDateEntryKeepsValidCalendarDays`).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s133-verify -->
+
+- [x] **W50.rc2-core-s136-verify — Handle oversized Notes metadata and organization integers [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced [S-136](verification/SUSPECTS.md#s-136--imported-notes-numbers-can-terminate-indexing-or-folder-restore) on unpatched `37a65c43a` with three separate SwiftPM regressions. An oversized date, quality value, and folder sort order each stopped the test process.
+  Notes bounds date components before computing a sort key, shows unsupported ratings as unrated, and preserves the original Markdown metadata. SQLite stores full-width folder orders across restore, update, and reopen. New or moved folders can share the maximum order, where the existing name sort breaks the tie. Scratch tests also cover search, normal ratings, supported dates including a Julian leap day, memberships, and template assignments.
+  Full ArchiveNotesCore `swift test` passed all 29 tests (27 Swift Testing and 2 XCTest).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s136-verify -->

@@ -995,7 +995,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     private func nextSortOrder(under parent: UUID?) -> Int {
         let siblings = folders.filter { $0.parentId == parent }
-        return (siblings.map(\.sortOrder).max() ?? -1) + 1
+        return VFolder.nextSortOrder(after: siblings.map(\.sortOrder).max())
     }
 
     /// Walk up from `target` via parentId; if we reach `id`, moving would create a cycle.

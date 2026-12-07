@@ -205,7 +205,7 @@ struct NotesFolderTreeView: View {
     private func moveToTopLevel(_ id: UUID) {
         let topOrders = model.organization.folders.filter { $0.kind == .normal && $0.parentId == nil }
             .map(\.sortOrder)
-        let nextIndex = (topOrders.max() ?? -1) + 1
+        let nextIndex = VFolder.nextSortOrder(after: topOrders.max())
         Task { await model.moveFolder(id, newParent: nil, at: nextIndex) }
     }
 
@@ -294,7 +294,7 @@ struct NotesFolderTreeView: View {
             let siblingOrders = model.organization.folders.filter {
                 $0.kind == .normal && $0.parentId == target.folder
             }.map(\.sortOrder)
-            let nextIndex = (siblingOrders.max() ?? -1) + 1
+            let nextIndex = VFolder.nextSortOrder(after: siblingOrders.max())
             expandedFolders.insert(target.folder)   // show where it went
             Task { await model.moveFolder(dragged, newParent: target.folder, at: nextIndex) }
         case .before, .after:
