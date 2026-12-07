@@ -1,0 +1,279 @@
+{
+  "item": "W47.wh-seg-kit-c3-teacher-v2",
+  "date": "2026-12-06",
+  "models": {
+    "gemini": "Gemini 3.7 Flash (Stanford gateway)"
+  },
+  "observed": [
+    {
+      "route": "gemini",
+      "box": "Sasha",
+      "known gaps": 175,
+      "right": 170,
+      "gap accuracy": 0.9714285714285714,
+      "false splits": 4,
+      "false merges": 1,
+      "pages exact": 0.8505747126436781,
+      "failed windows": 0
+    },
+    {
+      "route": "gemini",
+      "box": "IllustratedReview",
+      "known gaps": 146,
+      "right": 140,
+      "gap accuracy": 0.958904109589041,
+      "false splits": 6,
+      "false merges": 0,
+      "pages exact": 0.9115646258503401,
+      "failed windows": 0
+    },
+    {
+      "route": "gemini",
+      "box": "SC0122",
+      "known gaps": 188,
+      "right": 187,
+      "gap accuracy": 0.9946808510638298,
+      "false splits": 0,
+      "false merges": 1,
+      "pages exact": 0.9720670391061452,
+      "failed windows": 0
+    }
+  ],
+  "summary": {
+    "gemini": {
+      "pooled": 0.9764243614931237,
+      "targets_met": {
+        "Sasha": true,
+        "IllustratedReview": true
+      }
+    }
+  },
+  "target": {
+    "Sasha": 0.897,
+    "IllustratedReview": 0.93
+  },
+  "windows": {
+    "Sasha": 61,
+    "IllustratedReview": 50,
+    "SC0122": 68
+  },
+  "spent_usd": 1.894436,
+  "gateway": {
+    "settings": {
+      "model": "gemini-3.7-flash",
+      "max_tokens": 4096,
+      "reasoning_effort": "low",
+      "temperature": 0,
+      "response_format": "json_object",
+      "image_max_side": 1024
+    },
+    "settled": {
+      "calls": 179,
+      "estimate": 1.894436,
+      "gateway_calls": 179,
+      "gateway": 1.894436,
+      "gateway_over_estimate": 1.0,
+      "charged": 1.894436
+    },
+    "transport_failures": 6,
+    "retained_reservations_usd": 0.213591,
+    "accounted_usd": 2.108027,
+    "cap_usd": 6.0
+  },
+  "paired_gemini_minus_reference_pp_95": {
+    "Sasha": {
+      "qwen": {
+        "gap accuracy": [
+          4.86,
+          15.64
+        ],
+        "pages exact": [
+          16.85,
+          59.66
+        ]
+      },
+      "sol": {
+        "gap accuracy": [
+          -3.41,
+          1.12
+        ],
+        "pages exact": [
+          -4.07,
+          11.3
+        ]
+      }
+    },
+    "IllustratedReview": {
+      "qwen": {
+        "gap accuracy": [
+          1.37,
+          11.64
+        ],
+        "pages exact": [
+          3.38,
+          28.77
+        ]
+      },
+      "sol": {
+        "gap accuracy": [
+          -2.74,
+          1.37
+        ],
+        "pages exact": [
+          -10.2,
+          1.36
+        ]
+      }
+    },
+    "SC0122": {
+      "qwen": {
+        "gap accuracy": [
+          -1.05,
+          3.19
+        ],
+        "pages exact": [
+          -5.78,
+          24.28
+        ]
+      },
+      "sol": {
+        "gap accuracy": [
+          0.0,
+          0.0
+        ],
+        "pages exact": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "paired_draws": 4000,
+  "paired_seed": 46,
+  "selection": {
+    "counts": {
+      "kept_masked": 2236,
+      "kept_disagree": 2550,
+      "kept_disagree_unmasked": 314,
+      "omitted": 1049,
+      "hand_tagged": 11,
+      "hand_collections": 443,
+      "repair_or_handtag": 3293,
+      "disagree_or_handtag": 3607,
+      "repair_or_handcollection": 3586,
+      "disagree_or_handcollection": 3895
+    },
+    "unique_selected_pages": 30085,
+    "handwritten_pages": 19,
+    "handwritten_collections": 1,
+    "tag_errors": {}
+  },
+  "pricing": {
+    "tariff_usd_per_million": [
+      0.75,
+      3.75
+    ],
+    "basis": [
+      "intercept",
+      "number of images",
+      "UTF-8 prompt bytes"
+    ],
+    "input_coefficients": [
+      252.3182565671557,
+      1161.5048898056457,
+      0.22344176644753436
+    ],
+    "output_coefficients": [
+      -36.889594401969724,
+      59.53401580925231
+    ],
+    "input_fit": {
+      "r2": 0.9685383173537383,
+      "mae": 216.0637249233898
+    },
+    "output_fit": {
+      "r2": 0.33654623714490817,
+      "mae": 24.00762156828537
+    },
+    "screen_prompt_tokens": 2193690,
+    "screen_completion_tokens": 66445,
+    "screen_window_counts": {
+      "Sasha": 61,
+      "IllustratedReview": 50,
+      "SC0122": 68
+    },
+    "projection": {
+      "full": {
+        "c1": {
+          "requests": 6000,
+          "input_tokens": 68454628,
+          "output_tokens": 2242597,
+          "usd_estimate": 59.75070874322504
+        },
+        "c3": {
+          "requests": 6000,
+          "input_tokens": 69028426,
+          "output_tokens": 2242597,
+          "usd_estimate": 60.18105758540219
+        }
+      },
+      "repair": {
+        "c1": {
+          "requests": 3285,
+          "input_tokens": 37444666,
+          "output_tokens": 1236193,
+          "usd_estimate": 32.71922411960316
+        },
+        "c3": {
+          "requests": 3285,
+          "input_tokens": 37758821,
+          "output_tokens": 1236193,
+          "usd_estimate": 32.95484011069547
+        }
+      },
+      "all_disagreements": {
+        "c1": {
+          "requests": 3599,
+          "input_tokens": 41062205,
+          "output_tokens": 1354215,
+          "usd_estimate": 35.874961432110595
+        },
+        "c3": {
+          "requests": 3599,
+          "input_tokens": 41406388,
+          "output_tokens": 1354215,
+          "usd_estimate": 36.13309901261002
+        }
+      },
+      "hand_tagged": {
+        "c1": {
+          "requests": 3607,
+          "input_tokens": 41149760,
+          "output_tokens": 1357254,
+          "usd_estimate": 35.952023220973054
+        },
+        "c3": {
+          "requests": 3607,
+          "input_tokens": 41494708,
+          "output_tokens": 1357254,
+          "usd_estimate": 36.21073459992871
+        }
+      },
+      "hand_collections": {
+        "c1": {
+          "requests": 3895,
+          "input_tokens": 44573221,
+          "output_tokens": 1466651,
+          "usd_estimate": 38.92985524290752
+        },
+        "c3": {
+          "requests": 3895,
+          "input_tokens": 44945711,
+          "output_tokens": 1466651,
+          "usd_estimate": 39.20922336628769
+        }
+      }
+    }
+  },
+  "decision": "Close the paid relabel investigation and retain seed 47 for the planned blind evaluation."
+}

@@ -733,8 +733,8 @@ def seg_general_train():
             "error_overlap": overlap}
 
 
-def seg_kit_c3_chatgpt():
-    path = RESULTS / "seg-kit-c3-chatgpt.json"
+def seg_kit_c3_teacher(source):
+    path = RESULTS / source
     if not path.exists():
         return None
     report = json.loads(path.read_text())
@@ -2266,7 +2266,8 @@ def main():
                          if (RESULTS / "seg-date-model-final.json").exists() else None,
              "seg_context": seg_context(), "seg_adapt_lora": seg_adapt_lora(), "seg_window_modality": seg_window_modality(), "seg_tabme": seg_tabme(),
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
-             "seg_kit_c3_chatgpt": seg_kit_c3_chatgpt(),
+             "seg_kit_c3_chatgpt": seg_kit_c3_teacher("seg-kit-c3-chatgpt.json"),
+             "seg_kit_c3_gemini": seg_kit_c3_teacher("seg-kit-c3-gemini.json"),
              "seg_general_train": seg_general_train(),
              "seg_magazine_rule": seg_magazine_rule(),
              "seg_magazine_c1": seg_magazine_c1(),

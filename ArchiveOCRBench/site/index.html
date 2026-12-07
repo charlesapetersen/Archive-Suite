@@ -281,10 +281,10 @@ footer p { font-size: 13px; }
   </section>
 
   <section class="panel" id="seg-kit-c3-chatgpt" hidden>
-    <div class="head"><h2>GPT-6.2 segmentation teacher check</h2><span class="meta" id="sct-support"></span></div>
+    <div class="head"><h2>Segmentation teachers on the local c3 request</h2><span class="meta" id="sct-support"></span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Box</th><th>Correct gaps</th><th>Gap accuracy</th><th>False splits</th><th>False merges</th><th>Pages in exact document</th><th>Failed windows</th></tr></thead><tbody id="sct-rows"></tbody></table></div>
     <p class="note" id="sct-targets"></p>
-    <p class="note">Both models used low reasoning effort, on the same archived c3 prompts and images as the open-model teacher check. SC0122 measures agreement with partly teacher-drafted truth. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md">Measurement card and paired intervals</a></p>
+    <p class="note">The models used low reasoning effort on the same archived prompts and images as the open-model teacher check. SC0122 measures agreement with partly teacher-drafted truth. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md">GPT-6.2 results</a> · <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-gemini.md">Gemini results and relabel costs</a></p>
   </section>
 
   <section class="panel" id="seg-general-train" hidden>
@@ -37738,6 +37738,65 @@ true,
 "SC0122":68
 },
 "spent_usd":0
+},
+"seg_kit_c3_gemini":{
+"models":{
+"gemini":"Gemini 3.7 Flash (Stanford gateway)"
+},
+"observed":[
+{
+"route":"gemini",
+"box":"Sasha",
+"known gaps":175,
+"right":170,
+"gap accuracy":0.9714285714285714,
+"false splits":4,
+"false merges":1,
+"pages exact":0.8505747126436781,
+"failed windows":0
+},
+{
+"route":"gemini",
+"box":"IllustratedReview",
+"known gaps":146,
+"right":140,
+"gap accuracy":0.958904109589041,
+"false splits":6,
+"false merges":0,
+"pages exact":0.9115646258503401,
+"failed windows":0
+},
+{
+"route":"gemini",
+"box":"SC0122",
+"known gaps":188,
+"right":187,
+"gap accuracy":0.9946808510638298,
+"false splits":0,
+"false merges":1,
+"pages exact":0.9720670391061452,
+"failed windows":0
+}
+],
+"summary":{
+"gemini":{
+"pooled":0.9764243614931237,
+"targets_met":{
+"Sasha":true,
+"IllustratedReview":true
+}
+}
+},
+"target":{
+"Sasha":0.897,
+"IllustratedReview":0.93
+},
+"windows":{
+"Sasha":61,
+"IllustratedReview":50,
+"SC0122":68
+},
+"spent_usd":1.894436
 },
 "seg_general_train":{
 "pages":1189,
@@ -88966,26 +89025,29 @@ if (sbs) {
   document.getElementById('seg-boxes-score').hidden = false;
 }
 
-const c3ChatGPT = DATA.seg_kit_c3_chatgpt;
-if (c3ChatGPT) {
+const c3TeacherReports = [DATA.seg_kit_c3_chatgpt, DATA.seg_kit_c3_gemini].filter(Boolean);
+if (c3TeacherReports.length) {
   const pct = value => (100 * value).toFixed(1) + '%';
   const boxName = {IllustratedReview: 'Illustrated Review'};
   const body = document.getElementById('sct-rows');
-  for (const r of c3ChatGPT.observed) {
-    const row = body.insertRow();
-    const cells = [c3ChatGPT.models[r.route], boxName[r.box] || r.box, r.right + '/' + r['known gaps'],
-      pct(r['gap accuracy']), r['false splits'], r['false merges'], pct(r['pages exact']), r['failed windows']];
-    for (const value of cells) row.insertCell().textContent = value;
+  for (const report of c3TeacherReports) {
+    for (const r of report.observed) {
+      const row = body.insertRow();
+      const cells = [report.models[r.route], boxName[r.box] || r.box, r.right + '/' + r['known gaps'],
+        pct(r['gap accuracy']), r['false splits'], r['false merges'], pct(r['pages exact']), r['failed windows']];
+      for (const value of cells) row.insertCell().textContent = value;
+    }
   }
-  const windows = Object.values(c3ChatGPT.windows).reduce((a, b) => a + b, 0);
+  const windows = Object.values(c3TeacherReports[0].windows).reduce((a, b) => a + b, 0);
+  const spend = c3TeacherReports.reduce((sum, report) => sum + report.spent_usd, 0);
   document.getElementById('sct-support').textContent =
-    windows + ' windows per model · $' + c3ChatGPT.spent_usd + ' additional charges';
-  const targets = Object.entries(c3ChatGPT.target).map(([box, target]) =>
+    windows + ' windows per model · $' + spend.toFixed(2) + ' in API charges';
+  const targets = Object.entries(c3TeacherReports[0].target).map(([box, target]) =>
     (boxName[box] || box) + ' ' + pct(target)).join(', ');
-  const models = Object.entries(c3ChatGPT.summary).map(([id, row]) => {
+  const models = c3TeacherReports.flatMap(report => Object.entries(report.summary).map(([id, row]) => {
     const met = Object.values(row.targets_met).filter(Boolean).length;
-    return c3ChatGPT.models[id] + ' met ' + met + ' of 2 targets with ' + pct(row.pooled) + ' pooled accuracy.';
-  });
+    return report.models[id] + ' met ' + met + ' of 2 targets with ' + pct(row.pooled) + ' pooled accuracy.';
+  }));
   document.getElementById('sct-targets').textContent = 'Targets were ' + targets + '. ' + models.join(' ');
   document.getElementById('seg-kit-c3-chatgpt').hidden = false;
 }

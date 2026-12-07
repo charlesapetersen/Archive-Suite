@@ -97,9 +97,16 @@ class BenchChartsTests(unittest.TestCase):
         self.assertEqual(panel["windows"], {"Sasha": 61, "IllustratedReview": 50, "SC0122": 68})
         self.assertEqual(len(panel["observed"]), 6)
         self.assertEqual(panel["spent_usd"], 0)
+        gemini_report = json.loads((build.RESULTS / "seg-kit-c3-gemini.json").read_text())
+        gemini_panel = data["seg_kit_c3_gemini"]
+        self.assertEqual(gemini_panel["observed"], gemini_report["observed"])
+        self.assertEqual(gemini_panel["windows"], panel["windows"])
+        self.assertEqual(len(gemini_panel["observed"]), 3)
+        self.assertEqual(gemini_panel["spent_usd"], gemini_report["spent_usd"])
         page = (ROOT / "site" / "index.html").read_text()
         self.assertIn('id="seg-kit-c3-chatgpt"', page)
         self.assertIn("seg-kit-c3-chatgpt.md", page)
+        self.assertIn("seg-kit-c3-gemini.md", page)
 
     def test_churro_overlap_count_attached_to_gemini_and_churro_public_rows(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())

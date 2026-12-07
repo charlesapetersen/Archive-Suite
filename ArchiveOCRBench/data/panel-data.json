@@ -36958,6 +36958,65 @@
   },
   "spent_usd": 0
  },
+ "seg_kit_c3_gemini": {
+  "models": {
+   "gemini": "Gemini 3.7 Flash (Stanford gateway)"
+  },
+  "observed": [
+   {
+    "route": "gemini",
+    "box": "Sasha",
+    "known gaps": 175,
+    "right": 170,
+    "gap accuracy": 0.9714285714285714,
+    "false splits": 4,
+    "false merges": 1,
+    "pages exact": 0.8505747126436781,
+    "failed windows": 0
+   },
+   {
+    "route": "gemini",
+    "box": "IllustratedReview",
+    "known gaps": 146,
+    "right": 140,
+    "gap accuracy": 0.958904109589041,
+    "false splits": 6,
+    "false merges": 0,
+    "pages exact": 0.9115646258503401,
+    "failed windows": 0
+   },
+   {
+    "route": "gemini",
+    "box": "SC0122",
+    "known gaps": 188,
+    "right": 187,
+    "gap accuracy": 0.9946808510638298,
+    "false splits": 0,
+    "false merges": 1,
+    "pages exact": 0.9720670391061452,
+    "failed windows": 0
+   }
+  ],
+  "summary": {
+   "gemini": {
+    "pooled": 0.9764243614931237,
+    "targets_met": {
+     "Sasha": true,
+     "IllustratedReview": true
+    }
+   }
+  },
+  "target": {
+   "Sasha": 0.897,
+   "IllustratedReview": 0.93
+  },
+  "windows": {
+   "Sasha": 61,
+   "IllustratedReview": 50,
+   "SC0122": 68
+  },
+  "spent_usd": 1.894436
+ },
  "seg_general_train": {
   "pages": 1189,
   "rows": [

@@ -107,11 +107,11 @@ on the same six boxes, with coverage, false splits, missed starts, and exact gro
 The paired table counts each model's errors on the known gaps both models answered.
 The shared-error table reads the cached-reply replay counts from `segbench-results/seg-general-scale.json`.
 
-The GPT-6.2 teacher check in part 2 reads `seg-kit-c3-chatgpt.json`. Sol and Astra answered the
-same 179 c3 windows per model across Sasha, the Illustrated Review, and SC0122. The table covers
-those three boxes, whose results have different support from the Stanton and RG 165 review charts.
-The [measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md) gives the two
-relabel-screen targets, the historical references, and the paired document intervals.
+The teacher check in part 2 reads `seg-kit-c3-chatgpt.json` and `seg-kit-c3-gemini.json`.
+Sol, Astra and Gemini answered the same 179 c3 windows per model across Sasha, the Illustrated
+Review, and SC0122. The [GPT-6.2 measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md)
+and the [Gemini measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-gemini.md) give the
+relabel-screen targets, the historical references, and paired document intervals.
 
 The December 5 reference corrections are reflected in NES and word F1 for all 61 routes in `ocr-pages.csv` and both table-only FarmShare variants. Separate experiments scored on an older reference retain the “earlier truth” label. [Measurement card and offline replay results](../ArchiveProcessor/segbench-results/ocr-96-rescore-truth-fixes.md).
 
