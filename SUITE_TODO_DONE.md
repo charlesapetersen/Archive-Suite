@@ -21861,3 +21861,10 @@ No migration written: nothing to migrate.
   A focused SwiftPM harness around the app resolver, confirmation model and save transaction passed 32 Swift Testing tests and 24 XCTest tests, including both library cases of the new regression.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s179-verify -->
+
+- [x] **W50.rc2-notes-s178-verify — Protect new title and date edits from stale Zotero confirmation [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-178](verification/SUSPECTS.md#s-178--zotero-auto-fill-can-overwrite-an-edit-made-after-confirmation-was-prepared) on `b27a18852`. Applying a scratch confirmation overwrote a newer title or a newly filled date saved through the normal editor methods.
+  Apply checks the selected title and date, including date precision, against the preview before writing. A conflict leaves the saved note intact and asks the user to reopen auto-fill for a fresh review. Deselecting the changed field allows the other choice to apply and keeps the newer edit.
+  A scratch SwiftPM harness using the app's confirmation and save code passed 57 focused tests and 92 tests with the ArchiveNotesCore suite included.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s178-verify -->

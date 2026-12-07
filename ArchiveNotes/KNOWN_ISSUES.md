@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s178-verify, 2026-12-07) — Stale Zotero auto-fill could overwrite a newer edit
+
+If a selected title or date changed after the confirmation preview, Apply preserves the saved note
+and asks the user to reopen auto-fill to review the current values.
+(accepted: fixed by W50.rc2-notes-s178-verify)
+
 ## FIXED (W50.rc2-notes-s179-verify, 2026-12-07) — Equivalent Zotero links could disable auto-fill
 
 Notes identifies a Zotero item by its library and item key. Auto-fill accepts supported spellings of

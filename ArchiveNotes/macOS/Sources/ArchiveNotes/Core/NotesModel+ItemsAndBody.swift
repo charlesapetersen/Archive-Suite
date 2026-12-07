@@ -672,7 +672,7 @@ extension NotesModel {
     /// Commit just the fields the Zotero confirmation selected, plus its one refreshed Zotero reference.
     /// `resolved` is based on a snapshot taken before the sheet opened, so assigning it as a whole would
     /// reintroduce W23.h2's lost-update bug by discarding a body/edit that arrived while the sheet was open.
-    /// This transaction instead applies the derived field deltas to the current on-disk item.
+    /// This transaction applies the derived field deltas only if the selected fields still match the preview.
     func applyZoteroAutoFill(_ resolved: Item, basedOn base: Item,
                              target: ZoteroAutoFillReferenceTarget) async throws {
         guard let noteStore else { throw ZoteroAutoFillSaveError.storeUnavailable }
@@ -702,6 +702,11 @@ extension NotesModel {
             if target.sourceBlocks,
                !item.blocks.contains(where: { target.matches($0.source?.zoteroSelect) }) {
                 throw ZoteroAutoFillSaveError.referenceRemoved
+            }
+            let titleChanged = applyTitle && item.title != base.title
+            let dateChanged = applyDate && (item.date != base.date || item.datePrecision != base.datePrecision)
+            guard !titleChanged, !dateChanged else {
+                throw ZoteroAutoFillSaveError.metadataChanged
             }
             if applyTitle { item.title = resolved.title }
             if applyDate {
@@ -740,7 +745,7 @@ extension NotesModel {
     }
 
     enum ZoteroAutoFillSaveError: LocalizedError {
-        case storeUnavailable, itemMismatch, referenceMissing, referenceRemoved
+        case storeUnavailable, itemMismatch, referenceMissing, referenceRemoved, metadataChanged
 
         var errorDescription: String? {
             switch self {
@@ -748,6 +753,8 @@ extension NotesModel {
             case .itemMismatch: "The selected note changed before auto-fill could be applied."
             case .referenceMissing: "The selected Zotero reference is no longer available."
             case .referenceRemoved: "That Zotero reference was removed while the confirmation was open."
+            case .metadataChanged:
+                "A selected title or date changed after this preview. Close it and run Auto-fill from Zotero again to review the current values."
             }
         }
     }

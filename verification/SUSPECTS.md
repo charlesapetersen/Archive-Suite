@@ -2543,7 +2543,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteZoteroInspector.autoFillFromZotero`, `ZoteroAutoFillModel.resolvedItem` / `confirm`, and `NotesModel.applyZoteroAutoFill`.
 - **Suspected behaviour:** The confirmation describes changes against the item read before Zotero responds. Apply merges into the latest item, but selected title and date assignments do not compare the latest fields with that baseline. If a selected field changes before Apply, including while a previously empty field is preselected, the newer value is silently overwritten. The citation branch already compares its prior value and timestamp.
 - **Would confirm or clear it:** Prepare auto-fill for a scratch note with an empty title or date. Save a new value for a selected field through the ordinary model before applying, then confirm. Require the newer value to survive or an explicit fresh confirmation. Check intended replacements and concurrent edits to unselected fields.
-- **Status:** `open` · `W50.rc2-notes-s178-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s178-verify`). The [scratch regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NoteZoteroAttachmentTests.swift) reproduced both overwrites on unpatched `b27a18852` after ordinary title and date saves. Apply now checks the selected fields inside the note's save transaction and asks the user to review fresh values if a selected field changed. The SwiftPM run verified that the rejected Apply leaves the saved note intact, and that deselecting the changed field lets the other selection and citation update apply while preserving the newer edit.
 
 ### S-179 · Equivalent Zotero links can disable auto fill as ambiguous
 

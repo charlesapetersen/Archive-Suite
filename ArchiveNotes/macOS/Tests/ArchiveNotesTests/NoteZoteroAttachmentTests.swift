@@ -140,6 +140,50 @@ struct NoteZoteroAttachmentTests {
         }
     }
 
+    @Test("auto-fill refuses to replace a selected title or date edited after the preview",
+          arguments: AutoFillField.allCases)
+    func autoFillSelectedFieldChanged(field: AutoFillField) async throws {
+        try await withScratch { model, store, item in
+            let ref = try #require(ZoteroSelectLink.parse("zotero://select/library/items/NOTE1234"))
+            try #require(await model.attachZoteroReference(ref, to: item.id))
+            let base = try #require(await model.itemForZoteroAutoFill(item.id))
+            let target = ZoteroAutoFillReferenceTarget(selectLink: ref.selectLink,
+                                                       noteFrontMatter: true, sourceBlocks: false)
+            let csl = ZoteroCSLItem(type: nil, title: "Zotero title", author: nil,
+                                   issued: .init(dateParts: [[1843]], raw: nil), itemType: nil)
+            let sheet = ZoteroAutoFillModel(item: base, csl: csl, refSelectLink: ref.selectLink,
+                                           citation: "Refreshed citation", referenceTarget: target) { resolved in
+                try await model.applyZoteroAutoFill(resolved, basedOn: base, target: target)
+            }
+            #expect(sheet.selected == [.date], "the empty date is selected by default")
+            sheet.toggle(.title)
+
+            switch field {
+            case .title:
+                try #require(await model.setTitle("New user title", to: item.id))
+            case .date:
+                try #require(await model.setDate("1901-02", precision: .month, for: item.id))
+            }
+            let edited = try await store.load(item.id)
+
+            await #expect(throws: NotesModel.ZoteroAutoFillSaveError.metadataChanged) {
+                try await sheet.confirm()
+            }
+            #expect(try await store.load(item.id) == edited, "Apply must preserve the newer edit on disk")
+            #expect(!sheet.didCommit)
+
+            // Deselecting the changed field makes the other choice safe to apply.
+            sheet.toggle(field)
+            try await sheet.confirm()
+            let saved = try await store.load(item.id)
+            #expect(saved.title == (field == .title ? "New user title" : "Zotero title"))
+            #expect(saved.date == (field == .date ? "1901-02" : "1843"))
+            #expect(saved.datePrecision == (field == .date ? .month : .year))
+            #expect(saved.zotero.first?.citation == "Refreshed citation")
+            #expect(sheet.didCommit)
+        }
+    }
+
     @Test("auto-fill cannot erase a citation cached while its confirmation was open",
           arguments: [Optional<String>.none, "Older auto-fill citation"])
     func autoFillRace(citation: String?) async throws {
