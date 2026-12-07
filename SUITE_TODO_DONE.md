@@ -21595,3 +21595,10 @@ No migration written: nothing to migrate.
   Filed 1 new source-verified S2 suspect in `verification/SUSPECTS.md` and queued a failing-test-first verify+fix item in `SUITE_TODO.md` + `W50.rc2-tier2-signoff`: [S-209](verification/SUSPECTS.md#s-209--an-out-of-range-front-matter-quality-value-can-crash-or-hang-notes-list-view) (`W50.rc2-notes-s209-verify`, S2: `QualityInlineMenu` calls `String(repeating: "★", count: $0)` without bounding to `1...3`, trapping on negative `quality` or hanging on huge `Int32` values from front matter). Evidence: [W50.rc2-audit-notes-ui-integrations.md](verification/evidence/notes/W50.rc2-audit-notes-ui-integrations.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-audit-notes-ui-integrations -->
+
+- [x] **W50.rc2-audit-processor-legacy — Cross-family S1/S2 code audit of non-delta Archive Processor core and VisionOCRKit [M]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: light) · Completed 2026-12-07 (Codex Pass 1 `a6ad6af2f` + Gemini Pass 2 `a9ab27612` / this commit).
+  Completed independent cross-family Gemini Pass 2 across older non-delta hot paths in `ArchiveProcessor/macOS/Sources/` (`Capture/`, `Net/`, `OCR/`, `Tagging/`, `Models/`, `Views/`, `LocalModels/`, `Intents/`, `ManualReview/`, `Adoption/`) and `packages/VisionOCRKit/Sources/` (`$0` API spend, read-only source inspection, no Xcode builds or VM runs).
+  Cross-checked all 6 Codex Pass 1 suspects (`S-181`–`S-186`): 6 of 6 confirmed by direct source inspection, 0 refuted.
+  Zero new S1/S2 suspects filed; logged 3 post-1.0 / S3 notes (including atomic replacement in `FileRelayReceiver.persistProcessed` alongside `S-183`, `CompressedPage.write` cross-volume `replaceItemAt` currently unreachable in 1.0, and `CollectionSegmenter.isFilingName` UTF-8 byte-length cap). Evidence: [W50.rc2-audit-processor-legacy.md](verification/evidence/processor/W50.rc2-audit-processor-legacy.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-audit-processor-legacy -->
