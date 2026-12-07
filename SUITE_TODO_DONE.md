@@ -21511,3 +21511,9 @@ No migration written: nothing to migrate.
   Debug build succeeded with 0 warnings; `ArchiveProcessorTests` via `xcrun xctest` passed `154/154` (1 opt-in photograph holdout skipped, 0 failures); `test-text-layer.sh` (`ALL PASS`, including all S-127 first-side, both-sides, undo/redo, resume, and preservation checks) and `veraPDF` PDF/A-2b passed under heavy-lock; release-driver lint matched the pre-existing `CorpusConversionTool.swift` baseline.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s127-verify -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s7 — Opening the 1893 Chicago World’s Fair showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added a [downloadable mini-archive](docs/showcase-mini-archives/README.md) with five public-domain German Fraktur pages from the Chicago *Abendblatt*, a Processor clipping and a Notes starter with three page citations. The walkthrough compares the May 1 invitation to the fair with the paper's May 2 account of crowded streets. Credits identify each Library of Congress scan by URL and SHA-256.
+  Rendered and inspected all five pages, checked seven PDFKit search term and page pairs and both catalogue bindings from a fresh unzip, and resolved all three Notes targets after relocation. Local Apple Vision returned 20 lines from the clipping and misread the Fraktur headline. All 25 existing newspaper and Notes pack Python tests, the Markdown link check and redacted secrets scans passed. API spend was $0, with no Xcode build, heavy lock or Colab GPU.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s7 -->
