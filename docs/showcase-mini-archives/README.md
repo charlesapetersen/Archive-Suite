@@ -1,8 +1,8 @@
 # Showcase mini-archives
 
 Use sources from the Library of Congress, Japan’s National Diet Library, the Vernadsky
-National Library of Ukraine, Boston College Library and the Biblioteca Nazionale Centrale di
-Firenze to practice filing correspondence, reading dates across calendars, tracing footnotes
+National Library of Ukraine, Boston College Library, the Biblioteca Nazionale Centrale di
+Firenze and the National Library of China to practice filing correspondence, reading dates across calendars, tracing footnotes
 and reprints, or following a historical text in its original language.
 
 | Download | What you can try |
@@ -19,6 +19,7 @@ and reprints, or following a historical text in its original language.
 | [Ukraine by Two Calendars / Україна за двома календарями](ukraine-by-two-calendars.zip?raw=true) | Compare the date of Ukraine’s Fourth Universal with the meeting report, then see how Kyiv’s *Nova Rada* printed Julian and Gregorian dates after the 1918 calendar reform. Includes five searchable Ukrainian pages, a Processor clipping and five linked Notes citations. |
 | [Cyrus in Polytonic Greek / Κύρου Ἀνάβασις](cyrus-in-polytonic-greek.zip?raw=true) | Follow payments, the stated reason for the expedition and a river crossing in Xenophon’s *Anabasis*. Includes five searchable pages of Ancient Greek with scan-checked transcriptions, a Processor clipping and five linked Notes citations. |
 | [Dante in Aldine Italic / Dante in corsivo aldino](dante-in-aldine-italic.zip?raw=true) | Follow Dante from the dark wood to Virgil’s offer to guide him. Search the printed spellings **selua** and **uiaggio** in five pages of the 1502 Venetian edition, try a three-line clipping in Processor and trace five Notes citations back to the pages. Includes a line-by-line transcription. |
+| [The Thousand Character Classic / 千字文](the-thousand-character-classic.zip?raw=true) | Search the printed variant **天地元黃** and read down the columns of a 1910 woodblock edition. Follow the primer from the changing seasons to the two capitals across five searchable scans of Classical Chinese. Includes a scan-checked transcription, a Processor clipping and five linked Notes citations. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders

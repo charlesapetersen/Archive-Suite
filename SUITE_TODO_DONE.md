@@ -21886,3 +21886,9 @@ No migration written: nothing to migrate.
   Verified the extracted ZIP, original image bytes and pixels, 13 PDFKit searches, the catalogue binding, five relocated page links and 18 offline Python tests. API spend was $0.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261207-s11 -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s12 — The Thousand Character Classic showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added five public-domain scans of the 1910 Hengqingtang woodblock edition of *千字文*, with the printed heading and 106 verses transcribed in column order, a Processor clipping and five linked Notes citations. The [showcase](docs/showcase-mini-archives/README.md#showcase-mini-archives) records scan provenance, checksums and reuse terms.
+  Verified the original image streams and rendered pixels, 107 PDFKit Find hits and one expected miss, the catalogue binding, five relocated page links, eight offline pack checks and 40 existing offline Python tests. API spend was $0.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s12 -->
