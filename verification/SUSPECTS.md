@@ -2559,7 +2559,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OpenNoteByLinkIntent.perform`, `NotesShortcutBridge.router`, and `NotesDeepLinkRouter.handle`.
 - **Suspected behaviour:** The intent accepts any parseable URL with the Notes scheme prefix and calls an optional router. It then returns “Opened note” even if the URL is rejected by the router or the router has not been installed yet. Shortcut automation receives success when no open request was accepted.
 - **Would confirm or clear it:** Invoke the intent with an invalid note destination and with a valid scratch link before the bridge is ready. Require a truthful refusal or a queued request confirmed by the app. Then exercise a valid UUID and a full link with a ready router.
-- **Status:** `open` · `W50.rc2-notes-s180-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s180-verify`). On `97bdf05c9`, [the intent regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/OpenNoteByLinkIntentTests.swift) got a successful return for four invalid note destinations and for a valid scratch link with no connected router. A separate GPT-6.1 Sol review confirmed both baseline failures. The shortcut now reports an error for invalid destinations or an unavailable router and acknowledges the request after handing it to the router. Focused SwiftPM tests verified trimmed UUIDs and full links, including block targets, and one-time forwarding after the index is ready.
 
 ### S-181 · Live Capture can permanently delete an original when Trash refuses it
 

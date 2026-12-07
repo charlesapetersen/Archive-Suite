@@ -21930,3 +21930,10 @@ No migration written: nothing to migrate.
   The focused SwiftPM harness passed 51 tests, including all four regression cases. ArchiveNotesCore passed 33 Swift Testing tests and two XCTest tests.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s171-verify -->
+
+- [x] **W50.rc2-notes-s180-verify — Report rejected Open Note shortcut inputs [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-180](verification/SUSPECTS.md#s-180--open-note-from-shortcuts-can-report-success-without-opening-a-note) on `97bdf05c9`. Four invalid destinations and a valid scratch note link sent before the bridge connected all returned success without an open request. A separate GPT-6.1 Sol review confirmed the failures and reviewed the fix.
+  Shortcuts now reports an error for invalid destinations or an unavailable router. Archive Notes acknowledges a valid UUID or full link once the router accepts it, retaining the block target and the index-readiness gate.
+  Passed 12 focused SwiftPM tests covering the intent, router and Reader source-link parsing. The existing named-pasteboard ticket test failed the same two assertions on both the baseline and the fix in the SwiftPM harness.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s180-verify -->

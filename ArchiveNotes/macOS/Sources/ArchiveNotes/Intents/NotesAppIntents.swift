@@ -1,5 +1,6 @@
 import AppIntents
 import AppKit
+import ArchiveCore
 import ArchiveNotesCore
 import Foundation
 
@@ -75,23 +76,38 @@ struct OpenNoteByLinkIntent: AppIntent {
     @Parameter(title: "Note Link or UUID")
     var linkOrID: String
 
+    private enum OpenError: Error, CustomLocalizedStringResourceConvertible {
+        case invalidDestination
+        case routerUnavailable
+
+        var localizedStringResource: LocalizedStringResource {
+            switch self {
+            case .invalidDestination:
+                "Provide a valid note UUID or archivenotes:// link."
+            case .routerUnavailable:
+                "Open the Notes window in Archive Notes, then run the shortcut again."
+            }
+        }
+    }
+
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         NSApp.activate(ignoringOtherApps: true)
         let trimmed = linkOrID.trimmingCharacters(in: .whitespacesAndNewlines)
-        let url: URL?
-        if trimmed.lowercased().hasPrefix("archivenotes://") {
-            url = URL(string: trimmed)
-        } else if let uuid = UUID(uuidString: trimmed) {
-            url = URL(string: "archivenotes://open?id=\(uuid.uuidString.lowercased())")
+        let destination: DurableLink?
+        if let id = UUID(uuidString: trimmed) {
+            destination = .notesOpen(id: id, block: nil)
         } else {
-            url = nil
+            destination = URL(string: trimmed).flatMap(DurableLink.init(url:))
         }
-        guard let url else {
-            return .result(dialog: "Provide a valid note UUID or archivenotes:// link.")
+        guard case .notesOpen(let id, let block) = destination else {
+            throw OpenError.invalidDestination
         }
-        NotesShortcutBridge.shared.router?.handle(url)
-        return .result(dialog: "Opened note in Archive Notes.")
+        guard let router = NotesShortcutBridge.shared.router else {
+            throw OpenError.routerUnavailable
+        }
+        router.enqueueOpen(id: id, block: block)
+        return .result(dialog: "Sent the open request to Archive Notes.")
     }
 }
 

@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s180-verify, 2026-12-07) — Open Note in Shortcuts could falsely report success
+
+The shortcut reports an error for an invalid note destination or when the Notes window is still connecting.
+It acknowledges valid UUIDs and links once Archive Notes accepts the request.
+(accepted: fixed by W50.rc2-notes-s180-verify)
+
 ## FIXED (W50.rc2-notes-s213-verify, 2026-12-07) — An active keyword search could show stale results
 
 Reload Library and editor saves now refresh the active keyword matches, relevance ranks and excerpts.

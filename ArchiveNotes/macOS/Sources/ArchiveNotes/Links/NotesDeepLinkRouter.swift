@@ -26,6 +26,10 @@ final class NotesDeepLinkRouter: ObservableObject {
         guard case .notesOpen(let id, let block) = DurableLink(url: url) else {
             return
         }
+        enqueueOpen(id: id, block: block)
+    }
+
+    func enqueueOpen(id: UUID, block: Int?) {
         pendingOpen = PendingOpen(id: id, block: block)
     }
 
