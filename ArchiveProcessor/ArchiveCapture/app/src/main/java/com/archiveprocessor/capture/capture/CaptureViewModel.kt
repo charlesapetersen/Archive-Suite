@@ -708,13 +708,16 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         val id = selectedItemId ?: return
         val i = items.indexOfFirst { it.id == id }
         if (i >= 0) {
-            val oldGroupId = items[i].groupId
+            val original = items[i]
+            val oldGroupId = original.groupId
             // Build the full reclassify chain (SPEC A3): G→H→I carries "G,H" so the Mac tombstones
             // every prior group, not just the immediate predecessor. Append the old group to any
             // existing chain. Persisted on the item so retry/resume/autoRetry keep sending it.
-            val chain = items[i].replacesGroupId?.let { "$it,$oldGroupId" } ?: oldGroupId
-            val updated = items[i].copy(type = type, groupId = newGroupId(), quality = null,
-                state = UploadState.PENDING, replacesGroupId = chain)
+            val chain = original.replacesGroupId?.let { "$it,$oldGroupId" } ?: oldGroupId
+            // Choosing Box or Folder supplies the classification this recovered photo was waiting for.
+            val updated = original.copy(type = type, groupId = newGroupId(), quality = null,
+                state = UploadState.PENDING, replacesGroupId = chain,
+                needsReview = original.needsReview && type == GroupType.DOCUMENT)
             items[i] = updated
             clearSelection()
             persist()
@@ -789,8 +792,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             if (it.groupId == gid && it.type == GroupType.DOCUMENT) {
                 // Stamp the segment's tags so any page not yet uploaded (captured offline) carries them
                 // when it uploads; already-uploaded pages get the tags via the segment-complete signal.
-                // W23.m8: this is also the one place a recovery hold lifts — the operator has now said what
-                // these pages are, so they become sendable with the classification they just supplied.
+                // W23.m8: applying the sheet confirms these recovered photos are document pages.
                 val stamped = it.copy(quality = it.quality ?: quality, year = year, month = month,
                     needsReview = false)
                 items[i] = stamped

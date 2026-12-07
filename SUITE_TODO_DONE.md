@@ -21629,3 +21629,7 @@ No migration written: nothing to migrate.
   Fixed [S-188](verification/SUSPECTS.md#s-188--android-cable-recovery-can-strand-a-restored-upload) by restoring interrupted sends as pending. The focused regression on unpatched `c56fc224f` received the first saved JPEG and timed out waiting for the second. The full Android `./gradlew testDebugUnitTest` run passed all 108 tests after the fix. The simulated accessory received both original JPEGs with stable page identities, the ended segment with both sequence numbers and its tags, and then the final zero heartbeat from the same phone identity.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s188-verify -->
+- [x] **W50.rc2-comp-s192-verify — Release recovered Android photos when classified as markers [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-192](verification/SUSPECTS.md#s-192--android-can-strand-a-recovered-photo-after-box-or-folder-classification). Both marker cases failed on unpatched `218f0d764` after reopening, automatic retry and applying Review. Choosing Box or Folder now clears the selected photo's hold and sends it with the chosen type. The other recovered photo stays held until Review. The Android `./gradlew testDebugUnitTest` suite passed all 115 tests, including both marker cases, original JPEGs and the final zero-pending heartbeat.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s192-verify -->

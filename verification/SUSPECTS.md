@@ -2645,7 +2645,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** Android `CaptureViewModel.reclassifySelected`, `finalizeSegment`, `enqueueUpload` and `CapturedItem.needsReview`.
 - **Suspected behaviour** Selecting a held recovery photo and tapping Box or Folder changes its type and group but copies needsReview unchanged. The send gate refuses it, and Review can no longer clear its hold because finalization only unholds document pages. The photo persists unsent and counted in every heartbeat, holding Mac Finish despite the operator having explicitly classified it.
 - **Would confirm or clear it** Restore a held scratch JPEG. Select it, reclassify as Box or Folder, and require a correctly typed send, a cleared hold and a zero heartbeat after receipt. Include a relaunch and an untouched held page.
-- **Status** `open` · `W50.rc2-comp-s192-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+- **Status** `fixed` (2026-12-07, `W50.rc2-comp-s192-verify`). Both [Android regressions](../ArchiveProcessor/ArchiveCapture/app/src/test/java/com/archiveprocessor/capture/capture/AoaCaptureRecoveryTest.kt) failed on unpatched `218f0d764` because the selected marker stayed held after reopening, automatic retry and applying Review. With the fix, the simulated Mac received each marker with the chosen type and original JPEG. The other recovered photo stayed held until Review, and the queue reported zero pending after both receipts and document completion. All 115 tests passed with `./gradlew testDebugUnitTest`. [Codex and Gemini source audit](evidence/capture/W50.rc2-audit-companions.md).
 
 ### S-193 · Android can report an empty queue before recovering photos from disk
 

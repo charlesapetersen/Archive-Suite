@@ -6,6 +6,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - When Resume Run restores the files already shown, the run can finish and leave Start disabled with “Checking the selected folders…”. Clear and re-add the same files to start another run. [Scratch VM reproduction](../verification/evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (queued: W50.rc2-proc-s212-verify)
 
+## FIXED (2026-12-07) — Android could keep a recovered Box or Folder photo waiting for review
+
+- Classifying a recovered photo as Box or Folder now lets Archive Capture send that photo. The other recovered photos still wait for classification. [Verification record](../verification/SUSPECTS.md#s-192--android-can-strand-a-recovered-photo-after-box-or-folder-classification) (accepted: fixed by W50.rc2-comp-s192-verify)
+
 ## FIXED (2026-12-07) — Android cable uploads could stall after reopening Archive Capture
 
 Archive Capture now retries pages whose upload was interrupted when the app closed. The saved page

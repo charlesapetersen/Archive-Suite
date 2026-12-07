@@ -227,6 +227,73 @@ class AoaCaptureRecoveryTest {
         assertTrue(pages.none { it.file.exists() })
     }
 
+    @Test fun classifyingRecoveredPhotoAsBoxReleasesOnlyThatPhoto() {
+        checkRecoveredMarker(GroupType.BOX)
+    }
+
+    @Test fun classifyingRecoveredPhotoAsFolderReleasesOnlyThatPhoto() {
+        checkRecoveredMarker(GroupType.FOLDER)
+    }
+
+    private fun checkRecoveredMarker(type: GroupType) {
+        Prefs(app).saveEndpoint(MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa"))
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val recoveryGroup = "g01234567"
+        val captureDir = File(app.filesDir, "capture").apply { mkdirs() }
+        val jpegs = listOf(jpeg(Color.BLACK), jpeg(Color.WHITE))
+        val pages = jpegs.mapIndexed { index, bytes ->
+            val seq = index + 1
+            val file = File(captureDir, "img_$seq.jpg").apply { writeBytes(bytes) }
+            CapturedItem(seq.toLong(), file, recoveryGroup, seq, GroupType.DOCUMENT, needsReview = true)
+        }
+        assertTrue(store.save(pages, seq = 2, nextId = 3, currentGroupId = "g89abcdef",
+            pendingTagGroupId = null, endedSegments = emptyList()))
+
+        val vm = newModel()
+        assertEquals(2, vm.heldForReviewCount)
+        vm.tapItem(pages.first().id)
+        vm.reclassifySelected(type)
+        waitFor("offline marker classification on disk") {
+            store.load()?.items?.firstOrNull()?.type == type
+        }
+        retireModel(vm)
+
+        val reopened = newModel()
+        val marker = reopened.items.first()
+        val requests = ConcurrentLinkedQueue<AoaTestRequest>()
+        nextAttachment.set(MockAoaMac(statusFor = { request -> requests.add(request); 200 }))
+        reopened.setUsbForeground(true)
+        waitFor("initial pending heartbeat") {
+            requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "2" }
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(8))
+        waitFor("automatic retry heartbeat") { requests.count { it.route == "/phone/status" } >= 2 }
+        val unreviewedBeforeApply = reopened.items.filter { it.needsReview }.map { it.id }
+        reopened.reviewRecoveredPhotos()
+        val reviewedGroup = reopened.pendingTagGroupId
+        reopened.applyTagsAndContinue(null, null, null)
+
+        assertFalse("${type.wire} stayed held after relaunch, automatic retry, and applying Review",
+            reopened.items.any { it.id == marker.id && it.needsReview })
+        assertEquals(listOf(pages.last().id), unreviewedBeforeApply)
+        assertEquals(recoveryGroup, reviewedGroup)
+        waitFor("both receipts, segment completion and drained heartbeat") {
+            reopened.items.isEmpty() &&
+                requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "0" }
+        }
+
+        val received = requests.filter { it.route == "/photo" }
+        val markerRequest = received.single { it.headers["x-seq"] == marker.seq.toString() }
+        assertEquals(type.wire, markerRequest.headers["x-type"])
+        assertEquals(marker.groupId, markerRequest.headers["x-group"])
+        assertEquals(recoveryGroup, markerRequest.headers["x-replaces"])
+        assertArrayEquals(jpegs.first(), markerRequest.body)
+        val reviewedDocument = received.single { it.headers["x-seq"] == pages.last().seq.toString() }
+        assertEquals(GroupType.DOCUMENT.wire, reviewedDocument.headers["x-type"])
+        assertEquals(recoveryGroup, reviewedDocument.headers["x-group"])
+        assertArrayEquals(jpegs.last(), reviewedDocument.body)
+    }
+
     private fun jpeg(color: Int): ByteArray {
         val bitmap = Bitmap.createBitmap(4, 3, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         return ByteArrayOutputStream().use { out ->
