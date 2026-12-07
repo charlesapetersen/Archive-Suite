@@ -21747,3 +21747,8 @@ No migration written: nothing to migrate.
   Verified `159/159` `ArchiveProcessorTests` via `xcrun xctest` (`0` failures, 1 opt-in holdout skipped) including new `CaptureTrashTests`.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-proc-s181-verify -->
+- [x] **W50.rc2-notes-s208-verify — Bound NoteExportComposer filenames by APFS UTF-8 bytes [S · S2 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-208](verification/SUSPECTS.md#s-208--noteexportcomposerfilenamefor-caps-by-characters-instead-of-utf-8-bytes) in `NoteExport.swift` by capping exported filenames by UTF-8 byte length on whole-character boundaries and stripping NUL bytes.
+  Verified `ArchiveNotesTests/NoteExportTests` passed under `mac-heavy-lock` (`** TEST SUCCEEDED **`).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s208-verify -->

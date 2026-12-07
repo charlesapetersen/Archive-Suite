@@ -166,13 +166,29 @@ enum NoteExportComposer {
         return String(s)
     }
 
-    /// A file name for `title`: no path separators or colons, no leading dot, at most 120 characters.
+    // Reserve space under the 255-byte filename limit for the last numbered attempt and longest extension.
+    private static let stemByteLimit: Int = {
+        let extensions = NoteExportFormat.allCases.map(\.fileExtension) + [NoteExportWriter.zoteroFileExtension]
+        let extensionBytes = extensions.map { $0.utf8.count }.max() ?? 0
+        return 255 - " \(NoteExportWriter.maxAttempts).".utf8.count - extensionBytes
+    }()
+
+    /// A filename stem for `title`: no NUL, path separators, colons, or leading dot.
     static func fileName(for title: String) -> String {
-        var name = title.map { "/:\\".contains($0) || $0.isNewline ? "-" : $0 }.reduce(into: "") { $0.append($1) }
+        var name = ""
+        for character in title where character != "\0" {
+            name.append("/:\\".contains(character) || character.isNewline ? "-" : character)
+        }
         name = name.trimmingCharacters(in: .whitespaces)
         while name.hasPrefix(".") { name.removeFirst() }
-        if name.count > 120 { name = String(name.prefix(120)).trimmingCharacters(in: .whitespaces) }
-        return name.isEmpty ? "Untitled" : name
+
+        var remaining = stemByteLimit
+        var stem = name.prefix { character in
+            remaining -= String(character).utf8.count
+            return remaining >= 0
+        }
+        while let last = stem.last, last.isWhitespace { stem.removeLast() }
+        return stem.isEmpty ? "Untitled" : String(stem)
     }
 }
 
@@ -456,6 +472,9 @@ enum NoteExportDestination {
 @MainActor
 enum NoteExportWriter {
 
+    fileprivate nonisolated static let maxAttempts = 999
+    fileprivate nonisolated static let zoteroFileExtension = "json"
+
     enum ExportError: LocalizedError {
         case refused(String)
         case noName(String)
@@ -474,7 +493,7 @@ enum NoteExportWriter {
             throw ExportError.refused(why)
         }
         let name = NoteExportComposer.fileName(for: "\(folder) Sources")
-        return try writeNew(data, base: name, ext: "json", into: destination)
+        return try writeNew(data, base: name, ext: zoteroFileExtension, into: destination)
     }
 
     /// Write every source into `folder` as `format`. Returns what was written, in order.
@@ -518,8 +537,6 @@ enum NoteExportWriter {
         let name = attempt == 1 ? base : "\(base) \(attempt)"
         return folder.appendingPathComponent(ext.map { "\(name).\($0)" } ?? name, isDirectory: ext == nil)
     }
-
-    private static let maxAttempts = 999
 
     /// Write `data` to a new file; a name already taken moves on to the next.
     private static func writeNew(_ data: Data, base: String, ext: String, into folder: URL) throws -> URL {

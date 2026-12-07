@@ -86,8 +86,11 @@ struct NoteExportTests {
     @Test func fileNamesAreSafe() {
         #expect(NoteExportComposer.fileName(for: "a/b:c") == "a-b-c")
         #expect(NoteExportComposer.fileName(for: "..hidden") == "hidden")
+        #expect(NoteExportComposer.fileName(for: ". .hidden") == " .hidden")
         #expect(NoteExportComposer.fileName(for: "   ") == "Untitled")
-        #expect(NoteExportComposer.fileName(for: String(repeating: "x", count: 300)).count == 120)
+        #expect(NoteExportComposer.fileName(for: "\0..a\0b\0") == "ab")
+        #expect(NoteExportComposer.fileName(for: " \0 ") == "Untitled")
+        #expect(NoteExportComposer.fileName(for: String(repeating: "x", count: 300)).utf8.count == 246)
     }
 
     @Test func exportOptionsDefaultToSeparateAndOfferBothOrdersForMultipleItems() {
@@ -175,6 +178,60 @@ struct NoteExportTests {
                                                   as: .markdown, into: scratch.out, storeRoot: scratch.store, archiveRoots: [])
         #expect(written.map(\.lastPathComponent) == ["Plain.md"])
         #expect(try String(contentsOf: written[0], encoding: .utf8).contains("Body text."))
+    }
+
+    @Test(arguments: [("漢", 90, 81), ("कि", 90, 40), ("ש", 130, 122), ("Я", 130, 122)])
+    func longMultilingualTitlesExportOnWholeCharacterBoundaries(_ example: (String, Int, Int)) throws {
+        let (character, count, fittingCount) = example
+        let scratch = try Scratch()
+        let text = String(repeating: character, count: count)
+        let base = "a" + String(repeating: character, count: fittingCount)
+        let original = try source(item("a" + text, leading: "First body."), in: scratch)
+        let withNUL = try source(item("a\0" + text, leading: "Second body."), in: scratch)
+
+        let first = try #require(NoteExportWriter.export([original], as: .markdown, into: scratch.out,
+                                                        storeRoot: scratch.store, archiveRoots: []).first)
+        #expect(first.lastPathComponent.utf8.count <= 255)
+        #expect(first.lastPathComponent == "\(base).md")
+        #expect(try String(contentsOf: first, encoding: .utf8).contains("First body."))
+
+        let second = try #require(NoteExportWriter.export([withNUL], as: .markdown, into: scratch.out,
+                                                         storeRoot: scratch.store, archiveRoots: []).first)
+        #expect(second.lastPathComponent == "\(base) 2.md")
+        #expect(scratch.names().allSatisfy { $0.utf8.count <= 255 && !$0.utf8.contains(0) })
+        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second body."))
+    }
+
+    @Test func longMarkdownTitleFitsTheImageFolderAndDocument() throws {
+        let scratch = try Scratch()
+        let base = String(repeating: "漢", count: 82)
+        let note = item(base + "字", leading: "![Red](assets/red.png)")
+        let src = try source(note, in: scratch, assets: ["red.png": Self.png])
+        let written = try NoteExportWriter.export([src, src], as: .markdown, into: scratch.out,
+                                                  storeRoot: scratch.store, archiveRoots: [])
+        #expect(written.map(\.lastPathComponent) == [base, "\(base) 2"])
+        for folder in written {
+            #expect(scratch.names(folder) == ["assets", "\(base).md"])
+            #expect(try Data(contentsOf: folder.appendingPathComponent("assets/red.png")) == Self.png)
+        }
+    }
+
+    @Test func longZoteroExportNameFitsTheLargestCollisionSuffix() throws {
+        let scratch = try Scratch()
+        let base = String(repeating: "漢", count: 82)
+        let folderTitle = base + String(repeating: "字", count: 8)
+        let original = Data("[]".utf8)
+        for attempt in 1...998 {
+            let name = attempt == 1 ? base : "\(base) \(attempt)"
+            try original.write(to: scratch.out.appendingPathComponent("\(name).json"))
+        }
+        let data = Data("[{\"itemType\":\"book\"}]".utf8)
+        let saved = try NoteExportWriter.writeZoteroJSON(data, folder: folderTitle, into: scratch.out,
+                                                       storeRoot: scratch.store, archiveRoots: [])
+        #expect(saved.lastPathComponent == "\(base) 999.json")
+        #expect(saved.lastPathComponent.utf8.count == 255)
+        #expect(try Data(contentsOf: saved) == data)
+        #expect(try Data(contentsOf: scratch.out.appendingPathComponent("\(base) 998.json")) == original)
     }
 
     @Test func markdownWithImagesIsAFolderWhoseLinksStillWork() throws {
