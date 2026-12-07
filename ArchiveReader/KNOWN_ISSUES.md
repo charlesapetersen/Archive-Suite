@@ -610,3 +610,7 @@ token is judged on its own, and the rest of the file's undo still goes ahead. Te
   xattr writes) were never serialized and still are not. (accepted: NSFileCoordinator's write claims exclude each other; Finder and raw xattr writers never coordinated).
 - **Counts are exact strings:** a re-cased copy (`unread` put back where the change removed `Unread`) is not
   counted, so undo still adds `Unread`. This is unchanged from before, and matches the path's exact matching of Read/Unread. (accepted: matches the path's exact matching of Read and Unread).
+
+### Segment Export refuses Processor glyphless-OCR PDFs (verified 2026-12-06, W49.reader-segment-processor-text-check)
+
+- **PDFKit page copy collapses `ArchiveOCR` glyphless text layers to a single character:** `SegmentPDFExport.makePDF` copies pages via `PDFPage.copy()` + `PDFDocument.insert` + `dataRepresentation()`, which causes Quartz to drop `/CIDToGIDMap`, collapse all CIDs mapped to blank GID `1` into `<0001>`, and rewrite `/ToUnicode` to a single character (turning the entire invisible OCR layer into repeated copies of the first glyph). `SegmentPDFExport.samePage` catches this text corruption and refuses both partial and full-book exports of Processor glyphless-OCR PDFs with `Failure.pageChanged` before publication; standard-font text pages are unaffected. (queued: W49.reader-segment-glyphless-copy)
