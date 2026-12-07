@@ -1282,8 +1282,9 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
 
 - The Mac 2B sends c3 but was trained on c1 requests whose labels keep a whole magazine as one document
   (`train_seg.py` `PROMPT_ID = "c1"`). On the development boxes c3 left it where c1 had it (90.3% of pages exact
-  held out on both), so the new rule 10 changes little for the 2B; teaching it the article rule means relabelling
-  the training windows and retraining on a cluster. (queued: W47.wh-seg-kit-c3)
+  held out on both), so the new rule 10 changes little for the shipped 2B. W47.wh-seg-kit-c3 trained an
+  updated candidate on relabelled windows. It now awaits evaluation on untouched collections before shipping.
+  (queued: W46.seg-general-eval-ship)
 
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 

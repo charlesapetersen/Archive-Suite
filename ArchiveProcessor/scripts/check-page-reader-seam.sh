@@ -18,17 +18,31 @@ if [ "${1:-}" = "--self-test" ]; then
     printf 'func plantedRead(client: VisionReader, url: URL) async throws { _ = try await client.ocr(imageURL: url) }\n' \
         > "$tmp/ArchiveProcessor/PlantedRead.swift"
     if PAGE_READER_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: a client.ocr( call passed"; exit 1; fi
-    echo "✓ page-reader seam self-test: catches a client.ocr( call, passes an ocr property comparison"; exit 0
+    rm "$tmp/ArchiveProcessor/PlantedRead.swift"
+    recovery="$tmp/ArchiveProcessor/OCR/TextLayerCatalogueRecoveryTests.swift"
+    grep -F 'let reread = try await VisionClient' "$recovery" > "$tmp/duplicate" || exit 2
+    cat "$tmp/duplicate" >> "$recovery"
+    if PAGE_READER_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: a duplicate fixture read passed"; exit 1; fi
+    echo "✓ page-reader seam self-test: catches direct and duplicate reads, passes an ocr property comparison"; exit 0
 fi
 cd "${PAGE_READER_SEAM_ROOT:-$(dirname "$script")/../macOS/Sources/ArchiveProcessor}" || exit 2
 seam="OCR/PageReaders.swift"
+# This Debug-only fixture rereads a scratch crop to check which half of a facing-page scan survived.
+fixture_read='let reread = try await VisionClient(settings: .default).ocr(imageURL: imageURL).text?.uppercased() ?? ""'
 files=$(find . -name '*.swift' ! -name '*TestDriver.swift' ! -name '*Contract.swift' ! -path "./$seam" | sort)
 # A call of a client's ocr (not its definition), or a page-reading client made outside the seam: VisionClient and
 # the direct-provider clients are page readers only, so constructing one anywhere else reads around the protocol.
 # `x.ocr` with or without its call (a method reference; not the `.ocr` phase case or an `ap.ocr.` identifier), and an
 # unqualified `ocr(imageURL:` (a call from inside an extension of a client).
 hits=$(grep -nE '[A-Za-z0-9_)]\.ocr([^A-Za-z0-9_.]|$)|^\s*\.ocr\(|(^|[^.A-Za-z_])ocr\(imageURL:|(^|[^A-Za-z])(VisionClient|AnthropicClient|GeminiClient|MistralClient)\(' $files \
-       | grep -vE '^\./[^:]+:[0-9]+:\s*(///|//)' | grep -v 'func ocr(' || true)
+       | grep -vE '^\./[^:]+:[0-9]+:\s*(///|//)' | grep -v 'func ocr(' \
+       | awk -v fixture="$fixture_read" '
+           {
+               call = $0
+               if (sub(/^\.\/OCR\/TextLayerCatalogueRecoveryTests\.swift:[0-9]+:[[:space:]]*/, "", call) &&
+                   call == fixture && ++seen == 1) next
+               print
+           }')
 # Drop a hit whose every `.ocr` is a compared or coalesced property: blank those uses and test the line again.
 hits=$(printf '%s\n' "$hits" | while IFS= read -r h; do
     [ -n "$h" ] || continue

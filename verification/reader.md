@@ -9,7 +9,8 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b1`, 2026-10-12.
   `W23.m9`, `W24.jpeg1`, `W24.cal1-reader`, `W26.walk2`, `W14.2-fu`). `SPEC/tag-format.md` is the contract
   behind R-05 and R-45.
 - **Sources and code read at:** `caefe33a`.
-- **Count:** `unproven 25 · works 19 · broken 3 · fixed-pending-recheck 0 · dropped 1` (2026-11-27: R-35 → works by `W40.fix-reader-docpanekeys-vm-harness`; before that 2026-11-26, after `W40.h2` re-checked the `fixed-pending-recheck` rows at HEAD: works: R-04, R-11, R-17, R-20, R-21, R-23, R-25, R-28, R-29, R-30, R-36, R-37, R-43, R-44, R-45, R-46, R-47, R-48; broken: R-12, R-13, R-16; fixed-pending-recheck: R-35; dropped: R-26).
+- **Count:** `unproven 25 · works 20 · broken 2 · fixed-pending-recheck 0 · dropped 1` (2026-12-06: R-16
+  passed the RC re-check. The remaining broken rows are R-12 and R-13.)
   Earlier: Updated by `W40.g1-reader-2-ledger`, 2026-11-06, from the owner's Reader session 2 ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md)) and what it left on disk ([`evidence/reader/W40.g1-reader-2-ledger-on-disk.md`](evidence/reader/W40.g1-reader-2-ledger-on-disk.md)).
 
 **Runtime evidence, for every row below: none yet.** The W40.a3 full VM suite
@@ -294,7 +295,7 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   `AppSettings.setHiddenColumns`.
 - **Real-path test:** `ArchiveReaderTests/ProvenanceColumnTests.testProvenanceColumnIsPresentAndHiddenOnlyByDefault`,
   `.testNavigationModelPublishesIndexedClassificationForTheTable`; `ArchiveReaderUITests/NavigationUITests.testColumnHeadersExist`.
-  No test uses the header picker.
+  `ArchiveReaderUITests/ColumnHeaderUITests.testHeaderMenuShowsAndHidesAColumn` uses the header picker.
 - **Runtime evidence:** [`evidence/reader/W40.d7-at-size.md`](evidence/reader/W40.d7-at-size.md), 115,999 rows, `-O`, main thread: one tag edit → list 1,561 ms; `recompute()`
   1,021 ms; a sort change 0.96–5.5 s; the table's per-change refresh 107 ms. Scrolling's cell work is 2.7 ms a row
   (no frame rate measured; the unit host draws nothing).
@@ -307,6 +308,8 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   - 2026-10-31 W40.fix-reader-list-recompute-at-size — `fixed-pending-recheck`: at 115,999 rows, `-O`, one tag edit → list 139 ms, a warm sort change 62–171 ms, the table's per-change refresh 21 ms; `ReaderAtSizeTests` asserts 400 ms budgets. A sort's first sight of its keys still costs up to 2.7 s once per session. Scrolling's frame rate is still unmeasured. [`evidence/reader/W40.fix-reader-list-recompute-at-size.md`](evidence/reader/W40.fix-reader-list-recompute-at-size.md).
   - 2026-11-06 W40.g1-reader-2-ledger — stays `fixed-pending-recheck`. In the owner's session 2, on the 5,039-file sample: the Columns chip turned a column off and on, the ⚑ and ⚠︎ headers' tooltips and sorts worked, and at the narrowest window the Read column stayed in view ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md), task 1). Not shown: the right-click header picker (row 3 asks for the columns there: `W40.fix-reader-columns-in-header`) and the at-size stall the fix is for, which a 5,039-file session does not reach. No sort caret on ⚑ and ⚠︎ (row 4, C): `W40.fix-reader-sort-indicator-icons`.
   - 2026-11-26 W40.d11 — stays `broken` (the at-size items). On 113 PDFs the Processor wrote, in the VM, the Capture marker column appeared once the index had read page 2, and every row's Document date, Capture marker, Quality and Read cells read as the Processor wrote them (`ContractJourneyUITests`, 113 of 113). [`evidence/core/W40.d11-contract.md`](evidence/core/W40.d11-contract.md).
+  - 2026-12-06 W50.rc-reverify — the default headers and the live right-click picker passed at `38456873f`.
+    The optimized watcher and edit chain at scale still needs its RC re-run. [RC verification](evidence/core/W50.rc-reverify.md)
 - **Notes:** the headers read "Type" and "Read". There are also flag (⚑) and warning (⚠︎) columns that no
   guide lists.
 
@@ -357,17 +360,21 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   save dialog. `NavigationModel.saveCurrentSearch` (`Views/NavigationModel.swift:272`) saves; `applyScope`
   (`:342`) enters the scope. Rename and delete are in the sidebar context menu. Persistence is
   `persistViewState` and `restoreViewState` (`:603-627`).
-- **Real-path test:** `ArchiveReaderUITests/TriageJourneyUITests.testTriageWritesKeepEveryOtherTagColourAndByte` (step 7, 8); `ArchiveReaderTests/SavedSearchTests.testSaveApplyRoundTripReloads`, `.testRenamePersists`
-  (store only); `ArchiveReaderTests/LibrarySortFilterTests.testEffectiveSubjectsUnion`. No test goes through
-  `applyScope` or a restored scope. View-state persistence is off in UI-test mode, so no UITest can cover the
-  relaunch half.
-- **Runtime evidence:** 2026-10-15 · `f5c31a95` · [`evidence/reader/W40.d8-triage.md`](evidence/reader/W40.d8-triage.md) (synthetic fixture and the real-corpus sample): Save Current Search… from a tag filter, the scope lists the two tagged files, Clear restores the full list, the smart folder survives a relaunch, and its context-menu Delete removes it. No file was written by any of it. 2026-11-06 · owner session reader-2, task 6 ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md)): an Advanced Search with an OCR-text rule was saved as a smart folder and reopened with Edit Smart Folder… to change a rule, both working; the smart folder showed no item count (row 23).
-- **Status:** `broken` — `W40.fix-reader-smart-folders` (S4)
+- **Real-path test:** `ArchiveReaderUITests/AdvancedSearchUITests.testSmartFolderCountsAndPreviewsOnlyForUserTextSearch`
+  covers the OCR-rule scope and count. `ArchiveReaderUITests/TriageJourneyUITests.testTriageWritesKeepEveryOtherTagColourAndByte`
+  covers saving, selecting, clearing and deleting a smart folder. `ArchiveReaderTests/SavedSearchTests.testSaveApplyRoundTripReloads`
+  and `.testRenamePersists` cover the saved records. View-state restoration is disabled in UI-test mode.
+- **Runtime evidence:** 2026-12-06 · `38456873f` · the Reader VM re-check showed the count on a saved OCR-rule
+  folder, plain filenames in the saved scope, and snippets only during an explicit text search.
+  [RC verification](evidence/core/W50.rc-reverify.md). Earlier evidence covers the triage flow, relaunch, and
+  the owner's Advanced Search edit. [Triage journey](evidence/reader/W40.d8-triage.md) · [Reader session 2](sessions/reader-2-returned.md)
+- **Status:** `works`
 - **History:**
   - 2026-10-12 W40.b1 — row written, `unproven`.
   - 2026-10-15 W40.d8 — runtime evidence added; stays `unproven`: rename, the count badge, the pre-filled name and a restored scope after relaunch were not shown (view-state restore is off in UI-test mode).
   - 2026-11-06 W40.g1-reader-2-ledger — `unproven` → `broken`: with the owner watching, smart folders showed no count where folders do (row 23, C), the count this row promises; and one with an OCR-text rule lists snippets when the user is not searching (row 24). Fix item `W40.fix-reader-smart-folders` (S4). Saving and editing worked.
-- **Notes:** a smart folder that includes an OCR query shows no count badge.
+  - 2026-12-06 W50.rc-reverify — `broken` → `works`. The targeted VM test re-checked the missing count
+    and unwanted snippets on the current build.
 
 ### R-17 · View state survives a relaunch
 

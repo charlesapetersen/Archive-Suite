@@ -121,7 +121,8 @@ Written by `W40.b4`, 2026-10-21.
   §Epoch, §Never-lose invariant, A5). The Mac side of the same features is the Processor ledger's
   ([`processor.md`](processor.md) P-43 to P-52).
 - **Sources read at:** `e14c5adc`; code traced at the same commit.
-- **Count:** `unproven 23 · works 6` (synced 2026-12-02; works: C-02, C-06, C-09, C-11, C-13, C-43).
+- **Count:** `unproven 20 · works 6 · unverifiable-here 3` (synced 2026-12-06; works: C-02, C-06, C-09,
+  C-11, C-13, C-43; owner-device or account checks: C-31, C-35, C-44).
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first (`77bdc91c`), from
 the guides alone. The parity comparison above had already been written from the code by `W40.i2`, so the code was
@@ -132,20 +133,17 @@ not unseen; the trace below re-read each entry point at `e14c5adc`.
 iPhone cable route (`C-43`, added by `W40.i-usb-build` on 2026-10-31). `C-15` is the wire contract, one promise about
 both phones' bytes.
 
-**Runtime evidence.** One run has driven a phone through a promise: `W40.a3`'s Android emulator round trip
-([`evidence/capture/W40.a3-phone-e2e.md`](evidence/capture/W40.a3-phone-e2e.md)). It pairs by manual entry, takes
-three shutter taps through the DEBUG inject seam (`A/ui/CaptureScreen.kt:389-411`, which swaps the camera frame for
-a fixture), ends each segment with Skip, and screenshots the drained phone; the Mac then files three PDFs. It moves
-`C-02` to `works` and is partial evidence for `C-05`, `C-07`, `C-09` and `C-10`. The iOS app has never run: it builds
-(`W40.i1`), but there is no simulator runtime, so every iOS row is `unproven` and waits on `W40.i3` (the iPhone in the
-E2E) and the owner's borrowed-phone pass (`W40.i4`). The iOS gaps `W40.i2` filed are read from the code, not
-reproduced, so they make no iOS row `broken` (rule 5); each row names its fix item.
+**Runtime evidence.** The [Android emulator round trip](evidence/capture/W40.a3-phone-e2e.md) paired by manual
+entry, injected three fixture photos through the shutter in Debug and filed three PDFs on the Mac. The
+[iOS simulator round trip](evidence/capture/W40.i3-ios-e2e.md) exercised the QR payload path, and the
+[iOS XCUITest pass](evidence/capture/W40.i-sim-ui.md) drove the in-app controls. The owner's
+[iPhone Part A](sessions/iphone-1-returned.md) exercised the real camera and cable. Wi-Fi and Drive on the
+TestFlight build are in Part B (`W40.i4`). Each row records the scope and date of its evidence.
 
-**Tests.** Android's ten JVM test files (`app/src/test/java/com/archiveprocessor/capture/`, below `AT/`) test the
-policy helpers the view model calls (`CaptureModels.kt`, `SessionStore`, the transports), not a user's tap; no
-`androidTest` set exists, so nothing renders a Compose screen. iOS has no test target; four `swiftc` scripts test the
-network layer only. `scripts/test-relay-transport.sh` and `scripts/test-drive-transport.sh` were run for this ledger
-on 2026-10-21 and passed (`TRANSPORT ROUND-TRIP: PASS`, `DRIVE TRANSPORT (mock): PASS`).
+**Tests.** The Android JVM suite covers policy helpers, transports and Compose screens under Robolectric.
+The [RC baseline run](evidence/core/W50.rc-reverify.md) passed 107 Android tests offline. The iOS companion has
+a simulator UI target and headless Swift checks for queue and relay paths. The relay and Drive transport
+scripts reported `TRANSPORT ROUND-TRIP: PASS` and `DRIVE TRANSPORT (mock): PASS` on 2026-10-21.
 
 **Drift.** Where the code does not do what the promise says, *Notes* starts with **Drift** (C-01, C-11, C-34, C-44).
 Input for `W40.b5`; not a reproduced bug. No new suspects; S-021 to S-023 from `W40.i2` are cited where they apply.
@@ -432,10 +430,9 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 
 ### iOS
 
-The guides promise the iPhone the same workflow as Android ("pick whichever phone you have"); each row below makes
-the promise of its Android twin, thirty lower, unless it says otherwise. No iOS row has a real-path test of a user's
-action or any runtime evidence: there is no test target and no simulator runtime (above). The next evidence is
-`W40.i3`, which waits on the iOS fix items named below.
+The guides promise the iPhone the same workflow as Android ("pick whichever phone you have"). Each row below makes
+the promise of its Android twin, thirty lower, unless it says otherwise. The simulator tests and the owner's Part A
+are linked from the rows they exercised.
 
 ### C-31 · iOS · Pairing by QR scan
 
@@ -445,11 +442,14 @@ action or any runtime evidence: there is no test target and no simulator runtime
   `I/UI/QRScannerView.swift`) → `vm.connectFromQR` (`I/Capture/CaptureViewModel.swift:108`; a payload that does not parse
   sets `.badQR`) → `attemptConnect` (`:115`).
 - **Real-path test:** `scripts/e2e-phone-mac.sh --ios` pairs through `connectFromQR` from a launch payload (the scanner's own path after the scan; the camera scan itself is not run).
-- **Runtime evidence:** 2026-10-22 · `W40.i3` · [`evidence/capture/W40.i3-ios-e2e.md`](evidence/capture/W40.i3-ios-e2e.md).
-- **Status:** `unproven`
+- **Runtime evidence:** [2026-10-22 simulator payload path](evidence/capture/W40.i3-ios-e2e.md) and
+  [2026-10-31 real cable QR scan](sessions/iphone-1-returned.md).
+- **Status:** `unverifiable-here`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
   - 2026-10-22 W40.i3 — runtime evidence: the QR payload path from `connectFromQR` on (probe, pair, saved endpoint) ran; the camera scan did not. Stays `unproven`.
+  - 2026-12-06 W50.rc-reverify — the owner already scanned a cable QR on an iPhone. The Wi-Fi camera scan and
+    wrong-code behavior still require the real iPhone in `W40.i4`.
 - **Notes:** opens on the scanner as promised, and names a bad QR (unlike `C-01`). A cloud-mode QR was refused; since
   `W40.i-fix-ios-cloud-pairing` (2026-10-21) Wi-Fi names it as a Cloud code and the Cloud choice accepts it. With camera access denied the scanner was black
   with no message; since `W40.i-fix-ios-polish` (2026-10-21) it says so and offers Open Settings.
@@ -506,11 +506,14 @@ action or any runtime evidence: there is no test target and no simulator runtime
 - **Reached by:** shutter (`I/UI/CaptureScreen.swift:98`) → `capture(.document)` (`:172`) → `camera.capturePhoto`
   (`I/Camera/CameraController.swift:80`, default `AVCapturePhotoSettings` `:88`) → `vm.addDocumentPhoto`
   (`I/Capture/CaptureViewModel.swift:187`).
-- **Real-path test:** none.
-- **Runtime evidence:** none.
-- **Status:** `unproven`
+- **Real-path test:** the owner presses the actual iPhone shutter during [iPhone Part A, task 6](sessions/iphone-1-returned.md).
+- **Runtime evidence:** 2026-10-31 · both photos were 4,032 × 3,024 JPEGs. The sideways shot filed upside down with
+  rotation correction off. [iPhone Part A](sessions/iphone-1-returned.md)
+- **Status:** `unverifiable-here`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
+  - 2026-12-06 W50.rc-reverify — the RC re-check of actual camera output needs a real iPhone. The simulator uses
+    fixture images.
 - **Notes:** the camera needs a real iPhone (`W40.i4`). Suspect S-022 (format and orientation not set).
 
 ### C-36 · iOS · Box and Folder markers
@@ -668,12 +671,14 @@ action or any runtime evidence: there is no test target and no simulator runtime
 - **Real-path test:** `scripts/test-drive-transport.sh` (the iOS Drive transport over a mock; passed 2026-10-21).
   Sign-in has no test.
 - **Runtime evidence:** none.
-- **Status:** `unproven`
+- **Status:** `unverifiable-here`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
   - 2026-10-21 W40.i-fix-ios-drive-oauth-client — placeholder id replaced by a build setting; still `unproven`.
   - 2026-10-21 W40.i-fix-ios-cloud-pairing — explicit Cloud choice, cloud QR and typed token, `login_hint`; QR parsing
     and the hint covered by `scripts/test-ios-capture-queue.sh`; still `unproven`.
+  - 2026-12-06 W50.rc-reverify — real Drive sign-in and relay still require the owner's iOS OAuth client and
+    TestFlight account and device (`W40.i4`).
 - **Notes:** The id was the placeholder `YOUR_IOS_CLIENT_ID.apps.googleusercontent.com` with the sign-in button always
   shown; fixed by `W40.i-fix-ios-drive-oauth-client` (2026-10-21): the id comes from the gitignored
   `Config/DriveLocal.xcconfig`, and a build without one hides sign-in and says why (`I/Net/DriveOAuthConfig.swift`,

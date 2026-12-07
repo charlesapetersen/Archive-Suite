@@ -84,7 +84,7 @@ Owner updates (2026-11-30 and **2026-12-02**):
   - Post-1.1 release-candidate verification pass (superseding Nov 26's `W40.h2`, run at RC HEAD with cross-family review sign-off):
     - Re-run every journey (`d1`–`d11`, Android Release APK E2E, iOS simulator E2E), full VM UI suites, layout/visual/accessibility sweeps (`e9`–`e13`), TSan/ASan (`e1`), and crash/leak harvest (`e2`).
     - Reconcile all four feature ledgers (`verification/reader.md`, `notes.md`, `processor.md`, `capture.md`): re-verify and clear the 7 stale `broken` rows (`R-12`, `R-13`, `R-16`, `P-17`, `P-23`, `P-39`, `P-48`), move every `fixed-pending-recheck` row to `works` (or file `W40.fix-*`), and audit remaining `unproven` rows so every 1.0 promise has current evidence or an explicit disposition (`unverifiable-here` / `dropped`).
-  - Record evidence under `verification/evidence/core/W50.rc-reverify.md`.
+  - [RC verification evidence and pass counts at `38456873f`](../verification/evidence/core/W50.rc-reverify.md).
 
 - **`W50.rc-release-kit` [S]** (`lane: suite,docs`, `uses: light`):
   - Deliver the repeatable 1.0 release kit:

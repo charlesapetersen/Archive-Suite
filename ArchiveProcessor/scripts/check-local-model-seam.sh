@@ -22,7 +22,12 @@ if [ "${1:-}" = "--self-test" ]; then
     printf 'extension SearchableArchival {\n    static func planted(_ b: PDFChildBudget) throws { _ = try run(URL(fileURLWithPath: "/usr/bin/python3"), [], budget: b) }\n}\n' \
         > "$tmp/ArchiveProcessor/PlantedServer.swift"
     if LOCAL_MODEL_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: an unlisted SearchableArchival extension passed"; exit 1; fi
-    echo "✓ local-model seam self-test: catches an unlisted SearchableArchival.run caller and extension"; exit 0
+    rm "$tmp/ArchiveProcessor/PlantedServer.swift"
+    note_links="$tmp/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift"
+    grep -F 'let json = try SearchableArchival.run(qpdf' "$note_links" > "$tmp/duplicate" || exit 2
+    cat "$tmp/duplicate" >> "$note_links"
+    if LOCAL_MODEL_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: a duplicate fixture process call passed"; exit 1; fi
+    echo "✓ local-model seam self-test: catches an unlisted caller, extension and duplicate fixture call"; exit 0
 fi
 cd "${LOCAL_MODEL_SEAM_ROOT:-$(dirname "$script")/../macOS/Sources/ArchiveProcessor}" || exit 2
 seam="LocalModels/LocalModelSupervisor.swift"
@@ -55,9 +60,19 @@ hits=$(code '(^|[^[:alnum:]_])(runAsync|runProcess)([^[:alnum:]_]|$)' \
 
 # 2b. SearchableArchival.run launches whatever URL it is given, so, as for LocalAgentClient, only reviewed callers may
 #     reach it: its own file, and PDFNoteLinkWriter's qpdf note-link patch and read. An extension of the type elsewhere
-#     could call it unqualified, so one outside those files fails too.
+#     could call it unqualified, so one outside those files fails too. The Debug-only note-link fixture may
+#     also run qpdf to compare PDF streams before and after linking.
+fixture_list='let json = try SearchableArchival.run(qpdf, ["--json=2", "--json-key=pages", pdf.path], budget: budget)'
+fixture_stream='return try SearchableArchival.run(qpdf, [pdf.path, "--show-object=" + numbers, "--raw-stream-data"],'
 hits=$(code 'SearchableArchival\.run[[:space:]]*\(|extension[[:space:]]+SearchableArchival([^[:alnum:]_]|$)' \
-       | grep -vE '^\./(OCR/SearchableArchival|OCR/PDFNoteLinkWriter)\.swift:' || true)
+       | grep -vE '^\./(OCR/SearchableArchival|OCR/PDFNoteLinkWriter)\.swift:' \
+       | awk -v list="$fixture_list" -v stream="$fixture_stream" '
+           {
+               call = $0
+               if (sub(/^\.\/OCR\/TextLayerNoteLinkTests\.swift:[0-9]+:[[:space:]]*/, "", call) &&
+                   (call == list || call == stream) && ++seen[call] == 1) next
+               print
+           }')
 [ -n "$hits" ] && fail "SearchableArchival.run is reached outside its reviewed callers (it runs any binary; qpdf only):" "$hits"
 
 # 3. The managed runtime and its worker are named only by the supervisor: its interpreter, uv, the worker script, a

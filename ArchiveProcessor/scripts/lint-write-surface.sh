@@ -4,7 +4,8 @@
 # Processor's `MacOSTagger` is deliberately only a fresh-write adapter over ArchiveCore's audited
 # `CoordinatedTagWriter`; a direct setResourceValue/setxattr call here would bypass its coordinated
 # read/verify path. Direct calls to the PDF/A-2b writers are pinned to audited lines
-# because later callers decide whether a source may be retired. PDFDocument.write is forbidden.
+# because later callers decide whether a source may be retired. PDFDocument.write must never
+# publish app output. See the audited intermediate and fixture writes below.
 #
 # Run before Processor commits. It and its scratch-only mutation proof are health-gate steps, so this is a
 # backstop rather than a promise someone has to remember. `PROCESSOR_LINT_ROOT` is test-only and must point at
@@ -21,14 +22,24 @@ SEP=$'\x1f'
 ALLOW=(
   # W42.int-s5: generated pages use the Quartz PDF/A writer or the stream-preserving writer for a compressed
   # searchable page. Merges use the stream-preserving writer when available and stage on the destination volume.
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}let unread = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,"
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}let unread = try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}let noteLinks = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}let noteLinks = try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try writeArchival(document, to: url, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity)"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}return try SearchableArchival.write(sourcePDFs,"
+  # Preserve glyphless OCR streams through a private, same-volume intermediary. Check its
+  # page count, extracted text and font before the stream-preserving writer prepares the final PDF/A.
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}guard placedLayer == nil, document.write(to: source),"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}return try SearchableArchival.write([source], pageHeaders: pageHeaders ?? Array(repeating: nil, count: count),"
   # Publication only after candidate read-back, plus Process Files' guard after the worker returns.
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try installArchival(output.url, at: url)"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/SearchableArchival.swift${SEP}try PDFGenerator.installArchival(output.url, at: url)"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Tagging.swift${SEP}try PDFGenerator.installArchival(candidate, at: mergedURL, replacingExisting: false)"
+  # Regenerated PDF: verify the original output bytes and filing guards again, then carry
+  # extended attributes onto the linked candidate before replacing the generated output.
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try installArchival(linked.url, at: output)"
+  # The DEBUG note-link comparison generates both PDFs in its private temporary test folder.
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(letter, to: cold, linkPrintedNotes: true)"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(letter, to: cached, linkPrintedNotes: true, imageRead: (imageLines, frame))"
   # W49.storage-processor: the DEBUG recovery driver stages a synthetic PDF carrying the companion's
   # catalogue identity. All calls write under its UUID-named test directory with isolated backup enabled.
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryFinalizeTests.swift${SEP}_ = try? PDFGenerator.writeArchival(document, to: pdf, catalogueIdentity: identity)"
