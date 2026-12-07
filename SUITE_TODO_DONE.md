@@ -21823,3 +21823,10 @@ No migration written: nothing to migrate.
   Both regressions passed as part of 35 focused SwiftPM tests using the app's folder-store sources.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s161-verify -->
+
+- [x] **W50.rc2-notes-s162-verify — Report notes the indexer cannot read [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-162](verification/SUSPECTS.md#s-162--an-unreadable-note-can-disappear-from-search-while-indexing-reports-success) on `07ee888b2`. An undecodable scratch note was missing from search, and a previously indexed but unreadable note still matched its old text. The index reported no failure. A separate model confirmed the reproduction from the baseline code and test output and reviewed the fix.
+  Notes counts read and decode failures in its incomplete-search warning. A successful reload after repair clears the warning and replaces stale matches with current text.
+  The regression and six pruning tests passed in a focused SwiftPM run using the app's indexer source. All 32 ArchiveNotesCore tests passed after rerunning outside the sandbox that blocked scratch file saves.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s162-verify -->

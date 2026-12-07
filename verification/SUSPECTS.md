@@ -2415,7 +2415,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesIndexer.extractRow`, `launch` and `finish`, surfaced through `NotesModel.buildIndexFromDisk`.
 - **Suspected behaviour:** The disk walk admits an item whose Markdown can be located and statted. If reading, UTF-8 decoding or front-matter decoding then fails, extraction returns nil. The driver counts the item as finished and only counts failed SQLite batches toward `.incomplete`. A new note is silently missing from the list and search, or a previously indexed note can return stale text without a degradation warning.
 - **Would confirm or clear it:** Reload a scratch library containing a good note and a discoverable `.md` that fails decoding. Repeat with an existing indexed note made temporarily unreadable. Require an incomplete-search warning and verify that repaired files appear with current search text on a subsequent reload.
-- **Status:** `open` · `W50.rc2-notes-s162-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s162-verify`). On `07ee888b2`, a discoverable note with invalid UTF-8 was missing from search and an unreadable note still matched its old text. The index reported no failure. Codex reproduced both results and a separate Codex (GPT-6.2 Astra) session checked the baseline code and test output. The indexer now counts failed extractions in the incomplete-search warning. The [scratch regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesIndexerExtractionTests.swift) verifies that readable notes stay searchable and a reload after repair clears the warning and returns the current text.
 
 ### S-163 · A delayed index write can put a trashed note back in search
 

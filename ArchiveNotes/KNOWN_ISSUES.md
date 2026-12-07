@@ -7,6 +7,13 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s162-verify, 2026-12-07) — Unreadable notes could go missing from search without a warning
+
+When Notes cannot read or decode a note during indexing, the search warning counts it and explains that
+results may be missing or out of date. Reloading after the files are readable restores their current text
+to search and clears the warning after a successful pass.
+(accepted: fixed by W50.rc2-notes-s162-verify)
+
 ## FIXED (W50.rc2-notes-s161-verify, 2026-12-07) — Overlapping commands could remove a note's last placement
 
 Notes now finishes saving each folder placement change before the next command checks the note's folders.

@@ -38,7 +38,7 @@ final class NotesIndexer: ObservableObject {
     enum Failure: Equatable, Sendable {
         /// The index could not be opened — nothing is searchable until it can be.
         case unavailable(detail: String)
-        /// The pass ran, but `rows` extracted notes could not be written — results are incomplete.
+        /// The pass ran, but `rows` notes could not be extracted or written to the index.
         case incomplete(rows: Int)
 
         /// One line for the sidebar status banner.
@@ -49,7 +49,7 @@ final class NotesIndexer: ObservableObject {
                      + "can't be changed until it opens. Your notes are listed from disk, unaffected."
             case .incomplete(let n):
                 return "Search index incomplete — \(n) note\(n == 1 ? "" : "s") couldn't be indexed, so "
-                     + "search may miss \(n == 1 ? "it" : "them")."
+                     + "search results may be missing or out of date."
             }
         }
     }
@@ -129,7 +129,7 @@ final class NotesIndexer: ObservableObject {
             batch.reserveCapacity(batchSize)
             var done = skipped
             var rowsIndexed = 0
-            /// Extracted rows a failed batch write dropped — surfaced as `.incomplete`, not swallowed.
+            // Count failed extractions as well as rows lost to a failed batch write.
             var droppedRows = 0
 
             await withTaskGroup(of: NoteIndexRow?.self) { group in
@@ -150,6 +150,8 @@ final class NotesIndexer: ObservableObject {
                     if let row {
                         batch.append(row)
                         rowsIndexed += 1
+                    } else {
+                        droppedRows += 1
                     }
                     done += 1
 
@@ -379,15 +381,15 @@ final class NotesIndexer: ObservableObject {
     /// `failure`, so health is decided in exactly one place — and the mapping is a pure function the
     /// tests can check without having to make SQLite fail a write on demand.
     enum Outcome: Equatable, Sendable {
-        /// Every extracted row was written (or there was no work).
+        /// Every note that needed indexing was extracted and written (or there was no work).
         case ok
-        /// The pass ran but `Int` extracted rows couldn't be written.
+        /// The pass ran but `Int` notes couldn't be extracted or written.
         case rowsDropped(Int)
         /// The index never opened, so nothing was attempted.
         case couldNotOpen(String)
 
         /// The state a pass ending this way leaves behind. `.ok` clears any earlier failure: a pass
-        /// that wrote everything it extracted is the strongest evidence the index is healthy.
+        /// with no failed extractions or writes is the strongest evidence the index is healthy.
         var failure: Failure? {
             switch self {
             case .ok:                  return nil
@@ -399,8 +401,7 @@ final class NotesIndexer: ObservableObject {
 
     private func finish(_ gen: Int, _ outcome: Outcome = .ok) {
         guard gen == generation else { return }
-        // A completed pass is the authority on health: it either wrote everything it extracted
-        // (so any earlier failure is stale) or it says what it couldn't write.
+        // A completed pass replaces the earlier health verdict with any failures it encountered.
         setFailure(outcome.failure)
         task = nil
         if let next = pending { pending = nil; launch(next) }
