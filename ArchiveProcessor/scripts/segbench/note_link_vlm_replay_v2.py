@@ -58,6 +58,9 @@ LINK_MATCH_TOL_PT = 0.001
 # while remaining >= 2.5 pt tall (10.4 px), clearly separated from 4x4 px dust specks.
 V2_MIN_INK_W_PT = 1.2
 MLX_CLEAR_CACHE_INTERVAL = 16
+DEFAULT_BM_GAP_Y_MARGIN = 0.04
+DEFAULT_UNLINKED_LINE_Y_PAD = 1.0
+DEFAULT_ZERO_BODY_Y_PAD = 0.6
 
 WRONG_OUTCOMES = frozenset(
     {"source_miss", "source_ambiguity", "source_oversized", "wrong_scan", "wrong_note"}
@@ -894,6 +897,701 @@ def _load_clean_gray_and_rgb(path: Path) -> tuple[Image.Image, Image.Image]:
         return gray.copy(), rgb.copy()
 
 
+# ---------------------------------------------------------------------------
+# Configurable 2D tiling & provably-sound Tier A1 truth-free tile pruning
+# ---------------------------------------------------------------------------
+
+
+def plan_2d_tiles_configurable(
+    page_evidence: dict[str, Any],
+    *,
+    scan_size: tuple[int, int],
+    frame: Sequence[float] = (0.0, 0.0, 1.0, 1.0),
+    max_tile_px: int = common.V2_MAX_PIXELS,
+    factor: int = common.QWEN25_FACTOR,
+    tile_overlap_lines: float | None = None,
+    tile_min_height: int | None = None,
+    tile_h_thresh: float | None = None,
+) -> list[dict[str, Any]]:
+    """Plan overlapping 2D 300-DPI tiles, defaulting bit-for-bit to `common.plan_2d_tiles`.
+
+    When all three optional overrides (`tile_overlap_lines`, `tile_min_height`, `tile_h_thresh`)
+    are `None`, delegates directly to `common.plan_2d_tiles`. Otherwise mirrors its exact column,
+    footnote-exclusion, `max_tile_px` no-downscale cap, and `owner_box` seam semantics with the
+    requested parameter overrides (for controlled A/B latency evaluation).
+    """
+    if tile_overlap_lines is None and tile_min_height is None and tile_h_thresh is None:
+        return common.plan_2d_tiles(
+            page_evidence,
+            scan_size=scan_size,
+            frame=frame,
+            max_tile_px=max_tile_px,
+            factor=factor,
+        )
+
+    eff_overlap_lines = 1.5 if tile_overlap_lines is None else float(tile_overlap_lines)
+    eff_min_h = (10 * int(factor)) if tile_min_height is None else int(tile_min_height)
+    eff_h_thresh = 1150.0 if tile_h_thresh is None else float(tile_h_thresh)
+
+    if not math.isfinite(eff_overlap_lines) or eff_overlap_lines < 0.0:
+        raise ValueError(f"tile_overlap_lines must be finite and >= 0, got {tile_overlap_lines!r}")
+    if eff_min_h < int(factor):
+        raise ValueError(f"tile_min_height must be >= factor ({factor}), got {tile_min_height!r}")
+    if not math.isfinite(eff_h_thresh) or eff_h_thresh <= 0.0:
+        raise ValueError(f"tile_h_thresh must be finite and > 0, got {tile_h_thresh!r}")
+
+    sw, sh = int(scan_size[0]), int(scan_size[1])
+    if sw <= 0 or sh <= 0:
+        raise ValueError(f"Invalid scan_size: {scan_size!r}")
+    if max_tile_px <= 0:
+        raise ValueError(f"Invalid max_tile_px: {max_tile_px}")
+    if factor <= 0:
+        raise ValueError(f"Invalid factor: {factor}")
+    frame_box = [float(v) for v in frame]
+    unit_page = [0.0, 0.0, 1.0, 1.0]
+
+    raw_lines = [(line.get("text", ""), common._line_xyxy(line)) for line in page_evidence.get("lines", [])]
+    lines = [(t, b) for t, b in raw_lines if len(t) >= 4] or raw_lines
+    if not lines:
+        return []
+
+    raised_labels = page_evidence.get("raised_labels", [])
+    regions = common._col_regions([b for _, b in lines])
+    tiles: list[dict[str, Any]] = []
+
+    for col_idx, (col_l, col_r) in enumerate(regions):
+        column = [
+            (text, box)
+            for text, box in lines
+            if col_l <= common._box_center(box)[0] < col_r
+            and box[0] >= col_l - 0.01
+            and box[2] <= col_r + 0.01
+        ]
+        if not column:
+            continue
+
+        typical = max(statistics.median(b[3] - b[1] for _, b in column), 12.0 / sh)
+        note_starts = [
+            b[1]
+            for text, b in column
+            if b[1] > 0.66
+            and common._LEADING_NOTE_RE.match(text)
+            and ((b[3] - b[1]) < 0.95 * typical or (text.lstrip()[:1] in common.VALID_SYMBOLS))
+        ]
+        for raised in raised_labels:
+            rx, ry = common._box_center(common._line_xyxy(raised))
+            if col_l <= rx < col_r and ry > 0.66:
+                note_starts.append(ry)
+        stop = min(note_starts, default=0.96)
+
+        body = [(t, b) for t, b in column if 0.04 < b[1] < stop and (b[3] - b[1]) < 2.2 * typical]
+        if not body:
+            body = [(t, b) for t, b in column if b[1] < stop] or column
+
+        body_sorted = sorted(body, key=lambda item: item[1][1])
+        gaps = [
+            body_sorted[i + 1][1][1] - body_sorted[i][1][1]
+            for i in range(len(body_sorted) - 1)
+            if 0.6 * typical <= (body_sorted[i + 1][1][1] - body_sorted[i][1][1]) <= 3.0 * typical
+        ]
+        pitch = statistics.median(gaps) if gaps else 1.4 * typical
+
+        x_margin = max(0.025, 1.5 * typical)
+        ev_x0 = max(col_l, min(b[0] for _, b in body) - x_margin)
+        ev_x1 = min(col_r, max(b[2] for _, b in body) + x_margin)
+        ev_y0 = max(0.0, min(b[1] for _, b in body) - 0.8 * typical)
+        ev_y1 = min(1.0, max(b[3] for _, b in body) + 0.8 * typical, stop)
+
+        scan_env = common._intersection(common._to_local([ev_x0, ev_y0, ev_x1, ev_y1], frame_box), unit_page)
+        if not common._has_area(scan_env):
+            continue
+        sx0, sy0, sx1, sy1 = scan_env
+        col_px_w = (sx1 - sx0) * sw
+        col_px_h = (sy1 - sy0) * sh
+        if col_px_w < 8 or col_px_h < 8:
+            continue
+
+        h_slices: list[tuple[float, float, float, float]] = []
+        span_x = sx1 - sx0
+        if col_px_w <= eff_h_thresh:
+            h_slices.append((sx0, sx1, sx0, sx1))
+        elif col_px_w * 0.54 <= max(1250.0, eff_h_thresh):
+            mid_x = sx0 + 0.50 * span_x
+            h_slices.append((sx0, sx0 + 0.54 * span_x, sx0, mid_x))
+            h_slices.append((sx0 + 0.46 * span_x, sx1, mid_x, sx1))
+        else:
+            n_h = max(2, math.ceil(col_px_w / max(1050.0, eff_h_thresh * 0.9)))
+            step_x = span_x / n_h
+            ov_x = 0.04 * span_x
+            for k in range(n_h):
+                ox0 = sx0 + k * step_x
+                ox1 = sx1 if k == n_h - 1 else sx0 + (k + 1) * step_x
+                tx0 = sx0 if k == 0 else max(sx0, ox0 - ov_x)
+                tx1 = sx1 if k == n_h - 1 else min(sx1, ox1 + ov_x)
+                h_slices.append((tx0, tx1, ox0, ox1))
+
+        frame_h = max(1e-6, frame_box[3] - frame_box[1])
+        pitch_px = (pitch / frame_h) * sh
+        typical_px = (typical / frame_h) * sh
+
+        for h_idx, (tx0, tx1, ox0, ox1) in enumerate(h_slices):
+            ix0 = max(0, math.floor(tx0 * sw))
+            ix1 = min(sw, math.ceil(tx1 * sw))
+            slice_w_px = ix1 - ix0
+            if slice_w_px <= 0:
+                continue
+
+            max_h_px = common._max_no_downscale_height(slice_w_px, max_tile_px, factor=factor)
+            min_snap_safe_h = float(min(max_h_px, eff_min_h))
+            target_h_px = max(5.5 * pitch_px, min_snap_safe_h)
+            tile_h_px = min(float(max_h_px), max(target_h_px, min(float(max_h_px), 4.0 * typical_px)))
+            tile_h_px = max(float(factor), min(tile_h_px, float(max_h_px)))
+            overlap_px = min(eff_overlap_lines * pitch_px, 0.40 * tile_h_px)
+            stride_px = max(float(factor), tile_h_px - overlap_px)
+
+            y_start_px = sy0 * sh
+            y_end_px = sy1 * sh
+            v_bands: list[tuple[int, int]] = []
+            if (y_end_px - y_start_px) <= tile_h_px:
+                iy0 = max(0, math.floor(y_start_px))
+                iy1 = min(sh, math.ceil(y_end_px))
+                if (iy1 - iy0) > max_h_px:
+                    iy1 = iy0 + max_h_px
+                v_bands.append((iy0, iy1))
+            else:
+                cur = y_start_px
+                while True:
+                    top_i = max(0, math.floor(cur))
+                    bot_i = min(sh, math.ceil(cur + tile_h_px))
+                    if (bot_i - top_i) > max_h_px:
+                        bot_i = top_i + max_h_px
+                    if bot_i >= math.ceil(y_end_px):
+                        bot_i = min(sh, math.ceil(y_end_px))
+                        top_i = max(0, math.floor(max(y_start_px, bot_i - tile_h_px)))
+                        if (bot_i - top_i) > max_h_px:
+                            top_i = bot_i - max_h_px
+                        v_bands.append((top_i, bot_i))
+                        break
+                    v_bands.append((top_i, bot_i))
+                    next_cur = cur + stride_px
+                    if next_cur <= cur:
+                        break
+                    cur = next_cur
+
+            for row_idx, (iy0, iy1) in enumerate(v_bands):
+                while (ix1 - ix0) * (iy1 - iy0) > max_tile_px and (iy1 - iy0) > 1:
+                    iy1 -= 1
+                if iy1 <= iy0:
+                    continue
+                ty0 = iy0 / sh
+                ty1 = iy1 / sh
+                oy0 = ty0 if row_idx == 0 else (0.5 * (iy0 + v_bands[row_idx - 1][1]) / sh)
+                oy1 = ty1 if row_idx == len(v_bands) - 1 else (0.5 * (v_bands[row_idx + 1][0] + iy1) / sh)
+                tiles.append(
+                    {
+                        "tile_id": len(tiles),
+                        "col_index": col_idx,
+                        "row_index": row_idx,
+                        "h_index": h_idx,
+                        "box": [ix0 / sw, ty0, ix1 / sw, ty1],
+                        "owner_box": [ox0, oy0, ox1, oy1],
+                        "crop_bounds": [ix0, iy0, ix1, iy1],
+                        "pixel_width": ix1 - ix0,
+                        "pixel_height": iy1 - iy0,
+                        "pixels": (ix1 - ix0) * (iy1 - iy0),
+                    }
+                )
+    return tiles
+
+
+def _extract_page_body_line_boxes_scan(
+    page_evidence: dict[str, Any],
+    frame: Sequence[float],
+    *,
+    y_pad_typical: float = DEFAULT_ZERO_BODY_Y_PAD,
+) -> list[list[float]]:
+    """Return padded Vision body-line boxes in scan-normalized `[0, 1]^2` coords."""
+    raw_lines = [(line.get("text", ""), common._line_xyxy(line)) for line in page_evidence.get("lines", [])]
+    lines = [(t, b) for t, b in raw_lines if len(t) >= 4] or raw_lines
+    if not lines:
+        return []
+    raised_labels = page_evidence.get("raised_labels", [])
+    unit_page = [0.0, 0.0, 1.0, 1.0]
+    out: list[list[float]] = []
+
+    for col_l, col_r in common._col_regions([b for _, b in lines]):
+        column = [
+            (t, b)
+            for t, b in lines
+            if col_l <= common._box_center(b)[0] < col_r
+            and b[0] >= col_l - 0.01
+            and b[2] <= col_r + 0.01
+        ]
+        if not column:
+            continue
+        typical = max(statistics.median(b[3] - b[1] for _, b in column), 0.004)
+        note_starts = [
+            b[1]
+            for t, b in column
+            if b[1] > 0.66
+            and common._LEADING_NOTE_RE.match(t)
+            and ((b[3] - b[1]) < 0.95 * typical or (t.lstrip()[:1] in common.VALID_SYMBOLS))
+        ]
+        for raised in raised_labels:
+            rx, ry = common._box_center(common._line_xyxy(raised))
+            if col_l <= rx < col_r and ry > 0.66:
+                note_starts.append(ry)
+        stop = min(note_starts, default=0.96)
+        body = [(t, b) for t, b in column if 0.04 < b[1] < stop and (b[3] - b[1]) < 2.2 * typical]
+        if not body:
+            body = [(t, b) for t, b in column if b[1] < stop] or column
+        yp = max(0.0, float(y_pad_typical)) * typical
+        for _t, b in body:
+            ev_pad = [max(0.0, b[0] - 0.02), max(0.0, b[1] - yp), min(1.0, b[2] + 0.02), min(1.0, b[3] + yp)]
+            sb = common._intersection(common._to_local(ev_pad, frame), unit_page)
+            if common._has_area(sb):
+                out.append(sb)
+    return out
+
+
+def _uncovered_body_label_boxes_scan(
+    page_evidence: dict[str, Any],
+    page_links: Sequence[dict[str, Any]],
+    frame: Sequence[float],
+    *,
+    y_pad_lines: float = DEFAULT_UNLINKED_LINE_Y_PAD,
+) -> list[list[float]]:
+    """Return scan-normalized padded boxes for body lines with uncovered `unlinked_body_label` sites."""
+    raw_lines = [(l.get("text", ""), common._line_xyxy(l)) for l in page_evidence.get("lines", [])]
+    lines = [(t, b) for t, b in raw_lines if len(t.strip()) >= 1]
+    if not lines:
+        return []
+
+    t_mat = page_evidence.get("transform")
+    link_rects = [r for l in page_links if (r := common._link_rect_pdf(l)) is not None]
+    covered_markers: list[tuple[str | None, list[float]]] = []
+    if t_mat is not None and link_rects:
+        page_markers = list(page_evidence.get("markers", []))
+        m_boxes = [common._line_xyxy(m) for m in page_markers]
+        m_pdfs = [common._transformed(mb, t_mat) for mb in m_boxes]
+        pair_cands: list[tuple[float, float, int, int]] = []
+        for li, lr in enumerate(link_rects):
+            lcx, lcy = common._box_center(lr)
+            for mi, mpdf in enumerate(m_pdfs):
+                inter = common._intersection(mpdf, lr)
+                if not common._has_area(inter):
+                    continue
+                iarea = (inter[2] - inter[0]) * (inter[3] - inter[1])
+                mcx, mcy = common._box_center(mpdf)
+                pair_cands.append((math.hypot(mcx - lcx, mcy - lcy), -iarea, li, mi))
+        pair_cands.sort()
+        used_links: set[int] = set()
+        used_markers: set[int] = set()
+        for _dist, _neg_area, li, mi in pair_cands:
+            if li in used_links or mi in used_markers:
+                continue
+            used_links.add(li)
+            used_markers.add(mi)
+            covered_markers.append((common.normalize_label(str(page_markers[mi].get("label", ""))), m_boxes[mi]))
+
+    long_lines = [(t, b) for t, b in lines if len(t) >= 4]
+    eligible: list[tuple[str, list[float]]] = []
+    for col_l, col_r in common._col_regions([b for _, b in long_lines]):
+        col_lines = sorted(
+            [
+                (t, b)
+                for t, b in lines
+                if col_l <= common._box_center(b)[0] < col_r
+                and b[0] >= col_l - 0.01
+                and b[2] <= col_r + 0.01
+            ],
+            key=lambda item: item[1][1],
+        )
+        if not col_lines:
+            continue
+        body_heights = [b[3] - b[1] for t, b in col_lines if 0.06 <= b[1] <= 0.65 and len(t.strip()) >= 10]
+        if not body_heights:
+            body_heights = [b[3] - b[1] for t, b in col_lines if len(t.strip()) >= 4]
+        if not body_heights:
+            continue
+        med_h = statistics.median(body_heights)
+        if med_h <= 0:
+            continue
+        note_starts: list[float] = []
+        for i, (text, box) in enumerate(col_lines):
+            lh = box[3] - box[1]
+            stripped = text.strip()
+            if (
+                box[1] > 0.66
+                and common._LEADING_NOTE_RE.match(text)
+                and (lh < 0.95 * med_h or stripped[:1] in common.VALID_SYMBOLS)
+            ):
+                note_starts.append(box[1])
+            if (
+                i > 0
+                and 0.65 < box[1] < 0.95
+                and lh < 0.88 * med_h
+                and (box[1] - col_lines[i - 1][1][3]) >= 0.35 * med_h
+                and (sum(c.isalpha() for c in stripped) >= 4 or stripped[:1] in common.VALID_SYMBOLS)
+            ):
+                note_starts.append(box[1])
+        stop = min(note_starts, default=0.94)
+        for text, box in col_lines:
+            if 0.045 < box[1] < stop and len(text) >= 4:
+                eligible.append((text, box))
+
+    assigned: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    if covered_markers and eligible:
+        padded = [[b[0] - 0.012, b[1] - 0.008, b[2] + 0.024, b[3] + 0.008] for _, b in eligible]
+        for mlbl, mb in covered_markers:
+            if mlbl is None:
+                continue
+            mx, my = common._box_center(mb)
+            best_k: int | None = None
+            best_rank: tuple[Any, ...] | None = None
+            for k, (_, box) in enumerate(eligible):
+                if not common._has_area(common._intersection(padded[k], mb)):
+                    continue
+                bx0, by0, bx1, by1 = box
+                lh = max(1e-6, by1 - by0)
+                rank = (
+                    0 if by0 <= my <= by1 else 1,
+                    abs(my - (by0 + 0.30 * lh)),
+                    0.0 if bx0 <= mx <= bx1 else min(abs(mx - bx0), abs(mx - bx1)),
+                    k,
+                )
+                if best_rank is None or rank < best_rank:
+                    best_rank = rank
+                    best_k = k
+            if best_k is not None:
+                assigned[best_k][mlbl] += 1
+
+    unit_page = [0.0, 0.0, 1.0, 1.0]
+    out: list[list[float]] = []
+    for k, (text, box) in enumerate(eligible):
+        sites = common._extract_body_label_sites(text)
+        if not sites:
+            continue
+        cov = dict(assigned.get(k, {}))
+        for _pos, site_lbl in sites:
+            if cov.get(site_lbl, 0) > 0:
+                cov[site_lbl] -= 1
+            else:
+                lh = max(0.008, box[3] - box[1])
+                yp = max(0.0, float(y_pad_lines)) * lh
+                ev_pad = [
+                    max(0.0, box[0] - 0.02),
+                    max(0.0, box[1] - yp),
+                    min(1.0, box[2] + 0.02),
+                    min(1.0, box[3] + yp),
+                ]
+                sb = common._intersection(common._to_local(ev_pad, frame), unit_page)
+                if common._has_area(sb):
+                    out.append(sb)
+                break
+    return out
+
+
+def compute_safe_backmatter_gap_windows(
+    evidence: dict[str, Any],
+    baseline_links: Sequence[dict[str, Any]],
+    *,
+    y_margin: float = DEFAULT_BM_GAP_Y_MARGIN,
+) -> tuple[dict[int, list[list[float]]], set[int]]:
+    """Compute provably-sound truth-free open gap boxes & strictly-closed pages for backmatter books.
+
+    Guarantees:
+    - Never closes chapters with 0 baseline backmatter links.
+    - Never closes trailing pages/regions after the last linked note in a chapter (`last_num` -> chapter end).
+    - Never closes spans across non-monotonic linked note numbers (`n1 <= n0`).
+    - Closes a body page strictly within `[c_start .. last_linked_pos - 1]` ONLY when every adjacent
+      linked note pair touching that page is strictly consecutive (`n + 1`) and, if before `first_pos`,
+      `first_num == 1`.
+    """
+    pages = sorted(evidence.get("pages", []), key=lambda p: int(p["index"]))
+    bm_start_page, _folio_ranges, _bm_anchors = common._detect_backmatter(pages)
+    if bm_start_page is None:
+        return {}, set()
+
+    body_pages = [p for p in pages if int(p["index"]) < bm_start_page]
+    if not body_pages:
+        return {}, set()
+
+    page_by_index = {int(p["index"]): p for p in body_pages}
+    pos_by_index = {int(p["index"]): pos for pos, p in enumerate(body_pages)}
+    chapter_starts = [0] + [
+        pos for pos in range(1, len(body_pages)) if common._is_chapter_opener(body_pages[pos])
+    ]
+
+    cols_by_pos: dict[int, list[tuple[float, float]]] = {}
+    for pos, page in enumerate(body_pages):
+        long_lines = [common._line_xyxy(l) for l in page.get("lines", []) if len(l.get("text", "")) >= 4]
+        cols = common._col_regions(long_lines) if long_lines else [(0.0, 1.0)]
+        cols_by_pos[pos] = cols
+
+    def _col_for_x(pos: int, cx: float) -> int:
+        cols = cols_by_pos[pos]
+        if len(cols) <= 1:
+            return 0
+        split_x = 0.5 * (cols[0][1] + cols[1][0])
+        return 0 if cx < split_x else 1
+
+    def _col_x_span(pos: int, col_i: int) -> tuple[float, float]:
+        cols = cols_by_pos[pos]
+        if len(cols) <= 1 or not (0 <= col_i < len(cols)):
+            return (0.0, 1.0)
+        cl, cr = cols[col_i]
+        return (max(0.0, cl - 0.015), min(1.0, cr + 0.015))
+
+    events_by_pos: dict[int, list[tuple[int, float, int]]] = defaultdict(list)
+    unlabeled_by_src: dict[int, list[list[float]]] = defaultdict(list)
+
+    for link in baseline_links:
+        src = common._link_page_index(link)
+        tgt = link.get("target")
+        if src is None or tgt is None or src not in page_by_index or int(tgt) < bm_start_page:
+            continue
+        lrect = common._link_rect_pdf(link)
+        if lrect is None:
+            continue
+        pos = pos_by_index[src]
+        page = page_by_index[src]
+        t_mat = page.get("transform")
+        num: int | None = None
+        if "label" in link:
+            norm = common.normalize_label(str(link["label"]))
+            if norm is not None and norm.isdigit():
+                num = int(norm)
+        if num is not None and t_mat is not None:
+            try:
+                ev_box = pdf_box_to_evidence(lrect, t_mat)
+                cx, cy = common._box_center(ev_box)
+                events_by_pos[pos].append((_col_for_x(pos, cx), max(0.0, min(1.0, cy)), num))
+                continue
+            except ValueError:
+                pass
+        unlabeled_by_src[src].append(lrect)
+
+    for src, lrects in unlabeled_by_src.items():
+        page = page_by_index[src]
+        t_mat = page.get("transform")
+        if t_mat is None:
+            continue
+        num_markers: list[tuple[int, list[float], list[float]]] = []
+        for m in page.get("markers", []):
+            norm = common.normalize_label(str(m.get("label", "")))
+            if norm is not None and norm.isdigit():
+                mb = common._line_xyxy(m)
+                num_markers.append((int(norm), mb, common._transformed(mb, t_mat)))
+        if not num_markers:
+            continue
+        edges: list[tuple[int, int, float]] = []
+        for li, lrect in enumerate(lrects):
+            lcx, lcy = common._box_center(lrect)
+            for mi, (_num, _mb, mpdf) in enumerate(num_markers):
+                if common._has_area(common._intersection(mpdf, lrect)):
+                    mcx, mcy = common._box_center(mpdf)
+                    edges.append((li, mi, math.hypot(mcx - lcx, mcy - lcy)))
+        pos = pos_by_index[src]
+        for _li, mi, _cost in common._max_card_min_cost_matching(len(lrects), len(num_markers), edges):
+            num, mb, _mpdf = num_markers[mi]
+            cx, cy = common._box_center(mb)
+            events_by_pos[pos].append((_col_for_x(pos, cx), max(0.0, min(1.0, cy)), num))
+
+    ym = max(0.0, float(y_margin))
+    open_boxes: dict[int, list[list[float]]] = defaultdict(list)
+    safe_closed: set[int] = set()
+
+    def _open_full(pos: int) -> None:
+        open_boxes[int(body_pages[pos]["index"])].append([0.0, 0.0, 1.0, 1.0])
+
+    def _open_col_band(pos: int, col_i: int, y0: float, y1: float) -> None:
+        x0, x1 = _col_x_span(pos, col_i)
+        cy0 = max(0.0, min(1.0, y0))
+        cy1 = max(0.0, min(1.0, y1))
+        if cy1 > cy0 and x1 > x0:
+            open_boxes[int(body_pages[pos]["index"])].append([x0, cy0, x1, cy1])
+
+    for ci, c_start in enumerate(chapter_starts):
+        c_end = chapter_starts[ci + 1] if ci + 1 < len(chapter_starts) else len(body_pages)
+        chap_events: list[tuple[int, int, float, int]] = []
+        for pos in range(c_start, c_end):
+            for col_i, cy, num in sorted(events_by_pos.get(pos, []), key=lambda x: (x[0], x[1])):
+                chap_events.append((pos, col_i, cy, num))
+
+        if not chap_events:
+            for pos in range(c_start, c_end):
+                _open_full(pos)
+            continue
+
+        f_pos, f_col, f_y, f_num = chap_events[0]
+        l_pos, l_col, l_y, _l_num = chap_events[-1]
+
+        if f_num > 1:
+            for pos in range(c_start, f_pos):
+                _open_full(pos)
+            for col_i in range(f_col):
+                _open_col_band(f_pos, col_i, 0.0, 1.0)
+            _open_col_band(f_pos, f_col, 0.0, min(1.0, f_y + ym))
+
+        for i in range(len(chap_events) - 1):
+            p0, c0, y0, n0 = chap_events[i]
+            p1, c1, y1, n1 = chap_events[i + 1]
+            if n1 == n0 + 1:
+                continue
+            if n1 > n0 + 1:
+                if p0 == p1:
+                    if c0 == c1:
+                        _open_col_band(p0, c0, y0 - ym, y1 + ym)
+                    else:
+                        _open_col_band(p0, c0, y0 - ym, 1.0)
+                        for mid_c in range(c0 + 1, c1):
+                            _open_col_band(p0, mid_c, 0.0, 1.0)
+                        _open_col_band(p0, c1, 0.0, y1 + ym)
+                else:
+                    _open_col_band(p0, c0, y0 - ym, 1.0)
+                    for col_i in range(c0 + 1, len(cols_by_pos[p0])):
+                        _open_col_band(p0, col_i, 0.0, 1.0)
+                    for pos in range(p0 + 1, p1):
+                        _open_full(pos)
+                    for col_i in range(c1):
+                        _open_col_band(p1, col_i, 0.0, 1.0)
+                    _open_col_band(p1, c1, 0.0, y1 + ym)
+            else:
+                for pos in range(p0, p1 + 1):
+                    _open_full(pos)
+
+        _open_col_band(l_pos, l_col, l_y - ym, 1.0)
+        for col_i in range(l_col + 1, len(cols_by_pos[l_pos])):
+            _open_col_band(l_pos, col_i, 0.0, 1.0)
+        for pos in range(l_pos + 1, c_end):
+            _open_full(pos)
+
+        for pos in range(c_start, l_pos):
+            pidx = int(body_pages[pos]["index"])
+            if pidx not in open_boxes:
+                safe_closed.add(pidx)
+
+    return dict(open_boxes), safe_closed
+
+
+def prune_routed_page_tiles(
+    evidence: dict[str, Any],
+    baseline_links: Sequence[dict[str, Any]],
+    routed_pages: dict[int, list[str]],
+    planned_tiles_by_page: dict[int, list[dict[str, Any]]],
+    *,
+    frames: dict[int, tuple[list[float], int]],
+    bm_gap_y_margin: float = DEFAULT_BM_GAP_Y_MARGIN,
+) -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
+    """Apply provably-sound, strictly truth-free Tier A1 tile pruning (zero change to tile geometry).
+
+    Rules:
+    1. `safe_closed_bm_page`: Skip pages routed solely by `backmatter_folio_range` /
+       `backmatter_active_chapter` that are strictly enclosed by consecutive linked notes `(k, k+1)`
+       before the chapter's last linked note (never prunes trailing chapter pages or zero-link chapters).
+    2. `zero_body_line`: Drop tiles intersecting zero padded Vision body lines.
+    3. `unlinked_only_line_loc`: On pages routed ONLY by `unlinked_body_label`, keep only tiles
+       overlapping an uncovered body-label line (`±1 line`).
+    4. `bm_gap_y_window`: On `backmatter_seq_gap` pages without footnote cues, keep only tiles
+       overlapping the union of open monotonic gap regions (`±0.04` page height) and any uncovered
+       `unlinked_body_label` lines on that page.
+    """
+    pages_by_index = {int(p["index"]): p for p in evidence.get("pages", [])}
+    links_by_page: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for link in baseline_links:
+        src = common._link_page_index(link)
+        if src is not None:
+            links_by_page[src].append(link)
+
+    open_ev_boxes_by_page, safe_closed_pages = compute_safe_backmatter_gap_windows(
+        evidence,
+        baseline_links,
+        y_margin=bm_gap_y_margin,
+    )
+
+    pruned_by_page: dict[int, list[dict[str, Any]]] = {}
+    pruned_reasons: Counter[str] = Counter()
+    tiles_before = 0
+    tiles_after = 0
+    pages_fully_pruned = 0
+    unit_page = [0.0, 0.0, 1.0, 1.0]
+
+    for page_index in sorted(routed_pages.keys()):
+        raw_tiles = list(planned_tiles_by_page.get(page_index, []))
+        tiles_before += len(raw_tiles)
+        cues = set(routed_pages[page_index])
+        page_ev = pages_by_index.get(page_index)
+        if not raw_tiles or page_ev is None:
+            pruned_by_page[page_index] = []
+            continue
+
+        frame, _src = frames.get(page_index, ([0.0, 0.0, 1.0, 1.0], page_index))
+
+        if (
+            cues.issubset({"backmatter_folio_range", "backmatter_active_chapter"})
+            and page_index in safe_closed_pages
+        ):
+            pruned_reasons["safe_closed_bm_page"] += len(raw_tiles)
+            pruned_by_page[page_index] = []
+            pages_fully_pruned += 1
+            continue
+
+        cur_tiles = raw_tiles
+
+        body_boxes = _extract_page_body_line_boxes_scan(page_ev, frame)
+        if body_boxes:
+            kept = [t for t in cur_tiles if any(_boxes_overlap(t["box"], bb) for bb in body_boxes)]
+            if kept:
+                pruned_reasons["zero_body_line"] += len(cur_tiles) - len(kept)
+                cur_tiles = kept
+
+        if cues == {"unlinked_body_label"}:
+            ul_boxes = _uncovered_body_label_boxes_scan(page_ev, links_by_page.get(page_index, []), frame)
+            if ul_boxes:
+                kept = [t for t in cur_tiles if any(_boxes_overlap(t["box"], ub) for ub in ul_boxes)]
+                if kept:
+                    pruned_reasons["unlinked_only_line_loc"] += len(cur_tiles) - len(kept)
+                    cur_tiles = kept
+
+        has_footnote_cue = any(c.startswith("footnote_") for c in cues)
+        if not has_footnote_cue and "backmatter_seq_gap" in cues:
+            allowed_scan_boxes: list[list[float]] = []
+            for ev_box in open_ev_boxes_by_page.get(page_index, [[0.0, 0.0, 1.0, 1.0]]):
+                sb = common._intersection(common._to_local(ev_box, frame), unit_page)
+                if common._has_area(sb):
+                    allowed_scan_boxes.append(sb)
+            if "unlinked_body_label" in cues:
+                allowed_scan_boxes.extend(
+                    _uncovered_body_label_boxes_scan(page_ev, links_by_page.get(page_index, []), frame)
+                )
+            if allowed_scan_boxes:
+                kept = [t for t in cur_tiles if any(_boxes_overlap(t["box"], ab) for ab in allowed_scan_boxes)]
+                if kept:
+                    pruned_reasons["bm_gap_y_window"] += len(cur_tiles) - len(kept)
+                    cur_tiles = kept
+
+        pruned_by_page[page_index] = cur_tiles
+        tiles_after += len(cur_tiles)
+        if not cur_tiles:
+            pages_fully_pruned += 1
+
+    prune_stats = {
+        "enabled": True,
+        "tier": "A1",
+        "bm_gap_y_margin": round(float(bm_gap_y_margin), 4),
+        "tiles_before_pruning": tiles_before,
+        "tiles_after_pruning": tiles_after,
+        "tiles_pruned_total": tiles_before - tiles_after,
+        "tiles_pruned_fraction": round((tiles_before - tiles_after) / tiles_before, 6) if tiles_before else 0.0,
+        "pages_fully_pruned": pages_fully_pruned,
+        "active_tiled_pages": sum(1 for v in pruned_by_page.values() if v),
+        "safe_closed_bm_pages_count": len(safe_closed_pages),
+        "tiles_pruned_by_reason": dict(sorted(pruned_reasons.items())),
+    }
+    return pruned_by_page, prune_stats
+
+
 def run_truth_free_vlm_stage(
     evidence: dict[str, Any],
     baseline_links: list[dict[str, Any]],
@@ -911,6 +1609,10 @@ def run_truth_free_vlm_stage(
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
     min_ink_w_pt: float = V2_MIN_INK_W_PT,
+    prune_tiles: bool = True,
+    tile_overlap_lines: float | None = None,
+    tile_min_height: int | None = None,
+    tile_h_thresh: float | None = None,
     verbose: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Run the entire V2 candidate generation pipeline strictly WITHOUT reference truth.
@@ -939,10 +1641,9 @@ def run_truth_free_vlm_stage(
     for reasons in routed_pages.values():
         reason_hist.update(reasons)
 
-    # Step 4: 2D Overlapping Tile Planning on routed pages
-    jobs: list[dict[str, Any]] = []
-    job_meta: dict[int, dict[str, Any]] = {}
-    planned_tiles_by_page: dict[int, list[dict[str, Any]]] = {}
+    # Step 4: 2D Overlapping Tile Planning on routed pages (+ optional provably-sound Tier A1 pruning)
+    raw_tiles_by_page: dict[int, list[dict[str, Any]]] = {}
+    planned_scan_size_by_page: dict[int, tuple[int, int]] = {}
 
     for page_index in sorted(routed_pages.keys()):
         page_ev = pages_by_index.get(page_index)
@@ -955,14 +1656,50 @@ def run_truth_free_vlm_stage(
             else None
         )
         planned_scan_size = estimate_scan_size(page_ev, frame=frame, scan_page_geom=scan_geom, dpi=dpi)
-        tiles = common.plan_2d_tiles(
+        planned_scan_size_by_page[page_index] = planned_scan_size
+        raw_tiles_by_page[page_index] = plan_2d_tiles_configurable(
             page_ev,
             scan_size=planned_scan_size,
             frame=frame,
             max_tile_px=eff_max_tile_px,
             factor=factor,
+            tile_overlap_lines=tile_overlap_lines,
+            tile_min_height=tile_min_height,
+            tile_h_thresh=tile_h_thresh,
         )
-        planned_tiles_by_page[page_index] = tiles
+
+    if prune_tiles:
+        planned_tiles_by_page, prune_stats = prune_routed_page_tiles(
+            evidence,
+            baseline_links,
+            routed_pages,
+            raw_tiles_by_page,
+            frames=frames,
+        )
+    else:
+        planned_tiles_by_page = raw_tiles_by_page
+        total_raw = sum(len(v) for v in raw_tiles_by_page.values())
+        prune_stats = {
+            "enabled": False,
+            "tier": "none",
+            "tiles_before_pruning": total_raw,
+            "tiles_after_pruning": total_raw,
+            "tiles_pruned_total": 0,
+            "tiles_pruned_fraction": 0.0,
+            "pages_fully_pruned": 0,
+            "active_tiled_pages": sum(1 for v in planned_tiles_by_page.values() if v),
+            "safe_closed_bm_pages_count": 0,
+            "tiles_pruned_by_reason": {},
+        }
+
+    jobs: list[dict[str, Any]] = []
+    job_meta: dict[int, dict[str, Any]] = {}
+    for page_index in sorted(planned_tiles_by_page.keys()):
+        tiles = planned_tiles_by_page[page_index]
+        if not tiles:
+            continue
+        frame, source_index = frames.get(page_index, ([0.0, 0.0, 1.0, 1.0], page_index))
+        planned_scan_size = planned_scan_size_by_page[page_index]
         for tile in tiles:
             jid = len(jobs)
             jobs.append(
@@ -1322,6 +2059,10 @@ def run_truth_free_vlm_stage(
             ),
             "max_tile_px": eff_max_tile_px,
             "factor": factor,
+            "tile_overlap_lines": tile_overlap_lines,
+            "tile_min_height": tile_min_height,
+            "tile_h_thresh": tile_h_thresh,
+            "pruning": prune_stats,
             "parse_status_counts": dict(sorted(parse_status_counts.items())),
             "ink_status_counts": dict(sorted(ink_status_counts.items())),
             "pre_dedupe_markers": pre_dedupe_total,
@@ -1547,6 +2288,10 @@ def run_whole_book_v2(
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
     min_ink_w_pt: float = V2_MIN_INK_W_PT,
+    prune_tiles: bool = True,
+    tile_overlap_lines: float | None = None,
+    tile_min_height: int | None = None,
+    tile_h_thresh: float | None = None,
     verbose: bool = False,
     expected_manifest: dict[str, Any] | None = None,
     out_path: Path | str | None = None,
@@ -1651,6 +2396,10 @@ def run_whole_book_v2(
             max_tile_px=max_tile_px,
             dpi=dpi,
             min_ink_w_pt=min_ink_w_pt,
+            prune_tiles=prune_tiles,
+            tile_overlap_lines=tile_overlap_lines,
+            tile_min_height=tile_min_height,
+            tile_h_thresh=tile_h_thresh,
             verbose=verbose,
         )
     finally:
@@ -2741,6 +3490,10 @@ def cmd_book(args: argparse.Namespace) -> int:
         max_pages=args.max_pages,
         max_tokens=args.max_tokens,
         max_tile_px=args.max_tile_px,
+        prune_tiles=args.prune_tiles,
+        tile_overlap_lines=args.tile_overlap_lines,
+        tile_min_height=args.tile_min_height,
+        tile_h_thresh=args.tile_h_thresh,
         verbose=True,
         expected_manifest=_resolve_manifest_expected(args),
         out_path=Path(args.out),
@@ -2798,6 +3551,10 @@ def cmd_panel(args: argparse.Namespace) -> int:
                 max_pages=args.max_pages,
                 max_tokens=args.max_tokens,
                 max_tile_px=args.max_tile_px,
+                prune_tiles=args.prune_tiles,
+                tile_overlap_lines=args.tile_overlap_lines,
+                tile_min_height=args.tile_min_height,
+                tile_h_thresh=args.tile_h_thresh,
                 verbose=True,
                 expected_manifest=expected_manifest,
                 out_path=out_dir / f"{bid}_v2_report.json",
@@ -2859,6 +3616,30 @@ def _add_common_vlm_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-pages", type=int, default=None, help="Optional Stage-1 max routed pages cap")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument("--max-tile-px", type=int, default=None, help="Optional 2D tile pixel cap override")
+    parser.add_argument(
+        "--prune-tiles",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Apply provably-sound truth-free Tier A1 tile pruning (default: True)",
+    )
+    parser.add_argument(
+        "--tile-overlap-lines",
+        type=float,
+        default=None,
+        help="Optional vertical tile overlap in body line pitches (default: baseline 1.5)",
+    )
+    parser.add_argument(
+        "--tile-min-height",
+        type=int,
+        default=None,
+        help="Optional minimum tile pixel height floor (default: baseline 10*factor)",
+    )
+    parser.add_argument(
+        "--tile-h-thresh",
+        type=float,
+        default=None,
+        help="Optional column pixel width threshold for horizontal splitting (default: baseline 1150)",
+    )
     parser.add_argument("--coord-mode", default=None, help="Optional coord_mode check against manifest")
     parser.add_argument("--min-pixels", type=int, default=None, help="Optional min_pixels check against manifest")
     parser.add_argument("--max-pixels", type=int, default=None, help="Optional max_pixels check against manifest")

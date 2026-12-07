@@ -1790,5 +1790,422 @@ class CliAggregateAndHelpTests(unittest.TestCase):
             self.assertIn("zero_duplicates", buf_err.getvalue())
 
 
+class TierA1PruningAndConfigurableTilingTests(unittest.TestCase):
+    @staticmethod
+    def _body_lines(n: int = 24, y0: float = 0.08, dy: float = 0.032, extra: dict[int, str] | None = None) -> list[dict]:
+        out = []
+        for i in range(n):
+            y = y0 + i * dy
+            txt = (extra or {}).get(i, f"Body prose line number {i:02d} in standard scholarly monograph text.")
+            out.append({"text": txt, "box": {"x": 0.10, "y": y, "w": 0.80, "h": 0.018}})
+        return out
+
+    @staticmethod
+    def _make_page(
+        idx: int,
+        lines: list[dict],
+        markers: list[dict] | None = None,
+    ) -> dict:
+        return {
+            "index": idx,
+            "transform": [400.0, 0.0, 0.0, -600.0, 0.0, 600.0],
+            "rules": [],
+            "lines": lines,
+            "markers": markers or [],
+            "raised_labels": [],
+        }
+
+    def test_tier_a1_preserves_trailing_chapter_notes_zero_link_chapters_and_non_monotonic_pairs(self):
+        # Chapter 1 (pages 0..1): zero baseline links -> MUST NEVER be pruned.
+        p0 = self._make_page(
+            0,
+            [{"text": "Chapter 1", "box": {"x": 0.35, "y": 0.14, "w": 0.30, "h": 0.025}}]
+            + self._body_lines(18, y0=0.24),
+        )
+        p1 = self._make_page(1, self._body_lines(22))
+
+        # Chapter 2 (pages 2..5): consecutive baseline links 1 (p2), 2 (p3), 3 (p4),
+        # plus trailing unlinked page p5.
+        # p2 & p3 are strictly enclosed before last_linked_pos=p4 with zero open gaps -> safe_closed!
+        # p4 (last linked page, trailing region below y(3)) and p5 (trailing page) -> MUST stay open!
+        p2 = self._make_page(
+            2,
+            [{"text": "Chapter 2", "box": {"x": 0.35, "y": 0.14, "w": 0.30, "h": 0.025}}]
+            + self._body_lines(18, y0=0.24),
+            markers=[{"label": "1", "box": {"x": 0.60, "y": 0.40, "w": 0.015, "h": 0.012}}],
+        )
+        p3 = self._make_page(
+            3,
+            self._body_lines(22),
+            markers=[{"label": "2", "box": {"x": 0.50, "y": 0.50, "w": 0.015, "h": 0.012}}],
+        )
+        p4 = self._make_page(
+            4,
+            self._body_lines(22),
+            markers=[{"label": "3", "box": {"x": 0.55, "y": 0.30, "w": 0.015, "h": 0.012}}],
+        )
+        p5 = self._make_page(5, self._body_lines(22))
+
+        # Chapter 3 (pages 6..7): non-monotonic pair 2 (p6) -> 1 (p7) -> MUST stay fully open!
+        p6 = self._make_page(
+            6,
+            [{"text": "Chapter 3", "box": {"x": 0.35, "y": 0.14, "w": 0.30, "h": 0.025}}]
+            + self._body_lines(18, y0=0.24),
+            markers=[{"label": "2", "box": {"x": 0.50, "y": 0.45, "w": 0.015, "h": 0.012}}],
+        )
+        p7 = self._make_page(
+            7,
+            self._body_lines(22),
+            markers=[{"label": "1", "box": {"x": 0.50, "y": 0.45, "w": 0.015, "h": 0.012}}],
+        )
+
+        # Backmatter Notes section starting on page 10.
+        p10 = self._make_page(
+            10,
+            [
+                {"text": "Notes", "box": {"x": 0.42, "y": 0.12, "w": 0.16, "h": 0.024}},
+                {"text": "1. First backmatter endnote.", "box": {"x": 0.10, "y": 0.22, "w": 0.70, "h": 0.018}},
+                {"text": "2. Second backmatter endnote.", "box": {"x": 0.10, "y": 0.27, "w": 0.70, "h": 0.018}},
+                {"text": "3. Third backmatter endnote.", "box": {"x": 0.10, "y": 0.32, "w": 0.70, "h": 0.018}},
+                {"text": "4. Fourth trailing endnote.", "box": {"x": 0.10, "y": 0.37, "w": 0.70, "h": 0.018}},
+            ],
+        )
+        evidence = {"pages": [p0, p1, p2, p3, p4, p5, p6, p7, p10], "unread": []}
+        t_mat = p2["transform"]
+
+        def _mk_link(src_page: dict, marker_idx: int) -> dict:
+            mb = common._line_xyxy(src_page["markers"][marker_idx])
+            pdf_b = common._transformed(mb, t_mat)
+            return {
+                "source": src_page["index"],
+                "target": 10,
+                "marker_pdf": {"x": pdf_b[0], "y": pdf_b[1], "w": pdf_b[2] - pdf_b[0], "h": pdf_b[3] - pdf_b[1]},
+            }
+
+        baseline_links = [
+            _mk_link(p2, 0),
+            _mk_link(p3, 0),
+            _mk_link(p4, 0),
+            _mk_link(p6, 0),
+            _mk_link(p7, 0),
+        ]
+
+        open_boxes, safe_closed = replay_v2.compute_safe_backmatter_gap_windows(evidence, baseline_links)
+        # Strictly enclosed pages p2 & p3 are safely closed.
+        self.assertIn(2, safe_closed)
+        self.assertIn(3, safe_closed)
+        # Zero-link chapter (p0, p1), trailing chapter pages (p4, p5), and non-monotonic (p6, p7) are NEVER closed!
+        for must_stay_open in (0, 1, 4, 5, 6, 7):
+            self.assertNotIn(must_stay_open, safe_closed)
+            self.assertTrue(open_boxes.get(must_stay_open), f"Page {must_stay_open} must stay open")
+
+        # Verify prune_routed_page_tiles honors safe_closed ONLY for non-gap BM-only cues,
+        # never pruning trailing p4/p5 or zero-link chapter p0/p1!
+        frames = replay_v2.normalize_frames(None, evidence)
+        routed = {
+            0: ["backmatter_active_chapter"],
+            1: ["backmatter_folio_range"],
+            2: ["backmatter_folio_range"],
+            3: ["backmatter_folio_range", "backmatter_active_chapter"],
+            4: ["backmatter_folio_range"],
+            5: ["backmatter_active_chapter"],
+            6: ["backmatter_folio_range"],
+            7: ["backmatter_folio_range"],
+        }
+        raw_tiles = {
+            p["index"]: common.plan_2d_tiles(p, scan_size=(1700, 2600), frame=[0.0, 0.0, 1.0, 1.0], factor=32)
+            for p in evidence["pages"]
+            if p["index"] in routed
+        }
+        pruned, stats = replay_v2.prune_routed_page_tiles(evidence, baseline_links, routed, raw_tiles, frames=frames)
+        self.assertEqual(pruned[2], [])
+        self.assertEqual(pruned[3], [])
+        self.assertEqual(len(pruned[0]), len(raw_tiles[0]))
+        self.assertEqual(len(pruned[1]), len(raw_tiles[1]))
+        self.assertEqual(len(pruned[4]), len(raw_tiles[4]))
+        self.assertEqual(len(pruned[5]), len(raw_tiles[5]))
+        self.assertEqual(len(pruned[6]), len(raw_tiles[6]))
+        self.assertEqual(len(pruned[7]), len(raw_tiles[7]))
+        self.assertEqual(stats["pages_fully_pruned"], 2)
+        self.assertEqual(stats["tiles_pruned_by_reason"].get("safe_closed_bm_page"), len(raw_tiles[2]) + len(raw_tiles[3]))
+
+    def test_tier_a1_gap_y_window_unions_unlinked_body_labels_and_zero_body_pruning(self):
+        # Page 0: linked notes 1 (y=0.14), 2 (y=0.34), 4 (y=0.78) -> closed top [0.14..0.34],
+        # open gap [0.34..0.78] + trailing [0.78..1.0], PLUS an uncovered unlinked_body_label on line 4 (y=0.208)!
+        lines_p0 = self._body_lines(
+            24,
+            y0=0.08,
+            dy=0.032,
+            extra={4: "Uncovered citation sitting inside upper paragraph.5 Next sentence begins."},
+        )
+        p0 = self._make_page(
+            0,
+            lines_p0,
+            markers=[
+                {"label": "1", "box": {"x": 0.40, "y": 0.14, "w": 0.015, "h": 0.012}},
+                {"label": "2", "box": {"x": 0.45, "y": 0.34, "w": 0.015, "h": 0.012}},
+                {"label": "4", "box": {"x": 0.50, "y": 0.78, "w": 0.015, "h": 0.012}},
+            ],
+        )
+        # Page 1: routed ONLY by unlinked_body_label on line 18 (y=0.656).
+        lines_p1 = self._body_lines(
+            24,
+            y0=0.08,
+            dy=0.032,
+            extra={18: "Single uncovered marker near bottom of page.7 Continues here."},
+        )
+        p1 = self._make_page(1, lines_p1)
+        p10 = self._make_page(
+            10,
+            [
+                {"text": "Notes", "box": {"x": 0.42, "y": 0.12, "w": 0.16, "h": 0.024}},
+                {"text": "1. Note one.", "box": {"x": 0.10, "y": 0.22, "w": 0.70, "h": 0.018}},
+                {"text": "2. Note two.", "box": {"x": 0.10, "y": 0.27, "w": 0.70, "h": 0.018}},
+                {"text": "3. Note three.", "box": {"x": 0.10, "y": 0.32, "w": 0.70, "h": 0.018}},
+                {"text": "4. Note four.", "box": {"x": 0.10, "y": 0.37, "w": 0.70, "h": 0.018}},
+            ],
+        )
+        evidence = {"pages": [p0, p1, p10], "unread": []}
+        t_mat = p0["transform"]
+        baseline_links = []
+        for mi in range(3):
+            mb = common._line_xyxy(p0["markers"][mi])
+            pdf_b = common._transformed(mb, t_mat)
+            baseline_links.append(
+                {
+                    "source": 0,
+                    "target": 10,
+                    "marker_pdf": {"x": pdf_b[0], "y": pdf_b[1], "w": pdf_b[2] - pdf_b[0], "h": pdf_b[3] - pdf_b[1]},
+                }
+            )
+        frames = replay_v2.normalize_frames(None, evidence)
+        tiles_p0 = common.plan_2d_tiles(p0, scan_size=(1700, 2600), frame=[0.0, 0.0, 1.0, 1.0], factor=32)
+        tiles_p1 = common.plan_2d_tiles(p1, scan_size=(1700, 2600), frame=[0.0, 0.0, 1.0, 1.0], factor=32)
+        # Inject one synthetic zero-body-line margin tile at very top y=[0.0, 0.02] on p1.
+        tiles_p1_with_blank = tiles_p1 + [
+            {
+                "tile_id": 999,
+                "col_index": 0,
+                "row_index": 99,
+                "h_index": 0,
+                "box": [0.10, 0.0, 0.50, 0.02],
+                "owner_box": [0.10, 0.0, 0.50, 0.02],
+                "crop_bounds": [170, 0, 850, 52],
+                "pixel_width": 680,
+                "pixel_height": 52,
+                "pixels": 35360,
+            }
+        ]
+
+        # Case A: p0 has ONLY backmatter_seq_gap -> top closed band [0.08..0.28] is pruned.
+        pruned_a, stats_a = replay_v2.prune_routed_page_tiles(
+            evidence,
+            baseline_links,
+            {0: ["backmatter_seq_gap"]},
+            {0: tiles_p0},
+            frames=frames,
+        )
+        self.assertLess(len(pruned_a[0]), len(tiles_p0))
+        self.assertGreater(stats_a["tiles_pruned_by_reason"].get("bm_gap_y_window", 0), 0)
+        # Gap target y=0.55 MUST remain covered!
+        self.assertTrue(any(t["box"][1] <= 0.55 <= t["box"][3] for t in pruned_a[0]))
+
+        # Case B: p0 has BOTH backmatter_seq_gap + unlinked_body_label -> union keeps y=0.208 AND y=0.55!
+        pruned_b, _ = replay_v2.prune_routed_page_tiles(
+            evidence,
+            baseline_links,
+            {0: ["backmatter_seq_gap", "unlinked_body_label"], 1: ["unlinked_body_label"]},
+            {0: tiles_p0, 1: tiles_p1_with_blank},
+            frames=frames,
+        )
+        self.assertTrue(any(t["box"][1] <= 0.208 <= t["box"][3] for t in pruned_b[0]))
+        self.assertTrue(any(t["box"][1] <= 0.55 <= t["box"][3] for t in pruned_b[0]))
+        # On p1 (unlinked_body_label-only): blank tile 999 dropped AND far-top tiles dropped, while y=0.656 kept!
+        self.assertNotIn(999, [t["tile_id"] for t in pruned_b[1]])
+        self.assertLess(len(pruned_b[1]), len(tiles_p1))
+        self.assertTrue(any(t["box"][1] <= 0.656 <= t["box"][3] for t in pruned_b[1]))
+
+    def test_configurable_tiling_defaults_match_common_bit_for_bit_and_cli_flags_parse(self):
+        # Dense monograph (~1400 px col width, ~57 px pitch) so 1150 < col_w < 1550 and 5.5*pitch < 320 < 384.
+        p = self._make_page(0, self._body_lines(38, y0=0.07, dy=0.021))
+        ss = (1721, 2721)
+        fr = [0.0, 0.0, 1.0, 1.0]
+
+        base = common.plan_2d_tiles(p, scan_size=ss, frame=fr, max_tile_px=common.V2_MAX_PIXELS, factor=32)
+        default_cfg = replay_v2.plan_2d_tiles_configurable(
+            p, scan_size=ss, frame=fr, max_tile_px=common.V2_MAX_PIXELS, factor=32
+        )
+        self.assertEqual(default_cfg, base)
+
+        # Tier B1 (overlap=1.0), Tier B3 (overlap=0.75, min_h=384), Tier C1 (h_thresh=1550) each reduce tiles cleanly
+        # while honoring max_tile_px and full vertical owner coverage.
+        t_ov = replay_v2.plan_2d_tiles_configurable(
+            p, scan_size=ss, frame=fr, max_tile_px=common.V2_MAX_PIXELS, factor=32, tile_overlap_lines=0.75
+        )
+        t_h384 = replay_v2.plan_2d_tiles_configurable(
+            p,
+            scan_size=ss,
+            frame=fr,
+            max_tile_px=common.V2_MAX_PIXELS,
+            factor=32,
+            tile_overlap_lines=0.75,
+            tile_min_height=384,
+        )
+        t_wide = replay_v2.plan_2d_tiles_configurable(
+            p, scan_size=ss, frame=fr, max_tile_px=common.V2_MAX_PIXELS, factor=32, tile_h_thresh=1550.0
+        )
+        self.assertLess(len(t_ov), len(base))
+        self.assertLess(len(t_h384), len(t_ov))
+        self.assertLess(len(t_wide), len(base))
+        for variant in (t_ov, t_h384, t_wide):
+            for tile in variant:
+                self.assertLessEqual(tile["pixels"], common.V2_MAX_PIXELS)
+                self.assertGreater(tile["pixel_width"], 0)
+                self.assertGreater(tile["pixel_height"], 0)
+
+        # Invalid knob values must raise ValueError.
+        with self.assertRaises(ValueError):
+            replay_v2.plan_2d_tiles_configurable(p, scan_size=ss, factor=32, tile_overlap_lines=-0.1)
+        with self.assertRaises(ValueError):
+            replay_v2.plan_2d_tiles_configurable(p, scan_size=ss, factor=32, tile_min_height=16)
+        with self.assertRaises(ValueError):
+            replay_v2.plan_2d_tiles_configurable(p, scan_size=ss, factor=32, tile_h_thresh=0.0)
+
+        # CLI parser defaults & overrides on both `book` and `panel`.
+        ap = replay_v2.build_arg_parser()
+        a_def = ap.parse_args(["book", "--model", "/m", "--scratch", "/s", "--out", "/o.json"])
+        self.assertTrue(a_def.prune_tiles)
+        self.assertIsNone(a_def.tile_overlap_lines)
+        self.assertIsNone(a_def.tile_min_height)
+        self.assertIsNone(a_def.tile_h_thresh)
+
+        a_custom = ap.parse_args(
+            [
+                "panel",
+                "--panel-manifest",
+                "/p.json",
+                "--model",
+                "/m",
+                "--scratch",
+                "/s",
+                "--out-dir",
+                "/o",
+                "--no-prune-tiles",
+                "--tile-overlap-lines",
+                "0.75",
+                "--tile-min-height",
+                "384",
+                "--tile-h-thresh",
+                "1550",
+            ]
+        )
+        self.assertFalse(a_custom.prune_tiles)
+        self.assertAlmostEqual(a_custom.tile_overlap_lines, 0.75)
+        self.assertEqual(a_custom.tile_min_height, 384)
+        self.assertAlmostEqual(a_custom.tile_h_thresh, 1550.0)
+
+    def test_tier_a1_preserves_diagnostic_87_of_98_oracle_when_cache_present(self):
+        cache = Path.home() / "Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-vlm-localize/diag-v2-smoke"
+        m1_p = cache / "manifests/manifest-1.json"
+        m2_p = cache / "manifests/manifest-2.json"
+        if not (m1_p.is_file() and m2_p.is_file()):
+            self.skipTest("Private diagnostic rehearsal cache not present")
+
+        from collections import Counter, defaultdict
+
+        pooled_oracle = 0
+        pooled_refs = 0
+        pooled_missed_cov = 0
+        pooled_missed_tot = 0
+        pooled_missed_pages_cov = 0
+        pooled_missed_pages_tot = 0
+
+        for idx, m_path in ((1, m1_p), (2, m2_p)):
+            m = json.loads(m_path.read_text(encoding="utf-8"))
+            bl_p = cache / f"oracle-audit/diag-{idx}/baseline/matches.json"
+            om_p = cache / f"oracle-audit/diag-{idx}/oracle_v2_sp_j0/matches.json"
+            so_p = cache / f"oracle-audit/diag-{idx}/strips/output.json"
+            if not (bl_p.is_file() and om_p.is_file() and so_p.is_file()):
+                self.skipTest(f"Diagnostic-{idx} oracle-audit files not present")
+
+            ev = json.loads(Path(m["evidence"]).read_text(encoding="utf-8"))
+            ref = json.loads(Path(m["reference"]).read_text(encoding="utf-8"))
+            bl = json.loads(bl_p.read_text(encoding="utf-8"))["links"]
+            om = json.loads(om_p.read_text(encoding="utf-8"))["links"]
+            so = json.loads(so_p.read_text(encoding="utf-8"))
+            sss = {int(x["page"]): (int(x["scan_width"]), int(x["scan_height"])) for x in so}
+            mss = Counter(sss.values()).most_common(1)[0][0]
+            pages = {int(p["index"]): p for p in ev["pages"]}
+            frames = replay_v2.normalize_frames(m.get("frames"), ev)
+            routed = common.select_stage1_pages(ev, bl)
+
+            raw_tiles = {
+                pidx: replay_v2.plan_2d_tiles_configurable(
+                    pages[pidx],
+                    scan_size=sss.get(frames[pidx][1], mss),
+                    frame=frames[pidx][0],
+                    max_tile_px=common.V2_MAX_PIXELS,
+                    factor=32,
+                )
+                for pidx in sorted(routed)
+            }
+            pruned, stats = replay_v2.prune_routed_page_tiles(ev, bl, routed, raw_tiles, frames=frames)
+            self.assertGreater(stats["tiles_pruned_total"], 0)
+
+            lbp: dict[int, list[dict]] = defaultdict(list)
+            for l in bl:
+                lbp[int(l["source"])].append(l)
+            obp: dict[int, list[dict]] = defaultdict(list)
+            for l in om:
+                obp[int(l["source"])].append(l)
+
+            missed = []
+            ora_gained = set()
+            for ri, r in enumerate(ref["references"]):
+                pidx = int(r["page"])
+                rb = list(r["glyph"])
+                bh = any(
+                    (lb := common._link_rect_pdf(l)) is not None
+                    and replay_v2._boxes_overlap(lb, rb)
+                    and int(l["target"]) == int(r["target"])
+                    for l in lbp.get(pidx, [])
+                )
+                if not bh:
+                    fr, _ = frames[pidx]
+                    evb = replay_v2.pdf_box_to_evidence(rb, pages[pidx]["transform"])
+                    scb = common._to_local(evb, fr)
+                    missed.append((ri, pidx, scb))
+                    if any(
+                        (lb := common._link_rect_pdf(l)) is not None
+                        and replay_v2._boxes_overlap(lb, rb)
+                        and int(l["target"]) == int(r["target"])
+                        for l in obp.get(pidx, [])
+                    ):
+                        ora_gained.add(ri)
+
+            cov = {
+                ri
+                for ri, pidx, scb in missed
+                if any(
+                    t["box"][0] <= common._box_center(scb)[0] <= t["box"][2]
+                    and t["box"][1] <= common._box_center(scb)[1] <= t["box"][3]
+                    for t in pruned.get(pidx, [])
+                )
+            }
+            base_ex = len(ref["references"]) - len(missed)
+            pooled_oracle += base_ex + len(ora_gained & cov)
+            pooled_refs += len(ref["references"])
+            pooled_missed_cov += len(cov)
+            pooled_missed_tot += len(missed)
+            pooled_missed_pages_cov += len({pidx for ri, pidx, _ in missed if ri in cov})
+            pooled_missed_pages_tot += len({pidx for _, pidx, _ in missed})
+
+        self.assertEqual(pooled_refs, 98)
+        self.assertEqual(pooled_oracle, 87)
+        self.assertEqual(pooled_missed_cov, pooled_missed_tot)
+        self.assertEqual(pooled_missed_pages_cov, pooled_missed_pages_tot)
+        self.assertEqual(pooled_missed_pages_tot, 29)
+
+
 if __name__ == "__main__":
     unittest.main()
