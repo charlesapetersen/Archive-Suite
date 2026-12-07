@@ -32,6 +32,7 @@ struct StripResult: Encodable {
     let lines: [LineIn]
     let markers: [SiteIn]
     let elapsed_ms: Double
+    let transform: [CGFloat]
 }
 
 @main
@@ -39,37 +40,17 @@ struct NoteLinkStripDriver {
     static func main() throws {
         let args = CommandLine.arguments
         guard args.count == 5, let pdf = CGPDFDocument(URL(fileURLWithPath: args[2]) as CFURL) else {
-            fputs("Usage: note_link_strip capture|crop <pdf> <request-json-or-dash> <output-json>\n", stderr)
+            fputs("Usage: note_link_strip capture|capture-pages|crop <pdf> <request-json-or-dash> <output-json>\n", stderr)
             exit(2)
         }
         let output = URL(fileURLWithPath: args[4])
         switch args[1] {
         case "capture":
-            var pages: [CapturedPage] = []
-            var unread: [Int] = []
-            for index in 0..<pdf.numberOfPages {
-                try autoreleasepool {
-                    guard let page = pdf.page(at: index + 1) else {
-                        unread.append(index)
-                        return
-                    }
-                    // A recognition error should fail the measurement. An absent page keeps
-                    // the matcher's ordinary unread guard.
-                    guard let evidence = try PrintedNoteLinks.read(page, index: index) else {
-                        unread.append(index)
-                        return
-                    }
-                    let t = evidence.toPDF
-                    pages.append(CapturedPage(index: index, lines: evidence.lines.map(line),
-                                              markers: evidence.markers.map(site),
-                                              raised_labels: evidence.raisedLabels.map(site),
-                                              rules: evidence.rules, transform: [t.a, t.b, t.c, t.d, t.tx, t.ty]))
-                }
-            }
-            let data = try JSONEncoder().encode(pages)
-            let object = try JSONSerialization.jsonObject(with: data)
-            try JSONSerialization.data(withJSONObject: ["pages": object, "unread": unread])
-                .write(to: output, options: .atomic)
+            try capturePages(Array(0..<pdf.numberOfPages), pdf: pdf, output: output)
+        case "capture-pages":
+            let indices = try JSONDecoder().decode([Int].self,
+                from: Data(contentsOf: URL(fileURLWithPath: args[3])))
+            try capturePages(indices, pdf: pdf, output: output)
         case "crop":
             let jobs = try JSONDecoder().decode([StripRequest].self,
                 from: Data(contentsOf: URL(fileURLWithPath: args[3])))
@@ -80,6 +61,34 @@ struct NoteLinkStripDriver {
         default:
             exit(2)
         }
+    }
+
+    static func capturePages(_ indices: [Int], pdf: CGPDFDocument, output: URL) throws {
+        var pages: [CapturedPage] = []
+        var unread: [Int] = []
+        for index in indices {
+            try autoreleasepool {
+                guard index >= 0, index < pdf.numberOfPages, let page = pdf.page(at: index + 1) else {
+                    unread.append(index)
+                    return
+                }
+                // A recognition error should fail the measurement. An absent page keeps
+                // the matcher's ordinary unread guard.
+                guard let evidence = try PrintedNoteLinks.read(page, index: index) else {
+                    unread.append(index)
+                    return
+                }
+                let t = evidence.toPDF
+                pages.append(CapturedPage(index: index, lines: evidence.lines.map(line),
+                                          markers: evidence.markers.map(site),
+                                          raised_labels: evidence.raisedLabels.map(site),
+                                          rules: evidence.rules, transform: [t.a, t.b, t.c, t.d, t.tx, t.ty]))
+            }
+        }
+        let data = try JSONEncoder().encode(pages)
+        let object = try JSONSerialization.jsonObject(with: data)
+        try JSONSerialization.data(withJSONObject: ["pages": object, "unread": unread])
+            .write(to: output, options: .atomic)
     }
 
     static func strip(_ job: StripRequest, pdf: CGPDFDocument, output: URL) throws -> StripResult {
@@ -98,13 +107,17 @@ struct NoteLinkStripDriver {
                                       bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
         else { throw CocoaError(.coderInvalidValue) }
+        let inPoints = page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size),
+                                                rotate: 0, preserveAspectRatio: true)
+        let draw = inPoints.concatenating(CGAffineTransform(scaleX: CGFloat(width) / size.width,
+                                                            y: CGFloat(height) / size.height))
+        let normalized = CGAffineTransform(a: CGFloat(width), b: 0, c: 0, d: -CGFloat(height), tx: 0, ty: CGFloat(height))
+        let toPDF = normalized.concatenating(draw.inverted())
         let bounds = CGRect(origin: .zero, size: pixels.size)
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(bounds)
         context.translateBy(x: -pixels.minX, y: pixels.maxY - CGFloat(height))
-        context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
-        context.concatenate(page.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size),
-                                                      rotate: 0, preserveAspectRatio: true))
+        context.concatenate(draw)
         context.clip(to: crop)
         context.drawPDFPage(page)
         guard let image = context.makeImage() else { throw CocoaError(.coderInvalidValue) }
@@ -119,7 +132,8 @@ struct NoteLinkStripDriver {
         return StripResult(id: job.id, page: job.page, bounds: RectIn(pixels),
                            width: image.width, height: image.height, scan_width: width, scan_height: height,
                            lines: read.lines.map(line), markers: read.markers.map(site),
-                           elapsed_ms: 1000 * (CFAbsoluteTimeGetCurrent() - start))
+                           elapsed_ms: 1000 * (CFAbsoluteTimeGetCurrent() - start),
+                           transform: [toPDF.a, toPDF.b, toPDF.c, toPDF.d, toPDF.tx, toPDF.ty])
     }
 
     static func line(_ line: PrintedNoteLinks.Line) -> LineIn { LineIn(text: line.text, box: RectIn(line.box)) }

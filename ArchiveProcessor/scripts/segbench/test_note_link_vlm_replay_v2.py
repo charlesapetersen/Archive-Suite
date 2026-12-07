@@ -1,0 +1,1303 @@
+#!/usr/bin/env python3
+"""Offline unit tests for W52 whole-book V2 MLX replay & panel acceptance aggregator.
+
+Runs with 0 GPU, 0 model weights, 0 real PDFs, and 0 heavy-lock.
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import unittest
+
+from PIL import Image, ImageDraw
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+import note_link_exact_replay as exact_replay
+import note_link_vlm_common as common
+import note_link_vlm_mlx_eval as mlx_eval
+import note_link_vlm_replay_v2 as replay_v2
+
+
+VALID_SHA256_A = "a" * 64
+VALID_SHA256_B = "b" * 64
+VALID_REVISION = "66285546d2b821cf421d4f5eb2576359d3770cd3"
+
+
+def _write_valid_manifest(model_dir: Path, **overrides) -> dict:
+    manifest = {
+        "model_id": common.QWEN25_MODEL_ID,
+        "revision": VALID_REVISION,
+        "coord_mode": "qwen25_abs",
+        "patch_size": common.QWEN25_PATCH_SIZE,
+        "min_pixels": common.V2_MIN_PIXELS,
+        "max_pixels": common.V2_MAX_PIXELS,
+        "enable_thinking": False,
+        "lora_scope": "llm_plus_merger",
+        "adapter_sha256": {
+            "adapter_config.json": VALID_SHA256_A,
+            "adapter_model.safetensors": VALID_SHA256_B,
+        },
+    }
+    manifest.update(overrides)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    (model_dir / "adapter_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
+def _make_memory(
+    *,
+    peak_gb: float = 5.2,
+    mlx_gb: float = 4.6,
+    rss_gb: float = 2.8,
+    swap_start: int = 100 * 1024**2,
+    swap_delta: int = 16 * 1024**2,
+    swap_end: int | None = None,
+) -> dict:
+    peak_b = int(round(peak_gb * 1e9))
+    mlx_b = int(round(mlx_gb * 1e9))
+    rss_b = int(round(rss_gb * 1e9))
+    s_max = swap_start + swap_delta
+    s_end = swap_start if swap_end is None else swap_end
+    return mlx_eval.format_memory_metrics(
+        peak_mlx_bytes=mlx_b,
+        peak_rss_bytes=rss_b,
+        phys_footprint_bytes=peak_b,
+        lifetime_max_phys_footprint_bytes=peak_b,
+        vm_swap_bytes=s_end,
+        vm_swap_start_bytes=swap_start,
+        vm_swap_max_bytes=s_max,
+    )
+
+
+def _make_book_report(
+    book_id: str,
+    *,
+    strata: list[str],
+    refs: int,
+    scored_pages: int = 10,
+    controls: int = 2,
+    base_exact: int,
+    vs_exact: int | None,
+    pri_exact: int,
+    pri_wrong: int = 0,
+    pri_emitted: int | None = None,
+    pri_dups: int = 0,
+    base_lost: int = 0,
+    vlm_added_wrong: int = 0,
+    vlm_added_emitted: int | None = None,
+    control_fp: int = 0,
+    tp_exact: int | None = None,
+    tp_base_lost: int = 0,
+    memory: dict | None = None,
+) -> dict:
+    pri_em = pri_exact + pri_wrong + pri_dups if pri_emitted is None else pri_emitted
+    base_pres = max(0, base_exact - base_lost)
+    vlm_add_exact = max(0, pri_exact - base_pres)
+    vlm_add_em = vlm_add_exact + vlm_added_wrong if vlm_added_emitted is None else vlm_added_emitted
+    tp_ex = pri_exact if tp_exact is None else tp_exact
+    return {
+        "schema_version": replay_v2.SCHEMA_VERSION,
+        "book_id": book_id,
+        "strata": strata,
+        "routing": {
+            "total_pages": 100,
+            "routed_pages_count": 30,
+            "routed_page_fraction": 0.30,
+        },
+        "tiling": {"total_tiles": 90},
+        "latency": {"whole_book_wall_s": 42.5},
+        "baseline": {
+            "counts": {
+                "reference": refs,
+                "scored_pages": scored_pages,
+                "controls": controls,
+                "exact": base_exact,
+                "wrong": 0,
+                "scored_emitted": base_exact,
+                "duplicates": 0,
+            },
+            "exact": list(range(base_exact)),
+        },
+        "vision_strips": (
+            {
+                "counts": {
+                    "reference": refs,
+                    "scored_pages": scored_pages,
+                    "controls": controls,
+                    "exact": vs_exact,
+                    "wrong": 0,
+                    "scored_emitted": vs_exact,
+                    "duplicates": 0,
+                }
+            }
+            if vs_exact is not None
+            else None
+        ),
+        "primary_single_pass": {
+            "mode": "single_pass",
+            "is_primary_gate": True,
+            "preserved": False,
+            "strict_box": True,
+            "counts": {
+                "reference": refs,
+                "scored_pages": scored_pages,
+                "controls": controls,
+                "exact": pri_exact,
+                "wrong": pri_wrong,
+                "scored_emitted": pri_em,
+                "duplicates": pri_dups,
+            },
+            "attribution": {
+                "baseline_exact_count": base_exact,
+                "baseline_preserved_count": base_pres,
+                "baseline_lost_count": base_lost,
+                "vlm_added_exact": vlm_add_exact,
+                "vlm_added_emitted": vlm_add_em,
+                "vlm_added_wrong": vlm_added_wrong,
+                "vlm_added_wrong_rate": round(vlm_added_wrong / vlm_add_em, 6) if vlm_add_em > 0 else 0.0,
+                "control_page_fp_count": control_fp,
+            },
+        },
+        "two_pass_diagnostic": {
+            "mode": "two_pass_diagnostic",
+            "is_primary_gate": False,
+            "preserved": True,
+            "strict_box": True,
+            "counts": {
+                "reference": refs,
+                "scored_pages": scored_pages,
+                "controls": controls,
+                "exact": tp_ex,
+                "wrong": pri_wrong,
+                "scored_emitted": tp_ex + pri_wrong,
+                "duplicates": 0,
+            },
+            "attribution": {
+                "baseline_exact_count": base_exact,
+                "baseline_preserved_count": base_exact - tp_base_lost,
+                "baseline_lost_count": tp_base_lost,
+                "vlm_added_exact": max(0, tp_ex - (base_exact - tp_base_lost)),
+                "vlm_added_emitted": max(0, tp_ex - (base_exact - tp_base_lost)) + vlm_added_wrong,
+                "vlm_added_wrong": vlm_added_wrong,
+                "vlm_added_wrong_rate": 0.0,
+                "control_page_fp_count": control_fp,
+            },
+        },
+        "memory": _make_memory() if memory is None else memory,
+    }
+
+
+def _passing_panel() -> list[dict]:
+    # Total refs = 200 across 6 books (symbol, backmatter, numeric, 2-up/2-col, controls):
+    #   Baseline exact = 100/200 (50.0%)
+    #   Vision strips  = 134/200 (67.0%)
+    #   Primary VLM    = 166/200 (83.0%) -> +33.0 pp vs Vision (>= +15), +16.0 pp vs Vision-strips (>= +5)
+    #   Wrong overall  = 1/167 (0.60% <= 2%), VLM-added wrong = 1/67 (1.49% <= 2%), dups = 0, base_lost = 0
+    return [
+        _make_book_report(
+            "sym_1", strata=["symbol"], refs=40, base_exact=10, vs_exact=20, pri_exact=34,
+            pri_wrong=0, vlm_added_wrong=0,
+        ),
+        _make_book_report(
+            "sym_2", strata=["symbol", "2-up/2-col"], refs=30, base_exact=12, vs_exact=18, pri_exact=25,
+            pri_wrong=0, vlm_added_wrong=0,
+        ),
+        _make_book_report(
+            "bm_1", strata=["backmatter"], refs=45, base_exact=24, vs_exact=30, pri_exact=37,
+            pri_wrong=1, vlm_added_wrong=1,
+        ),
+        _make_book_report(
+            "bm_2", strata=["backmatter", "2-up/2-col"], refs=35, base_exact=20, vs_exact=26, pri_exact=30,
+            pri_wrong=0, vlm_added_wrong=0,
+        ),
+        _make_book_report(
+            "num_1", strata=["numeric"], refs=50, base_exact=34, vs_exact=40, pri_exact=40,
+            pri_wrong=0, vlm_added_wrong=0,
+        ),
+        _make_book_report(
+            "ctrl_1", strata=["controls"], refs=0, scored_pages=10, controls=10,
+            base_exact=0, vs_exact=0, pri_exact=0, pri_wrong=0, pri_emitted=0,
+            vlm_added_wrong=0, vlm_added_emitted=0, control_fp=0,
+        ),
+    ]
+
+
+class ManifestValidationTests(unittest.TestCase):
+    def test_valid_manifest_and_rejection_of_tampered_fields(self):
+        with tempfile.TemporaryDirectory() as td:
+            mdir = Path(td) / "mlx-4bit"
+            m = _write_valid_manifest(mdir)
+            loaded = replay_v2.load_v2_model_manifest(mdir)
+            self.assertEqual(loaded["revision"], m["revision"])
+            self.assertEqual(loaded["coord_mode"], "qwen25_abs")
+            self.assertEqual(loaded["patch_size"], 14)
+
+            # Missing manifest
+            with self.assertRaises(FileNotFoundError):
+                replay_v2.load_v2_model_manifest(Path(td) / "missing")
+
+            # Unpinned revision
+            bad_rev = Path(td) / "bad_rev"
+            _write_valid_manifest(bad_rev, revision="main")
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(bad_rev)
+
+            # Invalid coord_mode
+            bad_mode = Path(td) / "bad_mode"
+            _write_valid_manifest(bad_mode, coord_mode="legacy_norm1000")
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(bad_mode)
+
+            # Non-bool enable_thinking
+            bad_think = Path(td) / "bad_think"
+            _write_valid_manifest(bad_think, enable_thinking="false")
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(bad_think)
+
+            # Mismatched expected setting
+            with self.assertRaises(ValueError):
+                replay_v2.load_v2_model_manifest(mdir, expected={"max_pixels": 420_000})
+
+
+class MergeVlmMarkersTests(unittest.TestCase):
+    def test_evidence_inversion_across_rotations_and_offset_cropboxes(self):
+        # Test 0, 90, 180, 270 degree rotations with non-zero (and negative) CropBox origins!
+        transforms = [
+            ("rot0_offset", [400.0, 0.0, 0.0, -600.0, 15.0, 625.0]),
+            ("rot90_offset", [0.0, 620.0, 410.0, 0.0, 13.0, 21.0]),
+            ("rot180_neg", [-450.0, 0.0, 0.0, 650.0, 440.0, -20.0]),
+            ("rot270_offset", [0.0, -580.0, -390.0, 0.0, 410.0, 600.0]),
+        ]
+        ev_true = [0.42, 0.31, 0.44, 0.325]
+        for name, to_pdf in transforms:
+            with self.subTest(transform=name):
+                pdf_box = exact_replay.transformed(ev_true, to_pdf)
+                evidence = {
+                    "pages": [
+                        {
+                            "index": 0,
+                            "transform": to_pdf,
+                            "rules": [],
+                            "lines": [{"text": "Body line", "box": {"x": 0.1, "y": 0.30, "w": 0.8, "h": 0.03}}],
+                            "markers": [],
+                            "raised_labels": [],
+                        }
+                    ],
+                    "unread": [],
+                }
+                merged, rep = replay_v2.merge_vlm_markers_with_report(
+                    evidence, {0: [{"label": "14", "pdf_box": pdf_box}]}
+                )
+                self.assertEqual(rep["counts"]["added"], 1)
+                self.assertEqual(len(evidence["pages"][0]["markers"]), 0)  # original not mutated
+                added = merged["pages"][0]["markers"][0]
+                self.assertEqual(added["label"], "14")
+                got_ev = exact_replay.xyxy(added["box"])
+                for a, b in zip(got_ev, ev_true):
+                    self.assertAlmostEqual(a, b, places=9)
+                reprojected_pdf = exact_replay.transformed(got_ev, to_pdf)
+                for a, b in zip(reprojected_pdf, pdf_box):
+                    self.assertAlmostEqual(a, b, places=9)
+
+    def test_scan_box_through_non_unit_frame(self):
+        to_pdf = [500.0, 0.0, 0.0, -700.0, 0.0, 700.0]
+        frame = [0.1, 0.05, 0.9, 0.95]
+        scan_box = [0.50, 0.30, 0.515, 0.312]
+        expected_ev = [
+            0.1 + 0.50 * 0.8,
+            0.05 + 0.30 * 0.9,
+            0.1 + 0.515 * 0.8,
+            0.05 + 0.312 * 0.9,
+        ]
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": [{"text": "Body text", "box": {"x": 0.1, "y": 0.30, "w": 0.8, "h": 0.04}}],
+                    "markers": [],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        merged = replay_v2.merge_vlm_markers_into_evidence(
+            evidence,
+            {0: [{"label": "*", "scan_box": scan_box}]},
+            frames={0: (frame, 0)},
+        )
+        got_ev = exact_replay.xyxy(merged["pages"][0]["markers"][0]["box"])
+        for a, b in zip(got_ev, expected_ev):
+            self.assertAlmostEqual(a, b, places=9)
+
+    def test_non_overlap_with_baseline_and_conflicting_label_abstention(self):
+        to_pdf = [500.0, 0.0, 0.0, -700.0, 0.0, 700.0]
+        base_marker = {"label": "1", "box": {"x": 0.20, "y": 0.20, "w": 0.015, "h": 0.012}}
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": [
+                        {"text": "First body line with markers.", "box": {"x": 0.10, "y": 0.20, "w": 0.80, "h": 0.02}},
+                        {"text": "Second body line with markers.", "box": {"x": 0.10, "y": 0.30, "w": 0.80, "h": 0.02}},
+                    ],
+                    "markers": [base_marker],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        cands = [
+            # Overlaps baseline marker with same label -> skipped_baseline_overlap
+            {"label": "1", "box": {"x": 0.205, "y": 0.20, "w": 0.015, "h": 0.012}},
+            # Overlaps baseline marker with DIFFERENT label -> skipped_baseline_conflict (baseline kept!)
+            {"label": "7", "box": {"x": 0.202, "y": 0.201, "w": 0.015, "h": 0.012}},
+            # Two VLM candidates overlapping with CONFLICTING labels ("3" vs "8") -> BOTH abstained!
+            {"label": "3", "box": {"x": 0.40, "y": 0.20, "w": 0.015, "h": 0.012}},
+            {"label": "8", "box": {"x": 0.405, "y": 0.20, "w": 0.015, "h": 0.012}},
+            # Two VLM candidates overlapping with SAME label ("2") -> keep one, skip duplicate
+            {"label": "2", "box": {"x": 0.60, "y": 0.20, "w": 0.015, "h": 0.012}},
+            {"label": "2", "box": {"x": 0.604, "y": 0.20, "w": 0.015, "h": 0.012}},
+            # Oversized candidate (25x10 pt > 18x14 pt) -> skipped_oversized
+            {"label": "4", "box": {"x": 0.20, "y": 0.30, "w": 0.05, "h": 0.014}},
+            # Off-line margin noise -> skipped_off_host_line
+            {"label": "5", "box": {"x": 0.50, "y": 0.80, "w": 0.015, "h": 0.012}},
+            # Clean valid new marker on line 2 -> accepted!
+            {"label": "†", "box": {"x": 0.30, "y": 0.30, "w": 0.014, "h": 0.012}},
+        ]
+        merged, rep = replay_v2.merge_vlm_markers_with_report(evidence, {0: cands})
+        labels = [m["label"] for m in merged["pages"][0]["markers"]]
+        self.assertEqual(labels, ["1", "2", "†"])
+        self.assertEqual(rep["counts"]["added"], 2)
+        self.assertEqual(rep["counts"]["skipped_baseline_overlap"], 1)
+        self.assertEqual(rep["counts"]["skipped_baseline_conflict"], 1)
+        self.assertEqual(rep["counts"]["skipped_vlm_conflict"], 2)
+        self.assertEqual(rep["counts"]["skipped_vlm_overlap"], 1)
+        self.assertEqual(rep["counts"]["skipped_oversized"], 1)
+        self.assertEqual(rep["counts"]["skipped_off_host_line"], 1)
+
+    def test_deterministic_reading_order_single_and_two_column(self):
+        to_pdf = [500.0, 0.0, 0.0, -700.0, 0.0, 700.0]
+        # 2-column layout (gutter around x=0.5): left col x in [0.05, 0.42], right col x in [0.58, 0.95]
+        lines = [
+            {"text": "Left column line one text", "box": {"x": 0.05, "y": 0.20, "w": 0.37, "h": 0.02}},
+            {"text": "Left column line two text", "box": {"x": 0.05, "y": 0.26, "w": 0.37, "h": 0.02}},
+            {"text": "Left column line three text", "box": {"x": 0.05, "y": 0.32, "w": 0.37, "h": 0.02}},
+            {"text": "Right column line one text", "box": {"x": 0.58, "y": 0.20, "w": 0.37, "h": 0.02}},
+            {"text": "Right column line two text", "box": {"x": 0.58, "y": 0.26, "w": 0.37, "h": 0.02}},
+            {"text": "Right column line three text", "box": {"x": 0.58, "y": 0.32, "w": 0.37, "h": 0.02}},
+        ]
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": lines,
+                    "markers": [
+                        # Baseline has marker "2" on left col line 1 right side (slightly higher y than "1")
+                        {"label": "2", "box": {"x": 0.35, "y": 0.194, "w": 0.012, "h": 0.010}},
+                    ],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        cands_fwd = [
+            {"label": "5", "box": {"x": 0.70, "y": 0.26, "w": 0.012, "h": 0.010}},  # right col line 2
+            {"label": "4", "box": {"x": 0.65, "y": 0.20, "w": 0.012, "h": 0.010}},  # right col line 1
+            {"label": "3", "box": {"x": 0.15, "y": 0.26, "w": 0.012, "h": 0.010}},  # left col line 2
+            # Left col line 1 left side (slightly LOWER y than baseline "2", MUST still precede "2"!)
+            {"label": "1", "box": {"x": 0.12, "y": 0.202, "w": 0.012, "h": 0.010}},
+        ]
+        merged_fwd = replay_v2.merge_vlm_markers_into_evidence(evidence, {0: cands_fwd})
+        merged_rev = replay_v2.merge_vlm_markers_into_evidence(evidence, {0: list(reversed(cands_fwd))})
+        self.assertEqual([m["label"] for m in merged_fwd["pages"][0]["markers"]], ["1", "2", "3", "4", "5"])
+        self.assertEqual(merged_fwd["pages"][0]["markers"], merged_rev["pages"][0]["markers"])
+
+
+class SinglePassVsTwoPassAttributionTests(unittest.TestCase):
+    pages = [{"bounds": [0, 0, 300, 400], "rotation": 0, "occupied": []} for _ in range(3)]
+    ref0 = {"page": 0, "label": "1", "glyph": [56, 230, 60, 234], "target": 2, "note": [16, 145, 22, 152]}
+    ref1 = {"page": 0, "label": "2", "glyph": [156, 230, 160, 234], "target": 2, "note": [16, 120, 22, 127]}
+    reference = {"scored_pages": [0, 1], "references": [ref0, ref1]}
+
+    def _make_fake_pdf(self):
+        pages = self.pages
+
+        class _FakePDF:
+            def __init__(self):
+                self.pages = pages
+
+            def write_scratch(self, links, path):
+                path.write_bytes(b"%PDF-1.4\n")
+                return [
+                    {
+                        "page": l["page"],
+                        "target": l["target"],
+                        "rect": list(l["rect"]),
+                        "point": list(l["point"]),
+                    }
+                    for l in links
+                ]
+
+        return _FakePDF()
+
+    def _make_stub_matcher(self, directory: Path) -> Path:
+        """Executable stub matcher emitting links directly from evidence markers for testing replay()."""
+        script = directory / "stub_matcher.py"
+        script.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, sys\n"
+            "ev = json.loads(open(sys.argv[1]).read())\n"
+            "note_by_label = {\n"
+            "  '1': {'x': 16.0, 'y': 145.0, 'w': 6.0, 'h': 7.0},\n"
+            "  '2': {'x': 16.0, 'y': 120.0, 'w': 6.0, 'h': 7.0},\n"
+            "  '9': {'x': 16.0, 'y': 145.0, 'w': 6.0, 'h': 7.0},\n"
+            "}\n"
+            "links = []\n"
+            "for p in ev['pages']:\n"
+            "  a, b, c, d, tx, ty = p['transform']\n"
+            "  for m in p['markers']:\n"
+            "    lbl = m['label']\n"
+            "    if lbl not in note_by_label: continue\n"
+            "    bx = m['box']\n"
+            "    x0, y0, x1, y1 = bx['x'], bx['y'], bx['x'] + bx['w'], bx['y'] + bx['h']\n"
+            "    pts = [(a*x + c*y + tx, b*x + d*y + ty) for x in (x0, x1) for y in (y0, y1)]\n"
+            "    xs, ys = [q[0] for q in pts], [q[1] for q in pts]\n"
+            "    links.append({\n"
+            "      'source': p['index'], 'target': 2,\n"
+            "      'marker_pdf': {'x': min(xs), 'y': min(ys), 'w': max(xs)-min(xs), 'h': max(ys)-min(ys)},\n"
+            "      'note_pdf': note_by_label[lbl],\n"
+            "    })\n"
+            "open(sys.argv[2], 'w').write(json.dumps({'coordinate_space': 'pdf_points', 'links': links}))\n",
+            encoding="utf-8",
+        )
+        script.chmod(script.stat().st_mode | stat.S_IEXEC)
+        return script
+
+    def test_single_pass_exposes_baseline_regression_while_two_pass_masks_it(self):
+        to_pdf = [300.0, 0.0, 0.0, -400.0, 0.0, 400.0]
+        base_m = {"label": "1", "box": exact_replay.xywh(replay_v2.pdf_box_to_evidence(self.ref0["glyph"], to_pdf))}
+        # VLM adds: (1) noisy FP "9" 1 pt beside ref0 (touches ref0's padded 10x10 clickable box -> mutual veto!)
+        #           (2) valid new marker "2" on ref1
+        #           (3) false positive "9" on control page 1 (source_miss -> vlm_added_wrong!)
+        colliding_fp_pdf = [61.0, 230.0, 65.0, 234.0]
+        ctrl_fp_pdf = [100.0, 200.0, 104.0, 204.0]
+
+        base_ev = {
+            "pages": [
+                {"index": 0, "transform": to_pdf, "rules": [], "lines": [], "markers": [base_m], "raised_labels": []},
+                {"index": 1, "transform": to_pdf, "rules": [], "lines": [], "markers": [], "raised_labels": []},
+                {"index": 2, "transform": to_pdf, "rules": [], "lines": [], "markers": [], "raised_labels": []},
+            ],
+            "unread": [],
+        }
+        merged_ev = replay_v2.merge_vlm_markers_into_evidence(
+            base_ev,
+            {
+                0: [
+                    {"label": "9", "pdf_box": colliding_fp_pdf},
+                    {"label": "2", "pdf_box": self.ref1["glyph"]},
+                ],
+                1: [{"label": "9", "pdf_box": ctrl_fp_pdf}],
+            },
+            require_host_line=False,
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            matcher = self._make_stub_matcher(td_p)
+            pdf = self._make_fake_pdf()
+
+            base_rep = exact_replay.replay(
+                matcher, base_ev, td_p / "base", pdf, self.reference, preserved=(), reopen=True, strict_box=True
+            )
+            single_rep = exact_replay.replay(
+                matcher, merged_ev, td_p / "single", pdf, self.reference, preserved=(), reopen=True, strict_box=True
+            )
+            two_rep = exact_replay.replay(
+                matcher,
+                merged_ev,
+                td_p / "two",
+                pdf,
+                self.reference,
+                preserved=base_rep["links"],
+                reopen=True,
+                strict_box=True,
+            )
+
+            single_attr = replay_v2.compute_replay_attribution(base_rep, single_rep, reference=self.reference)
+            two_attr = replay_v2.compute_replay_attribution(base_rep, two_rep, reference=self.reference)
+
+            # Baseline got ref 0 exact.
+            self.assertEqual(base_rep["counts"]["exact"], 1)
+            # Single-pass EXPOSED the mutual-veto collision on ref 0!
+            self.assertEqual(single_rep["counts"]["exact"], 1)  # only ref1 survived
+            self.assertEqual(single_attr["baseline_preserved_count"], 0)
+            self.assertEqual(single_attr["baseline_lost_count"], 1)
+            self.assertEqual(single_attr["baseline_lost_ref_indices"], [0])
+            self.assertEqual(single_attr["vlm_added_exact"], 1)
+            self.assertEqual(single_attr["vlm_added_emitted"], 2)  # ref1 exact + control-page FP
+            self.assertEqual(single_attr["vlm_added_wrong"], 1)
+            self.assertAlmostEqual(single_attr["vlm_added_wrong_rate"], 0.5)
+            self.assertEqual(single_attr["control_page_fp_count"], 1)
+
+            # Two-pass diagnostic masked the baseline collision (preserved ref 0 -> exact=2, lost=0).
+            self.assertEqual(two_rep["counts"]["exact"], 2)
+            self.assertEqual(two_attr["baseline_preserved_count"], 1)
+            self.assertEqual(two_attr["baseline_lost_count"], 0)
+            self.assertEqual(two_attr["vlm_added_exact"], 1)
+            self.assertEqual(two_attr["vlm_added_wrong"], 1)
+
+
+class AggregatePanelReplayTests(unittest.TestCase):
+    def test_passing_panel_meets_all_acceptance_gates(self):
+        panel = _passing_panel()
+        summary = replay_v2.aggregate_panel_replay(panel, bootstrap_iters=200)
+        self.assertTrue(summary["acceptance_passed"], msg=f"Unexpected failures: {summary['failure_reasons']}")
+        self.assertEqual(summary["failure_reasons"], [])
+        self.assertEqual(summary["total_books"], 6)
+        self.assertEqual(summary["total_references"], 200)
+        self.assertAlmostEqual(summary["primary_single_pass"]["micro_exact_rate"], 166 / 200, places=6)
+        self.assertAlmostEqual(summary["baseline"]["micro_exact_rate"], 100 / 200, places=6)
+        self.assertAlmostEqual(summary["vision_strips"]["micro_exact_rate"], 134 / 200, places=6)
+        self.assertAlmostEqual(summary["primary_single_pass"]["gain_vs_vision_pp"], 33.0, places=3)
+        self.assertAlmostEqual(summary["primary_single_pass"]["gain_vs_vision_strips_pp"], 16.0, places=3)
+        self.assertIsNotNone(summary["primary_single_pass"]["macro_exact_rate"])
+        self.assertEqual(summary["primary_single_pass"]["duplicates"], 0)
+        self.assertEqual(summary["primary_single_pass"]["baseline_lost_count"], 0)
+        self.assertIsNotNone(summary["diagnostic_two_pass"])
+        self.assertFalse(summary["diagnostic_two_pass"]["is_primary_gate"])
+        # Stratum breakdown covers all 5 canonical buckets
+        for st in replay_v2.CANONICAL_STRATA:
+            self.assertIn(st, summary["strata"])
+        self.assertGreater(summary["strata"]["symbol"]["gain_vs_vision_pp"], 0.0)
+        self.assertGreater(summary["strata"]["backmatter"]["gain_vs_vision_pp"], 0.0)
+        self.assertIsNotNone(summary["bootstrap_95ci"]["primary_exact_rate_ci95"])
+        self.assertIsNotNone(summary["bootstrap_95ci"]["gain_vs_vision_pp_ci95"])
+        self.assertIsNotNone(summary["bootstrap_95ci"]["gain_vs_vision_strips_pp_ci95"])
+
+    def test_fails_on_every_single_acceptance_gate_violation(self):
+        def _mutated_panel(mutator):
+            books = _passing_panel()
+            mutator(books)
+            return replay_v2.aggregate_panel_replay(books, bootstrap_iters=50)
+
+        cases = [
+            (
+                "exact_coverage_ge_75",
+                lambda bs: (
+                    bs[0]["primary_single_pass"]["counts"].update(exact=15, scored_emitted=15),
+                    bs[2]["primary_single_pass"]["counts"].update(exact=25, scored_emitted=26),
+                    bs[4]["primary_single_pass"]["counts"].update(exact=35, scored_emitted=35),
+                ),
+            ),
+            (
+                "gain_vs_vision_ge_15pp",
+                lambda bs: (
+                    bs[0]["baseline"]["counts"].update(exact=30),
+                    bs[1]["baseline"]["counts"].update(exact=22),
+                    bs[2]["baseline"]["counts"].update(exact=34),
+                    bs[3]["baseline"]["counts"].update(exact=28),
+                    bs[4]["baseline"]["counts"].update(exact=38),
+                ),
+            ),
+            (
+                "gain_vs_vision_strips_ge_5pp",
+                lambda bs: (
+                    bs[0]["vision_strips"]["counts"].update(exact=33),
+                    bs[1]["vision_strips"]["counts"].update(exact=25),
+                    bs[2]["vision_strips"]["counts"].update(exact=35),
+                    bs[3]["vision_strips"]["counts"].update(exact=29),
+                    bs[4]["vision_strips"]["counts"].update(exact=39),
+                ),
+            ),
+            (
+                "zero_duplicates",
+                lambda bs: bs[0]["primary_single_pass"]["counts"].update(duplicates=1),
+            ),
+            (
+                "overall_wrong_rate_le_2pct",
+                lambda bs: (
+                    # 4 wrong out of 170 emitted = 2.35% > 2.0%
+                    bs[5]["primary_single_pass"]["counts"].update(wrong=3, scored_emitted=3),
+                    bs[5]["primary_single_pass"]["attribution"].update(
+                        vlm_added_emitted=3, vlm_added_wrong=3, control_page_fp_count=3
+                    ),
+                ),
+            ),
+            (
+                "vlm_added_wrong_rate_le_2pct",
+                lambda bs: (
+                    # Overall wrong = 2/168 = 1.19% (<= 2%), BUT VLM-added wrong = 2/68 = 2.94% (> 2%)!
+                    bs[2]["primary_single_pass"]["counts"].update(wrong=2, scored_emitted=39),
+                    bs[2]["primary_single_pass"]["attribution"].update(vlm_added_wrong=2, vlm_added_emitted=15),
+                ),
+            ),
+            (
+                "baseline_exact_preserved",
+                lambda bs: (
+                    # Single-pass lost 1 baseline link even though two_pass_diagnostic has lost=0!
+                    bs[0]["primary_single_pass"]["attribution"].update(
+                        baseline_preserved_count=9, baseline_lost_count=1
+                    ),
+                ),
+            ),
+            (
+                "symbol_stratum_gain",
+                lambda bs: (
+                    # Symbol stratum has 0 gain over Vision (primary == baseline on both symbol books)
+                    bs[0]["baseline"]["counts"].update(exact=34),
+                    bs[1]["baseline"]["counts"].update(exact=25),
+                ),
+            ),
+            (
+                "backmatter_stratum_gain",
+                lambda bs: (
+                    # Backmatter stratum has 0 gain over Vision
+                    bs[2]["baseline"]["counts"].update(exact=37),
+                    bs[3]["baseline"]["counts"].update(exact=30),
+                ),
+            ),
+            (
+                "memory_within_10gb",
+                lambda bs: bs[0].update(memory=_make_memory(peak_gb=10.2)),
+            ),
+            (
+                "no_sustained_swap_growth",
+                lambda bs: bs[0].update(memory=_make_memory(swap_delta=400 * 1024**2)),
+            ),
+        ]
+
+        for expected_gate, mutator in cases:
+            with self.subTest(violated_gate=expected_gate):
+                res = _mutated_panel(mutator)
+                self.assertFalse(res["acceptance_passed"], msg=f"Gate {expected_gate} unexpectedly passed!")
+                self.assertFalse(res["gates"][expected_gate]["passed"])
+                self.assertTrue(
+                    any(r.startswith(expected_gate + ":") for r in res["failure_reasons"]),
+                    msg=f"Missing failure reason for {expected_gate}: {res['failure_reasons']}",
+                )
+
+        # Also verify gradual multi-book sustained swap growth fails even if each book's local delta is 100 MiB.
+        books = _passing_panel()
+        base_sw = 100 * 1024**2
+        for i, b in enumerate(books):
+            b["memory"] = _make_memory(
+                swap_start=base_sw + i * 100 * 1024**2,
+                swap_delta=100 * 1024**2,
+                swap_end=base_sw + (i + 1) * 100 * 1024**2,
+            )
+        grad = replay_v2.aggregate_panel_replay(books, bootstrap_iters=20)
+        self.assertFalse(grad["acceptance_passed"])
+        self.assertFalse(grad["gates"]["no_sustained_swap_growth"]["passed"])
+
+        # Missing vision_strips fails by default when require_vision_strips=True.
+        no_vs = _passing_panel()
+        no_vs[0]["vision_strips"] = None
+        res_no_vs = replay_v2.aggregate_panel_replay(no_vs, bootstrap_iters=20)
+        self.assertFalse(res_no_vs["acceptance_passed"])
+        self.assertFalse(res_no_vs["gates"]["gain_vs_vision_strips_ge_5pp"]["passed"])
+
+        # Empty panel fails cleanly.
+        empty = replay_v2.aggregate_panel_replay([])
+        self.assertFalse(empty["acceptance_passed"])
+
+
+class EndToEndStubbedWholeBookV2Tests(unittest.TestCase):
+    def test_end_to_end_stage1_tiling_crop_mlx_ink_dedupe_and_exact_replay(self):
+        # Synthetic 4-page book (360 x 540 pt -> 1500 x 2250 px at 300 DPI):
+        #   Page 0: footnote page (has footnote rule + lower anchor) -> routed by Stage-1!
+        #           Baseline has marker "1"; VLM recovers symbol "*" on body line 2!
+        #   Page 1: clean control page (no cues) -> NOT routed by Stage-1 (0 tiles)!
+        #   Page 2: footnote page (has footnote rule + lower anchor) -> routed by Stage-1!
+        #           VLM finds marker "2" in an overlap region seen by TWO tiles (tests dedupe_tile_predictions!),
+        #           PLUS hallucinates "9" on blank white paper (dropped by verify_and_tighten_ink_box -> ink_missing),
+        #           PLUS hallucinates oversized "8" (dropped -> oversized)!
+        #   Page 3: backmatter / destination page with note anchors.
+        w_pt, h_pt = 360.0, 540.0
+        to_pdf = [w_pt, 0.0, 0.0, -h_pt, 0.0, h_pt]
+        scan_w, scan_h = int(round(w_pt * 300.0 / 72.0)), int(round(h_pt * 300.0 / 72.0))  # 1500 x 2250
+
+        def _make_body_lines(n_lines: int = 18) -> list[dict]:
+            lines = []
+            for k in range(n_lines):
+                y0 = 0.08 + k * 0.035
+                lines.append(
+                    {
+                        "text": f"Sample archival body line number {k + 1} with prose.",
+                        "box": {"x": 0.10, "y": y0, "w": 0.80, "h": 0.020},
+                    }
+                )
+            return lines
+
+        # Ground-truth markers in scan pixel coords (drawn as dark ink glyphs ~18x22 px = 4.3x5.3 pt at 300 DPI):
+        # Page 0:
+        #   "1" (already in baseline): scan px [400, 260, 418, 282] (on body line 1, y ~ 0.115)
+        #   "*" (missed by baseline, recovered by VLM): scan px [700, 340, 718, 362] (on body line 2, y ~ 0.151)
+        # Page 2:
+        #   "2" (missed by baseline, placed inside vertical overlap between tile 0 and tile 1!):
+        #       We'll inspect plan_2d_tiles dynamically in the stub renderer to draw real ink at the exact overlap!
+        p0_m1_scan = [400.0, 260.0, 418.0, 282.0]
+        p0_star_scan = [700.0, 340.0, 718.0, 362.0]
+
+        def _scan_px_to_ev(sbox):
+            return [sbox[0] / scan_w, sbox[1] / scan_h, sbox[2] / scan_w, sbox[3] / scan_h]
+
+        def _scan_px_to_pdf(sbox):
+            return exact_replay.transformed(_scan_px_to_ev(sbox), to_pdf)
+
+        p0_lines = _make_body_lines(18) + [
+            {"text": "1 First footnote entry on page zero.", "box": {"x": 0.10, "y": 0.78, "w": 0.75, "h": 0.014}},
+            {"text": "* Symbol footnote entry on page zero.", "box": {"x": 0.10, "y": 0.82, "w": 0.75, "h": 0.014}},
+        ]
+        p1_lines = _make_body_lines(12)  # clean control page, NO footnote cues!
+        p2_lines = _make_body_lines(18) + [
+            {"text": "2 Second footnote entry on page two.", "box": {"x": 0.10, "y": 0.78, "w": 0.75, "h": 0.014}},
+        ]
+        p3_lines = [
+            {"text": "Destination notes anchor page.", "box": {"x": 0.10, "y": 0.20, "w": 0.75, "h": 0.020}},
+        ]
+
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [0.75],
+                    "lines": p0_lines,
+                    "markers": [{"label": "1", "box": exact_replay.xywh(_scan_px_to_ev(p0_m1_scan))}],
+                    "raised_labels": [],
+                },
+                {
+                    "index": 1,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": p1_lines,
+                    "markers": [],
+                    "raised_labels": [],
+                },
+                {
+                    "index": 2,
+                    "transform": to_pdf,
+                    "rules": [0.75],
+                    "lines": p2_lines,
+                    "markers": [],
+                    "raised_labels": [],
+                },
+                {
+                    "index": 3,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": p3_lines,
+                    "markers": [],
+                    "raised_labels": [],
+                },
+            ],
+            "unread": [],
+        }
+
+        # Find an actual vertical overlap coordinate on Page 2 using plan_2d_tiles so marker "2" lands
+        # in TWO overlapping tiles (exercising cross-tile deduplication end-to-end!).
+        p2_tiles = common.plan_2d_tiles(
+            evidence["pages"][2],
+            scan_size=(scan_w, scan_h),
+            max_tile_px=common.V2_MAX_PIXELS,
+            factor=common.QWEN25_FACTOR,
+        )
+        overlap_tiles = [
+            (a, b)
+            for i, a in enumerate(p2_tiles)
+            for b in p2_tiles[i + 1 :]
+            if a["col_index"] == b["col_index"]
+            and a["h_index"] == b["h_index"]
+            and exact_replay.has_area(exact_replay.intersection(a["crop_bounds"], b["crop_bounds"]))
+        ]
+        self.assertTrue(overlap_tiles, "Expected at least one overlapping tile pair on 18-line page 2")
+        ta, tb = overlap_tiles[0]
+        ov = exact_replay.intersection(ta["crop_bounds"], tb["crop_bounds"])
+        # Pick a body line inside the vertical overlap [ov[1], ov[3]]!
+        ov_y_mid = 0.5 * (ov[1] + ov[3])
+        # Snap to nearest body line center on page 2 inside overlap so host-line check also passes cleanly.
+        best_line = min(
+            p2_lines[:18],
+            key=lambda l: abs((l["box"]["y"] + 0.5 * l["box"]["h"]) * scan_h - ov_y_mid),
+        )
+        ly_px = (best_line["box"]["y"] + 0.35 * best_line["box"]["h"]) * scan_h
+        ly_px = max(ov[1] + 25.0, min(ov[3] - 25.0, ly_px))
+        lx_px = max(ov[0] + 40.0, min(ov[2] - 60.0, 0.5 * (ov[0] + ov[2])))
+        p2_m2_scan = [lx_px - 9.0, ly_px - 11.0, lx_px + 9.0, ly_px + 11.0]
+
+        # Known ink glyphs per page (drawn onto rendered strip PNGs):
+        drawn_glyphs_by_page = {
+            0: [("1", p0_m1_scan), ("*", p0_star_scan)],
+            2: [("2", p2_m2_scan)],
+        }
+
+        note_p0_1 = [36.0, 100.0, 42.0, 108.0]
+        note_p0_star = [36.0, 80.0, 42.0, 88.0]
+        note_p2_2 = [36.0, 100.0, 42.0, 108.0]
+        reference = {
+            "scored_pages": [0, 1, 2],
+            "references": [
+                {"page": 0, "label": "1", "glyph": _scan_px_to_pdf(p0_m1_scan), "target": 0, "note": note_p0_1},
+                {"page": 0, "label": "*", "glyph": _scan_px_to_pdf(p0_star_scan), "target": 0, "note": note_p0_star},
+                {"page": 2, "label": "2", "glyph": _scan_px_to_pdf(p2_m2_scan), "target": 2, "note": note_p2_2},
+            ],
+        }
+
+        pdf_pages = [{"bounds": [0.0, 0.0, w_pt, h_pt], "rotation": 0, "occupied": []} for _ in range(4)]
+
+        class _FakePDF:
+            pages = pdf_pages
+
+            def write_scratch(self, links, path):
+                path.write_bytes(b"%PDF-1.4\n")
+                return [
+                    {
+                        "page": l["page"],
+                        "target": l["target"],
+                        "rect": list(l["rect"]),
+                        "point": list(l["point"]),
+                    }
+                    for l in links
+                ]
+
+        # Track what predictions the stub VLM should return per rendered strip image path!
+        strip_truth_map: dict[tuple[int, int, int], list[dict]] = {}
+        hallucinated_blank_once = {"done": False}
+        hallucinated_oversized_once = {"done": False}
+
+        def _stub_strip_crop(_strip_bin, mode, _scan_pdf, folder, jobs):
+            self.assertEqual(mode, "crop")
+            folder = Path(folder)
+            folder.mkdir(parents=True, exist_ok=True)
+            results = []
+            for job in jobs:
+                jid = int(job["id"])
+                pidx = int(job["index"])
+                b = job["box"]
+                cx0 = max(0, int(round(b["x"] * scan_w)))
+                cy0 = max(0, int(round(b["y"] * scan_h)))
+                cx1 = min(scan_w, int(round((b["x"] + b["w"]) * scan_w)))
+                cy1 = min(scan_h, int(round((b["y"] + b["h"]) * scan_h)))
+                cw, ch = cx1 - cx0, cy1 - cy0
+
+                # Render clean 300-DPI 8-bit grayscale strip with crisp ink for glyphs inside this crop!
+                img = Image.new("L", (cw, ch), color=250)
+                draw = ImageDraw.Draw(img)
+                proc_h, proc_w = common.smart_resize(
+                    ch, cw, factor=common.QWEN25_FACTOR, min_pixels=common.V2_MIN_PIXELS, max_pixels=common.V2_MAX_PIXELS
+                )
+                grid_thw = [1, proc_h // common.QWEN25_PATCH_SIZE, proc_w // common.QWEN25_PATCH_SIZE]
+
+                vlm_preds = []
+                for lbl, gbox in drawn_glyphs_by_page.get(pidx, []):
+                    # Only emit if entire glyph lies inside this tile crop
+                    if cx0 + 4 <= gbox[0] and gbox[2] <= cx1 - 4 and cy0 + 4 <= gbox[1] and gbox[3] <= cy1 - 4:
+                        gx0, gy0 = gbox[0] - cx0, gbox[1] - cy0
+                        gx1, gy1 = gbox[2] - cx0, gbox[3] - cy0
+                        # Draw crisp stroke-like glyph (hollow / cross shape so ink fraction ~ 0.35, not solid!)
+                        draw.rectangle([gx0, gy0, gx1 - 1, gy1 - 1], outline=20, width=3)
+                        draw.line([gx0 + 2, 0.5 * (gy0 + gy1), gx1 - 2, 0.5 * (gy0 + gy1)], fill=20, width=2)
+                        # Only predict non-baseline markers ("*" on p0, "2" on p2) with slight 2px jitter
+                        # to verify verify_and_tighten_ink_box tightens cleanly onto real ink!
+                        if lbl != "1":
+                            jitter_crop = [max(0.0, gx0 - 2.0), max(0.0, gy0 - 1.5), min(float(cw), gx1 + 2.0), min(float(ch), gy1 + 1.5)]
+                            pbox = common.crop_px_to_proc_box(
+                                jitter_crop, (cw, ch), (proc_w, proc_h), coord_mode="qwen25_abs"
+                            )
+                            vlm_preds.append({"bbox_2d": pbox, "label": lbl})
+
+                # Inject one blank-paper hallucination ("9") and one oversized hallucination ("8") on Page 2
+                # to prove verify_and_tighten_ink_box drops both cleanly!
+                if pidx == 2 and not hallucinated_blank_once["done"] and cw > 150 and ch > 100:
+                    hallucinated_blank_once["done"] = True
+                    blank_pbox = common.crop_px_to_proc_box(
+                        [20.0, 20.0, 38.0, 42.0], (cw, ch), (proc_w, proc_h), coord_mode="qwen25_abs"
+                    )
+                    vlm_preds.append({"bbox_2d": blank_pbox, "label": "9"})
+                if pidx == 2 and not hallucinated_oversized_once["done"] and cw > 260 and ch > 120:
+                    hallucinated_oversized_once["done"] = True
+                    # Draw dark blob 120x80 px (28.8x19.2 pt > 18x14 pt) -> dropped as oversized!
+                    draw.rectangle([cw - 140, 15, cw - 20, 95], outline=15, width=4)
+                    over_pbox = common.crop_px_to_proc_box(
+                        [float(cw - 140), 15.0, float(cw - 20), 95.0],
+                        (cw, ch),
+                        (proc_w, proc_h),
+                        coord_mode="qwen25_abs",
+                    )
+                    vlm_preds.append({"bbox_2d": over_pbox, "label": "8"})
+
+                # Tag strip pixel (0, 0) uniquely with job id? Better: key by (cw, ch, call_order) via runner list.
+                img_path = folder / f"strip-{jid}.png"
+                img.save(img_path)
+                strip_truth_map[jid] = (grid_thw, vlm_preds)
+                results.append(
+                    {
+                        "id": jid,
+                        "page": int(job["page"]),
+                        "bounds": {"x": cx0, "y": cy0, "w": cw, "h": ch},
+                        "width": cw,
+                        "height": ch,
+                        "scan_width": scan_w,
+                        "scan_height": scan_h,
+                        "lines": [],
+                        "markers": [],
+                        "elapsed_ms": 1.2,
+                    }
+                )
+            return results
+
+        class _StubVlmRunner:
+            def __init__(self):
+                self.cold_load_s = 1.25
+                self.peak_mlx_bytes = 4_200_000_000
+                self.calls = 0
+
+            def infer_tile(self, image_rgb: Image.Image) -> dict:
+                jid = self.calls
+                self.calls += 1
+                grid_thw, preds = strip_truth_map[jid]
+                raw = common.format_target_json(preds) if preds else "[]"
+                return {
+                    "raw_text": raw,
+                    "raw_with_special_tokens": raw + "<|im_end|>",
+                    "generated_token_ids": [1, 2, 3],
+                    "image_grid_thw": grid_thw,
+                    "input_tokens": 512,
+                    "generation_tokens": 3,
+                    "max_tokens": 512,
+                    "finish_reason": "stop",
+                    "capped": False,
+                    "elapsed_s": 0.12,
+                    "peak_mlx_bytes": self.peak_mlx_bytes,
+                }
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            model_dir = td_p / "mlx-4bit"
+            _write_valid_manifest(model_dir)
+
+            # Build stub matcher executable for real exact_replay.replay()
+            matcher = td_p / "stub_matcher.py"
+            matcher.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "ev = json.loads(open(sys.argv[1]).read())\n"
+                "notes = {\n"
+                f"  (0, '1'): {{'x': {note_p0_1[0]}, 'y': {note_p0_1[1]}, 'w': {note_p0_1[2]-note_p0_1[0]}, 'h': {note_p0_1[3]-note_p0_1[1]}}},\n"
+                f"  (0, '*'): {{'x': {note_p0_star[0]}, 'y': {note_p0_star[1]}, 'w': {note_p0_star[2]-note_p0_star[0]}, 'h': {note_p0_star[3]-note_p0_star[1]}}},\n"
+                f"  (2, '2'): {{'x': {note_p2_2[0]}, 'y': {note_p2_2[1]}, 'w': {note_p2_2[2]-note_p2_2[0]}, 'h': {note_p2_2[3]-note_p2_2[1]}}},\n"
+                "}\n"
+                "links = []\n"
+                "for p in ev['pages']:\n"
+                "  a, b, c, d, tx, ty = p['transform']\n"
+                "  for m in p['markers']:\n"
+                "    key = (p['index'], m['label'])\n"
+                "    if key not in notes: continue\n"
+                "    bx = m['box']\n"
+                "    x0, y0, x1, y1 = bx['x'], bx['y'], bx['x'] + bx['w'], bx['y'] + bx['h']\n"
+                "    pts = [(a*x + c*y + tx, b*x + d*y + ty) for x in (x0, x1) for y in (y0, y1)]\n"
+                "    xs, ys = [q[0] for q in pts], [q[1] for q in pts]\n"
+                "    links.append({\n"
+                "      'source': p['index'], 'target': p['index'],\n"
+                "      'marker_pdf': {'x': min(xs), 'y': min(ys), 'w': max(xs)-min(xs), 'h': max(ys)-min(ys)},\n"
+                "      'note_pdf': notes[key],\n"
+                "    })\n"
+                "open(sys.argv[2], 'w').write(json.dumps({'coordinate_space': 'pdf_points', 'links': links}))\n",
+                encoding="utf-8",
+            )
+            matcher.chmod(matcher.stat().st_mode | stat.S_IEXEC)
+
+            out_json = td_p / "out" / "book_v2_report.json"
+            runner = _StubVlmRunner()
+            report = replay_v2.run_whole_book_v2(
+                book_pdf=td_p / "synthetic_book.pdf",
+                reference=reference,
+                model_dir=model_dir,
+                scratch=td_p / "scratch",
+                evidence=evidence,
+                book_id="SYNTH_BOOK_1",
+                strata=["symbol", "numeric"],
+                out_path=out_json,
+                exact_bin=matcher,
+                pdf=_FakePDF(),
+                vlm_runner=runner,
+                strip_crop_fn=_stub_strip_crop,
+            )
+
+            # 1. Stage-1 routed pages 0 and 2 ONLY (skipped clean control page 1 and destination page 3!)
+            self.assertEqual(report["routing"]["routed_page_indices"], [0, 2])
+            self.assertEqual(report["routing"]["routed_pages_count"], 2)
+            self.assertAlmostEqual(report["routing"]["routed_page_fraction"], 0.5)
+            self.assertIn("footnote_rule", report["routing"]["trigger_reason_histogram"])
+
+            # 2. Ink verifier dropped blank hallucination ("9") and oversized hallucination ("8")!
+            ink_counts = report["tiling"]["ink_status_counts"]
+            self.assertEqual(ink_counts.get("ink_missing", 0), 1)
+            self.assertEqual(ink_counts.get("oversized", 0), 1)
+            self.assertGreaterEqual(ink_counts.get("accepted", 0), 3)  # "*" + 2 overlapping tiles of "2"
+
+            # 3. Cross-tile deduplication collapsed the two overlapping detections of "2" into 1!
+            self.assertGreater(report["tiling"]["pre_dedupe_markers"], report["tiling"]["post_dedupe_markers"])
+            self.assertEqual(report["tiling"]["post_dedupe_markers"], 2)  # "*" on p0, "2" on p2
+
+            # 4. Exact-click replay jumped from 1/3 baseline -> 3/3 exact with 0 wrong and 0 duplicates!
+            self.assertEqual(report["baseline"]["counts"]["exact"], 1)
+            self.assertEqual(report["primary_single_pass"]["counts"]["exact"], 3)
+            self.assertEqual(report["primary_single_pass"]["counts"]["wrong"], 0)
+            self.assertEqual(report["primary_single_pass"]["counts"]["duplicates"], 0)
+            self.assertTrue(report["primary_single_pass"]["strict_box"])
+            attr = report["primary_single_pass"]["attribution"]
+            self.assertEqual(attr["baseline_preserved_count"], 1)
+            self.assertEqual(attr["baseline_lost_count"], 0)
+            self.assertEqual(attr["vlm_added_exact"], 2)
+            self.assertEqual(attr["vlm_added_emitted"], 2)
+            self.assertEqual(attr["vlm_added_wrong"], 0)
+            self.assertEqual(attr["vlm_added_wrong_rate"], 0.0)
+            self.assertEqual(report["two_pass_diagnostic"]["counts"]["exact"], 3)
+            self.assertFalse(report["two_pass_diagnostic"]["is_primary_gate"])
+
+            # 5. Telemetry, memory units, and atomic output files verified!
+            self.assertEqual(report["memory"]["peak_mlx_bytes"], 4_200_000_000)
+            self.assertAlmostEqual(report["memory"]["peak_mlx_gb"], 4.2, places=3)
+            self.assertIsNotNone(report["latency"]["cold_load_s"])
+            self.assertIsNotNone(report["latency"]["median_tile_s"])
+            self.assertIsNotNone(report["latency"]["p90_tile_s"])
+            self.assertIsNotNone(report["latency"]["median_page_s"])
+            self.assertTrue(out_json.is_file())
+            summary_json = out_json.with_name("book_v2_report_summary.json")
+            self.assertTrue(summary_json.is_file())
+            summary_data = json.loads(summary_json.read_text(encoding="utf-8"))
+            self.assertNotIn("tile_receipts", summary_data)
+            full_data = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(len(full_data["tile_receipts"]), runner.calls)
+
+    def test_zero_routed_pages_control_book_runs_cleanly_without_calling_vlm(self):
+        to_pdf = [360.0, 0.0, 0.0, -540.0, 0.0, 540.0]
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [],
+                    "lines": [
+                        {"text": "Plain prose line without notes.", "box": {"x": 0.1, "y": 0.2, "w": 0.8, "h": 0.02}},
+                        {"text": "Another clean prose line here.", "box": {"x": 0.1, "y": 0.25, "w": 0.8, "h": 0.02}},
+                    ],
+                    "markers": [],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+        reference = {"scored_pages": [0], "references": []}
+
+        class _NeverCalledRunner:
+            cold_load_s = None
+            peak_mlx_bytes = None
+
+            def infer_tile(self, _img):
+                raise AssertionError("VLM should not be called when Stage-1 routes 0 pages")
+
+        def _never_crop(*_a, **_kw):
+            raise AssertionError("strip_crop should not be called when 0 tiles are planned")
+
+        def _stub_replay(_bin, _ev, _scratch, _pdf, ref, preserved=(), *, reopen=False, strict_box=False):
+            return exact_replay.score([], ref, [{"bounds": [0, 0, 360, 540], "rotation": 0, "occupied": []}], strict_box=strict_box) | {"links": []}
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            mdir = td_p / "mlx-4bit"
+            _write_valid_manifest(mdir)
+            rep = replay_v2.run_whole_book_v2(
+                book_pdf=td_p / "ctrl.pdf",
+                reference=reference,
+                model_dir=mdir,
+                scratch=td_p / "scratch",
+                evidence=evidence,
+                strata=["controls"],
+                pdf=type("_P", (), {"pages": [{"bounds": [0, 0, 360, 540], "rotation": 0, "occupied": []}]})(),
+                vlm_runner=_NeverCalledRunner(),
+                replay_fn=_stub_replay,
+                strip_crop_fn=_never_crop,
+            )
+            self.assertEqual(rep["routing"]["routed_pages_count"], 0)
+            self.assertEqual(rep["tiling"]["total_tiles"], 0)
+            self.assertIsNone(rep["latency"]["median_tile_s"])
+            self.assertEqual(rep["primary_single_pass"]["counts"]["wrong"], 0)
+
+    def test_qwen3_norm1000_capped_and_malformed_statuses_and_strip_id_guard(self):
+        w_pt, h_pt = 360.0, 540.0
+        to_pdf = [w_pt, 0.0, 0.0, -h_pt, 0.0, h_pt]
+        scan_w, scan_h = int(round(w_pt * 300.0 / 72.0)), int(round(h_pt * 300.0 / 72.0))
+        lines = [
+            {"text": f"Norm1000 body line {k} with enough text.", "box": {"x": 0.1, "y": 0.10 + k * 0.04, "w": 0.8, "h": 0.02}}
+            for k in range(12)
+        ] + [{"text": "1 Footnote at bottom.", "box": {"x": 0.1, "y": 0.78, "w": 0.7, "h": 0.014}}]
+        evidence = {
+            "pages": [
+                {
+                    "index": 0,
+                    "transform": to_pdf,
+                    "rules": [0.75],
+                    "lines": lines,
+                    "markers": [],
+                    "raised_labels": [],
+                }
+            ],
+            "unread": [],
+        }
+
+        def _crop_ok(_bin, _mode, _pdf, folder, jobs):
+            folder = Path(folder)
+            folder.mkdir(parents=True, exist_ok=True)
+            out = []
+            for job in jobs:
+                b = job["box"]
+                cx0 = max(0, int(round(b["x"] * scan_w)))
+                cy0 = max(0, int(round(b["y"] * scan_h)))
+                cx1 = min(scan_w, int(round((b["x"] + b["w"]) * scan_w)))
+                cy1 = min(scan_h, int(round((b["y"] + b["h"]) * scan_h)))
+                cw, ch = cx1 - cx0, cy1 - cy0
+                img = Image.new("L", (cw, ch), color=250)
+                draw = ImageDraw.Draw(img)
+                # Draw real ink glyph near center of tile 0
+                if int(job["id"]) == 0:
+                    draw.rectangle([cw // 2 - 9, ch // 2 - 11, cw // 2 + 8, ch // 2 + 10], outline=20, width=3)
+                img.save(folder / f"strip-{job['id']}.png")
+                out.append(
+                    {
+                        "id": int(job["id"]),
+                        "page": int(job["page"]),
+                        "bounds": {"x": cx0, "y": cy0, "w": cw, "h": ch},
+                        "width": cw,
+                        "height": ch,
+                        "scan_width": scan_w,
+                        "scan_height": scan_h,
+                        "lines": [],
+                        "markers": [],
+                        "elapsed_ms": 1.0,
+                    }
+                )
+            return out
+
+        class _Norm1000Runner:
+            cold_load_s = 0.5
+            peak_mlx_bytes = 5_000_000_000
+
+            def __init__(self):
+                self.i = 0
+
+            def infer_tile(self, img: Image.Image) -> dict:
+                idx = self.i
+                self.i += 1
+                cw, ch = img.size
+                if idx == 0:
+                    pbox = common.crop_px_to_proc_box(
+                        [cw / 2 - 9, ch / 2 - 11, cw / 2 + 9, ch / 2 + 11],
+                        (cw, ch),
+                        (1000, 1000),
+                        coord_mode="qwen3_norm1000",
+                    )
+                    raw = common.format_target_json([{"bbox_2d": pbox, "label": "1"}])
+                    return {"raw_text": raw, "image_grid_thw": None, "capped": False, "elapsed_s": 0.1}
+                if idx == 1:
+                    # Simulate token-cap truncation -> MUST be classified as token_budget, emitting 0 markers!
+                    return {"raw_text": '[{"bbox_2d":[10,10,20,20],"label":"2"}]', "image_grid_thw": None, "capped": True, "elapsed_s": 0.1}
+                return {"raw_text": "not valid json {{{", "image_grid_thw": None, "capped": False, "elapsed_s": 0.1}
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            mdir = td_p / "qwen3-mlx"
+            manifest = _write_valid_manifest(mdir, coord_mode="qwen3_norm1000", patch_size=16)
+
+            merged, tele = replay_v2.run_truth_free_vlm_stage(
+                evidence,
+                [],
+                manifest=manifest,
+                scan_pdf=td_p / "s.pdf",
+                frames={0: ([0.0, 0.0, 1.0, 1.0], 0)},
+                scan_pdf_pages=None,
+                scratch=td_p / "sc1",
+                strip_bin=None,
+                strip_crop_fn=_crop_ok,
+                vlm_runner=_Norm1000Runner(),
+            )
+            self.assertEqual(tele["tiling"]["factor"], 32)
+            self.assertEqual(tele["tiling"]["parse_status_counts"].get("accepted", 0), 1)
+            if tele["tiling"]["total_tiles"] >= 2:
+                self.assertEqual(tele["tiling"]["parse_status_counts"].get("token_budget", 0), 1)
+            if tele["tiling"]["total_tiles"] >= 3:
+                self.assertGreaterEqual(tele["tiling"]["parse_status_counts"].get("malformed", 0), 1)
+            self.assertEqual(len(merged["pages"][0]["markers"]), 1)
+            self.assertEqual(merged["pages"][0]["markers"][0]["label"], "1")
+
+            # Strip crop driver returning truncated strip list must raise ValueError!
+            with self.assertRaises(ValueError):
+                replay_v2.run_truth_free_vlm_stage(
+                    evidence,
+                    [],
+                    manifest=manifest,
+                    scan_pdf=td_p / "s.pdf",
+                    frames={0: ([0.0, 0.0, 1.0, 1.0], 0)},
+                    scan_pdf_pages=None,
+                    scratch=td_p / "sc2",
+                    strip_bin=None,
+                    strip_crop_fn=lambda *a: [],
+                    vlm_runner=_Norm1000Runner(),
+                )
+
+
+class CliAggregateAndHelpTests(unittest.TestCase):
+    def test_cli_help_and_aggregate_check_gates_exit_codes(self):
+        for argv in (["--help"], ["book", "--help"], ["panel", "--help"], ["aggregate", "--help"]):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                with self.assertRaises(SystemExit) as ctx:
+                    replay_v2.main(argv)
+            self.assertEqual(ctx.exception.code, 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            pass_dir = td_p / "pass_reports"
+            pass_dir.mkdir()
+            for b in _passing_panel():
+                (pass_dir / f"{b['book_id']}_v2_report.json").write_text(json.dumps(b), encoding="utf-8")
+            out_pass = td_p / "pass_summary.json"
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = replay_v2.main(["aggregate", "--reports-dir", str(pass_dir), "--out", str(out_pass), "--check-gates"])
+            self.assertEqual(rc, 0)
+            self.assertTrue(json.loads(out_pass.read_text(encoding="utf-8"))["acceptance_passed"])
+
+            # Break duplicates on one book -> --check-gates must exit 1!
+            fail_books = _passing_panel()
+            fail_books[0]["primary_single_pass"]["counts"]["duplicates"] = 1
+            fail_paths = []
+            for b in fail_books:
+                p = td_p / f"fail_{b['book_id']}.json"
+                p.write_text(json.dumps(b), encoding="utf-8")
+                fail_paths.append(str(p))
+            buf_out, buf_err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+                rc_fail = replay_v2.main(["aggregate", "--reports", *fail_paths, "--check-gates"])
+            self.assertEqual(rc_fail, 1)
+            self.assertIn("zero_duplicates", buf_err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
