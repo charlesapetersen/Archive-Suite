@@ -2203,12 +2203,13 @@ struct OCRView: View {
             guard approved else { return .refused("The location was not approved.") }
             guard !isInReviewMode else { return .refused("Finish the current review and try again.") }
 
-            // 3. Only clear an idle selection; if a run is active or held (e.g. paused for manual tagging),
-            // keep the current run intact and enqueue the staged batch behind it.
+            // 3. Give the staged images their own batch. Active or held runs already have a separate queue.
             let conditions = processor.runQueueConditions
             if !conditions.runActive && !conditions.runHeld {
+                guard droppedFiles.isEmpty else {
+                    return .refused("Clear the current file list in Process Files when you’re ready, then send the staged migration again.")
+                }
                 if preOCRedInput { preOCRedInput = false }
-                if !droppedFiles.isEmpty { replaceFiles(with: []) }
             }
             return add(intake)
         }

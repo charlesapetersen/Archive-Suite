@@ -21471,3 +21471,11 @@ No migration written: nothing to migrate.
   Verified the scans against the Library of Congress sources, rendered all five reading pages, checked PDF search and both catalogue bindings from a fresh unzip, and resolved all three Notes page targets after relocation. Headless checks passed for PDFKit search, Notes source blocks and Apple Vision on the clipping. Ten existing Python tests, six pack checks and a redacted secrets scan passed. API spend was $0, with no Colab GPU or Xcode build.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261206-s2 -->
+
+- [x] **W49.proc-s125-verify — Preserve an idle Process Files selection during migration handoff [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) · Completed 2026-12-06 (this commit).
+  Reproduced [S-125](verification/SUSPECTS.md#s-125--migration-wizard-handoff-can-replace-an-idle-process-files-selection) on unpatched Processor in Tart. Sending three staged images replaced an unrelated idle file and removed its folder assignments from the list.
+  The wizard now asks the user to clear the idle list when ready and keeps the staged migration available to retry. Handoff waits for a Process Files admission result before reporting success.
+  All three focused Tart tests passed under the shared heavy-work lock. They cover preservation and retry, direct admission with approved metadata into an empty list, and queueing with an accurate count behind a simulated active run. ArchiveProcessorTests via `xcrun xctest` reported 153 passes, one opt-in photograph test skipped, and zero failures.
+  The Debug app build passed. Release-driver lint and its self-test reported the same existing `CorpusConversionTool.swift` violation on the unpatched and patched checkouts.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s125-verify -->

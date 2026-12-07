@@ -2105,7 +2105,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** **Send to Process Files Queue** validates the staged folders, then clears `droppedFiles` whenever the receiving run is neither active nor held. This also clears the selection's folder assignments and capture metadata. An operator who already loaded an unrelated batch and has yet to click Process loses that selection without a replacement prompt. The active-run branch already keeps the current batch and queues the migration separately.
 - **Would confirm it:** Load ordinary files into idle Process Files, then send a staged migration batch from the wizard. Check whether the original list and folder assignments vanish while the wizard reports success. Repeat while a run is active as a control.
 - **Would clear it:** Successful handoff preserves the idle selection and admits the migration as its own batch, or explicitly refuses while the idle selection is occupied.
-- **Status:** `open` · `W49.proc-s125-verify`.
+- **Reproduced:** Codex ran the Migration Wizard in Tart at `d49394cdc` with a scratch folder tree already loaded in idle Process Files. The file and “Folders kept” note were visible before handoff. After Send, Process Files showed the three staged migration images and their approved metadata. The unrelated file and its folder note were gone.
+- **Status:** `fixed` in `W49.proc-s125-verify`. An occupied idle list now receives a clear refusal while the wizard keeps the staged migration ready to retry. The [Tart regression](../ArchiveProcessor/macOS/Tests/ArchiveProcessorUITests/MigrationWizardUITests.swift) checks that the original file and folder assignments remain visible and that the same staged migration reaches Process Files after the user clears the list.
 
 ### S-126 · Quitting during migration filing leaves the Wizard with no route back to the saved job
 

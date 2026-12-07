@@ -49,7 +49,11 @@ enum ProcessorShortcutBridge {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
-        return await submit(.openMigrationIntake(folders))
+        // The wizard needs the admission result so it can keep a refused handoff available for retry.
+        guard !draining, let handler else {
+            return .refused("Open Process Files, then try sending the staged migration again.")
+        }
+        return await handler.receive(.openMigrationIntake(folders), false)
     }
 
     static func submit(_ request: Request) async -> Admission {

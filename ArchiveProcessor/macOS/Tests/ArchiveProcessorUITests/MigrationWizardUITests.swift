@@ -30,6 +30,22 @@ final class MigrationWizardUITests: XCTestCase {
     }
 
     func testImportExistingArchiveWizardEndToEnd() throws {
+        try verifyWizardHandoff(.empty)
+    }
+
+    func testWizardHandoffPreservesAnIdleFolderTree() throws {
+        try verifyWizardHandoff(.idle)
+    }
+
+    func testWizardHandoffQueuesBehindAnActiveRun() throws {
+        try verifyWizardHandoff(.running)
+    }
+
+    private enum ProcessFilesState {
+        case empty, idle, running
+    }
+
+    private func verifyWizardHandoff(_ state: ProcessFilesState) throws {
         continueAfterFailure = false
 
         let scratchRoot = FileManager.default.temporaryDirectory
@@ -61,15 +77,42 @@ final class MigrationWizardUITests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: destination) }
 
         let app = XCUIApplication.archiveProcessorUITestApp()
+        let existingTree = scratchRoot.appendingPathComponent("Unrelated batch", isDirectory: true)
+        let existingPage = existingTree.appendingPathComponent("Box 2/Folder B/unrelated-page.png")
+        var processFilesArguments: [String] = []
+        switch state {
+        case .empty:
+            break
+        case .idle:
+            try writePNG(to: existingPage, gray: 0.65)
+            processFilesArguments = ["-APUITestDroppedPath", existingTree.path, "-preOCRedInput", "NO"]
+        case .running:
+            // Use the existing run-state fixture to hold the queue without starting an OCR request.
+            processFilesArguments = ["-APUITestShortcutInput", img1.path, "-APUITestShortcutActiveRun"]
+        }
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode",
             "-APUITestMigrationSource", source.path,
             "-APUITestMigrationMetadata", register.path,
             "-APUITestMigrationDestination", destination.path
-        ])
-        app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
+        ] + processFilesArguments)
+        app.launchEnvironment = [
+            "ARCHIVEPROC_HEADLESS": "1",
+            "ARCHIVEPROC_TEST_STATE_ROOT": scratchRoot.appendingPathComponent("state").path,
+        ]
         defer { app.terminate() }
         app.launch()
+
+        let page = app.staticTexts[existingPage.lastPathComponent].firstMatch
+        let treeNote = app.staticTexts["ap.files.treeNote"].firstMatch
+        if state == .idle {
+            let preserveTree = app.buttons["Preserve Folder Tree"].firstMatch
+            XCTAssertTrue(preserveTree.waitForExistence(timeout: 12), app.debugDescription)
+            preserveTree.click()
+            XCTAssertTrue(page.waitForExistence(timeout: 8))
+            XCTAssertTrue(treeNote.exists, "The unrelated selection must have folder assignments before handoff.")
+            try captureShot(app, name: "migration-wizard-idle-before-handoff")
+        }
 
         // Open wizard via File ▸ Import Existing Archive…
         app.activate()
@@ -141,9 +184,44 @@ final class MigrationWizardUITests: XCTestCase {
         XCTAssertTrue(status.waitForExistence(timeout: 12), app.debugDescription)
         try captureShot(app, name: "migration-wizard-step4-handed-off")
 
+        func expectStatus(_ message: String) {
+            let matching = app.staticTexts.matching(NSPredicate(
+                format: "identifier == %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
+                "migrationWizard.handoffStatus", message, message
+            ))
+            XCTAssertTrue(matching.firstMatch.waitForExistence(timeout: 12), status.debugDescription)
+        }
+
+        if state == .idle {
+            XCTAssertTrue(page.exists, "Wizard handoff removed the unrelated file.")
+            XCTAssertTrue(treeNote.exists, "Wizard handoff removed the unrelated folder assignments.")
+            expectStatus("Clear the current file list in Process Files")
+            XCTAssertTrue(sendButton.isEnabled, "The staged migration must remain available for retry.")
+
+            let processFiles = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+            let windowMenu = app.menuBars.menuBarItems["Window"]
+            let processFilesTitle = processFiles.title
+            windowMenu.click()
+            windowMenu.menuItems[processFilesTitle].click()
+            processFiles.buttons["Clear"].click()
+            XCTAssertTrue(page.waitForNonExistence(timeout: 8))
+            windowMenu.click()
+            windowMenu.menuItems["Import Existing Archive"].click()
+            sendButton.click()
+        }
+
+        expectStatus(state == .running
+                     ? "Queued 3 images behind the active Process Files run."
+                     : "Sent 3 images to Process Files with approved metadata.")
+
         let doneButton = app.buttons["migrationWizard.doneButton"].firstMatch
         XCTAssertTrue(doneButton.waitForExistence(timeout: 8), app.debugDescription)
         doneButton.click()
+
+        if state == .running {
+            XCTAssertTrue(app.staticTexts["ap.runQueue.note"].firstMatch.waitForExistence(timeout: 10))
+            return
+        }
 
         // Verify Process Files received the staged Migration Kit batch
         let intakeText = app.staticTexts["Approved Migration Kit metadata and containers"].firstMatch

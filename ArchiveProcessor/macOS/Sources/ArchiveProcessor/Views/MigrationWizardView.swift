@@ -965,11 +965,13 @@ struct ArchiveMigrationWizardWindow: View {
                                 .padding(10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                                .accessibilityLabel(Text(message))
                                 .accessibilityIdentifier("migrationWizard.handoffStatus")
                         case .failed(let message):
                             Label(message, systemImage: "exclamationmark.triangle.fill")
                                 .font(.callout)
                                 .foregroundStyle(.red)
+                                .accessibilityLabel(Text(message))
                                 .accessibilityIdentifier("migrationWizard.handoffStatus")
                         }
                     }
@@ -1012,7 +1014,7 @@ struct ArchiveMigrationWizardWindow: View {
                 }
                 .controlSize(.small)
                 .accessibilityIdentifier("migrationWizard.cancelButton")
-            } else if let error = model.errorMessage {
+            } else if model.step != .handoff, let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)

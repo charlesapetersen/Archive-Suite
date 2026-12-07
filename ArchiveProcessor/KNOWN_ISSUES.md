@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Migration Wizard handoff could replace an idle Process Files selection
+
+When files are already listed and no run is underway, the wizard asks the user to clear the list when ready.
+The existing files and their metadata stay in Process Files, and the staged migration remains available to retry.
+[Verification record](../verification/SUSPECTS.md#s-125--migration-wizard-handoff-can-replace-an-idle-process-files-selection)
+(accepted: fixed by W49.proc-s125-verify)
+
 ## FIXED (2026-12-06) — Backmatter matching could miss printed references found by Vision
 
 Printed page ranges now count consecutive scan slots, including the two halves of a facing-page scan. Links still address the physical PDF pages. A bare-number chapter opener with a conflicting title is discarded only when another opener for the same chapter corroborates that Notes heading. An explicit contradictory title still blocks the chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (accepted: fixed by W52.proc-note-link-matcher-fix)
