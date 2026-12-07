@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s141-verify, 2026-12-07) — A restored copy could hide the genuine note in search
+
+Notes skips a Markdown file whose ID differs from its folder's ID. Opening or saving the
+mismatched copy reports the two IDs and leaves the file intact. The genuine note remains
+searchable. (accepted: fixed by W50.rc2-core-s141-verify)
+
 ## FIXED (W50.rc2-core-s135-verify, 2026-12-07) — Reload Library could keep search results from before a restore
 
 Reload Library now picks up the title, search text, and source links of a restored note even when

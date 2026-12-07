@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import OSLog
 
 /// A row of extracted content ready for batch insertion into the index. `Sendable` so
 /// task-group children can return it safely from off-actor extraction.
@@ -41,6 +42,8 @@ public struct NoteIndexRow: Sendable {
 }
 
 extension NoteIndexRow {
+    private static let log = Logger(subsystem: "com.archivenotes.app", category: "Index")
+
     /// Build a row from an item and mtime when there is no file reference to recheck.
     public init(item: Item, mtime: Double) {
         let bodyText = item.blocks.map(\.markdown).joined(separator: "\n")
@@ -85,11 +88,19 @@ extension NoteIndexRow {
     /// Read a changed Markdown file off the index actor. Capture its version before decoding so the
     /// eventual upsert can discard the result if a save or replacement intervened.
     public init?(reading url: URL) {
-        guard let mtime = ItemRef.modificationTime(at: url) else { return nil }
+        guard let id = UUID(uuidString: url.deletingLastPathComponent().lastPathComponent),
+              let mtime = ItemRef.modificationTime(at: url) else { return nil }
         let identity = FileIdentity.capture(url)
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8),
-              let item = try? FrontMatterCodec.decode(text) else { return nil }
-        self.init(item: item, ref: ItemRef(id: item.id, url: url, mtime: mtime, identity: identity))
+        let item: Item
+        do {
+            item = try NoteStore.loadMarkdown(for: id, at: url)
+        } catch NoteStore.StoreError.identityMismatch(let container, let markdown) {
+            Self.log.error("Skipped note with folder ID \(container.uuidString) and Markdown ID \(markdown.uuidString)")
+            return nil
+        } catch {
+            return nil
+        }
+        self.init(item: item, ref: ItemRef(id: id, url: url, mtime: mtime, identity: identity))
     }
 
     /// Each distinct non-empty source display name, in block order.

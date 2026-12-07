@@ -2243,7 +2243,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteStore.mdURL(for:in:)` / `loadEntry` / `allItemRefs`, and `NotesIndexer.extractRow`.
 - **Suspected behaviour:** The store trusts the lone Markdown file in a UUID folder without checking its internal ID. The indexer creates its row from the Markdown ID, which can disagree with the folder it walked. A mismatched restored copy can create an unopenable row or replace a genuine note's search projection. The guarded write route already checks the two IDs.
 - **Would confirm or clear it:** Load a scratch library containing a genuine note and a restored copy with a mismatched container ID. Require the genuine note to remain searchable, the mismatch to be surfaced, and an edit of the mismatched occurrence to preserve its bytes.
-- **Status:** `open` · `W50.rc2-core-s141-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-core-s141-verify`). The [SwiftPM scratch regression](../packages/ArchiveNotesCore/Tests/ArchiveNotesCoreTests/ExtractSourcesIndexTests.swift) failed on `f48cb4a68`. Reloading replaced the genuine note's search result with the restored copy, and a whole-note save rewrote the copy. ArchiveNotesCore now verifies the Markdown ID against its folder when reading, indexing and saving. Reload keeps the genuine note searchable, repairs a cache shadowed by the newer copy, and leaves the rejected copy's bytes intact.
 
 ### S-142 · Ordinary Notes writes do not pin the destination to the selected library
 

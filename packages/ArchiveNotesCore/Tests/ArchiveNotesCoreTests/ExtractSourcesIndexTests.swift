@@ -135,6 +135,69 @@ struct ExtractSourcesIndexTests {
         }
     }
 
+    @Test func mismatchedRestoredCopyCannotShadowGenuineNote() async throws {
+        try await withIndex { index, indexURL in
+            let root = indexURL.deletingLastPathComponent()
+            let store = NoteStore(root: root)
+            var original = makeExtract(title: "Genuine", blocks: [])
+            original.kind = .note
+            original.trailingBodyRaw = "originalsearchword\n"
+            let originalRef = try await store.create(original)
+            try await index.upsertBatch([try #require(NoteIndexRow(reading: originalRef.url))])
+            try #require(await index.search("originalsearchword") == [original.id])
+
+            let restoredID = UUID()
+            let restoredDir = await store.itemDir(restoredID)
+            try FileManager.default.createDirectory(at: restoredDir, withIntermediateDirectories: true)
+            let restoredURL = restoredDir.appendingPathComponent("Restored.md")
+            var restored = original
+            restored.title = "Restored"
+            restored.trailingBodyRaw = "restoredsearchword\n"
+            let restoredBytes = Data(FrontMatterCodec.encode(restored).utf8)
+            try restoredBytes.write(to: restoredURL)
+            let later = Date(timeIntervalSinceReferenceDate: originalRef.mtime + 60)
+            try FileManager.default.setAttributes([.modificationDate: later], ofItemAtPath: restoredURL.path)
+
+            // Reopen against the scratch library and update the index as a disk reload does.
+            let reopened = NoteStore(root: root)
+            func reloadAndCheckSearch() async throws {
+                let existing = await index.existingMTimes()
+                let refs = await reopened.allItemRefs()
+                #expect(Set(refs.map(\.id)) == [original.id, restoredID])
+                let changed = refs.filter { existing[$0.id.uuidString] != $0.mtime }
+                try await index.upsertBatch(changed.compactMap { NoteIndexRow(reading: $0.url) })
+                #expect(await index.search("originalsearchword") == [original.id])
+                #expect(await index.search("restoredsearchword").isEmpty)
+                #expect(await index.summary(for: original.id)?.title == original.title)
+            }
+
+            try await reloadAndCheckSearch()
+            // A cache already shadowed by the copy's newer projection is also repaired on reload.
+            try await index.upsertBatch([NoteIndexRow(item: restored, mtime: later.timeIntervalSinceReferenceDate)])
+            try #require(await index.search("restoredsearchword") == [original.id])
+            try await reloadAndCheckSearch()
+
+            #expect(await reopened.allItemSummaries().map(\.id) == [original.id])
+            #expect(NoteIndexRow(reading: restoredURL) == nil)
+            #expect(try await reopened.load(original.id).title == original.title)
+            let mismatch = NoteStore.StoreError.identityMismatch(container: restoredID, markdown: original.id)
+            await #expect(throws: mismatch) { try await reopened.load(restoredID) }
+            await #expect(throws: mismatch) { try await reopened.mdURL(for: restoredID) }
+            await #expect(throws: mismatch) {
+                try await reopened.saveBody("Edited body", basedOn: "restoredsearchword\n", for: restoredID)
+            }
+            await #expect(throws: mismatch) {
+                try await reopened.withItem(restoredID) { $0.tags = ["Edited"] }
+            }
+            var replacement = restored
+            replacement.id = restoredID
+            replacement.trailingBodyRaw = "Replacement body"
+            await #expect(throws: mismatch) { try await reopened.save(replacement) }
+            #expect(try Data(contentsOf: restoredURL) == restoredBytes)
+            #expect(try await reopened.load(original.id).trailingBodyRaw == "originalsearchword\n")
+        }
+    }
+
     @Test func replacesPassagesAtomicallyAndRejectsOlderProjections() async throws {
         try await withIndex { index, _ in
             let sourceID = UUID()

@@ -72,11 +72,19 @@ public actor NoteStore {
     /// Each successful item/template content save advances its local revision.
     private var revisions: [UUID: UInt64] = [:]
 
-    public enum StoreError: Error, Sendable {
+    public enum StoreError: LocalizedError, Equatable, Sendable {
         case writeFailed(String)
         case notFound(UUID)
         case readFailed(String)
         case assetWriteFailed(String)
+        case identityMismatch(container: UUID, markdown: UUID)
+
+        public var errorDescription: String? {
+            if case let .identityMismatch(container, markdown) = self {
+                return "The note folder has ID \(container), but the Markdown has ID \(markdown)."
+            }
+            return nil
+        }
     }
 
     private let root: URL
@@ -144,13 +152,13 @@ public actor NoteStore {
     /// extends the actor's serialization to cooperating external editors/sync clients. Metadata-only
     /// edits do not conflict. No suspension is allowed between the comparison and replacement.
     public func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) throws -> BodySave {
-        let url = try mdURL(for: id, in: itemDir(id))
+        let url = try markdownCandidate(for: id, in: itemDir(id))
         var coordinationError: NSError?
         var result: Result<BodySave, Error>?
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing,
                                                        error: &coordinationError) { _ in
             result = Result {
-                guard try mdURL(for: id, in: itemDir(id)).path == url.path else {
+                guard try markdownCandidate(for: id, in: itemDir(id)).path == url.path else {
                     throw StoreError.writeFailed("Note moved during save")
                 }
                 let current = try currentItemTransaction(id)
@@ -295,9 +303,9 @@ public actor NoteStore {
     public func withItem(_ id: UUID,
                   _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
         let directory = itemDir(id)
-        let url = try mdURL(for: id, in: directory)
+        let url = try markdownCandidate(for: id, in: directory)
         return try coordinate(url, options: .forReplacing) { coordinated in
-            guard coordinated.path == url.path, try mdURL(for: id, in: directory).path == url.path else {
+            guard coordinated.path == url.path, try markdownCandidate(for: id, in: directory).path == url.path else {
                 throw StoreError.writeFailed("Note moved during save")
             }
             return try withEntry(id, in: directory, mutate)
@@ -317,6 +325,7 @@ public actor NoteStore {
                            _ mutate: (inout Item) throws -> Void) throws -> ItemTransaction {
         var item = try loadEntry(id, in: dir)
         try mutate(&item)
+        guard item.id == id else { throw StoreError.identityMismatch(container: id, markdown: item.id) }
         let ref = recordRevision(try saveEntry(item, in: dir))
         return ItemTransaction(item: item, ref: ref)
     }
@@ -329,27 +338,30 @@ public actor NoteStore {
         return entries.compactMap { UUID(uuidString: $0.lastPathComponent) }
     }
 
-    public func mdURL(for id: UUID) throws -> URL { try mdURL(for: id, in: itemDir(id)) }
+    public func mdURL(for id: UUID) throws -> URL {
+        let url = try markdownCandidate(for: id, in: itemDir(id))
+        _ = try Self.loadMarkdown(for: id, at: url)
+        return url
+    }
 
     /// Read the current authoritative item and the identity/mtime of the same on-disk revision. This
     /// is used after an optimistic metadata projection loses its identity check: callers must not put
     /// the older transaction into the disposable index and briefly show stale metadata in the UI.
     public func currentItemTransaction(_ id: UUID) throws -> ItemTransaction {
-        let url = try mdURL(for: id)
+        let url = try markdownCandidate(for: id, in: itemDir(id))
         let mtime = ItemRef.modificationTime(at: url) ?? Date().timeIntervalSinceReferenceDate
         let ref = ItemRef(id: id, url: url, mtime: mtime,
                           revision: revisions[id] ?? 0, identity: FileIdentity.capture(url))
-        return ItemTransaction(item: try loadEntry(id, at: url), ref: ref)
+        return ItemTransaction(item: try Self.loadMarkdown(for: id, at: url), ref: ref)
     }
 
-    /// Every on-disk item as an `ItemRef` (id + `.md` URL + mtime) for a full index (re)build. Items
-    /// whose `.md` can't be located are skipped (best-effort, like `allTemplates`). The mtime uses the
-    /// same `timeIntervalSinceReferenceDate` convention `createEntry` / `saveEntry` stamp, so the
-    /// indexer's mtime skip-map (`NotesIndex.existingMTimes`) compares like-for-like.
+    /// Candidate URLs and mtimes for an index build. Leave the Markdown ID check to row extraction
+    /// so an incremental pass can skip reading unchanged files. Callers that need the note use
+    /// `load` or `mdURL` to verify its identity.
     public func allItemRefs() -> [ItemRef] {
         var refs: [ItemRef] = []
         for id in allItemIDs() {
-            guard let url = try? mdURL(for: id) else { continue }
+            guard let url = try? markdownCandidate(for: id, in: itemDir(id)) else { continue }
             let mtime = ItemRef.modificationTime(at: url) ?? 0
             refs.append(ItemRef(id: id, url: url, mtime: mtime))
         }
@@ -361,7 +373,7 @@ public actor NoteStore {
     /// as the indexer skips it.
     public func allItemSummaries() -> [ItemSummary] {
         allItemRefs().compactMap { ref in
-            (try? load(ref.id)).map { ItemSummary(item: $0, mtime: ref.mtime) }
+            (try? Self.loadMarkdown(for: ref.id, at: ref.url)).map { ItemSummary(item: $0, mtime: ref.mtime) }
         }
     }
 
@@ -551,19 +563,23 @@ public actor NoteStore {
     }
 
     private func loadEntry(_ id: UUID, in dir: URL) throws -> Item {
-        try loadEntry(id, at: mdURL(for: id, in: dir))
+        try Self.loadMarkdown(for: id, at: markdownCandidate(for: id, in: dir))
     }
 
-    private func loadEntry(_ id: UUID, at url: URL) throws -> Item {
+    /// Decode a Markdown occurrence only under its container's UUID.
+    static func loadMarkdown(for id: UUID, at url: URL) throws -> Item {
         guard let data = FileManager.default.contents(atPath: url.path),
               let text = String(data: data, encoding: .utf8) else {
             throw StoreError.readFailed("Cannot read \(url.lastPathComponent)")
         }
+        let item: Item
         do {
-            return try FrontMatterCodec.decode(text)
+            item = try FrontMatterCodec.decode(text)
         } catch {
             throw StoreError.readFailed("Parse failed for \(id): \(error)")
         }
+        guard item.id == id else { throw StoreError.identityMismatch(container: id, markdown: item.id) }
+        return item
     }
 
     private func saveEntry(_ item: Item, in dir: URL) throws -> ItemRef {
@@ -573,7 +589,8 @@ public actor NoteStore {
             throw StoreError.notFound(item.id)
         }
 
-        let currentURL = try mdURL(for: item.id, in: dir)
+        let currentURL = try markdownCandidate(for: item.id, in: dir)
+        _ = try Self.loadMarkdown(for: item.id, at: currentURL)
         let newFilename = Self.sanitizedTitle(item.title) + ".md"
         var targetURL = dir.appendingPathComponent(newFilename)
 
@@ -623,7 +640,7 @@ public actor NoteStore {
         if let trashError { throw trashError }
     }
 
-    private func mdURL(for id: UUID, in dir: URL) throws -> URL {
+    private func markdownCandidate(for id: UUID, in dir: URL) throws -> URL {
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
         ) else {
@@ -636,16 +653,13 @@ public actor NoteStore {
         }
         if mdFiles.count == 1 { return first }
 
-        // Multiple .md files (manual meddling): prefer the one whose front-matter id matches.
+        // Prefer the file whose Markdown ID matches, even if another file shares the title stem.
         for url in mdFiles {
-            if let data = FileManager.default.contents(atPath: url.path),
-               let text = String(data: data, encoding: .utf8),
-               let item = try? FrontMatterCodec.decode(text),
-               item.id == id {
+            if (try? Self.loadMarkdown(for: id, at: url)) != nil {
                 return url
             }
         }
-        // Fallback: lexicographically first.
+        // The reader can report a specific error for the candidate. It must validate before use.
         return mdFiles.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }).first!
     }
 

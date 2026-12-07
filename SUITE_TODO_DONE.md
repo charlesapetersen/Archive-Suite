@@ -21716,3 +21716,10 @@ No migration written: nothing to migrate.
   ArchiveNotesCore now checks file-backed rows against the current Markdown file before updating the index. The regression verifies that the restored copy becomes searchable, delayed rows from the superseded file are ignored, and a second reload extracts zero files. All 30 ArchiveNotesCore SwiftPM tests passed, including the existing reverse-order projection regression.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s135-verify -->
+
+- [x] **W50.rc2-core-s141-verify — Bind Notes search and edits to the correct item UUID [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced [S-141](verification/SUSPECTS.md#s-141--a-mismatched-notes-container-can-shadow-the-right-note-in-search) on unpatched `f48cb4a68`. Reloading a scratch library let a restored copy replace the genuine note in search, and a whole-note save changed the copy's Markdown bytes.
+  The store now rejects a mismatch on read and before save. Index extraction checks the folder ID and logs a rejected copy. The SwiftPM regression covers search, recovery of a cache shadowed by the newer copy, and byte preservation after refused edits.
+  All 31 ArchiveNotesCore SwiftPM tests passed (29 Swift Testing and 2 XCTest).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s141-verify -->
