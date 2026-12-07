@@ -2095,9 +2095,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of the `e92a02e2c` recovery seam.
 - **Where:** `ProcessingQueueStore.save`, `removeQueueFile`, and `ProcessingQueueFiles.restore`.
 - **Suspected behaviour:** The store writes a replacement queue and then tries to unlink the restored files. If an old file remains readable but cannot be unlinked, both copies remain. A subsequent removal writes the updated queue, including an empty replacement when appropriate, but a fresh window or relaunch imports the obsolete queue because restore gives the replacement no authority over its predecessors. A removed or already run batch can reappear and be run again.
-- **Would confirm it:** Give a scratch predecessor file the user-immutable flag, restore its batch into a writable replacement queue, remove that batch, and release the original store. A fresh store should expose whether the removed batch came back. A writable-predecessor control and an interrupted clean-up retry should restore only the current waiting batches.
-- **Would clear it:** Restore respects the successfully saved replacement and never re-enqueues a batch solely from its obsolete predecessor.
-- **Status:** `open` · `W49.proc-s124-verify`.
+- **Observed on `f4b6f3401`.** Codex gave a scratch predecessor the user-immutable flag, restored and removed its batch, then released the first store. The predecessor was still readable and the fresh store restored the removed batch, failing the saved-removal assertion.
+- **Status:** `fixed` — `W49.proc-s124-verify`. The atomic replacement identifies the older files it supersedes, including when the queue is empty. The [store tests](../ArchiveProcessor/macOS/Tests/ArchiveProcessorTests/ProcessingQueueStoreTests.swift) cover repeated reopens, cleanup retry, and preservation of previous copies when the replacement write fails.
 
 ### S-125 · Migration Wizard handoff can replace an idle Process Files selection
 

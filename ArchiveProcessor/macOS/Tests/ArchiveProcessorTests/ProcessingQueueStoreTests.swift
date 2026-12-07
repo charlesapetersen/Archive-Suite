@@ -5,6 +5,64 @@ import XCTest
 
 final class ProcessingQueueStoreTests: XCTestCase {
     @MainActor
+    func testReopenDoesNotRestoreRemovedBatchFromImmutablePredecessor() async throws {
+        let fm = FileManager.default
+        let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let oldFile = directory.appendingPathComponent(ProcessingQueueFiles.fileName(for: UUID()))
+        defer {
+            chflags(oldFile.path, 0)
+            try? fm.removeItem(at: directory)
+        }
+
+        var previous = ProcessingRunQueue()
+        previous.enqueue(urls: [directory.appendingPathComponent("scratch.png")])
+        let savedData = try XCTUnwrap(previous.savedData())
+        try savedData.write(to: oldFile)
+        try fm.setAttributes([.immutable: true], ofItemAtPath: oldFile.path)
+        let replacementID = UUID()
+        let replacement = directory.appendingPathComponent(ProcessingQueueFiles.fileName(for: replacementID))
+
+        // The live-window registry's autoreleased snapshot must drain before simulating a relaunch.
+        weak var closedStore: ProcessingQueueStore?
+        try autoreleasepool {
+            let store = ProcessingQueueStore(id: replacementID, identity: ProcessingRunQueue.pathIdentity)
+            closedStore = store
+            store.persist(in: directory)
+            let batch = try XCTUnwrap(store.waiting.first)
+            XCTAssertEqual(store.waiting, previous.waiting)
+            store.remove(id: batch.id)
+            XCTAssertTrue(store.isEmpty)
+            XCTAssertTrue(try JSONDecoder().decode(ProcessingRunQueue.self, from: Data(contentsOf: replacement)).isEmpty)
+            XCTAssertEqual(try Data(contentsOf: oldFile), savedData, "The predecessor still survives cleanup.")
+        }
+        XCTAssertNil(closedStore, "Reopening must recover from disk without a live window holding the files.")
+
+        let freshSource = directory.appendingPathComponent("fresh.png")
+        autoreleasepool {
+            let reopened = ProcessingQueueStore(identity: ProcessingRunQueue.pathIdentity)
+            closedStore = reopened
+            reopened.persist(in: directory)
+            XCTAssertTrue(reopened.isEmpty, "The saved removal must survive reopening.")
+            XCTAssertFalse(fm.fileExists(atPath: replacement.path), "Cleanup can still remove the writable replacement.")
+            reopened.enqueue([freshSource])
+        }
+        XCTAssertNil(closedStore)
+
+        let reopened = ProcessingQueueStore(identity: ProcessingRunQueue.pathIdentity)
+        reopened.persist(in: directory)
+        XCTAssertEqual(reopened.waiting.map(\.urls), [[freshSource]])
+        XCTAssertEqual(reopened.pauseReason, .reopened)
+        XCTAssertEqual(try Data(contentsOf: oldFile), savedData)
+        reopened.clearWaiting()
+
+        try fm.setAttributes([.immutable: false], ofItemAtPath: oldFile.path)
+        reopened.persist(in: directory)
+        XCTAssertNil(reopened.saveWarning)
+        XCTAssertTrue(ProcessingQueueFiles.unowned(in: directory, owned: []).isEmpty)
+    }
+
+    @MainActor
     func testFailedRestoreSaveKeepsPreviousCopiesUntilRetrySucceeds() async throws {
         let fm = FileManager.default
         let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

@@ -66,6 +66,13 @@ punctuation during extraction. MuPDF can return mixed-direction runs in visual o
   [Verification record](../verification/SUSPECTS.md#s-121--a-failed-queue-restore-write-can-erase-the-saved-batches).
   (accepted: fixed by W49.proc-s121-verify in this commit)
 
+## FIXED (2026-12-06) — Removed batches could return after reopening Process Files
+
+- A saved queue now takes precedence over any older queue files it replaced. If an older file cannot be
+  removed, reopening still shows the saved batches and retries cleanup.
+  [Verification record](../verification/SUSPECTS.md#s-124--a-queue-file-that-cannot-be-retired-can-restore-a-removed-batch-again).
+  (accepted: fixed by W49.proc-s124-verify)
+
 ## FIXED (2026-12-06) — Signing into Google Drive left the running Live Capture QR without Cloud pairing
 
 - Signing in on the Mac starts the Drive watcher in the current session and adds the relay code to the pairing QR.

@@ -217,9 +217,12 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
     /// A saved queue as the reopened app shows it: paused, so nothing starts until Resume Queue. Nil when the data is
     /// not a queue or holds no batch.
     public static func restored(from data: Data) -> ProcessingRunQueue? {
-        guard var queue = try? JSONDecoder().decode(ProcessingRunQueue.self, from: data), !queue.isEmpty else {
-            return nil
-        }
+        (try? JSONDecoder().decode(ProcessingRunQueue.self, from: data))?.reopened
+    }
+
+    fileprivate var reopened: ProcessingRunQueue? {
+        guard !isEmpty else { return nil }
+        var queue = self
         queue.pause(.reopened)
         return queue
     }
@@ -249,9 +252,42 @@ public enum ProcessingQueueFiles {
     public static let prefix = "processing_queue-"
     public static let suffix = ".json"
 
+    /// Store the replacement and its predecessors in the same atomic write, including after the last batch leaves.
+    private struct Snapshot: Codable {
+        let queue: ProcessingRunQueue
+        let supersedes: [String]
+
+        private enum CodingKeys: String, CodingKey { case supersedes }
+
+        init(queue: ProcessingRunQueue, supersedes: [String]) {
+            self.queue = queue
+            self.supersedes = supersedes
+        }
+
+        init(from decoder: Decoder) throws {
+            queue = try ProcessingRunQueue(from: decoder)
+            let metadata = try decoder.container(keyedBy: CodingKeys.self)
+            supersedes = try metadata.decodeIfPresent([String].self, forKey: .supersedes) ?? []
+        }
+
+        func encode(to encoder: Encoder) throws {
+            try queue.encode(to: encoder)
+            if !supersedes.isEmpty {
+                var metadata = encoder.container(keyedBy: CodingKeys.self)
+                try metadata.encode(supersedes, forKey: .supersedes)
+            }
+        }
+    }
+
     public static func fileName(for id: UUID) -> String { prefix + id.uuidString + suffix }
 
     public static func isQueueFile(_ name: String) -> Bool { name.hasPrefix(prefix) && name.hasSuffix(suffix) }
+
+    public static func savedData(for queue: ProcessingRunQueue, superseding files: [URL]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(Snapshot(queue: queue, supersedes: files.map(\.lastPathComponent)))
+    }
 
     /// The saved queue files in `directory` that no open window saves to (`owned`), oldest first.
     public static func unowned(in directory: URL, owned: Set<String>) -> [URL] {
@@ -264,19 +300,25 @@ public enum ProcessingQueueFiles {
         return files.sorted { (modified($0), $0.lastPathComponent) < (modified($1), $1.lastPathComponent) }
     }
 
-    /// The batches of every saved queue in `files` followed by `queued` (what the window held before it was saved),
-    /// paused when any saved queue is restored (nil when none is), and the files it read, which the window removes
-    /// once its own file is written. A file that cannot be read as a queue is left where it is.
+    /// The current saved batches followed by `queued`, paused when saved batches are restored (nil when none are).
+    /// Return the consumed queue files and any predecessors they supersede so the next save can retire them together.
     public static func restore(_ files: [URL], before queued: ProcessingRunQueue,
                                identity: (URL) -> String = ProcessingRunQueue.pathIdentity)
         -> (queue: ProcessingRunQueue?, read: [URL]) {
-        var merged: ProcessingRunQueue?
-        var read: [URL] = []
-        for file in files {
+        let decoder = JSONDecoder()
+        let snapshots: [(file: URL, snapshot: Snapshot)] = files.compactMap { file in
             guard let data = try? Data(contentsOf: file),
-                  (try? JSONDecoder().decode(ProcessingRunQueue.self, from: data)) != nil else { continue }
-            read.append(file)
-            guard let saved = ProcessingRunQueue.restored(from: data) else { continue }
+                  let snapshot = try? decoder.decode(Snapshot.self, from: data) else { return nil }
+            return (file, snapshot)
+        }
+        // Even an empty replacement supersedes its predecessors. Match names against the listed files so
+        // a predecessor that still exists stays recorded when this replacement is itself retired.
+        let superseded = Set(snapshots.flatMap { $0.snapshot.supersedes })
+        let consumed = superseded.union(snapshots.map { $0.file.lastPathComponent })
+        let read = files.filter { consumed.contains($0.lastPathComponent) }
+        var merged: ProcessingRunQueue?
+        for (file, snapshot) in snapshots where !superseded.contains(file.lastPathComponent) {
+            guard let saved = snapshot.queue.reopened else { continue }
             if merged == nil { merged = saved } else { merged?.appendBatches(of: saved, identity: identity) }
         }
         guard var merged else { return (nil, read) }

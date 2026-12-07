@@ -18,7 +18,7 @@ final class ProcessingQueueStore: ObservableObject {
     private let id: UUID
     private let identity: (URL) -> String
     private var fileURL: URL?
-    /// Keep the restored files on disk and claimed by this window until its own save completes.
+    /// Claim restored files until they are removed. A successful save supersedes any that still remain.
     private var restoreSources: [URL] = []
     /// Every window's queue, for the saved files they own and the quit question.
     private static let all = NSHashTable<ProcessingQueueStore>.weakObjects()
@@ -42,7 +42,7 @@ final class ProcessingQueueStore: ObservableObject {
     /// window is saving; anything queued before this call goes after the saved batches. Later calls can retry a save.
     func persist(in directory: URL) {
         guard fileURL == nil else {
-            if saveWarning != nil { save() }
+            if saveWarning != nil || !restoreSources.isEmpty { save() }
             return
         }
         let stores = Self.saved
@@ -62,17 +62,24 @@ final class ProcessingQueueStore: ObservableObject {
         guard let fileURL else { return }
         do {
             if queue.isEmpty && restoreSources.isEmpty {
-                try removeQueueFile(fileURL)
+                try Self.removeQueueFile(fileURL)
             } else {
-                // The last batch can leave memory's queue before a replacement has ever been saved.
-                // Commit that empty state before removing any previous copies, too.
-                let data = try queue.savedData() ?? JSONEncoder().encode(queue)
+                let data = try ProcessingQueueFiles.savedData(for: queue, superseding: restoreSources)
                 try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)
                 try data.write(to: fileURL, options: .atomic)
-                for file in restoreSources { try removeQueueFile(file) }
-                restoreSources.removeAll()
-                if queue.isEmpty { try removeQueueFile(fileURL) }
+                restoreSources.removeAll { file in
+                    do {
+                        try Self.removeQueueFile(file)
+                        return true
+                    } catch {
+                        NSLog("[ArchiveProcessor] WARNING: could not retire processing queue file %@: %@",
+                              file.lastPathComponent, error.localizedDescription)
+                        return false
+                    }
+                }
+                // Keep an empty replacement on disk as long as a predecessor could still be read.
+                if queue.isEmpty && restoreSources.isEmpty { try Self.removeQueueFile(fileURL) }
             }
             if saveWarning != nil { saveWarning = nil }
         } catch {
@@ -81,7 +88,7 @@ final class ProcessingQueueStore: ObservableObject {
         }
     }
 
-    private func removeQueueFile(_ file: URL) throws {
+    private static func removeQueueFile(_ file: URL) throws {
         // Remove a file only. A directory at the queue path must be left in place.
         if unlink(file.path) != 0, errno != ENOENT {
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSFilePathErrorKey: file.path])
