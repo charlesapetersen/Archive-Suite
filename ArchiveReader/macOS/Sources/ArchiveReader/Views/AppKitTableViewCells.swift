@@ -421,6 +421,25 @@ final class WrappingTokenField: NSTokenField {
         }
     }
 
+    override func mouseDown(with event: NSEvent) {
+        // Measure the visible chips before AppKit switches to the native editor. On entry it can
+        // leave the existing tokens selected even when the press was in blank space after them.
+        let append = isClickAfterChips(event)
+        super.mouseDown(with: event)
+        if append, let editor = currentEditor() as? NSTextView {
+            editor.moveToEndOfDocument(nil)
+        }
+    }
+
+    private func isClickAfterChips(_ event: NSEvent) -> Bool {
+        guard isEditable, event.clickCount == 1,
+              event.modifierFlags.intersection([.shift, .control, .option, .command]).isEmpty else { return false }
+        let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point), let lastChip = chipsLayout(width: bounds.width).chips.last else { return false }
+        let y = isFlipped ? point.y - bounds.minY : bounds.maxY - point.y
+        return y >= lastChip.frame.maxY || (y >= lastChip.frame.minY && point.x - bounds.minX >= lastChip.frame.maxX)
+    }
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         if accepted { DispatchQueue.main.async { [weak self] in self?.onEditingChange?() } }

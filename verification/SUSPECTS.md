@@ -2734,8 +2734,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Raised** 2026-12-07 · Reader exploratory Tart VM, keyboard persona · reproduced S2 at `3d89258ee`.
 - **Where** `WrappingTokenField` in `AppKitTableViewCells.swift` and `AppKitTableView.Coordinator` inline edit events.
 - **Observed behavior** Click beyond the visible tag on an already selected scratch row and type a second tag. The previous token disappears from the edit buffer, and Return saves only the new tag. This happened to Medieval Records on 00003 and Economics on 00002. Undo reported restoring the old subject. The same 00002 click followed by ⌘→, typing and blur preserved both subjects. All input PDF bytes matched.
-- **Regression and fix** First make a VM test exercise an unmodified click in the blank end, type and commit, asserting both original and new tags on disk. Then preserve the insertion point and keep explicit token selection and replacement working.
-- **Status** `open` · `W50.rc2-reader-s202-verify`. [VM trace and control](evidence/reader/W50.rc2-vm-explore-reader.md#s-202--typing-in-apparently-empty-inline-tag-space-silently-replaces-an-existing-tag).
+- **Regression and fix** On unpatched `8a33545c7`, `InlineTagEditingTests` delivered a blank-end click to the actual AppKit tag field in a hidden window. Return saved `Ledger proof` and `Unread`, dropping `Economics`. The field now places the caret after the final token when a plain click lands in trailing blank space. The test verifies both subjects on disk after Return, deliberate replacement on blur and unchanged PDF bytes.
+- **Status** `fixed` · `W50.rc2-reader-s202-verify`. [VM trace and control](evidence/reader/W50.rc2-vm-explore-reader.md#s-202--typing-in-apparently-empty-inline-tag-space-silently-replaces-an-existing-tag).
 
 ### S-203 · An out-of-range deep-link page value can crash Archive Reader
 

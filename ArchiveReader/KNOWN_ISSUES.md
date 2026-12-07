@@ -7,12 +7,11 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
-## Inline tag entry can replace a tag after a blank-space click (2026-12-07)
+## FIXED (W50.rc2-reader-s202-verify, 2026-12-07) — Inline tag entry could replace an existing tag
 
-Clicking the blank end of an already selected row's File tags cell can leave its
-existing tag selected. Typing a new subject then replaces the old one, and Return
-saves that replacement without warning. Moving to the end with ⌘→ before typing
-preserved both tags in the VM control. (queued: `W50.rc2-reader-s202-verify`)
+Clicking the blank end of a row's File tags cell now places the caret after the
+last tag. Typing there adds a tag and preserves the existing ones. Explicitly
+selected tags can still be replaced.
 [Reproduction and screenshots](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#s-202--typing-in-apparently-empty-inline-tag-space-silently-replaces-an-existing-tag).
 
 ## Filename accents and rescan status (2026-12-07)

@@ -21958,3 +21958,9 @@ No migration written: nothing to migrate.
   A separate Codex reviewer checked the baseline evidence and the routing changes. All 19 focused ArchiveReaderTests passed under the shared Mac lock. The write-surface lint and its 33 mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s205-verify -->
+- [x] **W50.rc2-reader-s202-verify — Preserve existing tags when typing after inline tag chips [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) · Completed 2026-12-07 (this commit).
+  [S-202](verification/SUSPECTS.md#s-202--typing-in-blank-inline-tag-space-silently-replaces-the-existing-tag) was reproduced in Tart at `3d89258ee` and in a focused AppKit unit test on `8a33545c7`. The unpatched Reader saved the new subject and lost the existing subject after a blank-end click.
+  Reader now places the caret after the last chip on a plain click in trailing blank space. The scratch regression checks both subjects on disk after Return, intentional token replacement on blur and unchanged PDF bytes.
+  Passed 64 focused ArchiveReaderTests via `xcodebuild test` under the Mac heavy lock, plus the write-surface lint and all 33 mutation checks.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s202-verify -->
