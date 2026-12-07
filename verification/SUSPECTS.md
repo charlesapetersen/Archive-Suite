@@ -2462,3 +2462,91 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Put Back moves the note out of Trash and includes its ID in `restored` before adding the index row. If the open SQLite database refuses that one upsert, the model logs the error and reloads the visible list from the same index. The note disappears from Trash without showing under All Notes, even if its placements were restored. Undo treats the returned ID as a success and registers Redo.
 - **Would confirm or clear it:** Inject a failure limited to one restored note's row upsert, keeping the index open and membership writes usable. Put Back or Undo the scratch deletion. Require the restored note to be discoverable or the partial restore to report an actionable cache failure, with a clean retry as a control.
 - **Status:** `open` · `W50.rc2-notes-s169-verify`.
+
+### S-170 · A saved archive grant can preview a PDF from a different archive
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `ReaderRootStore.root(for:)` / `knownRoot(for:)`, `ReaderLinkResolver.resolveExact`, `SourceBlockThumbnailRenderer.png`, and `SourceArchiveInfo.zoteroSources`.
+- **Suspected behaviour:** After a successful grant, these paths use the cached folder URL without rereading its identity. If the original archive moves and a different marked archive takes its former path, the containment check still succeeds for PDFs inside the replacement. A matching relative path can show the other archive's PDF or thumbnail, and Notes can gather its facts for Zotero under the original link. `RoundupYearSuggestion` and `CollectionRecordLookup` already require the marker to match.
+- **Would confirm or clear it:** Grant a marked scratch archive and keep Notes running while a differently marked scratch archive replaces it. With a matching PDF path, require preview, thumbnail and source export to refuse the replacement. Test the original location before the move and an explicit re-grant of the original archive after it moves.
+- **Status:** `open` · `W50.rc2-notes-s170-verify`.
+
+### S-171 · Opening a note during list recompute can lose the linked selection
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `NoteEditorPane.handleOpen`, `NotesNavigationModel.visitOpenRequest`, `revealForOpen` and `applyRecompute`.
+- **Suspected behaviour:** At 2,000 items and above, changing a filter can leave the previous rows visible while the new result is computed. `revealForOpen` checks that previous list to decide whether to clear the window's filters. A link to a note visible only in the old list is selected and its open request consumed. The pending result then excludes the note, clears the selection and drops the passage request.
+- **Would confirm or clear it:** Hold a corpus-sized list recompute for a filter that excludes the target while the old rows are still published. Open the target through a scratch related-note or passage link, then finish the recompute. Require the selection and intended passage to survive. Check a target that already matches the new filter as a control.
+- **Status:** `open` · `W50.rc2-notes-s171-verify`.
+
+### S-172 · An out of range archive page value can crash Notes preview
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `SourceBlockPaster.scanURLs` / `entriesFromPayload`, `ReaderPreviewPopover.showPDF`, and `NotesPDFPaneController.clampedPageIndex`.
+- **Suspected behaviour:** The durable-link parser accepts a signed integer and the paste routes accept it as provenance. Preview subtracts one before clamping. At the minimum representable integer that subtraction traps on a readable PDF with pages. The earlier source-only Reader note creation path already requires positive page values.
+- **Would confirm or clear it:** Drive the normal Notes preview page conversion with an out-of-range boundary value and a scratch PDF, and require safe validation before subtraction. Keep document links and valid first and last pages as controls.
+- **Status:** `open` · `W50.rc2-notes-s172-verify`.
+
+### S-173 · A dismissed PDF preview can reopen after background work
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `ReaderPreviewPopover.showSearching`, `dismiss`, `grantAction` and `downloadAction`.
+- **Suspected behaviour:** The searching popover is transient and has no close delegate. AppKit can close it on an outside click while the task keeps running. Completion checks task cancellation and the source view's attachment to a window, so it still presents a result when that same chip remains visible. The task stays live and the resolver holds its scope after the user has dismissed the preview.
+- **Would confirm or clear it:** Hold a scratch basename search after showing its popover, dismiss it by clicking elsewhere while the chip stays mounted, then release the work. Require no result popover and a balanced scope. Check that choosing an archive through the preview still presents the result when the picker returns.
+- **Status:** `open` · `W50.rc2-notes-s173-verify`.
+
+### S-174 · An invalid Zotero host can crash Notes before sending a request
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `NotesSettingsView` Host field, `ZoteroSettings.init(reading:)` and `ZoteroClient.baseURL` / `request`.
+- **Suspected behaviour:** The Host field persists arbitrary text, and settings trim it and substitute the default only when blank. `baseURL` places it in URLComponents' host field and force-unwraps the assembled URL. A malformed host that cannot form a URL reaches that unwrap from the automatic availability probe or a fetch. The persisted value can trigger the same failure again after relaunch.
+- **Would confirm or clear it:** Use isolated defaults and a stub transport to exercise the production probe or a citation command with a malformed host. Require an actionable configuration error and zero transport requests. Check ordinary allowed host and port values still reach the transport.
+- **Status:** `open` · `W50.rc2-notes-s174-verify`.
+
+### S-175 · Rich archive paste can save contradictory page provenance
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `SourceBlockPaster.entriesFromPayload`, `MarkdownEditorView.Coordinator.insertSourceBlocks`, and `ReaderPreviewPopover.show`.
+- **Suspected behaviour:** The rich codec checks the durable URL but ignores its decoded page. It uses the independent JSON `page` for block kind, persisted page and thumbnail association. Preview uses the URL's page. A structurally valid payload whose two page fields disagree can persist a page chip and thumbnail referring to a different page from the one opened. The text codec derives the page from the URL.
+- **Would confirm or clear it:** Use an isolated pasteboard with a rich archive entry whose page disagrees with its URL, then paste and reopen the scratch note. Require one consistent source page or refusal with safe fallback. Cover a document link and an agreeing page link with its thumbnail.
+- **Status:** `open` · `W50.rc2-notes-s175-verify`.
+
+### S-176 · A table drag can remove a placement from the wrong folder
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S1 source suspect at `0b1bc4bb3`.
+- **Where:** `NotesTableDataSource.tableView(_:pasteboardWriterForRow:)`, `NotesFolderRowDropTarget` / `NotesFolderDropDelegate.performDrop`, and `NotesNavigationModel.move`.
+- **Suspected behaviour:** The table drag carries item IDs from its displayed snapshot. The destination reads the shared current folder only when the drop happens. If that folder changes while the old rows are still visible during corpus-scale recompute, or during the drag, an item filed in both folders can lose its placement in the second folder while the first placement remains. The move transaction faithfully removes the folder it was told to remove.
+- **Would confirm or clear it:** File one scratch note in A and B, capture a drag from A and change the shared scope to B before dropping on C. Require either A to move to C with B preserved, or an explicit stale-drag refusal. Repeat during a held list recompute and check an ordinary same-scope move and Option-copy.
+- **Status:** `open` · `W50.rc2-notes-s176-verify`.
+
+### S-177 · The note context menu can stall for a corpus sized selection
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `NotesItemContextMenu.make`, specifically `summaries` and `deletable`.
+- **Suspected behaviour:** The main-actor menu builder filters `orderedIDs` by scanning `summaries` for each ID. Right-clicking after Select All in a 100,000-note list can perform about five billion ID comparisons before the menu opens. `NotesTableView` enables multi-selection and passes the full selection when the clicked row is already selected.
+- **Would confirm or clear it:** Exercise the production menu builder with 100,000 synthetic summaries and the same selected IDs. Establish a bounded construction cost and verify the delete command still uses the full set in the expected order. Use a small selection as a control.
+- **Status:** `open` · `W50.rc2-notes-s177-verify`.
+
+### S-178 · Zotero auto fill can overwrite an edit made after confirmation was prepared
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S1 source suspect at `0b1bc4bb3`.
+- **Where:** `NoteZoteroInspector.autoFillFromZotero`, `ZoteroAutoFillModel.resolvedItem` / `confirm`, and `NotesModel.applyZoteroAutoFill`.
+- **Suspected behaviour:** The confirmation describes changes against the item read before Zotero responds. Apply merges into the latest item, but selected title and date assignments do not compare the latest fields with that baseline. If a selected field changes before Apply, including while a previously empty field is preselected, the newer value is silently overwritten. The citation branch already compares its prior value and timestamp.
+- **Would confirm or clear it:** Prepare auto-fill for a scratch note with an empty title or date. Save a new value for a selected field through the ordinary model before applying, then confirm. Require the newer value to survive or an explicit fresh confirmation. Check intended replacements and concurrent edits to unselected fields.
+- **Status:** `open` · `W50.rc2-notes-s178-verify`.
+
+### S-179 · Equivalent Zotero links can disable auto fill as ambiguous
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `ZoteroAutoFillReferenceResolver.resolve(in:)`, `ZoteroSelectLink.parse`, and the auto-fill transaction's target matching.
+- **Suspected behaviour:** The block resolver parses each source link into a canonical Zotero reference but keys its candidate map by the raw string. The front-matter path also keys by its stored string. A note that names the same item in the canonical form and a supported alternate form can therefore report several references and disable auto-fill. Candidate identity also drives which stored blocks get their citation refreshed.
+- **Would confirm or clear it:** Open a scratch note with a canonical reference and another supported spelling of the same item. Require one auto-fill source and updated citation at both locations on Apply. Keep two different items, including equal keys in different libraries, ambiguous.
+- **Status:** `open` · `W50.rc2-notes-s179-verify`.
+
+### S-180 · Open Note from Shortcuts can report success without opening a note
+
+- **Raised:** 2026-12-06 · Notes UI and Integrations Codex Pass 1 · S2 source suspect at `0b1bc4bb3`.
+- **Where:** `OpenNoteByLinkIntent.perform`, `NotesShortcutBridge.router`, and `NotesDeepLinkRouter.handle`.
+- **Suspected behaviour:** The intent accepts any parseable URL with the Notes scheme prefix and calls an optional router. It then returns “Opened note” even if the URL is rejected by the router or the router has not been installed yet. Shortcut automation receives success when no open request was accepted.
+- **Would confirm or clear it:** Invoke the intent with an invalid note destination and with a valid scratch link before the bridge is ready. Require a truthful refusal or a queued request confirmed by the app. Then exercise a valid UUID and a full link with a ready router.
+- **Status:** `open` · `W50.rc2-notes-s180-verify`.
