@@ -21524,6 +21524,12 @@ No migration written: nothing to migrate.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261207-s8 -->
 
+- [x] **W52.bench-lang-script-expand-20261207-s6 — Cholera in Meiji Japan showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added a [downloadable mini-archive](docs/showcase-mini-archives/README.md) of five public-domain National Diet Library spreads from 1877–1884, with Japanese and English reading cues, a Processor clipping and five Notes page citations. The walkthrough compares cholera terms across official notices, a hospital guide and a prevention song. Credits record the verified source URLs and SHA-256 values for all five scans and their paired Minna de Honkoku transcriptions.
+  Rendered and inspected all five spreads, checked eight PDFKit search targets and all three catalogue bindings from a fresh unzip, and resolved all five Notes targets after relocation. Apple Vision auto-language returned zero lines from the clipping. The 25 existing newspaper and Notes pack Python tests, Markdown link check and redacted staged and extracted-pack secrets scans passed. API spend was $0, with no Xcode build, heavy lock or Colab GPU.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s6 -->
+
 - [x] **W50.rc2-reverify-sanitizers-leaks — Fresh HEAD TSan/ASan sanitizer and leak-harvest RC runs [M]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
   Completed fresh HEAD TSan (`ops/verify/sanitizer-runs.sh tsan core reader notes processor`), ASan (`PROCESSOR_ASAN=1 ops/verify/sanitizer-runs.sh asan core reader notes processor`), and leaks harvest (`ops/verify/leaks-harvest.sh core reader notes`) under `mac-heavy-lock`.
   Caught and fixed two real regressions right in this commit: (1) Processor TSan compile failure (`SendingRisksDataRace` in `LiveCaptureProcessor.finalizeSegment`, fixed by snapshotting `boxLabelText`), and (2) Core ASan heap buffer over-read in `CatalogueReadDirectory.swift:182` (`withUnsafeBytes(of: &entry.pointee.d_name)`). After both fixes, all four targets (Core, Reader, Notes, Processor) produced `0` TSan reports and `0` ASan reports.

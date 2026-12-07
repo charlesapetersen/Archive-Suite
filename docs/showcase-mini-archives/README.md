@@ -1,7 +1,8 @@
 # Showcase mini-archives
 
-Use these Library of Congress sources to practice filing a box of correspondence, reading dates
-across calendars, tracing a printed footnote, or following a story across newspaper columns and reprints.
+Use sources from the Library of Congress and Japan’s National Diet Library to practice filing
+correspondence, reading dates across calendars, tracing footnotes and reprints, or comparing
+how different publications describe the same event or illness.
 
 | Download | What you can try |
 | --- | --- |
@@ -11,6 +12,7 @@ across calendars, tracing a printed footnote, or following a story across newspa
 | [Reporting the 1906 Earthquake](reporting-the-1906-earthquake.zip?raw=true) | Follow a story from the front page into the joint San Francisco edition, compare its coverage with the *Los Angeles Herald*, and carry the cited pages into a research note. Includes five pages and a clipping to try in Processor. |
 | [Opening the 1893 Chicago World’s Fair](chicagos-1893-worlds-fair.zip?raw=true) | Compare the German-language *Abendblatt*'s opening-day invitation with its next-day account of crowded streets. Search five pages of Fraktur, cite the evidence in Notes, and try an opening-day clipping in Processor. |
 | [Louisiana’s Civil War in French](louisianas-civil-war-in-french.zip?raw=true) | Compare a Union military order with local reporting and trace a battle account through newspaper reprints. Includes five searchable 1862 front pages of *Le Meschacébé*, a Processor clipping and three linked Notes citations. |
+| [Cholera in Meiji Japan / 明治のコレラ](cholera-in-meiji-japan.zip?raw=true) | Search five vertical Japanese spreads for **コレラ** and **虎列刺**. Compare official notices, a hospital guide and a prevention song from 1877–1884. Includes an English walkthrough with Japanese reading cues, a Processor clipping and five linked Notes citations. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders
