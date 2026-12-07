@@ -57,7 +57,7 @@ import note_link_vlm_common as common
 # ---------------------------------------------------------------------------
 
 AGY_BIN = "/opt/homebrew/bin/agy"
-CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/MacOS/codex"
+CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 PDFTOPPM_BIN = shutil.which("pdftoppm") or "/Users/cp1/.local/bin/pdftoppm"
 
 DEFAULT_AGY_MODEL = "gemini-4-neon-medium"
@@ -96,7 +96,7 @@ PRIVATE_METADATA_FIELDS: frozenset[str] = frozenset(
 
 MAX_GLYPH_W_PT = 18.0
 MAX_GLYPH_H_PT = 14.0
-MIN_GLYPH_W_PT = 2.0
+MIN_GLYPH_W_PT = 1.2
 MIN_GLYPH_H_PT = 2.5
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
@@ -558,37 +558,106 @@ def verify_note_first_line_ink_box(
     dpi: float = float(DEFAULT_DPI),
     min_w_pt: float = 12.0,
     min_h_pt: float = 4.0,
-    max_h_pt: float = 36.0,
+    max_h_pt: float = 16.0,
+    v_search_pad_px: int = 24,
 ) -> tuple[list[float] | None, str]:
-    """Verify & gently tighten a note first-line pixel box onto real dark ink without clipping wide lines."""
+    """Verify & snap a note first-line pixel box onto the single dark-ink first line.
+
+    First tightens strictly inside the proposed box (with +/-2 px tolerance) so accurate single-line
+    proposals never bleed into adjacent densely-spaced footnotes. Falls back to a padded vertical
+    single-line band search (using strict >1px gap separation and <= max_h_pt height) only when the
+    proposed box clipped ascenders/descenders or missed slightly vertically.
+    """
     w_img, h_img = gray_image.size
-    x0 = max(0, int(math.floor(min(float(px_box[0]), float(px_box[2])))))
-    y0 = max(0, int(math.floor(min(float(px_box[1]), float(px_box[3])))))
-    x1 = min(w_img, int(math.ceil(max(float(px_box[0]), float(px_box[2])))))
-    y1 = min(h_img, int(math.ceil(max(float(px_box[1]), float(px_box[3])))))
-    if x1 - x0 < 8 or y1 - y0 < 6:
+    bx0 = max(0, int(math.floor(min(float(px_box[0]), float(px_box[2])))))
+    by0 = max(0, int(math.floor(min(float(px_box[1]), float(px_box[3])))))
+    bx1 = min(w_img, int(math.ceil(max(float(px_box[0]), float(px_box[2])))))
+    by1 = min(h_img, int(math.ceil(max(float(px_box[1]), float(px_box[3])))))
+    if bx1 - bx0 < 8 or by1 - by0 < 4:
         return None, "note_box_too_small_px"
 
-    patch = np.asarray(gray_image.crop((x0, y0, x1, y1)), dtype=np.uint8)
-    if int(patch.max()) - int(patch.min()) < 25:
-        return None, "note_box_low_contrast"
-    thr = min(common._otsu_threshold(patch), 210)
-    ink = patch <= thr
-    if int(ink.sum()) < 16:
-        return None, "note_box_no_ink"
+    def _tight_in(rx0: int, ry0: int, rx1: int, ry1: int) -> tuple[list[float] | None, str]:
+        patch = np.asarray(gray_image.crop((rx0, ry0, rx1, ry1)), dtype=np.uint8)
+        if int(patch.max()) - int(patch.min()) < 25:
+            return None, "note_box_low_contrast"
+        thr = min(common._otsu_threshold(patch), 210)
+        ink = patch <= thr
+        if int(ink.sum()) < 16:
+            return None, "note_box_no_ink"
+        ys, xs = np.where(ink)
+        tx0 = float(rx0 + int(xs.min()))
+        ty0 = float(ry0 + int(ys.min()))
+        tx1 = float(rx0 + int(xs.max()) + 1)
+        ty1 = float(ry0 + int(ys.max()) + 1)
+        w_pt = (tx1 - tx0) * 72.0 / dpi
+        h_pt = (ty1 - ty0) * 72.0 / dpi
+        if w_pt < min_w_pt:
+            return None, f"note_box_too_narrow:{w_pt:.1f}pt"
+        if h_pt < min_h_pt or h_pt > max_h_pt:
+            return None, f"note_box_height_oob:{h_pt:.1f}pt"
+        return [round(tx0, 2), round(ty0, 2), round(tx1, 2), round(ty1, 2)], "ok"
 
-    ys, xs = np.where(ink)
-    tx0 = float(x0 + int(xs.min()))
-    ty0 = float(y0 + int(ys.min()))
-    tx1 = float(x0 + int(xs.max()) + 1)
-    ty1 = float(y0 + int(ys.max()) + 1)
-    w_pt = (tx1 - tx0) * 72.0 / dpi
-    h_pt = (ty1 - ty0) * 72.0 / dpi
-    if w_pt < min_w_pt:
-        return None, f"note_box_too_narrow:{w_pt:.1f}pt"
-    if h_pt < min_h_pt or h_pt > max_h_pt:
-        return None, f"note_box_height_oob:{h_pt:.1f}pt"
-    return [round(tx0, 2), round(ty0, 2), round(tx1, 2), round(ty1, 2)], "ok"
+    # 1. Try strict proposed box first — never merge neighboring footnotes when the box already fits!
+    direct, direct_reason = _tight_in(bx0, by0, bx1, by1)
+    if direct is not None:
+        return direct, direct_reason
+
+    # 2. Fallback: find the single contiguous text-line band closest to the proposed vertical midpoint
+    sy0 = max(0, by0 - int(v_search_pad_px))
+    sy1 = min(h_img, by1 + int(v_search_pad_px))
+    sx0 = max(0, bx0 - 10)
+    sx1 = min(w_img, bx1 + 10)
+    patch = np.asarray(gray_image.crop((sx0, sy0, sx1, sy1)), dtype=np.uint8)
+    if int(patch.max()) - int(patch.min()) >= 25:
+        thr = min(common._otsu_threshold(patch), 210)
+        ink = patch <= thr
+        row_counts = ink.sum(axis=1)
+        min_row_ink = max(3, int(round((sx1 - sx0) * 0.005)))
+        active = row_counts >= min_row_ink
+        bands: list[tuple[int, int]] = []
+        i = 0
+        n_rows = len(active)
+        while i < n_rows:
+            if not active[i]:
+                i += 1
+                continue
+            start = i
+            gap = 0
+            j = i + 1
+            while j < n_rows:
+                if active[j]:
+                    gap = 0
+                else:
+                    gap += 1
+                    if gap > 1:
+                        break
+                j += 1
+            end = j - gap
+            if end > start:
+                bands.append((start, end))
+            i = j
+        prop_cy = 0.5 * (by0 + by1) - sy0
+        valid_bands = []
+        for s_r, e_r in bands:
+            band_h_pt = (e_r - s_r) * 72.0 / dpi
+            if min_h_pt <= band_h_pt <= max_h_pt:
+                dist = abs(0.5 * (s_r + e_r) - prop_cy)
+                valid_bands.append((dist, s_r, e_r))
+        if valid_bands:
+            valid_bands.sort(key=lambda item: item[0])
+            _dist, best_s, best_e = valid_bands[0]
+            sub = ink[best_s:best_e, :]
+            col_hits = np.where(sub.any(axis=0))[0]
+            if len(col_hits) >= 4:
+                tx0 = float(sx0 + int(col_hits[0]))
+                tx1 = float(sx0 + int(col_hits[-1]) + 1)
+                ty0 = float(sy0 + best_s)
+                ty1 = float(sy0 + best_e)
+                w_pt = (tx1 - tx0) * 72.0 / dpi
+                if w_pt >= min_w_pt:
+                    return [round(tx0, 2), round(ty0, 2), round(tx1, 2), round(ty1, 2)], "ok"
+
+    return direct, direct_reason
 
 
 # ---------------------------------------------------------------------------
@@ -609,10 +678,10 @@ def _load_panel_works(path: Path) -> list[dict[str, Any]]:
 def _collect_existing_image_fingerprints(
     image_jsonls: Sequence[Path] = (),
     image_dirs: Sequence[Path] = (),
-) -> tuple[dict[str, str], list[tuple[str, str]]]:
-    """Return `(sha256 -> source_label, [(dhash, source_label), ...])` for existing splits."""
+) -> tuple[dict[str, str], list[tuple[str, str, float | None]]]:
+    """Return `(sha256 -> source_label, [(dhash, source_label, aspect_ratio), ...])` for existing splits."""
     shas: dict[str, str] = {}
-    dhashes: list[tuple[str, str]] = []
+    dhashes: list[tuple[str, str, float | None]] = []
     for jp in image_jsonls:
         if not jp.is_file():
             continue
@@ -623,7 +692,13 @@ def _collect_existing_image_fingerprints(
                 shas[sha] = lbl
             dh = str(r.get("dhash") or "").strip().lower()
             if dh:
-                dhashes.append((dh, lbl))
+                aspect: float | None = None
+                cb = r.get("crop_bounds")
+                if isinstance(cb, (list, tuple)) and len(cb) == 4:
+                    cw, ch = float(cb[2]) - float(cb[0]), float(cb[3]) - float(cb[1])
+                    if cw > 0 and ch > 0:
+                        aspect = cw / ch
+                dhashes.append((dh, lbl, aspect))
     for d in image_dirs:
         if not d.is_dir():
             continue
@@ -631,7 +706,8 @@ def _collect_existing_image_fingerprints(
             lbl = f"{d.name}:{img_p.name}"
             shas[file_sha256(img_p).lower()] = lbl
             im = common.load_image_rgb(img_p)
-            dhashes.append((common.dhash_image(im).lower(), lbl))
+            aspect = im.width / float(im.height) if im.height > 0 else None
+            dhashes.append((common.dhash_image(im).lower(), lbl, aspect))
     return shas, dhashes
 
 
@@ -752,7 +828,12 @@ def verify_disjointness(
                     })
                 im = common.load_image_rgb(png_p)
                 dh = common.dhash_image(im).lower()
-                for ex_dh, ex_lbl in existing_dhashes:
+                cur_aspect = im.width / float(im.height) if im.height > 0 else None
+                for ex_dh, ex_lbl, ex_aspect in existing_dhashes:
+                    if cur_aspect is not None and ex_aspect is not None:
+                        ratio = max(cur_aspect / ex_aspect, ex_aspect / cur_aspect)
+                        if ratio > 1.5:
+                            continue
                     if _hamming_hex(dh, ex_dh) <= dhash_threshold:
                         img_dhash_collisions += 1
                         collisions.append({
@@ -1332,7 +1413,7 @@ def reconcile_page_references(
     target_grays: dict[int, Image.Image],
     pdf_pages: Sequence[dict[str, Any]],
     dpi: float = float(DEFAULT_DPI),
-    glyph_center_tol_px: float = 12.0,
+    glyph_center_tol_px: float = 20.0,
     note_across_tol_pt: float = 10.0,
     note_along_tol_pt: float = 5.0,
 ) -> dict[str, Any]:
@@ -1409,6 +1490,7 @@ def reconcile_page_references(
                 "label": lbl,
                 "target": t_page,
                 "glyph_px": tight_g,
+                "glyph_reason": g_reason,
                 "glyph_pdf": g_pdf,
                 "note_px": tight_n,
                 "note_pdf": n_pdf,
@@ -1467,14 +1549,19 @@ def reconcile_page_references(
             "codex_count": len(codex_items),
         }
 
-    # Fuse each agreed pair by averaging pixel boxes and re-snapping onto clean 300-DPI ink!
+    # Fuse each agreed pair: prefer direct (non-recovered) tighter ink box when one recovered slightly wider
     refs_out: list[dict[str, Any]] = []
     for j, i in sorted(matched.items(), key=lambda kv: (prep_a[kv[1]]["glyph_px"][1], prep_a[kv[1]]["glyph_px"][0])):
         a, b = prep_a[i], prep_b[j]
-        avg_g = [0.5 * (a["glyph_px"][k] + b["glyph_px"][k]) for k in range(4)]
-        fused_g, f_reason = tighten_glyph_box_px(avg_g, source_gray, dpi=dpi)
-        if fused_g is None:
-            fused_g = a["glyph_px"]
+        a_rec = str(a.get("glyph_reason", "")).startswith("recovered:")
+        b_rec = str(b.get("glyph_reason", "")).startswith("recovered:")
+        if a_rec != b_rec:
+            fused_g = b["glyph_px"] if a_rec else a["glyph_px"]
+        else:
+            avg_g = [0.5 * (a["glyph_px"][k] + b["glyph_px"][k]) for k in range(4)]
+            fused_g, _ = tighten_glyph_box_px(avg_g, source_gray, dpi=dpi)
+            if fused_g is None:
+                fused_g = a["glyph_px"]
         fused_g_pdf = assert_roundtrip_geometry(fused_g, src_size, src_bounds, src_rot)
 
         t_page = a["target"]
