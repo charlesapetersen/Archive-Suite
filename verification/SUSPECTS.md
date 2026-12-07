@@ -2205,7 +2205,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `FrontMatterCodec.parseFrontMatter`, `isIndented`, and `encode`.
 - **Suspected behaviour:** Unknown fields capture indented continuation lines only up to the first blank line. For a valid multiline field with multiple paragraphs, later indented lines are dropped by the outer parser and absent from the next full save. The note format promises to preserve unknown front-matter keys.
 - **Would confirm or clear it:** Save an unrelated field through the regular scratch Notes store and require the complete unknown field, blank separator and body to remain. Use a multiline literal and a nested field as fixtures.
-- **Status:** `open` · `W50.rc2-core-s137-verify`.
+- **Evidence:** Codex reproduced the loss on unpatched `69a51b721` through `NoteStore.withItem`. Saving the roundup flag dropped lines from both the literal and the nested YAML fields. The same regression now passes through two saves and reopens, preserving both fields, their blank lines, and the Markdown body. All 24 ArchiveNotesCore SwiftPM tests passed.
+- **Status:** `fixed` · `W50.rc2-core-s137-verify` (this commit).
 
 ### S-138 · A multiline Zotero title or citation can be truncated on reopening a note
 

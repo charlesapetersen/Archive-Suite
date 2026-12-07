@@ -21674,3 +21674,8 @@ No migration written: nothing to migrate.
   Ran cold start and Zotero (53 actions), close/quit/outside edits and replication (50), long-note and narrow-window source-block stress (47), and Processor → Reader → Notes → Reader plus Improve OCR (60). Inspected VNC and AX evidence, verified 92 scratch file instances by SHA-256, and harvested zero Suite app crash or hang reports. Confirmed the italic Undo failure in existing S-207 and retained its failing-test-first item as a Tier 2 sign-off prerequisite. [Evidence](verification/evidence/notes/W50.rc2-vm-explore-notes.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-vm-explore-notes -->
+- [x] **W50.rc2-core-s137-verify — Preserve unknown multiline YAML through a Notes save [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced [S-137](verification/SUSPECTS.md#s-137--an-unrelated-notes-edit-can-erase-part-of-an-unknown-yaml-field) on `69a51b721`. Changing the roundup flag through the scratch `NoteStore.withItem` save dropped text from an unknown literal and an unknown nested field.
+  The codec now keeps blank lines with the raw extension through the next unindented line. The regression verifies both fields and the Markdown body across two saves and reopens, including the literal's trailing blank lines and the body's mixed line endings. All 24 ArchiveNotesCore SwiftPM tests passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s137-verify -->

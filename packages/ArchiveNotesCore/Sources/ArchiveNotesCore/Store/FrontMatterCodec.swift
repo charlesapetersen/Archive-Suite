@@ -285,13 +285,13 @@ public enum FrontMatterCodec {
             let valuePart = String(line[line.index(after: colonIdx)...]).trimmingCharacters(in: .whitespaces)
 
             guard knownKeys.contains(key) else {
-                var rawLines = [line]
                 var j = i + 1
-                while j < lines.count && isIndented(lines[j]) {
-                    rawLines.append(lines[j])
+                // Empty lines can separate paragraphs or be part of a trailing `|+` value.
+                // Keep them with the indented lines up to the next unindented content.
+                while j < lines.count && (lines[j].isEmpty || isIndented(lines[j])) {
                     j += 1
                 }
-                fields.unknownKeys.append(UnknownKey(key: key, rawLines: rawLines))
+                fields.unknownKeys.append(UnknownKey(key: key, rawLines: Array(lines[i..<j])))
                 i = j
                 continue
             }

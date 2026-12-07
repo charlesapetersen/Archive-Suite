@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s137-verify, 2026-12-07) — Editing a note could truncate imported metadata
+
+Saving an unrelated field now keeps the full text of unrecognized multiline metadata, including
+blank lines between paragraphs and trailing blank lines. The scratch save test also verifies the
+Markdown body byte for byte. (accepted: fixed by W50.rc2-core-s137-verify)
+
 ## FIXED (W50.rc2-core-s200-verify, 2026-12-07) — Long multilingual titles could make notes unreadable
 
 Note filenames now use up to 200 UTF-8 bytes for the title stem and cut only between whole characters.
