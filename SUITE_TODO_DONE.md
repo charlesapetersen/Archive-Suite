@@ -21809,3 +21809,10 @@ No migration written: nothing to migrate.
   Notes now writes a fence longer than any run of its marker in the code and uses tildes if the language hint contains a backtick. The regression checks three cases through two successive styled edits, saves and reopens. All 63 Markdown bridge and construct tests passed through a temporary SwiftPM harness using the app sources, and all 30 ArchiveNotesCore tests passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s159-verify -->
+
+- [x] **W50.rc2-notes-s160-verify — Protect synced folder changes from stale local graphs [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-160](verification/SUSPECTS.md#s-160--a-notes-folder-write-can-erase-another-macs-folder-changes) on `193603c33`. A local placement and a clean relaunch each replaced a mirror holding a second index's folder and placement. A separate model confirmed both failures.
+  Notes now refuses a stale filing command until Reload Library adopts the outside graph. A clean launch adopts that graph as well. A save queued before a sync update leaves the outside mirror and the unpublished index changes intact and reports the conflict. A local recovery record lets an interrupted save catch up when its adopted mirror is still present.
+  All 66 focused SwiftPM tests passed using a scratch harness around the app's folder-store sources. They cover both entry points, backdated sync files, and a conflict through flush, quit, and relaunch.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s160-verify -->

@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -87,6 +88,24 @@ public enum OrganizationFile {
             return try OrganizationFile.decode(mirror.bytes, modified: mirror.modified)
         }
 
+        /// Read the graph and the revision of those same bytes. Distinguish a malformed file from
+        /// a missing one, so even a repair cannot replace bytes that arrived after this read.
+        public func appState() throws -> (snapshot: Snapshot?, revision: Data) {
+            guard let mirror = try readMirror() else { return (nil, Data()) }
+            return (try? OrganizationFile.decode(mirror.bytes, modified: mirror.modified),
+                    Self.revision(of: mirror.bytes))
+        }
+
+        public func requireAppRevision(_ revision: Data) throws {
+            guard try Self.revision(of: readMirror()?.bytes) == revision else {
+                throw NoteStore.GuardedError.conflict
+            }
+        }
+
+        private static func revision(of bytes: Data?) -> Data {
+            bytes.map { Data(SHA256.hash(data: $0)) } ?? Data()
+        }
+
         public func hasPendingAppChanges() throws -> Bool {
             try revalidate()
             guard try directory.entry(OrganizationFile.appWriterStateName) != nil else { return false }
@@ -123,22 +142,23 @@ public enum OrganizationFile {
         }
 
         public func publish(_ graph: OrganizationFileGraph, generation: UUID, replacing base: Snapshot?) throws {
-            try write(graph, generation: generation, replacing: base?.bytes)
+            _ = try write(graph, generation: generation, replacing: base?.bytes)
         }
 
-        /// A complete SQLite graph may repair a malformed mirror. A newer external generation
-        /// must first be adopted by the app, even when this write is a delayed retry.
-        public func publishApp(_ graph: OrganizationFileGraph, basedOn version: AgentVersion?) throws {
+        /// Replace only the revision the app used as the base for this graph. Return the revision
+        /// actually published, so queued writes can advance the same base without rereading it.
+        public func publishApp(_ graph: OrganizationFileGraph, generation: UUID?,
+                               replacing revision: Data) throws -> Data {
             let current = try readMirror()
-            if let current, let decoded = try? OrganizationFile.decode(current.bytes, modified: current.modified),
-               decoded.agentVersion?.isNewer(than: version) == true {
+            guard Self.revision(of: current?.bytes) == revision else {
                 throw NoteStore.GuardedError.conflict
             }
-            try write(graph, generation: version?.generation, replacing: current?.bytes)
+            let written = try write(graph, generation: generation, replacing: current?.bytes)
+            return Self.revision(of: written)
         }
 
         private func write(_ graph: OrganizationFileGraph, generation: UUID?,
-                           replacing bytesBefore: Data?) throws {
+                           replacing bytesBefore: Data?) throws -> Data {
             let bytes = try OrganizationFile.encode(graph, generation: generation)
             guard bytes.count <= 64 * 1024 * 1024 else { throw NoteStore.GuardedError.tooLarge }
             let base = try readMirror()
@@ -169,14 +189,16 @@ public enum OrganizationFile {
             } else {
                 try directory.moveExclusive(name, into: directory, as: Self.mirror)
             }
+            return bytes
         }
     }
 
     public static func export(folders: [VFolder], memberships: [Membership],
                               assignments: [TemplateAssignment], to storeRoot: URL) throws {
         let lease = try Lease(root: storeRoot.resolvingSymlinksInPath())
-        let current = try? lease.snapshot()
-        try lease.publishApp((folders, memberships, assignments), basedOn: current?.agentVersion)
+        let current = try lease.appState()
+        _ = try lease.publishApp((folders, memberships, assignments), generation: current.snapshot?.agentGeneration,
+                                 replacing: current.revision)
     }
 
     public static func load(from storeRoot: URL) -> OrganizationFileGraph? {

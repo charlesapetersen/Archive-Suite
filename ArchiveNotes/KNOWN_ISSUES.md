@@ -7,6 +7,14 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s160-verify, 2026-12-07) — A stale index could erase another Mac's folder changes
+
+Notes adopts the synced folders on a clean launch or through File ▸ Reload Library. If a local save
+is still pending when different folders arrive, Notes keeps both copies and reports the conflict.
+An older Notes version can leave a pending marker without a local recovery record. Notes keeps the
+marker and reports the pending save because it cannot tell which Mac owns it.
+(accepted: fixed by W50.rc2-notes-s160-verify)
+
 ## FIXED (W50.rc2-notes-s159-verify, 2026-12-07) — Styled saves could break code samples that contain Markdown fences
 
 Editing a note in styled mode now preserves literal fence lines inside code samples. When the note

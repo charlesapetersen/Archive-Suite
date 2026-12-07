@@ -21,6 +21,9 @@ public actor NotesIndex {
 
     public init(url: URL) { self.url = url }
 
+    /// Local to this index, so a synced pending marker alone cannot authorize crash recovery.
+    public nonisolated var organizationRecoveryURL: URL { url.appendingPathExtension("organization-recovery") }
+
     /// Open (creating if needed) and bring the schema up to date. **All-or-nothing:** it either
     /// returns with `db` fully set up, or it throws with `db` back to nil. That nil is as load-bearing
     /// as the throw — the `guard db == nil` below is what makes this idempotent, so a handle left

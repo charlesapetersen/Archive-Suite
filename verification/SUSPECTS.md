@@ -2399,7 +2399,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OrganizationStore.loadGraph`, `beginMirrorMutation` and `MirrorSnapshot.write`, through `OrganizationFile.Lease.publishApp`.
 - **Suspected behaviour:** The write fence compares the external-agent generation. Ordinary Notes saves from another Mac keep that generation unchanged or absent. If a synced mirror lands after this Mac loaded its graph, the next placement write accepts the newer file bytes as the base to replace while publishing the older local graph. The launch-time mirror catch-up can overwrite the same outside changes without a local edit when it opens a populated local database.
 - **Would confirm or clear it:** Give two scratch `OrganizationStore` instances separate index databases and one library mirror. Save a placement through the second instance and then make an unrelated change through the first without reloading it. Also reopen the first database after an outside change. Require the outside placement to survive or trigger an actionable conflict.
-- **Status:** `open` · `W50.rc2-notes-s160-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s160-verify`). Two scratch indexes reproduced the loss before a local placement and at launch on `193603c33`. Codex (GPT-6) reproduced it and a separate Codex (GPT-6.2 Astra) session confirmed both failures. Notes now binds publication to the adopted mirror revision, adopts outside changes on a clean launch or reload, and reports a conflict if sync arrives while a local change is queued. [Regression tests](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/OrganizationMirrorSyncTests.swift).
 
 ### S-161 · Overlapping folder commands can remove the last placement without confirmation
 

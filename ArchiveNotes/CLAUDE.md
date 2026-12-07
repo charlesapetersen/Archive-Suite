@@ -101,13 +101,14 @@ Rules for anyone changing this code. The file map is in REFERENCE.md §Implement
   discards the handle. Tier-2 in Notes also covers the tag projector, org/replication transactions and the
   hard-delete path. Multi-row org transactions are whole methods, never an exposed BEGIN/COMMIT — no
   suspension between BEGIN and COMMIT (W23.m13). `OrganizationStore`'s `deleteFolder`, `moveMembership` and
-  `deleteTemplate` move in-memory state ONLY after the DB transaction commits, and `moveMembership` inserts before it deletes so an item is never member-less. The `organization.json` mirror is written off the main actor, coalesced over a 250 ms debounce and flushed synchronously on `willTerminate`; tests await `flushPendingMirror()` before reading it or `mirrorFailure` (W49.notes-org-export-async). Both
+  `deleteTemplate` move in-memory state ONLY after the DB transaction commits, and `moveMembership` inserts before it deletes so an item is never member-less. The `organization.json` mirror is written off the main actor, coalesced over a 250 ms debounce and flushed synchronously on `willTerminate`; tests await `flushPendingMirror()` before reading it or `mirrorFailure` (W49.notes-org-export-async). A write may replace only the adopted mirror revision or the result of an earlier write from that graph. The index's local recovery record permits launch catch-up against that revision and protects unpublished changes if sync lands first (W50.rc2-notes-s160-verify). Both
   membership minting seams refuse an item whose confirmed hard delete is in flight (W23.h3-fu); removing the last
   instance asks first and re-checks fresh at confirm; `trashItems`
   holds OrganizationStore's hard-delete window for the whole call (W23.h3-fu) and drops an index row only once `NoteStore.itemExists` says the note is gone. The indexer never prunes on an
   empty/unsettled snapshot (two-emission gate); File ▸ Reload Library (`NotesModel.reloadLibrary`) prunes only a
   note missing from two walks and `itemExists`, and `reloadFromMirrorIfChanged` adopts an outside
-  `organization.json` only when it is newer than this session's last write and nothing of the session is unwritten
+  `organization.json` when no local changes are unwritten. An older timestamp authorizes restoring the local
+  graph only when the session recognizes the disk revision as an earlier copy
   (placement writes wait for the swap in `beginPlacementWrite`; W49.notes-reload-library). `isIndexReady` means SETTLED, not healthy — health is
   `NotesIndexer.failure`. NoteStore's projection ledgers are never authority.
 - **Reader links.** There is NO synchronous full-walk API; `resolve` stays async-only so a main-actor archive
