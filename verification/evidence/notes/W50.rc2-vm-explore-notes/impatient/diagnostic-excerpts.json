@@ -1,0 +1,38 @@
+[
+  {
+    "file": "ExcUserFault_nsattributedstringagent-2026-12-04-113407.ips",
+    "timestamp": "2026-12-04 11:34:07.00 -0800",
+    "process": "nsattributedstringagent",
+    "responsible_process": "softwareupdated",
+    "exception": {
+      "codes": "0x6000000000000012, 0x0000000000000005",
+      "reason": 5,
+      "message": "namespc 18 reason_code 0x0000000000000005",
+      "subtype": "GUARD_TYPE_USER",
+      "type": "EXC_GUARD",
+      "rawCodes": [
+        6917529027641081874,
+        5
+      ],
+      "namespc": 18
+    }
+  },
+  {
+    "file": "ExcUserFault_nsattributedstringagent-2026-12-07-024052.ips",
+    "timestamp": "2026-12-07 02:40:52.00 -0800",
+    "process": "nsattributedstringagent",
+    "responsible_process": "softwareupdated",
+    "exception": {
+      "codes": "0x6000000000000012, 0x0000000000000005",
+      "reason": 5,
+      "message": "namespc 18 reason_code 0x0000000000000005",
+      "subtype": "GUARD_TYPE_USER",
+      "type": "EXC_GUARD",
+      "rawCodes": [
+        6917529027641081874,
+        5
+      ],
+      "namespc": 18
+    }
+  }
+]

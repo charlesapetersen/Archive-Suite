@@ -13,6 +13,12 @@ Note filenames now use up to 200 UTF-8 bytes for the title stem and cut only bet
 Copies and recovered drafts keep their labels, and the full title remains in the Markdown metadata.
 An embedded NUL is stripped from the filename. (accepted: fixed by W50.rc2-core-s200-verify)
 
+## OPEN (S-207, 2026-12-07) — Undo is disabled after italicizing selected text
+
+In a saved scratch note, Cmd-I italicized the selected word and the Markdown saved. Cmd-Z left
+the italic text in place, and the Edit menu showed Undo disabled. [VM evidence](../verification/evidence/notes/W50.rc2-vm-explore-notes.md#cold-start-zotero-and-writing).
+(queued: W50.rc2-notes-s207-verify)
+
 ## FIXED (W50.rc2-core-s140-verify, 2026-12-07) — A failed Trash receipt could lose a note's folders
 
 Notes writes the Trash receipt before moving the note and keeps its current folder placements if

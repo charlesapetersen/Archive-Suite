@@ -1,0 +1,28 @@
+{
+  "corpus": {
+    ".archive-suite-root.json": "904517c58a20de372a2c89f35bb7a6d4457cf37b1cbfa656abc939898de98973",
+    "fixture-01.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944",
+    "fixture-02.pdf": "b43d3dc33cdb04ea2f202c1d459ee18285cb357e84463beecf6a8eaa6a433aa9",
+    "fixture-03.pdf": "6d40e90586e4e07b9cad8adca2cdee4a0b6ff4deb9919aa2cf68957c9ecb38c8",
+    "fixture-04.pdf": "d3f0b05f50bfc6ca4d8c042fbc6e6959c0f65872a17755fbd13b09c662507ee7",
+    "fixture-05.pdf": "243406f349dce21da2ed137573cc6fb57ddfd54eab28a9076b4676f026397baa",
+    "fixture-06.pdf": "b7e7ebf2ec646d614c2ebf7791156db6273c4ab2e76e2593d2203f7768f571a0",
+    "fixture-07.pdf": "86a0b787fbec0d215ed35145f5ac72d0e4067b82a251930be82d4f2c22f216d6",
+    "fixture-08.pdf": "6ceac442c684ffcaaca740d76fa7c99784c169c49c887855635b966b92b96212",
+    "pages.pdf": "e618ebbfaa3e3fdecca921e4c822000bde1b7dd9dcbb4270fbb3142353bbd468",
+    "sample.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944"
+  },
+  "embedded": {
+    ".archive-suite-root.json": "904517c58a20de372a2c89f35bb7a6d4457cf37b1cbfa656abc939898de98973",
+    "fixture-01.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944",
+    "fixture-02.pdf": "b43d3dc33cdb04ea2f202c1d459ee18285cb357e84463beecf6a8eaa6a433aa9",
+    "fixture-03.pdf": "6d40e90586e4e07b9cad8adca2cdee4a0b6ff4deb9919aa2cf68957c9ecb38c8",
+    "fixture-04.pdf": "d3f0b05f50bfc6ca4d8c042fbc6e6959c0f65872a17755fbd13b09c662507ee7",
+    "fixture-05.pdf": "243406f349dce21da2ed137573cc6fb57ddfd54eab28a9076b4676f026397baa",
+    "fixture-06.pdf": "b7e7ebf2ec646d614c2ebf7791156db6273c4ab2e76e2593d2203f7768f571a0",
+    "fixture-07.pdf": "86a0b787fbec0d215ed35145f5ac72d0e4067b82a251930be82d4f2c22f216d6",
+    "fixture-08.pdf": "6ceac442c684ffcaaca740d76fa7c99784c169c49c887855635b966b92b96212",
+    "pages.pdf": "e618ebbfaa3e3fdecca921e4c822000bde1b7dd9dcbb4270fbb3142353bbd468",
+    "sample.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944"
+  }
+}

@@ -1,0 +1,20 @@
+status=0
+app reports:
+
+other reports:
+shutdown_stall_2026-12-07-021854_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-014823_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-014957_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-012906_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-06-195820_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-023734_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-022859_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-06-192334_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-005840_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-010844_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-06-194856_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-06-200703_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-011658_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-015857_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-07-005051_admins-Virtual-Machine.shutdownStall
+shutdown_stall_2026-12-06-195404_admins-Virtual-Machine.shutdownStall

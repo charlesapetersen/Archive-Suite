@@ -1,0 +1,87 @@
+{
+  "041": {
+    "items/11111111-1111-1111-1111-111111111111/My First Note.md": {
+      "bytes": 548,
+      "tail": "---\nschema: 1\nid: 11111111-1111-1111-1111-111111111111\nkind: note\ntitle: My First Note\ntags: [silicon valley, intel]\nroundup: false\ncreated: 2026-07-14T12:00:00Z\nmodified: 2026-12-07T11:01:19Z\n---\n# Plain Note\n\nA plain note with **bold** text and no source blocks.\n<!-- block: reader-page\n     link: archivereader://reveal?root=c07b0700-2000-4000-8000-000000000002&rel=Handoff%20Scan%200001.pdf&jpeg=&page=1\n     display: \"Handoff Scan 0001 — p.1\"\n     page: 1\n     thumb: assets/p1-thumb.png -->\n![Handoff Scan 0001 — p.1](assets/p1-thumb.png)",
+      "title": "title: My First Note"
+    },
+    "items/22222222-2222-2222-2222-222222222222/Moore on Intel culture.md": {
+      "bytes": 606,
+      "tail": "---\nschema: 1\nid: 22222222-2222-2222-2222-222222222222\nkind: note\ntitle: Moore on Intel culture\ndate: 1968\ndate_precision: year\ndate_uncertain: false\nquality: 3\ntags: [intel, corporate culture]\nroundup: false\ncreated: 2026-07-14T12:00:00Z\nmodified: 2026-07-14T12:00:00Z\n---\n<!-- block: reader-page\n     link: archivereader://reveal?root=c07b0700-2000-4000-8000-000000000002&rel=sample.pdf&jpeg=&page=1\n     display: \"sample.pdf — p. 1\"\n     page: 1\n     thumb: assets/p1-thumb.png -->\n![sample.pdf — p. 1](assets/p1-thumb.png)\n\nMoore on Intel's early egalitarian culture.\n\nAn early hand wrote iustice.\n",
+      "title": "title: Moore on Intel culture"
+    },
+    "items/33333333-3333-3333-3333-333333333333/Lovelace paper.md": {
+      "bytes": 334,
+      "tail": "---\nschema: 1\nid: 33333333-3333-3333-3333-333333333333\nkind: note\ntitle: Lovelace paper\ntags: [computing history]\nroundup: false\ncreated: 2026-07-14T12:00:00Z\nmodified: 2026-07-14T12:00:00Z\n---\n<!-- block: zotero-item\n     display: \"Lovelace, 1843\"\n     zotero: zotero://select/library/items/ABCD1234 -->\nNotes on the Lovelace paper.\n",
+      "title": "title: Lovelace paper"
+    },
+    "items/44444444-4444-4444-4444-444444444444/On egalitarian culture.md": {
+      "bytes": 474,
+      "tail": "---\nschema: 1\nid: 44444444-4444-4444-4444-444444444444\nkind: extract\ntitle: On egalitarian culture\ndate: 2026-07-14\ndate_precision: day\ndate_uncertain: false\nroundup: false\ncreated: 2026-07-14T12:00:00Z\nmodified: 2026-07-14T12:00:00Z\n---\n<!-- block: note-passage\n     display: \"Moore on Intel culture — 1968\"\n     note: archivenotes://open?id=22222222-2222-2222-2222-222222222222#block-0 -->\nMoore says he and Noyce were responsible for Intel's early egalitarian culture.\n",
+      "title": "title: On egalitarian culture"
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        },
+        {
+          "id": "f1f1f1f1-0000-0000-0000-0000000000f1",
+          "kind": "normal",
+          "name": "Reading",
+          "sortOrder": 3
+        },
+        {
+          "id": "f2f2f2f2-0000-0000-0000-0000000000f2",
+          "kind": "normal",
+          "name": "Ideas",
+          "sortOrder": 4
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1784030400,
+          "folderId": "f1f1f1f1-0000-0000-0000-0000000000f1",
+          "itemId": "11111111-1111-1111-1111-111111111111"
+        },
+        {
+          "addedAt": 1784030400,
+          "folderId": "f1f1f1f1-0000-0000-0000-0000000000f1",
+          "itemId": "22222222-2222-2222-2222-222222222222"
+        },
+        {
+          "addedAt": 1784030400,
+          "folderId": "f2f2f2f2-0000-0000-0000-0000000000f2",
+          "itemId": "22222222-2222-2222-2222-222222222222"
+        },
+        {
+          "addedAt": 1784030400,
+          "folderId": "f2f2f2f2-0000-0000-0000-0000000000f2",
+          "itemId": "33333333-3333-3333-3333-333333333333"
+        },
+        {
+          "addedAt": 1784030400,
+          "folderId": "00000000-0000-0000-0000-000000000003",
+          "itemId": "44444444-4444-4444-4444-444444444444"
+        }
+      ],
+      "schema": 1
+    }
+  }
+}

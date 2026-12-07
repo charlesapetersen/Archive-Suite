@@ -1,0 +1,22 @@
+{
+  ".archive-suite-root.json": "bf89cbac607241ffcf3376d3c75f696966563618d8723436332a0caacc277b74",
+  ".organization-writer": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+  "items/11111111-1111-1111-1111-111111111111/My First Note.md": "8c3cc834dac96589402112916a7e9e6386fd0acbce4cee05c3dc80f961657c9e",
+  "items/22222222-2222-2222-2222-222222222222/Moore on Intel culture.md": "c0dbb193c0c4b6eaf3a0562e78598663864e4fd9fba923feb65e8c199fd165ca",
+  "items/22222222-2222-2222-2222-222222222222/assets/p1-thumb.png": "938cef59266aa6f120e5a8d896dce5b7b4bede6719bd464f7999e1edd548b3b5",
+  "items/22222222-2222-2222-2222-222222222222/assets/p4-thumb.png": "4a287174c85c4330982bc52e5dcb2303c422f277af2352f8e09ffa59491897e2",
+  "items/33333333-3333-3333-3333-333333333333/Lovelace paper.md": "45eacd085deed5bfc2c8ff3b43dbcb4b5476f478e22c09f8d882cd176f4460a2",
+  "items/44444444-4444-4444-4444-444444444444/On egalitarian culture.md": "d973135fb2b9f9362153915d1d58ebf93f92dcef388d47d1d134a8e92c95c127",
+  "organization.json": "97bd6cef4ba5205fe31542b0ea088d7e09865ad8f2d19a96e4cf1e37d83bc11f",
+  "reader-corpus/.archive-suite-root.json": "904517c58a20de372a2c89f35bb7a6d4457cf37b1cbfa656abc939898de98973",
+  "reader-corpus/fixture-01.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944",
+  "reader-corpus/fixture-02.pdf": "b43d3dc33cdb04ea2f202c1d459ee18285cb357e84463beecf6a8eaa6a433aa9",
+  "reader-corpus/fixture-03.pdf": "6d40e90586e4e07b9cad8adca2cdee4a0b6ff4deb9919aa2cf68957c9ecb38c8",
+  "reader-corpus/fixture-04.pdf": "d3f0b05f50bfc6ca4d8c042fbc6e6959c0f65872a17755fbd13b09c662507ee7",
+  "reader-corpus/fixture-05.pdf": "243406f349dce21da2ed137573cc6fb57ddfd54eab28a9076b4676f026397baa",
+  "reader-corpus/fixture-06.pdf": "b7e7ebf2ec646d614c2ebf7791156db6273c4ab2e76e2593d2203f7768f571a0",
+  "reader-corpus/fixture-07.pdf": "86a0b787fbec0d215ed35145f5ac72d0e4067b82a251930be82d4f2c22f216d6",
+  "reader-corpus/fixture-08.pdf": "6ceac442c684ffcaaca740d76fa7c99784c169c49c887855635b966b92b96212",
+  "reader-corpus/pages.pdf": "e618ebbfaa3e3fdecca921e4c822000bde1b7dd9dcbb4270fbb3142353bbd468",
+  "reader-corpus/sample.pdf": "d60609f95d7b7be71f035dd3a4d1d578f1bcfc66b1c250943fff175e08f9a944"
+}

@@ -1,0 +1,23 @@
+{
+  "app": "notes",
+  "vm": "archive-gui-runner",
+  "started": "2026-12-07T10:40:40.714+00:00",
+  "actions": 50,
+  "integrity": "matched",
+  "crash_harvest": "no app reports",
+  "errors": [],
+  "revision": "6573c8cafea90df1cbbb97d4a5d083a44f367598",
+  "input_diff": {
+    "corpus": {
+      "missing": [],
+      "added": [],
+      "changed": []
+    },
+    "embedded": {
+      "missing": [],
+      "added": [],
+      "changed": []
+    }
+  },
+  "ended": "2026-12-07T10:44:16.392+00:00"
+}

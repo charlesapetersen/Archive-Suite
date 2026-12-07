@@ -21669,3 +21669,8 @@ No migration written: nothing to migrate.
   ArchiveCore flushes complete files before assigning their reserved staging names. Both retries produce one verified PDF and companion with one reusable receipt. The foreign-occupant control preserves the existing bytes and refuses publication. The full ArchiveCore SwiftPM suite passed with 905 tests, seven opt-in skips and zero failures. The write-surface lint passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s131-verify -->
+
+- [x] **W50.rc2-vm-explore-notes — Model-driven exploratory VM runs for Archive Notes (3 personas + cross-app chaos) [M · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 · SHIPPED 2026-12-07 (this commit)
+  Ran cold start and Zotero (53 actions), close/quit/outside edits and replication (50), long-note and narrow-window source-block stress (47), and Processor → Reader → Notes → Reader plus Improve OCR (60). Inspected VNC and AX evidence, verified 92 scratch file instances by SHA-256, and harvested zero Suite app crash or hang reports. Confirmed the italic Undo failure in existing S-207 and retained its failing-test-first item as a Tier 2 sign-off prerequisite. [Evidence](verification/evidence/notes/W50.rc2-vm-explore-notes.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-vm-explore-notes -->

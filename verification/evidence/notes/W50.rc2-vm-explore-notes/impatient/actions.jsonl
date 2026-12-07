@@ -1,0 +1,102 @@
+{"time": "2026-12-07T10:40:43.661+00:00", "event": "verified-scratch", "inputs": {"corpus": 11, "embedded": 11}, "store": "/Users/admin/ArchiveExplore.Hx4iwUSF/impatient/Working Notes.archivenotes", "corpus": "/Users/admin/ArchiveExplore.Hx4iwUSF/impatient/corpus"}
+{"time": "2026-12-07T10:40:48.523+00:00", "event": "snapshot", "step": 0, "png": "000.png", "ax": "000.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:40:54.584+00:00", "event": "action", "step": 1, "action": {"kind": "click", "intent": "Select My First Note before editing", "x": 1402, "y": 1019}}
+{"time": "2026-12-07T10:40:56.742+00:00", "event": "snapshot", "step": 1, "png": "001.png", "ax": "001.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:40:56.743+00:00", "event": "action", "step": 2, "action": {"kind": "click", "intent": "Focus the body editor", "x": 2483, "y": 850}}
+{"time": "2026-12-07T10:40:59.008+00:00", "event": "snapshot", "step": 2, "png": "002.png", "ax": "002.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:40:59.008+00:00", "event": "action", "step": 3, "action": {"kind": "burst", "intent": "Type a short pending marker and immediately close the Notes window", "inputs": ["k:alt-down", "k:enter", "t:close~marker~w50", "k:alt-w"], "settle": 1.0}}
+{"time": "2026-12-07T10:41:01.216+00:00", "event": "snapshot", "step": 3, "png": "003.png", "ax": "003.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:01.216+00:00", "event": "action", "step": 4, "action": {"kind": "launch", "intent": "Reopen the same verified library after Command-W", "app": "notes", "settle": 1.5}}
+{"time": "2026-12-07T10:41:05.757+00:00", "event": "snapshot", "step": 4, "png": "004.png", "ax": "004.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:05.758+00:00", "event": "action", "step": 5, "action": {"kind": "click", "intent": "Reselect My First Note after reopening", "x": 1400, "y": 1019}}
+{"time": "2026-12-07T10:41:08.072+00:00", "event": "snapshot", "step": 5, "png": "005.png", "ax": "005.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:08.072+00:00", "event": "action", "step": 6, "action": {"kind": "inspect-store", "intent": "Verify the marker survived the close on disk"}}
+{"time": "2026-12-07T10:41:10.687+00:00", "event": "snapshot", "step": 6, "png": "006.png", "ax": "006.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:18.877+00:00", "event": "action", "step": 7, "action": {"kind": "click", "intent": "Refocus the reopened body", "x": 2480, "y": 850}}
+{"time": "2026-12-07T10:41:21.070+00:00", "event": "snapshot", "step": 7, "png": "007.png", "ax": "007.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:21.071+00:00", "event": "action", "step": 8, "action": {"kind": "burst", "intent": "Add a marker as one short edit", "inputs": ["k:alt-down", "k:enter", "t:undo~marker~w50"]}}
+{"time": "2026-12-07T10:41:23.312+00:00", "event": "snapshot", "step": 8, "png": "008.png", "ax": "008.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:23.313+00:00", "event": "action", "step": 9, "action": {"kind": "key", "intent": "Undo typing in the body", "key": "alt-z"}}
+{"time": "2026-12-07T10:41:25.609+00:00", "event": "snapshot", "step": 9, "png": "009.png", "ax": "009.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:25.609+00:00", "event": "action", "step": 10, "action": {"kind": "key", "intent": "Redo the body typing", "key": "alt-shift-z"}}
+{"time": "2026-12-07T10:41:27.921+00:00", "event": "snapshot", "step": 10, "png": "010.png", "ax": "010.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:27.921+00:00", "event": "action", "step": 11, "action": {"kind": "burst", "intent": "Type a fresh marker and immediately quit", "inputs": ["k:alt-down", "k:enter", "t:quit~marker~w50", "k:alt-q"], "settle": 1.0}}
+{"time": "2026-12-07T10:41:30.108+00:00", "event": "snapshot", "step": 11, "png": "011.png", "ax": "011.ax.json", "framebuffer": [3840, 2400], "frontmost": "Finder"}
+{"time": "2026-12-07T10:41:30.108+00:00", "event": "action", "step": 12, "action": {"kind": "launch", "intent": "Relaunch Notes on that same scratch library", "app": "notes", "settle": 1.5}}
+{"time": "2026-12-07T10:41:34.721+00:00", "event": "snapshot", "step": 12, "png": "012.png", "ax": "012.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:34.722+00:00", "event": "action", "step": 13, "action": {"kind": "click", "intent": "Select the note after relaunch", "x": 1400, "y": 1019}}
+{"time": "2026-12-07T10:41:36.897+00:00", "event": "snapshot", "step": 13, "png": "013.png", "ax": "013.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:36.897+00:00", "event": "action", "step": 14, "action": {"kind": "inspect-store", "intent": "Read the reopened note and check the close, redo and quit markers"}}
+{"time": "2026-12-07T10:41:39.506+00:00", "event": "snapshot", "step": 14, "png": "014.png", "ax": "014.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:39.506+00:00", "event": "action", "step": 15, "action": {"kind": "right-click", "intent": "Inspect the note context menu for Add to Folder", "x": 1400, "y": 1019}}
+{"time": "2026-12-07T10:41:41.862+00:00", "event": "snapshot", "step": 15, "png": "015.png", "ax": "015.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:41:47.233+00:00", "event": "action", "step": 16, "action": {"kind": "click", "intent": "Open Also File in Folder to add a second placement", "x": 1680, "y": 1706}}
+{"time": "2026-12-07T10:41:49.145+00:00", "event": "snapshot", "step": 16, "png": "016.png", "ax": "016.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:08.520+00:00", "event": "action", "step": 17, "action": {"kind": "click", "intent": "Also file My First Note in Ideas", "x": 1870, "y": 1755}}
+{"time": "2026-12-07T10:42:10.477+00:00", "event": "snapshot", "step": 17, "png": "017.png", "ax": "017.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:10.477+00:00", "event": "action", "step": 18, "action": {"kind": "inspect-store", "intent": "Verify a second membership for the same note UUID"}}
+{"time": "2026-12-07T10:42:13.107+00:00", "event": "snapshot", "step": 18, "png": "018.png", "ax": "018.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:13.107+00:00", "event": "action", "step": 19, "action": {"kind": "key", "intent": "Undo the placement addition", "key": "alt-z"}}
+{"time": "2026-12-07T10:42:15.425+00:00", "event": "snapshot", "step": 19, "png": "019.png", "ax": "019.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:15.425+00:00", "event": "action", "step": 20, "action": {"kind": "inspect-store", "intent": "Check whether Undo removed only the added Ideas membership"}}
+{"time": "2026-12-07T10:42:18.178+00:00", "event": "snapshot", "step": 20, "png": "020.png", "ax": "020.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:18.179+00:00", "event": "action", "step": 21, "action": {"kind": "key", "intent": "Redo the placement addition", "key": "alt-shift-z"}}
+{"time": "2026-12-07T10:42:20.488+00:00", "event": "snapshot", "step": 21, "png": "021.png", "ax": "021.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:20.488+00:00", "event": "action", "step": 22, "action": {"kind": "inspect-store", "intent": "Check the Reading and Ideas memberships after Redo"}}
+{"time": "2026-12-07T10:42:23.519+00:00", "event": "snapshot", "step": 22, "png": "022.png", "ax": "022.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:23.520+00:00", "event": "action", "step": 23, "action": {"kind": "click", "intent": "Open Ideas and look for the replicated note", "x": 931, "y": 977}}
+{"time": "2026-12-07T10:42:25.733+00:00", "event": "snapshot", "step": 23, "png": "023.png", "ax": "023.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:25.733+00:00", "event": "action", "step": 24, "action": {"kind": "click", "intent": "Switch to Reading and confirm the original placement", "x": 924, "y": 915}}
+{"time": "2026-12-07T10:42:28.022+00:00", "event": "snapshot", "step": 24, "png": "024.png", "ax": "024.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:32.842+00:00", "event": "action", "step": 25, "action": {"kind": "click", "intent": "Select the original Reading placement", "x": 1375, "y": 969}}
+{"time": "2026-12-07T10:42:35.303+00:00", "event": "snapshot", "step": 25, "png": "025.png", "ax": "025.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:35.303+00:00", "event": "action", "step": 26, "action": {"kind": "outside-edit", "intent": "Atomically add a line to the open scratch Markdown file", "text": "OUTSIDE W50 first external addition"}}
+{"time": "2026-12-07T10:42:37.948+00:00", "event": "snapshot", "step": 26, "png": "026.png", "ax": "026.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:37.948+00:00", "event": "action", "step": 27, "action": {"kind": "click", "intent": "Open File to locate Reload Library", "x": 347, "y": 28}}
+{"time": "2026-12-07T10:42:40.316+00:00", "event": "snapshot", "step": 27, "png": "027.png", "ax": "027.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:53.723+00:00", "event": "action", "step": 28, "action": {"kind": "click", "intent": "Reload Library and check the externally added line", "x": 490, "y": 480, "settle": 1.5}}
+{"time": "2026-12-07T10:42:56.617+00:00", "event": "snapshot", "step": 28, "png": "028.png", "ax": "028.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:56.617+00:00", "event": "action", "step": 29, "action": {"kind": "click", "intent": "Switch to the Ideas placement of the same note", "x": 925, "y": 978}}
+{"time": "2026-12-07T10:42:58.986+00:00", "event": "snapshot", "step": 29, "png": "029.png", "ax": "029.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:42:58.987+00:00", "event": "action", "step": 30, "action": {"kind": "click", "intent": "Select My First Note in Ideas", "x": 1423, "y": 1020}}
+{"time": "2026-12-07T10:43:01.204+00:00", "event": "snapshot", "step": 30, "png": "030.png", "ax": "030.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:01.204+00:00", "event": "action", "step": 31, "action": {"kind": "inspect-store", "intent": "Confirm only one saved note with two placements and the outside addition"}}
+{"time": "2026-12-07T10:43:03.838+00:00", "event": "snapshot", "step": 31, "png": "031.png", "ax": "031.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:03.838+00:00", "event": "action", "step": 32, "action": {"kind": "click", "intent": "Focus the editor in the Ideas placement", "x": 2460, "y": 870}}
+{"time": "2026-12-07T10:43:06.151+00:00", "event": "snapshot", "step": 32, "png": "032.png", "ax": "032.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:06.151+00:00", "event": "action", "step": 33, "action": {"kind": "burst", "intent": "Add a local line after the outside change", "inputs": ["k:alt-down", "k:enter", "t:after~external~w50"]}}
+{"time": "2026-12-07T10:43:08.443+00:00", "event": "snapshot", "step": 33, "png": "033.png", "ax": "033.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:08.444+00:00", "event": "action", "step": 34, "action": {"kind": "outside-edit", "intent": "Atomically append another external marker", "text": "OUTSIDE W50 second external addition"}}
+{"time": "2026-12-07T10:43:11.082+00:00", "event": "snapshot", "step": 34, "png": "034.png", "ax": "034.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:11.082+00:00", "event": "action", "step": 35, "action": {"kind": "click", "intent": "Switch away from Ideas immediately after the filesystem change", "x": 924, "y": 914}}
+{"time": "2026-12-07T10:43:13.399+00:00", "event": "snapshot", "step": 35, "png": "035.png", "ax": "035.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:13.399+00:00", "event": "action", "step": 36, "action": {"kind": "click", "intent": "Reopen the original Reading placement", "x": 1375, "y": 968}}
+{"time": "2026-12-07T10:43:15.671+00:00", "event": "snapshot", "step": 36, "png": "036.png", "ax": "036.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:15.671+00:00", "event": "action", "step": 37, "action": {"kind": "inspect-store", "intent": "Check all local and external markers on disk"}}
+{"time": "2026-12-07T10:43:18.343+00:00", "event": "snapshot", "step": 37, "png": "037.png", "ax": "037.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:18.343+00:00", "event": "action", "step": 38, "action": {"kind": "key", "intent": "Request Delete from the selected Reading row", "key": "alt-bsp"}}
+{"time": "2026-12-07T10:43:20.608+00:00", "event": "snapshot", "step": 38, "png": "038.png", "ax": "038.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:32.522+00:00", "event": "action", "step": 39, "action": {"kind": "click", "intent": "Cancel the all-placements deletion", "x": 2068, "y": 1232}}
+{"time": "2026-12-07T10:43:35.017+00:00", "event": "snapshot", "step": 39, "png": "039.png", "ax": "039.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:35.017+00:00", "event": "action", "step": 40, "action": {"kind": "key", "intent": "Request the same deletion again", "key": "alt-bsp"}}
+{"time": "2026-12-07T10:43:37.303+00:00", "event": "snapshot", "step": 40, "png": "040.png", "ax": "040.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:37.304+00:00", "event": "action", "step": 41, "action": {"kind": "click", "intent": "Move the synthetic note to Notes Trash", "x": 2307, "y": 1234}}
+{"time": "2026-12-07T10:43:39.646+00:00", "event": "snapshot", "step": 41, "png": "041.png", "ax": "041.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:39.646+00:00", "event": "action", "step": 42, "action": {"kind": "click", "intent": "Open Trash and confirm the moved note is visible", "x": 912, "y": 1134}}
+{"time": "2026-12-07T10:43:41.924+00:00", "event": "snapshot", "step": 42, "png": "042.png", "ax": "042.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:41.924+00:00", "event": "action", "step": 43, "action": {"kind": "inspect-store", "intent": "Verify the note is in the scratch Trash and its active memberships are absent"}}
+{"time": "2026-12-07T10:43:44.513+00:00", "event": "snapshot", "step": 43, "png": "043.png", "ax": "043.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:44.514+00:00", "event": "action", "step": 44, "action": {"kind": "key", "intent": "Undo the confirmed note deletion", "key": "alt-z", "settle": 1.5}}
+{"time": "2026-12-07T10:43:47.803+00:00", "event": "snapshot", "step": 44, "png": "044.png", "ax": "044.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:47.804+00:00", "event": "action", "step": 45, "action": {"kind": "inspect-store", "intent": "Verify the original UUID and both folder placements were restored"}}
+{"time": "2026-12-07T10:43:50.295+00:00", "event": "snapshot", "step": 45, "png": "045.png", "ax": "045.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:56.379+00:00", "event": "action", "step": 46, "action": {"kind": "key", "intent": "Redo deletion and check the Trash row comes back", "key": "alt-shift-z", "settle": 1.5}}
+{"time": "2026-12-07T10:43:59.650+00:00", "event": "snapshot", "step": 46, "png": "046.png", "ax": "046.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:43:59.650+00:00", "event": "action", "step": 47, "action": {"kind": "key", "intent": "Undo deletion a second time to leave the note restored", "key": "alt-z", "settle": 1.5}}
+{"time": "2026-12-07T10:44:02.953+00:00", "event": "snapshot", "step": 47, "png": "047.png", "ax": "047.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:44:02.953+00:00", "event": "action", "step": 48, "action": {"kind": "click", "intent": "Return to Ideas to confirm the note is still present", "x": 927, "y": 979}}
+{"time": "2026-12-07T10:44:05.325+00:00", "event": "snapshot", "step": 48, "png": "048.png", "ax": "048.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:44:05.325+00:00", "event": "action", "step": 49, "action": {"kind": "click", "intent": "Select it from Ideas and inspect the restored body", "x": 1410, "y": 1018}}
+{"time": "2026-12-07T10:44:07.579+00:00", "event": "snapshot", "step": 49, "png": "049.png", "ax": "049.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}
+{"time": "2026-12-07T10:44:07.579+00:00", "event": "action", "step": 50, "action": {"kind": "inspect-store", "intent": "Compare the restored file against the pre-delete recovery state"}}
+{"time": "2026-12-07T10:44:10.149+00:00", "event": "snapshot", "step": 50, "png": "050.png", "ax": "050.ax.json", "framebuffer": [3840, 2400], "frontmost": "Archive Notes"}

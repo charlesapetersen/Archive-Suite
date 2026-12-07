@@ -1,0 +1,268 @@
+{
+  "016": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/Untitled.md": {
+      "bytes": 385,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: \"\"\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:33:59Z\n---\nthe reading room ledger records a december closing date.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: \"\""
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "020": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/Untitled.md": {
+      "bytes": 385,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: \"\"\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:33:59Z\n---\nthe reading room ledger records a december closing date.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: \"\""
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "025": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/Untitled.md": {
+      "bytes": 439,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: \"\"\ndate: 1843\ndate_precision: year\ndate_uncertain: false\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:34:48Z\n---\nthe reading room ledger records a december closing date.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: \"\""
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "043": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/reading room ledger.md": {
+      "bytes": 485,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: reading room ledger\ndate: 1843\ndate_precision: year\ndate_uncertain: false\nquality: 3\ntags: [Rehearsal]\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:35:46Z\n---\nthe reading room ledger records a december closing date.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: reading room ledger"
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "046": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/reading room ledger.md": {
+      "bytes": 487,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: reading room ledger\ndate: 1843\ndate_precision: year\ndate_uncertain: false\nquality: 3\ntags: [Rehearsal]\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:35:53Z\n---\nthe reading room ledger records a december closing *date*.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: reading room ledger"
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "048": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/reading room ledger.md": {
+      "bytes": 487,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: reading room ledger\ndate: 1843\ndate_precision: year\ndate_uncertain: false\nquality: 3\ntags: [Rehearsal]\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:35:53Z\n---\nthe reading room ledger records a december closing *date*.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: reading room ledger"
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  },
+  "053": {
+    "items/1cc2db62-c3cf-437d-8c37-bbb92f5a8293/reading room ledger.md": {
+      "bytes": 487,
+      "tail": "---\nschema: 1\nid: 1cc2db62-c3cf-437d-8c37-bbb92f5a8293\nkind: note\ntitle: reading room ledger\ndate: 1843\ndate_precision: year\ndate_uncertain: false\nquality: 3\ntags: [Rehearsal]\nroundup: false\ncreated: 2026-12-07T10:33:15Z\nmodified: 2026-12-07T10:35:53Z\n---\nthe reading room ledger records a december closing *date*.\\\n**t**ranscription needs a second look.\n<!-- block: zotero-item\n     display: \"Citation for archive-notes-ui-test.\"\n     zotero: zotero://select/library/items/ABCD1234 -->\n",
+      "title": "title: reading room ledger"
+    },
+    "organization.json": {
+      "assignments": [],
+      "folders": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "kind": "smart",
+          "name": "All Notes",
+          "sortOrder": 0
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "kind": "normal",
+          "name": "Inbox",
+          "sortOrder": 1
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000003",
+          "kind": "normal",
+          "name": "Extracts",
+          "sortOrder": 2
+        }
+      ],
+      "memberships": [
+        {
+          "addedAt": 1796639595.289758,
+          "folderId": "00000000-0000-0000-0000-000000000002",
+          "itemId": "1CC2DB62-C3CF-437D-8C37-BBB92F5A8293"
+        }
+      ],
+      "schema": 1
+    }
+  }
+}
