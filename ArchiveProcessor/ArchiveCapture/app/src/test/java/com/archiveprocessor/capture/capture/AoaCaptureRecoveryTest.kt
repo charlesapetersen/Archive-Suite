@@ -1,6 +1,7 @@
 package com.archiveprocessor.capture.capture
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Looper
 import androidx.lifecycle.viewModelScope
 import com.archiveprocessor.capture.data.Prefs
@@ -25,6 +26,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -85,11 +87,7 @@ class AoaCaptureRecoveryTest {
         val vm = newModel()
         assertEquals(endpoint, vm.endpoint)
 
-        val bitmap = Bitmap.createBitmap(4, 3, Bitmap.Config.ARGB_8888)
-        val jpeg = ByteArrayOutputStream().use { out ->
-            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out))
-            out.toByteArray()
-        }
+        val jpeg = jpeg(Color.BLACK)
         val file = vm.newCaptureFile().apply { writeBytes(jpeg) }
         vm.addDocumentPhoto(file)
         val page = vm.items.single()
@@ -165,6 +163,76 @@ class AoaCaptureRecoveryTest {
         assertEquals(1, status.map { it.headers.getValue("x-phone-sender") }.toSet().size)
         val revisions = status.map { it.headers.getValue("x-phone-status-revision").toLong() }
         assertTrue(revisions.zipWithNext().all { (older, newer) -> older < newer })
+    }
+
+    @Test fun failedPageThenInterruptedUploadDrainAfterReopen() {
+        val endpoint = MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa")
+        val prefs = Prefs(app)
+        prefs.saveEndpoint(endpoint)
+        val previousStatus = checkNotNull(prefs.nextPhoneStatus(pending = 2))
+        val group = "g01234567"
+        val captureDir = File(app.filesDir, "capture").apply { mkdirs() }
+        val jpegs = listOf(jpeg(Color.BLACK), jpeg(Color.WHITE))
+        val pages = listOf(UploadState.FAILED, UploadState.UPLOADING).mapIndexed { index, state ->
+            val seq = index + 7
+            val file = File(captureDir, "img_$seq.jpg").apply { writeBytes(jpegs[index]) }
+            CapturedItem(id = 40L + index, file = file, groupId = group, seq = seq, type = GroupType.DOCUMENT,
+                quality = "Q2", year = 1968, month = 3, state = state)
+        }
+        val segment = SessionStore.EndedSeg(group, "Q2", 1968, 3, "7,8")
+        // Seed the actual on-disk snapshot left by a kill during the second page's send.
+        assertTrue(store.save(pages, seq = 8, nextId = 42, currentGroupId = "g89abcdef",
+            pendingTagGroupId = null, endedSegments = listOf(segment)))
+
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val recovered = newModel()
+        assertEquals(endpoint, recovered.endpoint)
+        assertEquals(pages.map { it.id }, recovered.items.map { it.id })
+        val requests = ConcurrentLinkedQueue<AoaTestRequest>()
+        nextAttachment.set(MockAoaMac(statusFor = { request -> requests.add(request); 200 }))
+        recovered.setUsbForeground(true)
+        waitFor("the failed page to reach the accessory") {
+            requests.any { it.route == "/photo" && it.headers["x-seq"] == "7" }
+        }
+        waitFor("the interrupted page to reach the accessory") {
+            requests.any { it.route == "/photo" && it.headers["x-seq"] == "8" }
+        }
+        waitFor("the ended segment, zero heartbeat and queue cleanup") {
+            requests.any { it.route == "/phone/status" && it.headers["x-pending"] == "0" } &&
+                recovered.items.isEmpty() && store.load()?.endedSegments?.isEmpty() == true
+        }
+
+        val received = requests.toList()
+        val photos = received.filter { it.route == "/photo" }
+        val completion = received.single { it.route == "/segment/complete" }
+        val heartbeats = received.filter { it.route == "/phone/status" }
+        assertEquals(pages.map { it.seq.toString() }, photos.map { it.headers["x-seq"] })
+        for ((index, photo) in photos.withIndex()) {
+            assertEquals(group, photo.headers["x-group"])
+            assertArrayEquals(jpegs[index], photo.body)
+        }
+        assertEquals(group, completion.headers["x-group"])
+        assertEquals(segment.seqs, completion.headers["x-seqs"])
+        assertEquals("Q2", completion.headers["x-quality"])
+        assertEquals("1968", completion.headers["x-year"])
+        assertEquals("3", completion.headers["x-month"])
+        assertTrue(received.indexOf(photos.last()) < received.indexOf(completion))
+        assertTrue(received.indexOf(completion) < received.indexOf(heartbeats.first { it.headers["x-pending"] == "0" }))
+        assertEquals("2", heartbeats.first().headers["x-pending"])
+        assertEquals("0", heartbeats.last().headers["x-pending"])
+        assertEquals(setOf(previousStatus.sender), heartbeats.map { it.headers["x-phone-sender"] }.toSet())
+        val revisions = listOf(previousStatus.revision) +
+            heartbeats.map { it.headers.getValue("x-phone-status-revision").toLong() }
+        assertTrue(revisions.zipWithNext().all { (older, newer) -> older < newer })
+        assertTrue(pages.none { it.file.exists() })
+    }
+
+    private fun jpeg(color: Int): ByteArray {
+        val bitmap = Bitmap.createBitmap(4, 3, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        return ByteArrayOutputStream().use { out ->
+            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out))
+            out.toByteArray()
+        }
     }
 
     private fun newModel() = CaptureViewModel(app).also(models::add)

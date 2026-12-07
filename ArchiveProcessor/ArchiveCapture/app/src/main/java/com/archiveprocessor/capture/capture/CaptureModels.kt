@@ -131,9 +131,10 @@ internal fun sendAck(ok: Boolean, tokenIsCurrent: Boolean): SendAck = when {
 internal fun CapturedItem.prepareDeferredResend(): CapturedItem =
     copy(state = UploadState.PENDING, needsResend = false)
 
-/** A persisted resend marker is authoritative across a crash, even if an earlier save recorded UPLOADED. */
+/** An in-flight send cannot survive a restart. A persisted resend marker also requires another send,
+ *  even when the snapshot recorded UPLOADED. */
 internal fun CapturedItem.normalizeForRestore(): CapturedItem =
-    if (needsResend) prepareDeferredResend() else this
+    if (state == UploadState.UPLOADING || needsResend) prepareDeferredResend() else this
 
 /** Camera callbacks are asynchronous. A token captured at shutter time is valid only for that session. */
 internal fun captureStartToken(generation: Long, isClearing: Boolean): Long? =

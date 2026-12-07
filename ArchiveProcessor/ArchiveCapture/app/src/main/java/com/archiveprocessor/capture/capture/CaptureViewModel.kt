@@ -219,9 +219,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Crash resilience: restore any prior session and re-send whatever wasn't confirmed uploaded.
         store.load()?.let { r ->
-            // A crash can persist UPLOADED before the following deferred-resend transition reaches disk.
-            // Normalize resend intent first so pruning can never delete a page whose corrected metadata
-            // still needs delivery, and so resume/auto-retry have an explicitly sendable PENDING state.
+            // Put interrupted sends back in the pending queue before cable drain starts. Preserve deferred
+            // resends before pruning too: the last save can still say UPLOADED while corrected metadata is due.
             items.addAll(r.items.map { it.normalizeForRestore() })
             // A stale file's counter can lag seqs already sent to the group it restores as current; skip
             // past them before anything is adopted or shot (W40.fix-android-stale-seq).

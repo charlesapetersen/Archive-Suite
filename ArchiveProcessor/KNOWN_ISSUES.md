@@ -6,6 +6,13 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - When Resume Run restores the files already shown, the run can finish and leave Start disabled with “Checking the selected folders…”. Clear and re-add the same files to start another run. [Scratch VM reproduction](../verification/evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (queued: W50.rc2-proc-s212-verify)
 
+## FIXED (2026-12-07) — Android cable uploads could stall after reopening Archive Capture
+
+Archive Capture now retries pages whose upload was interrupted when the app closed. The saved page
+identities survive the retry, and the phone reports zero pending pages after the ended segment is acknowledged.
+[Verification record](../verification/SUSPECTS.md#s-188--android-cable-recovery-can-strand-a-restored-upload)
+(accepted: fixed by W50.rc2-comp-s188-verify)
+
 ## FIXED (2026-12-07) — Live Capture box-label staging blocked Thread Sanitizer builds
 
 The instrumented compiler rejected the detached staging task's capture of the mutable OCR text array.

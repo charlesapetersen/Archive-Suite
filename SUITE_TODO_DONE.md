@@ -21625,3 +21625,7 @@ No migration written: nothing to migrate.
   Three regression cases failed on the unpatched code. All five deletion cases and the full Android `./gradlew testDebugUnitTest` suite passed after the fix (112/112).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s211-verify -->
+- [x] **W50.rc2-comp-s188-verify — Drain interrupted Android cable uploads after relaunch [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-188](verification/SUSPECTS.md#s-188--android-cable-recovery-can-strand-a-restored-upload) by restoring interrupted sends as pending. The focused regression on unpatched `c56fc224f` received the first saved JPEG and timed out waiting for the second. The full Android `./gradlew testDebugUnitTest` run passed all 108 tests after the fix. The simulated accessory received both original JPEGs with stable page identities, the ended segment with both sequence numbers and its tags, and then the final zero heartbeat from the same phone identity.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s188-verify -->
