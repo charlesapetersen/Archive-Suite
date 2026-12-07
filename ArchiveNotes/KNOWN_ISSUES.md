@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s206-verify, 2026-12-07) — A large paste could change a different note or the Raw buffer
+
+Plain-text paste now inserts immediately at every size. Switching notes or entering Raw mode keeps the
+paste with the original note. Pasted Markdown markers stay literal when the note is reopened.
+(accepted: fixed by W50.rc2-notes-s206-verify)
+
 ## FIXED (W50.rc2-notes-s180-verify, 2026-12-07) — Open Note in Shortcuts could falsely report success
 
 The shortcut reports an error for an invalid note destination or when the Notes window is still connecting.

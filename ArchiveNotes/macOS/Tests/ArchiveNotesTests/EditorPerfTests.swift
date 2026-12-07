@@ -206,28 +206,19 @@ struct EditorPerfTests {
         }
     }
 
-    // MARK: - Large paste threshold
+    // MARK: - Plain text paste across the former size threshold
 
-    @Test @MainActor
-    func largePasteThresholdIsReasonable() {
-        #expect(EditorTextView.largePasteThreshold == 10_000,
-                "Large paste threshold should be 10k characters")
-    }
-
-    @Test @MainActor
-    func largeStyledPasteInsertsAfterDeferredMainActorConversion() async {
+    @Test(arguments: [10_000, 10_001]) @MainActor
+    func styledPlainPasteInsertsLiteralText(length: Int) {
         let tv = EditorTextView()
-        let markdown = "**bold** " + String(repeating: "word ", count: 2_100)
-        #expect(markdown.count > EditorTextView.largePasteThreshold)
+        let markdown = "**bold** ![image](assets/scan.png)\n"
+        let paste = markdown + String(repeating: "é", count: length - markdown.count - 1) + " "
+        tv.insertPlainText(paste)
 
-        tv.insertPlainText(markdown)
-        for _ in 0..<100 where tv.string.isEmpty {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-
-        #expect(tv.string.hasPrefix("bold word "))
-        #expect(!tv.string.contains("**bold**"))
-        #expect(tv.string.hasSuffix("word"))
+        let insertedVerbatim = tv.string == paste
+        #expect(insertedVerbatim, "plain paste must preserve every character immediately")
+        #expect(tv.textStorage?.containsAttachments == false)
+        #expect(tv.selectedRange() == NSRange(location: paste.utf16.count, length: 0))
     }
 
     // MARK: - EditorTextView TextKit 2 under load

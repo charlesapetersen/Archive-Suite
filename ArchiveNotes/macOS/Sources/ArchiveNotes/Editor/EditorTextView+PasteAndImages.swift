@@ -149,18 +149,9 @@ extension EditorTextView {
         }
     }
 
-    /// Threshold (in characters) above which a styled paste uses deferred Markdown conversion.
-    static let largePasteThreshold = 10_000
-
-    /// Insert plain text at the caret, stripping any rich formatting.
-    /// For large pastes in styled mode, schedules Markdown conversion after the paste callback.
-    /// The conversion still runs on the main actor and may pause the UI for a very large paste.
+    /// Insert literal text synchronously so the editor can flush it before switching bodies or modes.
     func insertPlainText(_ text: String) {
         guard isEditable else { return }
-        if isRichText, text.count > Self.largePasteThreshold {
-            insertLargeTextAsync(text)
-            return
-        }
         let font: NSFont = isRichText
             ? .systemFont(ofSize: configuredFontSize)
             : .monospacedSystemFont(ofSize: configuredFontSize, weight: .regular)
@@ -175,19 +166,6 @@ extension EditorTextView {
         undoManager?.beginUndoGrouping()
         insertText(str, replacementRange: selectedRange())
         undoManager?.endUndoGrouping()
-    }
-
-    /// Defer a large paste's parse and insertion to a later main-actor turn.
-    private func insertLargeTextAsync(_ text: String) {
-        let fontSize = configuredFontSize
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let parsed = MarkdownBridge.parse(markdown: text, fontSize: fontSize)
-            self.undoManager?.beginUndoGrouping()
-            // Read the selection now, not before the hop: an edit in between would make it stale.
-            self.insertStyled(parsed, replacementRange: self.selectedRange())
-            self.undoManager?.endUndoGrouping()
-        }
     }
 
     // MARK: - Image helpers

@@ -21983,3 +21983,9 @@ No migration written: nothing to migrate.
   All 19 focused ArchiveReaderTests passed under the shared Mac lock. The write-surface lint and its 33 mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s154-verify -->
+- [x] **W50.rc2-notes-s206-verify — Keep large plain-text pastes with the original note and preserve literal text [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-206](verification/SUSPECTS.md#s-206--large-plain-text-paste-can-clobber-another-note-or-raw-buffer-and-parse-literal-text-as-markdown-blocks) on `d2c42eb75`. The same editor inserted a delayed paste into the second note after a note switch and into the Raw buffer after a mode switch. Both received a source chip parsed from pasted text.
+  Every plain-text paste now inserts synchronously through the same literal-text path. The editor's existing flush captures the paste before a note or mode switch. The pasted source marker stays literal after reopening.
+  Passed 139 focused ArchiveNotesTests in eight suites via `xcodebuild test` under `mac-heavy-lock.py`. Regressions cover note reuse, Raw mode, and literal insertion at 10,000 and 10,001 characters.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s206-verify -->

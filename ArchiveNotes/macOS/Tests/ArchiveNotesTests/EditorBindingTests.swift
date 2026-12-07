@@ -52,6 +52,63 @@ struct EditorBindingTests {
 
     // MARK: - Coordinator write-back
 
+    @Test(arguments: [false, true]) @MainActor
+    func largePlainPasteStaysWithItsOriginalStyledBody(switchToRaw: Bool) async throws {
+        let first = BindingHolder("First note")
+        let second = BindingHolder("Second note")
+        let firstID = UUID(), secondID = UUID()
+        let flushBox = EditorFlushBox()
+        func editor(_ holder: BindingHolder, id: UUID) -> MarkdownEditorView {
+            MarkdownEditorView(
+                markdown: Binding(get: { holder.markdown }, set: { holder.markdown = $0 }),
+                isRaw: Binding(get: { holder.isRaw }, set: { holder.isRaw = $0 }),
+                flushBox: flushBox,
+                contentID: id
+            )
+        }
+        func findEditor(in view: NSView) -> EditorTextView? {
+            if let editor = view as? EditorTextView { return editor }
+            return view.subviews.lazy.compactMap { findEditor(in: $0) }.first
+        }
+
+        let host = NSHostingView(rootView: editor(first, id: firstID))
+        host.frame = NSRect(x: 0, y: 0, width: 400, height: 200)
+        host.layoutSubtreeIfNeeded()
+        let textView = try #require(findEditor(in: host))
+        #expect(textView.string == "First note")
+        let flush = try #require(flushBox.flush)
+        let marker = "<!-- block: reader-page -->"
+        let paste = String(repeating: "Plain text.\n", count: 1_000) + marker
+        #expect(paste.count > 10_000)
+        textView.setSelectedRange(NSRange(location: 0, length: textView.string.utf16.count))
+        textView.insertPlainText(paste)
+
+        if switchToRaw {
+            first.isRaw = true
+            host.rootView = editor(first, id: firstID)
+        } else {
+            flush() // The note pane flushes the outgoing editor before binding the next note.
+            host.rootView = editor(second, id: secondID)
+        }
+        host.layoutSubtreeIfNeeded()
+        #expect(findEditor(in: host) === textView, "the host must reuse the same AppKit editor")
+        #expect(textView.isRichText != switchToRaw, "the switch must finish before the deferred paste can run")
+        let shown = switchToRaw ? first.markdown : "Second note"
+        let installedExpectedBody = textView.string == shown
+        #expect(installedExpectedBody)
+
+        try await Task.sleep(for: .milliseconds(30))
+        flushBox.flush?()
+        let stillShowsExpectedBody = textView.string == shown
+        #expect(stillShowsExpectedBody, "a deferred paste must never mutate the newly installed buffer")
+        #expect(textView.textStorage?.containsAttachments == false, "plain paste must never create a chip")
+        let destinationWasUnchanged = second.markdown == "Second note" && (!switchToRaw || first.markdown == shown)
+        #expect(destinationWasUnchanged)
+        let saved = MarkdownBridge.parse(markdown: first.markdown)
+        #expect(saved.string.contains(marker), "the original note must save the literal marker")
+        #expect(!saved.containsAttachments, "the pasted marker must stay plain text after reopening the note")
+    }
+
     @Test @MainActor
     func coordinatorFlushWritesBackToBinding() {
         let holder = BindingHolder("initial")
