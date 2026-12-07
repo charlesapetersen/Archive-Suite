@@ -2229,7 +2229,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteStore.delete` / `putBack` and `NotesModel+OrganizationAndTrash.putBack`.
 - **Suspected behaviour:** The regular app moves the note before writing its Trash record and ignores a later write failure. The app then removes the original memberships. Put Back reads an absent record as an empty folder list, so the note returns without its saved placements.
 - **Would confirm or clear it:** Inject a receipt write failure into a scratch delete of a note filed in two folders. Require the delete to leave the note and placements intact or leave a recoverable receipt usable by Put Back. Keep the successful delete and restore path as a control.
-- **Status:** `open` · `W50.rc2-core-s140-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-core-s140-verify`). The [scratch app regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NotesTrashTests.swift) failed on `b88dd9647`: confirming delete reported success, listed the note in Trash with no former folders, and removed both live placements. The fix writes the receipt before moving the note and keeps the placements until the move succeeds. The regression now passes, as do the two-folder Put Back control and the check that a failed placement removal brings the note home.
 
 ### S-141 · A mismatched Notes container can shadow the right note in search
 

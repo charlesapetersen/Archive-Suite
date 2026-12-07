@@ -259,8 +259,8 @@ struct NotesTrashFailureTests {
 
         await nav.confirmDeletion(.init(itemId: note, folderId: folder.id, title: "Only copy"))
 
-        #expect(env.model.organization.membershipCount(item: note) == 0,
-                "the membership removal is the part that DID commit")
+        #expect(env.model.organization.foldersContaining(item: note) == [folder.id],
+                "the placement is still there when the Trash move fails")
         #expect(existsOnDisk(note, in: env), "the file is still there")
         #expect(isListed(note, in: env), "so the operator can still find it")
     }

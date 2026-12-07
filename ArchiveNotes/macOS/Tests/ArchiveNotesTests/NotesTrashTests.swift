@@ -83,7 +83,9 @@ struct NotesTrashTests {
         let a = try await makeNote(env, "Alpha")
         let f1 = try await env.org.createFolder(name: "F1", parent: nil, kind: .normal).id
         try await env.org.addMembership(item: a, folder: f1)
-        try #require(await env.nav.confirmDeletion(.init(itemId: a, folderId: f1, title: "Alpha")))
+        let f2 = try await env.org.createFolder(name: "F2", parent: nil, kind: .normal).id
+        try await env.org.addMembership(item: a, folder: f2)
+        try #require(await env.nav.confirmDeletion(.init(itemId: a, folderId: nil, title: "Alpha", allInstances: true)))
 
         let restored = await env.model.putBack([a])
 
@@ -91,10 +93,81 @@ struct NotesTrashTests {
         #expect(exists(dir(env, "items", a)))
         #expect(!exists(dir(env, "Trash", a)))
         #expect(env.model.allItems.contains { $0.id == a }, "listed under All Notes again")
-        #expect(env.org.foldersContaining(item: a) == [f1], "filed back in its folder")
+        #expect(Set(env.org.foldersContaining(item: a)) == [f1, f2], "filed back in both folders")
         #expect(env.model.trashedNotes.isEmpty)
         #expect(!env.model.noteWasTrashed(a))
         #expect(try await env.store.load(a).title == "Alpha", "the note's content came back intact")
+    }
+
+    @Test("a Trash receipt write failure keeps the note and both placements")
+    func receiptWriteFailureKeepsNoteAndPlacements() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let a = try await makeNote(env, "Alpha")
+        let f1 = try await env.org.createFolder(name: "F1", parent: nil, kind: .normal).id
+        let f2 = try await env.org.createFolder(name: "F2", parent: nil, kind: .normal).id
+        try await env.org.addMembership(item: a, folder: f1)
+        try await env.org.addMembership(item: a, folder: f2)
+
+        // The directory moves with the note, so it blocks an atomic receipt write on either side.
+        let receipt = dir(env, "items", a).appendingPathComponent(NoteStore.trashRecordName, isDirectory: true)
+        try FileManager.default.createDirectory(at: receipt, withIntermediateDirectories: false)
+        let marker = receipt.appendingPathComponent("keep.txt")
+        try Data("keep".utf8).write(to: marker)
+
+        let trashed = await env.nav.confirmDeletion(.init(itemId: a, folderId: nil, title: "Alpha", allInstances: true))
+
+        #expect(!trashed)
+        #expect(env.model.trashedNotes.isEmpty)
+        #expect(env.model.allItems.contains { $0.id == a })
+        #expect(Set(env.org.foldersContaining(item: a)) == [f1, f2])
+        #expect(Set(try await env.index.allMemberships().filter { $0.itemId == a }.map(\.folderId)) == [f1, f2])
+        #expect(try await env.store.load(a).title == "Alpha")
+        #expect(try String(contentsOf: marker, encoding: .utf8) == "keep")
+    }
+
+    @Test("Put Back recovers an older note with a missing or malformed receipt", arguments: [false, true])
+    func legacyPutBackReportsMissingReceipt(malformed: Bool) async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let a = try await makeNote(env, "Alpha")
+        let deletion = NotesNavigationModel.PendingDeletion(itemId: a, folderId: nil, title: "Alpha", allInstances: true)
+        try #require(await env.nav.confirmDeletion(deletion))
+        let receipt = dir(env, "Trash", a).appendingPathComponent(NoteStore.trashRecordName)
+        try FileManager.default.removeItem(at: receipt)
+        if malformed {
+            try FileManager.default.createDirectory(at: receipt, withIntermediateDirectories: false)
+            try Data("keep".utf8).write(to: receipt.appendingPathComponent("keep.txt"))
+        }
+
+        #expect(await env.model.putBack([a]) == [a])
+        #expect(try await env.store.load(a).title == "Alpha")
+        #expect(env.model.statusMessage?.contains("previous folders couldn't be read") == true)
+        if malformed {
+            let entries = try FileManager.default.contentsOfDirectory(at: dir(env, "items", a),
+                                                                      includingPropertiesForKeys: nil)
+            let recovery = try #require(entries.first { $0.lastPathComponent.hasPrefix(".archivenotes-trash-recovery-") })
+            #expect(try String(contentsOf: recovery.appendingPathComponent("keep.txt"), encoding: .utf8) == "keep")
+        }
+        #expect(await env.nav.confirmDeletion(deletion), "a later delete can write a fresh receipt")
+    }
+
+    @Test("a failed placement removal rolls back the Trash move")
+    func failedPlacementRemovalRollsBackTrashMove() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let a = try await makeNote(env, "Alpha")
+        let f1 = try await env.org.createFolder(name: "F1", parent: nil, kind: .normal).id
+        let f2 = try await env.org.createFolder(name: "F2", parent: nil, kind: .normal).id
+        try await env.org.addMembership(item: a, folder: f1)
+        try await env.org.addMembership(item: a, folder: f2)
+        try await env.index.executeForTesting("""
+            CREATE TRIGGER reject_placement_delete BEFORE DELETE ON memberships
+            BEGIN SELECT RAISE(ABORT, 'scratch placement delete failure'); END;
+            """)
+
+        #expect(!(await env.nav.confirmDeletion(.init(itemId: a, folderId: nil, title: "Alpha", allInstances: true))))
+        #expect(env.model.trashedNotes.isEmpty)
+        #expect(try await env.store.load(a).title == "Alpha")
+        #expect(Set(env.org.foldersContaining(item: a)) == [f1, f2])
+        #expect(Set(try await env.index.allMemberships().filter { $0.itemId == a }.map(\.folderId)) == [f1, f2])
     }
 
     @Test("a note whose folder was deleted meanwhile is put back under All Notes, and says so")

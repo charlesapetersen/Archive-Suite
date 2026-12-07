@@ -291,7 +291,7 @@ struct HardDeleteWindowTests {
         #expect(itemDirExists(env, b), "premise: the fixture really did refuse the trash")
         #expect(!env.org.isHardDeleting(b), "the window closed on the failure path too")
         try await env.org.addMembership(item: b, folder: f2)   // would throw if it had not
-        #expect(env.org.foldersContaining(item: b) == [f2])
+        #expect(Set(env.org.foldersContaining(item: b)) == [f1, f2])
     }
 
     /// The two early returns from `confirmDeletion` never trash, so they must never leave a window open

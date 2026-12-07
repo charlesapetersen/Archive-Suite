@@ -82,6 +82,7 @@ final class NotesModel: ObservableObject {
     /// Notes this session moved to the Trash (or found already gone while trashing). A refused draft
     /// of one can never be saved, so its emergency copy becomes its home (W40.fix-notes-held-draft-reopen).
     var trashedNoteIDs: Set<UUID> = []
+    var puttingBackNoteIDs: Set<UUID> = []
 
     // MARK: Deterministic index-ready signal (§3.4 — XCUITest polls this before FTS/relevance asserts)
 

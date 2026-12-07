@@ -286,9 +286,10 @@ extension NotesModel {
         // Hold the user-confirmed candidate set before deleting the folder, and drain adds/moves that
         // already passed their guard. A placement admitted while the alert was open can rescue an item;
         // the fresh orphan set returned below then keeps that item out of Trash.
-        let guarded = Array(Set(stranded))
-        organization.beginHardDelete(guarded)
-        defer { organization.endHardDelete(guarded) }
+        let guarded = Set(stranded.filter { !organization.isHardDeleting($0) && !puttingBackNoteIDs.contains($0) })
+        let guardedIDs = Array(guarded)
+        organization.beginHardDelete(guardedIDs)
+        defer { organization.endHardDelete(guardedIDs) }
         do {
             for id in guarded { try await organization.drainMembershipWritesForConfirmedDelete(item: id) }
         } catch { report(error, "prepare to delete the stranded notes"); return }
@@ -301,8 +302,7 @@ extension NotesModel {
         // Trash ONLY items that (a) the user confirmed as stranded AND (b) are *actually* orphaned now
         // (0 memberships) — `deleteFolder` returns the fresh orphan set, so a replicate between the
         // modal and this confirm rescues its item from deletion (it keeps its other membership).
-        let confirmed = Set(stranded)
-        let toTrash = orphaned.filter { confirmed.contains($0) }
+        let toTrash = orphaned.filter { guarded.contains($0) }
         // Trashes, drops the rows of the ones that really went, reloads, and says so when the disk
         // refused one — that refusal is what makes this method's "still discoverable" promise real.
         await trashItems(toTrash)
@@ -310,11 +310,10 @@ extension NotesModel {
         adoptMirrorFailure()
     }
 
-    /// Move the given items' folders to the store's Trash (Put Back — `NoteStore.delete` never
-    /// `removeItem`s) and drop the index rows of the ones that are **actually gone**. The caller must
-    /// have already removed the items' memberships (0 remaining) — the §3.6 guard passed. Reloads the
-    /// shared item list + rebuilds the tree. Returns the ids that SURVIVED (still on disk), so a
-    /// caller can react; the empty array is the all-clear.
+    /// Move the given items to the store's Trash, then remove their placements and index rows.
+    /// The caller supplies the placement removal for a confirmed note delete, so the existing
+    /// folders can be recorded first. A folder delete has already removed its own memberships.
+    /// Returns the ids still in the library.
     ///
     /// W23.m12 — this used to drop the row of every *requested* id no matter what the disk said, which
     /// broke the invariant its own callers document ("a trash failure leaves the note on disk **and**
@@ -326,11 +325,12 @@ extension NotesModel {
     /// W23.h3-fu — this is the hard-delete primitive, so it holds `OrganizationStore`'s hard-delete
     /// window for the whole call: `await noteStore.delete(id)` is a suspension point, and `@MainActor`
     /// is reentrant there, so without it the other window's drag-to-folder could file a note between
-    /// the caller's "zero memberships" verdict and the note actually reaching the Trash. Guarding here
+    /// the folder check and the note actually reaching the Trash. Guarding here
     /// rather than only at the callers means a future third caller inherits it; the refcount is what
     /// lets a caller nest a wider window around this one.
     @discardableResult
-    func trashItems(_ ids: [UUID], formerFolders: [UUID: [UUID]] = [:]) async -> [UUID] {
+    func trashItems(_ ids: [UUID],
+                    removePlacements: (@MainActor (UUID) async throws -> Void)? = nil) async -> [UUID] {
         guard !ids.isEmpty else { return [] }
         organization.beginHardDelete(ids)
         defer { organization.endHardDelete(ids) }
@@ -341,21 +341,39 @@ extension NotesModel {
         #endif
         var removed: [UUID] = []          // provably no longer on disk ⟹ their rows must go
         var survived: [UUID] = []         // the disk refused ⟹ still on disk, so keep them findable
-        if let noteStore {
-            for id in ids {
-                do { try await noteStore.delete(id, formerFolders: formerFolders[id] ?? []); removed.append(id) }
-                catch {
+        var placementCleanupFailed = false
+        for id in ids {
+            var moved = false
+            if let noteStore {
+                let formerFolders = removePlacements == nil ? [] : organization.foldersContaining(item: id)
+                do {
+                    try await noteStore.delete(id, formerFolders: formerFolders)
+                    moved = true
+                } catch {
                     NotesLog.store.error("Could not move note to Trash: \(error.localizedDescription, privacy: .public)")
-                    // Ask the disk instead of classifying the error: `delete` also throws when the
-                    // directory was ALREADY gone (`StoreError.notFound`, e.g. the other window got
-                    // there first), and keeping THAT row would strand a phantom note pointing at
-                    // nothing. So the row goes whenever the item is absent, whatever the reason, and
-                    // stays only while the file is genuinely still there.
-                    if await noteStore.itemExists(id) { survived.append(id) } else { removed.append(id) }
+                    if await noteStore.itemExists(id) {
+                        survived.append(id)
+                        continue
+                    }
                 }
             }
-        } else {
-            removed = ids                 // injected test store with no `noteStore`: bookkeeping only
+            do { try await removePlacements?(id) }
+            catch {
+                NSLog("NotesModel: could not remove folders for note \(id): \(error)")
+                // The graph write failed, so its placements are still present. Try to move the
+                // note home. If that fails, the Trash receipt still holds its folders.
+                if moved, let noteStore {
+                    do {
+                        _ = try await noteStore.putBack(id)
+                        survived.append(id)
+                        continue
+                    } catch {
+                        NSLog("NotesModel: could not roll back Trash move for note \(id): \(error)")
+                    }
+                }
+                placementCleanupFailed = true
+            }
+            removed.append(id)
         }
         trashedNoteIDs.formUnion(removed)
         var indexWriteFailed = false
@@ -380,6 +398,8 @@ extension NotesModel {
             let n = survived.count
             statusMessage = "Couldn't move \(n) note\(n == 1 ? "" : "s") to the Trash — "
                 + "\(n == 1 ? "it is" : "they are") still on disk, under All Notes."
+        } else if placementCleanupFailed {
+            statusMessage = "Couldn't update the folders for some deleted notes. You can use Put Back for notes in the Trash."
         } else if indexWriteFailed {
             statusMessage = "Moved \(removed.count) note\(removed.count == 1 ? "" : "s") to the Trash, "
                 + "but the note list couldn't be updated — it will catch up on the next launch."
@@ -411,10 +431,13 @@ extension NotesModel {
         var restored: [UUID] = []
         var refused = 0
         var lostFolders = false
+        var missingReceipts = 0
         var unfiled = 0
         for id in ids {
-            let folders: [UUID]
-            do { folders = try await noteStore.putBack(id) }
+            guard !organization.isHardDeleting(id), puttingBackNoteIDs.insert(id).inserted else { continue }
+            defer { puttingBackNoteIDs.remove(id) }
+            let folders: [UUID]?
+            do { folders = try await noteStore.putBackReportingPlacements(id) }
             catch NoteStore.StoreError.notFound {
                 // Already put back (the Trash view, another window) or emptied — a stale Undo. Nothing
                 // is lost and nothing is still in the Trash, so it is not reported as a refusal.
@@ -436,7 +459,8 @@ extension NotesModel {
                 catch { NSLog("NotesModel: put note \(id) back but could not index it: \(error)") }
             }
             let existing = Set(organization.folders.filter { $0.kind == .normal }.map(\.id))
-            for folder in folders {
+            if folders == nil { missingReceipts += 1 }
+            for folder in folders ?? [] {
                 guard existing.contains(folder) else { lostFolders = true; continue }
                 do { try await organization.addMembership(item: id, folder: folder) }
                 catch {
@@ -455,6 +479,10 @@ extension NotesModel {
         } else if unfiled > 0 {
             statusMessage = "Put the note back, but couldn't file it in \(unfiled) of its folders — "
                 + "it is under All Notes."
+        } else if missingReceipts > 0 {
+            statusMessage = missingReceipts == 1
+                ? "Put the note back under All Notes. Its previous folders couldn't be read from the Trash."
+                : "Put \(missingReceipts) notes back under All Notes. Their previous folders couldn't be read from the Trash."
         } else if lostFolders {
             statusMessage = "Put back under All Notes: a folder that held the note no longer exists."
         }
@@ -469,6 +497,10 @@ extension NotesModel {
         let targets = ids ?? trashedNotes.map(\.id)
         var kept: [UUID] = []
         for id in targets {
+            if organization.isHardDeleting(id) || puttingBackNoteIDs.contains(id) {
+                kept.append(id)
+                continue
+            }
             do { try await noteStore.emptyFromTrash(id) }
             catch {
                 NSLog("NotesModel: could not empty note \(id) from the Trash: \(error)")

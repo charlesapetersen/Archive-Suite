@@ -933,13 +933,11 @@ final class NotesNavigationModel: ObservableObject {
     /// Perform a confirmed delete-last-instance for a specific pending item. The alert may be **stale**
     /// by the time it is confirmed — the other window can replicate, move, or remove the note while it
     /// sits open — so the verdict is taken from the membership the removal *actually applied to*, in one
-    /// `OrganizationStore` call, and only a genuine `.deletedLastInstance` licenses the trash. The other
-    /// two outcomes KEEP the file: trashing a note that still has a live membership would strand that
-    /// membership on a trashed note. Membership first, file second — a trash failure leaves a
-    /// recoverable, still-findable note (§5).
+    /// `OrganizationStore` call. If it is still the last placement, keep it until the file and its
+    /// receipt reach the Trash. Otherwise unlink the replicated placement or ignore a stale request.
     ///
-    /// W23.h3-fu: the verdict is only worth as much as its shelf life. `.deletedLastInstance` means
-    /// "zero memberships **now**", and the trash below is a suspension point on a reentrant actor — so
+    /// W23.h3-fu: a last-placement verdict is only worth as much as its shelf life, and the trash below
+    /// is a suspension point on a reentrant actor — so
     /// the hard-delete window opens before the fresh verdict, drains any add/move already in flight,
     /// and stays open until the note is gone. Later adds and moves are refused throughout that window.
     ///
@@ -951,68 +949,66 @@ final class NotesNavigationModel: ObservableObject {
     }
 
     /// As `confirmDeletion`, returning the notes that reached the Trash. A bulk delete holds the hard-delete
-    /// window for every selected note for the whole call, and takes each note's placements away on its own
-    /// (W49.notes-multiselect-actions): a note whose placements could not be removed stays filed and on disk,
-    /// and only the notes left with none go to the Trash.
+    /// window for every selected note for the whole call. Each note's folders are recorded in its
+    /// Trash receipt before the move, and a failed move leaves its placements intact.
     @discardableResult
     func confirmDeletionTrashing(_ pending: PendingDeletion) async -> [UUID] {
         do { try model.organization.beginItemPlacementChange() }
         catch { model.report(error, "move the note to Trash"); return [] }
         defer { model.organization.endItemPlacementChange() }
-        let ids = pending.itemIds
+        let ids = pending.itemIds.filter {
+            !model.organization.isHardDeleting($0) && !model.puttingBackNoteIDs.contains($0)
+        }
+        guard !ids.isEmpty else { return [] }
         model.organization.beginHardDelete(ids)
         defer { model.organization.endHardDelete(ids) }
         if pending.allInstances {
-            // After the drain, so a placement still being written is in the record Put Back reads.
-            var former: [UUID: [UUID]] = [:]
-            var unfiled: [UUID] = []
+            // Drain any earlier placement writes before the model records the folders for Put Back.
+            var ready: [UUID] = []
             for id in ids {
                 do {
                     try await model.organization.drainMembershipWritesForConfirmedDelete(item: id)
-                    let folders = model.organization.foldersContaining(item: id)
-                    try await model.organization.removeAllMembershipsForConfirmedDelete(item: id)
-                    former[id] = folders
-                    unfiled.append(id)
+                    ready.append(id)
                 } catch {
                     continue
                 }
             }
-            if unfiled.count < ids.count {
-                let kept = ids.count - unfiled.count
+            if ready.count < ids.count {
+                let kept = ids.count - ready.count
                 model.statusMessage = ids.count == 1
                     ? "Couldn't remove the note from its folders. The note is still on disk."
                     : "Couldn't remove \(kept) of \(ids.count) notes from their folders. Those notes are still on disk."
                 model.rebuild(); recompute(); model.adoptMirrorFailure()
-                guard !unfiled.isEmpty else { return [] }
+                guard !ready.isEmpty else { return [] }
             }
-            let survived = Set(await model.trashItems(unfiled, formerFolders: former))
+            let survived = Set(await model.trashItems(ready) { id in
+                try await self.model.organization.removeAllMembershipsForConfirmedDelete(item: id)
+            })
             recompute()
             model.adoptMirrorFailure()
-            return unfiled.filter { !survived.contains($0) }
+            return ready.filter { !survived.contains($0) }
         }
         guard let folderId = pending.folderId else { return [] }
         do {
             try await model.organization.drainMembershipWritesForConfirmedDelete(item: pending.itemId)
-            switch try await model.organization.removeConfirmedLastMembership(
+            switch try await model.organization.removeMembership(
                 item: pending.itemId, folder: folderId) {
-            case .unlinkedNotLast:
+            case .removed:
                 // A replica appeared between the modal and this confirm — just unlink; do NOT delete.
                 model.rebuild(); recompute(); model.adoptMirrorFailure(); return []
             case .notPresent:
                 // A STALE alert: the other window already moved or removed this membership, so nothing
                 // was removed here and the note may still be filed elsewhere. Keep it (W23.h3).
                 model.rebuild(); recompute(); return []
-            case .deletedLastInstance:
-                break                                   // genuinely the last — fall through to the trash
+            case .wasLastInstance:
+                break                                   // keep the placement until the Trash move succeeds
             }
         } catch { model.statusMessage = "Couldn't remove the note from the folder."; return [] }
-        model.organization.beginHardDelete([pending.itemId])
-        defer { model.organization.endHardDelete([pending.itemId]) }
-        let survived = await model.trashItems([pending.itemId], formerFolders: [pending.itemId: [folderId]])
+        let survived = await model.trashItems([pending.itemId]) { id in
+            _ = try await self.model.organization.removeConfirmedLastMembership(item: id, folder: folderId)
+        }
         recompute()
-        // The membership removal committed; say so if it never reached organization.json (W23.m10).
-        // The trash decision itself is unchanged — the note is in the store's Trash (Put Back) and
-        // the graph is consistent in SQLite; making the *durable mirror* transactional is W23.m13.
+        // A committed membership removal may still be waiting on organization.json (W23.m10).
         model.adoptMirrorFailure()
         return survived.isEmpty ? [pending.itemId] : []
     }

@@ -21541,3 +21541,9 @@ No migration written: nothing to migrate.
   Staged the generated Xcode project on the guest's writable disk to let SwiftPM resolve dependencies with the checkout mounted read-only. Fixed a host Python exit error reproduced with the action pipe held open after the guest had stopped. The guest build and 14 harness checks passed. [Pilot evidence](verification/evidence/core/W50.rc2-vm-explore-pilot.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-vm-explore-pilot -->
+- [x] **W50.rc2-core-s140-verify — Keep Notes folder placements recoverable through Trash [S · S1 · Tier-2]** · §Archive Suite 1.0 release readiness — W50.rc (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-140](verification/SUSPECTS.md#s-140--trash-can-report-success-and-discard-the-notes-folder-placements) on `b88dd9647` through confirmed delete of a scratch note filed in two folders. A directory at the receipt path blocked the write. The unpatched app reported success, listed the note in Trash with no recorded folders, and dropped both placements. The healthy delete-and-restore control passed on the same baseline.
+  Notes now writes the receipt before the coordinated move and clears memberships only after the move succeeds. A failed membership removal tries to move the note home and leaves a usable receipt in Trash if that move is refused. Put Back reports unavailable folders for old entries with missing or malformed receipts and preserves a malformed receipt for recovery.
+  Under the shared Mac lock, ArchiveNotesCore passed 14 tests and Archive Notes passed 108 focused tests, including failure injection, two-folder Put Back, legacy receipts, SQLite rollback, and bulk delete and Undo. A separate Codex review checked recovery and concurrent folder operations. Claude's cross-family verification attempt reached its subscription limit.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s140-verify -->

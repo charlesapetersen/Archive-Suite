@@ -233,8 +233,8 @@ public actor NoteStore {
     /// folders it was filed in, so Notes can list it and put it back (W40.fix-notes-delete-undo).
     /// Never `removeItem`.
     ///
-    /// Throws `StoreError.notFound` when the directory is **already** absent, and whatever the move
-    /// raised when the disk refused (full/read-only volume, no permission, a locked entry) — two
+    /// Throws `StoreError.notFound` when the directory is **already** absent, and whatever the receipt
+    /// write or move raised when the disk refused (full/read-only volume, no permission, a locked entry) — two
     /// outcomes a caller must not conflate, because only the second one leaves the note on disk. Ask
     /// `itemExists` rather than classifying the error (W23.m12).
     public func delete(_ id: UUID, formerFolders: [UUID] = []) throws {
@@ -247,11 +247,8 @@ public actor NoteStore {
         // atomic renames) goes on to the Finder's Trash, still recoverable there, so the move below
         // never has to choose between two copies.
         if fm.fileExists(atPath: destination.path) { try deleteEntry(id, in: destination) }
-        try coordinatedMove(dir, to: destination, deleting: true)
         let record = TrashRecord(deletedAt: Date(), folderIds: formerFolders)
-        // The note is already safe in the Trash; a lost record only costs its folder placements.
-        try? JSONEncoder().encode(record).write(to: destination.appendingPathComponent(Self.trashRecordName),
-                                                options: [.atomic])
+        try coordinatedMove(dir, to: destination, deleting: true, receipt: JSONEncoder().encode(record))
     }
 
     /// Is this item's directory still on disk? Read-only ground truth, for a caller that has to
@@ -403,6 +400,12 @@ public actor NoteStore {
     /// `items/<uuid>/assets/`) is not a note: it goes to the Finder's Trash first, so it cannot block
     /// the put-back for good.
     public func putBack(_ id: UUID) throws -> [UUID] {
+        try putBackReportingPlacements(id) ?? []
+    }
+
+    /// A nil result means the note came home with a missing or unreadable receipt. An empty array
+    /// is a valid receipt for a note that had no folders.
+    public func putBackReportingPlacements(_ id: UUID) throws -> [UUID]? {
         let source = trashedItemDir(id)
         guard FileManager.default.fileExists(atPath: source.path) else { throw StoreError.notFound(id) }
         let destination = itemDir(id)
@@ -412,12 +415,19 @@ public actor NoteStore {
             }
             try deleteEntry(id, in: destination)
         }
-        let folders = trashRecord(in: source)?.folderIds ?? []
+        let record = trashRecord(in: source)
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try coordinatedMove(source, to: destination, deleting: false)
-        try? FileManager.default.removeItem(at: destination.appendingPathComponent(Self.trashRecordName))
-        return folders
+        let receiptURL = destination.appendingPathComponent(Self.trashRecordName)
+        if let record {
+            try? FileManager.default.removeItem(at: receiptURL)
+            return record.folderIds
+        }
+        // Preserve any unreadable receipt while freeing the reserved name for a later delete.
+        let recoveryURL = destination.appendingPathComponent(".archivenotes-trash-recovery-\(UUID().uuidString)")
+        try? FileManager.default.moveItem(at: receiptURL, to: recoveryURL)
+        return nil
     }
 
     /// Send a trashed note on to the Finder's Trash (still recoverable there). Never `removeItem`.
@@ -438,14 +448,16 @@ public actor NoteStore {
     public func isTrashed(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: trashedItemDir(id).path) }
 
     private func trashRecord(in dir: URL) -> TrashRecord? {
-        guard let data = try? Data(contentsOf: dir.appendingPathComponent(Self.trashRecordName)) else { return nil }
+        let url = dir.appendingPathComponent(Self.trashRecordName)
+        guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+              let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(TrashRecord.self, from: data)
     }
 
     /// A coordinated directory move. A delete coordinates the source `.forDeleting`, as `deleteEntry`
     /// does, so a presenter that refuses the deletion still keeps the note where it is (W9.d12c); a
     /// put-back coordinates `.forMoving`. Presenters are told of the move either way.
-    private func coordinatedMove(_ source: URL, to destination: URL, deleting: Bool) throws {
+    private func coordinatedMove(_ source: URL, to destination: URL, deleting: Bool, receipt: Data? = nil) throws {
         var coordinationError: NSError?
         var moveError: Error?
         let coordinator = NSFileCoordinator(filePresenter: nil)
@@ -454,9 +466,16 @@ public actor NoteStore {
             writingItemAt: destination, options: .forReplacing,
             error: &coordinationError
         ) { from, to in
-            coordinator.item(at: from, willMoveTo: to)
+            let receiptURL = from.appendingPathComponent(Self.trashRecordName)
             do {
-                try FileManager.default.moveItem(at: from, to: to)
+                // The receipt travels with the note. A refused write leaves the live directory in place.
+                if let receipt { try receipt.write(to: receiptURL, options: .atomic) }
+                coordinator.item(at: from, willMoveTo: to)
+                do { try FileManager.default.moveItem(at: from, to: to) }
+                catch {
+                    if receipt != nil { try? FileManager.default.removeItem(at: receiptURL) }
+                    throw error
+                }
                 coordinator.item(at: from, didMoveTo: to)
             } catch { moveError = error }
         }

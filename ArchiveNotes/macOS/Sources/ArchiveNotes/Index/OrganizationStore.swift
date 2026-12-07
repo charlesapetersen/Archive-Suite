@@ -715,8 +715,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         return .removed
     }
 
-    /// Complete a **confirmed** §3.6 delete-last-instance: verify the pair, remove it, and report what
-    /// the removal actually applied to. The caller must trash the note only for `.deletedLastInstance`.
+    /// Clear the placement for a **confirmed** §3.6 deletion and report what the removal applied to.
+    /// The app moves the note with its Trash receipt before calling this for the last placement.
     ///
     /// This is deliberately ONE call rather than the old check-then-force-remove pair. `NotesIndex` is an
     /// actor, so the caller's `await` between a "was it the last instance?" question and an unconditional

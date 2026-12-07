@@ -7,6 +7,13 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s140-verify, 2026-12-07) — A failed Trash receipt could lose a note's folders
+
+Notes writes the Trash receipt before moving the note and keeps its current folder placements if
+the write or move fails. Put Back restores the recorded folders that still exist. For an older
+Trash entry with a missing or unreadable receipt, it restores the note and reports that its previous
+folders could not be read. (accepted: fixed by W50.rc2-core-s140-verify)
+
 ## FIXED (W52.onboarding-cold-start-ux, 2026-12-06) — Making the first library restarted Notes
 
 New Library… opens a freshly created first library in the same process. The welcome screen explains
