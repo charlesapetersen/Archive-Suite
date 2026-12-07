@@ -491,11 +491,22 @@ class GeminiCtlTests(unittest.TestCase):
         self.assertEqual(out["agent"], "gemini")
         self.assertEqual(out["api_keys_present"], [])
         self.assertIn("--sandbox", out["argv"])
+        self.assertIn("auto", out["argv"])
         self.assertIn("stream-json", out["argv"])
         self.assertIn("--settings", out["argv"])
         self.assertIn("gemini-4-neon-high", out["argv"])
         self.assertEqual(out["argv"][-2:], ["-p", "Audit core"])
         self.assertEqual(out["quotas"]["weekly_percent"], 62.0)
+
+        # Verify generated settings JSON has terminal sandbox + scoped allow/deny rules (Deny > Ask > Allow).
+        settings_path = self.mod.gemini_settings_file(self.suite_state, write=True)
+        cfg = json.loads(Path(settings_path).read_text(encoding="utf-8"))
+        self.assertTrue(cfg["enableTerminalSandbox"])
+        self.assertIn("command(bash)", cfg["permissions"]["allow"])
+        self.assertIn("command(python3)", cfg["permissions"]["allow"])
+        self.assertIn("command(sudo)", cfg["permissions"]["deny"])
+        self.assertIn("command(hdiutil)", cfg["permissions"]["deny"])
+        self.assertIn("command(git push --force)", cfg["permissions"]["deny"])
 
         # At or above 90% weekly floor -> refused cleanly
         st_payload["pool"]["subs"]["gemini"]["used_percent"] = 90.5

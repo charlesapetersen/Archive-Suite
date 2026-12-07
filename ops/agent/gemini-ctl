@@ -52,6 +52,14 @@ EXHAUSTED_PERCENT = 100.0
 GEMINI_WEEKLY_CEILING = 90.0
 GEMINI_SESSION_CEILING = 88.0
 GEMINI_SETTINGS_FILE = "gemini-settings.json"
+GEMINI_ALLOW_COMMANDS = (
+    "git", "bash", "sh", "python3", "swift", "xcodebuild", "xcodegen", "xcrun",
+    "grep", "rg", "find", "ls", "cat", "head", "tail", "sed", "awk", "wc", "diff",
+    "mkdir", "cp", "mv", "touch", "sort", "uniq", "tr", "cut", "xargs", "chmod",
+    "jq", "plutil", "xattr", "shasum", "stat", "file", "echo", "printf", "env",
+    "which", "pwd", "date", "tee", "qpdf", "pdfcpu", "tart", "./gradlew",
+    "/Users/cp1/.local/libexec/agent-workflow",
+)
 
 CLAUDE_LONG_TOKEN_SERVICE = "agent-manager-claude-token"
 CODEX_PLAN_MODE = "chatgpt"
@@ -697,14 +705,37 @@ def find_agent_binary(agent):
     return shutil.which("agy" if agent == "gemini" else agent)
 
 
+def gemini_deny_rules():
+    """Translate CLAUDE_DISALLOWED_TOOLS Bash(cmd:*) entries into Antigravity permissions.deny command(cmd) rules."""
+    out = []
+    for entry in CLAUDE_DISALLOWED_TOOLS:
+        if entry.startswith("Bash(") and entry.endswith(":*)"):
+            target = entry[len("Bash("):-len(":*)")].strip()
+        elif entry.startswith("Bash(") and entry.endswith(")"):
+            target = entry[len("Bash("):-1].strip()
+        else:
+            continue
+        rule = f"command({target})"
+        if target and rule not in out:
+            out.append(rule)
+    return out
+
+
 def gemini_settings_file(state, write=True):
     """Scoped session settings JSON for unmodified `agy --settings <path>` (matches Agent Manager/engine/launch.py)."""
     path = Path(state) / GEMINI_SETTINGS_FILE
     if not write:
         return str(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "enableTerminalSandbox": True,
+        "permissions": {
+            "allow": [f"command({c})" for c in GEMINI_ALLOW_COMMANDS],
+            "deny": gemini_deny_rules(),
+        },
+    }
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps({"enableTerminalSandbox": True}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(tmp, path)
     return str(path)
 
@@ -823,7 +854,7 @@ def build_worker_command(
             "stream-json",
             "--sandbox",
             "--mode",
-            "accept-edits",
+            "auto",
         ]
         if settings_path:
             cmd += ["--settings", str(settings_path)]
