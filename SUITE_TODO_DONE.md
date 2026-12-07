@@ -21466,3 +21466,8 @@ No migration written: nothing to migrate.
   Under heavy-lock, the Debug app build and release-driver lint passed. ArchiveProcessorTests via `xcrun xctest` passed 154 tests with no failures. The external photograph holdout was skipped.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s124-verify -->
+- [x] **W52.bench-lang-script-expand-20261206-s2 — Reporting the 1906 Earthquake showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-06 (this commit).
+  Added a [downloadable practice archive](docs/showcase-mini-archives/README.md) with five public-domain newspaper pages, a Herald clipping for Processor, and a Notes starter that links to three cited pages. The walkthrough follows a San Francisco story onto its continuation page, compares it with coverage from Los Angeles, and shows how to keep citations alongside an observation.
+  Verified the scans against the Library of Congress sources, rendered all five reading pages, checked PDF search and both catalogue bindings from a fresh unzip, and resolved all three Notes page targets after relocation. Headless checks passed for PDFKit search, Notes source blocks and Apple Vision on the clipping. Ten existing Python tests, six pack checks and a redacted secrets scan passed. API spend was $0, with no Colab GPU or Xcode build.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261206-s2 -->

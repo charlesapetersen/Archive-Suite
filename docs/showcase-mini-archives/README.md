@@ -1,13 +1,14 @@
 # Showcase mini-archives
 
 Use these Library of Congress sources to practice filing a box of correspondence, reading dates
-across calendars, or tracing a printed footnote into a research note.
+across calendars, tracing a printed footnote, or following a story across newspaper columns.
 
 | Download | What you can try |
 | --- | --- |
 | [Civil War Correspondence](civil-war-correspondence.zip?raw=true) | Group two letters and a separate enclosure, see what each inherits from its folder labels, then triage the documents and export citations. |
 | [French Constitutional Dates](french-constitutional-dates.zip?raw=true) | Read two French decrees from 1802 and 1804 and match their printed French Republican dates to the dates shown in Reader. |
 | [Turner Frontier Footnotes](turner-frontier-footnotes.zip?raw=true) | Follow footnotes in the opening of Frederick Jackson Turner’s essay, then trace two passages in a starter extract back to the notes and PDF pages. |
+| [Reporting the 1906 Earthquake](reporting-the-1906-earthquake.zip?raw=true) | Follow a story from the front page into the joint San Francisco edition, compare its coverage with the *Los Angeles Herald*, and carry the cited pages into a research note. Includes five pages and a clipping to try in Processor. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders
