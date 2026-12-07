@@ -390,7 +390,7 @@ under `build/vm-explore/` for each run. A script can close stdin. A live session
 | `click`, `double-click`, `right-click` | `x`, `y` in the latest VNC PNG |
 | `resize` | `x`, `y` of the window edge or corner, then `to_x`, `to_y` |
 | `type` | `text` of up to 160 printable ASCII characters |
-| `key` | `key` using vncdotool key names, for example `super-f` for ⌘F or `esc` |
+| `key` | `key` using vncdotool key names, for example `alt-f` for ⌘F on the pilot guest, or `esc` |
 
 Write the expected user-visible effect in each action's `intent`. Use the paired PNG and
 AX summary to check the effect before choosing another action. For example, after opening
@@ -401,7 +401,8 @@ foreground, windows or accessibility visibility. A failed action can be partiall
 so inspect the artifacts before replaying it. AX summaries are bounded and can omit controls.
 
 The only host mounts are the checkout (read-only) and the new evidence directory. The
-guest generates a synthetic seed and copies it to a private guest directory. The harness
+guest stages the generated Xcode project on its own disk so Xcode can write SwiftPM state.
+It generates a synthetic seed and copies it to a private guest directory. The harness
 compares relative PDF paths and SHA-256 hashes before launch and again after the app
 stops. Finder tags and other metadata are outside this byte check. Read `result.json` for
 the verdict, `actions.jsonl` and numbered artifacts for the trace, and `crash-harvest.txt`

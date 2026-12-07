@@ -39,6 +39,24 @@ PNG = b"\x89PNG\r\n\x1a\n"
 VNC_URL = re.compile(r"vnc://:([^@\s]+)@127\.0\.0\.1:(\d+)(?!\d)")
 MAX_LINE = 4096
 
+# Xcode writes SwiftPM state beside the generated project. Stage that project on
+# the guest disk, with its repo-relative inputs linked to the read-only checkout.
+STAGE_PROJECT = """
+from pathlib import Path
+import shutil, sys
+
+repo, root, relative = map(Path, sys.argv[1:])
+app, platform, project = relative.parts
+(root / "packages").symlink_to(repo / "packages", target_is_directory=True)
+for parent, child in [(Path(app), platform), (Path(app) / platform, project)]:
+    target = root / parent
+    target.mkdir()
+    for entry in (repo / parent).iterdir():
+        if entry.name != child:
+            (target / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+shutil.copytree(repo / relative, root / relative)
+"""
+
 
 class RunError(Exception):
     pass
@@ -231,10 +249,13 @@ class Exploration:
         scheme = self.fields["scheme"]
         self.app_path = self.fields["appbundle"]
         dd = self.fields["dd"]
+        build_root = self.scratch / "build"
+        guest(shlex.join(["mkdir", str(build_root)]) + "; "
+              + shlex.join(["python3", "-c", STAGE_PROJECT, GUEST_REPO, str(build_root), project]))
         print(f"Building {scheme} in {VM}…", flush=True)
         # Write the full build log to the output share rather than streaming through vsock.
         build = shlex.join([
-            "xcodebuild", "-project", f"{GUEST_REPO}/{project}", "-scheme", scheme,
+            "xcodebuild", "-project", str(build_root / project), "-scheme", scheme,
             "-configuration", "Debug", "-derivedDataPath", dd,
             "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO", "build",
         ])
@@ -341,8 +362,8 @@ class Exploration:
         for command in preparations:
             subprocess.run(command, cwd=REPO, check=True, timeout=600)
         self.boot()
-        self.build(self.fields["proj"])
         self.prepare()
+        self.build(self.fields["proj"])
         self.launch()
         self.snapshot(0)
         self.interact(args)
@@ -351,11 +372,14 @@ class Exploration:
         lines = queue.Queue(maxsize=4)
 
         def read_actions():
-            while True:
-                line = sys.stdin.buffer.readline(MAX_LINE + 1)
-                lines.put(line)
-                if not line or len(line) > MAX_LINE:
-                    return
+            # The sender can keep its pipe open after finish or a timeout. Avoid
+            # holding Python's buffered stdin lock across interpreter shutdown.
+            with open(sys.stdin.fileno(), "rb", buffering=0, closefd=False) as stream:
+                while True:
+                    line = stream.readline(MAX_LINE + 1)
+                    lines.put(line)
+                    if not line or len(line) > MAX_LINE:
+                        return
 
         threading.Thread(target=read_actions, daemon=True).start()
         end = time.monotonic() + args.seconds

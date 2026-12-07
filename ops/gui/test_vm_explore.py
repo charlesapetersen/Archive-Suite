@@ -62,10 +62,12 @@ class Actions(unittest.TestCase):
     def test_action_budget_and_no_automatic_replay(self):
         event = action("click", x=1, y=1)
         lines = ((json.dumps(event) + "\n") * 2).encode()
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryFile() as input_file:
             run = vm.Exploration("reader", Path(temp))
             run.size = (1024, 768)
-            with patch.object(vm.sys, "stdin", SimpleNamespace(buffer=io.BytesIO(lines))), \
+            input_file.write(lines)
+            input_file.seek(0)
+            with patch.object(vm.sys, "stdin", input_file), \
                     patch.object(run, "snapshot") as snapshot:
                 with self.assertRaisesRegex(vm.RunError, "limit exceeded"):
                     run.interact(SimpleNamespace(limit=1, seconds=30))
@@ -124,6 +126,53 @@ class Integrity(unittest.TestCase):
 
 
 class Evidence(unittest.TestCase):
+    def test_finish_exits_while_input_pipe_is_still_open(self):
+        program = """
+import resource, runpy, sys
+from pathlib import Path
+from types import SimpleNamespace
+
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+vm = runpy.run_path(sys.argv[1])
+run = vm['Exploration']('reader', Path(sys.argv[2]))
+run.size = (1024, 768)
+run.snapshot = lambda *args: None
+run.interact(SimpleNamespace(limit=1, seconds=5))
+assert run.report['actions'] == 1
+"""
+        requests = [action("key", key="esc"), {"kind": "finish"}]
+        data = "".join(json.dumps(request) + "\n" for request in requests).encode()
+        with tempfile.TemporaryDirectory() as temp, subprocess.Popen(
+            [sys.executable, "-c", program, vm.__file__, temp], stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+        ) as process:
+            try:
+                process.stdin.write(data)
+                process.stdin.flush()
+                status = process.wait(timeout=10)
+                self.assertEqual(status, 0, process.stderr.read().decode())
+            finally:
+                if process.poll() is None:
+                    process.kill()
+
+    def test_build_stages_writable_project_and_preserves_relative_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            repo, stage = root / "checkout", root / "guest"
+            stage.mkdir()
+            relative = Path("ArchiveReader/macOS/ArchiveReader.xcodeproj")
+            (repo / relative).mkdir(parents=True)
+            (repo / relative / "project.pbxproj").write_text("project")
+            for directory in ("packages", "ArchiveReader/scripts", "ArchiveReader/macOS/Sources"):
+                (repo / directory).mkdir()
+            subprocess.run([sys.executable, "-c", vm.STAGE_PROJECT, str(repo), str(stage), str(relative)],
+                           check=True)
+            state = relative / "project.xcworkspace/xcshareddata/swiftpm"
+            (stage / state).mkdir(parents=True)
+            self.assertFalse((repo / state).exists())
+            self.assertEqual((stage / relative / "project.pbxproj").read_text(), "project")
+            for directory in ("packages", "ArchiveReader/scripts", "ArchiveReader/macOS/Sources"):
+                self.assertEqual((stage / directory).resolve(), (repo / directory).resolve())
+
     def test_running_vm_is_never_attached_or_stopped(self):
         state = [{"Name": vm.VM, "Source": "local", "Running": True}]
         listed = subprocess.CompletedProcess([], 0, json.dumps(state), "")
