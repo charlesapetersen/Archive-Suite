@@ -145,7 +145,7 @@ private enum PaidBatchAccounting {
             guard let response else { unbilledRequests.insert(id); return }
             let price = PaidRequests.Price(input: model.inputCostPer1M, output: model.outputCostPer1M,
                 imageProvider: model.provider, perPage: model.provider == .mistral ? mistralOCRPerPageUSD : nil,
-                multiplier: model.batchDiscount)
+                multiplier: model.batchDiscount, cachedInput: model.cachedInputCostPer1M)
             if let amount = price.amount(forJSON: response), amount.isFinite, amount >= 0 {
                 pricedRequests[id] = amount
                 unbilledRequests.remove(id)
@@ -530,9 +530,10 @@ struct GeminiBatchClient: Sendable {
                 "contents": [["parts": parts]]
             ]
 
-            if let thinking = thinkingLevel {
-                let budget = thinking.budgetTokens(for: .documentOCR)
-                requestBody["generationConfig"] = ["thinkingConfig": ["thinkingBudget": budget]]
+            if let config = GeminiClient.thinkingConfig(model: model, level: thinkingLevel, purpose: .documentOCR) {
+                var generation: [String: Any] = ["thinkingConfig": config]
+                if model.isHydrogen { generation["maxOutputTokens"] = GeminiClient.hydrogenOCROutputLimit }
+                requestBody["generationConfig"] = generation
             }
 
             let lineObj: [String: Any] = [

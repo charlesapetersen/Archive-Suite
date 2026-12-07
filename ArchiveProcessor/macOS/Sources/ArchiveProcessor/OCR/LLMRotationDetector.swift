@@ -173,7 +173,10 @@ enum LLMRotationDetector {
     /// has no "minimal"; "minimal" on the rest) and the hard output ceiling, since a level bounds no token count.
     static func geminiGenerationConfig(for model: LLMModel) -> [String: Any] {
         var generation: [String: Any] = ["temperature": 0]
-        if model.supportsThinking {
+        if model.isHydrogen {
+            generation["thinkingConfig"] = GeminiClient.thinkingConfig(model: model, level: .low, purpose: .classification)
+            generation["maxOutputTokens"] = geminiUnbudgetedCeiling
+        } else if model.supportsThinking {
             generation["thinkingConfig"] = ["thinkingBudget": directThinkingTokens]
         } else if geminiThinksUnbudgeted(model) {
             let level = model.id.split(separator: "-").contains("pro") ? "low" : "minimal"

@@ -120,6 +120,102 @@ Vision words for LayoutLMv3 and PP-DocLayoutV3, including a replay of the outsid
 HunyuanOCR-1.5's historical points remain in the OCR charts with its retirement recorded in the table note.
 [Results and measurement card](../ArchiveProcessor/segbench-results/licence-freed-rest.md).
 
+## Gemini 4 Hydrogen
+
+The Processor 1.1 Cloud preset recommends Gemini 4 Hydrogen for Gemini and OpenRouter accounts.
+When no model has been selected for the provider, the app uses Hydrogen for page OCR and the
+text-only unified metadata request. Saved selections continue to choose their own model.
+Gemini 3.8 Flash remains the faster, lower-cost option. In the 96-page API comparison, the median
+was 6.3 seconds per page with Hydrogen and 4.8 with Flash. The reported usage at the then-current
+list prices cost $11.39 and $3.22 per 1,000 pages, respectively. The app's pre-run estimate uses its
+own page size assumptions and assumes uncached input. [96-page AI Studio measurement](../ArchiveProcessor/segbench-results/gemini4-hydrogen-96.md).
+
+| Configuration | Model and request | Rates per million tokens |
+|---|---|---|
+| Measured public OCR, 3 December 2026 | Antigravity CLI subscription, Gemini 4 Hydrogen (Low). The CLI opened each frozen JPEG and received the benchmark transcription prompt. | $0 in marginal API charges |
+| Processor direct Gemini | Google AI Studio Gemini API, `gemini-4-hydrogen`, `generateContent` for interactive OCR and metadata. OCR uses the app's prompt and image settings. Unified metadata sends text. Low is the default, and OCR offers High. Direct batch is supported. | $1.50 input, $7.50 output including thinking, $0.075 cached input. Batch is half of each. |
+| Processor OpenRouter | `google/gemini-4-hydrogen`, pinned to standard Google AI Studio with fallbacks off. It uses the app's OCR prompt and image settings, and sends text for unified metadata. Low is the default, and OCR offers High. | $1.50 input, $7.50 output including thinking, $0.075 cached input at catalog rates. |
+
+Both API configurations have a 1,048,576-token context. The standalone dating image step and the
+gateway's combined metadata image request continue using their existing gateway model.
+[Google model and pricing](https://aistudio.google.com/docs/models/gemini-4-hydrogen#pricing)
+· [OpenRouter endpoint catalog](https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints).
+
+### Public OCR measurement card
+
+| Result | Pages | Text similarity |
+|---|---:|---:|
+| All fixed public pages, counting unparsed replies as zero | 895, of which 891 parsed | 79.83% |
+| Answered pages only | 891 | 80.19% |
+| Hydrogen vs Gemini 3.8 Flash where both answered | 418 matches within the 440-page reference subset | +3.63 points, 95% interval +2.45 to +4.85, permutation p = 0.0001 |
+| Hydrogen vs Gemini 3.7 Flash where both answered | 875 matches within the full 895 pages | +2.12 points, 95% interval +1.37 to +2.88, permutation p = 0.0001 |
+
+- **Truth and selection.** All fifteen strata from the frozen public manifest, including the original
+  440 pages and the 455-page extension. Readings use the existing source transcriptions. Their
+  punctuation, diacritics and layout conventions vary across strata.
+  [Corpus and reference provenance](../ArchiveProcessor/segbench-results/bench-corpus/README.md).
+- **Comparison.** The paired figures compare the same page IDs and frozen JPEGs where both routes
+  returned parseable text. Gemini 3.8 Flash is the cached 440-page cloud-panel reference, and Gemini
+  3.7 Flash is the cached full public-panel API result. The all-page 3.7 score was 77.17%.
+- **Scoring and uncertainty.** Normalized edit similarity (NES) measures closeness to the reference
+  text. The paired intervals resample pages and the permutation test swaps scores within pairs.
+  The study compared observed configurations with different serving routes and request settings.
+  Four Hydrogen replies did not parse. Some strata favored Gemini 3.7 Flash, including the 15
+  newspapers (96.81% vs 92.57%). The public result supports the model choice and leaves app-route
+  accuracy to a matched evaluation of the actual API requests.
+  [Per-stratum results](../ArchiveProcessor/segbench-results/ocr-hydrogen-complete.md)
+  · [Scoring script](../ArchiveProcessor/scripts/segbench/ocr_hydrogen_public.py).
+
+### Unified metadata evidence
+
+The lead panel's Hydrogen arm used Antigravity at Low with text and 1,600 px page images.
+It answered all 150 documents. The published proposal scores were 0.906 sender F1, 0.940
+recipient F1, 0.882 city F1 and 123/135 exact proposed years (91.1%). Recipient F1 was
+0.015 lower than the first separate 8k Gemini 3.8 Flash call (paired 95% interval −0.080 to +0.049)
+and 0.008 higher than its repeat (−0.051 to +0.070), on the matched correspondence panel.
+[Lead panel](../ArchiveProcessor/segbench-results/metadata-unified-lead.md)
+· [Pass 21 review](../execution-plans/processing-review/measure-reviews/2026-12-06.md).
+
+On the same 150 documents, the production Gemini 3.7 Flash gateway replay scored dates after the
+app's evidence checks and propagation. The combined image request gave 107/135 exact final years
+and 18/135 false explicit years, versus 112/135 and 13/135 for separate calls. Both gave 75/93
+correct months and 72/93 exact year and month. The paired exact-year difference was −3.70 points
+(95% interval −8.15 to +0.74). Recipient F1 was 0.882 for the combined request against 0.955
+and 0.932 in the separate 3.8 Flash runs on 67 matched documents. Both intervals crossed zero.
+Publication dates and bylines favored the separate item call. Publication names, titles and
+recipient places favored the combined call on this panel.
+[Final dates and matched fields](../ArchiveProcessor/segbench-results/metadata-gateway-replay.md).
+
+An offline replay on 6 December used the same frozen documents, Swift evidence checks, inheritance
+rules and conditional 3.7 Flash date-image replies for all arms. Hydrogen and the Gemini 3.8 Flash
+lead arm supplied cached 1,600 px combined-image replies. The Gemini 3.7 gateway comparison used the
+production combined-image replies. All three parsed on 150/150 documents. The replay added $0 in
+API charges.
+
+| Final field | Hydrogen subscription image | 3.8 Flash API image, lead arm | 3.7 Flash API image, production gateway |
+|---|---:|---:|---:|
+| Exact year | 111/135 | 107/135 | 107/135 |
+| False explicit year | 18/135 | 17/135 | 18/135 |
+| Month | 75/93 | 76/93 | 75/93 |
+| Exact year and month | 72/93 | 73/93 | 72/93 |
+| Sender F1, 68 matched | 0.906 | 0.868 | 0.837 |
+| Recipient F1, 67 matched | 0.940 | 0.879 | 0.882 |
+| Sending-place F1, 68 matched | 0.794 | 0.758 | 0.806 |
+| Kind, owner-ruled cells | 37/39 | 37/39 | 37/39 |
+| Title, owner-ruled cells | 80/85 | 80/85 | 80/85 |
+| Byline, owner-ruled cells | 23/25 | 23/25 | 23/25 |
+| Publication, owner-ruled cells | 35/39 | 36/39 | 36/39 |
+| Publication date, owner-ruled cells | 25/28 | 25/28 | 25/28 |
+| Recipient place, owner-ruled cells | 29/29 | 28/29 | 29/29 |
+
+The Hydrogen final-year difference was +2.96 points against each combined route (paired 95% intervals
+0.00 to +6.67 vs 3.8 and +0.74 to +5.93 vs 3.7). Recipient F1 was higher by 0.061
+(0.024 to 0.109) and 0.058 (0.006 to 0.132), respectively. Sending-place F1 was lower than the
+production gateway's. Final dates are measured against the owner's tags, including estimates.
+The replay applies the app's rules to image-based replies. The new text-only Hydrogen API requests
+have no matched accuracy measurement, so the benchmark does not assign these gains to either API route.
+[Offline replay and pair scoring](../ArchiveProcessor/scripts/segbench/metadata_hydrogen_replay.py).
+
 ## Completeness rule
 
 Owner, 2026-10-21: when the bench page is updated, everything measured that a chart can take goes on it. A route

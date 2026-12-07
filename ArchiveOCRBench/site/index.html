@@ -523,6 +523,13 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th>Answered</th><th>NES</th><th>Added</th><th>Rewritten</th><th>cMER</th><th>Bag-of-words F1</th><th>Gap</th><th>Suspect</th><th>Precision</th><th>Recall</th></tr></thead><tbody id="sc-own"></tbody></table></div>
     <p class="note">The 895 public pages, each route over the pages its run covered. Order is OmniDocBench's reading-order edit over the truth's paragraphs or lines (lower is better); the 96's truth has no blocks to order.</p>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Answered</th><th>NES</th><th>Added</th><th>Rewritten</th><th>cMER</th><th>Bag-of-words F1</th><th>Gap</th><th>Order (pages)</th></tr></thead><tbody id="sc-pub"></tbody></table></div>
+    <details id="sc-hydrogen-card" hidden>
+      <summary>Gemini 4 Hydrogen measurement card</summary>
+      <p id="sc-hydrogen-result"></p>
+      <p>3 December 2026. Antigravity CLI subscription, Gemini 4 Hydrogen (Low), $0 API charges. One frozen JPEG per request, opened by the CLI, with the benchmark transcription prompt. Existing reference transcriptions from all fifteen strata. Strict text similarity assigns zero to missing or unparsed replies. Paired results compare only pages both configurations answered.</p>
+      <p>Processor’s API configurations are direct Google Gemini API and OpenRouter pinned to standard Google AI Studio. Both use Low by default. Standard prices per million tokens are $1.50 input, $7.50 output including thinking, and $0.075 cached input, with a 1,048,576-token context. Direct batch is half price. Gemini 3.8 Flash stays available for lower cost and faster reads. The 895-page result measures the subscription configuration.</p>
+      <p><a href="../README.md#gemini-4-hydrogen">Full measurement card, API rates and metadata evidence</a></p>
+    </details>
     <p class="note" id="sc-chaos-note"></p>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Pages read</th><th>Copied as printed</th><th>Corrected to the expected word</th><th>Other</th><th>NES</th></tr></thead><tbody id="sc-chaos"></tbody></table></div>
     <p class="note" id="sc-bias-note"></p>
@@ -54659,6 +54666,28 @@ true,
 ],
 "public895":[
 {
+"route":"Gemini 4 Hydrogen (Low)",
+"family":"Antigravity subscription",
+"n":895,
+"ok":891,
+"nes":0.7983195508780038,
+"nes_answered":0.8019034770323382,
+"added_rate":null,
+"rewritten_rate":null,
+"cmer":null,
+"nb_overall":null,
+"nb_bowF1":null,
+"nb_gap":null,
+"suspect_rate":null,
+"suspect_precision":null,
+"suspect_recall":null,
+"order_edit":null,
+"order_pages":null,
+"markup_pages":null,
+"markup_mean_lift":null,
+"note":"Strict NES. See the measurement card below."
+},
+{
 "route":"gemini3.7-flash-gw",
 "family":"gateway",
 "n":895,
@@ -55473,6 +55502,134 @@ true,
 "note":null
 }
 ],
+"hydrogen_public":{
+"pages":895,
+"read":891,
+"strict_nes":0.7983195508780038,
+"answered_nes":0.8019034770323382,
+"strict_37_nes":0.7717396351891243,
+"paired_vs_38_on_440":{
+"n":418,
+"delta":0.03629236466569025,
+"p":9.999000099990002e-05,
+"lo":0.02446662635001427,
+"hi":0.04854167172276001
+},
+"paired_vs_37_on_895":{
+"n":875,
+"delta":0.021157423893281298,
+"p":9.999000099990002e-05,
+"lo":0.013671856202185776,
+"hi":0.028750444514603547
+},
+"by_stratum":{
+"L1":{
+"n":80,
+"read":80,
+"strict_h2":0.9365079275619508,
+"answered_h2":0.9365079275619508,
+"strict_37":0.9112589482186619
+},
+"L2":{
+"n":80,
+"read":80,
+"strict_h2":0.8156081740742815,
+"answered_h2":0.8156081740742815,
+"strict_37":0.8027129278192934
+},
+"L3":{
+"n":80,
+"read":79,
+"strict_h2":0.9505800027990092,
+"answered_h2":0.9626126610622878,
+"strict_37":0.9578787506362557
+},
+"L4":{
+"n":80,
+"read":80,
+"strict_h2":0.858454714818109,
+"answered_h2":0.858454714818109,
+"strict_37":0.8322060019090698
+},
+"L5":{
+"n":80,
+"read":80,
+"strict_h2":0.67412729621361,
+"answered_h2":0.67412729621361,
+"strict_37":0.645752550205049
+},
+"L6":{
+"n":80,
+"read":80,
+"strict_h2":0.9142266771709954,
+"answered_h2":0.9142266771709954,
+"strict_37":0.8258895176237082
+},
+"L7":{
+"n":80,
+"read":80,
+"strict_h2":0.5874264706477123,
+"answered_h2":0.5874264706477123,
+"strict_37":0.5849388330331553
+},
+"L8":{
+"n":80,
+"read":80,
+"strict_h2":0.934947490792068,
+"answered_h2":0.934947490792068,
+"strict_37":0.9243635812130867
+},
+"L9":{
+"n":15,
+"read":15,
+"strict_h2":0.9257048421677695,
+"answered_h2":0.9257048421677695,
+"strict_37":0.9680622815026089
+},
+"N1":{
+"n":40,
+"read":40,
+"strict_h2":0.8596982481834411,
+"answered_h2":0.8596982481834411,
+"strict_37":0.7824933970365673
+},
+"N2":{
+"n":40,
+"read":40,
+"strict_h2":0.2458459160047386,
+"answered_h2":0.2458459160047386,
+"strict_37":0.24009289623382318
+},
+"N3":{
+"n":40,
+"read":39,
+"strict_h2":0.9056515533502998,
+"answered_h2":0.9288733880515895,
+"strict_37":0.8962126665066281
+},
+"N4":{
+"n":40,
+"read":40,
+"strict_h2":0.6433468199405393,
+"answered_h2":0.6433468199405393,
+"strict_37":0.4864931886149102
+},
+"N5":{
+"n":40,
+"read":38,
+"strict_h2":0.8204782323405798,
+"answered_h2":0.8636612972006104,
+"strict_37":0.8400156523500071
+},
+"N6":{
+"n":40,
+"read":40,
+"strict_h2":0.6964823571073516,
+"answered_h2":0.6964823571073516,
+"strict_37":0.6893409597346808
+}
+}
+},
 "chaos":{
 "pages":20,
 "altered_words":54,
@@ -89468,6 +89625,16 @@ if (SC) {
   const head = r => '<td>' + r.route + ' <span class="meta">' + r.family + '</span></td><td>' + r.ok + ' of ' + r.n + '</td><td>' + p1(r.nes) + '</td><td>' + p1(r.added_rate) + '</td><td>' + p1(r.rewritten_rate) + '</td><td>' + p1(r.cmer) + '</td><td>' + p1(r.nb_bowF1) + '</td><td>' + p1(r.nb_gap) + '</td>';
   document.getElementById('sc-own').innerHTML = SC.owner96.map(r => '<tr>' + head(r) + '<td>' + p1(r.suspect_rate) + '</td><td>' + p0(r.suspect_precision) + '</td><td>' + p0(r.suspect_recall) + '</td></tr>').join('');
   document.getElementById('sc-pub').innerHTML = SC.public895.map(r => '<tr>' + head(r).replace('</span></td>', '</span>' + (r.note ? ' <span class="meta">(' + r.note + ')</span>' : '') + '</td>') + '<td>' + (r.order_edit === null ? '—' : r.order_edit.toFixed(3) + ' (' + r.order_pages + ')') + '</td></tr>').join('');
+  const h = SC.hydrogen_public;
+  if (h) {
+    const pct = n => (100 * n).toFixed(2);
+    const pair = (row, name, total) => `+${pct(row.delta)} points vs ${name} on ${row.n} matched pages of ${total} (95% interval +${pct(row.lo)} to +${pct(row.hi)}, p = ${row.p.toFixed(4)}).`;
+    document.getElementById('sc-hydrogen-card').hidden = false;
+    document.getElementById('sc-hydrogen-result').textContent =
+      `${h.read}/${h.pages} parsed. Strict NES ${pct(h.strict_nes)}%, answered-only NES ${pct(h.answered_nes)}%. ` +
+      pair(h.paired_vs_38_on_440, 'Gemini 3.8 Flash', 440) + ' ' +
+      pair(h.paired_vs_37_on_895, 'Gemini 3.7 Flash', h.pages);
+  }
   const CH = SC.chaos;
   if (CH) {
     document.getElementById('sc-chaos-note').textContent = 'The altered-word probe (CHAOS-Bench\'s idea): ' + CH.altered_words + ' words on ' + CH.pages + ' typewritten owner pages had one letter replaced by another of the same page\'s type (' + CH.made + ' made, ' + CH.rejected_by_eye + ' left out after an eye check). A reader that copies is reading the page; one that corrects writes the word it expects.';

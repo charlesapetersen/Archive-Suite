@@ -66,6 +66,7 @@ struct CostEstimator {
     /// A maker's model through OpenRouter counts as itself (W41.app-openrouter-any), as its image tokens do.
     static func estimatedThinkingTokens(for model: LLMModel) -> Double {
         switch model.measuredModel.id {
+        case LLMModel.hydrogenID: return 751  // Direct AI Studio, Low, W46.gemini4-hydrogen-96.
         case "gemini-3.8-flash": return 117
         case "z-ai/glm-5.3-flash": return 153
         // W41.app-openrouter-unmeasured: an unmeasured OpenRouter model that reasons, at the room its request is given.
@@ -73,6 +74,13 @@ struct CostEstimator {
             return model.provider == .openrouter && model.supportsThinking && OpenRouterRoute.forModel(model.id) == nil
                 ? Double(OpenAICompatibleClient.openRouterReasoningAllowance) : 0
         }
+    }
+
+    /// Price reported input usage. A pre-run estimate assumes zero cache hits.
+    static func inputCost(promptTokens: Double, cachedTokens: Double = 0,
+                          standardRate: Double, cachedRate: Double?) -> Double {
+        let cached = min(promptTokens, max(0, cachedTokens))
+        return ((promptTokens - cached) * standardRate + cached * (cachedRate ?? standardRate)) / 1_000_000
     }
 
     /// One page read by a second reader (`OCRRefusalFallback`) at that model's standard rate: image, prompt
@@ -229,7 +237,8 @@ struct CostEstimator {
                 + (sendPreviousImage ? imgTokens : 0)
             let totalOcrInput = Double(fileCount) * inputPerFile
             let totalOcrOutput = Double(fileCount) * (estimatedOutputTokens + estimatedThinkingTokens(for: model))
-            ocrCost = (totalOcrInput / 1_000_000) * model.inputCostPer1M
+            ocrCost = inputCost(promptTokens: totalOcrInput, standardRate: model.inputCostPer1M,
+                                cachedRate: model.cachedInputCostPer1M)
                     + (totalOcrOutput / 1_000_000) * model.outputCostPer1M
             batchOcrCost = ocrCost * model.batchDiscount
         }
@@ -258,14 +267,16 @@ struct CostEstimator {
                     taggingCost = unifiedImagePages(fileCount) * gatewayItemFieldPageCost
                         + estimatedSegments * gatewayDateTraceCallCost
                 } else if usesUnifiedCall {
+                    let thinking = model.isHydrogen ? estimatedThinkingTokens(for: model) : 0
                     taggingCost = estimatedSegments * (estimatedUnifiedInputTokens * textRates.input
-                        + estimatedUnifiedOutputTokens * textRates.output) / 1_000_000
+                        + (estimatedUnifiedOutputTokens + thinking) * textRates.output) / 1_000_000
                 } else {
                     taggingCost = (estimatedSegments * estimatedTaggingInputTokens / 1_000_000) * model.inputCostPer1M
                         + (estimatedSegments * estimatedTaggingOutputTokens / 1_000_000) * model.outputCostPer1M
                 }
                 if readsCatalogueFacts, namesCallShare > 0, !usesUnifiedCall || !measuredRoute {
-                    let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0 : 0
+                    let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0
+                        : model.isHydrogen ? estimatedThinkingTokens(for: model) : 0
                     namesCost = estimatedSegments * namesCallShare * (estimatedNamesInputTokens * textRates.input
                         + (estimatedNamesOutputTokens + reasoning) * textRates.output) / 1_000_000
                 }
@@ -308,7 +319,7 @@ struct CostEstimator {
             // A thinking model on a Gemini or OpenAI key may think before its letter: Gemini is held to its Low budget,
             // an OpenAI reasoning model to the completion ceiling, each priced in full (the most a call can spend). A
             // Gemini 3 model marked not thinking still thinks, held only by its output ceiling, priced in full too.
-            let thinking: Double = LLMRotationDetector.geminiThinksUnbudgeted(model)
+            let thinking: Double = model.isHydrogen || LLMRotationDetector.geminiThinksUnbudgeted(model)
                     ? Double(LLMRotationDetector.geminiUnbudgetedCeiling)
                 : !model.supportsThinking ? 0
                 : model.provider == .gemini ? Double(LLMRotationDetector.directThinkingTokens)

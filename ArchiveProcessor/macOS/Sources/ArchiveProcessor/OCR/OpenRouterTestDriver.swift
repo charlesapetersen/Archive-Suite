@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import Foundation
+import ProcessorCore
 
 /// Headless, $0 self-test of the OpenRouter provider (W41.app-openrouter), gated by `OPENROUTER_TEST=1` (does nothing
 /// in normal use). Every request goes to the no-wire seam (`NetworkSession.testTransport`), which this flag enables;
@@ -140,6 +141,7 @@ enum OpenRouterTestDriver {
         let limited = try? await OpenAICompatibleClient.openRouter(model: OpenRouterRoute.catalog[0].model,
                                                                    apiKey: "k")!.ocr(imageURL: image)
         eq("4 an HTTP error keeps its status and message", [limited?.errorCode, limited?.errorMessage], ["401", "No auth credentials found"])
+        wire.status = 200
 
         makerChecks()
         await makerRequestChecks(wire: wire, image: image)
@@ -662,7 +664,7 @@ enum OpenRouterTestDriver {
 
     /// 8. W41.app-openrouter-any — the measured Gemini and GPT models through OpenRouter, on their makers' endpoints.
     private static func makerChecks() {
-        let makers = OpenRouterRoute.makerRoutes
+        let makers = OpenRouterRoute.makerRoutes.filter(\.ocrMeasured)
         // The id mapping for every measured model (`ocr_cloud.py` / `method_openrouter.py` MODELS).
         eq("8 the id mapping", Dictionary(uniqueKeysWithValues: makers.map { ($0.maker?.id ?? "", $0.model.id) }),
            ["gemini-3.8-flash": "google/gemini-3.8-flash", "gemini-3.5-flash-lite": "google/gemini-3.5-flash-lite",
@@ -692,10 +694,10 @@ enum OpenRouterTestDriver {
                   note.contains("only") && note.contains("fallbacks off") && note.contains("No batch discount"), note)
         }
         check("8 a cascade never escalates to the same model by its other route",
-              !OCRCascade(routeID: OCRCascade.routeID(for: LLMModel.geminiModels[0])).applies(to: .openrouter, model: makers[0].model)
-              && !OCRCascade(routeID: OCRCascade.routeID(for: makers[0].model)).applies(to: .gemini, model: LLMModel.geminiModels[0])
-              && OCRCascade(routeID: OCRCascade.routeID(for: LLMModel.geminiModels[4])).applies(to: .openrouter, model: makers[0].model))
-        eq("8 the OpenRouter default is the app's default", LLMProvider.openrouter.models.first?.id, "google/gemini-3.8-flash")
+              !OCRCascade(routeID: OCRCascade.routeID(for: makers[0].maker!)).applies(to: .openrouter, model: makers[0].model)
+              && !OCRCascade(routeID: OCRCascade.routeID(for: makers[0].model)).applies(to: .gemini, model: makers[0].maker!)
+              && OCRCascade(routeID: OCRCascade.routeID(for: makers[3].maker!)).applies(to: .openrouter, model: makers[0].model))
+        eq("8 the OpenRouter default is the app's default", LLMProvider.openrouter.models.first?.id, "google/gemini-4-hydrogen")
         check("8 an open model stands for itself", OpenRouterRoute.catalog[0].model.measuredModel == OpenRouterRoute.catalog[0].model)
 
         // Every reading row the bench measured through OpenRouter on a maker's model has its route.
@@ -750,7 +752,7 @@ enum OpenRouterTestDriver {
                 [(.openRouter(modelID: r.model.id), "reads the pages")], resources: resources), nil)
         }
         // Priced as its maker: the same image and thinking tokens, at the route's prices, no batch.
-        let direct = LLMModel.geminiModels[0], mapped = makers[0].model
+        let direct = makers[0].maker!, mapped = makers[0].model
         let d = CostEstimator.estimate(fileCount: 1000, model: direct, enableTagging: false, sendPreviousImage: false, contextCharCount: 0)
         let o = CostEstimator.estimate(fileCount: 1000, model: mapped, enableTagging: false, sendPreviousImage: false, contextCharCount: 0)
         check("8 Gemini 3.8 Flash through OpenRouter costs its maker's tokens at a tenth more", abs(o.ocrCost - d.ocrCost * 1.1) < 1e-6,
@@ -762,16 +764,109 @@ enum OpenRouterTestDriver {
         let price = OpenRouterPrices.parse(listing, route: makers[0])
         eq("8 the listing's AI Studio row prices the maker's route", [price?.inputPer1M, price?.outputPer1M, nil], [0.825, 4.125, nil])
         eq("8 and names where it came from", price?.tag, "google-ai-studio")
+
+        let hydrogen = LLMProvider.gemini.models.first!
+        let hydrogenRoute = OpenRouterRoute.makerRoutes.first!
+        let routed = hydrogenRoute.model
+        eq("8 Gemini defaults to Hydrogen", hydrogen.id, "gemini-4-hydrogen")
+        eq("8 Hydrogen routes to standard Google AI Studio", hydrogenRoute.providerTag, "google-ai-studio")
+        let standardEndpoint = #"{"tag":"google-ai-studio","pricing":{"prompt":"0.0000015","completion":"0.0000075","input_cache_read":"0.000000075"}}"#
+        let flexEndpoint = #"{"tag":"google-ai-studio/flex","pricing":{"prompt":"0.00000075","completion":"0.00000375"}}"#
+        func endpoints(_ rows: [String]) -> Data {
+            let entries = rows.joined(separator: ",")
+            return Data(#"{"data":{"id":"google/gemini-4-hydrogen","endpoints":[\#(entries)]}}"#.utf8)
+        }
+        let hPrice = OpenRouterPrices.parse(endpoints([flexEndpoint, standardEndpoint]), route: hydrogenRoute)
+        eq("8 Hydrogen catalog refresh uses the exact standard endpoint", hPrice?.inputPer1M, 1.50)
+        eq("8 Hydrogen catalog refresh reads the cache rate", hPrice?.cachedInputPer1M, 0.075)
+        check("8 Hydrogen catalog refresh ignores a Flex-only listing",
+              OpenRouterPrices.parse(endpoints([flexEndpoint]), route: hydrogenRoute) == nil)
+        eq("8 Hydrogen maps for OpenRouter-only settings",
+           OpenRouterRoute.appRoute(throughOpenRouter: "gemini|gemini-4-hydrogen"), "openrouter|google/gemini-4-hydrogen")
+        check("8 the unmeasured API route has no measured Settings row", !hydrogenRoute.ocrMeasured
+              && !reading.contains { $0.appRoute == "gemini|gemini-4-hydrogen" })
+        for model in [hydrogen, routed] {
+            eq("8 Hydrogen standard rates", [model.inputCostPer1M, model.outputCostPer1M, model.cachedInputCostPer1M],
+               [1.50, 7.50, 0.075])
+            eq("8 Hydrogen context", model.contextWindowTokens, 1_048_576)
+            eq("8 Hydrogen Low thinking estimate", CostEstimator.estimatedThinkingTokens(for: model), 751)
+        }
+        let hEstimate = CostEstimator.estimate(fileCount: 1000, model: hydrogen, enableTagging: false,
+                                               sendPreviousImage: false, contextCharCount: 0)
+        let oEstimate = CostEstimator.estimate(fileCount: 1000, model: routed, enableTagging: false,
+                                               sendPreviousImage: false, contextCharCount: 0)
+        check("8 Hydrogen standard estimate includes thinking and assumes uncached input",
+              abs(hEstimate.ocrCost - 72.6075) < 1e-6 && abs(oEstimate.ocrCost - hEstimate.ocrCost) < 1e-6)
+        eq("8 direct Hydrogen batch is half standard", hEstimate.batchOcrCost, hEstimate.ocrCost / 2)
+        eq("8 routed Hydrogen has no batch", oEstimate.batchOcrCost, oEstimate.ocrCost)
+        let directUsage = ["usageMetadata": ["promptTokenCount": 1000, "cachedContentTokenCount": 400,
+                                             "candidatesTokenCount": 100, "thoughtsTokenCount": 50]]
+        let routerUsage: [String: Any] = ["usage": ["prompt_tokens": 1000, "completion_tokens": 150,
+                                                   "prompt_tokens_details": ["cached_tokens": 400]]]
+        for (model, usage) in [(hydrogen, directUsage as [String: Any]), (routed, routerUsage)] {
+            let settled = PaidRequests.Price(model: model).amount(forJSON: usage)
+            check("8 Hydrogen usage charges cached input and thinking separately",
+                  settled.map { abs($0 - 0.002055) < 1e-9 } == true)
+        }
     }
 
     /// 8. The maker's requests: the user's thinking level, and Gemini's refusals as OpenRouter passes them on.
     private static func makerRequestChecks(wire: Wire, image: URL) async {
-        let flash = OpenRouterRoute.makerRoutes[0].model, lite = OpenRouterRoute.makerRoutes[1].model
+        let makers = OpenRouterRoute.makerRoutes.filter(\.ocrMeasured)
+        let flash = makers[0].model, lite = makers[1].model
         func body(_ model: LLMModel, _ level: ThinkingLevel?) async -> [String: Any]? {
             wire.requests = []
             wire.reply = #"{"choices":[{"message":{"content":"[document_start]\nHello archive"}}]}"#
             _ = try? await OpenAICompatibleClient.openRouter(model: model, apiKey: "k", thinkingLevel: level)?.ocr(imageURL: image)
             return wire.requests.first?.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        }
+        let hydrogen = LLMModel.geminiModels.first!
+        let route = OpenRouterRoute.makerRoutes.first!
+        let hydrogenBody = await body(route.model, nil)
+        eq("8 Hydrogen OpenRouter defaults to Low", (hydrogenBody?["reasoning"] as? [String: Any])?["effort"] as? String, "low")
+        let upstream = hydrogenBody?["provider"] as? [String: Any]
+        eq("8 Hydrogen uses the standard tier only", upstream?["ignore"] as? [String],
+           ["google-ai-studio/flex", "google-ai-studio/priority"])
+        eq("8 Hydrogen direct defaults to Low",
+           GeminiClient.thinkingConfig(model: hydrogen, level: nil, purpose: .documentOCR)?["thinkingLevel"] as? String, "low")
+        eq("8 Hydrogen direct High sends a thinking level",
+           GeminiClient.thinkingConfig(model: hydrogen, level: .high, purpose: .documentOCR)?["thinkingLevel"] as? String, "high")
+        wire.requests = []
+        wire.reply = #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"[document_start]\nHello archive"}]}}]}"#
+        let reading = try? await GeminiClient(apiKey: "k", model: hydrogen, thinkingLevel: nil).ocr(imageURL: image)
+        eq("8 direct Hydrogen OCR parses the reply", reading?.text, "Hello archive")
+        eq("8 direct Hydrogen OCR uses generateContent", wire.requests.first?.url?.path,
+           "/v1beta/models/gemini-4-hydrogen:generateContent")
+        let ocr = wire.requests.first?.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let generation = ocr?["generationConfig"] as? [String: Any]
+        eq("8 direct Hydrogen OCR sends Low", (generation?["thinkingConfig"] as? [String: String])?["thinkingLevel"], "low")
+        eq("8 direct Hydrogen OCR sends its cap", generation?["maxOutputTokens"] as? Int, 8192)
+
+        let metadata = UnifiedMetadata.Input(texts: ["Hello archive"], near: [], pages: [(image, 0)])
+        for model in [hydrogen, route.model] {
+            wire.requests = []
+            wire.reply = model.provider == .gemini
+                ? #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"{}"}]}}]}"#
+                : #"{"choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}"#
+            let backend = DateRoute.Backend(provider: model.provider, model: model, apiKey: "k",
+                                            gateway: nil, localAgent: nil)
+            let result = await UnifiedMetadata.ask(metadata, backend: backend, dayFirst: false, vocabulary: [])
+            eq("8 Hydrogen unified metadata through \(model.provider) parses the text", result.raw, "{}")
+            eq("8 Hydrogen unified metadata through \(model.provider) sends one request", wire.requests.count, 1)
+            let body = wire.requests.first?.httpBody
+            let json = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let sendsTextOnly: Bool
+            switch model.provider {
+            case .gemini:
+                let parts = (json?["contents"] as? [[String: Any]])?.first?["parts"] as? [[String: Any]]
+                sendsTextOnly = wire.requests.first?.url?.path == "/v1beta/models/gemini-4-hydrogen:generateContent"
+                    && parts?.count == 1 && parts?.first?["text"] is String
+            default:
+                let messages = json?["messages"] as? [[String: Any]]
+                sendsTextOnly = json?["model"] as? String == route.model.id
+                    && messages?.first?["content"] is String
+            }
+            check("8 Hydrogen unified metadata through \(model.provider) uses text only", sendsTextOnly)
         }
         let high = await body(flash, .high)
         eq("8 High reads at effort high", (high?["reasoning"] as? [String: Any])?["effort"] as? String, "high")
@@ -780,9 +875,9 @@ enum OpenRouterTestDriver {
         let low = await body(flash, .low)
         eq("8 Low reads at the bench's effort", (low?["reasoning"] as? [String: Any])?["effort"] as? String, "low")
         eq("8 Low keeps the bench's 8,192", low?["max_tokens"] as? Int, 8192)
-        let mini = await body(OpenRouterRoute.makerRoutes[5].model, .low)
+        let mini = await body(makers[5].model, .low)
         eq("8 GPT-5.4 mini at Low keeps the bench's minimal", (mini?["reasoning"] as? [String: Any])?["effort"] as? String, "minimal")
-        eq("8 GPT-5.4 mini at High reads at high", ((await body(OpenRouterRoute.makerRoutes[5].model, .high))?["reasoning"]
+        eq("8 GPT-5.4 mini at High reads at high", ((await body(makers[5].model, .high))?["reasoning"]
             as? [String: Any])?["effort"] as? String, "high")
         let none = await body(lite, .high)
         eq("8 a model with no thinking level keeps the bench's effort", (none?["reasoning"] as? [String: Any])?["effort"] as? String, "minimal")
@@ -805,7 +900,7 @@ enum OpenRouterTestDriver {
             #"{"choices":[{"finish_reason":"content_filter","native_finish_reason":"SAFETY","message":{"content":null}}]}"#))?.errorCode, "SAFETY")
         eq("8 Gemini's other reason with no text is that reason", (await read(flash,
             #"{"choices":[{"finish_reason":"stop","native_finish_reason":"OTHER","message":{"content":""}}]}"#))?.errorCode, "OTHER")
-        eq("8 OpenAI's content filter fails the page", (await read(OpenRouterRoute.makerRoutes[5].model,
+        eq("8 OpenAI's content filter fails the page", (await read(makers[5].model,
             #"{"choices":[{"finish_reason":"content_filter","message":{"content":"[document_start]\nHalf"}}]}"#))?.errorCode, "content_filter")
         eq("8 Gemini's STOP with text is its reading", (await read(flash,
             #"{"choices":[{"finish_reason":"stop","native_finish_reason":"STOP","message":{"content":"[document_start]\nHello archive"}}]}"#))?.text, "Hello archive")

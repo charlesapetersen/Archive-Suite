@@ -31,8 +31,9 @@ Try the [Quick Start](../docs/QUICK_START.md) to file a sample PDF and open it i
 ### Cloud and on-device OCR
 
 Processor supports API keys from Anthropic, Google Gemini, Mistral, OpenAI and OpenRouter.
-Gemini 3.8 Flash is the initial Gemini and OpenRouter choice. Anthropic, Gemini and Mistral
-offer batch processing through direct API keys. [Provider and model reference](REFERENCE.md#llm-provider--model-selection)
+Gemini 4 Hydrogen is the initial Gemini and OpenRouter choice for cloud OCR and the unified metadata call that uses that reader's text model.
+Gemini 3.8 Flash is available for faster reads at lower estimated cost. Anthropic, Gemini and Mistral
+offer batch processing through direct API keys. See the [benchmark measurements and API rates](../ArchiveOCRBench/README.md#gemini-4-hydrogen). [Provider and model reference](REFERENCE.md#llm-provider--model-selection)
 
 - Also supports an **OpenAI-compatible API Gateway** (custom base URL + model ID) for self-hosted or proxied endpoints, with user-supplied pricing for cost estimates — including a one-click **"Fill in OpenAI preset"** that prefills OpenAI's public endpoint, model, and pricing (a custom base URL then covers **Azure OpenAI** / proxies)
 - Or a **Local Agent CLI backend** — for an enterprise/subscription **Claude Code**, **Gemini CLI**, or **OpenAI Codex** entitlement with **no API key**: pick *Local CLI Agent* in Settings, point it at the installed CLI, and OCR runs through your existing subscription login (a guided *Set up* wizard for Claude Code and Gemini CLI, and a *Detect & Verify* check, are built in; Codex is chosen in the Settings tool picker). Only Claude Code has been checked end to end so far. Batch mode is skipped on this path; cost shows "Included in your subscription — usage limits apply."

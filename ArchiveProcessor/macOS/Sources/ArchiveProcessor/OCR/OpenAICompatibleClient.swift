@@ -551,6 +551,10 @@ extension OpenAICompatibleClient {
             // setting is refused rather than read with another (`ocr_cloud.py`).
             field["require_parameters"] = true
         }
+        if route.model.isHydrogen {
+            // Base provider slugs match tier-specific variants too. Request the standard AI Studio endpoint.
+            field["ignore"] = ["google-ai-studio/flex", "google-ai-studio/priority"]
+        }
         if denyDataCollection { field["data_collection"] = "deny" }
         return field
     }

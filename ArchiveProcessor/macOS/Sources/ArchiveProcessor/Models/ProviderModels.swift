@@ -209,6 +209,12 @@ struct LLMModel: Identifiable, Hashable, Codable {
     /// costs are unknown rather than zero: no estimate and no `max_price`. Fixed when the model is offered, so the run
     /// keeps what its estimate said. Appended (persisted snapshots decode without it).
     var unpriced: Bool? = nil
+    var cachedInputCostPer1M: Double? = nil
+
+    static let hydrogenID = "gemini-4-hydrogen"
+    static let hydrogenContextTokens = 1_048_576
+    var isHydrogen: Bool { measuredModel.id == Self.hydrogenID }
+    var contextWindowTokens: Int? { isHydrogen ? Self.hydrogenContextTokens : nil }
 
     static let appleVisionModels: [LLMModel] = [
         LLMModel(
@@ -292,7 +298,20 @@ struct LLMModel: Identifiable, Hashable, Codable {
     // Prices checked 2026-10-15 on ai.google.dev/gemini-api/docs/pricing. 3.8 Flash's are INTRODUCTORY to
     // 31 Dec 2026 ($1.50/$7.50 from 1 Jan 2027) — update this entry then.
     // Every Gemini route refuses some reprinted printed text; `OCRRefusalFallback` reads those pages.
+    // W52.proc-promote-gemini4-hydrogen: the default cloud OCR and direct unified metadata model.
+    // https://aistudio.google.com/docs/models/gemini-4-hydrogen (standard and batch rates).
     static let geminiModels: [LLMModel] = [
+        LLMModel(
+            id: hydrogenID,
+            displayName: "Gemini 4 Hydrogen",
+            provider: .gemini,
+            supportsThinking: true,
+            returnsMd: false,
+            inputCostPer1M: 1.50,
+            outputCostPer1M: 7.50,
+            batchDiscount: 0.5,
+            cachedInputCostPer1M: 0.075
+        ),
         LLMModel(
             id: "gemini-3.8-flash",
             displayName: "Gemini 3.8 Flash",
@@ -473,11 +492,8 @@ struct LLMModel: Identifiable, Hashable, Codable {
     // model runs on ONE provider at ONE precision with fallbacks off (`OpenRouterRoute`), as the bench's
     // `ocr_panel.py` / `ocr_cloud.py` routes did, so the price here is that provider's and the figure is the
     // bench's. Prices are the pinned endpoint's, from the panel's frozen OpenRouter catalogs (2026-10-11/13).
-    // Until W41.app-openrouter-any the first open route (the rule table's pick for an OpenRouter key with no fallback
-    // for a failed page) was the provider's default; now the makers' routes lead, so it is Gemini 3.8 Flash's.
-    /// At OpenRouter's listed price for each pinned upstream once read (W42.int-s2, `OpenRouterPrices`), else the bench's.
-    /// W41.app-openrouter-any: the measured Gemini, GPT and (W41.app-openrouter-claude) Claude models come first, in their own providers' order, so the
-    /// provider's default is the app's (Gemini 3.8 Flash) and one OpenRouter key reaches the recommended route.
+    /// The maker routes lead with Gemini 4 Hydrogen. Use each pinned endpoint's listed price once read
+    /// (`OpenRouterPrices`), or its catalog price until then.
     static var openrouterModels: [LLMModel] {
         (OpenRouterRoute.makerRoutes + OpenRouterRoute.openRoutes).map { OpenRouterPrices.priced($0) }
     }
@@ -609,6 +625,10 @@ struct OpenRouterRoute: Sendable, Equatable {
     /// cloud pilot, `ocr-panel-cloud-pilot.md`). Its windows go through `OpenRouterClaudeWindowTransport`. Opus 5.5 and
     /// Haiku 4.5 are not here (`LLMModel.anthropicModels` says what they were measured on).
     static let makerRoutes: [OpenRouterRoute] = [
+        // Standard Google AI Studio endpoint, per OpenRouter's endpoints listing (2026-12-06).
+        // The public OCR measurement used Antigravity. Keep this API route out of the measured rankings.
+        maker(LLMModel.hydrogenID, as: "google/gemini-4-hydrogen", on: "google-ai-studio",
+              reasoning: .effort("low"), ocrMeasured: false, priceMultiplier: 1),
         maker("gemini-3.8-flash", as: "google/gemini-3.8-flash", on: "google-ai-studio", reasoning: .effort("low")),
         maker("gemini-3.5-flash-lite", as: "google/gemini-3.5-flash-lite", on: "google-ai-studio",
               reasoning: .effort("minimal")),
@@ -629,16 +649,17 @@ struct OpenRouterRoute: Sendable, Equatable {
         }
     }
 
-    private static func maker(_ id: String, as openRouterID: String, on tag: String, reasoning: Reasoning) -> OpenRouterRoute {
+    private static func maker(_ id: String, as openRouterID: String, on tag: String, reasoning: Reasoning,
+                              ocrMeasured: Bool = true, priceMultiplier: Double = 1.1) -> OpenRouterRoute {
         let m = (LLMModel.geminiModels + LLMModel.openaiModels + LLMModel.anthropicModels).first { $0.id == id }!
         let upstream = upstreamName(tag)
         return OpenRouterRoute(
             model: LLMModel(id: openRouterID, displayName: "\(m.displayName) (\(upstream))", provider: .openrouter,
                             supportsThinking: m.supportsThinking, returnsMd: m.returnsMd,
-                            inputCostPer1M: (m.inputCostPer1M * 1.1 * 1_000_000).rounded() / 1_000_000,
-                            outputCostPer1M: (m.outputCostPer1M * 1.1 * 1_000_000).rounded() / 1_000_000,
-                            batchDiscount: 1),
-            providerTag: tag, precision: "", reasoning: reasoning, maker: m)
+                            inputCostPer1M: (m.inputCostPer1M * priceMultiplier * 1_000_000).rounded() / 1_000_000,
+                            outputCostPer1M: (m.outputCostPer1M * priceMultiplier * 1_000_000).rounded() / 1_000_000,
+                            batchDiscount: 1, cachedInputCostPer1M: m.cachedInputCostPer1M),
+            providerTag: tag, precision: "", reasoning: reasoning, ocrMeasured: ocrMeasured, maker: m)
     }
 
     /// The route that reaches `model` through OpenRouter: itself for an OpenRouter model, the maker's route for a
@@ -726,7 +747,8 @@ struct OpenRouterRoute: Sendable, Equatable {
         return OpenRouterRoute(
             model: LLMModel(id: m.id, displayName: m.displayName, provider: m.provider, supportsThinking: m.supportsThinking,
                             returnsMd: m.returnsMd, inputCostPer1M: model.inputCostPer1M,
-                            outputCostPer1M: model.outputCostPer1M, batchDiscount: m.batchDiscount),
+                            outputCostPer1M: model.outputCostPer1M, batchDiscount: m.batchDiscount,
+                            cachedInputCostPer1M: model.cachedInputCostPer1M),
             providerTag: providerTag, precision: precision, reasoning: reasoning, ocrMeasured: ocrMeasured, maker: maker,
             pinned: pinned)
     }

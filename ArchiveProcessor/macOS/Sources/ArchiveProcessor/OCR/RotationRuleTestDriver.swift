@@ -169,7 +169,7 @@ enum RotationRuleTestDriver {
                 && (majorityBody?["provider"] as? [String: Any])?["data_collection"] as? String == "deny")
         // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 6): a direct key asks the run's own OCR model, never a
         // separate rotation model.
-        let geminiOCR = LLMModel.geminiModels[0]
+        let geminiOCR = LLMModel.geminiModels.first { $0.id == "gemini-3.8-flash" }!
         await wire.set(status: 200, letter: "D")
         _ = await OCRProcessor.detectRotation(imageURL: blankPage, provider: .gemini, apiKey: "k", mode: .agreement,
                                               gatewayConfig: nil, ocrModel: geminiOCR)
@@ -198,6 +198,9 @@ enum RotationRuleTestDriver {
         } else {
             results.append("SKIP: 3 unbudgeted Gemini thinking: 3.1 Pro or 3 Flash Preview not in the catalog")
         }
+        let hydrogenConfig = await geminiConfig(LLMModel.geminiModels[0])
+        check("3 Hydrogen comparison uses Low under the output ceiling",
+              level(hydrogenConfig) == "low" && hydrogenConfig?["maxOutputTokens"] as? Int == ceiling)
         let budgeted = await geminiConfig(geminiOCR)
         check("3 a thinking Gemini model keeps its Low budget and no ceiling",
               !geminiOCR.supportsThinking || ((budgeted?["thinkingConfig"] as? [String: Any])?["thinkingBudget"] as? Int
@@ -306,7 +309,7 @@ enum RotationRuleTestDriver {
               abs(cost(.agreement, gateway: true) - 1000 * 45.0 / 476.0 * 0.0037) < 1e-9)
         check("6 llmSingle on the gateway costs one call a page", abs(cost(.llmSingle, gateway: true) - 3.7) < 1e-9)
         check("6 the rule costs nothing off the gateway with an unpriced model", cost(.agreement, gateway: false) == 0)
-        let geminiModel = LLMModel.geminiModels[0]
+        let geminiModel = LLMModel.geminiModels.first { $0.id == "gemini-3.8-flash" }!
         let perCall = (4 * CostEstimator.estimatedRotationCandidateTokens(for: .gemini) + CostEstimator.estimatedRotationPromptTokens)
             / 1_000_000 * geminiModel.inputCostPer1M
             + (CostEstimator.estimatedRotationOutputTokens

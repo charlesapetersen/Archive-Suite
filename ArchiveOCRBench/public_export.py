@@ -346,6 +346,14 @@ def public_corpus(public, scorers, vision, names):
                 "answered": full["ok"], "pages": full["n"], "original": original,
                 "strata": per_stratum, "gpu_minutes": None,
             })
+    hydrogen = scorers.get("hydrogen_public")
+    if hydrogen:
+        models.append({
+            "name": "Gemini 4 Hydrogen (Low, Antigravity subscription)", "mode": "cloud",
+            "nes": hydrogen["strict_nes"], "answered": hydrogen["read"], "pages": hydrogen["pages"],
+            "original": None, "gpu_minutes": None,
+            "strata": {key: row["strict_h2"] for key, row in hydrogen["by_stratum"].items()},
+        })
     refs = defaultdict(dict)
     for row in public.get("rows", []):
         refs[row["route"]][row["stratum"]] = row
@@ -376,6 +384,8 @@ def public_corpus(public, scorers, vision, names):
         "strata": strata, "pages": pages, "reference_pages": reference_pages,
         "open_sweep": sorted(models, key=lambda row: -row["nes"]),
         "references": references, "specialists": specialists,
+        "hydrogen": select(hydrogen or {}, "pages", "read", "strict_nes", "answered_nes",
+                           "paired_vs_38_on_440", "paired_vs_37_on_895"),
         "churro_overlap": select(public.get("churro_overlap") or {}, "churro_test_pages", "bench_pages",
                                  "overlap_895", "overlap_440", "overlap_455", "exact_bytes", "perceptual", "by_stratum"),
         "vision_language_auto": vision_rows,

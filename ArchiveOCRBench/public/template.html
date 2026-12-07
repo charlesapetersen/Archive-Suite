@@ -408,6 +408,12 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
           <p class="note">Blue marks higher accuracy, amber marks the middle and terracotta marks lower accuracy. A dash means the result isn’t available. Hover over a short heading for its full collection name.</p>
           <div id="strata-tabs" class="tabs" role="tablist" aria-label="Scripts in the score matrix"></div><div id="heatmap" role="tabpanel" tabindex="0"></div>
         </details>
+        <details id="hydrogen-measurement" hidden>
+          <summary>Gemini 4 Hydrogen measurement card</summary>
+          <p id="hydrogen-result"></p>
+          <p>On 3 December 2026, Gemini 4 Hydrogen (Low) read the fixed public benchmark through the signed-in Antigravity command-line tool at $0 in API charges. The tool opened one frozen JPEG per request and used the benchmark transcription prompt. Each page was scored against its existing reference transcription. A missing or unparsed reply counted as zero in the all-page score.</p>
+          <p>Matched scores include pages both routes finished. They compare the observed routes, including their request and thinking settings. The new Processor API configurations use the direct Gemini API and OpenRouter pinned to standard Google AI Studio. The public benchmark measured the subscription configuration.</p>
+        </details>
       </article>
     </section>
     <section class="chapter" id="newspapers" aria-labelledby="newspapers-title">
@@ -957,6 +963,17 @@ for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) 
     card.append(node("strong", row.title), node("small", `${row.script} · ${row.pages} pages`));
     return card;
   }));
+}
+const hydrogen = corpus.hydrogen;
+if (hydrogen?.pages) {
+  const points = n => (n > 0 ? "+" : "") + number(100 * n, 2);
+  const comparison = (row, name, pages) =>
+    `Against ${name}, the difference was ${points(row.delta)} points on ${row.n} matched pages of ${pages} (95% interval ${points(row.lo)} to ${points(row.hi)}, p = ${row.p.toFixed(4)}).`;
+  get("hydrogen-measurement").hidden = false;
+  get("hydrogen-result").textContent =
+    `${hydrogen.read} of ${hydrogen.pages} pages finished. Text similarity was ${pct(100 * hydrogen.strict_nes, 2)} across all pages and ${pct(100 * hydrogen.answered_nes, 2)} on finished pages. ` +
+    comparison(hydrogen.paired_vs_38_on_440, "Gemini 3.8 Flash", corpus.reference_pages) + " " +
+    comparison(hydrogen.paired_vs_37_on_895, "Gemini 3.7 Flash", corpus.pages);
 }
 const matrixRows = [...corpus.open_sweep, ...corpus.references];
 function scoreCell(score, title) {

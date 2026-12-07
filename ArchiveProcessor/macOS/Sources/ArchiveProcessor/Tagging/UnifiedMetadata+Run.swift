@@ -8,8 +8,8 @@ import ProcessorCore
 /// 8,000 characters, else the first 6,000 and the last 2,000 around an omission marker, owner 2026-11-25), its
 /// neighbours' openings, the dates a rule found in them, and the collection's numeric date order. On the measured route
 /// (a remote gateway) it goes to Gemini 3.7 Flash with the page images, the first eight and the last two at 1,600 px,
-/// the arm that cleared the lead trial (`segbench-results/metadata-unified-lead.md`); elsewhere it goes text only to
-/// the run's own text route. A model on this Mac keeps the separate calls: the open-model row (Qwen3.6 27B, unified, no
+/// the existing gateway configuration. Direct and OpenRouter runs use the selected model for text-only unified
+/// metadata, with Gemini 4 Hydrogen as their Gemini default. The subscription pilot used images. A model on this Mac keeps the separate calls: the open-model row (Qwen3.6 27B, unified, no
 /// images) lost the sender and the title against them (`segbench-results/metadata-unified.md`).
 ///
 /// Every value the reply fills goes through the checks the separate calls' values went through: its date through

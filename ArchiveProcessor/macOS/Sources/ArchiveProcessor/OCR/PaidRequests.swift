@@ -60,25 +60,31 @@ struct PaidRequests: Sendable {
         let outputTokens: Double
         let perPage: Double?
         let multiplier: Double
+        let cachedInput: Double?
 
         init(input: Double, output: Double, imageProvider: LLMProvider, outputTokens: Double = 850,
-             perPage: Double? = nil, multiplier: Double = 1) {
+             perPage: Double? = nil, multiplier: Double = 1, cachedInput: Double? = nil) {
             self.input = input
             self.output = output
             self.imageProvider = imageProvider
             self.outputTokens = outputTokens
             self.perPage = perPage
             self.multiplier = multiplier
+            self.cachedInput = cachedInput
         }
 
         init(model: LLMModel, imageProvider: LLMProvider? = nil, outputTokens: Double = 850) {
             self.init(input: model.inputCostPer1M, output: model.outputCostPer1M,
                       imageProvider: imageProvider ?? model.measuredModel.provider,
-                      outputTokens: outputTokens + CostEstimator.estimatedThinkingTokens(for: model))
+                      outputTokens: outputTokens + CostEstimator.estimatedThinkingTokens(for: model),
+                      cachedInput: model.cachedInputCostPer1M)
         }
 
-        private func amount(inputTokens: Double, outputTokens: Double, extra: Double = 0) -> Double? {
-            PaidRequests.nonnegative((inputTokens * input + outputTokens * output + extra) * multiplier / 1_000_000)
+        private func amount(inputTokens: Double, outputTokens: Double, cachedTokens: Double = 0,
+                            extra: Double = 0) -> Double? {
+            let inputCost = CostEstimator.inputCost(promptTokens: inputTokens, cachedTokens: cachedTokens,
+                                                    standardRate: input, cachedRate: cachedInput)
+            return PaidRequests.nonnegative((inputCost + (outputTokens * output + extra) / 1_000_000) * multiplier)
         }
 
         func estimate(forJSON body: [String: Any]) -> Double? {
@@ -127,13 +133,16 @@ struct PaidRequests: Sendable {
                     + (PaidRequests.number(gemini["thoughtsTokenCount"]) ?? 0)
                 let total = PaidRequests.number(gemini["totalTokenCount"])
                 guard reply > 0 || total != nil || gemini["candidatesTokenCount"] != nil else { return nil }
-                return amount(inputTokens: prompt, outputTokens: max(reply, (total ?? 0) - prompt))
+                return amount(inputTokens: prompt, outputTokens: max(reply, (total ?? 0) - prompt),
+                              cachedTokens: PaidRequests.number(gemini["cachedContentTokenCount"]) ?? 0)
             }
             guard let usage = json["usage"] as? [String: Any] else { return nil }
             if let prompt = PaidRequests.number(usage["prompt_tokens"]),
                let reply = PaidRequests.number(usage["completion_tokens"]) {
+                let details = usage["prompt_tokens_details"] as? [String: Any]
                 return amount(inputTokens: prompt,
-                              outputTokens: max(reply, (PaidRequests.number(usage["total_tokens"]) ?? 0) - prompt))
+                              outputTokens: max(reply, (PaidRequests.number(usage["total_tokens"]) ?? 0) - prompt),
+                              cachedTokens: PaidRequests.number(details?["cached_tokens"]) ?? 0)
             }
             if let prompt = PaidRequests.number(usage["input_tokens"]),
                let reply = PaidRequests.number(usage["output_tokens"]) {

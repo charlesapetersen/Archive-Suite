@@ -122,6 +122,17 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn("16/440", pub895["gemini3.8-flash"]["note"])
         self.assertIn("16/440", pub895["fs-churro"]["note"])
 
+    def test_hydrogen_public_row_keeps_subscription_provenance(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        source = json.loads(build.HYDROGEN_PUBLIC.read_text())["public_895"]
+        scorers = data["ocr_scorers"]
+        self.assertEqual(scorers["hydrogen_public"], source)
+        row = next(r for r in scorers["public895"] if r["route"] == "Gemini 4 Hydrogen (Low)")
+        self.assertEqual((row["family"], row["ok"], row["n"], row["nes"]),
+                         ("Antigravity subscription", 891, 895, source["strict_nes"]))
+        self.assertIsNone(row["added_rate"])
+        self.assertEqual(source["paired_vs_38_on_440"]["n"], 418)
+
     def test_gpt_image_sweep_keeps_the_matched_dating_and_heldout_rotation_support(self):
         data = json.loads((ROOT / "data" / "panel-data.json").read_text())
         report = json.loads(build.MODEL_SWEEP_CHATGPT.read_text())

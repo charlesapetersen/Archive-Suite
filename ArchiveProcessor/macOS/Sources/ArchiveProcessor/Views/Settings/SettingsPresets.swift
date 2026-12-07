@@ -45,7 +45,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         case .localHD:
             return "A reader the app downloads and runs on this Mac (Qwen3.5 9B or Qwen3-VL 8B) for harder pages and handwriting. Free and offline, one page at a time. Your own model server is in Settings › Advanced."
         case .cloud:
-            return "Your API key for the highest accuracy on hard scans, handwriting and metadata, at the provider's price per page."
+            return "Uses your API key for OCR and metadata. Gemini 4 Hydrogen is the recommended Gemini and OpenRouter reader. Gemini 3.8 Flash is the faster, lower-cost option."
         case .cluster:
             return "Tells the app's picks you have a university Slurm cluster: bulk OCR runs prepared for it are imported in Process Files, and the finishing steps run on this Mac."
         }

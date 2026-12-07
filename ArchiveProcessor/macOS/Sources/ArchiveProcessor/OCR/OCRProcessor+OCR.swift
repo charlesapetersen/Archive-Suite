@@ -720,8 +720,8 @@ extension OCRProcessor {
         let urlString = "https://generativelanguage.googleapis.com/v1beta/models/\(model.id):generateContent?key=\(apiKey)"
         guard let url = URL(string: urlString) else { return "" }
         var body: [String: Any] = ["contents": [["parts": [["text": prompt]]]]]
-        if let thinking = thinkingLevel {
-            body["generationConfig"] = ["thinkingConfig": ["thinkingBudget": thinking.budgetTokens(for: .classification)]]
+        if let config = GeminiClient.thinkingConfig(model: model, level: thinkingLevel, purpose: .classification) {
+            body["generationConfig"] = ["thinkingConfig": config]
         }
         var request = URLRequest(url: url, timeoutInterval: 30)
         request.httpMethod = "POST"

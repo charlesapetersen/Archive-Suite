@@ -67,9 +67,10 @@ enum OCRRefusalFallbackTestDriver {
 
         // The default and the two new entries.
         let gemini = LLMProvider.gemini.models
-        check("the default Gemini OCR model is gemini-3.8-flash", gemini.first?.id == "gemini-3.8-flash")
+        check("the default Gemini OCR model is gemini-4-hydrogen", gemini.first?.id == LLMModel.hydrogenID)
+        let flashEntry = gemini.first { $0.id == "gemini-3.8-flash" }
         check("3.8 Flash carries its introductory price, $0.75 / $3.75 per 1M",
-              gemini.first?.inputCostPer1M == 0.75 && gemini.first?.outputCostPer1M == 3.75)
+              flashEntry?.inputCostPer1M == 0.75 && flashEntry?.outputCostPer1M == 3.75)
         let lite = gemini.first { $0.id == "gemini-3.5-flash-lite" }
         check("gemini-3.5-flash-lite is offered at $0.30 / $2.50 per 1M",
               lite?.inputCostPer1M == 0.30 && lite?.outputCostPer1M == 2.50)
@@ -341,7 +342,7 @@ enum OCRRefusalFallbackTestDriver {
               r.text == nil && r.errorCode == OCRRefusalFallback.exhaustedCode && calls.isEmpty)
 
         // 9. Spend: thinking tokens in the estimate, second readers in the run's history and summary.
-        let flash = gemini[0]
+        let flash = gemini.first { $0.id == "gemini-3.8-flash" }!
         let est = CostEstimator.estimate(fileCount: 1000, model: flash, enableTagging: false,
                                          sendPreviousImage: false, contextCharCount: 0)
         let expectedOCR = 1000 * (CostEstimator.estimatedPromptTokens + CostEstimator.estimatedImageTokens(for: .gemini))

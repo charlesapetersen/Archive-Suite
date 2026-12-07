@@ -45,7 +45,8 @@ enum LLMTextClient {
         case .anthropic:
             return try await callAnthropic(prompt: prompt, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey, maxTokens: maxTokens, timeout: timeout)
         case .gemini:
-            return try await callGemini(prompt: prompt, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey, timeout: timeout)
+            return try await callGemini(prompt: prompt, model: model, thinkingLevel: thinkingLevel,
+                                        apiKey: apiKey, maxTokens: maxTokens, timeout: timeout)
         case .mistral:
             return try await callMistralChat(prompt: prompt, apiKey: apiKey, maxTokens: maxTokens, timeout: timeout)
         case .openai:
@@ -74,12 +75,16 @@ enum LLMTextClient {
         return content.filter { ($0["type"] as? String) == "text" }.compactMap { $0["text"] as? String }.joined()
     }
 
-    private static func callGemini(prompt: String, model: LLMModel, thinkingLevel: ThinkingLevel?, apiKey: String, timeout: TimeInterval) async throws -> String {
+    private static func callGemini(prompt: String, model: LLMModel, thinkingLevel: ThinkingLevel?, apiKey: String,
+                                   maxTokens: Int, timeout: TimeInterval) async throws -> String {
         let urlString = "https://generativelanguage.googleapis.com/v1beta/models/\(model.id):generateContent?key=\(apiKey)"
         guard let url = URL(string: urlString) else { throw OCRError.networkError("Bad URL") }
         var body: [String: Any] = ["contents": [["parts": [["text": prompt]]]]]
-        if let thinking = thinkingLevel {
-            body["generationConfig"] = ["thinkingConfig": ["thinkingBudget": thinking.budgetTokens(for: .textCompletion)]]
+        if let config = GeminiClient.thinkingConfig(model: model, level: thinkingLevel, purpose: .textCompletion) {
+            var generation: [String: Any] = ["thinkingConfig": config]
+            // Leave room for thinking even on callers that expect a short visible reply.
+            if model.isHydrogen { generation["maxOutputTokens"] = max(maxTokens, 2048) }
+            body["generationConfig"] = generation
         }
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = "POST"
@@ -88,9 +93,13 @@ enum LLMTextClient {
         let (data, _) = try await NetworkSession.data(for: request, policy: .nonIdempotent)
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let candidates = json["candidates"] as? [[String: Any]],
-              let content = candidates.first?["content"] as? [String: Any],
+              let candidate = candidates.first,
+              let content = candidate["content"] as? [String: Any],
               let parts = content["parts"] as? [[String: Any]] else { throw OCRError.networkError("bad response") }
-        return parts.compactMap { $0["text"] as? String }.joined()
+        if model.isHydrogen, candidate["finishReason"] as? String == "MAX_TOKENS" {
+            throw OCRError.networkError("Gemini reached its output limit.")
+        }
+        return parts.filter { $0["thought"] as? Bool != true }.compactMap { $0["text"] as? String }.joined()
     }
 
     // Text completion uses Mistral Small 4 (mistral-small-latest), including for a run read by Mistral OCR.

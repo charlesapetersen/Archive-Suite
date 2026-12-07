@@ -196,9 +196,17 @@ class PublicPageTests(unittest.TestCase):
                       if row["subset"] == "full895" and row["stratum"] == "all"]
         hosted = [row for row in self.internal["ocr_scorers"]["public895"]
                   if row["family"] == "gateway" and row["n"] == corpus["pages"]]
-        self.assertEqual(len(corpus["open_sweep"]), len(full_sweep) + len(hosted))
+        hydrogen = self.internal["ocr_scorers"]["hydrogen_public"]
+        subscription = [row for row in corpus["open_sweep"] if "Antigravity subscription" in row["name"]]
+        self.assertEqual(len(subscription), 1)
+        self.assertEqual((subscription[0]["nes"], subscription[0]["pages"], subscription[0]["answered"]),
+                         (hydrogen["strict_nes"], 895, 891))
+        self.assertEqual(len(subscription[0]["strata"]), 15)
+        self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"], hydrogen["paired_vs_38_on_440"])
+        self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"]["n"], 418)
+        self.assertEqual(len(corpus["open_sweep"]), len(full_sweep) + len(hosted) + len(subscription))
         self.assertEqual(self.public["summary"]["best_public"]["nes"],
-                         max(row["nes"] for row in full_sweep + hosted))
+                         max(row["nes"] for row in full_sweep + hosted + subscription))
         self.assertEqual(len(corpus["references"]), len({row["route"] for row in source["rows"]}))
         self.assertEqual(self.public["summary"]["best_mac"]["nes"], max(row["nes"] for row in self.public["mac_local"]))
         if self.internal["ovis_mac_summary"]:

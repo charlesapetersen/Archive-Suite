@@ -37,6 +37,7 @@ GATEWAY_MD = RESULTS / "gemini37-vs-38.md"  # W46.fix-ocr-scorers-paid: gateway_
 GATEWAY_CSV = RESULTS / "gemini37-vs-38-groups.csv"
 GATEWAY_ROUTES = {"gemini3.7-flash-gw"}
 HYDROGEN_MD = RESULTS / "gemini4-hydrogen-96.md"  # W46.gemini4-hydrogen-96: ocr_hydrogen96.py report, the 96 only
+HYDROGEN_PUBLIC = RESULTS / "ocr-hydrogen-complete.json"
 HYDROGEN_CSV = RESULTS / "gemini4-hydrogen-96-groups.csv"
 HYDROGEN_ROUTES = {"gemini4-hydrogen"}  # read after the cascades were built, so left out of them like the gateway's
 # W46.ocr-new-open's Mac readers and W46.ocr-new-open-boxes's granite-docling, added after the difficulty fit was built:
@@ -1167,6 +1168,16 @@ def ocr_scorers():
                 why = "; CHURRO-DS truths cleaned with Gemini 2.5 Pro" if r["route"].startswith("gemini") else ""
                 notes.append(f"CHURRO-DS test image overlap: {cnt}/{tot} pages{why} (churro-overlap.md)")
         r["note"] = "; ".join(notes) if notes else None
+    if HYDROGEN_PUBLIC.exists():
+        public_run = json.loads(HYDROGEN_PUBLIC.read_text())["public_895"]
+        out["hydrogen_public"] = public_run
+        out["public895"].append(dict.fromkeys(SCORER_FIELDS) | {
+            "route": "Gemini 4 Hydrogen (Low)", "family": "Antigravity subscription",
+            "n": public_run["pages"], "ok": public_run["read"],
+            "nes": public_run["strict_nes"], "nes_answered": public_run["answered_nes"],
+            "note": "Strict NES. See the measurement card below.",
+        })
+        out["public895"].sort(key=lambda row: -row["nes"])
     out["chaos"] = json.loads(CHAOS.read_text()) if CHAOS.exists() else None
     if TRUTH_BIAS.exists():
         tb = json.loads(TRUTH_BIAS.read_text())

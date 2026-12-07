@@ -7,6 +7,15 @@ struct GeminiClient: Sendable {
     let model: LLMModel
     let thinkingLevel: ThinkingLevel?
 
+    static let hydrogenOCROutputLimit = 8192
+
+    /// Hydrogen accepts a thinking level and defaults to High on the API. Use Low for app requests
+    /// without an explicit choice so the default follows the measured OCR setting and cost estimate.
+    static func thinkingConfig(model: LLMModel, level: ThinkingLevel?, purpose: ThinkingBudgetPurpose) -> [String: Any]? {
+        if model.isHydrogen { return ["thinkingLevel": (level ?? .low).openAIReasoningEffort] }
+        return level.map { ["thinkingBudget": $0.budgetTokens(for: purpose)] }
+    }
+
     func ocr(imageURL: URL, previousText: String? = nil, previousImageURL: URL? = nil, customPrompt: String? = nil, imageScale: Double = 1.0) async throws -> OCRResult {
         guard let jpegData = ImageEncoding.loadImageAsJPEG(url: imageURL, scale: imageScale) else {
             throw OCRError.imageLoadFailed
@@ -25,10 +34,10 @@ struct GeminiClient: Sendable {
         parts.append(["text": prompt])
 
         var generationConfig: [String: Any] = [:]
-        if let thinking = thinkingLevel {
-            let budget = thinking.budgetTokens(for: .documentOCR)
-            generationConfig["thinkingConfig"] = ["thinkingBudget": budget]
+        if let config = Self.thinkingConfig(model: model, level: thinkingLevel, purpose: .documentOCR) {
+            generationConfig["thinkingConfig"] = config
         }
+        if model.isHydrogen { generationConfig["maxOutputTokens"] = GeminiClient.hydrogenOCROutputLimit }
 
         var requestBody: [String: Any] = [
             "contents": [["parts": parts]]

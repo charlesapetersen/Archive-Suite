@@ -20,6 +20,7 @@ enum OpenRouterPrices {
         /// The listing's endpoint tag the price was read from (`deepinfra/fp8`).
         let tag: String
         let fetched: Date
+        var cachedInputPer1M: Double? = nil
     }
 
     static let defaultsKey = "openRouterEndpointPrices"
@@ -39,7 +40,7 @@ enum OpenRouterPrices {
               (body["id"] as? String) == route.model.id,
               let endpoints = body["endpoints"] as? [[String: Any]] else { return nil }
         var rows = endpoints.filter { ($0["tag"] as? String) == route.providerTag }
-        if rows.isEmpty, !route.providerTag.contains("/") {
+        if rows.isEmpty, !route.model.isHydrogen, !route.providerTag.contains("/") {
             rows = endpoints.filter {
                 let tag = $0["tag"] as? String ?? ""
                 return (tag == route.providerTag || tag.hasPrefix(route.providerTag + "/"))
@@ -53,7 +54,8 @@ enum OpenRouterPrices {
               input.isFinite, output.isFinite, input > 0, output > 0,
               input <= route.model.inputCostPer1M * maxRise, output <= route.model.outputCostPer1M * maxRise
         else { return nil }
-        return Price(inputPer1M: input, outputPer1M: output, tag: tag, fetched: now)
+        let cached = perMillion(pricing["input_cache_read"]).flatMap { $0 >= 0 && $0 <= input ? $0 : nil }
+        return Price(inputPer1M: input, outputPer1M: output, tag: tag, fetched: now, cachedInputPer1M: cached)
     }
 
     /// The listing gives dollars per token as a string ("0.0000002").
@@ -80,12 +82,14 @@ enum OpenRouterPrices {
         let m = route.model
         return LLMModel(id: m.id, displayName: m.displayName, provider: m.provider, supportsThinking: m.supportsThinking,
                         returnsMd: m.returnsMd, inputCostPer1M: price.inputPer1M, outputCostPer1M: price.outputPer1M,
-                        batchDiscount: m.batchDiscount)
+                        batchDiscount: m.batchDiscount,
+                        cachedInputCostPer1M: m.cachedInputCostPer1M == nil ? nil : price.cachedInputPer1M ?? m.cachedInputCostPer1M)
     }
 
     /// Where the price came from, for the Settings note.
     static func source(_ route: OpenRouterRoute, _ prices: [String: Price]? = nil) -> String {
         guard let price = (prices ?? stored())[route.model.id] else {
+            if route.model.isHydrogen { return "catalog price for Google AI Studio standard" }
             return route.maker == nil ? "the price the bench paid (OpenRouter's listing not read yet)"
                 : "the maker's own price plus a tenth, until OpenRouter's listing is read"
         }

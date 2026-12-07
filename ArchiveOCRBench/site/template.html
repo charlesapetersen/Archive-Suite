@@ -523,6 +523,13 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th>Answered</th><th>NES</th><th>Added</th><th>Rewritten</th><th>cMER</th><th>Bag-of-words F1</th><th>Gap</th><th>Suspect</th><th>Precision</th><th>Recall</th></tr></thead><tbody id="sc-own"></tbody></table></div>
     <p class="note">The 895 public pages, each route over the pages its run covered. Order is OmniDocBench's reading-order edit over the truth's paragraphs or lines (lower is better); the 96's truth has no blocks to order.</p>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Answered</th><th>NES</th><th>Added</th><th>Rewritten</th><th>cMER</th><th>Bag-of-words F1</th><th>Gap</th><th>Order (pages)</th></tr></thead><tbody id="sc-pub"></tbody></table></div>
+    <details id="sc-hydrogen-card" hidden>
+      <summary>Gemini 4 Hydrogen measurement card</summary>
+      <p id="sc-hydrogen-result"></p>
+      <p>3 December 2026. Antigravity CLI subscription, Gemini 4 Hydrogen (Low), $0 API charges. One frozen JPEG per request, opened by the CLI, with the benchmark transcription prompt. Existing reference transcriptions from all fifteen strata. Strict text similarity assigns zero to missing or unparsed replies. Paired results compare only pages both configurations answered.</p>
+      <p>Processor’s API configurations are direct Google Gemini API and OpenRouter pinned to standard Google AI Studio. Both use Low by default. Standard prices per million tokens are $1.50 input, $7.50 output including thinking, and $0.075 cached input, with a 1,048,576-token context. Direct batch is half price. Gemini 3.8 Flash stays available for lower cost and faster reads. The 895-page result measures the subscription configuration.</p>
+      <p><a href="../README.md#gemini-4-hydrogen">Full measurement card, API rates and metadata evidence</a></p>
+    </details>
     <p class="note" id="sc-chaos-note"></p>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Pages read</th><th>Copied as printed</th><th>Corrected to the expected word</th><th>Other</th><th>NES</th></tr></thead><tbody id="sc-chaos"></tbody></table></div>
     <p class="note" id="sc-bias-note"></p>
@@ -1772,6 +1779,16 @@ if (SC) {
   const head = r => '<td>' + r.route + ' <span class="meta">' + r.family + '</span></td><td>' + r.ok + ' of ' + r.n + '</td><td>' + p1(r.nes) + '</td><td>' + p1(r.added_rate) + '</td><td>' + p1(r.rewritten_rate) + '</td><td>' + p1(r.cmer) + '</td><td>' + p1(r.nb_bowF1) + '</td><td>' + p1(r.nb_gap) + '</td>';
   document.getElementById('sc-own').innerHTML = SC.owner96.map(r => '<tr>' + head(r) + '<td>' + p1(r.suspect_rate) + '</td><td>' + p0(r.suspect_precision) + '</td><td>' + p0(r.suspect_recall) + '</td></tr>').join('');
   document.getElementById('sc-pub').innerHTML = SC.public895.map(r => '<tr>' + head(r).replace('</span></td>', '</span>' + (r.note ? ' <span class="meta">(' + r.note + ')</span>' : '') + '</td>') + '<td>' + (r.order_edit === null ? '—' : r.order_edit.toFixed(3) + ' (' + r.order_pages + ')') + '</td></tr>').join('');
+  const h = SC.hydrogen_public;
+  if (h) {
+    const pct = n => (100 * n).toFixed(2);
+    const pair = (row, name, total) => `+${pct(row.delta)} points vs ${name} on ${row.n} matched pages of ${total} (95% interval +${pct(row.lo)} to +${pct(row.hi)}, p = ${row.p.toFixed(4)}).`;
+    document.getElementById('sc-hydrogen-card').hidden = false;
+    document.getElementById('sc-hydrogen-result').textContent =
+      `${h.read}/${h.pages} parsed. Strict NES ${pct(h.strict_nes)}%, answered-only NES ${pct(h.answered_nes)}%. ` +
+      pair(h.paired_vs_38_on_440, 'Gemini 3.8 Flash', 440) + ' ' +
+      pair(h.paired_vs_37_on_895, 'Gemini 3.7 Flash', h.pages);
+  }
   const CH = SC.chaos;
   if (CH) {
     document.getElementById('sc-chaos-note').textContent = 'The altered-word probe (CHAOS-Bench\'s idea): ' + CH.altered_words + ' words on ' + CH.pages + ' typewritten owner pages had one letter replaced by another of the same page\'s type (' + CH.made + ' made, ' + CH.rejected_by_eye + ' left out after an eye check). A reader that copies is reading the page; one that corrects writes the word it expects.';
