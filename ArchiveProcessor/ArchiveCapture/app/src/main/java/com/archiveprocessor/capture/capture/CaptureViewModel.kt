@@ -137,6 +137,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      * Restoring a paired queue calls enqueueUpload from init, so both registries must already exist. */
     private val inFlightUploads = OutstandingSends<Long>()
     private val uploadJobs = mutableMapOf<Long, Job>()
+    /** A retiring capture owns its JPEG until the upload has joined and any gallery copy has finished. */
+    private val deletingItems = mutableSetOf<Long>()
 
     private fun newGroupId() = "g" + UUID.randomUUID().toString().take(8)
 
@@ -549,11 +551,14 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         resendOrEnqueue(updated)
     }
 
-    /** Re-send a just-changed item: enqueue now if it's idle, else flag it to be re-sent when its in-flight
-     *  upload settles. This is the fix for a per-page Q3 toggle / reclassify racing an in-flight upload —
-     *  the `inFlightUploads` guard would otherwise suppress the re-enqueue and silently drop the change. */
+    /** Re-send a just-changed item. Defer while an upload is settling or a delete still owns the JPEG.
+     *  If the delete keeps the photo, its requeue sends the current metadata. */
     private fun resendOrEnqueue(item: CapturedItem) {
-        if (inFlightUploads.contains(item.id)) markNeedsResend(item.id) else enqueueUpload(item)
+        if (item.id in deletingItems || inFlightUploads.contains(item.id)) {
+            markNeedsResend(item.id)
+        } else {
+            enqueueUpload(item)
+        }
     }
 
     /** Return a page to the queue after a send that the pairing outlived (W23.m1): PENDING with no stale
@@ -615,9 +620,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         performDelete(id, retireToGallery)
     }
 
-    /** Ids whose delete is running, so a fast re-tap can't start a second one against the same file. */
-    private val deletingItems = mutableSetOf<Long>()
-
     /** Destroy one capture, safely. The item's upload is cancelled AND JOINED before the bytes go away
      *  (see [retireCapture]): the upload coroutine opens the file itself, so a delete that wins that race
      *  is the one way this app can lose a page with no copy anywhere — not on the phone, not on the Mac.
@@ -633,28 +635,28 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         if (retireToGallery) statusMessage = "Saving a copy to your gallery…"
         else if (job != null) statusMessage = "Stopping the transfer…"
         viewModelScope.launch {
-            try {
-                val outcome = retireCapture(job, target.file,
+            val outcome = try {
+                retireCapture(job, target.file,
                     retire = if (retireToGallery) { f -> PhoneBackup.saveJpegToGallery(app, f) } else null)
-                if (isClearing) return@launch   // Clear took the whole session while we were joining
-                when (outcome) {
-                    // The gallery copy failed, so this is still the only copy in existence — keep it.
-                    DeleteOutcome.KEPT_RETIRE_FAILED -> {
-                        statusMessage = "Couldn't save a copy to your gallery — the photo was kept. " +
-                            "Try \"Save to phone\", then delete again."
-                        requeueAfterKeptDelete(id)
-                    }
-                    DeleteOutcome.RETIRED_TO_GALLERY -> {
-                        removeDeleted(id, target.file)
-                        statusMessage = "Copied to your gallery (Pictures/Archive Capture) and removed"
-                    }
-                    DeleteOutcome.DELETED -> {
-                        removeDeleted(id, target.file)
-                        statusMessage = uploadSummary()
-                    }
-                }
             } finally {
+                // Releasing and handling the outcome share one main-thread turn. A kept photo can enqueue again.
                 deletingItems.remove(id)
+            }
+            if (isClearing) return@launch   // Clear took the whole session while we were joining
+            when (outcome) {
+                DeleteOutcome.KEPT_RETIRE_FAILED -> {
+                    statusMessage = "Couldn't save a copy to your gallery — the photo was kept. " +
+                        "Try \"Save to phone\", then delete again."
+                    requeueAfterKeptDelete(id)
+                }
+                DeleteOutcome.RETIRED_TO_GALLERY -> {
+                    removeDeleted(id, target.file)
+                    statusMessage = "Copied to your gallery (Pictures/Archive Capture) and removed"
+                }
+                DeleteOutcome.DELETED -> {
+                    removeDeleted(id, target.file)
+                    statusMessage = uploadSummary()
+                }
             }
         }
     }
@@ -687,6 +689,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     /** A photo confirmed received by the Mac is durably safe there, so remove it from the phone
      *  (frees storage; keeps the strip showing only in-flight/queued pages, never a growing pile). */
     private fun removeConfirmed(item: CapturedItem) {
+        if (item.id in deletingItems) return
         // Guard by identity + state so a stale delayed-removal can never delete a different/newer photo
         // that reused this id (e.g. after Clear resets the id counter) — only the same, still-UPLOADED file.
         val i = items.indexOfFirst { it.id == item.id && it.file == item.file }
@@ -878,6 +881,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Upload ----
 
     private fun enqueueUpload(item: CapturedItem) {
+        if (item.id in deletingItems) return
         val c = client ?: return
         if (c is UsbAccessoryTransport && (!usbDrainReady || uploadJobs.isNotEmpty())) return
         // W23.m8 — the single choke point every send passes through (resume, auto-retry, manual Retry,

@@ -2567,6 +2567,10 @@ case is proven non-vacuous — swapping `cancelAndJoin()` for a bare `cancel()` 
 unit suite 25/25; `assembleDebug` + `testDebugUnitTest` clean, 0 warnings.
 (`capture/{CaptureModels,CaptureViewModel}.kt`, `ui/CaptureScreen.kt`.)
 
+**2026-12-07 follow-up.** Android now blocks new uploads and confirmed-upload cleanup while a photo is
+being retired. If the gallery copy fails, the photo stays on the phone and any outstanding send can resume
+with its current metadata. (accepted: fixed by `W50.rc2-comp-s211-verify`, [S-211](../verification/SUSPECTS.md#s-211--android-delete-does-not-block-concurrent-uploads-or-confirmed-upload-removal-while-retiring-a-photo))
+
 **Not covered here:** W23.m1 (re-pairing leaves an upload owned by the OLD Mac) is a separate finding on the
 same file and stays open.
 

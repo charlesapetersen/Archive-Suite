@@ -21619,3 +21619,9 @@ No migration written: nothing to migrate.
   Verified full `ops/verify/leaks-harvest.sh notes` under `mac-heavy-lock`: `299` tests passed with `0` failures and **`0 leaked node(s), 0 bytes, in 0 root(s): 0 ours, 0 framework`** (down from `19` `OURS` roots / `1,732` nodes / `238,688` bytes).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s199-verify -->
+- [x] **W50.rc2-comp-s211-verify — Block concurrent uploads and confirmed-upload removal while Android deletes a photo [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced Gemini's [S-211](verification/SUSPECTS.md#s-211--android-delete-does-not-block-concurrent-uploads-or-confirmed-upload-removal-while-retiring-a-photo) on `c56fc224f`. With the gallery operation paused, Retry and pairing moved deleting photos from `FAILED` and `PENDING` to `UPLOADING`. In a separate case the 650 ms confirmation callback removed the JPEG before the gallery opened it.
+  Android now holds the per-photo delete guard through the gallery operation, blocks competing uploads and cleanup, and defers metadata resends. A failed gallery copy releases the guard before requeueing the kept photo.
+  Three regression cases failed on the unpatched code. All five deletion cases and the full Android `./gradlew testDebugUnitTest` suite passed after the fix (112/112).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s211-verify -->
