@@ -426,6 +426,8 @@ One call after OCR per document with text (never a box or folder label, nor a Ma
 Process Files and Live Capture's automatic tagging, on every route but a model on this Mac (which keeps §5, §8, §9's trace
 and §10). The bench's lead request (`segbench/metadata_unified.lead_prompt`; `test_metadata_unified_app.py` compares the
 template, and `UnifiedMetadataTests` checks the rendered prompts byte for byte), measured GO with page images (`segbench-results/metadata-unified-lead.md`).
+The [shipped gateway replay](segbench-results/metadata-gateway-replay.md) measures Gemini 3.7 Flash
+on the same panel, including dates after evidence checking and propagation.
 
 - **Text:** every page, trimmed, a blank line between; up to 8,000 characters whole, else the first 6,000 and the last
   2,000 around the omission marker `[... middle of document omitted ...]` (owner, 2026-11-25), so a long letter's

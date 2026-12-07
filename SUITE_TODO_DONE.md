@@ -21344,3 +21344,10 @@ the same three lines and landing them separately would silently revert part of t
   Rebuilt ArchiveOCRBench. All four replayed PDFs passed qpdf and preserved their page streams and existing annotations.
   No migration written: nothing to migrate.
   <!-- /W52.proc-note-link-vlm-holdout-eval -->
+- [x] **W46.p21-unified-route-measure — Measure the shipped unified gateway metadata route and final dates [S-M]** · §Document processing review — W46 (lane: segbench) (uses: light,paid) · Completed 2026-12-06 (this commit).
+  Replayed the production Gemini 3.7 Flash image request on all 150 frozen documents through the Stanford AI API Gateway, with 339 JPEG slots. The 150 combined calls, 150 separate traces and 35 shared date-image calls succeeded on the first attempt. Estimated $2.37 and billed $1.123347 under the $7 cap.
+  Against the owner's tags, the combined path gave 107/135 exact final years versus 112/135 for the separate trace (−3.70 points, paired 95% interval −8.15 to +0.74), and 18/135 false explicit years versus 13/135 (+3.70 points, 0.00 to +7.41). Both gave 72/93 exact year-and-month pairs. The two proposed enclosures had their own text years and their covers fell outside the replay. A synthetic pair verified the Swift cover propagation.
+  Recipient F1 was 0.882 versus 0.955 and 0.932 for the separate Gemini 3.8 Flash entity runs (both paired intervals crossed zero). Among owner-checked fields, the combined call gained two titles and two publication names, and lost two bylines and three publication dates. Treat the combined route as a lower-call option with accuracy trade-offs. Prefer separate calls when exact years, recipients or publication dates take priority.
+  Rebuilt ArchiveOCRBench and ran 29 bench tests and 105 focused segbench tests. Removed rebuildable images and Swift build files. Retained private request fingerprints, receipts and scoring rows for review. [Report, paired intervals and reference provenance](ArchiveProcessor/segbench-results/metadata-gateway-replay.md).
+  No migration written: nothing to migrate.
+  <!-- /W46.p21-unified-route-measure -->

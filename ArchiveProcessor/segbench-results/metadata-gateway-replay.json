@@ -1,0 +1,801 @@
+{
+  "accounted_usd": 1.123347005,
+  "aggregate_request_sha256": "834ea4bb7dc8e5ac4e5a006fc74b1f1d7bad864a70092885a5d2ccf34c56cea1",
+  "bill_usd": 1.123347005,
+  "calls": {
+    "dateImage": {
+      "accounted_usd": 0.093162001,
+      "attempted": 35,
+      "finish": {
+        "stop": 35
+      },
+      "http_200": 35,
+      "input_tokens": 64131,
+      "median_seconds": 8.454494791978505,
+      "output_tokens": 12017,
+      "spend_usd": 0.093162001
+    },
+    "trace": {
+      "accounted_usd": 0.250230001,
+      "attempted": 150,
+      "finish": {
+        "stop": 150
+      },
+      "http_200": 150,
+      "input_tokens": 188280,
+      "median_seconds": 5.385349437507102,
+      "output_tokens": 29072,
+      "spend_usd": 0.250230001
+    },
+    "unified": {
+      "accounted_usd": 0.779955003,
+      "attempted": 150,
+      "finish": {
+        "stop": 150
+      },
+      "http_200": 150,
+      "input_tokens": 821565,
+      "median_seconds": 6.275794020999456,
+      "output_tokens": 43675,
+      "spend_usd": 0.779955003
+    }
+  },
+  "combined_images": 339,
+  "date_images": 52,
+  "dates": {
+    "by_tag_class": {
+      "year": {
+        "combined": 28,
+        "delta": -0.02631578947368421,
+        "hi": 0.07894736842105263,
+        "lo": -0.13157894736842105,
+        "n": 38,
+        "only_combined": 2,
+        "only_separate": 3,
+        "separate": 29
+      },
+      "year+DU": {
+        "combined": 2,
+        "delta": -0.1111111111111111,
+        "hi": 0.0,
+        "lo": -0.3333333333333333,
+        "n": 9,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 3
+      },
+      "year+month": {
+        "combined": 77,
+        "delta": -0.03409090909090909,
+        "hi": 0.0,
+        "lo": -0.07954545454545454,
+        "n": 88,
+        "only_combined": 0,
+        "only_separate": 3,
+        "separate": 80
+      }
+    },
+    "counts": {
+      "combined": 150,
+      "combined_sent_with": 0,
+      "no_year_tag_ambiguous": 1,
+      "no_year_tag_decade": 13,
+      "no_year_tag_undated": 1,
+      "separate": 150,
+      "separate_sent_with": 0
+    },
+    "evidence": {
+      "combined": {
+        "estimate": 11,
+        "image": 9,
+        "none": 8,
+        "text": 122
+      },
+      "separate": {
+        "estimate": 23,
+        "image": 14,
+        "none": 4,
+        "stamp": 1,
+        "text": 108
+      }
+    },
+    "pairs": {
+      "Date Uncertain": {
+        "combined": 16,
+        "delta": -0.07407407407407407,
+        "hi": -0.02962962962962963,
+        "lo": -0.11851851851851852,
+        "n": 135,
+        "only_combined": 0,
+        "only_separate": 10,
+        "separate": 26
+      },
+      "any wrong year": {
+        "combined": 24,
+        "delta": 0.014814814814814815,
+        "hi": 0.05925925925925926,
+        "lo": -0.02962962962962963,
+        "n": 135,
+        "only_combined": 6,
+        "only_separate": 4,
+        "separate": 22
+      },
+      "any year on a tagless document": {
+        "combined": 11,
+        "delta": -0.06666666666666667,
+        "hi": 0.0,
+        "lo": -0.2,
+        "n": 15,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 12
+      },
+      "exact year": {
+        "combined": 107,
+        "delta": -0.037037037037037035,
+        "hi": 0.007407407407407408,
+        "lo": -0.08148148148148149,
+        "n": 135,
+        "only_combined": 2,
+        "only_separate": 7,
+        "separate": 112
+      },
+      "exact year and month": {
+        "combined": 72,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 93,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 72
+      },
+      "explicit year on a tagless document": {
+        "combined": 4,
+        "delta": -0.06666666666666667,
+        "hi": 0.0,
+        "lo": -0.2,
+        "n": 15,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 5
+      },
+      "false explicit year": {
+        "combined": 18,
+        "delta": 0.037037037037037035,
+        "hi": 0.07407407407407407,
+        "lo": 0.0,
+        "n": 135,
+        "only_combined": 6,
+        "only_separate": 1,
+        "separate": 13
+      },
+      "month": {
+        "combined": 75,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 93,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 75
+      },
+      "wrong own-evidence year": {
+        "combined": 22,
+        "delta": 0.044444444444444446,
+        "hi": 0.08888888888888889,
+        "lo": 0.007407407407407408,
+        "n": 135,
+        "only_combined": 7,
+        "only_separate": 1,
+        "separate": 16
+      }
+    }
+  },
+  "deployments_observed": 1,
+  "entities": {
+    "baselines": {
+      "8k": {
+        "recipient": {
+          "all": {
+            "combined": 0.8823529411764706,
+            "diff": -0.07287093942054435,
+            "hi": 0.011941056910569126,
+            "lo": -0.16505056824105924,
+            "n": 67,
+            "separate": 0.9552238805970149
+          },
+          "draft": {
+            "combined": 0.8837209302325582,
+            "diff": -0.06940406976744184,
+            "hi": 0.022780832678711782,
+            "lo": -0.1678205810994733,
+            "n": 63,
+            "separate": 0.953125
+          },
+          "owner": {
+            "combined": 0.8571428571428571,
+            "diff": -0.1428571428571429,
+            "hi": 0.0,
+            "lo": -0.33333333333333337,
+            "n": 4,
+            "separate": 1.0
+          }
+        },
+        "sender": {
+          "all": {
+            "combined": 0.8372093023255814,
+            "diff": 0.037209302325581395,
+            "hi": 0.15166823308270672,
+            "lo": -0.07101834990895084,
+            "n": 68,
+            "separate": 0.8
+          },
+          "draft": {
+            "combined": 0.8292682926829268,
+            "diff": 0.022545603607296516,
+            "hi": 0.13076923076923075,
+            "lo": -0.08541121366579418,
+            "n": 65,
+            "separate": 0.8067226890756303
+          },
+          "owner": {
+            "combined": 1.0,
+            "diff": 0.33333333333333337,
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 3,
+            "separate": 0.6666666666666666
+          }
+        },
+        "sending_place": {
+          "all": {
+            "combined": 0.8059701492537313,
+            "diff": -0.012211668928086894,
+            "hi": 0.04870129870129869,
+            "lo": -0.08450704225352113,
+            "n": 68,
+            "separate": 0.8181818181818182
+          },
+          "draft": {
+            "combined": 0.7804878048780488,
+            "diff": -0.019512195121951237,
+            "hi": 0.08720930232558144,
+            "lo": -0.13953488372093026,
+            "n": 45,
+            "separate": 0.8
+          },
+          "owner": {
+            "combined": 0.8461538461538461,
+            "diff": 0.0,
+            "hi": 0.0,
+            "lo": 0.0,
+            "n": 23,
+            "separate": 0.8461538461538461
+          }
+        }
+      },
+      "8k-b": {
+        "recipient": {
+          "all": {
+            "combined": 0.8823529411764706,
+            "diff": -0.04997788589119856,
+            "hi": 0.03640195421017334,
+            "lo": -0.14235377026074703,
+            "n": 67,
+            "separate": 0.9323308270676691
+          },
+          "draft": {
+            "combined": 0.8837209302325582,
+            "diff": -0.045412928035158395,
+            "hi": 0.045849420849420786,
+            "lo": -0.1433032616238723,
+            "n": 63,
+            "separate": 0.9291338582677166
+          },
+          "owner": {
+            "combined": 0.8571428571428571,
+            "diff": -0.1428571428571429,
+            "hi": 0.0,
+            "lo": -0.33333333333333337,
+            "n": 4,
+            "separate": 1.0
+          }
+        },
+        "sender": {
+          "all": {
+            "combined": 0.8372093023255814,
+            "diff": 0.046886721680420185,
+            "hi": 0.15318539727988545,
+            "lo": -0.051413482447965175,
+            "n": 68,
+            "separate": 0.7903225806451613
+          },
+          "draft": {
+            "combined": 0.8292682926829268,
+            "diff": 0.03265812319140138,
+            "hi": 0.13518644067796615,
+            "lo": -0.06813782423538528,
+            "n": 65,
+            "separate": 0.7966101694915254
+          },
+          "owner": {
+            "combined": 1.0,
+            "diff": 0.33333333333333337,
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 3,
+            "separate": 0.6666666666666666
+          }
+        },
+        "sending_place": {
+          "all": {
+            "combined": 0.8059701492537313,
+            "diff": 0.02985074626865669,
+            "hi": 0.09836065573770492,
+            "lo": 0.0,
+            "n": 68,
+            "separate": 0.7761194029850746
+          },
+          "draft": {
+            "combined": 0.7804878048780488,
+            "diff": 0.04878048780487809,
+            "hi": 0.17142857142857137,
+            "lo": 0.0,
+            "n": 45,
+            "separate": 0.7317073170731707
+          },
+          "owner": {
+            "combined": 0.8461538461538461,
+            "diff": 0.0,
+            "hi": 0.0,
+            "lo": 0.0,
+            "n": 23,
+            "separate": 0.8461538461538461
+          }
+        }
+      },
+      "tagging": {
+        "recipient": {
+          "all": {
+            "combined": 0.8823529411764706,
+            "diff": 0.03619909502262442,
+            "hi": 0.11945031712473575,
+            "lo": -0.03636010110830257,
+            "n": 67,
+            "separate": 0.8461538461538461
+          },
+          "draft": {
+            "combined": 0.8837209302325582,
+            "diff": 0.045011252813203284,
+            "hi": 0.1333333333333333,
+            "lo": -0.028225806451612878,
+            "n": 63,
+            "separate": 0.8387096774193549
+          },
+          "owner": {
+            "combined": 0.8571428571428571,
+            "diff": -0.1428571428571429,
+            "hi": 0.0,
+            "lo": -0.33333333333333337,
+            "n": 4,
+            "separate": 1.0
+          }
+        },
+        "sender": {
+          "all": {
+            "combined": 0.8372093023255814,
+            "diff": 0.019817997977755297,
+            "hi": 0.12569712569712566,
+            "lo": -0.07851690294438385,
+            "n": 68,
+            "separate": 0.8173913043478261
+          },
+          "draft": {
+            "combined": 0.8292682926829268,
+            "diff": 0.00358021928843133,
+            "hi": 0.10508280982295826,
+            "lo": -0.09611650485436896,
+            "n": 65,
+            "separate": 0.8256880733944955
+          },
+          "owner": {
+            "combined": 1.0,
+            "diff": 0.33333333333333337,
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 3,
+            "separate": 0.6666666666666666
+          }
+        },
+        "sending_place": {
+          "all": {
+            "combined": 0.8059701492537313,
+            "diff": 0.130645473929056,
+            "hi": 0.28,
+            "lo": -0.0182648401826484,
+            "n": 68,
+            "separate": 0.6753246753246753
+          },
+          "draft": {
+            "combined": 0.7804878048780488,
+            "diff": 0.21527041357370102,
+            "hi": 0.4471744471744472,
+            "lo": -0.002371541501976271,
+            "n": 45,
+            "separate": 0.5652173913043478
+          },
+          "owner": {
+            "combined": 0.8461538461538461,
+            "diff": 0.007444168734491274,
+            "hi": 0.15856777493606133,
+            "lo": -0.15546218487394958,
+            "n": 23,
+            "separate": 0.8387096774193549
+          }
+        }
+      }
+    },
+    "panel": 68,
+    "repeat_floor": {
+      "recipient": {
+        "all": {
+          "combined": 0.9323308270676691,
+          "diff": -0.022893053529345786,
+          "hi": 0.0,
+          "lo": -0.06410879067508501,
+          "n": 67,
+          "separate": 0.9552238805970149
+        },
+        "draft": {
+          "combined": 0.9291338582677166,
+          "diff": -0.02399114173228345,
+          "hi": 0.0,
+          "lo": -0.06502016129032262,
+          "n": 63,
+          "separate": 0.953125
+        },
+        "owner": {
+          "combined": 1.0,
+          "diff": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 4,
+          "separate": 1.0
+        }
+      },
+      "sender": {
+        "all": {
+          "combined": 0.7903225806451613,
+          "diff": -0.00967741935483879,
+          "hi": 0.018000000000000016,
+          "lo": -0.050000000000000044,
+          "n": 68,
+          "separate": 0.8
+        },
+        "draft": {
+          "combined": 0.7966101694915254,
+          "diff": -0.010112519584104862,
+          "hi": 0.017069701280227667,
+          "lo": -0.04999999999999993,
+          "n": 65,
+          "separate": 0.8067226890756303
+        },
+        "owner": {
+          "combined": 0.6666666666666666,
+          "diff": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 3,
+          "separate": 0.6666666666666666
+        }
+      },
+      "sending_place": {
+        "all": {
+          "combined": 0.7761194029850746,
+          "diff": -0.042062415196743586,
+          "hi": 0.03629032258064513,
+          "lo": -0.1428571428571428,
+          "n": 68,
+          "separate": 0.8181818181818182
+        },
+        "draft": {
+          "combined": 0.7317073170731707,
+          "diff": -0.06829268292682933,
+          "hi": 0.06930006930006927,
+          "lo": -0.23076923076923084,
+          "n": 45,
+          "separate": 0.8
+        },
+        "owner": {
+          "combined": 0.8461538461538461,
+          "diff": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 23,
+          "separate": 0.8461538461538461
+        }
+      }
+    }
+  },
+  "forecast_usd": {
+    "dateImage": 0.21049275000000003,
+    "trace": 0.4631757499999998,
+    "unified": 1.6954792499999989
+  },
+  "image_parsed": 35,
+  "in_panel_relations": 0,
+  "items": {
+    "byline": {
+      "blank_errors": {
+        "combined": 1,
+        "delta": 0.25,
+        "hi": 0.75,
+        "lo": 0.0,
+        "n": 4,
+        "only_combined": 1,
+        "only_separate": 0,
+        "separate": 0
+      },
+      "draft": {
+        "combined": 36,
+        "delta": -0.02702702702702703,
+        "hi": 0.0,
+        "lo": -0.08108108108108109,
+        "n": 37,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 37
+      },
+      "owner": {
+        "combined": 23,
+        "delta": -0.08,
+        "hi": 0.0,
+        "lo": -0.2,
+        "n": 25,
+        "only_combined": 0,
+        "only_separate": 2,
+        "separate": 25
+      },
+      "populated": {
+        "combined": 20,
+        "delta": -0.047619047619047616,
+        "hi": 0.0,
+        "lo": -0.14285714285714285,
+        "n": 21,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 21
+      }
+    },
+    "kind": {
+      "blank_errors": null,
+      "draft": {
+        "combined": 104,
+        "delta": -0.028037383177570093,
+        "hi": 0.0,
+        "lo": -0.06542056074766354,
+        "n": 107,
+        "only_combined": 0,
+        "only_separate": 3,
+        "separate": 107
+      },
+      "owner": {
+        "combined": 37,
+        "delta": -0.02564102564102564,
+        "hi": 0.0,
+        "lo": -0.07692307692307693,
+        "n": 39,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 38
+      },
+      "populated": {
+        "combined": 37,
+        "delta": -0.02564102564102564,
+        "hi": 0.0,
+        "lo": -0.07692307692307693,
+        "n": 39,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 38
+      }
+    },
+    "publication": {
+      "blank_errors": {
+        "combined": 0,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 5,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 0
+      },
+      "draft": {
+        "combined": 101,
+        "delta": -0.0380952380952381,
+        "hi": -0.009523809523809525,
+        "lo": -0.0761904761904762,
+        "n": 105,
+        "only_combined": 0,
+        "only_separate": 4,
+        "separate": 105
+      },
+      "owner": {
+        "combined": 36,
+        "delta": 0.05128205128205128,
+        "hi": 0.1282051282051282,
+        "lo": 0.0,
+        "n": 39,
+        "only_combined": 2,
+        "only_separate": 0,
+        "separate": 34
+      },
+      "populated": {
+        "combined": 31,
+        "delta": 0.058823529411764705,
+        "hi": 0.14705882352941177,
+        "lo": 0.0,
+        "n": 34,
+        "only_combined": 2,
+        "only_separate": 0,
+        "separate": 29
+      }
+    },
+    "publication_date": {
+      "blank_errors": {
+        "combined": 0,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 5,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 0
+      },
+      "draft": {
+        "combined": 31,
+        "delta": -0.11428571428571428,
+        "hi": -0.02857142857142857,
+        "lo": -0.22857142857142856,
+        "n": 35,
+        "only_combined": 0,
+        "only_separate": 4,
+        "separate": 35
+      },
+      "owner": {
+        "combined": 25,
+        "delta": -0.10714285714285714,
+        "hi": 0.0,
+        "lo": -0.25,
+        "n": 28,
+        "only_combined": 0,
+        "only_separate": 3,
+        "separate": 28
+      },
+      "populated": {
+        "combined": 20,
+        "delta": -0.13043478260869565,
+        "hi": 0.0,
+        "lo": -0.30434782608695654,
+        "n": 23,
+        "only_combined": 0,
+        "only_separate": 3,
+        "separate": 23
+      }
+    },
+    "recipient_place": {
+      "blank_errors": {
+        "combined": 0,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 7,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 0
+      },
+      "draft": {
+        "combined": 44,
+        "delta": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "n": 44,
+        "only_combined": 0,
+        "only_separate": 0,
+        "separate": 44
+      },
+      "owner": {
+        "combined": 29,
+        "delta": 0.034482758620689655,
+        "hi": 0.10344827586206896,
+        "lo": 0.0,
+        "n": 29,
+        "only_combined": 1,
+        "only_separate": 0,
+        "separate": 28
+      },
+      "populated": {
+        "combined": 22,
+        "delta": 0.045454545454545456,
+        "hi": 0.13636363636363635,
+        "lo": 0.0,
+        "n": 22,
+        "only_combined": 1,
+        "only_separate": 0,
+        "separate": 21
+      }
+    },
+    "title": {
+      "blank_errors": {
+        "combined": 0,
+        "delta": -0.16666666666666666,
+        "hi": 0.0,
+        "lo": -0.5,
+        "n": 6,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 1
+      },
+      "draft": {
+        "combined": 57,
+        "delta": -0.017241379310344827,
+        "hi": 0.0,
+        "lo": -0.05172413793103448,
+        "n": 58,
+        "only_combined": 0,
+        "only_separate": 1,
+        "separate": 58
+      },
+      "owner": {
+        "combined": 80,
+        "delta": 0.023529411764705882,
+        "hi": 0.08235294117647059,
+        "lo": -0.03529411764705882,
+        "n": 85,
+        "only_combined": 4,
+        "only_separate": 2,
+        "separate": 78
+      },
+      "populated": {
+        "combined": 74,
+        "delta": 0.012658227848101266,
+        "hi": 0.0759493670886076,
+        "lo": -0.0379746835443038,
+        "n": 79,
+        "only_combined": 3,
+        "only_separate": 2,
+        "separate": 73
+      }
+    }
+  },
+  "out_of_panel_proposals_with_own_date": 2,
+  "panel": 150,
+  "panel_parts": {
+    "base": 110,
+    "clippings": 30,
+    "handwritten": 10
+  },
+  "panel_sha256": "f086bad769a6832ecf4032a65cb9f25655d5539bda0327ae68c4e15cbfd6d780",
+  "proposed_relations": 2,
+  "reply_model": [
+    "gemini-3.7-flash"
+  ],
+  "route": {
+    "alias": "gemini-3.7-flash",
+    "deployments": 3,
+    "endpoint": "https://aiapi-prod.stanford.edu/v1/chat/completions",
+    "input_per_million": 0.75,
+    "output_per_million": 3.75,
+    "upstream": "vertex_ai/gemini-3.7-flash"
+  },
+  "separate_item_parsed": 150,
+  "sideways_excluded": 3,
+  "summed_reservation_usd": {
+    "dateImage": 0.91604625,
+    "trace": 2.82097725,
+    "unified": 7.26383925
+  },
+  "unified_parsed": 150
+}

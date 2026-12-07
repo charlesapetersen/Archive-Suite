@@ -52,6 +52,9 @@ What the bench has measured, as one page you can read and share. It has seven pa
    GPT‑6.2 Astra and GPT‑6.1 Terra with the Claude arms on the same frozen 150 documents, with and without page
    images alongside the Apple Vision text. On its separate 135-document year-tagged panel, with images,
    Astra matched 121 years exactly (Fable 119) and Terra matched 122 (Haiku 115).
+   The [shipped gateway replay](../ArchiveProcessor/segbench-results/metadata-gateway-replay.md) uses the
+   same frozen 150 documents and reports final date tags, false explicit years, and paired comparisons
+   with the separate recipient and item-field calls.
 7. **Public truth sets.** The reference routes (Gemini 3.8 Flash, Qwen3-VL 235B, and Apple Vision on the
    Latin-script pages) on 440 pages of published transcriptions in seven strata: Dutch and Romance archival hands,
    German Kurrent, charters before 1600, early print with Fraktur, Arabic manuscripts, Greek minuscule and Hebrew

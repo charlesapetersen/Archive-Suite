@@ -2257,6 +2257,8 @@ def main():
              "dating": dating,
              "dating_public": json.loads(DATING_PUBLIC.read_text()) if DATING_PUBLIC.exists() else None,
              "dating_traceable": dating_traceable(),
+             "metadata_gateway_replay": json.loads((RESULTS / "metadata-gateway-replay.json").read_text())
+                                        if (RESULTS / "metadata-gateway-replay.json").exists() else None,
              "dating_enclosure": dating_enclosure(),
              "dating_image": dating_image(),
              "dating_undated": json.loads(DATING_UNDATED.read_text()) if DATING_UNDATED.exists() else None,
