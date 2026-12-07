@@ -40,7 +40,13 @@ struct QualityInlineMenu: View {
     let quality: Int?
     let onSet: (Int?) -> Void
 
+    var ratingDisplay: (label: String, accessibilityValue: String, isRated: Bool) {
+        guard let q = quality, (1...3).contains(q) else { return ("—", "None", false) }
+        return (String(repeating: "★", count: q), "Quality \(q)", true)
+    }
+
     var body: some View {
+        let display = ratingDisplay
         Menu {
             Button("None") { onSet(nil) }
             ForEach(1...3, id: \.self) { value in
@@ -48,8 +54,8 @@ struct QualityInlineMenu: View {
             }
         } label: {
             HStack(spacing: 3) {
-                Text(quality.map { String(repeating: "★", count: $0) } ?? "—")
-                    .foregroundStyle(quality == nil ? Color.primary : Color.yellow)
+                Text(display.label)
+                    .foregroundStyle(display.isRated ? Color.yellow : Color.primary)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9))
                     .foregroundStyle(.secondary)
@@ -62,7 +68,7 @@ struct QualityInlineMenu: View {
         .menuIndicator(.hidden)
         .controlSize(.small)
         .accessibilityLabel("Quality")
-        .accessibilityValue(quality.map { "Quality \($0)" } ?? "None")
+        .accessibilityValue(display.accessibilityValue)
         .accessibilityIdentifier("an.cell.quality.\(itemID.uuidString)")
     }
 }

@@ -21898,3 +21898,9 @@ No migration written: nothing to migrate.
   The focused SwiftPM harness compiled the production AppKit menu and navigation code. The ArchiveNotesCore SwiftPM suite passed 33 Swift Testing tests and two XCTest tests.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s177-verify -->
+
+- [x] **W50.rc2-notes-s209-verify — Bound QualityInlineMenu star rendering to valid 1...3 ratings [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-209](verification/SUSPECTS.md#s-209--an-out-of-range-front-matter-quality-value-can-crash-or-hang-notes-list-view) at `adf850254`. Headless rendering of a Quality menu with `-1` stopped the test with `Fatal error: Negative count not allowed`.
+  The list now displays invalid ratings as unrated, with a dash and the accessibility value “None.” The focused SwiftPM harness compiled the production view and passed checks for `nil`, `-1`, `0`, `4`, `Int32.max`, and ratings 1 through 3.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s209-verify -->
