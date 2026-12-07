@@ -281,7 +281,7 @@ final class FormattingContext: ObservableObject {
         // different resolved source, avoid selecting an arbitrary one while the new block is pending;
         // a second block of the same item leaves the note's one source as it was.
         switch zoteroAutoFillResolution {
-        case .some(.available(let existing)) where existing.target.selectLink == ref.selectLink:
+        case .some(.available(let existing)) where existing.target.matches(ref):
             break
         case .some(.available), .some(.ambiguous):
             setZoteroAutoFillResolution(.ambiguous)

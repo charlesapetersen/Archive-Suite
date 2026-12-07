@@ -680,28 +680,27 @@ extension NotesModel {
 
         let applyTitle = resolved.title != base.title
         let applyDate = resolved.date != base.date || resolved.datePrecision != base.datePrecision
-        let refreshedRef = target.noteFrontMatter
-            ? resolved.zotero.first(where: { $0.selectLink == target.selectLink })
-            : nil
-        let baseRef = base.zotero.first(where: { $0.selectLink == target.selectLink })
-        if target.noteFrontMatter, refreshedRef == nil { throw ZoteroAutoFillSaveError.referenceMissing }
+        let refreshedRefs = target.noteFrontMatter ? resolved.zotero.filter(target.matches) : []
+        if target.noteFrontMatter, refreshedRefs.isEmpty { throw ZoteroAutoFillSaveError.referenceMissing }
+        // The confirmation updates refs in place. Pair each spelling with its own prior citation.
+        let refUpdates = Array(zip(base.zotero.filter(target.matches), refreshedRefs))
         let baseBlockDisplays = base.blocks.compactMap { block -> String? in
-            guard block.source?.zoteroSelect == target.selectLink else { return nil }
+            guard target.matches(block.source?.zoteroSelect) else { return nil }
             return block.source?.display
         }
         let resolvedBlockDisplays = resolved.blocks.compactMap { block -> String? in
-            guard block.source?.zoteroSelect == target.selectLink else { return nil }
+            guard target.matches(block.source?.zoteroSelect) else { return nil }
             return block.source?.display
         }
         let applySourceCitation = target.sourceBlocks && resolvedBlockDisplays != baseBlockDisplays
 
         let tx = try await noteStore.withItem(base.id) { item in
             if target.noteFrontMatter,
-               !item.zotero.contains(where: { $0.selectLink == target.selectLink }) {
+               !item.zotero.contains(where: target.matches) {
                 throw ZoteroAutoFillSaveError.referenceRemoved
             }
             if target.sourceBlocks,
-               !item.blocks.contains(where: { $0.source?.zoteroSelect == target.selectLink }) {
+               !item.blocks.contains(where: { target.matches($0.source?.zoteroSelect) }) {
                 throw ZoteroAutoFillSaveError.referenceRemoved
             }
             if applyTitle { item.title = resolved.title }
@@ -709,23 +708,24 @@ extension NotesModel {
                 item.date = resolved.date
                 item.datePrecision = resolved.datePrecision
             }
-            if let refreshedRef {
+            if target.noteFrontMatter {
                 item.zotero = item.zotero.map { existing in
-                    guard existing.selectLink == target.selectLink,
-                          existing.citation == baseRef?.citation,
-                          existing.fetchedAt == baseRef?.fetchedAt else { return existing }
-                    var updated = existing
                     // Compare against the snapshot before assigning: an inspector fetch may have saved a
-                    // newer citation while this sheet was open, including when this fetch failed (nil).
-                    updated.citation = refreshedRef.citation
-                    updated.fetchedAt = refreshedRef.fetchedAt
+                    // newer citation while this sheet was open.
+                    guard target.matches(existing),
+                          let (_, refreshed) = refUpdates.first(where: { prior, _ in
+                              prior.citation == existing.citation && prior.fetchedAt == existing.fetchedAt
+                          }) else { return existing }
+                    var updated = existing
+                    updated.citation = refreshed.citation
+                    updated.fetchedAt = refreshed.fetchedAt
                     return updated
                 }
             }
             if applySourceCitation {
                 let display = resolvedBlockDisplays.first
                 item.blocks = item.blocks.map { existing in
-                    guard existing.source?.zoteroSelect == target.selectLink else { return existing }
+                    guard target.matches(existing.source?.zoteroSelect) else { return existing }
                     var updated = existing
                     updated.source?.display = display
                     return updated

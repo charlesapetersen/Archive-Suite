@@ -21855,3 +21855,9 @@ No migration written: nothing to migrate.
   All 49 focused SwiftPM tests passed using the app's folder store and termination coordinator in a scratch harness, and all 33 ArchiveNotesCore tests passed. The regression holds both publication and recovery-marker cleanup, checks the durable state at the timeout, and verifies a later Quit and reopen.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s164-verify -->
+- [x] **W50.rc2-notes-s179-verify — Deduplicate equivalent Zotero references for auto-fill [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-179](verification/SUSPECTS.md#s-179--equivalent-zotero-links-can-disable-auto-fill-as-ambiguous) on `3ca1aa78c`. Reloading a scratch note with canonical and alternate Zotero links disabled auto-fill for both personal and group libraries.
+  Auto-fill now resolves and refreshes references by library and item key. Apply updates matching citations in the note metadata and source blocks, and links with the same key in different libraries still count as separate references.
+  A focused SwiftPM harness around the app resolver, confirmation model and save transaction passed 32 Swift Testing tests and 24 XCTest tests, including both library cases of the new regression.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s179-verify -->

@@ -7,6 +7,21 @@ struct ZoteroAutoFillReferenceTarget: Sendable, Equatable {
     let selectLink: String
     var noteFrontMatter: Bool
     var sourceBlocks: Bool
+
+    init(selectLink: String, noteFrontMatter: Bool, sourceBlocks: Bool) {
+        self.selectLink = ZoteroSelectLink.parse(selectLink)?.selectLink ?? selectLink
+        self.noteFrontMatter = noteFrontMatter
+        self.sourceBlocks = sourceBlocks
+    }
+
+    func matches(_ ref: ZoteroRef) -> Bool {
+        ZoteroSelectLink.canonicalLink(library: ref.library, itemKey: ref.itemKey) == selectLink
+    }
+
+    func matches(_ link: String?) -> Bool {
+        guard let link else { return false }
+        return link == selectLink || ZoteroSelectLink.parse(link)?.selectLink == selectLink
+    }
 }
 
 struct ZoteroAutoFillReference: Sendable, Equatable {
@@ -71,7 +86,9 @@ enum ZoteroAutoFillReferenceResolver {
     static func resolve(in item: Item) -> ZoteroAutoFillReferenceResolution {
         var candidates: [String: ZoteroAutoFillReference] = [:]
 
-        for ref in item.zotero {
+        // A stored ref already has the library and key that Zotero's local API will use.
+        for var ref in item.zotero {
+            ref.selectLink = ZoteroSelectLink.canonicalLink(library: ref.library, itemKey: ref.itemKey)
             var target = candidates[ref.selectLink]?.target
                 ?? ZoteroAutoFillReferenceTarget(selectLink: ref.selectLink,
                                                   noteFrontMatter: false, sourceBlocks: false)
@@ -81,15 +98,14 @@ enum ZoteroAutoFillReferenceResolver {
         for block in item.blocks {
             guard let selectLink = block.source?.zoteroSelect,
                   let ref = ZoteroSelectLink.parse(selectLink) else { continue }
-            if let candidate = candidates[selectLink] {
-                let target = ZoteroAutoFillReferenceTarget(selectLink: candidate.target.selectLink,
-                                                           noteFrontMatter: candidate.target.noteFrontMatter,
-                                                           sourceBlocks: true)
-                candidates[selectLink] = ZoteroAutoFillReference(ref: candidate.ref, target: target)
+            if let candidate = candidates[ref.selectLink] {
+                var target = candidate.target
+                target.sourceBlocks = true
+                candidates[ref.selectLink] = ZoteroAutoFillReference(ref: candidate.ref, target: target)
             } else {
-                candidates[selectLink] = ZoteroAutoFillReference(
+                candidates[ref.selectLink] = ZoteroAutoFillReference(
                     ref: ref,
-                    target: ZoteroAutoFillReferenceTarget(selectLink: selectLink,
+                    target: ZoteroAutoFillReferenceTarget(selectLink: ref.selectLink,
                                                           noteFrontMatter: false, sourceBlocks: true))
             }
         }
@@ -124,7 +140,6 @@ final class ZoteroAutoFillModel: ObservableObject, Identifiable {
 
     private let baseItem: Item
     /// The attached ref whose citation is refreshed on confirm (in front matter, source blocks, or both).
-    private let refSelectLink: String
     private let referenceTarget: ZoteroAutoFillReferenceTarget
     private let citation: String?
     private let fetchedAt: Date
@@ -142,7 +157,6 @@ final class ZoteroAutoFillModel: ObservableObject, Identifiable {
          save: @escaping (Item) async throws -> Void) {
         self.baseItem = item
         self.plan = AutoFillPlan.make(from: csl, item: item)
-        self.refSelectLink = refSelectLink
         self.referenceTarget = referenceTarget
             ?? ZoteroAutoFillReferenceTarget(selectLink: refSelectLink,
                                               noteFrontMatter: true, sourceBlocks: false)
@@ -160,7 +174,7 @@ final class ZoteroAutoFillModel: ObservableObject, Identifiable {
         var out = plan.apply(selected: selected, to: baseItem)
         if referenceTarget.noteFrontMatter {
             out.zotero = out.zotero.map { ref in
-                guard ref.selectLink == refSelectLink else { return ref }
+                guard referenceTarget.matches(ref) else { return ref }
                 var stamped = ref
                 if let citation, !citation.isEmpty { stamped.citation = citation }
                 stamped.fetchedAt = fetchedAt
@@ -169,7 +183,7 @@ final class ZoteroAutoFillModel: ObservableObject, Identifiable {
         }
         if referenceTarget.sourceBlocks, let citation, !citation.isEmpty {
             out.blocks = out.blocks.map { block in
-                guard block.source?.zoteroSelect == refSelectLink else { return block }
+                guard referenceTarget.matches(block.source?.zoteroSelect) else { return block }
                 var stamped = block
                 stamped.source?.display = citation
                 return stamped

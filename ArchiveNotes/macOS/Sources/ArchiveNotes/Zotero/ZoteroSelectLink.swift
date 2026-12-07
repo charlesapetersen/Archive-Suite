@@ -68,19 +68,20 @@ enum ZoteroSelectLink {
 
         guard isValidKey(key) else { return nil }
 
-        let canonical: String
-        switch library {
-        case .user:
-            canonical = "zotero://select/library/items/\(key)"
-        case .group(let gid):
-            canonical = "zotero://select/groups/\(gid)/items/\(key)"
-        }
+        let canonical = canonicalLink(library: library, itemKey: key)
 
         guard opensPDF else { return ZoteroRef(selectLink: canonical, itemKey: key, library: library) }
         let page = (legacyPage ?? URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .first { $0.name.lowercased() == "page" }?.value.flatMap { Int($0) })
             .flatMap { $0 > 0 ? $0 : nil }
         return ZoteroRef(selectLink: canonical, itemKey: key, library: library, kind: .attachment, page: page)
+    }
+
+    static func canonicalLink(library: ZoteroLibrary, itemKey: String) -> String {
+        switch library {
+        case .user: return "zotero://select/library/items/\(itemKey)"
+        case .group(let id): return "zotero://select/groups/\(id)/items/\(itemKey)"
+        }
     }
 
     /// The link that opens the attachment `selectLink` names at `page` in Zotero's reader. `open-pdf` rather

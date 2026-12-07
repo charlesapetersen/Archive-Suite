@@ -2551,7 +2551,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ZoteroAutoFillReferenceResolver.resolve(in:)`, `ZoteroSelectLink.parse`, and the auto-fill transaction's target matching.
 - **Suspected behaviour:** The block resolver parses each source link into a canonical Zotero reference but keys its candidate map by the raw string. The front-matter path also keys by its stored string. A note that names the same item in the canonical form and a supported alternate form can therefore report several references and disable auto-fill. Candidate identity also drives which stored blocks get their citation refreshed.
 - **Would confirm or clear it:** Open a scratch note with a canonical reference and another supported spelling of the same item. Require one auto-fill source and updated citation at both locations on Apply. Keep two different items, including equal keys in different libraries, ambiguous.
-- **Status:** `open` · `W50.rc2-notes-s179-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s179-verify`). The [scratch note regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NoteZoteroAttachmentTests.swift) returned `.ambiguous` on unpatched `3ca1aa78c` for both personal and group libraries. Auto-fill now uses the Zotero library and item key to resolve and refresh matching references. The focused SwiftPM run verified citation updates in the saved note metadata and source blocks for both spellings, plus ambiguity when the same key occurs in another library.
 
 ### S-180 · Open Note from Shortcuts can report success without opening a note
 

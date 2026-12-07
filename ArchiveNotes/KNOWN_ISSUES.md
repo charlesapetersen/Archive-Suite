@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s179-verify, 2026-12-07) — Equivalent Zotero links could disable auto-fill
+
+Notes identifies a Zotero item by its library and item key. Auto-fill accepts supported spellings of
+the same link and refreshes their citations in both note metadata and source blocks.
+(accepted: fixed by W50.rc2-notes-s179-verify)
+
 ## FIXED (W50.rc2-notes-s169-verify, 2026-12-07) — Put Back could silently leave a restored note out of the list and search
 
 If Notes puts a note back on disk but cannot index it, Put Back and Undo now say that the note may
