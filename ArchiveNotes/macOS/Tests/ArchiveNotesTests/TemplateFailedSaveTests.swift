@@ -51,18 +51,30 @@ struct TemplateFailedSaveTests {
     private func pane(_ env: Env, _ pane: UUID, in registry: EditorFlushRegistry) -> NoteBodyEditorModel {
         let editor = NoteBodyEditorModel()
         editor.saveDebounce = .seconds(60)
-        editor.load = { await env.model.loadTemplateBody(for: $0) }
-        editor.save = { id, markdown in
-            await env.model.setTemplateBody(markdown, for: id)
-            registry.trackTemplateBody(id, in: env.model)
-        }
-        registry.register(pane, flush: { await editor.flushPending() })
+        registry.registerTemplatePane(pane, editor: editor, model: env.model)
         return editor
     }
 
     private func vaultTexts(_ env: Env) throws -> [String] {
         let files = (try? FileManager.default.contentsOfDirectory(at: env.vault.directory, includingPropertiesForKeys: nil)) ?? []
         return try files.filter { $0.pathExtension == "md" }.map { try String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    @Test("The quit flush keeps a template editor alive until its registry is released")
+    func registryReleasesTemplateEditor() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        weak var editor: NoteBodyEditorModel?
+        weak var registry: EditorFlushRegistry?
+        do {
+            let owner = EditorFlushRegistry(vault: env.vault)
+            registry = owner
+            editor = pane(env, UUID(), in: owner)
+            withExtendedLifetime(owner) {
+                #expect(editor != nil, "the registry owns the editor for quit-time flushing")
+            }
+        }
+        #expect(registry == nil)
+        #expect(editor == nil)
     }
 
     @Test("QUIT: a refused body is copied at once, refuses quit, is recoverable from the copy, and saves on retry")

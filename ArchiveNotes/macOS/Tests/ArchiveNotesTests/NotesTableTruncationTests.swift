@@ -13,6 +13,29 @@ import XCTest
 /// field sizes to its text, 981 pt in a 180 pt column, and draws across the columns after it.
 @MainActor
 final class NotesTableTruncationTests: XCTestCase {
+    func testTableReleasesCoordinatorAndDataSource() throws {
+        let organization = OrganizationStore(index: NotesIndex(url: FileManager.default.temporaryDirectory
+            .appendingPathComponent("notes-table-lifetime-\(UUID()).sqlite")))
+        let model = NotesModel(organization: organization)
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        weak var coordinator: NotesTableView.Coordinator?
+        weak var dataSource: NotesTableDataSource?
+
+        try autoreleasepool {
+            let host = NSHostingView(rootView: NotesTableView(model: nav, selection: .constant([]),
+                                                              onDoubleClick: {}, buildContextMenu: { _ in nil }))
+            host.frame = CGRect(x: 0, y: 0, width: 500, height: 200)
+            host.layoutSubtreeIfNeeded()
+            let table = try XCTUnwrap(findTable(in: host))
+            coordinator = try XCTUnwrap(table.delegate as? NotesTableView.Coordinator)
+            dataSource = try XCTUnwrap(table.dataSource as? NotesTableDataSource)
+            withExtendedLifetime(host) {}
+        }
+
+        XCTAssertNil(coordinator)
+        XCTAssertNil(dataSource)
+    }
+
     func testLongTextStaysInsideItsTableColumn() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -48,6 +71,11 @@ final class NotesTableTruncationTests: XCTestCase {
         await index.close()
     }
 
+    private func findTable(in parent: NSView) -> NSTableView? {
+        if let table = parent as? NSTableView { return table }
+        return parent.subviews.lazy.compactMap { self.findTable(in: $0) }.first
+    }
+
     /// W40.suite-reader-notes-consistency (owner, Notes session 2 row 12): the Tags column's chips wrap as the
     /// Reader's do and the row grows to hold them; a column wide enough for one line gives the row back its one-line
     /// height, and hiding the column does too. A selected row's chips are outlined, at the same height.
@@ -74,10 +102,6 @@ final class NotesTableTruncationTests: XCTestCase {
                                                           buildContextMenu: { _ in nil }))
         host.frame = CGRect(x: 0, y: 0, width: 900, height: 300)
         host.layoutSubtreeIfNeeded()
-        func findTable(in parent: NSView) -> NSTableView? {
-            if let table = parent as? NSTableView { return table }
-            return parent.subviews.lazy.compactMap { findTable(in: $0) }.first
-        }
         let table = try XCTUnwrap(findTable(in: host))
         let column = try XCTUnwrap(table.tableColumns.first { $0.identifier.rawValue == "tags" })
         column.isHidden = false

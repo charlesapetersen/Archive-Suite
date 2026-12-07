@@ -228,6 +228,21 @@ final class EditorFlushRegistry: ObservableObject {
         if let old = copies.removeValue(forKey: id) { vault?.remove(old.url, ifItHolds: old.markdown) }
     }
 
+    /// Keep the live editor for quit-time flushing. Its save callback refers back weakly so the
+    /// registry can release the editor with its handle.
+    func registerTemplatePane(_ id: UUID, editor: NoteBodyEditorModel, model: NotesModel,
+                              waitForTransitions: @escaping () async -> Void = {}) {
+        editor.load = { await model.loadTemplateBody(for: $0) }
+        editor.save = { [weak self] id, markdown in
+            await model.setTemplateBody(markdown, for: id)
+            self?.trackTemplateBody(id, in: model)
+        }
+        register(id, flush: {
+            await waitForTransitions()
+            return await editor.flushPending()
+        })
+    }
+
     /// W40.fix-notes-failed-save-close-fu1: a template save finished. The template editor marks its buffer
     /// clean even when the store refuses the body, because `NotesModel` keeps the refused body (so switching
     /// templates still works and returning reloads it). That body is registered here under the TEMPLATE's
@@ -235,7 +250,7 @@ final class EditorFlushRegistry: ObservableObject {
     /// pane, and it is copied to the vault at once so a crash loses nothing. Keyed by template rather than
     /// pane, so the model's single draft per template is the only body ever retried, and a closed window
     /// can never write an older buffer over a newer save from another window.
-    func trackTemplateBody(_ id: UUID, in model: NotesModel) {
+    private func trackTemplateBody(_ id: UUID, in model: NotesModel) {
         guard model.unsavedTemplateBody(id) != nil else {
             if model.templateWasDeleted(id) { copies[id] = nil }   // its copy stands (see the flush below)
             deregister(id)

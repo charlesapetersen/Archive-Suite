@@ -831,20 +831,13 @@ struct TemplateBodyEditorPane: View {
         .focusedSceneValue(\.formattingContext, formatting)
         .focusedSceneValue(\.formattingState, formatting.state)
         .onAppear {
-            bodyEditor.load = { [model] id in await model.loadTemplateBody(for: id) }
-            // A refused body stays in the model; the registry tracks it so quit and a crash cannot lose it
-            // (W40.fix-notes-failed-save-close-fu1).
-            let registry = flushRegistry
-            bodyEditor.save = { [model] id, markdown in
-                await model.setTemplateBody(markdown, for: id)
-                registry.trackTemplateBody(id, in: model)
-            }
             bodyEditor.flushEditor = { [flushBox] in flushBox.flush?() }
-            flushRegistry.register(paneID, flush: {
-                await transition?.value
-                await teardown?.value
-                return await bodyEditor.flushPending()
-            })
+            // Read the latest tasks at flush time without retaining the view and its environment.
+            flushRegistry.registerTemplatePane(paneID, editor: bodyEditor, model: model) {
+                [transition = $transition, teardown = $teardown] in
+                await transition.wrappedValue?.value
+                await teardown.wrappedValue?.value
+            }
             switchToTemplate(templateID)
         }
         .onChange(of: templateID) { _, id in switchToTemplate(id) }

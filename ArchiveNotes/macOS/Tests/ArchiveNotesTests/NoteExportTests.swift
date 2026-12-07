@@ -413,6 +413,34 @@ struct NoteExportTests {
         #expect(pdf.pageCount == 2, "each item starts on its own page, got \(pdf.pageCount)")
     }
 
+    @Test func pdfCarriesEachLineOnceAndRendersTheNoteImage() throws {
+        let scratch = try Scratch()
+        let lines = (1...80).map { "Unique line \($0) ends here." }
+        let body = "![Photo](assets/red.png)\n\n" + lines.joined(separator: "\n\n")
+        let long = try source(item("Long Note", leading: body), in: scratch, assets: ["red.png": Self.png])
+        let last = try source(item("Next Note", leading: "On a fresh page."), in: scratch)
+        let pdf = try #require(PDFDocument(data: try NoteExportRenderer.pdfData([long, last])))
+        #expect(pdf.pageCount > 2)
+        let text = try #require(pdf.string)
+        for line in lines { #expect(text.components(separatedBy: line).count == 2, "\(line) appears once") }
+        let lastPage = try #require(pdf.page(at: pdf.pageCount - 1)?.string)
+        let lastLine = try #require(lines.last)
+        #expect(lastPage.contains("Next Note") && !lastPage.contains(lastLine))
+
+        let page = try #require(pdf.page(at: 0))
+        let thumbnail = page.thumbnail(of: NSSize(width: 306, height: 396), for: .mediaBox)
+        let tiff = try #require(thumbnail.tiffRepresentation)
+        let bitmap = try #require(NSBitmapImageRep(data: tiff))
+        let drawsRedImage = stride(from: 0, to: bitmap.pixelsHigh, by: 2).contains { y in
+            stride(from: 0, to: bitmap.pixelsWide, by: 2).contains { x in
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return false }
+                return color.redComponent > 0.65 &&
+                    color.redComponent - max(color.greenComponent, color.blueComponent) > 0.35
+            }
+        }
+        #expect(drawsRedImage, "the first page renders the attached image")
+    }
+
     @Test func darkModeColoursPrintDark() throws {
         let text = NSMutableAttributedString(string: "ink", attributes: [.foregroundColor: NSColor.labelColor])
         NSAppearance(named: .darkAqua)!.performAsCurrentDrawingAppearance {

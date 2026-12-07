@@ -140,8 +140,8 @@ struct NotesTableView: NSViewRepresentable {
         coordinator.tableView = tableView
         coordinator.displayedByID = Dictionary(uniqueKeysWithValues: model.displayed.map { ($0.id, $0) })
 
-        let dataSource = NotesTableDataSource(tableView: tableView) { tv, column, _, itemID in
-            coordinator.makeCell(tableView: tv, column: column, itemID: itemID)
+        let dataSource = NotesTableDataSource(tableView: tableView) { [weak coordinator] tv, column, _, itemID in
+            coordinator?.makeCell(tableView: tv, column: column, itemID: itemID) ?? NSView()
         }
         coordinator.dataSource = dataSource
         tableView.delegate = coordinator

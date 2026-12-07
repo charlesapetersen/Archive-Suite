@@ -126,8 +126,8 @@ struct FailedSaveCloseTests {
         let pane = UUID()
         register(editor, pane, in: registry)
         // Exactly the pane's wiring: refused → copy now, landed → drop the copy.
-        editor.onSaveResult = { saved in
-            if saved { registry.discardCopy(for: pane) } else { registry.copyDraft(for: pane) }
+        editor.onSaveResult = { [weak registry] saved in
+            if saved { registry?.discardCopy(for: pane) } else { registry?.copyDraft(for: pane) }
         }
         setWritable(itemDir(env), false)
         editor.markdown = "First"

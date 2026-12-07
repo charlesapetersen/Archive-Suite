@@ -98,7 +98,9 @@ public struct CataloguePDFIdentity: Equatable, Sendable {
     /// (W49.storage-notes-zotero). A PDF this cannot read is not proven to predate the catalogue.
     public static func provablyAbsent(at url: URL) -> Bool {
         CorpusWalker.withDatalessMaterializationDisabled {
-            guard let document = CGPDFDocument(url as CFURL),
+            // Core Graphics' URL initializer can leak its provider if the PDF cannot be opened.
+            // Own the provider here so it is released on both success and failure.
+            guard let provider = CGDataProvider(url: url as CFURL), let document = CGPDFDocument(provider),
                   !document.isEncrypted || document.isUnlocked || document.unlockWithPassword(""),
                   document.numberOfPages > 0, let catalog = document.catalog else { return false }
             return hasNoIdentity(in: catalog)

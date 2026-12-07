@@ -21614,3 +21614,8 @@ No migration written: nothing to migrate.
   Ran the historian (49 actions), impatient user (60) and messy-data recovery user (58) in the locked, off-screen Tart guest. Verified all 79 scratch files by SHA-256 and harvested zero crash or hang reports. Reproduced S-212 twice: Start stays disabled after a successful same-selection resume. Queued `W50.rc2-proc-s212-verify` as a Tier 2 sign-off prerequisite. [Evidence](verification/evidence/processor/W50.rc2-vm-explore-processor.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-vm-explore-processor -->
+- [x] **W50.rc2-notes-s199-verify — Fix Archive Notes retain cycles and leaks caught by leaks-harvest [S · S2 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-199](verification/SUSPECTS.md#s-199--archive-notes-leaks-table-data-source-editor-flush-registry-and-pdf-exportidentity-allocations) across `NotesTableView.swift`, `EditorFlushRegistry.swift`, `NoteEditorPane.swift`, `NoteExport.swift`, and `CataloguePDFIdentity.swift`, updating 5 Archive Notes test suites (`FailedSaveCloseTests`, `NoteExportTests`, `NotesSmallSuspectTests`, `NotesTableTruncationTests`, `TemplateFailedSaveTests`).
+  Verified full `ops/verify/leaks-harvest.sh notes` under `mac-heavy-lock`: `299` tests passed with `0` failures and **`0 leaked node(s), 0 bytes, in 0 root(s): 0 ours, 0 framework`** (down from `19` `OURS` roots / `1,732` nodes / `238,688` bytes).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s199-verify -->

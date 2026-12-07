@@ -219,12 +219,7 @@ struct NotesSmallSuspectTests {
             directory: env.root.appendingPathComponent("vault", isDirectory: true)))
         let editor = NoteBodyEditorModel()
         editor.saveDebounce = .seconds(60)
-        editor.load = { await env.model.loadTemplateBody(for: $0) }
-        editor.save = { id, markdown in
-            await env.model.setTemplateBody(markdown, for: id)
-            registry.trackTemplateBody(id, in: env.model)
-        }
-        registry.register(UUID(), flush: { await editor.flushPending() })
+        registry.registerTemplatePane(UUID(), editor: editor, model: env.model)
         await editor.select(tid)
         let note = try #require(await env.model.newItem(kind: .note, in: nil, from: nil))
         return TemplateEnv(env: env, templateID: tid, templateDir: dir, registry: registry, editor: editor, noteID: note)

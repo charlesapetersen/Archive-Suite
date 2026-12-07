@@ -2701,7 +2701,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesTableView.swift` (`NotesTableDataSource`, `Coordinator`), `EditorFlushRegistry.swift`, `NoteBodyEditorModel.swift`, `NoteExport.swift:351`, `CataloguePDFIdentity.swift:101`.
 - **Suspected behaviour:** Fresh HEAD `leaks-harvest.sh` reported `19` `OURS` leaked roots (`1,732` nodes, `238,688` bytes) in `ArchiveNotesTests`, including retain cycles in `NotesTableDataSource` / `NotesTableView.Coordinator` and `EditorFlushRegistry` / `NoteBodyEditorModel`, plus `NoteExportRenderer.pdfData` and `CataloguePDFIdentity.provablyAbsent` (`CGDataProvider`).
 - **Would confirm or clear it:** Reproduce the retain cycles on scratch Notes teardown (and `leaks-harvest.sh notes`), break each retain cycle and release the leaked references cleanly, and re-run `leaks-harvest.sh notes` confirming `0` `OURS` leaks.
-- **Status:** `open` · `W50.rc2-notes-s199-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-notes-s199-verify`) — Fixed retain cycles and leaks across `NotesTableView.swift`, `EditorFlushRegistry.swift`, `NoteEditorPane.swift`, `NoteExport.swift`, and `CataloguePDFIdentity.swift`. Verified full `ops/verify/leaks-harvest.sh notes`: `299` tests passed with `0` failures and **`0 leaked node(s), 0 bytes, in 0 root(s): 0 ours, 0 framework`** (down from `19` `OURS` roots / `238,688` bytes).
 
 ### S-200 · Long multilingual Notes titles exceed APFS filename limits and fail with ENAMETOOLONG
 

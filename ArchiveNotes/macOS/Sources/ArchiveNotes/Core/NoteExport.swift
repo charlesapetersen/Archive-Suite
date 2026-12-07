@@ -187,13 +187,14 @@ enum NoteExportRenderer {
     /// at up to `imageWidth`; without (RTF, Word, plain text, which cannot carry them), and for an image that is
     /// missing or outside the item's `assets/`, an "[Image: alt]" line keeps its place.
     static func attributed(_ sources: [NoteExportSource], embedImages: Bool,
-                           imageWidth: CGFloat = 468) -> NSAttributedString {
+                           imageWidth: CGFloat = 468, imageHeight: CGFloat = .greatestFiniteMagnitude) -> NSAttributedString {
         let out = NSMutableAttributedString()
         for (index, source) in sources.enumerated() {
             if index > 0 { out.append(NSAttributedString(string: "\n\n")) }
             let parsed = MarkdownBridge.parse(markdown: NoteExportComposer.markdown(source), fontSize: fontSize)
             let text = NSMutableAttributedString(attributedString: parsed)
-            replaceAttachments(in: text, source: source, embedImages: embedImages, imageWidth: imageWidth)
+            replaceAttachments(in: text, source: source, embedImages: embedImages,
+                               imageWidth: imageWidth, imageHeight: imageHeight)
             insertListMarkers(in: text)
             if index > 0, text.length > 0 {
                 text.addAttribute(.exportPageBreak, value: true, range: NSRange(location: 0, length: 1))
@@ -205,7 +206,7 @@ enum NoteExportRenderer {
     }
 
     private static func replaceAttachments(in text: NSMutableAttributedString, source: NoteExportSource,
-                                           embedImages: Bool, imageWidth: CGFloat) {
+                                           embedImages: Bool, imageWidth: CGFloat, imageHeight: CGFloat) {
         var found: [(NSRange, NSTextAttachment)] = []
         text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, range, _ in
             if let attachment = value as? NSTextAttachment { found.append((range, attachment)) }
@@ -221,7 +222,7 @@ enum NoteExportRenderer {
                let image = NSImage(contentsOf: url), image.size.width > 0, image.size.height > 0 {
                 let picture = NSTextAttachment()
                 picture.image = image
-                let scale = min(1, imageWidth / image.size.width)
+                let scale = min(1, imageWidth / image.size.width, imageHeight / image.size.height)
                 picture.bounds = NSRect(x: 0, y: 0, width: image.size.width * scale, height: image.size.height * scale)
                 let replacement = NSMutableAttributedString(attachment: picture)
                 replacement.addAttributes(plain.filter { $0.key == .paragraphStyle },
@@ -290,7 +291,7 @@ enum NoteExportRenderer {
     }
 
     /// A text view laid out at `width` for printing or PDF. TextKit 1, the layout AppKit paginates.
-    static func printableView(_ text: NSAttributedString, width: CGFloat) -> NSTextView {
+    static func printableView(_ text: NSAttributedString, width: CGFloat) -> ExportTextView {
         let storage = NSTextStorage(attributedString: text)
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
@@ -333,23 +334,59 @@ enum NoteExportRenderer {
         max(200, info.paperSize.width - info.leftMargin - info.rightMargin)
     }
 
-    /// The sources as paginated PDF bytes. A print job saved to a private temporary file, since that is what
-    /// paginates (`pdfOperation(with:inside:to:)` draws the whole view as one tall page); the caller writes the
-    /// bytes to their new name, so the print system never writes in the user's folder itself.
+    /// Render directly to PDF. AppKit's save-as-PDF print job can leak printer allocations.
+    /// Use the same TextKit layout and note breaks as Print, with one glyph range per page.
     static func pdfData(_ sources: [NoteExportSource]) throws -> Data {
         let info = printInfo()
+        var paper = CGRect(origin: .zero, size: info.paperSize)
+        let printable = CGRect(x: info.leftMargin, y: info.bottomMargin,
+                               width: paper.width - info.leftMargin - info.rightMargin,
+                               height: paper.height - info.topMargin - info.bottomMargin)
         let width = printableWidth(info)
-        let view = printableView(attributed(sources, embedImages: true, imageWidth: width), width: width)
-        let temp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("notes-export-\(UUID().uuidString).pdf")
-        defer { try? FileManager.default.removeItem(at: temp) }
-        info.jobDisposition = .save
-        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = temp
-        let operation = NSPrintOperation(view: view, printInfo: info)
-        operation.showsPrintPanel = false
-        operation.showsProgressPanel = false
-        guard operation.run() else { throw CocoaError(.fileWriteUnknown) }
-        return try Data(contentsOf: temp)
+        let scale = min(info.scalingFactor, printable.width / width)
+        guard scale.isFinite, scale > 0, printable.height.isFinite, printable.height > 0 else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let pageHeight = printable.height / scale
+        let text = attributed(sources, embedImages: true, imageWidth: width,
+                              imageHeight: max(1, pageHeight - 2 * fontSize))
+        let view = printableView(text, width: width)
+        let bytes = NSMutableData()
+        guard let layout = view.layoutManager, let consumer = CGDataConsumer(data: bytes as CFMutableData),
+              let pdf = CGContext(consumer: consumer, mediaBox: &paper, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let noteBreaks = Set(view.pageBreaks)
+        var firstGlyph = 0
+        var pageTop: CGFloat = 0
+        func drawPage(endingBefore end: Int) {
+            let glyphs = NSRange(location: firstGlyph, length: end - firstGlyph)
+            pdf.beginPDFPage(nil)
+            pdf.saveGState()
+            pdf.clip(to: printable)
+            pdf.translateBy(x: printable.minX, y: printable.maxY + pageTop * scale)
+            pdf.scaleBy(x: scale, y: -scale)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: pdf, flipped: true)
+            layout.drawBackground(forGlyphRange: glyphs, at: .zero)
+            layout.drawGlyphs(forGlyphRange: glyphs, at: .zero)
+            NSGraphicsContext.restoreGraphicsState()
+            pdf.restoreGState()
+            pdf.endPDFPage()
+        }
+        let glyphCount = layout.numberOfGlyphs
+        layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: glyphCount)) {
+            line, _, _, glyphs, _ in
+            guard glyphs.location > firstGlyph,
+                  line.maxY - pageTop > pageHeight || noteBreaks.contains(line.minY) else { return }
+            drawPage(endingBefore: glyphs.location)
+            firstGlyph = glyphs.location
+            pageTop = line.minY
+        }
+        drawPage(endingBefore: glyphCount)
+        pdf.closePDF()
+        withExtendedLifetime(view) {}   // The view owns the text storage used during drawing.
+        return bytes as Data
     }
 }
 
