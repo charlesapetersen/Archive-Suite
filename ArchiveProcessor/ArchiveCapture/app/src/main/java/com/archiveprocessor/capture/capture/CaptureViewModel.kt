@@ -114,10 +114,9 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  still the Mac we are paired with. */
     private val pairing = PairingGeneration()
 
-    /** CaptureScreen snapshots this before asking CameraX to write. Clear invalidates all prior tokens. */
-    fun beginCaptureToken(): Long? = captureStartToken(sessionGeneration, isClearing)
-    fun isCaptureTokenCurrent(token: Long): Boolean =
-        captureTokenIsCurrent(token, sessionGeneration, isClearing)
+    private var pendingDocumentCaptures by mutableStateOf(0)
+    val canEndDocumentSegment: Boolean
+        get() = pendingDocumentCaptures == 0 && !isClearing && pendingTagGroupId == null
 
     /** Document segments the operator has ended (End segment → Apply/Skip) whose segment-complete signal
      *  the Mac hasn't acked yet, with the tags to send. PERSISTED so an app-kill between End segment and
@@ -487,6 +486,38 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Capture ----
 
+    class CaptureRequest internal constructor(internal val generation: Long, internal val type: GroupType, val file: File)
+
+    /** Reserve the current document until CameraX delivers its result on the main thread. */
+    fun beginCapture(type: GroupType): CaptureRequest? {
+        val generation = captureStartToken(sessionGeneration, isClearing)
+        if (generation == null) {
+            statusMessage = "Still clearing the previous session — try the photo again."
+            return null
+        }
+        if (pendingTagGroupId != null) return null
+        if (type == GroupType.DOCUMENT) pendingDocumentCaptures++
+        return CaptureRequest(generation, type, newCaptureFile())
+    }
+
+    fun completeCapture(request: CaptureRequest, error: String? = null) {
+        val file = request.file
+        if (!captureTokenIsCurrent(request.generation, sessionGeneration, isClearing)) {
+            // CameraX may have written this file after Clear gathered the files it knew about.
+            runCatching { file.delete() }
+            return
+        }
+        if (request.type == GroupType.DOCUMENT) pendingDocumentCaptures--
+        if (error != null) {
+            runCatching { file.delete() }
+            reportCaptureError(error)
+        } else if (request.type == GroupType.DOCUMENT) {
+            addDocumentPhoto(file)
+        } else {
+            captureMarker(file, request.type)
+        }
+    }
+
     // UUID (not just a millisecond timestamp): two captures in the same millisecond must not resolve to
     // the same path, or CameraX would overwrite the first image and one archival page would be lost.
     fun newCaptureFile(): File = File(sessionDir, "img_${System.currentTimeMillis()}_${UUID.randomUUID()}.jpg")
@@ -513,7 +544,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Box/Folder: a single-image marker (never a multi-page segment) — its own group; uploads now. */
-    fun captureMarker(file: File, type: GroupType) {
+    private fun captureMarker(file: File, type: GroupType) {
         if (isClearing) {
             runCatching { file.delete() }
             statusMessage = "Still clearing the previous session — try the photo again."
@@ -529,8 +560,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         flash(if (type == GroupType.BOX) "Box → Mac" else "Folder → Mac")
     }
 
-    /** Surface a failed camera capture so the operator knows to re-shoot — an archival photo can't be
-     *  re-taken, so a silent drop is unacceptable. */
     fun reportCaptureError(message: String) {
         statusMessage = message
     }
@@ -755,6 +784,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Finish the current document segment → show its tag sheet, then start a fresh document segment. */
     fun finishDocumentSegment() {
+        if (!canEndDocumentSegment) return
         // Any doc page in the current group means there's a segment to tag — regardless of upload state.
         // (Pages stream as shot, so by End segment they're usually already UPLOADED; checking == PENDING
         // here would suppress the tag sheet once uploads finish and skip the segment-complete signal.)
@@ -777,12 +807,16 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  per-item flag does; two successive stale launches leave two held segments, reviewed one at a time. */
     val heldForReviewCount: Int get() = items.count { it.needsReview }
     private val heldReviewGroupId: String? get() = items.firstOrNull { it.needsReview }?.groupId
+    val canReviewRecoveredPhotos: Boolean get() = heldReviewGroupId?.let(::canTagGroup) == true
+
+    private fun canTagGroup(group: String): Boolean =
+        group != currentGroupId || pendingDocumentCaptures == 0
 
     /** W23.m8 — "Review": open the ordinary tag sheet on the held recovery segment, so the operator supplies
      *  the classification the failed save lost. Applying (or deliberately skipping) tags is what releases
      *  those pages to the Mac — see [finalizeSegment]. There is no path that releases them silently. */
     fun reviewRecoveredPhotos() {
-        val group = heldReviewGroupId ?: return
+        val group = heldReviewGroupId?.takeIf(::canTagGroup) ?: return
         pendingTagGroupId = group
         persist()
     }
@@ -802,7 +836,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  this segment's tag card — is then emitted once ALL its pages are confirmed uploaded (never for a
      *  partial segment), and retried until acked. */
     private fun finalizeSegment(quality: String?, year: Int?, month: Int?) {
-        val gid = pendingTagGroupId ?: return
+        val gid = pendingTagGroupId?.takeIf(::canTagGroup) ?: return
         pendingTagGroupId = null            // FIRST (mirrors iOS, where the sheet's dismiss-binding re-fires on nil)
         year?.let { prefs.noteYear(it) }
         val pages = items.count { it.groupId == gid && it.type == GroupType.DOCUMENT }
@@ -1031,6 +1065,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         if (isClearing) return
         sessionGeneration += 1
         isClearing = true
+        pendingDocumentCaptures = 0
         val filesToDelete = items.map { it.file }
         val sessionJobsToJoin = (uploadJobs.values + segmentJobs.values).distinct()
         sessionJobsToJoin.forEach { it.cancel() }

@@ -9,7 +9,6 @@ struct CaptureScreen: View {
     @StateObject private var camera = CameraController()
     @State private var showClearConfirm = false
     @State private var showRepairConfirm = false
-    @StateObject private var shutter = CaptureShutter()
 
     /// Current in-flight work: document pages, plus any PENDING/FAILED marker needing attention.
     private var strip: [CapturedItem] {
@@ -74,6 +73,7 @@ struct CaptureScreen: View {
                     if vm.items.contains(where: { $0.state == .failed }) { Button("Retry") { vm.retryFailed() }.foregroundStyle(.white) }
                     Spacer()
                     Button("End segment") { vm.finishDocumentSegment() }.buttonStyle(.borderedProminent)
+                        .disabled(!vm.canEndDocumentSegment)
                 }
 
                 let uploading = vm.items.filter { $0.state == .uploading }.count
@@ -122,7 +122,7 @@ struct CaptureScreen: View {
                         .accessibilityLabel(vm.selectedItemId != nil ? "Reclassify the selected photo as a folder marker"
                                                                      : "Folder. Capture a folder-label marker")
                 }
-                .disabled(shutter.isCapturing)
+                .disabled(vm.isCapturing)
 
                 // W23.m8's port (W40.i-fix-ios-session-durability): the session snapshot didn't reach phone storage.
                 // Its own line, because the status line is overwritten by the next capture and this lasts until a
@@ -141,6 +141,7 @@ struct CaptureScreen: View {
                             .font(.caption2).foregroundStyle(.orange)
                         Spacer()
                         Button("Review") { vm.reviewRecoveredPhotos() }.font(.caption)
+                            .disabled(!vm.canReviewRecoveredPhotos)
                     }
                 }
 
@@ -180,9 +181,11 @@ struct CaptureScreen: View {
         } message: {
             let unUploaded = vm.items.filter { $0.state != .uploaded }
             if unUploaded.isEmpty {
-                Text("All photos have been uploaded to the Mac. This clears the list and can't be undone.")
+                Text("All listed photos have been uploaded to the Mac. This clears the list and discards any photo "
+                     + "still being captured. This can't be undone.")
             } else {
-                Text("\(unUploaded.count) photo(s) have NOT been uploaded to the Mac and will be permanently lost. This can't be undone.")
+                Text("\(unUploaded.count) photo(s) haven't been uploaded to the Mac and will be permanently lost. "
+                     + "Any photo still being captured will also be discarded. This can't be undone.")
             }
         }
         .confirmationDialog("Re-pair with a Mac?", isPresented: $showRepairConfirm, titleVisibility: .visible) {
@@ -222,10 +225,8 @@ struct CaptureScreen: View {
     /// Reclassify a selected page into a Box/Folder if one is selected; otherwise take a new photo.
     private func capture(_ type: GroupType) {
         if type != .document, vm.selectedItemId != nil { vm.reclassifySelected(type); return }
-        shutter.capture(using: camera.capturePhoto, onMiss: { vm.captureError = $0 }) { data in
-            guard let url = vm.persistCapturedJPEG(data) else { return }   // surfaces a blocking alert on failure
-            if type == .document { vm.addDocumentPhoto(url) } else { vm.captureMarker(url, type: type) }
-        }
+        guard let request = vm.beginCapture(type: type) else { return }
+        camera.capturePhoto { [vm] data in vm.completeCapture(request, data: data) }
     }
 
     #if DEBUG
@@ -243,10 +244,10 @@ struct CaptureScreen: View {
             if Task.isCancelled { E2EHarness.status("FAIL driver cancelled before doc \(i + 1)"); return }
             let n = i + 1
             guard E2EHarness.stage(doc) else { E2EHarness.status("FAIL staging doc \(n)"); return }
-            guard await E2EHarness.wait(10, { !shutter.isCapturing }) else { E2EHarness.status("FAIL shutter busy \(n)"); return }
+            guard await E2EHarness.wait(10, { !vm.isCapturing }) else { E2EHarness.status("FAIL shutter busy \(n)"); return }
             capture(.document)
             guard await E2EHarness.wait(10, {
-                !shutter.isCapturing && vm.items.contains { $0.groupId == vm.currentGroupId && $0.type == .document }
+                !vm.isCapturing && vm.items.contains { $0.groupId == vm.currentGroupId && $0.type == .document }
             }) else {
                 E2EHarness.status("FAIL capture \(n): \(vm.captureError ?? vm.statusMessage)"); return
             }

@@ -24,44 +24,26 @@ func makeQueue() -> CaptureQueue {
     return CaptureQueue(newGroupId: { n += 1; return "g\(n)" })
 }
 func url(_ name: String) -> URL { URL(fileURLWithPath: "/scratch/\(name).jpg") }
+let scratchJPEG = Data([0xff, 0xd8, 0xff, 0xd9])
 
 test("a failed camera callback prompts a retake and leaves the shutter usable") {
-    let shutter = CaptureShutter()
     var queue = makeQueue()
-    var cameraCallback: ((Data?) -> Void)?
-    var cameraRequests = 0
-    var misses: [String] = []
-    var savedPhotos: [Data] = []
-    @MainActor func tapShutter() {
-        shutter.capture(using: { completion in
-            cameraRequests += 1
-            cameraCallback = completion
-        }, onMiss: { misses.append($0) }, onPhoto: { data in
-            savedPhotos.append(data)
-            _ = queue.addDocument(fileURL: url("retake"))
-        })
+    let first = try XCTUnwrap(queue.beginCapture(type: .document))
+    check(queue.isCapturing, "accepted tap makes the shutter busy")
+    check(queue.beginCapture(type: .document) == nil, "another tap cannot replace the pending request")
+    if case .missed(let message) = queue.completeCapture(first, data: nil) {
+        check(message.localizedCaseInsensitiveContains("retake"), "missing photo asks the operator to retake")
+    } else {
+        check(false, "missing photo must raise a retake prompt")
     }
+    check(!queue.isCapturing && queue.items.isEmpty, "failed callback releases the shutter without adding a page")
 
-    tapShutter()
-    check(shutter.isCapturing, "accepted tap makes the shutter busy")
-    tapShutter()
-    check(cameraRequests == 1, "another tap cannot replace the pending camera request")
-    cameraCallback?(nil)
-    check(misses.count == 1 && misses.first?.localizedCaseInsensitiveContains("retake") == true,
-          "missing photo raises one operator prompt to retake it")
-    check(!shutter.isCapturing, "failed callback releases the shutter")
-    check(savedPhotos.isEmpty && queue.items.isEmpty, "failed capture never reaches the save or queue path")
-
-    let missesBeforeRetake = misses.count
-    cameraCallback = nil
-    tapShutter()
-    check(shutter.isCapturing && cameraRequests == 2, "retake starts a new camera request")
-    let retake = Data([0xff, 0xd8, 0xff, 0xd9])
-    cameraCallback?(retake)
-    check(!shutter.isCapturing, "successful retake releases the shutter")
-    check(savedPhotos == [retake] && queue.items.map(\.fileURL) == [url("retake")],
-          "only the successful retake reaches the save and queue path")
-    check(misses.count == missesBeforeRetake, "successful retake raises no missed-photo prompt")
+    let empty = try XCTUnwrap(queue.beginCapture(type: .document))
+    check(queue.completeCapture(empty, data: Data()) ==
+          .missed("The camera didn't take a photo. Retake it before moving the document."), "empty JPEG also prompts a retake")
+    let retake = try XCTUnwrap(queue.beginCapture(type: .document))
+    check(queue.completeCapture(retake, data: scratchJPEG) == .photo(scratchJPEG), "retake returns its JPEG to save")
+    check(!queue.isCapturing, "successful retake releases the shutter")
 }
 
 test("document pages share the current group with rising ids and seqs") {
@@ -169,6 +151,76 @@ test("endSegment stamps tags, opens a new group, records seqs and splits uploade
     check(q.endedSegments["g1"] == .init(quality: "Q1", year: 1968, month: 3, seqs: "1,2,4"), "seqs snapshotted (A5)")
 }
 
+test("S-195: End segment waits for the delayed shutter before tagging and recording its roster") {
+    var q = makeQueue()
+    let first = q.addDocument(fileURL: url("first"))
+    let request = try XCTUnwrap(q.beginCapture(type: .document))
+
+    check(!q.beginEndSegment(), "End segment waits for the shutter")
+    let prematureEnd = q.endSegment(quality: "Q2", year: 1971, month: 4)
+    check(q.completeCapture(request, data: scratchJPEG) == .photo(scratchJPEG), "the shutter result is accepted")
+    let delayed = q.addDocument(fileURL: url("delayed"))
+    check(delayed.groupId == first.groupId, "delayed page belongs to the segment that took it")
+    check(prematureEnd == nil, "Apply cannot finalize while a document photo is pending")
+
+    check(q.beginEndSegment(), "End segment opens the tag sheet after the callback")
+    check(q.beginCapture(type: .document) == nil, "a new shutter cannot race the open tag sheet")
+    let end = q.endSegment(quality: "Q2", year: 1971, month: 4)
+    check(end?.pages == 2, "both pages are in the ended segment")
+    check(q.endedSegments[first.groupId] == .init(quality: "Q2", year: 1971, month: 4, seqs: "1,2"),
+          "the roster includes both photos and the chosen tags")
+    check(q.item(delayed.id)?.quality == "Q2", "the delayed page carries the chosen tags")
+    let next = try XCTUnwrap(q.beginCapture(type: .document))
+    check(q.completeCapture(next, data: scratchJPEG) == .photo(scratchJPEG), "the next document accepts a new shutter")
+    check(q.addDocument(fileURL: url("next")).groupId == "g2", "the new page belongs to the next document")
+}
+
+test("S-195: Clear keeps a delayed shutter out of the fresh session") {
+    var q = makeQueue()
+    _ = q.addDocument(fileURL: url("old"))
+    let old = try XCTUnwrap(q.beginCapture(type: .document))
+
+    _ = q.clear()
+    let next = try XCTUnwrap(q.beginCapture(type: .document))
+    check(q.completeCapture(old, data: scratchJPEG) == .stale, "the old callback is rejected before it writes a JPEG")
+    check(q.completeCapture(old, data: nil) == .stale, "a cleared request cannot trigger a missed-photo alert")
+    check(q.isCapturing && !q.canEndDocumentSegment, "the fresh shutter still owns the capture")
+    check(q.items.isEmpty, "the cleared session's callback cannot add a page")
+    check(q.completeCapture(next, data: scratchJPEG) == .photo(scratchJPEG), "the fresh callback is accepted")
+    let fresh = q.addDocument(fileURL: url("fresh"))
+    check(fresh.groupId == "g2" && fresh.seq == 1, "only the new shutter starts the fresh session")
+}
+
+test("S-195: End waits for the first document page, but a marker does not block it") {
+    var q = makeQueue()
+    let request = try XCTUnwrap(q.beginCapture(type: .document))
+    check(!q.beginEndSegment() && q.currentGroupId == "g1", "End waits even for the first page")
+    _ = q.completeCapture(request, data: nil)
+    check(q.items.isEmpty && q.canEndDocumentSegment, "a failed photo leaves the segment available")
+
+    _ = q.addDocument(fileURL: url("page"))
+    let marker = try XCTUnwrap(q.beginCapture(type: .box))
+    check(q.beginEndSegment(), "a pending marker has its own group")
+    check(q.endSegment(quality: nil, year: nil, month: nil)?.pages == 1, "Skip ends the document")
+    check(q.completeCapture(marker, data: scratchJPEG) == .photo(scratchJPEG), "ending a document keeps its concurrent marker request")
+    check(q.addMarker(fileURL: url("box"), type: marker.type).groupId != q.currentGroupId, "the marker has its own group")
+}
+
+test("S-195: recovered review waits if the held group is also the active group") {
+    var q = makeQueue()
+    let held = CapturedItem(id: 1, fileURL: url("held"), groupId: "g1", seq: 1, type: .document, needsReview: true)
+    _ = q.restore(.init(items: [held], seq: 1, nextId: 2, groupId: "g1", pendingTagGroupId: nil),
+                  fileExists: { _ in true })
+    let request = try XCTUnwrap(q.beginCapture(type: .document))
+    check(!q.canReviewRecoveredPhotos && !q.beginReview(), "review waits for the active group's shutter")
+    check(q.endSegment(quality: "Q2", year: nil, month: nil) == nil, "Apply cannot finalize that group yet")
+    check(q.completeCapture(request, data: scratchJPEG) == .photo(scratchJPEG), "the delayed photo is kept")
+    _ = q.addDocument(fileURL: url("delayed"))
+    check(q.beginReview(), "review opens after the delayed page is added")
+    check(q.endSegment(quality: "Q2", year: nil, month: nil)?.pages == 2, "review applies tags to both pages")
+    check(q.endedSegments["g1"]?.seqs == "1,2", "review keeps the complete roster")
+}
+
 test("a segment is ready only once every page is uploaded, and leaves on ack") {
     var q = makeQueue()
     let a = q.addDocument(fileURL: url("a")), b = q.addDocument(fileURL: url("b"))
@@ -256,7 +308,8 @@ test("removeConfirmed keeps the open segment's pages and checks identity and sta
     let stale = CapturedItem(id: m.id, fileURL: url("other"), groupId: m.groupId, seq: m.seq, type: .box)
     check(q.removeConfirmed(stale) == nil, "same id, different file → not removed")
     check(q.removeConfirmed(m)?.id == m.id, "confirmed marker leaves")
-    q.startNewGroup()
+    check(q.beginEndSegment(), "the group can end")
+    _ = q.endSegment(quality: nil, year: nil, month: nil)
     check(q.removeConfirmed(a)?.id == a.id, "page leaves once its segment is no longer current")
     check(q.items.isEmpty, "empty")
 }

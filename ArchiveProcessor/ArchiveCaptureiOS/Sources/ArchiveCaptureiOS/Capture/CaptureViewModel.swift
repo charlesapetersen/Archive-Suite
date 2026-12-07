@@ -46,6 +46,8 @@ final class CaptureViewModel: ObservableObject {
     var items: [CapturedItem] { queue.items }
     var currentGroupId: String { queue.currentGroupId }
     var pendingTagGroupId: String? { queue.pendingTagGroupId }
+    var isCapturing: Bool { queue.isCapturing }
+    var canEndDocumentSegment: Bool { queue.canEndDocumentSegment }
     #if DEBUG
     /// The E2E driver's "everything reached the Mac": no page left on the phone and no ended segment still
     /// waiting for the Mac's acknowledgement (Debug/E2EHarness.swift).
@@ -53,6 +55,7 @@ final class CaptureViewModel: ObservableObject {
     #endif
     /// Recovered pages held until reviewed (W40.i-fix-ios-session-durability): their box/folder was never saved.
     var heldForReviewCount: Int { queue.heldForReviewCount }
+    var canReviewRecoveredPhotos: Bool { queue.canReviewRecoveredPhotos }
     @Published private(set) var statusMessage = ""
     @Published private(set) var selectedItemId: Int64?
     @Published private(set) var armed = false
@@ -270,14 +273,14 @@ final class CaptureViewModel: ObservableObject {
 
     // MARK: - Capture
 
-    func newCaptureFileURL() -> URL { sessionDir.appendingPathComponent("img_\(UUID().uuidString).jpg") }
+    private func newCaptureFileURL() -> URL { sessionDir.appendingPathComponent("img_\(UUID().uuidString).jpg") }
 
     /// Durably write a freshly captured JPEG. A capture can't be re-taken, so on a write failure we
     /// recreate the session directory and retry; if that fails too we surface a blocking alert (captureError)
     /// and return nil — never silently dropping the photo. There is no temp-directory fallback: the session
     /// stores file NAMES resolved against `sessionDir`, so a photo written elsewhere could not be restored, and
     /// the temp directory sits on the same full volume anyway. Returns the URL the bytes were written to.
-    func persistCapturedJPEG(_ data: Data) -> URL? {
+    private func persistCapturedJPEG(_ data: Data) -> URL? {
         let primary = newCaptureFileURL()
         if (try? data.write(to: primary, options: .atomic)) != nil { return primary }
         try? FileManager.default.createDirectory(at: sessionDir, withIntermediateDirectories: true)
@@ -286,8 +289,27 @@ final class CaptureViewModel: ObservableObject {
         return nil
     }
 
+    func beginCapture(type: GroupType) -> CaptureShutter.Request? { queue.beginCapture(type: type) }
+
+    func completeCapture(_ request: CaptureShutter.Request, data: Data?) {
+        // Check before writing: a callback from before Clear must never leave an orphan to restore.
+        switch queue.completeCapture(request, data: data) {
+        case .stale:
+            return
+        case .missed(let message):
+            captureError = message
+        case .photo(let jpeg):
+            guard let url = persistCapturedJPEG(jpeg) else { return }
+            if request.type == .document {
+                addDocumentPhoto(url)
+            } else {
+                captureMarker(url, type: request.type)
+            }
+        }
+    }
+
     /// Main shutter: add a page to the current document segment and stream it to the Mac immediately.
-    func addDocumentPhoto(_ fileURL: URL) {
+    private func addDocumentPhoto(_ fileURL: URL) {
         clearSelection()
         let item = queue.addDocument(fileURL: fileURL)
         let n = queue.documentPageCount(group: currentGroupId)
@@ -301,7 +323,7 @@ final class CaptureViewModel: ObservableObject {
     }
 
     /// Box/Folder: a single-image marker (its own group) that uploads immediately.
-    func captureMarker(_ fileURL: URL, type: GroupType) {
+    private func captureMarker(_ fileURL: URL, type: GroupType) {
         clearSelection()
         let item = queue.addMarker(fileURL: fileURL, type: type)
         statusMessage = (type == .box) ? "Box captured" : "Folder captured"
@@ -416,16 +438,11 @@ final class CaptureViewModel: ObservableObject {
     // MARK: - Grouping / finalize
 
     func finishDocumentSegment() {
-        // A segment's pages now stream as shot (so they're UPLOADED/UPLOADING by End segment, not PENDING);
-        // gate the tag sheet on "the current group has any document page," regardless of upload state, so
-        // an empty segment just starts a new group but a real one always gets tagged + a completion signal.
-        let hasDocs = items.contains { $0.groupId == currentGroupId && $0.type == .document }
-        if hasDocs { queue.pendingTagGroupId = currentGroupId; persist() }
-        else {
-            // Tapping End segment with nothing captured was silent and looked broken: say so (Android's wording).
+        guard queue.beginEndSegment() else { return }
+        if queue.pendingTagGroupId == nil {
             statusMessage = "No pages in this segment yet — capture a page first."
-            startNewGroup()
         }
+        persist()
     }
 
     /// Tag sheet → "Apply & continue" or "Skip" (Skip passes nils): apply the optional pre-fill tags and
@@ -523,8 +540,6 @@ final class CaptureViewModel: ObservableObject {
 
     private struct StatusReport { let client: any SegmentTransport; let status: PhoneQueueStatus }
     private var heartbeat = HeartbeatMailbox<StatusReport>()
-
-    private func startNewGroup() { queue.startNewGroup(); persist() }
 
     // MARK: - Recent years (for the tag sheet's quick chips)
 

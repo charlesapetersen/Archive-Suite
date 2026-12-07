@@ -204,6 +204,7 @@ fun CaptureScreen(vm: CaptureViewModel) {
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = { vm.finishDocumentSegment() },
+                    enabled = vm.canEndDocumentSegment,
                     modifier = Modifier.semantics { contentDescription = "End segment" }
                 ) { Text("End segment") }
             }
@@ -236,7 +237,9 @@ fun CaptureScreen(vm: CaptureViewModel) {
                     Text("⚠︎ ${vm.heldForReviewCount} recovered photo(s) held. Check their type before sending.",
                          color = Color(0xFFFF9500), style = MaterialTheme.typography.bodySmall,
                          modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.reviewRecoveredPhotos() }) { Text("Review") }
+                    TextButton(onClick = vm::reviewRecoveredPhotos, enabled = vm.canReviewRecoveredPhotos) {
+                        Text("Review")
+                    }
                 }
             }
 
@@ -275,7 +278,7 @@ fun CaptureScreen(vm: CaptureViewModel) {
                 Button(
                     onClick = {
                         if (vm.selectedItemId != null) vm.reclassifySelected(GroupType.BOX)
-                        else takePicture(context, controller, vm) { vm.captureMarker(it, GroupType.BOX) }
+                        else takePicture(context, controller, vm, GroupType.BOX)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
                     modifier = Modifier.semantics {
@@ -285,7 +288,7 @@ fun CaptureScreen(vm: CaptureViewModel) {
                 ) { Text("Box") }
 
                 Button(
-                    onClick = { takePicture(context, controller, vm) { vm.addDocumentPhoto(it) } },
+                    onClick = { takePicture(context, controller, vm, GroupType.DOCUMENT) },
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                     modifier = Modifier.size(76.dp).border(3.dp, Color.LightGray, CircleShape)
@@ -295,7 +298,7 @@ fun CaptureScreen(vm: CaptureViewModel) {
                 Button(
                     onClick = {
                         if (vm.selectedItemId != null) vm.reclassifySelected(GroupType.FOLDER)
-                        else takePicture(context, controller, vm) { vm.captureMarker(it, GroupType.FOLDER) }
+                        else takePicture(context, controller, vm, GroupType.FOLDER)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B1FA2), contentColor = Color.White),
                     modifier = Modifier.semantics {
@@ -363,7 +366,10 @@ fun CaptureScreen(vm: CaptureViewModel) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
             title = { Text("Clear all photos?") },
-            text = { Text("This permanently deletes all ${vm.items.size} captured photo(s) from this phone and cannot be undone.") },
+            text = {
+                Text("This permanently deletes all ${vm.items.size} captured photo(s) from this phone. " +
+                     "Any photo still being captured will also be discarded. This can't be undone.")
+            },
             confirmButton = {
                 TextButton(onClick = { vm.clearSession(); showClearConfirm = false }) {
                     Text("Clear", color = Color(0xFFD32F2F))
@@ -389,26 +395,18 @@ private fun takePicture(
     context: android.content.Context,
     controller: LifecycleCameraController,
     vm: CaptureViewModel,
-    onSaved: (File) -> Unit
+    type: GroupType
 ) {
-    val captureToken = vm.beginCaptureToken()
-    if (captureToken == null) {
-        vm.reportCaptureError("Still clearing the previous session — try the photo again.")
-        return
-    }
-    val file = vm.newCaptureFile()
-    fun deliverIfCurrent() {
-        if (vm.isCaptureTokenCurrent(captureToken)) onSaved(file)
-        else { runCatching { file.delete() } }
+    val request = vm.beginCapture(type) ?: return
+    val file = request.file
+    fun reportFailure(exception: Throwable) {
+        vm.completeCapture(request, "Capture failed — please retake. (${exception.message ?: "camera error"})")
     }
     // TEST SEAM (DEBUG-ONLY — stripped from release by the BuildConfig.DEBUG guard). For a deterministic,
     // headless phone↔Mac E2E: if the harness has pushed an inject image to files/test_inject.jpg
     // (adb shell run-as … cp … files/test_inject.jpg), use ITS pixels instead of the camera — copied into
-    // the exact URL vm.newCaptureFile() chose — then route through the SAME onSaved() (addDocumentPhoto /
-    // captureMarker) as a real shot. So the durable on-phone queue + upload path is byte-identical to a
-    // real capture; the ONLY change is the pixel source. The inject file is consumed (deleted) so each
-    // shutter tap needs a fresh push. No inject file (or a release build) → the normal CameraX path below
-    // runs UNCHANGED.
+    // the request's file — then complete the same request as a real shot. The inject file is consumed
+    // so each shutter tap needs a fresh push. Without it, the normal CameraX path runs below.
     if (BuildConfig.DEBUG) {
         val inject = File(context.filesDir, "test_inject.jpg")
         if (inject.exists()) {
@@ -416,31 +414,28 @@ private fun takePicture(
                 inject.inputStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
             }.isSuccess
             runCatching { inject.delete() }   // consume: each shutter tap needs a fresh push
-            if (copied) {
-                deliverIfCurrent()
-            } else {
-                runCatching { file.delete() }
-                vm.reportCaptureError("Test inject failed — please retake.")
-            }
+            vm.completeCapture(request, if (copied) null else "Test inject failed — please retake.")
             return
         }
     }
     val opts = ImageCapture.OutputFileOptions.Builder(file).build()
-    controller.takePicture(
-        opts,
-        ContextCompat.getMainExecutor(context),
-        object : ImageCapture.OnImageSavedCallback {
-            override fun onImageSaved(results: ImageCapture.OutputFileResults) { deliverIfCurrent() }
-            override fun onError(exception: ImageCaptureException) {
-                // A failed capture must NOT be silent — an archival page can't be re-taken. Remove any
-                // partial file and surface the failure so the operator re-shoots.
-                runCatching { file.delete() }
-                if (vm.isCaptureTokenCurrent(captureToken)) {
-                    vm.reportCaptureError("Capture failed — please retake. (${exception.message ?: "camera error"})")
+    try {
+        controller.takePicture(
+            opts,
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(results: ImageCapture.OutputFileResults) {
+                    vm.completeCapture(request)
+                }
+                override fun onError(exception: ImageCaptureException) {
+                    reportFailure(exception)
                 }
             }
-        }
-    )
+        )
+    } catch (exception: IllegalStateException) {
+        // CameraX can reject the request synchronously if the controller is still initializing.
+        reportFailure(exception)
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

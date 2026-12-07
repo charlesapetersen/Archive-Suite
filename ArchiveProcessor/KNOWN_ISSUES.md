@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — A delayed shutter could put a page in the next document
+
+- Archive Capture keeps End segment unavailable until the pending document photo finishes, then includes it when tags are applied. Clear discards photos still being captured on both companions. [Verification record](../verification/SUSPECTS.md#s-195--a-late-camera-callback-can-put-a-page-in-the-next-document) (accepted: fixed by W50.rc2-comp-s195-verify)
+
 ## FIXED (2026-12-07) — iPhone shutter could miss a photo without telling the operator
 
 - Archive Capture shows a retake alert if the camera fails to capture the photo. The shutter is ready for a new attempt after the alert is dismissed. [Verification record](../verification/SUSPECTS.md#s-194--iphone-shutter-can-silently-drop-a-failed-capture) (accepted: fixed by W50.rc2-comp-s194-verify)

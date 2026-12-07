@@ -21776,3 +21776,10 @@ No migration written: nothing to migrate.
   All 428 iOS host checks passed, including the failed callback followed by a successful retake that added exactly one page. The Debug sources passed `swiftc -typecheck` against the iOS SDK.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s194-verify -->
+
+- [x] **W50.rc2-comp-s195-verify — Bind each shutter callback to the segment that requested it [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-195](verification/SUSPECTS.md#s-195--a-late-camera-callback-can-put-a-page-in-the-next-document) on `be070cba2`. A delayed shutter entered the next document on both companions, and iOS also accepted it after Clear.
+  End segment and review of the active document now wait for the shutter. The delayed page receives the chosen tags and appears in the segment roster. Clear rejects an old callback even after a fresh shutter starts. Ordinary tagging, marker capture, and the iPhone retake prompt still work.
+  All 137 Android unit tests and 456 iOS host checks passed, along with iOS simulator SDK typechecking.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s195-verify -->

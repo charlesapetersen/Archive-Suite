@@ -39,6 +39,9 @@ struct CaptureQueue {
     private(set) var currentGroupId: String
     /// Non-nil while the tag sheet is open for that group.
     var pendingTagGroupId: String?
+    private var shutter = CaptureShutter()
+    var isCapturing: Bool { shutter.isCapturing }
+    var canEndDocumentSegment: Bool { !shutter.isCapturingDocument && pendingTagGroupId == nil }
     /// Document segments ended (End segment → Apply/Skip) whose segment-complete signal the Mac hasn't acked, in
     /// the order they were ended, so resume and restore offer their tag cards to the Mac in that order (Android's
     /// `LinkedHashMap`; a `Dictionary` here sent them in hash order, W40.i-fix-ios-polish).
@@ -101,6 +104,16 @@ struct CaptureQueue {
     }
 
     // MARK: - Capture
+
+    mutating func beginCapture(type: GroupType) -> CaptureShutter.Request? {
+        guard pendingTagGroupId == nil else { return nil }
+        return shutter.begin(type: type)
+    }
+
+    /// Clear retires this request. Its late callback must leave any fresh request alone.
+    mutating func completeCapture(_ request: CaptureShutter.Request, data: Data?) -> CaptureShutter.Result {
+        shutter.complete(request, data: data)
+    }
 
     /// Main shutter: a page of the current document segment.
     mutating func addDocument(fileURL: URL) -> CapturedItem {
@@ -226,7 +239,19 @@ struct CaptureQueue {
 
     // MARK: - Segments
 
-    mutating func startNewGroup() { currentGroupId = newGroupId() }
+    private mutating func startNewGroup() { currentGroupId = newGroupId() }
+
+    /// Only offer the tag sheet once the shutter has finished adding pages to the current document.
+    /// Returns true when End segment was handled, including when the group was empty.
+    mutating func beginEndSegment() -> Bool {
+        guard canEndDocumentSegment else { return false }
+        if documentPageCount(group: currentGroupId) > 0 {
+            pendingTagGroupId = currentGroupId
+        } else {
+            startNewGroup()
+        }
+        return true
+    }
 
     /// Amend the saved roster on an explicit edit. Received pages pruned from the queue still belong to it.
     private mutating func withdrawFromEndedSegment(_ page: CapturedItem) {
@@ -242,7 +267,7 @@ struct CaptureQueue {
     /// End the segment whose tag sheet is open, stamping its pages with the tags, opening the next segment and
     /// recording the segment as ended-awaiting-ack. Nil if no tag sheet is open.
     mutating func endSegment(quality: String?, year: Int?, month: Int?) -> SegmentEnd? {
-        guard let gid = pendingTagGroupId else { return nil }
+        guard let gid = pendingTagGroupId, canTagGroup(gid) else { return nil }
         pendingTagGroupId = nil
         var toUpload: [CapturedItem] = []
         for i in items.indices where items[i].groupId == gid && items[i].type == .document {
@@ -292,11 +317,16 @@ struct CaptureQueue {
     /// two held groups, reviewed one at a time.
     var heldForReviewCount: Int { items.filter { $0.needsReview == true }.count }
     var heldReviewGroupId: String? { items.first { $0.needsReview == true }?.groupId }
+    var canReviewRecoveredPhotos: Bool { heldReviewGroupId.map(canTagGroup) ?? false }
+
+    private func canTagGroup(_ group: String) -> Bool {
+        group != currentGroupId || !shutter.isCapturingDocument
+    }
 
     /// Review: put the ordinary tag sheet up on the first held group. Ending it (Apply or Skip) is what releases its
     /// pages; there is no path that releases them silently. Returns false if nothing is held.
     mutating func beginReview() -> Bool {
-        guard let group = heldReviewGroupId else { return false }
+        guard let group = heldReviewGroupId, canTagGroup(group) else { return false }
         pendingTagGroupId = group
         return true
     }
@@ -470,6 +500,7 @@ struct CaptureQueue {
     mutating func clear() -> [CapturedItem] {
         let removed = items
         generation += 1
+        shutter.clear()
         items.removeAll()
         inFlightUploads.removeAll()   // the old sends are stale now; their ids can never come back
         endedSegments.removeAll()
