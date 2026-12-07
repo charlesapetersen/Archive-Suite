@@ -41,7 +41,6 @@ enum OrganizationError: Error, LocalizedError, Equatable {
     /// would leave a live membership row pointing at a note that is on its way to the Trash (W23.h3-fu).
     case itemBeingDeleted(UUID)
     case confirmedDeleteRequired(UUID)
-    case folderBeingDeleted(UUID)
     /// The graph was read from `organization.json` because the index holding it could not be opened
     /// (W40.fix-notes-index-failure-empty). It is shown, never changed: a write has no table to land
     /// in, and the mirror must not be overwritten from a graph the database never confirmed.
@@ -60,8 +59,6 @@ enum OrganizationError: Error, LocalizedError, Equatable {
             return "That note is being deleted — it can't be filed into a folder."
         case .confirmedDeleteRequired:
             return "The note's delete must be confirmed before its folder placements are removed."
-        case .folderBeingDeleted:
-            return "That folder is being deleted — the note can't be filed into it."
         case .outsideOrganizationWrite:
             return "The library’s folders are being changed outside Notes or have newer changes on disk. Use File ▸ Reload Library and try again."
         case .pendingMirrorSave:
@@ -215,6 +212,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// as `loadReadOnlyMirror` does, with `storeRoot` cleared: no later mutation or speculative retry can
     /// write the database or export what this call left half-built over `organization.json`.
     func load(storeRoot: URL) async throws {
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         // A write still waiting for the previous graph must land at the previous root before either
         // changes; otherwise it could fire mid-load and put the old graph in the new store's mirror.
         await flushPendingMirror()
@@ -356,26 +355,10 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         case keptLocal(String)
     }
 
-    /// `true` while `reloadFromMirrorIfChanged()` is replacing the graph. Placement writes wait for it
-    /// (`beginPlacementWrite`), since they do not take the folder-graph lock.
+    /// Keeps the organization lease open while a reload replaces the graph.
     private var isReloadingMirror = false
-    private var mirrorReloadWaiters: [CheckedContinuation<Void, Never>] = []
     /// When this session's latest successful mirror write was applied, so the file it wrote is no newer.
     private var lastMirrorWriteLanded: Date?
-    /// Placement writes (adds, moves and removals alike) between their first check and their publish.
-    private var placementWritesInFlight = 0
-
-    /// Every placement write opens with this, and balances it with `endPlacementWrite()` in a `defer`.
-    /// It returns without suspending unless a reload is replacing the graph, so it changes nothing for a
-    /// write outside File ▸ Reload Library.
-    private func beginPlacementWrite() async {
-        while isReloadingMirror {
-            await withCheckedContinuation { mirrorReloadWaiters.append($0) }
-        }
-        placementWritesInFlight += 1
-    }
-
-    private func endPlacementWrite() { placementWritesInFlight -= 1 }
 
     /// File ▸ Reload Library: adopt an `organization.json` that changed on disk outside this app.
     ///
@@ -384,11 +367,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     ///
     /// A known earlier revision restored with an older timestamp is written back from the graph on show.
     /// A timestamp alone cannot establish that a different graph is older. Nothing is adopted while the
-    /// mirror is stale (the file then lacks changes of this session), while a
-    /// confirmed delete or a folder delete is in flight, or while a placement write is part-way or landed
-    /// during the read. A missing
-    /// or unreadable file is left alone, never treated as an empty graph. Folder and template writes wait
-    /// on the folder-graph lock and placement writes in `beginPlacementWrite` until the swap is done.
+    /// mirror is stale, a compound item change is in flight, or the file is missing or unreadable.
+    /// Folder, template and placement writes share the graph lock with reload.
     func reloadFromMirrorIfChanged() async throws -> MirrorReloadOutcome {
         guard didLoadGraph, !isReadOnlyMirror, let root = storeRoot else { return .unchanged }
         await beginFolderGraphWrite()
@@ -402,8 +382,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
             return .keptLocal("Folder changes made here have not reached organization.json yet, so the "
                               + "copy on disk was not loaded over them.")
         }
-        // A placement that publishes while the file is read takes a new snapshot (or leaves one
-        // pending): the file read may then predate it, and adopting it would undo the placement.
+        // An export retry can start while the file is read. Recheck that the read is current.
         let seqBeforeRead = mirrorWriteSeq
         let lease = try acquireOrganizationLease(at: root)
         defer { releaseOrganizationLeaseIfIdle() }
@@ -412,7 +391,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         guard let snapshot = disk.snapshot else { return .unchanged }
         let file = snapshot.graph
         let hasExternalChange = snapshot.agentVersion?.isNewer(than: agentVersion) == true
-        guard hardDeleting.isEmpty, deletingFolders.isEmpty, placementWritesInFlight == 0,
+        guard hardDeleting.isEmpty,
               mirrorWriteSeq == seqBeforeRead, !isMirrorWritePending, mirrorMutations == 0 else {
             return .keptLocal("A note or folder was being changed, so the folders were not reloaded. Try again.")
         }
@@ -434,13 +413,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         }
 
         isReloadingMirror = true
-        defer {
-            isReloadingMirror = false
-            let waiters = mirrorReloadWaiters
-            mirrorReloadWaiters = []
-            for waiter in waiters { waiter.resume() }
-            releaseOrganizationLeaseIfIdle()
-        }
+        defer { isReloadingMirror = false }
         let adoptedVersion = hasExternalChange ? snapshot.agentVersion : agentVersion
         try await adoptMirrorGraph(file, agentVersion: adoptedVersion)
         publication = newPublication
@@ -485,8 +458,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     // MARK: - Folder operations
 
-    // MainActor is reentrant at each index await. Serialize folder-graph mutations through their
-    // SQLite commit and memory/mirror publish, so delete cannot overtake a stale folder snapshot.
+    // MainActor is reentrant at each index await. Serialize graph mutations from their checks
+    // through the SQLite commit and memory update so every command sees the current placements.
     // The released lock is handed directly to the first waiter; no other caller can cut in.
     private var folderGraphWriteActive = false
     private var folderGraphWriteWaiters: [CheckedContinuation<Void, Never>] = []
@@ -616,9 +589,6 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard folders.contains(where: { $0.id == id }) else { return [] }
-        try beginFolderDeletion(id)
-        defer { endFolderDeletion(id) }
-        await waitForFolderMembershipWrites(id)
         let deletedParent = folders.first(where: { $0.id == id })?.parentId
 
         // Reparent children to the deleted folder's parent (or root) — as COPIES. Nothing in `folders`
@@ -635,9 +605,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         if let hook = folderGraphAfterIndexHookForTesting { await hook(id) }
         #endif
 
-        // Committed. Now — and only now — move memory to match. `affectedMemberships` is read here
-        // rather than before the await so it reflects the same set the `DELETE … WHERE folder_id = ?`
-        // just removed, not a snapshot taken before this actor hop.
+        // SQLite committed. Update memory to match and identify the notes that lost their last folder.
         let affectedMemberships = memberships.filter { $0.folderId == id }
         for child in reparented {
             if let i = folders.firstIndex(where: { $0.id == child.id }) { folders[i] = child }
@@ -671,15 +639,15 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// **Refuses an item whose confirmed hard delete is in flight (W23.h3-fu)** — see the hard-delete
     /// guard below.
     func addMembership(item: UUID, folder: UUID) async throws {
-        await beginPlacementWrite()
-        defer { endPlacementWrite() }
+        try requireNotHardDeleting(item)
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
         try beginMirrorMutation()
         defer { endMirrorMutation() }
         try requireFolderExists(folder)
         guard !memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else { return }
-        try beginMembershipWrite(item, into: folder)
-        defer { endMembershipWrite(item, into: folder) }
+        try requireNotHardDeleting(item)
         let m = Membership(itemId: item, folderId: folder, addedAt: Date())
         try await index.insertMembership(m)
         #if DEBUG
@@ -698,8 +666,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// what let a stale confirmation trash a live note (W23.h3). With the pair proven present,
     /// `count == 1` provably means *this* pair is the only one.
     func removeMembership(item: UUID, folder: UUID) async throws -> RemoveResult {
-        await beginPlacementWrite()
-        defer { endPlacementWrite() }
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
         try beginMirrorMutation()
         defer { endMirrorMutation() }
@@ -710,6 +678,9 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
             return .wasLastInstance
         }
         try await index.deleteMembership(item: item, folder: folder)
+        #if DEBUG
+        if let hook = membershipWriteAfterIndexHookForTesting { await hook(item) }
+        #endif
         memberships.removeAll { $0.itemId == item && $0.folderId == folder }
         exportOrganization()
         return .removed
@@ -718,15 +689,11 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// Clear the placement for a **confirmed** §3.6 deletion and report what the removal applied to.
     /// The app moves the note with its Trash receipt before calling this for the last placement.
     ///
-    /// This is deliberately ONE call rather than the old check-then-force-remove pair. `NotesIndex` is an
-    /// actor, so the caller's `await` between a "was it the last instance?" question and an unconditional
-    /// force-remove was a suspension point the other window could interleave at — and `@MainActor` is
-    /// reentrant there. Deciding inside the store, *after* the removal, closes that window: the
-    /// last-instance verdict is read from what survives, so a membership that appeared while the DB write
-    /// was in flight counts too and downgrades the outcome to `.unlinkedNotLast` (keep the file).
+    /// Recheck the pair and any other placements under the graph lock. A replica added before this
+    /// command acquired the lock changes the outcome to `.unlinkedNotLast`.
     func removeConfirmedLastMembership(item: UUID, folder: UUID) async throws -> ConfirmedRemoveResult {
-        await beginPlacementWrite()
-        defer { endPlacementWrite() }
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
         try beginMirrorMutation()
         defer { endMirrorMutation() }
@@ -743,23 +710,23 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// hard-delete window first, so a concurrent replicate or move cannot add a placement while this
     /// transaction runs or while the note is being sent to Trash. Database first, memory after commit.
     func removeAllMembershipsForConfirmedDelete(item: UUID) async throws {
-        await beginPlacementWrite()
-        defer { endPlacementWrite() }
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
         try beginMirrorMutation()
         defer { endMirrorMutation() }
-        try await drainMembershipWritesForConfirmedDelete(item: item)
+        guard isHardDeleting(item) else { throw OrganizationError.confirmedDeleteRequired(item) }
         try await index.deleteMembershipsForItem(item)
         memberships.removeAll { $0.itemId == item }
         exportOrganization()
     }
 
-    /// Freeze new placements and wait for already-admitted add/move writes before making a confirmed
-    /// delete-last-instance decision. The caller must keep the hard-delete window open through the
-    /// subsequent membership verdict and, when deleted, through the Trash move.
+    /// Wait for any admitted placement write to finish before the caller reads the graph.
+    /// The caller keeps the hard-delete window open to reject new placements through the Trash move.
     func drainMembershipWritesForConfirmedDelete(item: UUID) async throws {
         guard isHardDeleting(item) else { throw OrganizationError.confirmedDeleteRequired(item) }
-        await waitForMembershipWrites(item)
+        await beginFolderGraphWrite()
+        endFolderGraphWrite()
     }
 
     /// **Move** one item's membership from `source` to `target` as a single durable unit (W23.m13):
@@ -778,18 +745,18 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// hard delete is in flight (W23.h3-fu). Nothing is lost by refusing: a guarded item is one the
     /// store just proved has zero memberships, so there is no `source` row to move.
     func moveMembership(item: UUID, from source: UUID, to target: UUID) async throws {
-        await beginPlacementWrite()
-        defer { endPlacementWrite() }
+        guard source != target else { return try await addMembership(item: item, folder: target) }
+        try requireNotHardDeleting(item)
+        await beginFolderGraphWrite()
+        defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
         try beginMirrorMutation()
         defer { endMirrorMutation() }
-        guard source != target else { return try await addMembership(item: item, folder: target) }
         try requireFolderExists(target)
         let inSource = memberships.contains { $0.itemId == item && $0.folderId == source }
         let inTarget = memberships.contains { $0.itemId == item && $0.folderId == target }
         guard inSource || !inTarget else { return }
-        try beginMembershipWrite(item, into: target)
-        defer { endMembershipWrite(item, into: target) }
+        try requireNotHardDeleting(item)
 
         let m = Membership(itemId: item, folderId: target, addedAt: Date())
         try await index.moveMembership(item: item, from: source, to: target, addedAt: m.addedAt)
@@ -809,14 +776,6 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// wider window). A `Bool` would let the inner `end` unguard the item while the outer window is
     /// still open — exactly the gap this closes.
     private var hardDeleting: [UUID: Int] = [:]
-    /// Placement writes that passed their hard-delete guard but have not finished publishing their
-    /// SQLite + in-memory + JSON updates yet. Confirmed whole-item deletion drains these before unlinking.
-    private var inFlightMembershipWrites: [UUID: Int] = [:]
-    private var membershipWriteWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
-    /// Folder deletions close admission to new writes for that destination and wait for admitted writes.
-    private var deletingFolders: Set<UUID> = []
-    private var inFlightFolderMembershipWrites: [UUID: Int] = [:]
-    private var folderMembershipWriteWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
 
     #if DEBUG
     /// Deterministically holds a placement writer after SQLite commits but before memory/mirror publish.
@@ -826,12 +785,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     /// Open a hard-delete window over `ids`: `addMembership` / `moveMembership` refuse them until it
     /// closes, so no replicate or move can slip a live membership onto a note on its way to the Trash.
     ///
-    /// This exists because W23.h3 closed only the *decision* — `removeConfirmedLastMembership` reads its
-    /// last-instance verdict from what survives the removal, so a membership that appears during the DB
-    /// write downgrades the outcome. But `@MainActor` is reentrant at every `await`, and the caller then
-    /// awaits the trash itself: a replicate landing in **that** gap arrives after the verdict is already
-    /// `.deletedLastInstance`, so nothing downgrades and the note is trashed with a live membership row
-    /// pointing at it. The verdict has to stay true until the file is gone, which is what this window is.
+    /// The Trash move awaits filesystem work outside the graph lock, so the guard spans that await.
     ///
     /// **Every `begin` must be balanced by an `end` on every exit path — use `defer`.**
     func beginHardDelete(_ ids: [UUID]) {
@@ -852,54 +806,6 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
 
     private func requireNotHardDeleting(_ id: UUID) throws {
         guard !isHardDeleting(id) else { throw OrganizationError.itemBeingDeleted(id) }
-    }
-
-    /// Register before the first suspension point. A folder delete sees every admitted destination write.
-    private func beginMembershipWrite(_ item: UUID, into folder: UUID) throws {
-        try requireNotHardDeleting(item)
-        guard !deletingFolders.contains(folder) else { throw OrganizationError.folderBeingDeleted(folder) }
-        inFlightMembershipWrites[item, default: 0] += 1
-        inFlightFolderMembershipWrites[folder, default: 0] += 1
-    }
-
-    private func endMembershipWrite(_ item: UUID, into folder: UUID) {
-        finishMembershipWriteCounter(item, counts: &inFlightMembershipWrites, waiters: &membershipWriteWaiters)
-        finishMembershipWriteCounter(folder, counts: &inFlightFolderMembershipWrites,
-                                     waiters: &folderMembershipWriteWaiters)
-    }
-
-    private func finishMembershipWriteCounter(_ id: UUID, counts: inout [UUID: Int],
-                                              waiters: inout [UUID: [CheckedContinuation<Void, Never>]]) {
-        guard let count = counts[id] else { return }
-        if count > 1 {
-            counts[id] = count - 1
-            return
-        }
-        counts.removeValue(forKey: id)
-        let pending = waiters.removeValue(forKey: id) ?? []
-        for waiter in pending { waiter.resume() }
-    }
-
-    private func waitForMembershipWrites(_ item: UUID) async {
-        guard inFlightMembershipWrites[item, default: 0] > 0 else { return }
-        await withCheckedContinuation { continuation in
-            membershipWriteWaiters[item, default: []].append(continuation)
-        }
-    }
-
-    private func beginFolderDeletion(_ id: UUID) throws {
-        guard deletingFolders.insert(id).inserted else { throw OrganizationError.folderBeingDeleted(id) }
-    }
-
-    private func endFolderDeletion(_ id: UUID) {
-        deletingFolders.remove(id)
-    }
-
-    private func waitForFolderMembershipWrites(_ folder: UUID) async {
-        guard inFlightFolderMembershipWrites[folder, default: 0] > 0 else { return }
-        await withCheckedContinuation { continuation in
-            folderMembershipWriteWaiters[folder, default: []].append(continuation)
-        }
     }
 
     func foldersContaining(item: UUID) -> [UUID] {

@@ -21816,3 +21816,10 @@ No migration written: nothing to migrate.
   All 66 focused SwiftPM tests passed using a scratch harness around the app's folder-store sources. They cover both entry points, backdated sync files, and a conflict through flush, quit, and relaunch.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s160-verify -->
+
+- [x] **W50.rc2-notes-s161-verify — Keep the last-placement confirmation under overlapping folder commands [S · S1 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-161](verification/SUSPECTS.md#s-161--overlapping-folder-commands-can-remove-the-last-placement-without-confirmation) on `22ab5df47`. Two adds to the same folder duplicated a placement in memory and the mirror, then a single remove bypassed confirmation. Two overlapping removals from different folders also bypassed confirmation. A separate model confirmed both failures and reviewed the fix.
+  Placement commands now take the folder-graph lock before checking the note's placements and hold it through the SQLite commit and memory update. The last placement stays in memory, SQLite and the flushed mirror until confirmation.
+  Both regressions passed as part of 35 focused SwiftPM tests using the app's folder-store sources.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-notes-s161-verify -->

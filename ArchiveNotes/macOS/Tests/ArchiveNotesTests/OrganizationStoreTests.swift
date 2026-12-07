@@ -136,6 +136,101 @@ struct OrganizationStoreTests {
         #expect(store.membershipCount(item: itemId) == 2)
     }
 
+    @Test func overlappingAddsKeepOnePlacementAndRequireConfirmation() async throws {
+        let (store, index, root) = try await makeTempEnv()
+        defer { Task { await cleanup(root, index) } }
+        let folder = try await store.createFolder(name: "Only placement")
+        let item = UUID()
+
+        _ = try await overlapPlacementWrites(in: store) {
+            try await store.addMembership(item: item, folder: folder.id)
+        } second: {
+            try await store.addMembership(item: item, folder: folder.id)
+        }
+
+        try await expectOnlyPlacement(folder.id, in: store, index: index, root: root)
+        let result = try await store.removeMembership(item: item, folder: folder.id)
+        #expect(result == .wasLastInstance)
+        try await expectOnlyPlacement(folder.id, in: store, index: index, root: root)
+    }
+
+    @Test func overlappingRemovalsKeepLastPlacementUntilConfirmed() async throws {
+        let (store, index, root) = try await makeTempEnv()
+        defer { Task { await cleanup(root, index) } }
+        let first = try await store.createFolder(name: "First placement")
+        let last = try await store.createFolder(name: "Last placement")
+        let item = UUID()
+        try await store.addMembership(item: item, folder: first.id)
+        try await store.addMembership(item: item, folder: last.id)
+
+        let (unlinked, needsConfirmation) = try await overlapPlacementWrites(in: store) {
+            try await store.removeMembership(item: item, folder: first.id)
+        } second: {
+            try await store.removeMembership(item: item, folder: last.id)
+        }
+
+        #expect(unlinked == .removed)
+        #expect(needsConfirmation == .wasLastInstance)
+        try await expectOnlyPlacement(last.id, in: store, index: index, root: root)
+    }
+
+    /// Hold the first command after SQLite commits. Release it once the second either queues,
+    /// reaches SQLite itself (the unfixed path), or returns without writing.
+    private func overlapPlacementWrites<First: Sendable, Second: Sendable>(
+        in store: OrganizationStore,
+        first: @escaping @MainActor () async throws -> First,
+        second: @escaping @MainActor () async throws -> Second
+    ) async throws -> (First, Second) {
+        let (firstPaused, signalFirst) = AsyncStream<Void>.makeStream()
+        let (secondArrived, signalSecond) = AsyncStream<Void>.makeStream()
+        let (releaseFirst, resumeFirst) = AsyncStream<Void>.makeStream()
+        var firstHasPaused = false
+        store.membershipWriteAfterIndexHookForTesting = { _ in
+            if firstHasPaused {
+                signalSecond.finish()
+            } else {
+                firstHasPaused = true
+                signalFirst.finish()
+                for await _ in releaseFirst {}
+            }
+        }
+        store.folderGraphWaiterEnqueuedHookForTesting = { signalSecond.finish() }
+        defer {
+            store.membershipWriteAfterIndexHookForTesting = nil
+            store.folderGraphWaiterEnqueuedHookForTesting = nil
+        }
+        let firstWrite = Task {
+            defer { signalFirst.finish() }
+            return try await first()
+        }
+        for await _ in firstPaused {}
+        let secondWrite = Task {
+            defer { signalSecond.finish() }
+            return try await second()
+        }
+        for await _ in secondArrived {}
+        resumeFirst.finish()
+        let firstResult = await firstWrite.result
+        let secondResult = await secondWrite.result
+        #expect(firstHasPaused)
+        return (try firstResult.get(), try secondResult.get())
+    }
+
+    private func expectOnlyPlacement(_ folder: UUID, in store: OrganizationStore,
+                                     index: NotesIndex, root: URL) async throws {
+        await store.flushPendingMirror()
+        let committed = try await index.allMemberships()
+        let mirror = try #require(OrganizationFile.load(from: root))
+        let memory = store.memberships.map {
+            Membership(itemId: $0.itemId, folderId: $0.folderId,
+                       addedAt: Date(timeIntervalSince1970: $0.addedAt.timeIntervalSince1970))
+        }
+        #expect(store.mirrorFailure == nil)
+        #expect(committed.map(\.folderId) == [folder])
+        #expect(memory == committed)
+        #expect(mirror.memberships == committed)
+    }
+
     @Test func removeMembershipRemovedWhenMultiple() async throws {
         let (store, index, root) = try await makeTempEnv()
         defer { Task { await cleanup(root, index) } }

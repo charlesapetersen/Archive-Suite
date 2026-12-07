@@ -7,6 +7,13 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-notes-s161-verify, 2026-12-07) — Overlapping commands could remove a note's last placement
+
+Notes now finishes saving each folder placement change before the next command checks the note's folders.
+When two commands remove a note from its two folders, the second asks for confirmation and keeps the last
+placement until you confirm. Repeated adds to the same folder keep one placement.
+(accepted: fixed by W50.rc2-notes-s161-verify)
+
 ## FIXED (W50.rc2-notes-s160-verify, 2026-12-07) — A stale index could erase another Mac's folder changes
 
 Notes adopts the synced folders on a clean launch or through File ▸ Reload Library. If a local save
