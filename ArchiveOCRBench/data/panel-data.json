@@ -7513,6 +7513,197 @@
   },
   "paid_api_usd": 0
  },
+ "note_link_vlm_holdouts": {
+  "item": "W52.proc-note-link-vlm-holdout-eval",
+  "candidate_commit": "71716e467efd3f479f025ee0b9ec36d972c6d567",
+  "vlm_base_model": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "vlm_base_revision": "66285546d2b821cf421d4f5eb2576359d3770cd3",
+  "adapter_weights_bytes": 148712776,
+  "source_pages": 629,
+  "scored_pages": 55,
+  "reference": 98,
+  "layouts": [
+   {
+    "layout": "Same-page symbol footnotes",
+    "source_pages": 221,
+    "scored_pages": 23,
+    "reference": 10,
+    "vision": {
+     "located_markers": 1,
+     "exact": 1,
+     "emitted_on_scored_pages": 1,
+     "emitted_in_complete_output": 1,
+     "wrong_destinations": 0,
+     "wrong_page": 0,
+     "wrong_entry_on_page": 0,
+     "non_note_or_ambiguous_hits": 0,
+     "duplicate_annotations": 0,
+     "missing_exact": 9,
+     "replay_s": 1.78387,
+     "wrong_links": 0,
+     "wrong_link_rate": 0.0
+    },
+    "vlm": {
+     "located_markers": 0,
+     "exact": 0,
+     "emitted_on_scored_pages": 3,
+     "emitted_in_complete_output": 3,
+     "wrong_destinations": 0,
+     "wrong_page": 0,
+     "wrong_entry_on_page": 0,
+     "non_note_or_ambiguous_hits": 3,
+     "duplicate_annotations": 0,
+     "missing_exact": 10,
+     "replay_s": 1.72106,
+     "wrong_links": 3,
+     "wrong_link_rate": 1.0,
+     "timing": {
+      "render_s": 89.10169,
+      "infer_s": 145.81154,
+      "page_median_s": 0.90993,
+      "page_p90_s": 0.92406,
+      "crops": 221,
+      "tokens_median": 2,
+      "tokens_p90": 2,
+      "pages_at_token_cap": 0,
+      "malformed_crops": 0
+     }
+    },
+    "vlm_geometry_diagnostic": {
+     "same_label_on_reference_page": 10,
+     "references_with_one_same_label_prediction": 10,
+     "horizontal_center_correlation": 0.32885,
+     "vertical_center_correlation": 0.99679
+    }
+   },
+   {
+    "layout": "Backmatter endnotes",
+    "source_pages": 408,
+    "scored_pages": 32,
+    "reference": 88,
+    "vision": {
+     "located_markers": 57,
+     "exact": 0,
+     "emitted_on_scored_pages": 0,
+     "emitted_in_complete_output": 0,
+     "wrong_destinations": 0,
+     "wrong_page": 0,
+     "wrong_entry_on_page": 0,
+     "non_note_or_ambiguous_hits": 0,
+     "duplicate_annotations": 0,
+     "missing_exact": 88,
+     "replay_s": 4.5566,
+     "wrong_links": 0,
+     "wrong_link_rate": null
+    },
+    "vlm": {
+     "located_markers": 0,
+     "exact": 0,
+     "emitted_on_scored_pages": 0,
+     "emitted_in_complete_output": 0,
+     "wrong_destinations": 0,
+     "wrong_page": 0,
+     "wrong_entry_on_page": 0,
+     "non_note_or_ambiguous_hits": 0,
+     "duplicate_annotations": 0,
+     "missing_exact": 88,
+     "replay_s": 4.95896,
+     "wrong_links": 0,
+     "wrong_link_rate": null,
+     "timing": {
+      "render_s": 127.34074,
+      "infer_s": 2556.49885,
+      "page_median_s": 5.76203,
+      "page_p90_s": 15.4922,
+      "crops": 408,
+      "tokens_median": 57.0,
+      "tokens_p90": 165,
+      "pages_at_token_cap": 1,
+      "malformed_crops": 1
+     }
+    },
+    "vlm_geometry_diagnostic": {
+     "same_label_on_reference_page": 88,
+     "references_with_one_same_label_prediction": 88,
+     "horizontal_center_correlation": 0.10406,
+     "vertical_center_correlation": 0.99469
+    }
+   }
+  ],
+  "pooled": {
+   "vision": {
+    "exact": 1,
+    "wrong_links": 0,
+    "emitted_on_scored_pages": 1,
+    "emitted_in_complete_output": 1,
+    "wrong_link_rate": 0.0
+   },
+   "vlm": {
+    "exact": 0,
+    "wrong_links": 3,
+    "emitted_on_scored_pages": 3,
+    "emitted_in_complete_output": 3,
+    "wrong_link_rate": 1.0
+   }
+  },
+  "exact_coverage_paired_95ci_percentage_points": [
+   -3.3,
+   0.0
+  ],
+  "vision_wall_seconds_both_books": 1957.5,
+  "matched_folio_offsets_physical_pdf_index": 2,
+  "matched_folio_offsets_scan_order": 201,
+  "observed_body_folios": 206,
+  "backmatter_chapter_candidates": 20,
+  "backmatter_note_blocks": 8,
+  "backmatter_aligned_blocks": 0,
+  "gpu_sessions": [
+   {
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.3",
+    "load_s": 24.40783,
+    "peak_gpu_bytes": 8000366080
+   },
+   {
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.3",
+    "load_s": 23.81035,
+    "peak_gpu_bytes": 7997423616,
+    "session_s": 1804.44442
+   }
+  ],
+  "colab_balance_drawdown_compute_units": 10.8,
+  "final_active_colab_assignments": 0,
+  "paid_inference_api_usd": 0,
+  "mac_probe": {
+   "gb_on_disk": 3.08803,
+   "mlx_peak_gb": 4.79682,
+   "rss_peak_gb": 2.29432,
+   "cold_load_s": 2.2143,
+   "first_generation_s": 23.04697,
+   "dev_pages": 4,
+   "min_page_s": 14.47843,
+   "median_page_s": 19.16539,
+   "max_page_s": 22.41545
+  },
+  "mac_probe_repeats": [
+   {
+    "gb_on_disk": 3.08803,
+    "mlx_peak_gb": 4.79682,
+    "rss_peak_gb": 2.41122,
+    "cold_load_s": 2.08062,
+    "first_generation_s": 23.63776,
+    "dev_pages": 4,
+    "min_page_s": 14.69613,
+    "median_page_s": 19.2181,
+    "max_page_s": 22.41443
+   }
+  ],
+  "pdf_replays_qpdf_passed": 4,
+  "pdf_replays_unchanged_page_streams_and_existing_annotations": 4
+ },
  "farmshare": {
   "truth": [
    {

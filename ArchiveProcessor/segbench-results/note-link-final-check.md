@@ -25,7 +25,7 @@ A fresh Apple Vision fast probe read the missed-marker pages at the production r
 
 An absent or differently labelled glyph is evidence of a recognition or localization gap. A nearby box can belong to adjacent text, so the probe cannot always distinguish substitution from omission. The source/output raster spot checks confirmed that the printed marks and their note starts were present in both versions of the pages.
 
-For `W52.proc-note-link-vlm-ship-owner-ok`, the local 3B LoRA-400 has a separate development-set result of 73/84 endnote links and zero wrong links with the original recovery rules. The subsequent development replay reached 82/84 with the expanded rules. The two reserved books in this report were scored only with the deterministic route. A comparable end-to-end VLM result for those books is still unknown. Coverage, wrong destinations and whole-book runtime on this layout are the measurements relevant to the owner's packaging decision. [LoRA-400 development run](note-link-train-next.md) · [Later development replay](note-link-neon-fixes.md)
+The LoRA-400 development set reached 73/84 endnote links and zero wrong links with the original recovery rules. The subsequent development replay reached 82/84 with the expanded rules. The W52 follow-up measured exact destinations and wrong links with LoRA-400 on these two reserved books and traced the 57 endnote skips. [LoRA-400 development run](note-link-train-next.md) · [Later development replay](note-link-neon-fixes.md) · [Reserved-book follow-up](note-link-vlm-holdout-eval.md)
 
 ## PDF and Reader checks
 

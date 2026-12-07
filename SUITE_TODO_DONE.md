@@ -21338,3 +21338,9 @@ the same three lines and landing them separately would silently revert part of t
   The warning-free Debug build, 135 ArchiveProcessorTests via `xcrun xctest`, release-driver lint and its self-test, and all 27 scratch relay checks passed under the shared heavy-work lock.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s122-verify -->
+- [x] **W52.proc-note-link-vlm-holdout-eval — Measure local 3B VLM LoRA-400 (`Qwen2.5-VL-3B-Instruct`) on the two reserved untouched books and diagnose the 57 skipped endnotes [S-M]** · §Additional 1.1 release work (lane: segbench,processor) (uses: light) (cluster: colab) · Completed 2026-12-06 (this commit).
+  The replay scored 98 printed references on 55 pages across both complete books. Vision had 1/98 exact and 0/1 wrong emitted links. LoRA-400 had 0/98 exact and 3/3 wrong emitted links. The paired PDF page indices broke the printed-folio check. A false duplicate chapter opener also suppressed all endnote-block alignments, skipping the 57 markers located by Vision.
+  Colab synced all 629 pages and verified zero active assignments. Rendering and inference took 3.9 and 44.7 minutes by book. The 4-bit package occupied 3.09 GB on the M3 Pro, peaked at 4.80 GB of MLX allocation and took 19.2 s median per warmed page in the four-page timing probe. [Aggregate report and measurement card](ArchiveProcessor/segbench-results/note-link-vlm-holdout-eval.md).
+  Rebuilt ArchiveOCRBench. All four replayed PDFs passed qpdf and preserved their page streams and existing annotations.
+  No migration written: nothing to migrate.
+  <!-- /W52.proc-note-link-vlm-holdout-eval -->

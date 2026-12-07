@@ -57,9 +57,16 @@ if cmd == "download":
     local_dst = Path(args[-1])
     shutil.copy2({str(self.fake_results_tar)!r}, local_dst)
     raise SystemExit(0)
-if cmd == "exec" and {exec_fail_on!r} and {exec_fail_on!r} in " ".join(args):
-    sys.stderr.write("Simulated remote failure\\n")
-    raise SystemExit(1)
+if cmd == "exec":
+    script = Path(args[args.index("-f") + 1])
+    if script.name == {exec_fail_on!r}:
+        sys.stderr.write("Simulated remote failure\\n")
+        raise SystemExit(1)
+    source = script.read_text()
+    if "UPLOAD_EXTRACT_OK" in source:
+        print("UPLOAD_EXTRACT_OK")
+    if "RESULT_CHUNKS:" in source:
+        print("RESULT_CHUNKS:1")
 raise SystemExit(0)
 """
         self.stub.write_text(script)
@@ -86,25 +93,29 @@ raise SystemExit(0)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         calls = self.calls_log.read_text().splitlines()
         self.assertTrue(any(c.startswith("new -s as-demo-pack --gpu L4") and "--high-mem" not in c for c in calls), calls)
-        self.assertTrue(any(c.startswith("drivemount -s as-demo-pack /content/drive") for c in calls), calls)
+        self.assertFalse(any(c.startswith("drivemount ") for c in calls), calls)
         self.assertTrue(any(c.startswith("upload -s as-demo-pack ") for c in calls), calls)
-        self.assertTrue(any("--env PACK_NAME=demo-pack" in c and "run_pack_remote.py" in c for c in calls), calls)
+        self.assertTrue(any("--env PACK_NAME=demo-pack --env DRIVE_ROOT=/content/ArchiveSuite-Colab" in c
+                            and "run_pack_remote.py" in c for c in calls), calls)
         self.assertTrue(any(c.startswith("download -s as-demo-pack ") for c in calls), calls)
         self.assertTrue(calls[-1] == "stop -s as-demo-pack", calls)
         self.assertTrue((self.dest / "results" / "demo-pack" / "status.json").is_file())
 
-        # A100 requests --high-mem by default
+        # A100 requests High-RAM and mounts Drive when using a Drive pack.
         self.calls_log.unlink()
-        r2 = self._run("run", "demo-pack", "--gpu", "A100", "--no-upload", "--no-download", "--dest", str(self.dest))
+        r2 = self._run("run", "demo-pack", "--gpu", "A100", "--no-upload", "--no-download",
+                       "--drive-root", "/content/drive/MyDrive/ArchiveSuite-Colab", "--dest", str(self.dest))
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         calls2 = self.calls_log.read_text().splitlines()
         self.assertTrue(any("new -s as-demo-pack --gpu A100 --high-mem" == c for c in calls2), calls2)
+        self.assertIn("drivemount -s as-demo-pack /content/drive", calls2)
 
     def test_stop_runs_even_on_remote_failure(self) -> None:
         self._write_stub(usage_rc=0, exec_fail_on="run_pack_remote.py")
         r = self._run("run", "demo-pack", "--gpu", "L4", "--dest", str(self.dest))
         self.assertNotEqual(r.returncode, 0)
         calls = self.calls_log.read_text().splitlines()
+        self.assertTrue(any(c.startswith("exec ") and "run_pack_remote.py" in c for c in calls), calls)
         self.assertIn("stop -s as-demo-pack", calls)
 
 

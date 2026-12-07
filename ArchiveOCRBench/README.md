@@ -167,6 +167,11 @@ two reserved books. It shows how often the candidate located the printed markers
 reached the exact footnote or endnote, and how many jumped to a wrong destination or put a link
 on ordinary text. [Measurement card](../ArchiveProcessor/segbench-results/note-link-final-check.md)
 
+The LoRA-400 follow-up uses the same reserved books and the same matcher, with LoRA supplying the
+printed marker labels and positions. The table shows exact destinations, wrong-link rates on the
+scored pages and full-book rendering and inference time on an A100. A separate four-page Mac probe
+measures the 4-bit package's size, latency and memory. [Results and measurement card](../ArchiveProcessor/segbench-results/note-link-vlm-holdout-eval.md)
+
 The archive-label table gives per-field results for the external mlx-vlm Gemma route beside in-process Gemma and Apple
 Vision with the benchmark parser. It keeps the 135 photos encoded by the Processor separate from the 60-photo Pillow
 pilot. The raw-reader results, modeled proposals and measured app proposals have separate tables. The app-path table counts distinct box and folder labels as well as repeated turns. See [the label measurement card](../ArchiveProcessor/segbench-results/ct-gemma-route-fields.md).

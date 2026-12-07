@@ -323,7 +323,14 @@ footer p { font-size: 13px; }
   <section class="panel" id="note-link-holdouts" aria-labelledby="note-link-holdouts-title" hidden>
     <div class="head"><h2 id="note-link-holdouts-title">Printed note links on reserved books</h2><span class="meta" id="note-link-holdouts-meta"></span></div>
     <div class="tbl"><table><thead><tr><th scope="col">Layout</th><th scope="col">Reference markers</th><th scope="col">Markers located by candidate</th><th scope="col">Exact links before recovery</th><th scope="col">Exact links in candidate</th><th scope="col">Candidate wrong destinations</th><th scope="col">Candidate non-note hits</th></tr></thead><tbody id="note-link-holdouts-rows"></tbody></table></div>
-    <p class="note">An exact link covers the printed marker and jumps to the first line of the corresponding note. Both revisions processed the full books with Apple Vision. The local VLM was measured on a separate development set. <a href="../../ArchiveProcessor/segbench-results/note-link-final-check.md">Measurement card</a></p>
+    <p class="note">An exact link covers the printed marker and jumps to the first line of the corresponding note. Both revisions processed the full books with Apple Vision. <a href="../../ArchiveProcessor/segbench-results/note-link-final-check.md">Measurement card</a></p>
+    <div id="note-link-vlm-holdouts" hidden>
+      <h3>LoRA-400 on the same reserved books</h3>
+      <div class="tbl"><table><thead><tr><th scope="col">Layout</th><th scope="col">Vision exact</th><th scope="col">LoRA-400 exact</th><th scope="col">Vision wrong links</th><th scope="col">LoRA-400 wrong links</th><th scope="col">A100 render and inference</th></tr></thead><tbody id="note-link-vlm-holdouts-rows"></tbody></table></div>
+      <p class="note">Both sets of markers used the same matcher and Vision note text. Wrong-link rates use emitted annotations on the scored pages. A dash indicates zero emitted annotations.</p>
+      <p class="note" id="note-link-vlm-holdouts-mac"></p>
+      <p class="note"><a href="../../ArchiveProcessor/segbench-results/note-link-vlm-holdout-eval.md">Results and measurement card</a></p>
+    </div>
   </section>
   <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
     <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
@@ -1427,6 +1434,24 @@ if (noteLinkHoldouts) {
     `<td>${row.candidate.non_note_hits}</td></tr>`
   ).join('');
   document.getElementById('note-link-holdouts').hidden = false;
+}
+
+const noteLinkVlmHoldouts = DATA.note_link_vlm_holdouts;
+if (noteLinkVlmHoldouts) {
+  const ratio = (n, d) => d ? `${n}/${d} (${(100 * n / d).toFixed(1)}%)` : '—';
+  document.getElementById('note-link-vlm-holdouts-rows').innerHTML = noteLinkVlmHoldouts.layouts.map(row =>
+    `<tr><th scope="row">${row.layout}</th><td>${ratio(row.vision.exact, row.reference)}</td>` +
+    `<td>${ratio(row.vlm.exact, row.reference)}</td>` +
+    `<td>${ratio(row.vision.wrong_links, row.vision.emitted_on_scored_pages)}</td>` +
+    `<td>${ratio(row.vlm.wrong_links, row.vlm.emitted_on_scored_pages)}</td>` +
+    `<td>${((row.vlm.timing.render_s + row.vlm.timing.infer_s) / 60).toFixed(1)} min</td></tr>`
+  ).join('');
+  const mac = noteLinkVlmHoldouts.mac_probe;
+  document.getElementById('note-link-vlm-holdouts-mac').textContent =
+    `Mac timing probe on ${mac.dev_pages} development pages (M3 Pro, 4-bit MLX). ` +
+    `${mac.gb_on_disk.toFixed(2)} GB on disk, ${mac.mlx_peak_gb.toFixed(2)} GB peak MLX allocation and ` +
+    `${mac.median_page_s.toFixed(1)} s median per page after warm-up.`;
+  document.getElementById('note-link-vlm-holdouts').hidden = false;
 }
 
 const noteLinkPilot = DATA.note_link_vlm_pilot;
