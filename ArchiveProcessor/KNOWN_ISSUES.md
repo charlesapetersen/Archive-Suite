@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## OPEN (2026-12-07) — Start can stay disabled after a resumed Process Files run finishes
+
+- When Resume Run restores the files already shown, the run can finish and leave Start disabled with “Checking the selected folders…”. Clear and re-add the same files to start another run. [Scratch VM reproduction](../verification/evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection) (queued: W50.rc2-proc-s212-verify)
+
 ## FIXED (2026-12-07) — Live Capture box-label staging blocked Thread Sanitizer builds
 
 The instrumented compiler rejected the detached staging task's capture of the mutable OCR text array.

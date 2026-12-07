@@ -1,0 +1,119 @@
+{"time": "2026-12-07T09:50:40.853+00:00", "event": "verified-scratch", "path": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN", "pdfs": 12}
+{"time": "2026-12-07T09:50:49.502+00:00", "event": "verified-persona-scratch", "path": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN", "files": 21}
+{"time": "2026-12-07T09:54:00.411+00:00", "event": "snapshot", "step": 0, "png": "000.png", "ax": "000.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:11.752+00:00", "event": "action", "step": 1, "action": {"kind": "click", "intent": "Resume the recovered paused batch", "x": 2622, "y": 607, "settle": 2.0}}
+{"time": "2026-12-07T09:54:15.675+00:00", "event": "snapshot", "step": 1, "png": "001.png", "ax": "001.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:20.154+00:00", "event": "action", "step": 2, "action": {"kind": "click", "intent": "Clear the completed item before importing the odd-name scans", "x": 2730, "y": 600}}
+{"time": "2026-12-07T09:54:21.937+00:00", "event": "snapshot", "step": 2, "png": "002.png", "ax": "002.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:22.026+00:00", "event": "action", "step": 3, "action": {"kind": "click", "intent": "Open Settings to find facing-page review", "x": 1680, "y": 765}}
+{"time": "2026-12-07T09:54:24.315+00:00", "event": "snapshot", "step": 3, "png": "003.png", "ax": "003.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:27.647+00:00", "event": "action", "step": 4, "action": {"kind": "type", "intent": "Search Settings for facing pages", "text": "facing"}}
+{"time": "2026-12-07T09:54:29.532+00:00", "event": "snapshot", "step": 4, "png": "004.png", "ax": "004.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:33.587+00:00", "event": "action", "step": 5, "action": {"kind": "click", "intent": "Clear the search with no results", "x": 2495, "y": 670}}
+{"time": "2026-12-07T09:54:35.888+00:00", "event": "snapshot", "step": 5, "png": "005.png", "ax": "005.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:35.952+00:00", "event": "action", "step": 6, "action": {"kind": "click", "intent": "Open Advanced settings", "x": 2201, "y": 561}}
+{"time": "2026-12-07T09:54:38.174+00:00", "event": "snapshot", "step": 6, "png": "006.png", "ax": "006.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:43.905+00:00", "event": "action", "step": 7, "action": {"kind": "click", "intent": "Turn off facing-page splitting and hide binding order", "x": 2462, "y": 916}}
+{"time": "2026-12-07T09:54:46.535+00:00", "event": "snapshot", "step": 7, "png": "007.png", "ax": "007.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:46.583+00:00", "event": "action", "step": 8, "action": {"kind": "click", "intent": "Turn facing-page review back on", "x": 2462, "y": 916}}
+{"time": "2026-12-07T09:54:48.843+00:00", "event": "snapshot", "step": 8, "png": "008.png", "ax": "008.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:48.944+00:00", "event": "action", "step": 9, "action": {"kind": "click", "intent": "Read the help for splitting facing pages", "x": 1548, "y": 915}}
+{"time": "2026-12-07T09:54:51.166+00:00", "event": "snapshot", "step": 9, "png": "009.png", "ax": "009.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:51.295+00:00", "event": "action", "step": 10, "action": {"kind": "key", "intent": "Dismiss facing-page help", "key": "esc"}}
+{"time": "2026-12-07T09:54:53.404+00:00", "event": "snapshot", "step": 10, "png": "010.png", "ax": "010.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:53.483+00:00", "event": "action", "step": 11, "action": {"kind": "key", "intent": "Close Advanced settings", "key": "alt-w"}}
+{"time": "2026-12-07T09:54:55.678+00:00", "event": "snapshot", "step": 11, "png": "011.png", "ax": "011.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:55.823+00:00", "event": "action", "step": 12, "action": {"kind": "key", "intent": "Open the standard file picker", "key": "alt-o"}}
+{"time": "2026-12-07T09:54:58.170+00:00", "event": "snapshot", "step": 12, "png": "012.png", "ax": "012.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:54:58.324+00:00", "event": "action", "step": 13, "action": {"kind": "key", "intent": "Enter the path of the verified odd-name inputs", "key": "alt-shift-g"}}
+{"time": "2026-12-07T09:55:00.410+00:00", "event": "snapshot", "step": 13, "png": "013.png", "ax": "013.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:05.861+00:00", "event": "action", "step": 14, "action": {"kind": "type", "intent": "Navigate to the verified folder of two spreads and one malformed image", "text": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN/Odd Names/"}}
+{"time": "2026-12-07T09:55:08.735+00:00", "event": "snapshot", "step": 14, "png": "014.png", "ax": "014.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:08.847+00:00", "event": "action", "step": 15, "action": {"kind": "key", "intent": "Resolve the folder in the picker", "key": "enter", "settle": 1.5}}
+{"time": "2026-12-07T09:55:12.076+00:00", "event": "snapshot", "step": 15, "png": "015.png", "ax": "015.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:16.117+00:00", "event": "action", "step": 16, "action": {"kind": "key", "intent": "Select the three visible generated scratch images", "key": "alt-a"}}
+{"time": "2026-12-07T09:55:18.404+00:00", "event": "snapshot", "step": 16, "png": "016.png", "ax": "016.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:18.453+00:00", "event": "action", "step": 17, "action": {"kind": "click", "intent": "Add the selected images", "x": 2678, "y": 1208}}
+{"time": "2026-12-07T09:55:20.532+00:00", "event": "snapshot", "step": 17, "png": "017.png", "ax": "017.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:20.642+00:00", "event": "action", "step": 18, "action": {"kind": "key", "intent": "Start on the three selected images", "key": "alt-r", "settle": 2.0}}
+{"time": "2026-12-07T09:55:23.834+00:00", "event": "snapshot", "step": 18, "png": "018.png", "ax": "018.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:28.730+00:00", "event": "action", "step": 19, "action": {"kind": "click", "intent": "Retry the malformed image through the same offline backend", "x": 2333, "y": 1481, "settle": 1.5}}
+{"time": "2026-12-07T09:55:31.145+00:00", "event": "snapshot", "step": 19, "png": "019.png", "ax": "019.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:34.732+00:00", "event": "action", "step": 20, "action": {"kind": "click", "intent": "Continue without the broken image and let the valid images file", "x": 1878, "y": 1481, "settle": 2.0}}
+{"time": "2026-12-07T09:55:38.511+00:00", "event": "snapshot", "step": 20, "png": "020.png", "ax": "020.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:48.898+00:00", "event": "action", "step": 21, "action": {"kind": "click", "intent": "Clear the completed and failed entries without changing the originals", "x": 2730, "y": 600}}
+{"time": "2026-12-07T09:55:50.855+00:00", "event": "snapshot", "step": 21, "png": "021.png", "ax": "021.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:50.900+00:00", "event": "action", "step": 22, "action": {"kind": "key", "intent": "Reopen the picker for the two readable spreads", "key": "alt-o"}}
+{"time": "2026-12-07T09:55:53.347+00:00", "event": "snapshot", "step": 22, "png": "022.png", "ax": "022.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:55:58.139+00:00", "event": "action", "step": 23, "action": {"kind": "click", "intent": "Select the first valid facing-page scan", "x": 1515, "y": 632}}
+{"time": "2026-12-07T09:56:00.645+00:00", "event": "snapshot", "step": 23, "png": "023.png", "ax": "023.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:00.798+00:00", "event": "action", "step": 24, "action": {"kind": "key", "intent": "Extend the selection to the second valid scan", "key": "shift-down"}}
+{"time": "2026-12-07T09:56:03.013+00:00", "event": "snapshot", "step": 24, "png": "024.png", "ax": "024.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:03.159+00:00", "event": "action", "step": 25, "action": {"kind": "click", "intent": "Add only the two valid scans", "x": 2678, "y": 1208}}
+{"time": "2026-12-07T09:56:05.067+00:00", "event": "snapshot", "step": 25, "png": "025.png", "ax": "025.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:05.189+00:00", "event": "action", "step": 26, "action": {"kind": "key", "intent": "Start facing-page detection on the valid-only selection", "key": "alt-r", "settle": 1.0}}
+{"time": "2026-12-07T09:56:07.322+00:00", "event": "snapshot", "step": 26, "png": "026.png", "ax": "026.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:13.546+00:00", "event": "action", "step": 27, "action": {"kind": "click", "intent": "Open File to locate the migration wizard", "x": 236, "y": 21}}
+{"time": "2026-12-07T09:56:15.676+00:00", "event": "snapshot", "step": 27, "png": "027.png", "ax": "027.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:25.375+00:00", "event": "action", "step": 28, "action": {"kind": "click", "intent": "Switch from the application menu to File", "x": 405, "y": 29}}
+{"time": "2026-12-07T09:56:28.018+00:00", "event": "snapshot", "step": 28, "png": "028.png", "ax": "028.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:31.942+00:00", "event": "action", "step": 29, "action": {"kind": "click", "intent": "Open the File menu", "x": 405, "y": 29}}
+{"time": "2026-12-07T09:56:34.324+00:00", "event": "snapshot", "step": 29, "png": "029.png", "ax": "029.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:38.815+00:00", "event": "action", "step": 30, "action": {"kind": "click", "intent": "Open Import Existing Archive from File", "x": 550, "y": 194}}
+{"time": "2026-12-07T09:56:40.682+00:00", "event": "snapshot", "step": 30, "png": "030.png", "ax": "030.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:45.493+00:00", "event": "action", "step": 31, "action": {"kind": "click", "intent": "Choose the migration wizard source folder", "x": 2375, "y": 1082}}
+{"time": "2026-12-07T09:56:48.157+00:00", "event": "snapshot", "step": 31, "png": "031.png", "ax": "031.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:48.301+00:00", "event": "action", "step": 32, "action": {"kind": "key", "intent": "Open Go to Folder in the wizard picker", "key": "alt-shift-g"}}
+{"time": "2026-12-07T09:56:50.449+00:00", "event": "snapshot", "step": 32, "png": "032.png", "ax": "032.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:50.491+00:00", "event": "action", "step": 33, "action": {"kind": "type", "intent": "Point the wizard at the verified scratch source", "text": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN/"}}
+{"time": "2026-12-07T09:56:53.734+00:00", "event": "snapshot", "step": 33, "png": "033.png", "ax": "033.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:56:53.775+00:00", "event": "action", "step": 34, "action": {"kind": "key", "intent": "Resolve the scratch root", "key": "enter", "settle": 1.0}}
+{"time": "2026-12-07T09:56:56.032+00:00", "event": "snapshot", "step": 34, "png": "034.png", "ax": "034.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:00.028+00:00", "event": "action", "step": 35, "action": {"kind": "click", "intent": "Select IN as the read-only migration source", "x": 2639, "y": 1207}}
+{"time": "2026-12-07T09:57:02.202+00:00", "event": "snapshot", "step": 35, "png": "035.png", "ax": "035.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:02.204+00:00", "event": "action", "step": 36, "action": {"kind": "click", "intent": "Scan the verified fixture into Mapping and Review", "x": 2695, "y": 1775, "settle": 2.0}}
+{"time": "2026-12-07T09:57:05.591+00:00", "event": "snapshot", "step": 36, "png": "036.png", "ax": "036.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:10.036+00:00", "event": "action", "step": 37, "action": {"kind": "click", "intent": "Filter the preview to records with warnings", "x": 1838, "y": 728}}
+{"time": "2026-12-07T09:57:11.862+00:00", "event": "snapshot", "step": 37, "png": "037.png", "ax": "037.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:11.910+00:00", "event": "action", "step": 38, "action": {"kind": "click", "intent": "Approve unambiguous preview rows", "x": 2690, "y": 728}}
+{"time": "2026-12-07T09:57:14.141+00:00", "event": "snapshot", "step": 38, "png": "038.png", "ax": "038.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:14.254+00:00", "event": "action", "step": 39, "action": {"kind": "click", "intent": "Restore the all-records preview", "x": 1095, "y": 728}}
+{"time": "2026-12-07T09:57:16.557+00:00", "event": "snapshot", "step": 39, "png": "039.png", "ax": "039.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:20.151+00:00", "event": "action", "step": 40, "action": {"kind": "click", "intent": "Continue to Filing and Receipt preview", "x": 2637, "y": 1773}}
+{"time": "2026-12-07T09:57:21.748+00:00", "event": "snapshot", "step": 40, "png": "040.png", "ax": "040.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:26.486+00:00", "event": "action", "step": 41, "action": {"kind": "click", "intent": "Open destination picker for a containment check", "x": 2388, "y": 873}}
+{"time": "2026-12-07T09:57:29.318+00:00", "event": "snapshot", "step": 41, "png": "041.png", "ax": "041.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:29.434+00:00", "event": "action", "step": 42, "action": {"kind": "key", "intent": "Use the source path to test the overlap guard", "key": "alt-shift-g"}}
+{"time": "2026-12-07T09:57:31.507+00:00", "event": "snapshot", "step": 42, "png": "042.png", "ax": "042.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:31.626+00:00", "event": "action", "step": 43, "action": {"kind": "type", "intent": "Enter the same verified source folder, without filing", "text": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN/"}}
+{"time": "2026-12-07T09:57:34.874+00:00", "event": "snapshot", "step": 43, "png": "043.png", "ax": "043.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:34.902+00:00", "event": "action", "step": 44, "action": {"kind": "key", "intent": "Resolve it as the destination candidate", "key": "enter", "settle": 1.0}}
+{"time": "2026-12-07T09:57:37.165+00:00", "event": "snapshot", "step": 44, "png": "044.png", "ax": "044.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:42.151+00:00", "event": "action", "step": 45, "action": {"kind": "click", "intent": "Apply IN and verify the wizard refuses filing into its own source", "x": 2700, "y": 1209}}
+{"time": "2026-12-07T09:57:44.310+00:00", "event": "snapshot", "step": 45, "png": "045.png", "ax": "045.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:48.070+00:00", "event": "action", "step": 46, "action": {"kind": "key", "intent": "Interrupt the wizard by closing it before writing any migration", "key": "alt-w"}}
+{"time": "2026-12-07T09:57:50.604+00:00", "event": "snapshot", "step": 46, "png": "046.png", "ax": "046.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:50.733+00:00", "event": "action", "step": 47, "action": {"kind": "click", "intent": "Reopen the File menu after the interruption", "x": 405, "y": 29}}
+{"time": "2026-12-07T09:57:52.952+00:00", "event": "snapshot", "step": 47, "png": "047.png", "ax": "047.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:53.085+00:00", "event": "action", "step": 48, "action": {"kind": "click", "intent": "Check the reopened wizard's starting state", "x": 550, "y": 194}}
+{"time": "2026-12-07T09:57:55.262+00:00", "event": "snapshot", "step": 48, "png": "048.png", "ax": "048.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:57:59.413+00:00", "event": "action", "step": 49, "action": {"kind": "key", "intent": "Close the restored wizard with filing still disabled", "key": "alt-w"}}
+{"time": "2026-12-07T09:58:01.547+00:00", "event": "snapshot", "step": 49, "png": "049.png", "ax": "049.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:01.566+00:00", "event": "action", "step": 50, "action": {"kind": "click", "intent": "Open Process Files Settings again", "x": 1680, "y": 765}}
+{"time": "2026-12-07T09:58:03.929+00:00", "event": "snapshot", "step": 50, "png": "050.png", "ax": "050.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:04.068+00:00", "event": "action", "step": 51, "action": {"kind": "click", "intent": "Inspect Output for a setting that keeps facing pages whole", "x": 1732, "y": 561}}
+{"time": "2026-12-07T09:58:06.199+00:00", "event": "snapshot", "step": 51, "png": "051.png", "ax": "051.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:11.851+00:00", "event": "action", "step": 52, "action": {"kind": "click", "intent": "Turn off separate JPEG export so the facing-page option can apply", "x": 2463, "y": 1351}}
+{"time": "2026-12-07T09:58:13.522+00:00", "event": "snapshot", "step": 52, "png": "052.png", "ax": "052.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:13.563+00:00", "event": "action", "step": 53, "action": {"kind": "key", "intent": "Return to the unchanged two-scan selection", "key": "alt-w"}}
+{"time": "2026-12-07T09:58:15.763+00:00", "event": "snapshot", "step": 53, "png": "053.png", "ax": "053.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:15.915+00:00", "event": "action", "step": 54, "action": {"kind": "key", "intent": "Start again with facing pages enabled and separate JPEG export disabled", "key": "alt-r", "settle": 1.5}}
+{"time": "2026-12-07T09:58:19.076+00:00", "event": "snapshot", "step": 54, "png": "054.png", "ax": "054.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:24.087+00:00", "event": "action", "step": 55, "action": {"kind": "click", "intent": "Turn the first facing-page preview 180 degrees", "x": 1503, "y": 1606}}
+{"time": "2026-12-07T09:58:26.400+00:00", "event": "snapshot", "step": 55, "png": "055.png", "ax": "055.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:26.430+00:00", "event": "action", "step": 56, "action": {"kind": "click", "intent": "Turn it back for the upright reading order", "x": 1503, "y": 1606}}
+{"time": "2026-12-07T09:58:28.689+00:00", "event": "snapshot", "step": 56, "png": "056.png", "ax": "056.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:28.772+00:00", "event": "action", "step": 57, "action": {"kind": "click", "intent": "Split the first scan, right page first", "x": 2331, "y": 1606, "settle": 1.1}}
+{"time": "2026-12-07T09:58:30.986+00:00", "event": "snapshot", "step": 57, "png": "057.png", "ax": "057.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T09:58:34.896+00:00", "event": "action", "step": 58, "action": {"kind": "click", "intent": "Keep the second scan whole and let both valid files finish", "x": 2125, "y": 1606, "settle": 3.0}}
+{"time": "2026-12-07T09:58:39.317+00:00", "event": "snapshot", "step": 58, "png": "058.png", "ax": "058.ax.json", "framebuffer": [3840, 2400]}

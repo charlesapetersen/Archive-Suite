@@ -1,0 +1,74 @@
+[
+  {
+    "frame": 30,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": false,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": "Checking the selected folders…",
+    "completionStatus": "Done. 24 succeeded, 0 failed. ⚠️ Printed note links may be incomplete or go to the wrong note in 24 output PDFs (page-006.png: PDF page 1 could not be read; page-012.png: PDF page 1 could not be read; page-013.png: PDF page 1 could not be re"
+  },
+  {
+    "frame": 35,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": false,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": "Checking the selected folders…",
+    "completionStatus": "Done. 24 succeeded, 0 failed. ⚠️ Printed note links may be incomplete or go to the wrong note in 24 output PDFs (page-006.png: PDF page 1 could not be read; page-012.png: PDF page 1 could not be read; page-013.png: PDF page 1 could not be re"
+  },
+  {
+    "frame": 39,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": true,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": null,
+    "completionStatus": null
+  },
+  {
+    "frame": 47,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": false,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": "Checking the selected folders…",
+    "completionStatus": "Done. 24 succeeded, 0 failed. ⚠️ Printed note links may be incomplete or go to the wrong note in 24 output PDFs (page-006.png: PDF page 1 could not be read; page-012.png: PDF page 1 could not be read; page-013.png: PDF page 1 could not be re"
+  },
+  {
+    "frame": 48,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": false,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": "Checking the selected folders…",
+    "completionStatus": "Done. 24 succeeded, 0 failed. ⚠️ Printed note links may be incomplete or go to the wrong note in 24 output PDFs (page-006.png: PDF page 1 could not be read; page-012.png: PDF page 1 could not be read; page-013.png: PDF page 1 could not be re"
+  },
+  {
+    "frame": 52,
+    "pid": 7066,
+    "start": {
+      "AXDescription": "Start",
+      "AXEnabled": true,
+      "AXIdentifier": "ap.ocr.start",
+      "AXRole": "AXButton"
+    },
+    "blockedReason": null,
+    "completionStatus": null
+  }
+]

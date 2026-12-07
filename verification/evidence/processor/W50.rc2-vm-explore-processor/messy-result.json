@@ -1,0 +1,25 @@
+{
+  "app": "processor",
+  "vm": "archive-gui-runner",
+  "started": "2026-12-07T09:49:58.972+00:00",
+  "actions": 58,
+  "integrity": "matched",
+  "crash_harvest": "no app reports",
+  "errors": [],
+  "revision": "5e99299e3ffbba4f9af21a28117fede638358163",
+  "scratch_input": "/Users/admin/ArchiveExplore.j14dRL1s/working/IN",
+  "pdfs": 12,
+  "all_inputs": 21,
+  "scratch_state": "/Users/admin/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp/ProcessorExplore.YcDp5KGN",
+  "all_input_diff": {
+    "missing": [],
+    "added": [],
+    "changed": []
+  },
+  "pdf_diff": {
+    "missing": [],
+    "added": [],
+    "changed": []
+  },
+  "ended": "2026-12-07T09:58:59.153+00:00"
+}

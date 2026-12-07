@@ -1,0 +1,123 @@
+{"time": "2026-12-07T10:08:55.918+00:00", "event": "verified-scratch", "path": "/Users/admin/ArchiveExplore.uVM8WYMK/working/IN", "pdfs": 12}
+{"time": "2026-12-07T10:08:56.872+00:00", "event": "verified-persona-scratch", "path": "/Users/admin/ArchiveExplore.uVM8WYMK/working/IN", "files": 41}
+{"time": "2026-12-07T10:12:10.893+00:00", "event": "snapshot", "step": 0, "png": "000.png", "ax": "000.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:20.705+00:00", "event": "action", "step": 1, "action": {"kind": "hover", "intent": "Wake or refresh the off-screen guest display and confirm the initial state", "x": 2200, "y": 640, "settle": 2.0}}
+{"time": "2026-12-07T10:12:24.225+00:00", "event": "snapshot", "step": 1, "png": "001.png", "ax": "001.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:28.937+00:00", "event": "action", "step": 2, "action": {"kind": "click", "intent": "Open Add Files from Process Files", "x": 2668, "y": 603}}
+{"time": "2026-12-07T10:12:31.683+00:00", "event": "snapshot", "step": 2, "png": "002.png", "ax": "002.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:31.742+00:00", "event": "action", "step": 3, "action": {"kind": "key", "intent": "Open Go to Folder from the picker", "key": "alt-shift-g"}}
+{"time": "2026-12-07T10:12:33.964+00:00", "event": "snapshot", "step": 3, "png": "003.png", "ax": "003.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:34.062+00:00", "event": "action", "step": 4, "action": {"kind": "type", "intent": "Navigate to the verified 24-image scratch batch", "text": "/Users/admin/ArchiveExplore.uVM8WYMK/working/IN/OCR pages/"}}
+{"time": "2026-12-07T10:12:37.249+00:00", "event": "snapshot", "step": 4, "png": "004.png", "ax": "004.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:37.326+00:00", "event": "action", "step": 5, "action": {"kind": "key", "intent": "Resolve the OCR pages folder", "key": "enter", "settle": 1.0}}
+{"time": "2026-12-07T10:12:39.604+00:00", "event": "snapshot", "step": 5, "png": "005.png", "ax": "005.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:39.665+00:00", "event": "action", "step": 6, "action": {"kind": "key", "intent": "Select the generated OCR images", "key": "alt-a"}}
+{"time": "2026-12-07T10:12:41.945+00:00", "event": "snapshot", "step": 6, "png": "006.png", "ax": "006.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:46.582+00:00", "event": "action", "step": 7, "action": {"kind": "click", "intent": "Add the 24 selected image files", "x": 2760, "y": 1208}}
+{"time": "2026-12-07T10:12:49.044+00:00", "event": "snapshot", "step": 7, "png": "007.png", "ax": "007.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:49.105+00:00", "event": "action", "step": 8, "action": {"kind": "key", "intent": "Start a standard OCR run with the delayed offline reader", "key": "alt-r"}}
+{"time": "2026-12-07T10:12:51.314+00:00", "event": "snapshot", "step": 8, "png": "008.png", "ax": "008.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:51.447+00:00", "event": "action", "step": 9, "action": {"kind": "resize", "intent": "Expand the working window while page reads are active", "x": 2817, "y": 1868, "to_x": 3250, "to_y": 2050}}
+{"time": "2026-12-07T10:12:53.618+00:00", "event": "snapshot", "step": 9, "png": "009.png", "ax": "009.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:12:58.361+00:00", "event": "action", "step": 10, "action": {"kind": "click", "intent": "Open Settings while the OCR run is active", "x": 1680, "y": 765}}
+{"time": "2026-12-07T10:13:01.039+00:00", "event": "snapshot", "step": 10, "png": "010.png", "ax": "010.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:01.183+00:00", "event": "action", "step": 11, "action": {"kind": "click", "intent": "Go to Output settings mid-run", "x": 1732, "y": 561}}
+{"time": "2026-12-07T10:13:03.234+00:00", "event": "snapshot", "step": 11, "png": "011.png", "ax": "011.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:09.459+00:00", "event": "action", "step": 12, "action": {"kind": "click", "intent": "Enable separate JPEG output while the page reads are in flight", "x": 2463, "y": 1351}}
+{"time": "2026-12-07T10:13:11.563+00:00", "event": "snapshot", "step": 12, "png": "012.png", "ax": "012.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:11.657+00:00", "event": "action", "step": 13, "action": {"kind": "key", "intent": "Close the Settings window mid-OCR", "key": "alt-w"}}
+{"time": "2026-12-07T10:13:13.778+00:00", "event": "snapshot", "step": 13, "png": "013.png", "ax": "013.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:13.846+00:00", "event": "action", "step": 14, "action": {"kind": "resize", "intent": "Shrink the active OCR window back toward its minimum", "x": 3194, "y": 2027, "to_x": 2818, "to_y": 1870}}
+{"time": "2026-12-07T10:13:16.087+00:00", "event": "snapshot", "step": 14, "png": "014.png", "ax": "014.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:16.189+00:00", "event": "action", "step": 15, "action": {"kind": "hover", "intent": "Locate the in-window Cancel control with OCR still active", "x": 1408, "y": 1825, "settle": 0.2}}
+{"time": "2026-12-07T10:13:17.361+00:00", "event": "snapshot", "step": 15, "png": "015.png", "ax": "015.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:24.671+00:00", "event": "action", "step": 16, "action": {"kind": "click", "intent": "Cancel with the OCR progress counter still below the total", "x": 1361, "y": 1858, "settle": 1.3}}
+{"time": "2026-12-07T10:13:27.668+00:00", "event": "snapshot", "step": 16, "png": "016.png", "ax": "016.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:32.243+00:00", "event": "action", "step": 17, "action": {"kind": "hover", "intent": "Allow in-flight pages to settle and inspect the saved run", "x": 1350, "y": 800, "settle": 2.0}}
+{"time": "2026-12-07T10:13:36.006+00:00", "event": "snapshot", "step": 17, "png": "017.png", "ax": "017.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:40.625+00:00", "event": "action", "step": 18, "action": {"kind": "click", "intent": "Switch to Live Capture while the interrupted OCR run is saved", "x": 1388, "y": 509}}
+{"time": "2026-12-07T10:13:42.248+00:00", "event": "snapshot", "step": 18, "png": "018.png", "ax": "018.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:47.869+00:00", "event": "action", "step": 19, "action": {"kind": "click", "intent": "Start the guest's Live Capture receiver without pairing a phone", "x": 1697, "y": 943, "settle": 1.5}}
+{"time": "2026-12-07T10:13:50.579+00:00", "event": "snapshot", "step": 19, "png": "019.png", "ax": "019.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:56.845+00:00", "event": "action", "step": 20, "action": {"kind": "click", "intent": "Return to Process Files while the guest receiver is listening", "x": 1179, "y": 508}}
+{"time": "2026-12-07T10:13:58.968+00:00", "event": "snapshot", "step": 20, "png": "020.png", "ax": "020.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:13:59.041+00:00", "event": "action", "step": 21, "action": {"kind": "click", "intent": "Return to the listening Live Capture tab", "x": 1388, "y": 509}}
+{"time": "2026-12-07T10:14:01.221+00:00", "event": "snapshot", "step": 21, "png": "021.png", "ax": "021.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:05.558+00:00", "event": "action", "step": 22, "action": {"kind": "click", "intent": "Stop the receiver while no phones are paired", "x": 1697, "y": 943}}
+{"time": "2026-12-07T10:14:07.530+00:00", "event": "snapshot", "step": 22, "png": "022.png", "ax": "022.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:07.575+00:00", "event": "action", "step": 23, "action": {"kind": "click", "intent": "Open the capture-mode menu after the receiver stops", "x": 1524, "y": 748}}
+{"time": "2026-12-07T10:14:09.819+00:00", "event": "snapshot", "step": 23, "png": "023.png", "ax": "023.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:13.751+00:00", "event": "action", "step": 24, "action": {"kind": "click", "intent": "Switch the stopped capture view to Process live", "x": 1391, "y": 797}}
+{"time": "2026-12-07T10:14:16.165+00:00", "event": "snapshot", "step": 24, "png": "024.png", "ax": "024.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:22.455+00:00", "event": "action", "step": 25, "action": {"kind": "click", "intent": "Reopen the capture-mode menu", "x": 1524, "y": 748}}
+{"time": "2026-12-07T10:14:24.521+00:00", "event": "snapshot", "step": 25, "png": "025.png", "ax": "025.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:24.655+00:00", "event": "action", "step": 26, "action": {"kind": "click", "intent": "Restore Stage for later", "x": 1390, "y": 696}}
+{"time": "2026-12-07T10:14:26.799+00:00", "event": "snapshot", "step": 26, "png": "026.png", "ax": "026.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:26.833+00:00", "event": "action", "step": 27, "action": {"kind": "click", "intent": "Return to the stopped OCR run in Process Files", "x": 1184, "y": 508}}
+{"time": "2026-12-07T10:14:29.148+00:00", "event": "snapshot", "step": 27, "png": "027.png", "ax": "027.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:29.180+00:00", "event": "action", "step": 28, "action": {"kind": "click", "intent": "Resume the original run using its saved page readings", "x": 1170, "y": 881, "settle": 0.5}}
+{"time": "2026-12-07T10:14:31.441+00:00", "event": "snapshot", "step": 28, "png": "028.png", "ax": "028.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:37.197+00:00", "event": "action", "step": 29, "action": {"kind": "hover", "intent": "Wait for the last four readings and inspect the resumed run's completion", "x": 1810, "y": 708, "settle": 2.8}}
+{"time": "2026-12-07T10:14:41.741+00:00", "event": "snapshot", "step": 29, "png": "029.png", "ax": "029.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:48.776+00:00", "event": "action", "step": 30, "action": {"kind": "hover", "intent": "Check that the resumed run reaches its final completion banner", "x": 1800, "y": 707, "settle": 1.5}}
+{"time": "2026-12-07T10:14:52.080+00:00", "event": "snapshot", "step": 30, "png": "030.png", "ax": "030.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:52.230+00:00", "event": "action", "step": 31, "action": {"kind": "key", "intent": "Start a second OCR run for the menu Stop test", "key": "alt-r", "settle": 0.3}}
+{"time": "2026-12-07T10:14:54.366+00:00", "event": "snapshot", "step": 31, "png": "031.png", "ax": "031.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:54.419+00:00", "event": "action", "step": 32, "action": {"kind": "click", "intent": "Open Processing while the second batch is reading", "x": 716, "y": 29, "settle": 0.3}}
+{"time": "2026-12-07T10:14:55.651+00:00", "event": "snapshot", "step": 32, "png": "032.png", "ax": "032.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:55.678+00:00", "event": "action", "step": 33, "action": {"kind": "click", "intent": "Send Stop Processing from the menu", "x": 757, "y": 144, "settle": 0.4}}
+{"time": "2026-12-07T10:14:57.995+00:00", "event": "snapshot", "step": 33, "png": "033.png", "ax": "033.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:14:58.031+00:00", "event": "action", "step": 34, "action": {"kind": "hover", "intent": "Inspect the second run's cancellation and recovery state", "x": 1680, "y": 786, "settle": 1.5}}
+{"time": "2026-12-07T10:15:01.256+00:00", "event": "snapshot", "step": 34, "png": "034.png", "ax": "034.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:40.959+00:00", "event": "action", "step": 35, "action": {"kind": "click", "intent": "Try Start after the resumed run has finished and the folder-check message has persisted", "x": 1370, "y": 1813}}
+{"time": "2026-12-07T10:15:42.828+00:00", "event": "snapshot", "step": 35, "png": "035.png", "ax": "035.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:42.982+00:00", "event": "action", "step": 36, "action": {"kind": "click", "intent": "Clear the affected file selection to reset the folder-check state", "x": 2827, "y": 601}}
+{"time": "2026-12-07T10:15:45.102+00:00", "event": "snapshot", "step": 36, "png": "036.png", "ax": "036.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:45.173+00:00", "event": "action", "step": 37, "action": {"kind": "key", "intent": "Reopen the standard picker to re-add the exact same scratch batch", "key": "alt-o"}}
+{"time": "2026-12-07T10:15:47.594+00:00", "event": "snapshot", "step": 37, "png": "037.png", "ax": "037.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:47.683+00:00", "event": "action", "step": 38, "action": {"kind": "key", "intent": "Select the same 24 images again", "key": "alt-a"}}
+{"time": "2026-12-07T10:15:49.856+00:00", "event": "snapshot", "step": 38, "png": "038.png", "ax": "038.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:56.016+00:00", "event": "action", "step": 39, "action": {"kind": "click", "intent": "Reload the exact batch and verify the Start button re-enables", "x": 2760, "y": 1208}}
+{"time": "2026-12-07T10:15:58.031+00:00", "event": "snapshot", "step": 39, "png": "039.png", "ax": "039.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:15:58.180+00:00", "event": "action", "step": 40, "action": {"kind": "key", "intent": "Start the same batch again as a control", "key": "alt-r", "settle": 0.35}}
+{"time": "2026-12-07T10:16:00.317+00:00", "event": "snapshot", "step": 40, "png": "040.png", "ax": "040.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:00.363+00:00", "event": "action", "step": 41, "action": {"kind": "click", "intent": "Open the Processing menu during active OCR", "x": 716, "y": 29, "settle": 0.25}}
+{"time": "2026-12-07T10:16:01.568+00:00", "event": "snapshot", "step": 41, "png": "041.png", "ax": "041.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:01.614+00:00", "event": "action", "step": 42, "action": {"kind": "click", "intent": "Use Stop Processing while the second run is active", "x": 758, "y": 144, "settle": 0.35}}
+{"time": "2026-12-07T10:16:03.861+00:00", "event": "snapshot", "step": 42, "png": "042.png", "ax": "042.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:03.970+00:00", "event": "action", "step": 43, "action": {"kind": "hover", "intent": "Check that the menu stop saves an interrupted run", "x": 1150, "y": 806, "settle": 3.0}}
+{"time": "2026-12-07T10:16:08.175+00:00", "event": "snapshot", "step": 43, "png": "043.png", "ax": "043.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:13.846+00:00", "event": "action", "step": 44, "action": {"kind": "click", "intent": "Resume the second run from its four saved results without switching modes", "x": 1170, "y": 854, "settle": 1.0}}
+{"time": "2026-12-07T10:16:16.487+00:00", "event": "snapshot", "step": 44, "png": "044.png", "ax": "044.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:29.434+00:00", "event": "action", "step": 45, "action": {"kind": "hover", "intent": "Inspect the result of the second resume after the remaining OCR work drains", "x": 1790, "y": 719, "settle": 4.0}}
+{"time": "2026-12-07T10:16:34.865+00:00", "event": "snapshot", "step": 45, "png": "045.png", "ax": "045.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:16:52.405+00:00", "event": "action", "step": 46, "action": {"kind": "hover", "intent": "Inspect the completed second resume and the state of Start", "x": 1800, "y": 707, "settle": 1.0}}
+{"time": "2026-12-07T10:16:55.269+00:00", "event": "snapshot", "step": 46, "png": "046.png", "ax": "046.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:00.609+00:00", "event": "action", "step": 47, "action": {"kind": "hover", "intent": "Let the resumed OCR finish writing its PDFs before testing Start", "x": 1810, "y": 709, "settle": 5.0}}
+{"time": "2026-12-07T10:17:07.491+00:00", "event": "snapshot", "step": 47, "png": "047.png", "ax": "047.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:22.443+00:00", "event": "action", "step": 48, "action": {"kind": "resize", "intent": "Expand the finished window to show the completion summary and disabled Start together", "x": 2912, "y": 1909, "to_x": 2915, "to_y": 2290}}
+{"time": "2026-12-07T10:17:24.848+00:00", "event": "snapshot", "step": 48, "png": "048.png", "ax": "048.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:31.784+00:00", "event": "action", "step": 49, "action": {"kind": "click", "intent": "Clear the second falsely blocked selection", "x": 2826, "y": 601}}
+{"time": "2026-12-07T10:17:34.183+00:00", "event": "snapshot", "step": 49, "png": "049.png", "ax": "049.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:34.281+00:00", "event": "action", "step": 50, "action": {"kind": "key", "intent": "Open Add Files again", "key": "alt-o"}}
+{"time": "2026-12-07T10:17:36.663+00:00", "event": "snapshot", "step": 50, "png": "050.png", "ax": "050.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:36.774+00:00", "event": "action", "step": 51, "action": {"kind": "key", "intent": "Select the same verified batch again", "key": "alt-a"}}
+{"time": "2026-12-07T10:17:38.995+00:00", "event": "snapshot", "step": 51, "png": "051.png", "ax": "051.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:39.115+00:00", "event": "action", "step": 52, "action": {"kind": "click", "intent": "Reload the batch and restore Start", "x": 2760, "y": 1208}}
+{"time": "2026-12-07T10:17:41.113+00:00", "event": "snapshot", "step": 52, "png": "052.png", "ax": "052.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:41.143+00:00", "event": "action", "step": 53, "action": {"kind": "click", "intent": "Open Tools to keep a secondary window during the close test", "x": 933, "y": 29}}
+{"time": "2026-12-07T10:17:43.421+00:00", "event": "snapshot", "step": 53, "png": "053.png", "ax": "053.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:43.498+00:00", "event": "action", "step": 54, "action": {"kind": "click", "intent": "Open the Tools window as the secondary window", "x": 1019, "y": 359}}
+{"time": "2026-12-07T10:17:45.726+00:00", "event": "snapshot", "step": 54, "png": "054.png", "ax": "054.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:51.531+00:00", "event": "action", "step": 55, "action": {"kind": "click", "intent": "Bring the Process Files window forward, leaving Tools open behind it", "x": 1240, "y": 438}}
+{"time": "2026-12-07T10:17:54.055+00:00", "event": "snapshot", "step": 55, "png": "055.png", "ax": "055.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:54.173+00:00", "event": "action", "step": 56, "action": {"kind": "key", "intent": "Start a third run to exercise closing the working window mid-OCR", "key": "alt-r", "settle": 0.4}}
+{"time": "2026-12-07T10:17:56.370+00:00", "event": "snapshot", "step": 56, "png": "056.png", "ax": "056.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:17:56.515+00:00", "event": "action", "step": 57, "action": {"kind": "click", "intent": "Close the main Process Files window while OCR is active", "x": 1051, "y": 441, "settle": 1.0}}
+{"time": "2026-12-07T10:17:58.581+00:00", "event": "snapshot", "step": 57, "png": "057.png", "ax": "057.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:18:06.996+00:00", "event": "action", "step": 58, "action": {"kind": "hover", "intent": "Reveal the guest Dock to reopen the working window", "x": 1920, "y": 2393, "settle": 1.0}}
+{"time": "2026-12-07T10:18:09.949+00:00", "event": "snapshot", "step": 58, "png": "058.png", "ax": "058.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:18:18.402+00:00", "event": "action", "step": 59, "action": {"kind": "click", "intent": "Click the guest Dock's Archive Processor icon to recover the main window", "x": 3213, "y": 2306, "settle": 1.2}}
+{"time": "2026-12-07T10:18:21.281+00:00", "event": "snapshot", "step": 59, "png": "059.png", "ax": "059.ax.json", "framebuffer": [3840, 2400]}
+{"time": "2026-12-07T10:18:26.615+00:00", "event": "action", "step": 60, "action": {"kind": "click", "intent": "Inspect Window menu for a route back to the working window", "x": 1054, "y": 29}}
+{"time": "2026-12-07T10:18:28.589+00:00", "event": "snapshot", "step": 60, "png": "060.png", "ax": "060.ax.json", "framebuffer": [3840, 2400]}
