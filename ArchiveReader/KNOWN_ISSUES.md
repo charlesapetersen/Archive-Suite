@@ -325,9 +325,9 @@ What it does not do, deliberately or not yet:
 - **The command's direction comes from the list's rows** (flag unless every target is flagged), which lag a change
   made in another app until the watcher sees it; the write itself re-reads the file. (accepted: the write re-reads the file, so a lagging row changes only which way the command goes).
 - **Receipts are read on library changes, on activation and every 20 s**; the Processor sends no wake-up. Seen IDs are
-  kept in the Reader's own defaults, all of them; receipts stay in the shared folder. An index pass already running
-  when a receipt is handled can write the file's old text back after the row was dropped; it carries the old file's
-  inode, so the next pass after the watcher sees the replacement reads the file again. (accepted: the Processor sends no wake-up; a stale row is read again on the next pass after the watcher sees the replacement).
+  kept in the Reader's own defaults, all of them; receipts stay in the shared folder. An open archive's current index
+  pass finishes before its receipt drops the old row and queues re-indexing. If that archive closes during the check,
+  Reader leaves the receipt unseen for a later check. (accepted: the Processor sends no wake-up; processing uses the current archive's index).
 - **A reload after a receipt rebuilds the document's panes** on the same page pair; zoom and find highlights in that
   window start again. (accepted: the file changed under the panes, so they are rebuilt).
 - **Not exercised by automation:** the real Launch Services launch of Archive Processor (no Processor is installed in

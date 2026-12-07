@@ -181,13 +181,21 @@ final class ContentIndexer: ObservableObject {
     /// their dates, so the next pass extracts them again (a replacement that kept the inode and size too would
     /// otherwise pass the stamp check, W44.reocr-reader-freshness). The rows are a
     /// disposable cache; the files are untouched. False when the index could not be changed.
-    func forget(_ paths: [String]) async -> Bool {
+    func forget(_ paths: [String], in root: LibraryIndexPath) async -> Bool {
         guard !paths.isEmpty else { return true }
         let index = self.index
+        let scope = rootCacheScope
+        guard grantedRootPath.map(LibraryIndexPath.init) == root,
+              paths.allSatisfy({ ReaderArchiveLayout.isContained(path: $0, underRootPath: root.value) }),
+              scope.map({ scope in paths.allSatisfy { scope.relativePath($0) != nil } }) != false else { return false }
+        // A pass already extracting could commit pre-replacement text with the same stamp. Let it finish
+        // before deleting its row so the re-index queued after this call always sees the invalidation.
+        await task?.value
+        guard index === self.index, grantedRootPath.map(LibraryIndexPath.init) == root else { return false }
         do {
             try await index.open()
             try await index.deletePaths(paths)
-            return true
+            return index === self.index && grantedRootPath.map(LibraryIndexPath.init) == root
         } catch { return false }
     }
 

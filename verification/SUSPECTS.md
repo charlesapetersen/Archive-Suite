@@ -2362,7 +2362,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NavigationModel.checkImproveOCRReceipts`, `ContentIndexer.forget`, and `ContentIndex.bindPath`.
 - **Suspected behaviour:** The receipt scan captures paths from the primary library only, so a secondary archive never receives the forced content refresh. A root switch during a detached scan can also match an old primary path and pass it to the new primary cache. An out-of-scope path binds SQL NULL and deletes nothing, yet the caller can mark the receipt seen. A PDF whose freshness stamp survives the Processor's change can then keep stale OCR results.
 - **Would confirm or clear it:** Use a scratch receipt for an unchanged-stamp replacement in an additional archive and repeat with a controlled primary switch during the scan. Require invalidation and reload against the matching archive, or an unseen receipt if that archive is no longer open.
-- **Status:** `open` · `W50.rc2-reader-s155-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-reader-s155-verify`). On `25b6b0379`, an unchanged-stamp replacement retained stale OCR in the secondary archive. A controlled switch after matching the old primary falsely acknowledged its receipt. Reader now invalidates and requests a viewer reload for the owning archive before marking the receipt seen. A closed archive's receipt stays pending and takes effect on reopening. All 48 focused ArchiveReaderTests passed under the shared Mac lock. [Workspace regressions](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ReaderWorkspaceTests.swift).
 
 ### S-156 · Combined Segment Export can embed stale Finder metadata
 

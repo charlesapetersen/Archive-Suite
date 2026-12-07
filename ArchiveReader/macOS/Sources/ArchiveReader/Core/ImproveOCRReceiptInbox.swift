@@ -26,6 +26,51 @@ struct ImproveOCRReceiptInbox {
         case notHere
     }
 
+    typealias ArchiveSnapshot = (root: URL, files: [ArchiveFile])
+
+    struct Scan {
+        var refresh: [Int: [(id: UUID, path: String)]] = [:]
+        var gone: [Int: [UUID]] = [:]
+        var invalid: [UUID] = []
+        var notHere: [UUID] = []
+    }
+
+    func scan(in support: URL, skipping: Set<UUID>, archives: [ArchiveSnapshot]) -> Scan {
+        var scan = Scan()
+        let unseen = unseen(in: support, skipping: skipping)
+        guard !unseen.isEmpty else { return scan }
+        let grants = archives.map { ImproveOCRArchive(rootURL: $0.root) }
+        let rootGUIDs = archives.map { (try? RootMarker.read(at: $0.root))??.guid }
+        let rows = archives.map { archive in
+            archive.files.map { (path: $0.path, nfc: $0.path.precomposedStringWithCanonicalMapping) }
+        }
+
+        receipts: for item in unseen {
+            guard let receipt = item.receipt else { scan.notHere.append(item.id); continue }
+            guard ImproveOCRPath.problem(receipt.relativePath) == nil else { scan.invalid.append(item.id); continue }
+            var match: (owner: Int, path: String)?
+            var gone: Int?
+            var awaitingRow = false
+            for owner in grants.indices {
+                switch Self.disposition(of: receipt, archive: grants[owner], rows: { rows[owner] }) {
+                case .refresh(let path):
+                    // Open copies can share a marker. A receipt cannot choose between two matching rows.
+                    if match != nil { scan.notHere.append(item.id); continue receipts }
+                    match = (owner, path)
+                case .drop: gone = owner
+                case .notHere:
+                    if rootGUIDs[owner] == receipt.rootGUID { awaitingRow = true }
+                }
+            }
+            // A same-marker copy with an existing but unlisted file could still own the receipt.
+            if awaitingRow { scan.notHere.append(item.id) }
+            else if let match { scan.refresh[match.owner, default: []].append((item.id, match.path)) }
+            else if let gone { scan.gone[gone, default: []].append(item.id) }
+            else { scan.notHere.append(item.id) }
+        }
+        return scan
+    }
+
     /// The receipts not yet seen, oldest first, leaving out `skipping` before anything is decoded.
     func unseen(in support: URL, skipping: Set<UUID>) -> [(id: UUID, receipt: ImproveOCRReceipt?)] {
         let folder = support.appendingPathComponent(ImproveOCRReceipt.folder, isDirectory: true)

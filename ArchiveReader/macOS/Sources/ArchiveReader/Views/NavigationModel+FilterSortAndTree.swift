@@ -721,9 +721,11 @@ extension NavigationModel {
     }
 
     /// The files the content index covers: excluded folders are never added to it.
-    func indexableFiles(_ files: [ArchiveFile]) -> [ArchiveFile] {
-        if let rootPath = rootStore.discoveredPathPrefix, !excludedFolders.excludedRelativePaths.isEmpty {
-            return files.filter { !excludedFolders.isExcludedAbsolute($0.path, rootPath: rootPath) }
+    func indexableFiles(_ files: [ArchiveFile], in archive: WorkspaceArchive? = nil) -> [ArchiveFile] {
+        let store = archive?.store ?? rootStore
+        let exclusions = archive?.exclusions ?? excludedFolders
+        if let rootPath = store.discoveredPathPrefix, !exclusions.excludedRelativePaths.isEmpty {
+            return files.filter { !exclusions.isExcludedAbsolute($0.path, rootPath: rootPath) }
         }
         return files
     }

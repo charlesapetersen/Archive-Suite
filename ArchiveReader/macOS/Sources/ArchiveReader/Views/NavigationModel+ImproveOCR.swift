@@ -185,67 +185,80 @@ extension NavigationModel {
 extension NavigationModel {
     // MARK: Receipts: the Processor replaced a file's text
 
-    /// Reads the Processor's unseen receipts and, for each file in this archive, drops its index row (the
+    /// Reads the Processor's unseen receipts and, for each file in an open archive, drops its index row (the
     /// replacement kept the file's dates, so an ordinary pass would skip it), starts the incremental pass that
     /// extracts it again, and reloads a document window showing it. Called on each library change and when the app
     /// comes forward; also every 20 seconds while a folder is connected. Cheap when there is nothing new: one
     /// folder listing. A receipt that is not for this library now is not looked at again until the library changes
     /// (`libraryChanged`).
-    func checkImproveOCRReceipts(libraryChanged: Bool = false) {
-        if libraryChanged { ImproveOCRReceiptCheck.notHere = [] }
+    func checkImproveOCRReceipts(libraryChanged: Bool = false, beforeApplying: (([String]) -> Void)? = nil) {
+        if libraryChanged {
+            ImproveOCRReceiptCheck.notHere = []
+            ImproveOCRReceiptCheck.libraryRevision &+= 1
+        }
         let support = ImproveOCRSupport.shared
         guard support.isConnected, !ImproveOCRReceiptCheck.running else { return }
         ImproveOCRReceiptCheck.startTimer { [weak self] in self?.checkImproveOCRReceipts() }
         guard let folder = try? support.resolve() else { return }
-        let box = UncheckedDefaults(defaults: support.defaults)
+        let inbox = ImproveOCRReceiptInbox(defaults: support.defaults)
         let skip = ImproveOCRReceiptCheck.notHere
-        let libraryPaths = library.files.map(\.path)
+        let revision = ImproveOCRReceiptCheck.libraryRevision
+        let targets = workspaceRoots.compactMap { archive -> ImproveOCRReceiptTarget? in
+            guard let root = archive.store.root, let prefix = archive.store.discoveredPathPrefix,
+                  archive.library.root == root else { return nil }
+            return ImproveOCRReceiptTarget(archive: archive, prefix: LibraryIndexPath(prefix),
+                                           generation: archive.library.rootGeneration,
+                                           snapshot: (root, archive.library.files))
+        }
+        let snapshots = targets.map(\.snapshot)
         ImproveOCRReceiptCheck.running = true
         Task {
             defer { ImproveOCRReceiptCheck.running = false }
-            let scan = await Task.detached(priority: .utility) { () -> (refresh: [String], seen: [UUID], notHere: [UUID]) in
-                let inbox = ImproveOCRReceiptInbox(defaults: box.defaults)
-                let unseen = inbox.unseen(in: folder, skipping: skip)
-                guard !unseen.isEmpty else { return ([], [], []) }
-                var refresh: [String] = [], seen: [UUID] = [], notHere: [UUID] = []
-                var built: [(path: String, nfc: String)]?
-                let rows: () -> [(path: String, nfc: String)] = {
-                    if let built { return built }
-                    let all = libraryPaths.map { ($0, $0.precomposedStringWithCanonicalMapping) }
-                    built = all
-                    return all
-                }
-                for item in unseen {
-                    switch ImproveOCRReceiptInbox.disposition(of: item.receipt, archive: .shared, rows: rows) {
-                    case .refresh(let path): refresh.append(path); seen.append(item.id)
-                    case .drop: seen.append(item.id)
-                    case .notHere: notHere.append(item.id)
-                    }
-                }
-                return (Array(Set(refresh)), seen, notHere)
+            let scan = await Task.detached(priority: .utility) {
+                ImproveOCRReceiptInbox(defaults: support.defaults).scan(in: folder, skipping: skip, archives: snapshots)
             }.value
-            ImproveOCRReceiptCheck.notHere.formUnion(scan.notHere)
-            guard !scan.refresh.isEmpty || !scan.seen.isEmpty else { return }
-            guard await indexer.forget(scan.refresh) else { return }   // left unseen: the next check tries again
-            if !scan.refresh.isEmpty {
-                indexer.startIndexing(indexableFiles(library.files))
-                NotificationCenter.default.post(name: .readerFileContentsReplaced, object: nil,
-                                                userInfo: [ReaderFileContentsReplaced.pathsKey: scan.refresh])
+            beforeApplying?(scan.refresh.values.flatMap { $0.map(\.path) })
+            if revision == ImproveOCRReceiptCheck.libraryRevision {
+                ImproveOCRReceiptCheck.notHere.formUnion(scan.notHere)
             }
-            ImproveOCRReceiptInbox(defaults: box.defaults).markSeen(scan.seen)
+            inbox.markSeen(scan.invalid)
+            for owner in targets.indices {
+                let target = targets[owner]
+                guard target.isCurrent else { continue }
+                inbox.markSeen(scan.gone[owner] ?? [])
+                guard let refresh = scan.refresh[owner] else { continue }
+                let paths = Set(refresh.map { LibraryIndexPath($0.path) }).map(\.value)
+                let archive = target.archive
+                guard await archive.indexer.forget(paths, in: target.prefix), target.isCurrent else { continue }
+                archive.indexer.startIndexing(indexableFiles(archive.library.files, in: archive))
+                NotificationCenter.default.post(name: .readerFileContentsReplaced, object: nil,
+                                                userInfo: [ReaderFileContentsReplaced.pathsKey: paths])
+                inbox.markSeen(refresh.map(\.id))
+            }
         }
     }
 }
 
-private struct UncheckedDefaults: @unchecked Sendable {
-    let defaults: UserDefaults
+@MainActor
+private struct ImproveOCRReceiptTarget {
+    let archive: NavigationModel.WorkspaceArchive
+    let prefix: LibraryIndexPath
+    let generation: UInt64
+    let snapshot: ImproveOCRReceiptInbox.ArchiveSnapshot
+
+    var isCurrent: Bool {
+        archive.library.rootGeneration == generation && archive.store.root == snapshot.root
+            && archive.store.discoveredPathPrefix.map(LibraryIndexPath.init) == prefix
+    }
 }
 
 /// One receipt check at a time, and the timer that repeats it.
 @MainActor
 enum ImproveOCRReceiptCheck {
     static var running = false
-    /// Receipts that were not for this library at the last check; cleared when the library changes.
+    /// Don't memoize an unmatched receipt across a library change that happened during its scan.
+    static var libraryRevision: UInt64 = 0
+    /// Receipts that did not match the workspace at the last check; cleared when a library changes.
     static var notHere: Set<UUID> = []
     private static var timer: Timer?
 

@@ -21996,3 +21996,9 @@ No migration written: nothing to migrate.
   Passed 74 focused ArchiveReaderTests via `xcodebuild test` under the shared Mac lock, plus the write-surface lint and all 33 mutation checks. A separate Tier 2 review checked the reproduction, retry logic, and guardrails.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s148-verify -->
+- [x] **W50.rc2-reader-s155-verify — Invalidate the owning archive for Improve OCR receipts [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-155](verification/SUSPECTS.md#s-155--improve-ocr-receipts-can-skip-a-workspace-archive-or-be-acknowledged-by-the-wrong-index) on `25b6b0379`. The secondary archive kept stale OCR when the replacement kept the file's date, inode and size. A controlled switch after the scan matched the old primary acknowledged the receipt and left its cached OCR stale on reopening.
+  Reader now matches receipts against all open libraries, verifies the owning grant and index before requesting a viewer reload, and acknowledges each receipt after invalidation. Receipts stay pending when their owning archive closes or open copies make ownership ambiguous.
+  Passed 48 focused ArchiveReaderTests through `xcodebuild test` under the shared Mac lock. An independent review checked the reproduction and routing. The write-surface lint and all 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s155-verify -->

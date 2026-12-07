@@ -275,6 +275,26 @@ final class PoorOCRFlagGuardTests: XCTestCase {
                        "a receipt this build cannot read is left for a later one")
     }
 
+    func testReceiptWaitsWhenAnOpenCopyHasNotListedTheFileYet() throws {
+        let copy = dir.appendingPathComponent("Copy", isDirectory: true)
+        try FileManager.default.createDirectory(at: copy.appendingPathComponent("Box 1"), withIntermediateDirectories: true)
+        let marker = root.appendingPathComponent(RootMarker.filename)
+        try FileManager.default.copyItem(at: marker, to: copy.appendingPathComponent(RootMarker.filename))
+        try Data("Scratch PDF".utf8).write(to: copy.appendingPathComponent("Box 1/letter.pdf"))
+        let rootMarker = try XCTUnwrap(try RootMarker.read(at: root))
+        let key = try ImproveOCRFlagStore.FileKey(rootGUID: rootMarker.guid, root: copy,
+                                                  file: copy.appendingPathComponent("Box 1/letter.pdf"))
+        let receipt = ImproveOCRReceipt(operationID: UUID(), key: key, textPages: [0],
+                                        beforeSHA256: String(repeating: "a", count: 64),
+                                        afterSHA256: String(repeating: "b", count: 64), outcome: .published)
+        try receipt.write(to: support)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "PoorOCRGuardTests-\(UUID().uuidString)"))
+        let scan = ImproveOCRReceiptInbox(defaults: defaults).scan(in: support, skipping: [],
+                                                                 archives: [(root, []), (copy, [])])
+        XCTAssertTrue(scan.gone.isEmpty)
+        XCTAssertEqual(scan.notHere, [receipt.operationID])
+    }
+
     func testSeenReceiptsAreKeptAllAndSkippedOnesAreNotRead() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "PoorOCRGuardTests-\(UUID().uuidString)"))
         let inbox = ImproveOCRReceiptInbox(defaults: defaults)

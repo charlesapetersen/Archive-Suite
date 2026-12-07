@@ -111,6 +111,176 @@ final class ReaderWorkspaceTests: XCTestCase {
         XCTAssertTrue(RootFolderStore(defaults: defaults).hasSavedBookmark)
     }
 
+    func testImproveOCRReceiptRefreshesOnlyItsOwningWorkspaceArchive() async throws {
+        let fixture = try await receiptFixture()
+        let model = fixture.model
+        let entry = try XCTUnwrap(model.additionalRoots.first)
+        let primaryRow = try XCTUnwrap(model.library.files.first)
+        let secondaryRow = try XCTUnwrap(entry.library.files.first)
+        let primaryBefore = await model.indexer.search("Staleword")
+        let secondaryBefore = await entry.indexer.search("Staleword")
+        XCTAssertEqual(primaryBefore, [primaryRow.path])
+        XCTAssertEqual(secondaryBefore, [secondaryRow.path])
+
+        let receipt = try fixture.publishReplacement(of: secondaryRow, in: entry.store)
+        var reloaded: [String] = []
+        let observer = NotificationCenter.default.publisher(for: .readerFileContentsReplaced).sink { note in
+            reloaded += note.userInfo?[ReaderFileContentsReplaced.pathsKey] as? [String] ?? []
+            XCTAssertFalse(fixture.isSeen(receipt), "reload must be requested before acknowledging the receipt")
+        }
+        defer { observer.cancel() }
+
+        model.checkImproveOCRReceipts(libraryChanged: true)
+        try await waitUntil { !ImproveOCRReceiptCheck.running }
+        if fixture.isSeen(receipt) {
+            try await waitUntil { await entry.indexer.search("Revisedword") == [secondaryRow.path] }
+        }
+
+        let newHits = await entry.indexer.search("Revisedword")
+        let staleHits = await entry.indexer.search("Staleword")
+        let unaffectedHits = await model.indexer.search("Staleword")
+        XCTAssertEqual(newHits, [secondaryRow.path], "the owning index must extract the revised text")
+        XCTAssertTrue(staleHits.isEmpty)
+        XCTAssertEqual(unaffectedHits, [primaryRow.path])
+        XCTAssertEqual(reloaded, [secondaryRow.path])
+        XCTAssertTrue(fixture.isSeen(receipt))
+    }
+
+    func testImproveOCRReceiptWaitsIfPrimaryChangesAfterScan() async throws {
+        let fixture = try await receiptFixture()
+        let model = fixture.model
+        let primary = try XCTUnwrap(model.rootStore.root)
+        let primaryRow = try XCTUnwrap(model.library.files.first)
+        let receipt = try fixture.publishReplacement(of: primaryRow, in: model.rootStore)
+        var reloaded: [String] = []
+        let observer = NotificationCenter.default.publisher(for: .readerFileContentsReplaced).sink { note in
+            reloaded += note.userInfo?[ReaderFileContentsReplaced.pathsKey] as? [String] ?? []
+        }
+        defer { observer.cancel() }
+
+        var appliedScan = false
+        model.checkImproveOCRReceipts(libraryChanged: true, beforeApplying: { paths in
+            appliedScan = true
+            XCTAssertEqual(paths, [primaryRow.path], "the detached scan matched the old primary")
+            XCTAssertNil(model.rootStore.setRoot(fixture.nextPrimary))
+            model.startLibrary(fixture.nextPrimary)
+        })
+        try await waitUntil { !ImproveOCRReceiptCheck.running }
+
+        XCTAssertTrue(appliedScan)
+        XCTAssertFalse(fixture.isSeen(receipt), "the new primary cannot acknowledge the old primary's receipt")
+        XCTAssertTrue(reloaded.isEmpty)
+        try await waitUntil {
+            let nextRow = model.library.files.first
+            guard let nextRow else { return false }
+            return await model.indexer.search("Staleword") == [nextRow.path]
+        }
+        let wrongRootHits = await model.indexer.search("Revisedword")
+        XCTAssertTrue(wrongRootHits.isEmpty)
+
+        // Reopen the original archive by itself. The unseen receipt must still refresh its warm index.
+        for entry in model.additionalRoots { model.removeArchive(entry) }
+        XCTAssertNil(model.rootStore.setRoot(primary))
+        model.startLibrary(primary)
+        try await waitUntil { model.library.files.first?.path == primaryRow.path }
+        try await waitUntil { !ImproveOCRReceiptCheck.running }
+        model.checkImproveOCRReceipts(libraryChanged: true)
+        try await waitUntil { !ImproveOCRReceiptCheck.running }
+        if fixture.isSeen(receipt), reloaded.count == 1 {
+            try await waitUntil { await model.indexer.search("Revisedword") == [primaryRow.path] }
+        }
+        let reopenedHits = await model.indexer.search("Revisedword")
+        XCTAssertEqual(reopenedHits, [primaryRow.path])
+        XCTAssertEqual(reloaded, [primaryRow.path])
+        XCTAssertTrue(fixture.isSeen(receipt))
+    }
+
+    @MainActor
+    private struct ReceiptFixture {
+        let model: NavigationModel
+        let nextPrimary: URL
+        let folder: URL
+        let replacement: Data
+        let date: Date
+
+        func publishReplacement(of row: ArchiveFile, in store: RootFolderStore) throws -> ImproveOCRReceipt {
+            let root = try XCTUnwrap(store.root)
+            let marker = try XCTUnwrap(store.rootMarker)
+
+            // Replace text in place while preserving the exact index stamp (date, inode and size).
+            let handle = try FileHandle(forWritingTo: row.url)
+            try handle.write(contentsOf: replacement)
+            try handle.close()
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: row.path)
+            let inspection = CorpusWalker.inspect(row.url, predicate: { _ in true })
+            let inspectedRow: ArchiveFile? = if case .tracked(let changed) = inspection {
+                ArchiveLibrary.row(changed, tagNames: changed.tagNames, labelNumber: changed.labelNumber)
+            } else { nil }
+            let changedRow = try XCTUnwrap(inspectedRow, "rewritten scratch PDF could not be inspected")
+            XCTAssertEqual(changedRow.contentModified, row.contentModified)
+            XCTAssertEqual(changedRow.contentIdentity, row.contentIdentity)
+
+            let key = try ImproveOCRFlagStore.FileKey(rootGUID: marker.guid, root: root, file: row.url)
+            let receipt = ImproveOCRReceipt(operationID: UUID(), key: key, textPages: [0],
+                                            beforeSHA256: String(repeating: "a", count: 64),
+                                            afterSHA256: String(repeating: "b", count: 64), outcome: .published)
+            try receipt.write(to: folder)
+            return receipt
+        }
+
+        func isSeen(_ receipt: ImproveOCRReceipt) -> Bool {
+            (ImproveOCRSupport.shared.defaults.stringArray(forKey: ImproveOCRReceiptInbox.seenKey) ?? [])
+                .contains(receipt.operationID.uuidString)
+        }
+    }
+
+    private func receiptFixture(_ testName: String = #function) async throws -> ReceiptFixture {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+        let primary = scratch.appendingPathComponent("Primary", isDirectory: true)
+        let secondary = scratch.appendingPathComponent("Secondary", isDirectory: true)
+        let nextPrimary = scratch.appendingPathComponent("New Primary", isDirectory: true)
+        let folder = scratch.appendingPathComponent("Improve OCR", isDirectory: true)
+        let support = ImproveOCRSupport.shared
+        support.disconnect()
+        addTeardownBlock { @MainActor in
+            support.disconnect()
+            try FileManager.default.removeItem(at: scratch)
+        }
+
+        let originalText = TestPDFBuilder.textPDFData(pages: ["Staleword"], pairs: false)
+        let replacementText = TestPDFBuilder.textPDFData(pages: ["Revisedword"], pairs: false)
+        let size = max(originalText.count, replacementText.count)
+        let original = originalText + Data(repeating: 0x20, count: size - originalText.count)
+        let replacement = replacementText + Data(repeating: 0x20, count: size - replacementText.count)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        for root in [primary, secondary, nextPrimary] {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+            let pdf = root.appendingPathComponent("Letter.pdf")
+            try original.write(to: pdf)
+            try (pdf as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: pdf.path)
+            _ = try RootMarker.ensure(at: root, kind: .reader, name: root.lastPathComponent)
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let primaryIndex = ContentIndexer(url: scratch.appendingPathComponent("primary.sqlite3"))
+        let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: primary, testName), indexer: primaryIndex,
+                                    workspaceCacheDirectory: scratch)
+        model.addArchive(secondary)
+        let entry = try XCTUnwrap(model.additionalRoots.first)
+        addTeardownBlock { @MainActor in
+            model.removeArchive(entry)
+            model.library.start(scope: nil)
+            await primaryIndex.closeForTesting()
+            await entry.indexer.closeForTesting()
+        }
+        try await waitUntil {
+            primaryIndex.completedPassesForTesting > 0 && entry.indexer.completedPassesForTesting > 0
+        }
+        try support.connect(folder)
+        return ReceiptFixture(model: model, nextPrimary: nextPrimary, folder: folder, replacement: replacement, date: date)
+    }
+
     func testResearchActionsUseTheSelectedRowsArchives() async throws {
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
@@ -307,9 +477,12 @@ final class ReaderWorkspaceTests: XCTestCase {
         """.utf8).write(to: url.appendingPathExtension("archivesuite.json"))
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
+    private func waitUntil(_ condition: () async -> Bool, line: UInt = #line) async throws {
         let deadline = Date().addingTimeInterval(15)
-        while !condition(), Date() < deadline { try await Task.sleep(for: .milliseconds(40)) }
-        XCTAssertTrue(condition())
+        while Date() < deadline {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(40))
+        }
+        XCTFail("Timed out waiting for workspace", line: line)
     }
 }

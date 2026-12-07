@@ -181,6 +181,8 @@ final class ImproveOCRArchive: @unchecked Sendable {
     private let lock = NSLock()
     private var _root: URL?
 
+    init(rootURL: URL? = nil) { _root = rootURL }
+
     /// The granted root, or nil when none is granted.
     var rootURL: URL? {
         get { lock.withLock { _root } }
