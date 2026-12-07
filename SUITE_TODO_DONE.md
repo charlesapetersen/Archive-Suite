@@ -21588,3 +21588,10 @@ No migration written: nothing to migrate.
   Post-fix Debug build and 50/50 focused Reader tests (including `DocumentRenderGuardTests`, `DocumentPaneInputTests`, `DocumentFindTests`, `DocumentCopyTextPaneTests`) passed; full `ops/verify/leaks-harvest.sh reader` under `mac-heavy-lock` confirmed `0` `PageTurnMonitor` leaks (down from `348` leaked roots to `175`, with remaining roots dominated by Apple PDFKit `PDFDocument.init(url:)` `CGDataProvider` allocations).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reader-s198-verify -->
+
+- [x] **W50.rc2-audit-notes-ui-integrations — Cross-family S1/S2 code audit of Archive Notes views, Zotero, links, and sources [M]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: notes) (uses: light) · Completed 2026-12-07 (Codex Pass 1 `0b1bc4bb3` + Gemini Pass 2 `2420592e9` / this commit).
+  Completed independent cross-family Gemini Pass 2 across all 55 Swift files (`12,409` lines) in `ArchiveNotes/macOS/Sources/ArchiveNotes/{Views,Zotero,Links,Sources,Intents}/` (`$0` API spend, read-only source inspection, no Xcode builds or VM runs).
+  Cross-checked all 11 Codex Pass 1 suspects (`S-170`–`S-180`): 11 of 11 confirmed by direct source inspection, 0 refuted.
+  Filed 1 new source-verified S2 suspect in `verification/SUSPECTS.md` and queued a failing-test-first verify+fix item in `SUITE_TODO.md` + `W50.rc2-tier2-signoff`: [S-209](verification/SUSPECTS.md#s-209--an-out-of-range-front-matter-quality-value-can-crash-or-hang-notes-list-view) (`W50.rc2-notes-s209-verify`, S2: `QualityInlineMenu` calls `String(repeating: "★", count: $0)` without bounding to `1...3`, trapping on negative `quality` or hanging on huge `Int32` values from front matter). Evidence: [W50.rc2-audit-notes-ui-integrations.md](verification/evidence/notes/W50.rc2-audit-notes-ui-integrations.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-audit-notes-ui-integrations -->
