@@ -1710,6 +1710,7 @@ def run_truth_free_vlm_stage(
                     "tile_id": int(tile["tile_id"]),
                     "box": exact_replay.xywh(tile["box"]),
                     "image": True,
+                    "ocr": False,
                 }
             )
             job_meta[jid] = {

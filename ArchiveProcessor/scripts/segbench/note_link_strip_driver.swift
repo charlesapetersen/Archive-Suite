@@ -10,6 +10,7 @@ struct StripRequest: Decodable {
     let page: Int
     let box: RectIn
     let image: Bool
+    let ocr: Bool?
 }
 
 struct CapturedPage: Encodable {
@@ -121,7 +122,16 @@ struct NoteLinkStripDriver {
         context.clip(to: crop)
         context.drawPDFPage(page)
         guard let image = context.makeImage() else { throw CocoaError(.coderInvalidValue) }
-        let read = try PrintedNoteLinks.read(image, index: job.page)
+        let lines: [LineIn]
+        let markers: [SiteIn]
+        if job.ocr ?? true {
+            let read = try PrintedNoteLinks.read(image, index: job.page)
+            lines = read.lines.map(line)
+            markers = read.markers.map(site)
+        } else {
+            lines = []
+            markers = []
+        }
         if job.image {
             let url = output.deletingLastPathComponent().appendingPathComponent("strip-\(job.id).png")
             guard let png = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
@@ -131,7 +141,7 @@ struct NoteLinkStripDriver {
         }
         return StripResult(id: job.id, page: job.page, bounds: RectIn(pixels),
                            width: image.width, height: image.height, scan_width: width, scan_height: height,
-                           lines: read.lines.map(line), markers: read.markers.map(site),
+                           lines: lines, markers: markers,
                            elapsed_ms: 1000 * (CFAbsoluteTimeGetCurrent() - start),
                            transform: [toPDF.a, toPDF.b, toPDF.c, toPDF.d, toPDF.tx, toPDF.ty])
     }
