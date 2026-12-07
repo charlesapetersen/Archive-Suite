@@ -21547,3 +21547,9 @@ No migration written: nothing to migrate.
   Under the shared Mac lock, ArchiveNotesCore passed 14 tests and Archive Notes passed 108 focused tests, including failure injection, two-folder Put Back, legacy receipts, SQLite rollback, and bulk delete and Undo. A separate Codex review checked recovery and concurrent folder operations. Claude's cross-family verification attempt reached its subscription limit.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s140-verify -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s9 — Fiestas Patrias in Tucson showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added a [downloadable mini-archive](docs/showcase-mini-archives/README.md) with five public-domain Spanish-language pages from Tucson's *El Fronterizo*, a vote tally clipping for Processor and five linked Notes citations. The walkthrough compares published vote counts from September 1 and 4, 1926, then reads the September 18 celebration report against the newspaper's editorial. Credits record the source URLs and SHA-256 values for all five scans.
+  Rendered and inspected all five pages, verified ten PDFKit search targets and three catalogue bindings from a fresh unzip, and resolved all five Notes targets after relocation. A headless Apple Vision check misread Saracho's printed 7,500 votes as 1,500. The 25 existing newspaper and Notes pack Python tests, 19 offline Colab pack tests, Markdown link check and redacted staged and extracted-pack secrets scans passed. API spend was $0 with no Xcode build, heavy lock or Colab GPU.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s9 -->
