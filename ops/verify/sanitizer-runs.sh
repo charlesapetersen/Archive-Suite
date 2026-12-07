@@ -3,7 +3,8 @@
 #
 # USAGE:  ops/verify/sanitizer-runs.sh <tsan|asan> [core|reader|notes|processor ...]   (default: all four)
 # ENV:    SAN_OUT (default /tmp/sanitizer-runs), ONLY_TESTING (narrow a suite: an -only-testing id, or core's --filter),
-#         DRIVERS (space-separated driver script names, overriding the Processor list below)
+#         DRIVERS (space-separated driver script names, overriding the Processor list below),
+#         PROCESSOR_ASAN=1 (also run the Processor drivers with ASan)
 # EXIT:   0 = every run finished green with no sanitizer report · 1 = a sanitizer report, or a failed run
 #         2 = could not measure (build failed, no test summary) — never read as clean
 #
@@ -12,10 +13,9 @@
 #   core       `swift test --sanitize=<thread|address>` with `--scratch-path .build/<san>`.
 #   reader     `xcodebuild test -enable{Thread,Address}Sanitizer YES` on the app-hosted unit bundle, DerivedData
 #   notes      ./build/<san>-DD. The runtime reports into the test log.
-#   processor  (TSan only: the plan asks for the drivers under TSan) builds the app with TSan into the path the
-#              driver scripts hardcode, macOS/build/DD, then runs each headless driver below with
-#              TSAN_OPTIONS=log_path=… so every report lands in a file even when the driver's own log is a
-#              mktemp it deletes. A plain build in this checkout afterwards replaces it.
+#   processor  (TSan by default, ASan opt-in) builds the app into the path the driver scripts hardcode,
+#              macOS/build/DD, then runs each headless driver with the sanitizer's log_path set. Reports
+#              survive even when the driver deletes its own temporary app log. The next build in DD replaces it.
 # A report is any "WARNING: ThreadSanitizer" / "ERROR: AddressSanitizer" (or "SUMMARY: …Sanitizer") line. ASan
 # stops the process at its first report, so one ASan finding can hide the next: fix it and re-run.
 # The drivers left out need an API key or spend money (openrouter, segmentation-proof, smoke, tier2).
@@ -89,18 +89,26 @@ run_hosted() {  # $1 = reader | notes
 }
 
 run_processor() {
-  [ "$san" = tsan ] || { log "processor: drivers run under TSan only (plan §E); skipped for $san"; return; }
-  local dir="$ROOT/ArchiveProcessor" rdir="$OUT/processor" d rc n total=0 failed=()
+  if [ "$san" = asan ] && [ "${PROCESSOR_ASAN:-0}" != 1 ]; then
+    log "processor: ASan drivers skipped (enable with PROCESSOR_ASAN=1)"
+    return
+  fi
+  local dir="$ROOT/ArchiveProcessor" rdir="$OUT/processor" d rc n san_log total=0 failed=() san_options
   rm -rf "$rdir"; mkdir -p "$rdir"
   (cd "$dir/macOS" && xcodegen generate >/dev/null 2>&1) || { log "processor: xcodegen failed"; verdict 2; return; }
-  log "processor: Debug build with TSan into macOS/build/DD…"
-  (cd "$dir/macOS" && xcodebuild -scheme ArchiveProcessor -configuration Debug -enableThreadSanitizer YES \
+  log "processor: Debug build with $san into macOS/build/DD…"
+  (cd "$dir/macOS" && xcodebuild -scheme ArchiveProcessor -configuration Debug "$xc_flag" YES \
       -derivedDataPath ./build/DD build) >"$OUT/processor-build.log" 2>&1 \
     || { log "processor: build FAILED ($OUT/processor-build.log)"; verdict 2; return; }
   for d in ${DRIVERS:-$DEFAULT_DRIVERS}; do
-    TSAN_OPTIONS="log_path=$rdir/${d%.sh}.tsan halt_on_error=0" bash "$dir/scripts/$d" >"$rdir/${d%.sh}.out" 2>&1
+    san_log="$rdir/${d%.sh}.$san"
+    case "$san" in
+      tsan) san_options="TSAN_OPTIONS=log_path=$san_log halt_on_error=0" ;;
+      asan) san_options="ASAN_OPTIONS=log_path=$san_log halt_on_error=1" ;;
+    esac
+    env "$san_options" bash "$dir/scripts/$d" >"$rdir/${d%.sh}.out" 2>&1
     rc=$?
-    n="$(count_reports "$rdir/${d%.sh}".tsan* "$rdir/${d%.sh}.out")"
+    n="$(count_reports "$san_log"* "$rdir/${d%.sh}.out")"
     total=$(( total + n ))
     log "processor: $d exit $rc, $n report line(s)"
     [ "$rc" = 0 ] || failed+=("$d")

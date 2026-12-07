@@ -1570,6 +1570,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let linkPrintedNotes = liveLinkPrintedNotes(config)
         let linkPrintedNavigation = liveLinkPrintedNavigation(config)
         let exportTablesAsCSV = liveSettings(config)[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
+        let boxLabelText = gType == .box ? texts.first : nil
 
         var outcome = await Task.detached(priority: .userInitiated) { () -> StagedSegment in
             Self.writeSegmentFiles(groupId: groupId, type: gType, collectionKey: collectionKey, order: gOrder,
@@ -1578,7 +1579,7 @@ final class LiveCaptureProcessor: ObservableObject {
                                    localAgentModelName: localAgentModelName, stagingDir: stagingDir,
                                    catalogueTags: catalogueTags, entities: entities, dating: dating,
                                    itemFields: itemFields,
-                                   boxLabelText: gType == .box ? texts.first : nil,
+                                   boxLabelText: boxLabelText,
                                    outputImageFile: outputImageFile, pdfImageMB: pdfImageMB,
                                    exportedImageMB: exportedImageMB, textColumns: textColumns,
                                    taggingMode: taggingMode,
@@ -1617,7 +1618,7 @@ final class LiveCaptureProcessor: ObservableObject {
             localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
             catalogueTags: catalogueTags, entities: entities, dating: dating, itemFields: itemFields,
             texts: texts,
-            boxLabelText: gType == .box ? texts.first : nil,
+            boxLabelText: boxLabelText,
             outputImageFile: outputImageFile, pdfImageMB: pdfImageMB,
             exportedImageMB: exportedImageMB, textColumns: textColumns,
             taggingMode: taggingMode,

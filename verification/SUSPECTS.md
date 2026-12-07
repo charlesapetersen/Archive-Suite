@@ -2686,3 +2686,19 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour** Android returns null for a missing manifest and for an unreadable existing manifest. Without a separate stale flag, recovery treats both as ordinary orphan adoption. Every recovered JPEG becomes a sendable document page irrespective of its lost type and tags. A saved Cloud or Wi-Fi pairing can send a recovered box or folder label as a document without asking the operator. iOS records unreadability and holds the photos for review.
 - **Would confirm or clear it** Put an unreadable existing manifest beside scratch box and document JPEGs with no stale flag, then relaunch against a fake paired receiver. Require a visible review hold without a send, preserve the manifest for recovery, and check first-launch orphan behavior separately.
 - **Status** `open` · `W50.rc2-comp-s197-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-198 · Archive Reader leaks PageTurnMonitor instances across document views
+
+- **Raised:** 2026-12-07 · `W50.rc2-reverify-sanitizers-leaks` · `ops/verify/leaks-harvest.sh reader`.
+- **Where:** `ArchiveReader/macOS/Sources/ArchiveReader/Views/PageTurnInput.swift` (`PageTurnMonitor`).
+- **Suspected behaviour:** Fresh HEAD `leaks-harvest.sh` reported `348` `OURS` leaked roots (`1,782` nodes, `183,440` bytes) in `ArchiveReaderTests`, dominated by `PageTurnMonitor.__allocating_init()` across document-pane and find views.
+- **Would confirm or clear it:** Reproduce the `PageTurnMonitor` leak on a scratch Reader document-pane teardown (or `leaks-harvest.sh reader`), break the retain cycle / uninstall the monitor on teardown, and re-run `leaks-harvest.sh reader` confirming `0` `PageTurnMonitor` leaks.
+- **Status:** `open` · `W50.rc2-reader-s198-verify`.
+
+### S-199 · Archive Notes leaks table data source, editor flush registry, and PDF export/identity allocations
+
+- **Raised:** 2026-12-07 · `W50.rc2-reverify-sanitizers-leaks` · `ops/verify/leaks-harvest.sh notes`.
+- **Where:** `NotesTableView.swift` (`NotesTableDataSource`, `Coordinator`), `EditorFlushRegistry.swift`, `NoteBodyEditorModel.swift`, `NoteExport.swift:351`, `CataloguePDFIdentity.swift:101`.
+- **Suspected behaviour:** Fresh HEAD `leaks-harvest.sh` reported `19` `OURS` leaked roots (`1,732` nodes, `238,688` bytes) in `ArchiveNotesTests`, including retain cycles in `NotesTableDataSource` / `NotesTableView.Coordinator` and `EditorFlushRegistry` / `NoteBodyEditorModel`, plus `NoteExportRenderer.pdfData` and `CataloguePDFIdentity.provablyAbsent` (`CGDataProvider`).
+- **Would confirm or clear it:** Reproduce the retain cycles on scratch Notes teardown (and `leaks-harvest.sh notes`), break each retain cycle and release the leaked references cleanly, and re-run `leaks-harvest.sh notes` confirming `0` `OURS` leaks.
+- **Status:** `open` · `W50.rc2-notes-s199-verify`.

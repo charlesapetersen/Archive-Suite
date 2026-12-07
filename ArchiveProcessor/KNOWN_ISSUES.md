@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — Live Capture box-label staging blocked Thread Sanitizer builds
+
+The instrumented compiler rejected the detached staging task's capture of the mutable OCR text array.
+The task and rotation-review record now use the same immutable box-label value.
+[Verification record](../verification/evidence/core/W50.rc2-reverify-sanitizers-leaks.md#processor-tsan-build-regression)
+(accepted: fixed by W50.rc2-reverify-sanitizers-leaks)
+
 ## FIXED (2026-12-06) — Facing-page filing could drop a document approved in Segment & Tag
 
 Selecting the first half of a split photograph as a document's end now includes the second half in

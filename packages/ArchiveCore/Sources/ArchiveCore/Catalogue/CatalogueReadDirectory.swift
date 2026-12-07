@@ -179,7 +179,9 @@ struct CatalogueReadDirectory: Sendable {
                 return names
             }
             let count = Int(entry.pointee.d_namlen)
-            let name = withUnsafeBytes(of: entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
+            // readdir packs variable-length records. Borrow the field in place so Swift does not
+            // copy the full fixed-size d_name tuple beyond the record.
+            let name = withUnsafeBytes(of: &entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
             if let name, name != ".", name != ".." { names.append(name) }
         }
     }
