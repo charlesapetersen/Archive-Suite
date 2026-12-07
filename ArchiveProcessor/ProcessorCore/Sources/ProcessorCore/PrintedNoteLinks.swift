@@ -278,6 +278,7 @@ public enum PrintedNoteLinks {
         let key: SectionKey
         let title: String
         let startLogical: Int
+        let isBareNumberOpener: Bool
     }
 
     private struct NoteBlock {
@@ -296,7 +297,6 @@ public enum PrintedNoteLinks {
     private struct LogicalPage {
         let slot: Int
         let page: Page
-        let isRightHalf: Bool
     }
 
     /// W49.proc-endnote-neon-fixes (P0.2): uniform logical-page splitter for 1-up and 2-up books,
@@ -304,15 +304,18 @@ public enum PrintedNoteLinks {
     private static func splitLogicalPages(in pages: [Page]) -> (isTwoUp: Bool, logical: [LogicalPage]) {
         let twoUpCount = pages.filter { splitColumns(in: $0).count == 2 }.count
         let isTwoUp = pages.count >= 4 && twoUpCount * 2 >= max(4, pages.count)
-        let logical: [LogicalPage] = pages.flatMap { page -> [LogicalPage] in
+        // Count scans in reading order. Page.index still addresses the physical PDF page,
+        // which may be followed by an OCR companion that is absent from this array.
+        let logical: [LogicalPage] = pages.enumerated().flatMap { scanSlot, page -> [LogicalPage] in
             guard isTwoUp else {
-                return [LogicalPage(slot: page.index, page: withSortedMarkers(page), isRightHalf: false)]
+                return [LogicalPage(slot: scanSlot, page: withSortedMarkers(page))]
             }
+            let leftSlot = scanSlot * 2
             let cols = splitColumns(in: page)
             if cols.count == 2 {
                 return [
-                    LogicalPage(slot: page.index * 2, page: withSortedMarkers(cols[0]), isRightHalf: false),
-                    LogicalPage(slot: page.index * 2 + 1, page: withSortedMarkers(cols[1]), isRightHalf: true),
+                    LogicalPage(slot: leftSlot, page: withSortedMarkers(cols[0])),
+                    LogicalPage(slot: leftSlot + 1, page: withSortedMarkers(cols[1])),
                 ]
             }
             let left = Page(
@@ -332,8 +335,8 @@ public enum PrintedNoteLinks {
                 rules: page.rules
             )
             return [
-                LogicalPage(slot: page.index * 2, page: left, isRightHalf: false),
-                LogicalPage(slot: page.index * 2 + 1, page: right, isRightHalf: true),
+                LogicalPage(slot: leftSlot, page: left),
+                LogicalPage(slot: leftSlot + 1, page: right),
             ]
         }
         return (isTwoUp, logical)
@@ -447,7 +450,20 @@ public enum PrintedNoteLinks {
             blocks[bi].sites = longestIncreasingSites(blocks[bi].sites)
         }
 
-        // Extract body markers per chapter.
+        chapters = chapters.filter { chapter in
+            guard chapter.isBareNumberOpener else { return true }
+            // A conflicting bare number can be a folio or a section break. Require positive
+            // evidence for a different opener against the very same Notes heading.
+            return !blocks.contains { block in
+                block.key == chapter.key && !block.title.isEmpty &&
+                    titleTokenSimilarity(chapter.title, block.title) == 0 &&
+                    chapters.contains { other in
+                        other.key == chapter.key && titleTokenSimilarity(other.title, block.title) > 0
+                    }
+            }
+        }
+
+        // Extract body markers per chapter after removing false slice boundaries.
         var bodyMarkersByChapter: [[(Page, Site)]] = []
         var chapterPageSlices: [[LogicalPage]] = []
         for (i, chapter) in chapters.enumerated() {
@@ -667,7 +683,7 @@ public enum PrintedNoteLinks {
                 guard (0.06...0.52).contains(line.box.minY), isolated(i, in: lines) else { continue }
                 if let (key, title) = sectionHeading(line.text) {
                     let fullTitle = title.isEmpty ? nextTitleLines(after: i, in: lines, medianHeight: medH) : title
-                    return Chapter(key: key, title: fullTitle, startLogical: offset)
+                    return Chapter(key: key, title: fullTitle, startLogical: offset, isBareNumberOpener: false)
                 }
                 // Bare numeral / Roman / word opener ("1", "I", "ONE") directly above a larger-font title line.
                 if let bareNum = bareChapterOpener(line.text),
@@ -677,7 +693,8 @@ public enum PrintedNoteLinks {
                    lines[i + 1].box.minY - line.box.maxY < line.box.height * 3.5 {
                     let fullTitle = nextTitleLines(after: i, in: lines, medianHeight: medH)
                     if !fullTitle.isEmpty {
-                        return Chapter(key: .numbered(bareNum), title: fullTitle, startLogical: offset)
+                        return Chapter(key: .numbered(bareNum), title: fullTitle, startLogical: offset,
+                                       isBareNumberOpener: true)
                     }
                 }
             }
@@ -723,7 +740,9 @@ public enum PrintedNoteLinks {
         // Ignore a single book-title running header repeating on all pages.
         let distinctTitles = Set(valid.map(\.title))
         guard distinctTitles.count >= 2 else { return [] }
-        return valid.map { Chapter(key: .titled($0.title), title: $0.title, startLogical: $0.start) }
+        return valid.map {
+            Chapter(key: .titled($0.title), title: $0.title, startLogical: $0.start, isBareNumberOpener: false)
+        }
     }
 
     /// W49.proc-endnote-neon-fixes (P1.5): O(M*K) Needleman-Wunsch Run-DP chapter aligner.
@@ -919,11 +938,8 @@ public enum PrintedNoteLinks {
         let bodyLogical = Array(logical[..<backStart])
 
         // R1: collect per-page known folios and global fallback offset.
-        var knownFolios: [(idx: Int, slot: Int, folio: Int)] = []
-        for (i, lp) in bodyLogical.enumerated() {
-            if let f = pageFolio(in: lp.page) {
-                knownFolios.append((i, lp.slot, f))
-            }
+        let knownFolios: [(slot: Int, folio: Int)] = bodyLogical.compactMap { lp in
+            pageFolio(in: lp.page).map { (lp.slot, $0) }
         }
         let diffs = knownFolios.map { $0.folio - $0.slot }.sorted()
         guard diffs.count >= 5 else { return nil }
@@ -932,10 +948,11 @@ public enum PrintedNoteLinks {
         guard agreeing * 5 >= diffs.count * 2 else { return nil }
 
         // Compute per-page folio using printed folio directly when sane, else nearest known folio's local offset.
-        func resolvedFolio(at bodyIdx: Int, lp: LogicalPage) -> Int? {
+        func resolvedFolio(for lp: LogicalPage) -> Int {
+            let nearest = knownFolios.min(by: { abs($0.slot - lp.slot) < abs($1.slot - lp.slot) })
             if let printed = pageFolio(in: lp.page) {
                 // Guard against OCR misread folio (e.g. 5000 on p.10) by checking neighbors if available.
-                if let nearest = knownFolios.min(by: { abs($0.idx - bodyIdx) < abs($1.idx - bodyIdx) }),
+                if let nearest,
                    abs((printed - lp.slot) - (nearest.folio - nearest.slot)) <= 12 {
                     return printed
                 }
@@ -943,7 +960,7 @@ public enum PrintedNoteLinks {
                     return printed
                 }
             }
-            if let nearest = knownFolios.min(by: { abs($0.idx - bodyIdx) < abs($1.idx - bodyIdx) }) {
+            if let nearest {
                 return lp.slot + (nearest.folio - nearest.slot)
             }
             return lp.slot + globalOffset
@@ -1000,8 +1017,9 @@ public enum PrintedNoteLinks {
 
         var result = Endnotes(startsAtPage: logical[backStart].page.index)
         var lastPageMaxOrdinal = -1
-        for (bodyIdx, lp) in bodyLogical.enumerated() {
-            guard let folio = resolvedFolio(at: bodyIdx, lp: lp), folio >= 1 else { continue }
+        for lp in bodyLogical {
+            let folio = resolvedFolio(for: lp)
+            guard folio >= 1 else { continue }
             var covering = backAnchors.filter { $0.range.contains(folio) }
             if covering.isEmpty {
                 // R3: ±1 folio slack when a publisher running-head has a 1-page gap.

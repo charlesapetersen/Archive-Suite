@@ -2,9 +2,9 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## Printed references can miss the backmatter note even when Vision finds the glyph (2026-12-06)
+## FIXED (2026-12-06) — Backmatter matching could miss printed references found by Vision
 
-In `PrintedNoteLinks` at `71716e467`, the range matcher compared printed folios against interleaved scan and OCR page indices. A false bare-number chapter opener also vetoed a valid chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (queued: W52.proc-note-link-matcher-fix)
+Printed page ranges now count consecutive scan slots, including the two halves of a facing-page scan. Links still address the physical PDF pages. A bare-number chapter opener with a conflicting title is discarded only when another opener for the same chapter corroborates that Notes heading. An explicit contradictory title still blocks the chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (accepted: fixed by W52.proc-note-link-matcher-fix)
 
 ## Experimental LoRA-400 boxes miss printed note glyphs (2026-12-06)
 
