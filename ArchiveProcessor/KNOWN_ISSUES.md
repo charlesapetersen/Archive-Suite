@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — Removing a queued page could strand Cloud segment tags
+
+- Archive Capture updates the saved page list when an operator deletes an unconfirmed page or moves a page to another group after End Segment. The retained pages keep the segment’s date and quality when the Mac opens its tag card. [Verification record](../verification/SUSPECTS.md#s-190--removing-a-queued-page-can-strand-cloud-segment-tags) (accepted: fixed by W50.rc2-comp-s190-verify)
+
 ## FIXED (2026-12-07) — A page’s Q3 change could be lost while its upload was delayed
 
 - Archive Capture on Android and iPhone keeps the page queued until the Mac confirms its updated quality. The pending change counts in queue status, requires confirmation before deletion, and survives End segment and reopening. [Verification record](../verification/SUSPECTS.md#s-210--toggling-per-page-q3-on-an-already-uploaded-page-can-silently-drop-the-override) (accepted: fixed by W50.rc2-comp-s210-verify)

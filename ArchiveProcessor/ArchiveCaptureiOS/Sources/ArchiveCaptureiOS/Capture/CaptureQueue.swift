@@ -136,6 +136,7 @@ struct CaptureQueue {
     /// Reclassify a photo as a single-image box/folder marker in a new group; returns the updated item.
     mutating func reclassify(_ id: Int64, to type: GroupType) -> CapturedItem? {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return nil }
+        withdrawFromEndedSegment(items[i])
         let oldGroupId = items[i].groupId
         items[i].type = type
         items[i].groupId = newGroupId()
@@ -158,7 +159,7 @@ struct CaptureQueue {
     /// Remove an item outright (the operator deleted it); returns it so the caller can delete its file.
     mutating func remove(_ id: Int64) -> CapturedItem? {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return nil }
-        return items.remove(at: i)
+        return removeDeleted(at: i)
     }
 
     // MARK: - Delete (W40.i-fix-ios-delete-confirm, Android's W23.h4)
@@ -183,7 +184,14 @@ struct CaptureQueue {
     /// never evict a different photo. Returns it so the caller can delete its file.
     mutating func removeDeleted(_ item: CapturedItem) -> CapturedItem? {
         guard let i = items.firstIndex(where: { $0.id == item.id && $0.fileURL == item.fileURL }) else { return nil }
-        return items.remove(at: i)
+        return removeDeleted(at: i)
+    }
+
+    private mutating func removeDeleted(at index: Int) -> CapturedItem {
+        let page = items.remove(at: index)
+        // Deleting a confirmed copy from the phone leaves its received page in the segment.
+        if page.state != .uploaded { withdrawFromEndedSegment(page) }
+        return page
     }
 
     /// A delete that kept the photo (its copy to Photos failed) had still stopped its upload. If the Mac still needs
@@ -220,6 +228,17 @@ struct CaptureQueue {
 
     mutating func startNewGroup() { currentGroupId = newGroupId() }
 
+    /// Amend the saved roster on an explicit edit. Received pages pruned from the queue still belong to it.
+    private mutating func withdrawFromEndedSegment(_ page: CapturedItem) {
+        guard let tags = endedSegments[page.groupId], let seqs = tags.seqs?.split(separator: ",") else { return }
+        let withdrawnSeq = Substring(String(page.seq))
+        let remaining = seqs.filter { $0 != withdrawnSeq }
+        guard remaining.count != seqs.count else { return }
+        endedSegments[page.groupId] = remaining.isEmpty ? nil : SegTags(
+            quality: tags.quality, year: tags.year, month: tags.month, seqs: remaining.joined(separator: ",")
+        )
+    }
+
     /// End the segment whose tag sheet is open, stamping its pages with the tags, opening the next segment and
     /// recording the segment as ended-awaiting-ack. Nil if no tag sheet is open.
     mutating func endSegment(quality: String?, year: Int?, month: Int?) -> SegmentEnd? {
@@ -248,11 +267,14 @@ struct CaptureQueue {
                           confirmed: pages.filter { $0.state == .uploaded })
     }
 
-    /// The tags to send for an ended segment — but only once every page of that group is confirmed uploaded, so
-    /// the Mac never completes a partial segment. Nil while any page is pending, uploading or failed.
+    /// The tags for an ended segment once every retained page and every replacement is confirmed.
     func readySegment(_ group: String) -> SegTags? {
         guard let tags = endedSegments[group] else { return nil }
-        if items.contains(where: { $0.groupId == group && $0.state != .uploaded }) { return nil }
+        // Wait for the replacement receipt before completing a segment whose old copy might be on the Mac.
+        if items.contains(where: {
+            $0.state != .uploaded
+                && ($0.groupId == group || $0.replacesGroupId?.split(separator: ",").contains(Substring(group)) == true)
+        }) { return nil }
         return tags
     }
 
@@ -391,6 +413,13 @@ struct CaptureQueue {
     /// while pages were still to come, so Finish could close a partial session (W40.i-fix-ios-heartbeat-count,
     /// Android's `pendingReportCount`). It reaches 0 only when every page left is confirmed and current.
     var heartbeatCount: Int { items.filter(Self.macStillNeeds).count }
+
+    /// Hold zero until End Segment reaches the receiver. A direct report can also clear a Cloud hold
+    /// from before a re-pair, so use the same rule for every transport.
+    var reportableHeartbeatCount: Int? {
+        let pending = heartbeatCount
+        return pending == 0 && !endedSegments.isEmpty ? nil : pending
+    }
 
     /// Everything the Mac must still receive and may be sent now, re-sent on (re)connect. A held page counts in the
     /// heartbeat above (the Mac must not finish without it) but is never sent until reviewed.

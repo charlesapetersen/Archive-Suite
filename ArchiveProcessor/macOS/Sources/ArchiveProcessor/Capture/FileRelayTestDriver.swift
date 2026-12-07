@@ -146,10 +146,10 @@ enum FileRelayTestDriver {
         }
         func writePhoto(_ dir: URL, _ g: String, _ s: Int, _ type: String, quality: String? = nil,
                         year: String? = nil, month: String? = nil, replaces: String? = nil, ep: String? = nil,
-                        device: String? = nil) {
+                        device: String? = nil, fixtureToken: String? = nil) {
             // jpeg first, sidecar last (commit-marker order)
             try? Data("jpeg-\(g)-\(s)".utf8).write(to: dir.appendingPathComponent(RelayObjectFormat.jpegName(group: g, seq: s)))
-            let side = RelayObjectFormat.encodeSidecar(token: token, epoch: ep ?? epoch, group: g, seq: s, type: type,
+            let side = RelayObjectFormat.encodeSidecar(token: fixtureToken ?? token, epoch: ep ?? epoch, group: g, seq: s, type: type,
                                                        quality: quality, year: year, month: month, replaces: replaces,
                                                        device: device)
             try? side.write(to: dir.appendingPathComponent(RelayObjectFormat.sidecarName(group: g, seq: s)))
@@ -370,6 +370,43 @@ enum FileRelayTestDriver {
             let applied = b.segmentsApplied.contains("c7g2") && session.completedDocGroups.contains("c7g2")
                 && !has(d, RelayObjectFormat.segmentName(group: "c7g2"))
             rec("segment-deferral(A5/D6)", deferred && applied, "deferred=\(deferred) applied=\(applied)")
+        }
+
+        // The marker comes from the iOS queue after the operator deletes an undelivered page.
+        if let path = env["FILERELAY_S190_FIXTURES"] {
+            let group = "g1"
+            let dir = caseDir("s190-delete")
+            let scratch = CaptureSession(backupRootOverride: dir.appendingPathComponent("backup"))
+            scratch.beginStageSessionForTest()
+            let store = LocalDirectoryStore(dir: dir)
+            let marker = RelayObjectFormat.segmentName(group: group)
+            let receiver = FileRelayReceiver(
+                session: scratch, token: "S190", epoch: epoch, store: store,
+                processedURL: dir.appendingPathComponent("processed.json")
+            )
+            receiver.prepareForTest()
+            let sender = UUID()
+            let statusName = RelayObjectFormat.phoneStatusName(sender: sender)
+            store.writeAtomic(statusName, RelayObjectFormat.encodePhoneStatus(
+                token: "S190", epoch: epoch, status: .init(sender: sender, revision: 1, pending: 1)
+            ))
+            writePhoto(dir, group, 1, "document", fixtureToken: "S190")
+            _ = await receiver.scanOnce()   // first page arrives without tags before End segment
+            let held = scratch.relayPhonePendingCount == 1 && scratch.pendingTagGroup == nil
+            let fixture = URL(fileURLWithPath: path).appendingPathComponent("delete").appendingPathComponent(marker)
+            try? fm.copyItem(at: fixture, to: dir.appendingPathComponent(marker))
+            store.writeAtomic(statusName, RelayObjectFormat.encodePhoneStatus(
+                token: "S190", epoch: epoch, status: .init(sender: sender, revision: 2, pending: 0)
+            ))
+            let first = await receiver.scanOnce()
+            let retry = await receiver.scanOnce()
+            let page = scratch.photos.first
+            let applied = first.segmentsApplied == [group] && scratch.pendingTagGroup?.id == group
+                && scratch.photos.count == 1 && page?.quality == "Q2" && page?.year == 1968 && page?.month == 3
+                && !has(dir, marker)
+            let drained = scratch.relayPhonePendingCount == 0
+            rec("S-190 delete: retained page gets its segment tags", held && drained && applied,
+                "held=\(held) drained=\(drained), deferred: \(first.segmentsDeferred), retry: \(retry.segmentsDeferred)")
         }
 
         // ── Case 8: traversal + epoch guards (A2 publish, A10 filename==body, wrong-epoch ignored) ──

@@ -21758,3 +21758,9 @@ No migration written: nothing to migrate.
   All 131 Android `./gradlew testDebugUnitTest` tests and 369 iOS host checks passed. The iOS simulator build and Tier-2 review passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s210-verify -->
+
+- [x] **W50.rc2-comp-s190-verify — Keep Cloud segment tags when a pending page is removed [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Confirmed [S-190](verification/SUSPECTS.md#s-190--removing-a-queued-page-can-strand-cloud-segment-tags) on unpatched `7714db339`. The receiver deferred the stale two-page marker on four scans while the phone reported zero. Both companions now withdraw the edited page from the saved completion roster while retaining received pages and any other expected pages. A reassignment waits for the replacement receipt before completing the original segment. The iPhone defers a zero report until End Segment is handed off, including across transport switches.
+  All 133 Android Gradle unit tests and 385 iOS host checks passed. The real receiver applied the corrected marker with the original date and quality on its first scan in an offline test with a scratch capture-session sink. The intact two-page control still waited for page two. The check covers a saved edit and relaunch. An interruption between JPEG deletion and the asynchronous snapshot write can still leave a stale roster on disk.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s190-verify -->

@@ -146,6 +146,66 @@ test("a segment is ready only once every page is uploaded, and leaves on ack") {
     check(q.readySegment("g1") == nil && q.endedSegments.isEmpty, "acked")
 }
 
+for reclassify in [false, true] {
+    let action = reclassify ? "reclassify" : "delete"
+    test("S-190: \(action) an undelivered page from an ended segment") {
+        var queue = makeQueue()
+        let retained = queue.addDocument(fileURL: url("retained"))
+        let pending = queue.addDocument(fileURL: url("pending"))
+        let group = retained.groupId
+        queue.setState(retained.id, .uploaded)
+        queue.pendingTagGroupId = group
+        _ = queue.endSegment(quality: "Q2", year: 1968, month: 3)
+        _ = queue.removeConfirmed(retained)
+        check(queue.readySegment(group) == nil, "the never-received page still holds the segment")
+        if reclassify {
+            _ = queue.reclassify(pending.id, to: .box)
+        } else {
+            _ = queue.removeDeleted(pending)
+        }
+
+        var restored = makeQueue()
+        try withScratchStore { store, _ in
+            check(store.save(queue.snapshot()), "the edited roster is saved")
+            _ = restored.restore(try XCTUnwrap(store.load()), fileExists: { _ in true })
+        }
+        if reclassify {
+            check(restored.readySegment(group) == nil, "an old copy may still be on the Mac until the replacement receipt")
+            check(restored.reportableHeartbeatCount == 1, "the moved page still counts until the replacement is received")
+            restored.setState(pending.id, .uploaded)
+        }
+        let tags = try XCTUnwrap(restored.readySegment(group))
+        // Feed the phone's actual post-restore deletion marker to the Processor's offline receiver test.
+        if !reclassify, let path = ProcessInfo.processInfo.environment["FILERELAY_S190_FIXTURES"] {
+            let folder = URL(fileURLWithPath: path).appendingPathComponent(action)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try RelayObjectFormat.encodeSegment(
+                token: "S190", epoch: "EP1", group: group, quality: tags.quality,
+                year: tags.year.map(String.init), month: tags.month.map(String.init), seqs: tags.seqs
+            ).write(to: folder.appendingPathComponent(RelayObjectFormat.segmentName(group: group)))
+        }
+        check(tags == .init(quality: "Q2", year: 1968, month: 3, seqs: "1"),
+              "only the explicitly removed page leaves the persisted roster, even after the received page is pruned")
+        check(restored.reportableHeartbeatCount == nil, "withhold zero until the completion marker is published")
+        restored.acknowledgeSegment(group)
+        check(restored.reportableHeartbeatCount == 0, "report zero after publication")
+    }
+}
+
+test("S-190: withdrawal keeps other expected pages and discards a fully withdrawn segment") {
+    var queue = makeQueue()
+    let removed = queue.addDocument(fileURL: url("removed"))
+    let expected = queue.addDocument(fileURL: url("expected"))
+    queue.pendingTagGroupId = removed.groupId
+    _ = queue.endSegment(quality: "Q2", year: nil, month: nil)
+    _ = queue.removeDeleted(removed)
+    check(queue.endedSegments[removed.groupId]?.seqs == "\(expected.seq)", "the expected page stays in the roster")
+    check(queue.readySegment(removed.groupId) == nil, "the expected page still holds the segment")
+    _ = queue.removeDeleted(expected)
+    check(queue.endedSegments.isEmpty, "a fully withdrawn segment has no completion marker")
+    check(queue.reportableHeartbeatCount == 0, "a fully withdrawn segment releases the hold")
+}
+
 test("removeConfirmed keeps the open segment's pages and checks identity and state") {
     var q = makeQueue()
     let a = q.addDocument(fileURL: url("a"))

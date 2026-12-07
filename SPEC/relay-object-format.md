@@ -194,8 +194,8 @@ Both companions publish queue snapshots using their ordered status writer on pai
 and the periodic retry loop. The durable photo receipt is the acknowledgement of delivery. The Mac
 accepts relay reports for its current token and epoch when the filename matches the sender in the body. It applies
 positive counts before processing scan events and zeros after processing the scan's photos and segment
-controls. A deferred End Segment marker can describe a page explicitly removed from the phone queue.
-An explicit zero still clears the photo hold.
+controls. The phones hold zero until their queued End Segment markers have been published.
+An explicit zero clears the photo hold even if a scan defers a segment marker.
 
 A positive relay count keeps Finish from completing any still-open group or filing the session until the
 same phone reports a newer zero. Each phone has its own status object. The direct `POST /phone/status`
@@ -266,7 +266,7 @@ contract. Severity in brackets.
 | **A2** [CRITICAL] | Epoch is **published (`_epoch.json`) and adopted**, not pairing-fixed; absent marker ⇒ `postPhoto` returns `false`. | `_epoch.json`, phone read-before-write |
 | **A3** [HIGH] | `replaces` = the **full** comma-joined reclassify chain; Mac tombstones every listed `(group,seq)`. | sidecar `replaces`, `replacedGroups` |
 | **A4** [HIGH] | Tombstones are **durability-critical**: gate the superseded-object delete on a confirmed `persistProcessed()`; never epoch-discard/prune an entry while a relay object for it may exist. | `FileRelayReceiver` |
-| **A5** [HIGH] | `seqs` is **snapshotted at End-segment** and persisted; never recomputed from the pruned live `items`. A still-pending page ⇒ the Mac **defers** the segment. | segment `seqs`, phone defer |
+| **A5** [HIGH] | `seqs` is **snapshotted at End-segment** and persisted. An explicit deletion of an unconfirmed page or reassignment withdraws that sequence from the saved roster. Receipt-driven phone cleanup retains the sequence. A still-expected page ⇒ the Mac **defers** the segment. After reassignment, the phone waits for the replacement receipt so the Mac can retire any old copy before completing the original segment. | segment `seqs`, phone defer |
 | **A6** [MEDIUM] | Mac reader **coerces number-or-string** (lenient parse); string-typedness is a *writer* contract enforced by the golden, not a strict reader decode. | `RelayObjectFormat.parse`, golden |
 | **A7** [MEDIUM] | Golden asserts **byte-equality** against committed files (+ the non-ASCII/astral/C0 `nasty` fixture); values must be raw JSON **string** tokens. | `SPEC/relay-golden/`, `test-relay-golden.sh` |
 | **A8** [HIGH] | Same-language **round-trip** tests (real transport ⇄ real receiver), not only format-module goldens. | iOS XCTest, Android JVM, Mac driver |

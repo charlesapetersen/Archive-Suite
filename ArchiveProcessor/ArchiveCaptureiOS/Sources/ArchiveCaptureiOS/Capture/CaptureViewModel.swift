@@ -393,6 +393,7 @@ final class CaptureViewModel: ObservableObject {
                     try? FileManager.default.removeItem(at: removed.fileURL)
                     if selectedItemId == id { clearSelection() }
                     persist()
+                    resendEndedSegments()
                     sendStatusReport()   // the Mac's "phone still has N to send" must stop counting a deleted page
                 }
                 statusMessage = outcome == .savedToPhotos ? "Copied to Photos and removed" : queue.uploadSummary
@@ -491,6 +492,7 @@ final class CaptureViewModel: ObservableObject {
             // the segment either, since the Mac paired now never heard of it.
             if queue.ackForReply(ok: ok, generation: generation, pairing: pairing) == .confirm {
                 queue.acknowledgeSegment(group); persist()
+                sendStatusReport()
             }
         }
     }
@@ -503,18 +505,18 @@ final class CaptureViewModel: ObservableObject {
 
     /// Heartbeat the count of photos the Mac must still receive so it can surface "phone still has N photos to
     /// send" and hold Finish until they arrive — reaching 0 once every page is confirmed. What it counts is
-    /// `CaptureQueue.heartbeatCount`. Reports go through one writer, newest first, so an older count can never
+    /// `CaptureQueue.reportableHeartbeatCount`. Reports go through one writer, newest first, so an older count can never
     /// land after a newer one (`HeartbeatMailbox`). The writer runs on the main actor, as does every offer, so the
     /// mailbox needs no lock.
     private func sendStatusReport() {
-        guard let c = client else { return }
+        guard let c = client, let pending = queue.reportableHeartbeatCount else { return }
         let defaults = UserDefaults.standard
         let sender = defaults.string(forKey: "statusSender").flatMap(UUID.init(uuidString:)) ?? UUID()
         let revision = max(Int64(Date().timeIntervalSince1970 * 1000),
                            Int64(defaults.integer(forKey: "statusRevision")) + 1)
         defaults.set(sender.uuidString, forKey: "statusSender")
         defaults.set(revision, forKey: "statusRevision")
-        let status = PhoneQueueStatus(sender: sender, revision: revision, pending: queue.heartbeatCount)
+        let status = PhoneQueueStatus(sender: sender, revision: revision, pending: pending)
         guard heartbeat.offer(StatusReport(client: c, status: status)) else { return }
         Task {
             while let next = heartbeat.take() { _ = await next.client.reportStatus(next.status) }
@@ -613,7 +615,8 @@ final class CaptureViewModel: ObservableObject {
                     Task { try? await Task.sleep(nanoseconds: 650_000_000); removeConfirmed(item) }
                     // If this was the last outstanding page of an ended segment, its completion signal was
                     // gated waiting for this upload — try it now (no-op if other pages are still in flight).
-                    if queue.endedSegments[item.groupId] != nil { trySendSegmentComplete(group: item.groupId) }
+                    if replaces != nil { resendEndedSegments() }
+                    else { trySendSegmentComplete(group: item.groupId) }
                 }
             } else {
                 setState(item.id, .failed)

@@ -20,8 +20,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.io.File
 
-/** S-021 regression: Drive refuses every completion write across a re-pair and the phone retries it
- *  from its saved session after recreation. Scratch app storage and in-process Drive only. */
+/** S-021 and S-190 regressions for Cloud completion writes and saved rosters.
+ *  Uses scratch app storage and in-process Drive. */
 @RunWith(RobolectricTestRunner::class)
 class DriveRelaySegmentSignalSuspectTest {
     private val app = RuntimeEnvironment.getApplication()
@@ -49,6 +49,68 @@ class DriveRelaySegmentSignalSuspectTest {
             Thread.sleep(10)
         } while (System.nanoTime() < deadline)
         error("Timed out waiting for $what")
+    }
+
+    @Test fun deletedPageLeavesTheSavedCloudSegmentRoster() = checkEditedRoster(reclassify = false)
+
+    @Test fun reassignedPageLeavesTheSavedCloudSegmentRoster() = checkEditedRoster(reclassify = true)
+
+    private fun checkEditedRoster(reclassify: Boolean) {
+        val drive = DriveRelayTransportTest.MockDrive().apply {
+            injectFolder(token)
+            injectFile(RelayObjectFormat.EPOCH_MARKER_NAME, token,
+                RelayObjectFormat.canonicalJson(mapOf("kind" to "epoch", "token" to token, "epoch" to "EP1")))
+        }
+        CaptureViewModel.driveClientForTest = DriveClient(drive) { "fake" }
+        val dir = File(app.filesDir, "capture").apply { mkdirs() }
+        fun page(seq: Int, state: UploadState) = CapturedItem(
+            seq.toLong(), File(dir, "img_$seq.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) },
+            "gdoc", seq, GroupType.DOCUMENT, state = state
+        )
+        val retained = page(1, UploadState.UPLOADED)
+        val pending = page(2, UploadState.PENDING)
+        assertTrue(store.save(listOf(retained, pending), seq = 2, nextId = 3, currentGroupId = "gdoc",
+            pendingTagGroupId = null, endedSegments = emptyList()))
+
+        val vm = CaptureViewModel(app).also { models.add(it) }
+        vm.finishDocumentSegment()
+        vm.applyTagsAndContinue("Q2", 1968, 3)
+        waitUntil("ended segment saved and retained page pruned") {
+            store.load()?.endedSegments?.singleOrNull()?.seqs == "1,2" && vm.items.none { it.id == retained.id }
+        }
+        if (reclassify) {
+            vm.tapItem(pending.id)
+            vm.reclassifySelected(GroupType.BOX)
+        } else {
+            vm.deleteItem(pending.id)
+            vm.confirmDelete(retireToGallery = false)
+        }
+        waitUntil("page no longer belongs to the old segment on disk") {
+            // SessionStore.load skips missing JPEGs, so it can hide a deleted page before the save lands.
+            val saved = JSONObject(File(app.filesDir, "session.json").readText()).getJSONArray("items")
+            (0 until saved.length()).none { saved.getJSONObject(it).getString("groupId") == "gdoc" }
+        }
+        vm.viewModelScope.cancel()
+        val restored = CaptureViewModel(app).also { models.add(it) }
+        pair(restored)
+        if (reclassify) {
+            val moved = restored.items.single()
+            val sidecar = RelayObjectFormat.sidecarName(moved.groupId, moved.seq)
+            waitUntil("replacement sidecar") { drive.hasName(sidecar) }
+            assertFalse("the Mac must receive the replacement before completing the old group", drive.hasName(name))
+            val fp = JSONObject(drive.media(sidecar).single().toString(Charsets.UTF_8)).getString("fp")
+            synchronized(drive) {
+                drive.injectFile(RelayObjectFormat.receiptName(moved.groupId, moved.seq), token,
+                    RelayObjectFormat.canonicalJson(mapOf("kind" to "receipt", "token" to token, "epoch" to "EP1",
+                        "group" to moved.groupId, "seq" to moved.seq.toString(), "received" to "true", "fp" to fp)))
+            }
+        }
+        waitUntil("Cloud completion marker") { drive.hasName(name) }
+        val meta = JSONObject(drive.media(name).single().toString(Charsets.UTF_8))
+        assertEquals("1", meta.getString("seqs"))
+        assertEquals("Q2", meta.getString("quality"))
+        assertEquals("1968", meta.getString("year"))
+        assertEquals("3", meta.getString("month"))
     }
 
     @Test fun refusedCompletionRetainsTagsAcrossPairingAndRestoresFromDisk() {

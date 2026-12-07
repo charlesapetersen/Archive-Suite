@@ -666,9 +666,14 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
      *  [removeConfirmed], so a delete that raced a Clear can never evict a different, newer photo. */
     private fun removeDeleted(id: Long, file: File) {
         val i = items.indexOfFirst { it.id == id && it.file == file }
-        if (i >= 0) items.removeAt(i)
+        if (i >= 0) {
+            val removed = items.removeAt(i)
+            // Deleting a confirmed copy from the phone leaves its received page in the segment.
+            if (removed.state != UploadState.UPLOADED) withdrawFromEndedSegment(removed)
+        }
         if (selectedItemId == id) clearSelection()
         persist()
+        resendEndedSegments()
         sendStatusReport()   // the Mac's "phone still has N to send" must not keep counting this page
     }
 
@@ -720,6 +725,7 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
             val updated = original.copy(type = type, groupId = newGroupId(), quality = null,
                 state = UploadState.PENDING, replacesGroupId = chain,
                 needsReview = original.needsReview && type == GroupType.DOCUMENT)
+            withdrawFromEndedSegment(original)
             items[i] = updated
             clearSelection()
             persist()
@@ -735,6 +741,17 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- Grouping / finalize ----
+
+    /** Amend the saved roster on an explicit edit. Received pages pruned from [items] still belong to it. */
+    private fun withdrawFromEndedSegment(page: CapturedItem) {
+        val tags = endedSegments[page.groupId] ?: return
+        val seqs = tags.seqs?.split(',') ?: return
+        val withdrawnSeq = page.seq.toString()
+        val remaining = seqs.filterNot { it == withdrawnSeq }
+        if (remaining.size == seqs.size) return
+        if (remaining.isEmpty()) endedSegments.remove(page.groupId)
+        else endedSegments[page.groupId] = tags.copy(seqs = remaining.joinToString(","))
+    }
 
     /** Finish the current document segment → show its tag sheet, then start a fresh document segment. */
     fun finishDocumentSegment() {
@@ -830,8 +847,10 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
         val tags = endedSegments[group] ?: return
         val c = client ?: return
         if (c is UsbAccessoryTransport && (!usbConnected || segmentJobs.isNotEmpty())) return
-        // Gate: any page of this group not yet UPLOADED (PENDING/UPLOADING/FAILED) → wait for it.
-        if (items.any { it.groupId == group && it.state != UploadState.UPLOADED }) return
+        // A moved page may have an old copy on the Mac. Wait for the replacement receipt so the
+        // previous segment cannot be completed while that copy still belongs to it.
+        if (items.any { it.state != UploadState.UPLOADED &&
+                (it.groupId == group || it.replacesGroupId?.split(',')?.contains(group) == true) }) return
         val token = pairing.current
         if (!inFlightSegments.claim(group, token)) return   // a send for this group is already running
         val segmentJob = viewModelScope.launch {
@@ -947,7 +966,8 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
                         viewModelScope.launch { delay(650); removeConfirmed(item) }
                         // If this was the last outstanding page of an ended segment, its completion signal was
                         // gated waiting for this upload — try it now (no-op if other pages are still in flight).
-                        if (endedSegments.containsKey(item.groupId)) trySendSegmentComplete(item.groupId)
+                        if (replaces != null) resendEndedSegments()
+                        else trySendSegmentComplete(item.groupId)
                     }
                 }
                 statusMessage = uploadSummary()

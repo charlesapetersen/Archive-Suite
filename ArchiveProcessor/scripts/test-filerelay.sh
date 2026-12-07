@@ -18,6 +18,11 @@ mkdir -p "$OUT"
 echo "=== FileRelay offline invariant test · $(date '+%Y-%m-%d %H:%M:%S') ==="
 echo "out: $OUT"
 
+export FILERELAY_S190_FIXTURES="$OUT/phone-markers"
+queue_status=0
+# Still run the real receiver when the phone's roster assertion fails.
+bash "$REPO/scripts/test-ios-capture-queue.sh" >"$OUT/phone.log" 2>&1 || queue_status=$?
+
 source "$PWD/scripts/test-child.sh"
 processor_test_init
 ARCHIVEPROC_HEADLESS=1 \
@@ -33,4 +38,5 @@ for i in $(seq 1 180); do [ -f "$OUT/DONE.txt" ] && break; sleep 1; done
 processor_test_stop "$pid" || exit 1
 
 echo "driver: $(cat "$OUT/DONE.txt" 2>/dev/null || echo '(no marker — timed out; see app.log)')"
-python3 "$REPO/scripts/relay_assert.py" "$OUT/results.json"
+python3 "$REPO/scripts/relay_assert.py" "$OUT/results.json" || exit $?
+exit "$queue_status"
