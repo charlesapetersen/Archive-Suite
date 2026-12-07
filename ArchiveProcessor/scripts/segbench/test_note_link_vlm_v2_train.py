@@ -1681,5 +1681,379 @@ class RunPackRemoteTests(unittest.TestCase):
                 remote.stage_note_link_vlm_v2_local(src_evil, root / "content_evil")
 
 
+class DirectMlxMergeTests(unittest.TestCase):
+    def test_merge_peft_lora_numerical_parity_prefix_mapping_and_rslora(self) -> None:
+        import math
+        import numpy as np
+
+        rng = np.random.default_rng(1234)
+        base_weights = {
+            "language_model.model.layers.0.self_attn.q_proj.weight": rng.standard_normal((16, 12)).astype(np.float32),
+            "language_model.model.layers.0.mlp.down_proj.weight": rng.standard_normal((12, 16)).astype(np.float32),
+            "language_model.model.layers.0.linear_attn.in_proj_qkv.weight": rng.standard_normal((18, 12)).astype(np.float32),
+            "vision_tower.merger.mlp.0.weight": rng.standard_normal((10, 8)).astype(np.float32),
+            "vision_tower.merger.linear_fc1.weight": rng.standard_normal((14, 10)).astype(np.float32),
+            "vision_tower.blocks.0.attn.qkv.weight": rng.standard_normal((8, 8)).astype(np.float32),
+        }
+
+        # Mix transformers 5.x (`model.language_model.`, `model.visual.`),
+        # transformers 4.x (`model.`, `visual.`), and `.default.weight` suffixes.
+        specs = [
+            (
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj",
+                "language_model.model.layers.0.self_attn.q_proj.weight",
+                4,
+                8.0,
+            ),
+            (
+                "base_model.model.model.layers.0.mlp.down_proj",
+                "language_model.model.layers.0.mlp.down_proj.weight",
+                8,  # overridden via rank_pattern
+                24.0,  # overridden via alpha_pattern
+            ),
+            (
+                "base_model.model.model.language_model.layers.0.linear_attn.in_proj_qkv",
+                "language_model.model.layers.0.linear_attn.in_proj_qkv.weight",
+                4,
+                8.0,
+            ),
+            (
+                "base_model.model.visual.merger.mlp.0",
+                "vision_tower.merger.mlp.0.weight",
+                4,
+                8.0,
+            ),
+            (
+                "base_model.model.model.visual.merger.linear_fc1",
+                "vision_tower.merger.linear_fc1.weight",
+                4,
+                8.0,
+            ),
+        ]
+
+        adapter_weights: dict[str, np.ndarray] = {}
+        expected_std: dict[str, np.ndarray] = {}
+        expected_rs: dict[str, np.ndarray] = {}
+        for peft_prefix, mlx_key, r_eff, alpha_eff in specs:
+            out_f, in_f = base_weights[mlx_key].shape
+            a = rng.standard_normal((r_eff, in_f)).astype(np.float32) * 0.1
+            b = rng.standard_normal((out_f, r_eff)).astype(np.float32) * 0.1
+            adapter_weights[f"{peft_prefix}.lora_A.weight"] = a
+            adapter_weights[f"{peft_prefix}.lora_B.weight"] = b
+            delta = b @ a
+            expected_std[mlx_key] = base_weights[mlx_key] + (alpha_eff / r_eff) * delta
+            expected_rs[mlx_key] = base_weights[mlx_key] + (alpha_eff / math.sqrt(r_eff)) * delta
+
+        cfg_base = {
+            "peft_type": "LORA",
+            "r": 4,
+            "lora_alpha": 8,
+            "use_rslora": False,
+            "rank_pattern": {"down_proj": 8},
+            "alpha_pattern": {".*down_proj$": 24},
+        }
+        stats: dict = {}
+        merged_std = mlx_eval.merge_peft_lora_into_weights(
+            base_weights, adapter_weights, cfg_base, stats_out=stats
+        )
+        self.assertEqual(stats["merged_tensors"], len(specs))
+        for _, mlx_key, _, _ in specs:
+            max_diff = float(np.max(np.abs(merged_std[mlx_key] - expected_std[mlx_key])))
+            self.assertLess(max_diff, 1e-6, f"{mlx_key} max_diff={max_diff}")
+        # Untouched tensor remains identical
+        np.testing.assert_array_equal(
+            merged_std["vision_tower.blocks.0.attn.qkv.weight"],
+            base_weights["vision_tower.blocks.0.attn.qkv.weight"],
+        )
+
+        # rsLoRA scaling: alpha / sqrt(r)
+        cfg_rs = dict(cfg_base, use_rslora=True)
+        merged_rs = mlx_eval.merge_peft_lora_into_weights(base_weights, adapter_weights, cfg_rs)
+        for _, mlx_key, _, _ in specs:
+            max_diff = float(np.max(np.abs(merged_rs[mlx_key] - expected_rs[mlx_key])))
+            self.assertLess(max_diff, 1e-6, f"rsLoRA {mlx_key} max_diff={max_diff}")
+
+        # .lora_A.default.weight / .lora_B.default.weight naming + float16 dtype preservation
+        base_f16 = {"language_model.model.layers.0.self_attn.q_proj.weight": base_weights["language_model.model.layers.0.self_attn.q_proj.weight"].astype(np.float16)}
+        a0 = adapter_weights["base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight"]
+        b0 = adapter_weights["base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight"]
+        merged_f16 = mlx_eval.merge_peft_lora_into_weights(
+            base_f16,
+            {
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.default.weight": a0,
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.default.weight": b0,
+            },
+            {"peft_type": "LORA", "r": 4, "lora_alpha": 8},
+        )
+        self.assertEqual(merged_f16["language_model.model.layers.0.self_attn.q_proj.weight"].dtype, np.float16)
+
+    def test_merge_peft_lora_strict_error_rejections(self) -> None:
+        import numpy as np
+
+        w = np.zeros((8, 6), dtype=np.float32)
+        a = np.ones((4, 6), dtype=np.float32)
+        b = np.ones((8, 4), dtype=np.float32)
+        base = {"language_model.model.layers.0.self_attn.q_proj.weight": w}
+        ok_cfg = {"peft_type": "LORA", "r": 4, "lora_alpha": 8}
+
+        # 1. Unmatched LoRA target key
+        with self.assertRaisesRegex(ValueError, "did not match any base weight"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.99.self_attn.q_proj.lora_A.weight": a,
+                    "base_model.model.model.language_model.layers.99.self_attn.q_proj.lora_B.weight": b,
+                },
+                ok_cfg,
+            )
+
+        # 2. Missing lora_B (unpaired lora_A)
+        with self.assertRaisesRegex(ValueError, "Unpaired LoRA tensors"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {"base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a},
+                ok_cfg,
+            )
+
+        # 3. Rank mismatch
+        with self.assertRaisesRegex(ValueError, "rank mismatch"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": np.ones((2, 6), dtype=np.float32),
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": np.ones((8, 2), dtype=np.float32),
+                },
+                ok_cfg,
+            )
+
+        # 4. Shape mismatch
+        with self.assertRaisesRegex(ValueError, "shape mismatch"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": np.ones((4, 5), dtype=np.float32),
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b,
+                },
+                ok_cfg,
+            )
+
+        # 5. Unsupported DoRA (lora_magnitude_vector tensor AND use_dora=True config)
+        with self.assertRaisesRegex(ValueError, "DoRA"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a,
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b,
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_magnitude_vector": np.ones((8,), dtype=np.float32),
+                },
+                ok_cfg,
+            )
+        with self.assertRaisesRegex(ValueError, "DoRA"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a,
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b,
+                },
+                dict(ok_cfg, use_dora=True),
+            )
+
+        # 6. Unsupported modules_to_save (config AND tensor key)
+        with self.assertRaisesRegex(ValueError, "modules_to_save"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a,
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b,
+                },
+                dict(ok_cfg, modules_to_save=["lm_head"]),
+            )
+        with self.assertRaisesRegex(ValueError, "modules_to_save"):
+            mlx_eval.merge_peft_lora_into_weights(
+                base,
+                {
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a,
+                    "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b,
+                    "base_model.model.lm_head.modules_to_save.default.weight": w,
+                },
+                ok_cfg,
+            )
+
+    def test_disk_preflight_and_direct_mlx_merge_cli_flag_and_flow(self) -> None:
+        import types
+        import numpy as np
+
+        parser = mlx_eval.build_arg_parser()
+        parsed_default = parser.parse_args(["merge-convert", "--adapter", "/tmp/a", "--out", "/tmp/o"])
+        self.assertFalse(parsed_default.direct_mlx_merge)
+        parsed_direct = parser.parse_args(
+            ["merge-convert", "--adapter", "/tmp/a", "--out", "/tmp/o", "--direct-mlx-merge", "--bits", "4", "8"]
+        )
+        self.assertTrue(parsed_direct.direct_mlx_merge)
+        self.assertEqual(parsed_direct.bits, [4, 8])
+
+        # Disk guard: 14 GiB free rejects non-direct HF merge for [4, 8], but accepts --direct-mlx-merge!
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            out_dir.mkdir()
+            with self.assertRaisesRegex(RuntimeError, "--direct-mlx-merge"):
+                mlx_eval.check_merge_convert_disk_space(
+                    out_dir, bits_list=[4, 8], direct_mlx_merge=False, free_bytes=14 * (1024**3)
+                )
+            ok_info = mlx_eval.check_merge_convert_disk_space(
+                out_dir, bits_list=[4, 8], direct_mlx_merge=True, free_bytes=14 * (1024**3)
+            )
+            self.assertTrue(ok_info["ok"])
+            self.assertTrue(ok_info["direct_mlx_merge"])
+
+            # End-to-end stubbed --direct-mlx-merge writes mlx-8bit/ with ZERO merged/ dir on disk.
+            base_dir = Path(tmp) / "base_snap"
+            base_dir.mkdir()
+            (base_dir / "config.json").write_text(json.dumps({"model_type": "qwen2_5_vl", "torch_dtype": "bfloat16"}))
+            (base_dir / "tokenizer_config.json").write_text(json.dumps({"model_max_length": 32768}))
+            (base_dir / "preprocessor_config.json").write_text(json.dumps({"min_pixels": 3136, "max_pixels": 1000000}))
+
+            adapter_dir = Path(tmp) / "adapter"
+            adapter_dir.mkdir()
+            (adapter_dir / "adapter_config.json").write_text(json.dumps({"peft_type": "LORA", "r": 2, "lora_alpha": 4}))
+            (adapter_dir / "adapter_model.safetensors").write_bytes(b"stub-safetensors")
+            manifest = {
+                "model_id": str(base_dir),
+                "revision": "local",
+                "coord_mode": "qwen25_abs",
+                "patch_size": 14,
+                "min_pixels": common.V2_MIN_PIXELS,
+                "max_pixels": common.V2_MAX_PIXELS,
+                "enable_thinking": False,
+                "lora_scope": "llm_only",
+                "adapter_sha256": {
+                    "adapter_config.json": hashlib.sha256((adapter_dir / "adapter_config.json").read_bytes()).hexdigest(),
+                    "adapter_model.safetensors": hashlib.sha256((adapter_dir / "adapter_model.safetensors").read_bytes()).hexdigest(),
+                },
+            }
+            (adapter_dir / "adapter_manifest.json").write_text(json.dumps(manifest))
+
+            w_init = np.zeros((4, 4), dtype=np.float32)
+            a_wt = np.ones((2, 4), dtype=np.float32)
+            b_wt = np.ones((4, 2), dtype=np.float32)
+
+            class _FakeModel:
+                def __init__(self):
+                    self._params = {"language_model.model.layers.0.self_attn.q_proj.weight": w_init.copy()}
+
+                def parameters(self):
+                    return dict(self._params)
+
+                def update(self, new_params):
+                    self._params.update(new_params)
+
+            class _FakeProc:
+                def save_pretrained(self, path):
+                    (Path(path) / "tokenizer.json").write_text("{}")
+
+            captured_quant: dict = {}
+
+            def _fake_quantize(model, config, group_size, bits, mode="affine", quant_predicate=None):
+                captured_quant["bits"] = bits
+                captured_quant["group_size"] = group_size
+                captured_quant["mode"] = mode
+                captured_quant["skip_vision"] = not quant_predicate("vision_tower.blocks.0.attn.qkv", object())
+                captured_quant["quant_llm"] = bool(quant_predicate("language_model.model.layers.0.self_attn.q_proj", object()))
+                captured_quant["merged_w"] = model._params["language_model.model.layers.0.self_attn.q_proj.weight"].copy()
+                out_cfg = dict(config)
+                out_cfg["quantization"] = {"group_size": group_size, "bits": bits, "mode": mode}
+                out_cfg["quantization_config"] = out_cfg["quantization"]
+                return model, out_cfg
+
+            def _fake_save_weights(path, model, donate_weights=True):
+                Path(path).mkdir(parents=True, exist_ok=True)
+                (Path(path) / "model.safetensors").write_bytes(b"mlx-quant-weights")
+
+            def _fake_save_config(cfg, config_path):
+                Path(config_path).write_text(json.dumps(cfg, indent=2))
+
+            mlx_mod = types.ModuleType("mlx")
+            mx_mod = types.ModuleType("mlx.core")
+            mx_mod.set_cache_limit = lambda _n: None
+            mx_mod.clear_cache = lambda: None
+            mx_mod.bfloat16 = np.float32
+            mx_mod.floating = np.floating
+            mx_mod.issubdtype = np.issubdtype
+            mx_mod.load = lambda _p: {
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_A.weight": a_wt,
+                "base_model.model.model.language_model.layers.0.self_attn.q_proj.lora_B.weight": b_wt,
+            }
+            mlx_utils = types.ModuleType("mlx.utils")
+            mlx_utils.tree_flatten = lambda d: list(d.items())
+            mlx_utils.tree_unflatten = lambda pairs: dict(pairs)
+            mlx_utils.tree_map_with_path = lambda fn, d: {k: fn(k, v) for k, v in d.items()}
+            mlx_mod.core = mx_mod
+            mlx_mod.utils = mlx_utils
+
+            mlx_vlm_mod = types.ModuleType("mlx_vlm")
+            mlx_vlm_qu = types.ModuleType("mlx_vlm.quant_utils")
+            mlx_vlm_qu.quantize_model = _fake_quantize
+            mlx_vlm_u = types.ModuleType("mlx_vlm.utils")
+            mlx_vlm_u.MODEL_CONVERSION_DTYPES = ["float16", "bfloat16", "float32"]
+            mlx_vlm_u.fetch_from_hub = lambda p, lazy=True, trust_remote_code=False: (
+                _FakeModel(),
+                json.loads((Path(p) / "config.json").read_text()),
+                _FakeProc(),
+            )
+            mlx_vlm_u.save_weights = _fake_save_weights
+            mlx_vlm_u.save_config = _fake_save_config
+            mlx_vlm_u.skip_multimodal_module = lambda path: "vision" in path
+            ms_mod = types.ModuleType("model_store")
+            ms_mod.use = lambda: None
+            ms_mod.snapshot = lambda repo, rev: Path(repo)
+
+            stub_mods = {
+                "mlx": mlx_mod,
+                "mlx.core": mx_mod,
+                "mlx.utils": mlx_utils,
+                "mlx_vlm": mlx_vlm_mod,
+                "mlx_vlm.quant_utils": mlx_vlm_qu,
+                "mlx_vlm.utils": mlx_vlm_u,
+                "model_store": ms_mod,
+            }
+            with patch.dict(sys.modules, stub_mods):
+                rc = mlx_eval.main(
+                    [
+                        "merge-convert",
+                        "--adapter",
+                        str(adapter_dir),
+                        "--out",
+                        str(out_dir),
+                        "--bits",
+                        "8",
+                        "--direct-mlx-merge",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            # Zero intermediate merged/ BF16 directory created!
+            self.assertFalse((out_dir / "merged").exists())
+            target_8 = out_dir / "mlx-8bit"
+            self.assertTrue((target_8 / "model.safetensors").is_file())
+            self.assertEqual(captured_quant["bits"], 8)
+            self.assertEqual(captured_quant["group_size"], 64)
+            self.assertEqual(captured_quant["mode"], "affine")
+            self.assertTrue(captured_quant["skip_vision"])
+            self.assertTrue(captured_quant["quant_llm"])
+            # Merged weight = 0 + (4/2) * (ones(4,2) @ ones(2,4)) = 2 * 2 = 4.0 everywhere
+            np.testing.assert_allclose(captured_quant["merged_w"], np.full((4, 4), 4.0, dtype=np.float32), atol=1e-6)
+
+            meta = json.loads((target_8 / "conversion_meta.json").read_text())
+            self.assertEqual(meta["merge_mode"], "direct_mlx")
+            self.assertEqual(meta["merged_lora_tensors"], 1)
+            cfg_out = json.loads((target_8 / "config.json").read_text())
+            self.assertEqual(cfg_out["quantization"], {"group_size": 64, "bits": 8, "mode": "affine"})
+            preproc = json.loads((target_8 / "preprocessor_config.json").read_text())
+            self.assertEqual(preproc["min_pixels"], common.V2_MIN_PIXELS)
+            self.assertEqual(preproc["max_pixels"], common.V2_MAX_PIXELS)
+            summary = json.loads((out_dir / "merge_convert_summary.json").read_text())
+            self.assertEqual(summary["merge_mode"], "direct_mlx")
+            self.assertIsNone(summary["merged_dir"])
+
+
 if __name__ == "__main__":
     unittest.main()

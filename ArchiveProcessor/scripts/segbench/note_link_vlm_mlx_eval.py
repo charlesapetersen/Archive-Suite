@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import gc
+import glob
 import hashlib
 import json
 import math
@@ -932,8 +934,484 @@ def _write_json_atomic(path: Path, payload: Any) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Direct in-memory PEFT LoRA merge + disk-space guard (zero BF16 merged/ copy)
+# ---------------------------------------------------------------------------
+
+DEFAULT_Q_GROUP_SIZE = 64
+DEFAULT_Q_MODE = "affine"
+_PEFT_LORA_KEY_RE = re.compile(
+    r"^(?P<prefix>.+)\.(?P<ab>lora_A|lora_B)(?:\.(?P<adapter>[^.]+))?\.weight$"
+)
+
+
+def _strip_peft_wrapper_prefix(module_name: str) -> str:
+    name = module_name.strip()
+    while name.startswith("base_model.model."):
+        name = name[len("base_model.model.") :]
+    if name.startswith("base_model."):
+        name = name[len("base_model.") :]
+    return name
+
+
+def _candidate_mlx_weight_keys(peft_module: str) -> list[str]:
+    """Generate ordered candidate MLX parameter weight keys for a stripped PEFT module path."""
+    mod = _strip_peft_wrapper_prefix(peft_module)
+    raw_cands: list[str] = [f"{mod}.weight"]
+
+    if mod.startswith("model.language_model.visual."):
+        rest = mod[len("model.language_model.visual.") :]
+        raw_cands.append(f"vision_tower.{rest}.weight")
+    elif mod.startswith("model.language_model."):
+        rest = mod[len("model.language_model.") :]
+        raw_cands.append(f"language_model.model.{rest}.weight")
+    elif mod.startswith("model.visual."):
+        rest = mod[len("model.visual.") :]
+        raw_cands.append(f"vision_tower.{rest}.weight")
+    elif mod.startswith("visual."):
+        rest = mod[len("visual.") :]
+        raw_cands.append(f"vision_tower.{rest}.weight")
+    elif mod.startswith("model."):
+        rest = mod[len("model.") :]
+        raw_cands.append(f"language_model.model.{rest}.weight")
+    elif mod == "lm_head":
+        raw_cands.append("language_model.lm_head.weight")
+    elif mod.startswith("language_model.model."):
+        rest = mod[len("language_model.model.") :]
+        raw_cands.append(f"model.language_model.{rest}.weight")
+        raw_cands.append(f"model.{rest}.weight")
+    elif mod.startswith("vision_tower."):
+        rest = mod[len("vision_tower.") :]
+        raw_cands.append(f"model.visual.{rest}.weight")
+        raw_cands.append(f"visual.{rest}.weight")
+
+    seen: set[str] = set()
+    out: list[str] = []
+    for k in raw_cands:
+        if k not in seen:
+            seen.add(k)
+            out.append(k)
+    return out
+
+
+def _lookup_peft_pattern(
+    pattern_map: dict[str, Any] | None,
+    peft_module: str,
+    resolved_module: str,
+    default_value: Any,
+) -> Any:
+    """Resolve PEFT `rank_pattern` / `alpha_pattern` matching exact, dotted-suffix, or full regex."""
+    if not pattern_map:
+        return default_value
+    candidates = [peft_module]
+    if resolved_module != peft_module:
+        candidates.append(resolved_module)
+
+    for cand in candidates:
+        if cand in pattern_map:
+            return pattern_map[cand]
+
+    # Prefer longer (more specific) pattern keys on suffix/regex matches.
+    for pat in sorted(pattern_map.keys(), key=len, reverse=True):
+        val = pattern_map[pat]
+        for cand in candidates:
+            if cand.endswith(f".{pat}"):
+                return val
+            try:
+                if re.fullmatch(pat, cand) is not None or re.match(rf".*\.{pat}$", cand) is not None:
+                    return val
+            except re.error:
+                continue
+    return default_value
+
+
+def _is_mlx_array(arr: Any) -> bool:
+    return type(arr).__module__.startswith("mlx.")
+
+
+def _merge_delta_float32(base_w: Any, lora_a: Any, lora_b: Any, scale: float) -> Any:
+    """Compute `(W.float32 + scale * (B.float32 @ A.float32)).astype(W.dtype)` for MLX or NumPy."""
+    if _is_mlx_array(base_w) or _is_mlx_array(lora_a) or _is_mlx_array(lora_b):
+        import mlx.core as mx
+
+        w = base_w if _is_mlx_array(base_w) else mx.array(base_w)
+        a = lora_a if _is_mlx_array(lora_a) else mx.array(lora_a)
+        b = lora_b if _is_mlx_array(lora_b) else mx.array(lora_b)
+        if not mx.issubdtype(w.dtype, mx.floating):
+            raise ValueError(f"Base weight must have floating dtype for LoRA merge, got {w.dtype}")
+        delta = b.astype(mx.float32) @ a.astype(mx.float32)
+        merged = (w.astype(mx.float32) + mx.array(float(scale), dtype=mx.float32) * delta).astype(w.dtype)
+        mx.eval(merged)
+        return merged
+
+    import numpy as np
+
+    w = np.asarray(base_w)
+    a = np.asarray(lora_a)
+    b = np.asarray(lora_b)
+    if not np.issubdtype(w.dtype, np.floating):
+        raise ValueError(f"Base weight must have floating dtype for LoRA merge, got {w.dtype}")
+    delta = b.astype(np.float32) @ a.astype(np.float32)
+    return (w.astype(np.float32) + np.float32(scale) * delta).astype(w.dtype)
+
+
+def merge_peft_lora_into_weights(
+    base_weights: dict[str, Any],
+    adapter_weights: dict[str, Any],
+    adapter_config: dict[str, Any],
+    *,
+    stats_out: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Merge PEFT LoRA weights directly into a flat MLX/HF base weight dict in float32.
+
+    Hard-fails loudly (`ValueError`) on unsupported PEFT features (DoRA, `modules_to_save`,
+    `fan_in_fan_out`, `lora_bias`, embedding LoRA), unpaired `lora_A`/`lora_B` tensors,
+    unmatched/ambiguous target keys, or rank/shape mismatches.
+    """
+    if not isinstance(adapter_config, dict):
+        raise ValueError("adapter_config must be a dict")
+    peft_type = adapter_config.get("peft_type", "LORA")
+    if str(peft_type).upper() != "LORA":
+        raise ValueError(f"Unsupported peft_type {peft_type!r}; only 'LORA' is supported")
+    if adapter_config.get("use_dora"):
+        raise ValueError("Unsupported PEFT feature: DoRA (use_dora=True) is not supported in direct MLX merge")
+    if adapter_config.get("modules_to_save"):
+        raise ValueError(
+            f"Unsupported PEFT feature: modules_to_save={adapter_config.get('modules_to_save')!r} "
+            "is not supported in direct MLX merge"
+        )
+    if adapter_config.get("fan_in_fan_out"):
+        raise ValueError("Unsupported PEFT feature: fan_in_fan_out=True is not supported in direct MLX merge")
+    if adapter_config.get("lora_bias"):
+        raise ValueError("Unsupported PEFT feature: lora_bias=True is not supported in direct MLX merge")
+
+    default_r = adapter_config.get("r")
+    default_alpha = adapter_config.get("lora_alpha")
+    if default_r is None or isinstance(default_r, bool) or int(default_r) <= 0:
+        raise ValueError(f"Invalid LoRA rank r={default_r!r} in adapter_config")
+    if default_alpha is None or isinstance(default_alpha, bool):
+        raise ValueError(f"Invalid LoRA lora_alpha={default_alpha!r} in adapter_config")
+    default_r = int(default_r)
+    default_alpha = float(default_alpha)
+    use_rslora = bool(adapter_config.get("use_rslora", False))
+    rank_pattern = adapter_config.get("rank_pattern") or {}
+    alpha_pattern = adapter_config.get("alpha_pattern") or {}
+    if not isinstance(rank_pattern, dict) or not isinstance(alpha_pattern, dict):
+        raise ValueError("rank_pattern and alpha_pattern in adapter_config must be dicts")
+
+    if not adapter_weights:
+        raise ValueError("Adapter contains no weight tensors to merge")
+
+    pairs: dict[str, dict[str, Any]] = {}
+    adapter_names_seen: set[str | None] = set()
+    for raw_key, tensor in adapter_weights.items():
+        if "lora_magnitude_vector" in raw_key:
+            raise ValueError(f"Unsupported DoRA tensor in adapter_weights: {raw_key!r}")
+        if "modules_to_save" in raw_key:
+            raise ValueError(f"Unsupported modules_to_save tensor in adapter_weights: {raw_key!r}")
+        if "lora_embedding_" in raw_key:
+            raise ValueError(f"Unsupported embedding LoRA tensor in adapter_weights: {raw_key!r}")
+        m = _PEFT_LORA_KEY_RE.match(raw_key)
+        if m is None:
+            raise ValueError(f"Unrecognized or unsupported adapter tensor key: {raw_key!r}")
+        peft_mod = _strip_peft_wrapper_prefix(m.group("prefix"))
+        ab = m.group("ab")
+        aname = m.group("adapter")
+        adapter_names_seen.add(aname)
+        if len(adapter_names_seen) > 1:
+            raise ValueError(f"Multiple adapter namespaces in adapter_weights are not supported: {sorted(map(str, adapter_names_seen))}")
+        entry = pairs.setdefault(peft_mod, {})
+        if ab in entry:
+            raise ValueError(f"Duplicate {ab} tensor for module {peft_mod!r} (key {raw_key!r})")
+        entry[ab] = (raw_key, tensor)
+
+    # Verify every pair has both lora_A and lora_B before modifying any weight.
+    for peft_mod, entry in sorted(pairs.items()):
+        if "lora_A" not in entry or "lora_B" not in entry:
+            present = sorted(entry.keys())
+            raise ValueError(f"Unpaired LoRA tensors for module {peft_mod!r}: only found {present}")
+
+    merged = dict(base_weights)
+    merged_keys: list[str] = []
+    seen_targets: dict[str, str] = {}
+
+    for peft_mod in sorted(pairs.keys()):
+        a_key, a_tensor = pairs[peft_mod]["lora_A"]
+        b_key, b_tensor = pairs[peft_mod]["lora_B"]
+
+        cands = _candidate_mlx_weight_keys(peft_mod)
+        matches = [k for k in cands if k in merged]
+        if not matches:
+            raise ValueError(
+                f"LoRA module {peft_mod!r} ({a_key}, {b_key}) did not match any base weight tensor "
+                f"(tried {cands})"
+            )
+        if len(matches) > 1:
+            raise ValueError(
+                f"LoRA module {peft_mod!r} ambiguously matched multiple base weight tensors: {matches}"
+            )
+        target_key = matches[0]
+        if target_key in seen_targets:
+            raise ValueError(
+                f"Multiple LoRA modules ({seen_targets[target_key]!r} and {peft_mod!r}) mapped to {target_key!r}"
+            )
+        seen_targets[target_key] = peft_mod
+
+        base_w = merged[target_key]
+        if len(base_w.shape) != 2 or len(a_tensor.shape) != 2 or len(b_tensor.shape) != 2:
+            raise ValueError(
+                f"Expected 2D matrices for {target_key!r}: W={base_w.shape}, A={a_tensor.shape}, B={b_tensor.shape}"
+            )
+
+        resolved_mod = target_key[: -len(".weight")] if target_key.endswith(".weight") else target_key
+        r_eff = int(_lookup_peft_pattern(rank_pattern, peft_mod, resolved_mod, default_r))
+        alpha_eff = float(_lookup_peft_pattern(alpha_pattern, peft_mod, resolved_mod, default_alpha))
+        if r_eff <= 0:
+            raise ValueError(f"Invalid effective rank r={r_eff} for module {peft_mod!r}")
+
+        if a_tensor.shape[0] != r_eff or b_tensor.shape[1] != r_eff:
+            raise ValueError(
+                f"LoRA rank mismatch for {target_key!r}: expected r={r_eff}, "
+                f"got A={a_tensor.shape}, B={b_tensor.shape}"
+            )
+        if b_tensor.shape[0] != base_w.shape[0] or a_tensor.shape[1] != base_w.shape[1]:
+            raise ValueError(
+                f"LoRA shape mismatch for {target_key!r}: W={base_w.shape}, "
+                f"B@A=({b_tensor.shape[0]}, {a_tensor.shape[1]})"
+            )
+
+        scale = (alpha_eff / math.sqrt(float(r_eff))) if use_rslora else (alpha_eff / float(r_eff))
+        merged[target_key] = _merge_delta_float32(base_w, a_tensor, b_tensor, scale)
+        merged_keys.append(target_key)
+
+    if stats_out is not None:
+        stats_out.clear()
+        stats_out.update(
+            {
+                "merged_tensors": len(merged_keys),
+                "merged_keys": merged_keys,
+                "default_r": default_r,
+                "default_alpha": default_alpha,
+                "use_rslora": use_rslora,
+            }
+        )
+    return merged
+
+
+def estimate_merge_convert_bytes(
+    *,
+    bits_list: list[int],
+    direct_mlx_merge: bool,
+    base_model_bytes: int | None = None,
+    headroom_bytes: int = 2 * (1024**3),
+) -> int:
+    """Conservative peak free-disk estimate (bytes) needed for merge-convert outputs."""
+    bf16_bytes = int(base_model_bytes) if (base_model_bytes is not None and base_model_bytes > 0) else int(7.5 * (1024**3))
+    per_bit_frac = {4: 0.35, 8: 0.60}
+    mlx_bytes = sum(int(math.ceil(bf16_bytes * per_bit_frac.get(int(b), 0.65))) for b in sorted(set(bits_list)))
+    intermediate_bytes = 0 if direct_mlx_merge else bf16_bytes
+    return int(intermediate_bytes + mlx_bytes + headroom_bytes)
+
+
+def check_merge_convert_disk_space(
+    out_dir: Path,
+    *,
+    bits_list: list[int],
+    direct_mlx_merge: bool,
+    base_model_bytes: int | None = None,
+    free_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Verify sufficient free disk space before writing merge-convert outputs."""
+    if free_bytes is None:
+        probe = out_dir if out_dir.exists() else out_dir.parent
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        free_bytes = int(shutil.disk_usage(probe).free)
+    required_bytes = estimate_merge_convert_bytes(
+        bits_list=bits_list,
+        direct_mlx_merge=direct_mlx_merge,
+        base_model_bytes=base_model_bytes,
+    )
+    info = {
+        "free_bytes": int(free_bytes),
+        "free_gib": bytes_to_gib(free_bytes),
+        "required_bytes": int(required_bytes),
+        "required_gib": bytes_to_gib(required_bytes),
+        "direct_mlx_merge": bool(direct_mlx_merge),
+        "ok": int(free_bytes) >= int(required_bytes),
+    }
+    if not info["ok"]:
+        hint = (
+            " Re-run with --direct-mlx-merge to skip writing the intermediate BF16 merged/ folder."
+            if not direct_mlx_merge
+            else ""
+        )
+        raise RuntimeError(
+            f"Insufficient free disk space at {out_dir}: {info['free_gib']:.2f} GiB free, "
+            f"need ~{info['required_gib']:.2f} GiB for bits={sorted(set(bits_list))} "
+            f"(direct_mlx_merge={direct_mlx_merge}).{hint}"
+        )
+    if not direct_mlx_merge and int(free_bytes) < int(required_bytes + 4 * (1024**3)):
+        print(
+            f"[WARNING] Tight free disk space ({info['free_gib']:.2f} GiB free vs ~{info['required_gib']:.2f} GiB "
+            "for BF16 merged/ + MLX builds). Consider passing --direct-mlx-merge.",
+            file=sys.stderr,
+            flush=True,
+        )
+    return info
+
+
+# ---------------------------------------------------------------------------
 # Subcommand 1: merge-convert
 # ---------------------------------------------------------------------------
+
+
+def _resolve_base_snapshot_path(base_model: str, revision: str) -> Path:
+    """Resolve pinned base model directory from local path, model_store cache, or HF snapshot_download."""
+    local = Path(base_model)
+    if local.is_dir():
+        return local.resolve()
+    import model_store
+
+    cached = model_store.snapshot(base_model, revision)
+    if cached.is_dir() and (cached / "config.json").is_file():
+        return cached.resolve()
+    from huggingface_hub import snapshot_download
+
+    return Path(snapshot_download(repo_id=base_model, revision=revision)).resolve()
+
+
+def _copy_file_writable(src: Path, dst: Path) -> Path:
+    out = Path(shutil.copy(str(src), str(dst)))
+    try:
+        os.chmod(out, 0o644)
+    except OSError:
+        pass
+    return out
+
+
+def _chmod_tree_writable(root: Path) -> None:
+    for p in root.rglob("*"):
+        try:
+            if p.is_dir():
+                os.chmod(p, 0o755)
+            elif p.is_file():
+                os.chmod(p, 0o644)
+        except OSError:
+            pass
+
+
+def _copy_mlx_sidecars(
+    model_path: Path, target_dir: Path, processor: Any, config: dict[str, Any]
+) -> None:
+    """Replicate `mlx_vlm.convert` sidecar/processor/config saving with 0o644 writable permissions."""
+    from mlx_vlm.utils import save_config
+
+    for pattern in ("*.py", "*.json"):
+        for file_str in glob.glob(str(model_path / pattern)):
+            src = Path(file_str)
+            if src.name in ("model.safetensors.index.json", "adapter_manifest.json", "conversion_meta.json"):
+                continue
+            _copy_file_writable(src, target_dir / src.name)
+
+    for item in model_path.iterdir():
+        if item.is_dir():
+            dest = target_dir / item.name
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(item, dest, symlinks=False)
+            _chmod_tree_writable(dest)
+
+    if hasattr(processor, "save_pretrained"):
+        processor.save_pretrained(target_dir)
+    else:
+        for pattern in ("*.json", "*.txt", "*.jinja", "*.model"):
+            for f in model_path.glob(pattern):
+                if f.name not in ("config.json", "model.safetensors.index.json"):
+                    _copy_file_writable(f, target_dir / f.name)
+
+    save_config(config, config_path=target_dir / "config.json")
+    _chmod_tree_writable(target_dir)
+
+
+def _direct_mlx_merge_and_quantize_one(
+    *,
+    base_snapshot_path: Path,
+    adapter_weights: dict[str, Any],
+    adapter_config: dict[str, Any],
+    target_dir: Path,
+    bits: int,
+    q_group_size: int = DEFAULT_Q_GROUP_SIZE,
+    q_mode: str = DEFAULT_Q_MODE,
+) -> dict[str, Any]:
+    """Merge PEFT LoRA weights directly into loaded MLX model, quantize identically to `mlx_vlm.convert`, and save."""
+    import mlx.core as mx
+    from mlx.utils import tree_flatten, tree_map_with_path, tree_unflatten
+    from mlx_vlm.quant_utils import quantize_model
+    from mlx_vlm.utils import (
+        MODEL_CONVERSION_DTYPES,
+        fetch_from_hub,
+        save_weights,
+        skip_multimodal_module,
+    )
+
+    model, config, processor = fetch_from_hub(
+        base_snapshot_path, lazy=True, trust_remote_code=False
+    )
+
+    model_quant_predicate = getattr(model, "quant_predicate", None)
+
+    def base_quant_predicate(path, module):
+        if skip_multimodal_module(path):
+            return False
+        if model_quant_predicate is not None:
+            return model_quant_predicate(path, module)
+        return True
+
+    target = model
+    dtype = config.get("torch_dtype", None)
+    if dtype is None and (text_config := config.get("text_config", None)):
+        dtype = text_config.get("dtype", None)
+    if dtype in MODEL_CONVERSION_DTYPES:
+        mx_dtype = getattr(mx, dtype)
+        cast_predicate = getattr(model, "cast_predicate", lambda _: True)
+
+        def set_dtype(k, v):
+            if cast_predicate(k) and mx.issubdtype(v.dtype, mx.floating):
+                return v.astype(mx_dtype)
+            return v
+
+        target.update(tree_map_with_path(set_dtype, target.parameters()))
+
+    flat_base = dict(tree_flatten(target.parameters()))
+    merge_stats: dict[str, Any] = {}
+    merged_flat = merge_peft_lora_into_weights(
+        flat_base, adapter_weights, adapter_config, stats_out=merge_stats
+    )
+    target.update(
+        tree_unflatten([(k, merged_flat[k]) for k in merge_stats["merged_keys"]])
+    )
+    del flat_base, merged_flat
+
+    config.setdefault("vision_config", {})
+    target, config = quantize_model(
+        target,
+        config,
+        q_group_size,
+        int(bits),
+        mode=q_mode,
+        quant_predicate=base_quant_predicate,
+    )
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    save_weights(target_dir, target, donate_weights=True)
+    _copy_mlx_sidecars(base_snapshot_path, target_dir, processor, config)
+
+    del target, model, config, processor
+    gc.collect()
+    if hasattr(mx, "clear_cache"):
+        mx.clear_cache()
+    return merge_stats
+
 
 def _mlx_convert_writable(merged_dir: Path, target_dir: Path, bits: int) -> None:
     """Run `mlx_vlm.convert.convert` with writable copy workaround (see `train_seg.py:823-840`)."""
@@ -951,7 +1429,14 @@ def _mlx_convert_writable(merged_dir: Path, target_dir: Path, bits: int) -> None
 
     shutil.copy = _writable_copy
     try:
-        convert(str(merged_dir), str(target_dir), quantize=True, q_bits=int(bits))
+        convert(
+            str(merged_dir),
+            str(target_dir),
+            quantize=True,
+            q_bits=int(bits),
+            q_group_size=DEFAULT_Q_GROUP_SIZE,
+            q_mode=DEFAULT_Q_MODE,
+        )
     finally:
         shutil.copy = orig_copy
 
@@ -961,15 +1446,12 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
 
     model_store.use()  # Must run before huggingface_hub / transformers / mlx_vlm import
 
-    import torch
-    from peft import PeftModel
-    from transformers import AutoModelForImageTextToText, AutoProcessor
-
     c = _require_common()
     adapter_dir = Path(args.adapter).resolve()
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     bits_list = sorted({int(b) for b in args.bits})
+    direct_mlx_merge = bool(getattr(args, "direct_mlx_merge", False))
 
     # Strictly load & verify unified adapter_manifest.json before touching HF weights.
     expected = {
@@ -983,6 +1465,105 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
     revision = _require_pinned_revision(base_model, manifest["revision"])
     min_pixels = int(manifest["min_pixels"])
     max_pixels = int(manifest["max_pixels"])
+
+    # Pre-flight free-disk check before allocating gigabytes on disk.
+    cached_snap = Path(base_model) if Path(base_model).is_dir() else model_store.snapshot(base_model, revision)
+    base_bytes = (
+        sum(p.stat().st_size for p in cached_snap.glob("*.safetensors") if p.is_file())
+        if cached_snap.is_dir()
+        else None
+    )
+    disk_info = check_merge_convert_disk_space(
+        out_dir,
+        bits_list=bits_list,
+        direct_mlx_merge=direct_mlx_merge,
+        base_model_bytes=base_bytes or None,
+    )
+
+    if direct_mlx_merge:
+        for bits in bits_list:
+            target = out_dir / f"mlx-{bits}bit"
+            if target.exists() and not args.overwrite:
+                raise SystemExit(f"Target MLX directory already exists: {target} (pass --overwrite to replace)")
+
+        import mlx.core as mx
+
+        mx.set_cache_limit(256 * 2**20)
+        base_snapshot_path = _resolve_base_snapshot_path(base_model, revision)
+        adapter_cfg_path = adapter_dir / "adapter_config.json"
+        adapter_wt_path = adapter_dir / "adapter_model.safetensors"
+        adapter_config = json.loads(adapter_cfg_path.read_text(encoding="utf-8"))
+        adapter_weights = mx.load(str(adapter_wt_path))
+
+        builds: dict[str, Any] = {}
+        for bits in bits_list:
+            target = out_dir / f"mlx-{bits}bit"
+            if target.exists():
+                shutil.rmtree(target)
+            print(
+                f"=== Direct MLX merge+quantize {base_model}@{revision} + {adapter_dir.name} -> {target} ({bits}-bit) ===",
+                flush=True,
+            )
+            t0 = time.monotonic()
+            merge_stats = _direct_mlx_merge_and_quantize_one(
+                base_snapshot_path=base_snapshot_path,
+                adapter_weights=adapter_weights,
+                adapter_config=adapter_config,
+                target_dir=target,
+                bits=bits,
+                q_group_size=DEFAULT_Q_GROUP_SIZE,
+                q_mode=DEFAULT_Q_MODE,
+            )
+            patch_preprocessor_config(target, min_pixels=min_pixels, max_pixels=max_pixels)
+            _write_json_atomic(target / "adapter_manifest.json", dict(manifest, mlx_bits=bits))
+            nbytes = _folder_bytes(target)
+            meta = {
+                "merge_mode": "direct_mlx",
+                "base_model": base_model,
+                "revision": revision,
+                "adapter": str(adapter_dir),
+                "bits": bits,
+                "q_group_size": DEFAULT_Q_GROUP_SIZE,
+                "q_mode": DEFAULT_Q_MODE,
+                "merged_lora_tensors": int(merge_stats["merged_tensors"]),
+                "coord_mode": manifest["coord_mode"],
+                "patch_size": manifest["patch_size"],
+                "min_pixels": min_pixels,
+                "max_pixels": max_pixels,
+                "enable_thinking": manifest["enable_thinking"],
+                "disk_bytes": nbytes,
+                "disk_gb": bytes_to_gb(nbytes),
+                "disk_gib": bytes_to_gib(nbytes),
+                "convert_s": round(time.monotonic() - t0, 2),
+            }
+            _write_json_atomic(target / "conversion_meta.json", meta)
+            builds[f"mlx-{bits}bit"] = meta
+            print(
+                f"  wrote {target} ({meta['disk_gib']} GiB / {meta['disk_gb']} GB, "
+                f"{meta['merged_lora_tensors']} LoRA tensors merged in {meta['convert_s']}s)",
+                flush=True,
+            )
+
+        summary = {
+            "merge_mode": "direct_mlx",
+            "base_model": base_model,
+            "revision": revision,
+            "adapter": str(adapter_dir),
+            "merged_dir": None,
+            "disk_preflight": disk_info,
+            "coord_mode": manifest["coord_mode"],
+            "patch_size": manifest["patch_size"],
+            "min_pixels": min_pixels,
+            "max_pixels": max_pixels,
+            "builds": builds,
+        }
+        _write_json_atomic(out_dir / "merge_convert_summary.json", summary)
+        print("DONE:", json.dumps(summary, indent=2), flush=True)
+        return 0
+
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForImageTextToText, AutoProcessor
 
     merged_dir = Path(args.merged_dir).resolve() if args.merged_dir else (out_dir / "merged")
     if merged_dir.exists() and args.overwrite:
@@ -1028,7 +1609,7 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
     _write_json_atomic(merged_dir / "adapter_manifest.json", manifest)
 
     del merged, base, proc
-    builds: dict[str, Any] = {}
+    builds = {}
     for bits in bits_list:
         target = out_dir / f"mlx-{bits}bit"
         if target.exists():
@@ -1042,10 +1623,13 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
         _write_json_atomic(target / "adapter_manifest.json", dict(manifest, mlx_bits=bits))
         nbytes = _folder_bytes(target)
         meta = {
+            "merge_mode": "hf_peft",
             "base_model": base_model,
             "revision": revision,
             "adapter": str(adapter_dir),
             "bits": bits,
+            "q_group_size": DEFAULT_Q_GROUP_SIZE,
+            "q_mode": DEFAULT_Q_MODE,
             "coord_mode": manifest["coord_mode"],
             "patch_size": manifest["patch_size"],
             "min_pixels": min_pixels,
@@ -1061,10 +1645,12 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
         print(f"  wrote {target} ({meta['disk_gib']} GiB / {meta['disk_gb']} GB in {meta['convert_s']}s)", flush=True)
 
     summary = {
+        "merge_mode": "hf_peft",
         "base_model": base_model,
         "revision": revision,
         "adapter": str(adapter_dir),
         "merged_dir": str(merged_dir),
+        "disk_preflight": disk_info,
         "coord_mode": manifest["coord_mode"],
         "patch_size": manifest["patch_size"],
         "min_pixels": min_pixels,
@@ -1437,6 +2023,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_mc.add_argument("--max-pixels", type=int, default=None, help="Optional max_pixels check (must match manifest)")
     p_mc.add_argument("--merged-dir", default=None, help="Optional explicit path for merged BF16 HF weights")
     p_mc.add_argument("--cleanup-merged", action="store_true", help="Remove intermediate merged BF16 dir after convert")
+    p_mc.add_argument(
+        "--direct-mlx-merge",
+        action="store_true",
+        help="Merge PEFT LoRA directly into loaded MLX weights in memory and quantize straight to mlx-*bit/ (zero BF16 merged/ disk copy)",
+    )
     p_mc.add_argument("--overwrite", action="store_true", help="Overwrite existing merged / mlx-*bit directories")
 
     p_ev = sub.add_parser("eval", help="Run MLX evaluation on a JSONL strip pack with full receipts & strict parity")
