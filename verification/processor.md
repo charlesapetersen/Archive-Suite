@@ -9,8 +9,8 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b3`, 2026-10-21.
   only), and `SPEC/tag-format.md` (§Invariants 3, 5, 6, 7 and §2-page PDF structure).
 - **Sources read at:** `8a03097c`; code traced at the same commit.
 - **RC2 triage:** [2026-12-07 review of the 30 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
-- **Count:** `unproven 30 · works 17 · broken 3 · unverifiable-here 1 · verified 2` (2026-12-06:
-  P-17 passed the RC re-check. P-23, P-39 and P-48 await their RC re-checks. P-10 is unverifiable here.
+- **Count:** `unproven 30 · works 19 · broken 1 · unverifiable-here 1 · verified 2` (2026-12-07:
+  P-23 and P-39 passed the RC2 re-check. P-48 awaits its RC2 re-check. P-10 is unverifiable here.
   P-25 and P-26 retain the status `verified` pending their owner item.)
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first, before any
@@ -562,13 +562,18 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   `Date evidence:` line, every name line the file's (U+00A0 kept), qpdf 0 warnings, checker 0 failures (same evidence file).
   W40.d2, 2026-11-19: a class changed in a review (Box, Folder, Continuation) reaches the tags but not page 2, whose
   `Classification:` keeps the reader's proposal, in the per-page review and in Segment & Tag alike ([`evidence/processor/W40.d2-review-dialogs.md`](evidence/processor/W40.d2-review-dialogs.md)).
-- **Status:** `broken` — `W40.fix-processor-review-classification-stale` (S3)
+  The [RC2 replay](evidence/core/W50.rc2-reverify-journeys-ledgers.md#p-23--two-page-pdf-and-reviewed-classification)
+  checked all 113 bulk outputs and both hand-driven review flows. The filed page-2 classification matched
+  every reviewed choice exercised by the regression.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-11-18 W40.d1 — `unproven` → `broken`: the date-evidence rewrite changes the source-name line on 18 of 113 outputs.
   - 2026-11-19 W40.d2 — stays `broken`: page 2's Classification is not rewritten after a review.
   - 2026-11-19 W40.fix-processor-evidence-rewrite-name — stays `broken` (W40.d2's defect): the source-name line and the
     xref entry are fixed, re-run on the whole box.
+  - 2026-12-07 W50.rc2-reverify-journeys-ledgers — `broken` → `works` after the d1 output check and the
+    independent d2 classification replay of `269632bf7`.
 
 ### P-24 · Multi-page documents merged into one PDF
 
@@ -967,10 +972,15 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   `organizeOutput` on synthetic files: numbering, no overwrite, merged output. The independent VM journey
   clicks Confirm and Organize after editing a live collection name. It uses stand-in names.
 - **Runtime evidence:** Confirm and Organize used the typed box name. A parent component placed six PDFs outside the selected output folder, a separator nested them, and a blank filed them loose. [Independent VM evidence](evidence/processor/W49.proc-suspects-filing-check.md).
-- **Status:** `broken` — `W40.fix-processor-collection-name-filing` (S1)
+  The [RC2 VM re-check](evidence/core/W50.rc2-reverify-journeys-ledgers.md#p-39--collection-name-filing)
+  rejected four invalid names, then filed six correctly named PDF/companion pairs under the chosen output
+  with each of direct click and Return.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-11-21 W49.proc-suspects-filing-check — `unproven` → `broken` on this path.
+  - 2026-12-07 W50.rc2-reverify-journeys-ledgers — `broken` → `works` after independent replay of
+    `W40.fix-processor-collection-name-filing` (`7ee357ee7`).
 - **Notes:** the name review is opt-in (`confirmCollectionIDs` defaults to false, `Views/SettingsView.swift:82`),
   though README calls it the final step. S-036 reproduces when clicking the button without submitting the field.
 
