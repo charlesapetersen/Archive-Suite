@@ -3,6 +3,39 @@ import Foundation
 import Testing
 
 struct NoteStoreFrontMatterTests {
+    @Test func zoteroMetadataSurvivesSavingAndReopening() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("NoteStoreZotero-\(UUID())", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = NoteStore(root: root)
+        let id = UUID()
+        let body = "Existing Markdown body.\n"
+        let initial = Item(id: id, kind: .note, title: "Untitled", dateUncertain: false,
+                           tags: [], zotero: [], roundup: false, created: Date(), modified: Date(),
+                           schema: 1, blocks: [], unknownFrontMatter: [], trailingBodyRaw: body)
+        _ = try await store.create(initial)
+
+        let values = [
+            ("Single-line title", "Single-line citation"),
+            (#"Title: literal \n and \r"#, #"Citation: "quoted" and C:\notes\references"#),
+            ("Zotero title\nSecond title line\r\nThird title line\rLast title line",
+             "Zotero citation\n  Archive: box 3\r\n\r" + #"Literal \n and \r, "quoted""# + "\n"),
+        ]
+        for (title, citation) in values {
+            let ref = ZoteroRef(selectLink: "zotero://select/library/items/TEST1234",
+                                itemKey: "TEST1234", library: .user, citation: citation)
+            _ = try await store.withItem(id) { item in
+                item.title = title
+                item.zotero = [ref]
+            }
+
+            let reopened = try await NoteStore(root: root).load(id)
+            #expect(reopened.title == title)
+            #expect(reopened.zotero == [ref])
+            #expect(reopened.trailingBodyRaw == body)
+        }
+    }
+
     @Test func metadataSavesPreserveUnknownMultilineYAMLAndBody() async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("NoteStoreFrontMatter-\(UUID())", isDirectory: true)

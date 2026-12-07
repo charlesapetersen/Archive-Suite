@@ -7,6 +7,11 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s138-verify, 2026-12-07) — Reopening a note could cut off a Zotero title or citation
+
+Notes now preserves line breaks in Zotero titles and citations when saving and reopening a note.
+(accepted: fixed by W50.rc2-core-s138-verify)
+
 ## FIXED (W50.rc2-core-s137-verify, 2026-12-07) — Editing a note could truncate imported metadata
 
 Saving an unrelated field now keeps the full text of unrecognized multiline metadata, including

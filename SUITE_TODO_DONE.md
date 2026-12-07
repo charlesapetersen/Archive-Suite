@@ -21686,3 +21686,9 @@ No migration written: nothing to migrate.
   The full ArchiveCore SwiftPM suite passed with 907 tests and seven opt-in skips. The write-surface lint and all 33 of its self-checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s132-verify -->
+
+- [x] **W50.rc2-core-s138-verify — Keep multiline Zotero metadata intact in Notes [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-138](verification/SUSPECTS.md#s-138--a-multiline-zotero-title-or-citation-can-be-truncated-on-reopening-a-note) on unpatched `86af24adb`. Saving synthetic Zotero values through the scratch Notes store cut off both the title and citation after the first line on reopen.
+  The codec now saves multiline scalars on one physical line and restores the original line breaks on read. The regression checks LF, CRLF, lone CR, literal backslashes, single-line values, and the Markdown body. All 25 ArchiveNotesCore SwiftPM tests passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s138-verify -->

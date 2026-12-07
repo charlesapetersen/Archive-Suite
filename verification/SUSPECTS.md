@@ -2215,7 +2215,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `FrontMatterCodec.quoteScalar` / `parseFrontMatter` and Notes' Zotero autofill in `NotesModel+ItemsAndBody`.
 - **Suspected behaviour:** Zotero text can contain internal line breaks. The encoder puts those breaks directly in a scalar that the decoder reads one line at a time. The freshly saved note can reopen with only its first title or citation line.
 - **Would confirm or clear it:** Save and reopen scratch Notes autofill from a synthetic multiline Zotero title and citation. Require faithful round-trip data or an explicit normalization before save. Use single-line values and literal escape characters as controls.
-- **Status:** `open` · `W50.rc2-core-s138-verify`.
+- **Evidence:** The scratch `NoteStore.withItem` regression failed on unpatched `86af24adb`. The title and citation reopened with only their first lines, and an indented citation line was read as a separate field. The codec now escapes LF and CR in quoted scalars and restores them on read. The same test preserves mixed line endings, literal backslashes, quotes, and the Markdown body. All 25 ArchiveNotesCore SwiftPM tests passed.
+- **Status:** `fixed` · `W50.rc2-core-s138-verify` (this commit).
 
 ### S-139 · Template autosave can overwrite text saved by another editor
 

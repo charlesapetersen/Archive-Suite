@@ -636,10 +636,26 @@ public enum FrontMatterCodec {
     public static func unquoteScalar(_ s: String) -> String {
         let t = s.trimmingCharacters(in: .whitespaces)
         if t.count >= 2 {
-            if t.hasPrefix("\"") && t.hasSuffix("\"") {
-                return String(t.dropFirst().dropLast())
-                    .replacingOccurrences(of: "\\\"", with: "\"")
-                    .replacingOccurrences(of: "\\\\", with: "\\")
+            let scalars = t.unicodeScalars
+            if scalars.first == "\"", scalars.last == "\"" {
+                // Read escapes once so an escaped backslash followed by n or r stays literal.
+                var contents = scalars.dropFirst().dropLast().makeIterator()
+                var decoded = String.UnicodeScalarView()
+                while let scalar = contents.next() {
+                    guard scalar == "\\", let escaped = contents.next() else {
+                        decoded.append(scalar)
+                        continue
+                    }
+                    switch escaped {
+                    case "n": decoded.append("\n")
+                    case "r": decoded.append("\r")
+                    case "\\", "\"": decoded.append(escaped)
+                    default:
+                        decoded.append(scalar)
+                        decoded.append(escaped)
+                    }
+                }
+                return String(decoded)
             }
             if t.hasPrefix("'") && t.hasSuffix("'") {
                 return String(t.dropFirst().dropLast())
@@ -650,10 +666,13 @@ public enum FrontMatterCodec {
     }
 
     public static func quoteScalar(_ s: String) -> String {
-        if needsQuoting(s) {
+        if needsQuoting(s) || BlockParser.containsLineTerminator(s) {
+            // The front-matter parser reads one physical line per field.
             let escaped = s
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+                .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
+                .replacingOccurrences(of: "\r", with: "\\r", options: .literal)
+                .replacingOccurrences(of: "\n", with: "\\n", options: .literal)
             return "\"\(escaped)\""
         }
         return s
