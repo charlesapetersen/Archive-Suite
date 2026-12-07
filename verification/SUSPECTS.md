@@ -2702,3 +2702,19 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Fresh HEAD `leaks-harvest.sh` reported `19` `OURS` leaked roots (`1,732` nodes, `238,688` bytes) in `ArchiveNotesTests`, including retain cycles in `NotesTableDataSource` / `NotesTableView.Coordinator` and `EditorFlushRegistry` / `NoteBodyEditorModel`, plus `NoteExportRenderer.pdfData` and `CataloguePDFIdentity.provablyAbsent` (`CGDataProvider`).
 - **Would confirm or clear it:** Reproduce the retain cycles on scratch Notes teardown (and `leaks-harvest.sh notes`), break each retain cycle and release the leaked references cleanly, and re-run `leaks-harvest.sh notes` confirming `0` `OURS` leaks.
 - **Status:** `open` · `W50.rc2-notes-s199-verify`.
+
+### S-200 · Long multilingual Notes titles exceed APFS filename limits and fail with ENAMETOOLONG
+
+- **Raised:** 2026-12-07 · Gemini Pass 2 (`W50.rc2-audit-core`) · S2 source suspect at `c8097900d`.
+- **Where:** `packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift` (`sanitizedTitle`, `createEntry`, `saveEntry`, `duplicate`, `saveBody`, `createGuarded`).
+- **Suspected behaviour:** `NoteStore.sanitizedTitle` caps titles at 200 UTF-16 code units (`s.utf16.count > 200`) to leave headroom under APFS's 255-byte `NAME_MAX` limit. For 3-byte UTF-8 scripts (Chinese, Japanese, Korean, Devanagari, Thai), 85 characters are 85 UTF-16 units but 255 UTF-8 bytes, so appending `.md` produces 258 bytes (`> 255`); 2-byte scripts (Arabic, Hebrew, Yiddish, Cyrillic, Greek) cross 255 bytes at 127 characters. Creating, saving, duplicating, or writing a conflict-recovery draft (`" — Recovered draft"`) for any such note fails with `ENAMETOOLONG` on APFS. (`sanitizedTitle` also does not strip NUL bytes, causing `createGuarded` to reject with `.unsafe`.)
+- **Would confirm or clear it:** Create and save a scratch note in `NoteStore` (both ordinary `create`/`save` and `createGuarded`) with an 85-character CJK title and a 130-character Yiddish/Cyrillic title. Confirm `ENAMETOOLONG` on unpatched code; clear when `sanitizedTitle` bounds by UTF-8 byte length (leaving headroom for `.md` and disambiguation) on valid Unicode scalar/grapheme boundaries while preserving ordinary ASCII titles.
+- **Status:** `open` · `W50.rc2-core-s200-verify`.
+
+### S-201 · CatalogueExport.export validates destination containment before discovery and publishes by raw pathname
+
+- **Raised:** 2026-12-07 · Gemini Pass 2 (`W50.rc2-audit-core`) · S1 source suspect at `c8097900d`.
+- **Where:** `packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift` (`export`, `checkDestination`).
+- **Suspected behaviour:** `CatalogueExport.export` checks `checkDestination(destination, archive: reader.root)` by pathname before `reader.discover(including: selectedPaths)` and then creates its staging directory (`FileManager.default.createDirectory`) and publishes (`renamex_np`) using raw pathnames without pinning the destination parent directory descriptor or rechecking archive containment. If the destination parent is moved or replaced with a symlink into the archive between validation and staging/publication, `export` can write staging files and publish the exported folder inside the protected archive (the `ArchiveCore` counterpart of `S-146` and `S-166`).
+- **Would confirm or clear it:** Pause a scratch `CatalogueExport.export` between destination validation and staging/publication, redirect the destination parent into the archive (or swap it for a symlink into the archive), and confirm writes land inside the archive on unpatched code. Clear when staging and exclusive publication are pinned to the validated parent directory descriptor with containment rechecked before publish, while an unchanged outside destination still exports and verifies cleanly.
+- **Status:** `open` · `W50.rc2-core-s201-verify`.
