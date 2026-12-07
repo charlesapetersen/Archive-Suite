@@ -2598,3 +2598,91 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour** The modal review sheets provide completion or Back controls and no Stop action. The parent Stop command, including ⌘., returns early whenever `SheetGuard` sees an attached sheet or the sheet as key. Manual Tagging also sets `isProcessing` false while waiting. An operator who decides to abandon the run from one of these reviews can be forced to confirm or quit the app even though `OCRProcessor.cancel` can release the waiting continuation and keep the run recoverable.
 - **Would confirm or clear it** In a scratch off-screen run, reach Manual Tagging, Confirm Box & Folder Labels and Review Collection Names. Try Stop from each sheet, including an invalid collection name that disables Confirm. Require a clean stop or an explicit stop confirmation that releases the continuation, leaves the app open, and keeps recovery available. Check normal completion through each sheet.
 - **Status** `open` · `W50.rc2-proc-s186-verify`.
+
+### S-187 · Both companions can reuse an acknowledged page identity after a crash
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S1 source suspect at `02f420767`.
+- **Where** Both `CaptureViewModel.persist` paths and `SessionStore.save`, Android `seqAfterRestore`, iOS `restore`, and Mac `CaptureSession.ingest`.
+- **Suspected behaviour** The stale flag starts inside the asynchronous writer. With a prior snapshot for open group G on disk, a later JPEG can be acknowledged on Wi-Fi and removed on End segment while its snapshots are still waiting for the writer. If the process dies before that writer sets the flag, the phone can restore G and its old sequence counter. The JPEG already removed from the phone cannot advance the counter through orphan recovery. The next distinct capture can reuse the acknowledged (group, sequence) and replace the only JPEG in the Mac’s active roster.
+- **Would confirm or clear it** Pause both phone writers before they create the stale flag, then capture a scratch page over Wi-Fi, end the segment, and kill after phone cleanup. Relaunch and shoot distinct bytes with the Mac’s active session still open. Require both JPEGs and distinct identities. Include same-photo replay as a control.
+- **Status** `open` · `W50.rc2-comp-s187-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-188 · Android cable recovery can strand a restored upload
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Android `CaptureViewModel.resumeUploads`, `startAutoRetry`, `enqueueUpload` and `CapturedItem.normalizeForRestore`.
+- **Suspected behaviour** Restore leaves a persisted UPLOADING item in that state unless it needs a metadata resend. After the first cable heartbeat is acknowledged, resume starts only one photo. With an earlier FAILED page followed by a page interrupted in UPLOADING, the earlier page takes that slot. The follow-on scan only checks pending pages and resends. Periodic retry and the Retry button also skip the stranded page. The phone can keep showing a transfer and the Mac can keep waiting for a positive cable count to clear.
+- **Would confirm or clear it** Extend the scratch AOA recovery fixture with an earlier FAILED page and a later UPLOADING page on disk for the same saved cable pairing. Verify both photos are acknowledged, the ended segment is sent and the final heartbeat goes to zero.
+- **Status** `open` · `W50.rc2-comp-s188-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-189 · iPhone can report a drained queue before the final segment reaches the Mac
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** iOS `CaptureViewModel.sendStatusReport`, `trySendSegmentComplete` and upload success, `CaptureQueue.heartbeatCount`, and Mac `LiveCaptureProcessor.proceedToFinishIfReady`.
+- **Suspected behaviour** The iPhone’s heartbeat reaches zero on the last photo receipt while the independent segment-complete request can still be waiting or retrying. A pending Mac Finish can then force-complete the group and surface a tag card without the phone’s date and quality. If the operator files before the retry arrives, the Mac acknowledges the late completion for an already filed group without applying those values. Android suppresses its zero while ended segments remain queued.
+- **Would confirm or clear it** On a scratch Wi-Fi session, hold the last page, request Mac Finish after a positive heartbeat, and delay the End segment request after acknowledging that page. Require the original date and quality to reach the tag card before Finish can force-complete the group. Check a successful no-delay transfer and the Cloud publication path.
+- **Status** `open` · `W50.rc2-comp-s189-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-190 · Removing a queued page can strand Cloud segment tags
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Both companions’ `finalizeSegment`, delete and reclassification paths, the Drive segment writers, and Mac `FileRelayReceiver.scanOnce`.
+- **Suspected behaviour** End segment persists a roster of sequence numbers. If the operator removes a never-received page or reclassifies it before that page reaches the old group, the group can become locally ready while its saved roster still requires that page. Drive accepts the marker and the phone retires the pending completion. The receiver defers the marker indefinitely for that missing sequence. Its explicit zero still clears the photo hold, so Finish can fall back to completing the remaining pages without the phone’s tags.
+- **Would confirm or clear it** End a scratch two-page Cloud segment with tags, hold delivery of the second page, then remove it from the queue. Repeat with reclassification before the old group receives it. Require a card for the retained page with its tags and keep the intact two-page wait as a control.
+- **Status** `open` · `W50.rc2-comp-s190-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-191 · Android can replace the active document with a recovered group on relaunch
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Android `CaptureViewModel.init`, `reviewRecoveredPhotos`, `cancelTagSheet` and `finalizeSegment`.
+- **Suspected behaviour** Review opens a recovered group independently of the document being shot. After process death with its tag sheet open, Android restores the real current group and then overwrites it with the pending review group. Cancel leaves that wrong group current, so the next shutter can join a recovery group. Applying the tags rotates away from it, so the operator’s original open document also ceases to be the active segment.
+- **Would confirm or clear it** Persist an open document and a separate held recovery group with its review sheet open. Recreate the Android view model and exercise Cancel and Apply in separate runs. Require the next shot to stay with the original document. Check that the normal active document’s tag sheet still reopens.
+- **Status** `open` · `W50.rc2-comp-s191-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-192 · Android can strand a recovered photo after Box or Folder classification
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Android `CaptureViewModel.reclassifySelected`, `finalizeSegment`, `enqueueUpload` and `CapturedItem.needsReview`.
+- **Suspected behaviour** Selecting a held recovery photo and tapping Box or Folder changes its type and group but copies needsReview unchanged. The send gate refuses it, and Review can no longer clear its hold because finalization only unholds document pages. The photo persists unsent and counted in every heartbeat, holding Mac Finish despite the operator having explicitly classified it.
+- **Would confirm or clear it** Restore a held scratch JPEG. Select it, reclassify as Box or Folder, and require a correctly typed send, a cleared hold and a zero heartbeat after receipt. Include a relaunch and an untouched held page.
+- **Status** `open` · `W50.rc2-comp-s192-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-193 · Android can report an empty queue before recovering photos from disk
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Android `CaptureViewModel.init`, `resumeUploads`, orphan adoption and `sendStatusReport`.
+- **Suspected behaviour** The initial resume and heartbeat execute before orphan adoption. A restored empty manifest and a JPEG saved before the crash can therefore queue a zero to the saved Wi-Fi or Cloud endpoint. Adopting the JPEG schedules a save only; the periodic loop is the next automatic opportunity to send its positive count. That newer zero relative to a prior positive hold can let Mac Finish proceed while the recovered page is still pending or held for review.
+- **Would confirm or clear it** Restore a scratch Android manifest with no listed pages, one on-disk orphan and an existing Mac hold for the same phone. Pause the retry timer and inspect the first status over Wi-Fi and Drive. Require the restored photo to be counted from the first report, including when held for review.
+- **Status** `open` · `W50.rc2-comp-s193-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-194 · iPhone shutter can silently drop a failed capture
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** iOS `CameraController.capturePhoto`, `photoOutput(_:didFinishProcessingPhoto:error:)` and `CaptureScreen.capture`.
+- **Suspected behaviour** The controller calls the completion with nil when the video connection is inactive, including during camera startup or interruption. A processed callback can also lack JPEG data. The screen resets its busy flag and returns on nil without a missed-photo alert. The alert only covers a subsequent write failure, so an operator can turn the archival page without knowing that the shutter attempt produced no queue entry.
+- **Would confirm or clear it** Inject a nil camera result after an accepted shutter tap and separately exercise the inactive connection guard. Require a visible retake prompt and no phantom queue entry; then verify the next successful shot.
+- **Status** `open` · `W50.rc2-comp-s194-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-195 · A late camera callback can put a page in the next document
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Both capture screens’ shutter and End segment actions, Android `beginCaptureToken` and `addDocumentPhoto`, and iOS `CaptureQueue.addDocument` and `clear`.
+- **Suspected behaviour** On both phones End segment remains usable while a document shot is pending. The result uses whichever group is current when the camera callback runs. Applying the tag sheet before that callback sends the shot under the next document, outside the completed page roster. Android’s camera token fences Clear only. iOS also allows a delayed callback to add a shot after Clear into the fresh session.
+- **Would confirm or clear it** Hold a scratch shutter result, finish and apply tags to its source segment, then deliver the callback. Repeat with Clear on iOS. Require a consistent explicit outcome without a page silently entering the next document or the cleared session.
+- **Status** `open` · `W50.rc2-comp-s195-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-196 · Reconnecting can load an entire offline capture queue into memory
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Both `CaptureViewModel.resumeUploads`, `startAutoRetry` and `enqueueUpload`, and the iOS and Android `MacClient` and Drive upload paths.
+- **Suspected behaviour** A Wi-Fi or Cloud reconnect admits a task for each sendable page. Each task reads its entire JPEG before network transfer or receipt polling, and retains that data until its attempts settle. A slow peer can leave hundreds of captures resident together. AOA serializes Android photo admission, and iPhone cable limits HTTP connections but loads the whole JPEG before joining that connection queue. The phone can exhaust memory and repeat the same bulk load on restart.
+- **Would confirm or clear it** Restore a large scratch queue, stall the photo acknowledgements with a local transport, and record the number of JPEGs read and retained before the first acknowledgement. Require a bounded working set, the original queue on interruption, and complete drain when the peer resumes.
+- **Status** `open` · `W50.rc2-comp-s196-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+
+### S-197 · Android can send a recovered marker as a document after manifest damage
+
+- **Raised** 2026-12-06 · Capture companions Codex Pass 1 · S2 source suspect at `02f420767`.
+- **Where** Android `SessionStore.load` and `CaptureViewModel.init` and `adoptOrphans`.
+- **Suspected behaviour** Android returns null for a missing manifest and for an unreadable existing manifest. Without a separate stale flag, recovery treats both as ordinary orphan adoption. Every recovered JPEG becomes a sendable document page irrespective of its lost type and tags. A saved Cloud or Wi-Fi pairing can send a recovered box or folder label as a document without asking the operator. iOS records unreadability and holds the photos for review.
+- **Would confirm or clear it** Put an unreadable existing manifest beside scratch box and document JPEGs with no stale flag, then relaunch against a fake paired receiver. Require a visible review hold without a send, preserve the manifest for recovery, and check first-launch orphan behavior separately.
+- **Status** `open` · `W50.rc2-comp-s197-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
