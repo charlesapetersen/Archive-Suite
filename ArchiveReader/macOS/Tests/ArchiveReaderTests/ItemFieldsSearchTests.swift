@@ -192,8 +192,8 @@ final class ItemFieldsSearchTests: XCTestCase {
         sqlite3_close(db)
         let index = ContentIndex(url: database)
         try await index.open()
-        let stamps = await index.existingStamps()
-        XCTAssertTrue(stamps.isEmpty, "the old rows are gone, so every file is extracted again")
+        let indexed = await index.existingFiles()
+        XCTAssertTrue(indexed.isEmpty, "the old rows are gone, so every file is extracted again")
         try await index.upsertBatch([row("/a.pdf", body: "Text.", user: [.title: "Harbour"])])
         let hits = await index.search("Harbour")
         XCTAssertEqual(hits, ["/a.pdf"])
@@ -332,9 +332,9 @@ final class ItemFieldsSearchTests: XCTestCase {
 
         let index = ContentIndex(url: database)
         try await index.open()
-        let stamps = await index.existingStamps()
+        let indexed = await index.existingFiles()
         let hits = await index.search("Retired")
-        XCTAssertTrue(stamps.isEmpty)
+        XCTAssertTrue(indexed.isEmpty)
         XCTAssertTrue(hits.isEmpty)
         await index.close()
     }

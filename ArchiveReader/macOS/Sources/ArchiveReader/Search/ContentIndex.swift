@@ -29,9 +29,8 @@ struct CatalogueIndexedDocument: Equatable, Sendable {
     let fields: String
 }
 
-/// What the index compares to decide a file's text is current (W44.reocr-reader-freshness): the content
-/// modification date and the file's inode and size. A replacement that keeps the date still changes the
-/// inode or the size, and a tag edit changes none of the three, so it does not re-extract.
+/// The content modification date, inode, and size checked before reusing an extraction
+/// (W44.reocr-reader-freshness). A tag edit leaves all three unchanged.
 struct ContentStamp: Equatable, Sendable {
     let mtime: Double
     let identity: ContentIdentity?
@@ -45,6 +44,11 @@ struct ContentStamp: Equatable, Sendable {
 /// indexing runs off the main actor while the UI stays responsive.
 actor ContentIndex {
     enum IndexError: Error { case open(String), sql(String) }
+
+    struct IndexedFile: Sendable {
+        let stamp: ContentStamp
+        let readable: Bool
+    }
 
     private var db: OpaquePointer?
     private let searchTokenizer = ArchiveSearchTokenizer()
@@ -159,9 +163,9 @@ actor ContentIndex {
         if db != nil { sqlite3_close_v2(db); db = nil }
     }
 
-    /// True if `path` is absent or its stored stamp differs (needs (re)indexing).
+    /// True if `path` is absent, was unreadable, or its stored stamp differs.
     func needsIndex(path: String, mtime: Double, identity: ContentIdentity? = nil) -> Bool {
-        guard let stmt = prepare("SELECT mtime, inode, size FROM files WHERE path = ?;") else { return true }
+        guard let stmt = prepare("SELECT mtime, inode, size FROM files WHERE path = ? AND readable != 0;") else { return true }
         defer { sqlite3_finalize(stmt) }
         bindPath(stmt, 1, path)
         if sqlite3_step(stmt) == SQLITE_ROW {
@@ -170,15 +174,15 @@ actor ContentIndex {
         return true
     }
 
-    /// All stored (path, stamp) pairs in one query — the indexer pulls this once to partition
-    /// files into work (stamp differs) vs skipped, instead of a serialized `needsIndex` per file.
-    func existingStamps() -> [String: ContentStamp] {
-        guard let stmt = prepare("SELECT path, mtime, inode, size FROM files;") else { return [:] }
+    /// Read freshness and readability together. Keep unreadable rows in the snapshot so catalogue
+    /// adoption can still find them and clear their legacy fields.
+    func existingFiles() -> [String: IndexedFile] {
+        guard let stmt = prepare("SELECT path, mtime, inode, size, readable FROM files;") else { return [:] }
         defer { sqlite3_finalize(stmt) }
-        var map: [String: ContentStamp] = [:]
+        var map: [String: IndexedFile] = [:]
         while sqlite3_step(stmt) == SQLITE_ROW {
             if let path = readPath(stmt, 0) {
-                map[path] = stamp(stmt, from: 1)
+                map[path] = IndexedFile(stamp: stamp(stmt, from: 1), readable: sqlite3_column_int(stmt, 4) != 0)
             }
         }
         return map

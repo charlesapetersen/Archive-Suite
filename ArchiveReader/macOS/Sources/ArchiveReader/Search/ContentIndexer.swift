@@ -169,15 +169,14 @@ final class ContentIndexer: ObservableObject {
         setFailure(nil)
     }
 
-    /// Incrementally index the given files (skips unchanged content via `existingStamps`).
+    /// Incrementally index the given files (skips unchanged content after a successful PDF open).
     ///
     /// - An **empty** set means the library was cleared (a scope change, or no tagged files): cancel any
     ///   in-flight pass and drop queued work so a stale-scope pass can't starve the new scope. The next
     ///   non-empty call (the new scope's `DidFinishGathering`) starts a fresh pass promptly.
     /// - If a pass is **already running**, the request is *coalesced* into `pending` (newest wins) and
-    ///   launched on completion — not dropped. Because `needsIndex` is stamp-based and idempotent, the
-    ///   follow-up pass cheaply skips everything unchanged, so a tag-only update (mark Read, edit tags)
-    ///   does NOT restart the expensive initial extraction from zero.
+    ///   launched on completion. The follow-up pass skips unchanged, readable files, so a tag-only
+    ///   update (mark Read, edit tags) does not repeat successful extractions.
     /// W44.reocr-reader: drop the rows of files whose contents an Improve OCR receipt says were replaced, keeping
     /// their dates, so the next pass extracts them again (a replacement that kept the inode and size too would
     /// otherwise pass the stamp check, W44.reocr-reader-freshness). The rows are a
@@ -224,8 +223,8 @@ final class ContentIndexer: ObservableObject {
                 return
             }
             guard !Task.isCancelled else { return }
-            // Pull all stored stamps in one query to partition work without per-file actor round-trips.
-            let existing = await idx.existingStamps()
+            // Read the stored files in one query to partition work without per-file actor round-trips.
+            let existing = await idx.existingFiles()
             let previouslyCatalogue = await idx.existingCataloguePaths()
             // Old warm snapshots can contain file symlinks. Verify physical provenance
             // before the index reads the PDF or any neighboring item-fields file.
@@ -271,8 +270,10 @@ final class ContentIndexer: ObservableObject {
             }
             let work = files.filter { f in
                 guard !f.isDataless else { return false }
-                guard let stored = existing[f.path] else { return true }
-                return stored != Self.stamp(f) || (!f.isCatalogue && previouslyCatalogue.contains(UTF8Key(f.path)))
+                // PDFKit can fail temporarily without a stamp change. The unreadable row still
+                // reports format health, and the next pass tries the open again.
+                guard let stored = existing[f.path], stored.readable else { return true }
+                return stored.stamp != Self.stamp(f) || (!f.isCatalogue && previouslyCatalogue.contains(UTF8Key(f.path)))
             }
             let total = files.count
             let skipped = total - work.count

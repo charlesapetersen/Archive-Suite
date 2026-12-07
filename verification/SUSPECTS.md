@@ -2303,7 +2303,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ContentIndexer.launch` and `extractRow`, `ContentIndex.existingStamps`.
 - **Suspected behaviour:** If a readable PDF temporarily fails to open after discovery, extraction produces an unreadable, empty-text row with the discovery stamp. The successful SQL write settles the pass without an indexing failure. Future passes and warm launches include the unreadable row in `existingStamps`, so an unchanged modification time, inode and size prevent retries after access returns.
 - **Would confirm or clear it:** Fail one PDF open at the existing scratch extraction seam, then restore readability without changing the stamp. Require a later full pass and warm reopen to recover a known word, with controls for readable textless and genuinely unreadable PDFs.
-- **Status:** `open` · `W50.rc2-reader-s148-verify`.
+- **Reproduced:** Both focused regressions failed on `e39b9af46`. After one injected open failure, the real indexing pipeline skipped the unchanged scratch PDF and missed its known word both on a later pass and after reopening the saved index. [Regression tests](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ContentIndexFreshnessTests.swift).
+- **Status:** `fixed` · `W50.rc2-reader-s148-verify` (2026-12-07). Later passes retry unreadable rows, including rows already saved in the index. The PDF regained its search hit and standard status through both routes. A damaged PDF stayed unreadable and a readable textless PDF kept its status without another extraction. All 74 focused ArchiveReaderTests passed under the shared Mac lock.
 
 ### S-149 · An open SQLite index can report failed searches as no matches
 

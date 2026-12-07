@@ -21989,3 +21989,10 @@ No migration written: nothing to migrate.
   Passed 139 focused ArchiveNotesTests in eight suites via `xcodebuild test` under `mac-heavy-lock.py`. Regressions cover note reuse, Raw mode, and literal insertion at 10,000 and 10,001 characters.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s206-verify -->
+
+- [x] **W50.rc2-reader-s148-verify — Retry temporary PDF extraction failures [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-148](verification/SUSPECTS.md#s-148--a-transient-pdf-read-failure-can-become-a-permanent-search-miss) on `e39b9af46`. The unpatched Reader skipped a scratch PDF after a single open failure and missed its known word both on a later indexing pass and after reopening the saved index.
+  Reader now retries unreadable rows on later passes even when the modification time, inode, and size match. The recovered PDF regains its search hit and standard status. A damaged PDF remains unreadable, and an unchanged readable textless PDF keeps its cached status.
+  Passed 74 focused ArchiveReaderTests via `xcodebuild test` under the shared Mac lock, plus the write-surface lint and all 33 mutation checks. A separate Tier 2 review checked the reproduction, retry logic, and guardrails.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s148-verify -->

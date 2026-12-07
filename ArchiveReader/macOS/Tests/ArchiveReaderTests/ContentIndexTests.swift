@@ -275,17 +275,22 @@ final class ContentIndexTests: XCTestCase {
         await idx.close()
     }
 
-    func testExistingStamps() async throws {
+    func testExistingFilesIncludeUnreadableRows() async throws {
         let (idx, url) = makeIndex(); defer { try? FileManager.default.removeItem(at: url) }
         try await idx.open()
-        let empty = await idx.existingStamps()
+        let empty = await idx.existingFiles()
         XCTAssertTrue(empty.isEmpty)
         try await idx.upsert(path: "/a.pdf", mtime: 100, name: "a", classification: nil, body: "hello")
-        try await idx.upsert(path: "/b.pdf", mtime: 200, name: "b", classification: nil, body: "world")
-        let stamps = await idx.existingStamps()
-        XCTAssertEqual(stamps.count, 2)
-        XCTAssertEqual(stamps["/a.pdf"], ContentStamp(mtime: 100, identity: nil))
-        XCTAssertEqual(stamps["/b.pdf"], ContentStamp(mtime: 200, identity: nil))
+        try await idx.upsert(path: "/b.pdf", mtime: 200, name: "b", classification: nil, body: "",
+                             hasText: false, readable: false)
+        let indexed = await idx.existingFiles()
+        XCTAssertEqual(indexed.count, 2)
+        XCTAssertEqual(indexed["/a.pdf"]?.stamp, ContentStamp(mtime: 100, identity: nil))
+        XCTAssertEqual(indexed["/a.pdf"]?.readable, true)
+        XCTAssertEqual(indexed["/b.pdf"]?.stamp, ContentStamp(mtime: 200, identity: nil))
+        XCTAssertEqual(indexed["/b.pdf"]?.readable, false)
+        let retry = await idx.needsIndex(path: "/b.pdf", mtime: 200)
+        XCTAssertTrue(retry)
         await idx.close()
     }
 

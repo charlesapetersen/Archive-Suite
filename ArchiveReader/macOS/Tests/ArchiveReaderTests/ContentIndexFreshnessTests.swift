@@ -89,6 +89,73 @@ final class ContentIndexFreshnessTests: XCTestCase {
         await driver.closeForTesting()
     }
 
+    func testTemporaryPDFOpenFailureRetriesOnLaterPass() async throws {
+        try await assertTemporaryPDFOpenFailureRetries(reopen: false)
+    }
+
+    func testTemporaryPDFOpenFailureRetriesAfterWarmReopen() async throws {
+        try await assertTemporaryPDFOpenFailureRetries(reopen: true)
+    }
+
+    private func assertTemporaryPDFOpenFailureRetries(reopen: Bool) async throws {
+        let pdf = scratch.appendingPathComponent("letter.pdf")
+        let textless = scratch.appendingPathComponent("scan.pdf")
+        let unreadable = scratch.appendingPathComponent("damaged.pdf")
+        try TestPDFBuilder.textPDFData(pages: ["larkspur"], pairs: false).write(to: pdf)
+        try TestPDFBuilder.textPDFData(pages: [""], pairs: false).write(to: textless)
+        try Data("damaged PDF".utf8).write(to: unreadable)
+        let urls = [pdf, textless, unreadable]
+        let initialRows = try urls.map(discover)
+        XCTAssertNotNil(initialRows[0].contentModified)
+        XCTAssertNotNil(initialRows[0].contentIdentity)
+
+        let attempts = ExtractionCounter()
+        let textlessAttempts = ExtractionCounter()
+        let indexURL = scratch.appendingPathComponent("content.sqlite3")
+        let extract: @Sendable (URL) -> ExtractedContent? = { url in
+            if url.path == pdf.path {
+                attempts.increment()
+                if attempts.count == 1 { return nil }
+            }
+            if url.path == textless.path { textlessAttempts.increment() }
+            return PDFTextExtractor.extract(url)
+        }
+        let driver = ContentIndexer(url: indexURL, extractPDFForTesting: extract)
+        driver.startIndexing(initialRows)
+        try await waitForPasses(driver, 1)
+        XCTAssertEqual(attempts.count, 1)
+        let paths = urls.map(\.path)
+        let failedHits = await driver.search("larkspur", bodyOnly: true)
+        let failedStatuses = await driver.formatStatuses(for: paths)
+        XCTAssertEqual(failedHits, [])
+        XCTAssertEqual(failedStatuses, [pdf.path: .unreadable, textless.path: .noTextLayer,
+                                        unreadable.path: .unreadable])
+
+        // The injected failure affects only the first open. Discovery sees the same file stamp.
+        let restoredRows = try urls.map(discover)
+        XCTAssertEqual(restoredRows[0].contentModified, initialRows[0].contentModified)
+        XCTAssertEqual(restoredRows[0].contentIdentity, initialRows[0].contentIdentity)
+        let retryDriver: ContentIndexer
+        if reopen {
+            await driver.closeForTesting()
+            retryDriver = ContentIndexer(url: indexURL, extractPDFForTesting: extract)
+            let warmStatuses = await retryDriver.formatStatuses(for: paths)
+            XCTAssertEqual(warmStatuses, failedStatuses, "the warm index contains the failed extraction")
+        } else {
+            retryDriver = driver
+        }
+        retryDriver.startIndexing(restoredRows)
+        try await waitForPasses(retryDriver, reopen ? 1 : 2)
+        let recoveredHits = await retryDriver.search("larkspur", bodyOnly: true)
+        let recoveredStatuses = await retryDriver.formatStatuses(for: paths)
+        XCTAssertEqual(recoveredHits, [pdf.path])
+        XCTAssertEqual(recoveredStatuses, [pdf.path: .standard, textless.path: .noTextLayer,
+                                           unreadable.path: .unreadable])
+        XCTAssertEqual(attempts.count, 2)
+        XCTAssertEqual(textlessAttempts.count, 1, "a readable PDF with no text has a current stamp")
+        await retryDriver.closeForTesting()
+    }
+
     /// The warm-start cache row and the disk row of one unchanged file carry the same stamp, so a
     /// launch from the cache followed by the walk's refresh extracts nothing twice.
     func testCacheAndDiskRowsOfOneFileCarryTheSameIdentity() throws {
@@ -117,15 +184,15 @@ final class ContentIndexFreshnessTests: XCTestCase {
 
         let index = ContentIndex(url: url)
         try await index.open()
-        let stamps = await index.existingStamps()
+        let storedFiles = await index.existingFiles()
         let hits = await index.search("stale")
-        XCTAssertTrue(stamps.isEmpty)
+        XCTAssertTrue(storedFiles.isEmpty)
         XCTAssertEqual(hits, [])
         let identity = ContentIdentity(inode: 42, size: 7)
         try await index.upsert(path: "/a.pdf", mtime: 1, identity: identity, name: "a",
                                classification: nil, body: "fresh")
-        let stored = await index.existingStamps()
-        XCTAssertEqual(stored["/a.pdf"], ContentStamp(mtime: 1, identity: identity))
+        let stored = await index.existingFiles()
+        XCTAssertEqual(stored["/a.pdf"]?.stamp, ContentStamp(mtime: 1, identity: identity))
         let sameStamp = await index.needsIndex(path: "/a.pdf", mtime: 1, identity: identity)
         let otherInode = await index.needsIndex(path: "/a.pdf", mtime: 1,
                                                 identity: ContentIdentity(inode: 43, size: 7))
