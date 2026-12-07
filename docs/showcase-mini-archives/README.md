@@ -1,8 +1,9 @@
 # Showcase mini-archives
 
-Use sources from the Library of Congress, Japan’s National Diet Library and the Vernadsky
-National Library of Ukraine to practice filing correspondence, reading dates across calendars,
-tracing footnotes and reprints, or comparing how publications describe the same event or illness.
+Use sources from the Library of Congress, Japan’s National Diet Library, the Vernadsky
+National Library of Ukraine and Boston College Library to practice filing correspondence, reading
+dates across calendars, tracing footnotes and reprints, or following a historical account in its
+original language.
 
 | Download | What you can try |
 | --- | --- |
@@ -16,6 +17,7 @@ tracing footnotes and reprints, or comparing how publications describe the same 
 | [Fiestas Patrias in Tucson / Fiestas Patrias en Tucsón](fiestas-patrias-in-tucson.zip?raw=true) | Compare two published vote tallies for the queen of Tucson’s 1926 Mexican Independence Day celebration, then read how the paper covered an event it helped promote. Includes five searchable Spanish-language pages, a Processor tally clipping and five linked Notes citations. |
 | [The Triangle Fire in Yiddish](the-triangle-fire-in-yiddish.zip?raw=true) | Trace how New York’s *Der Morgen Zshurnal* counted the dead, named victims and reported funeral plans after the 1911 Triangle Shirtwaist Factory fire. Includes five searchable Yiddish front pages with Gregorian and Hebrew dates, a Processor clipping and five linked Notes citations. |
 | [Ukraine by Two Calendars / Україна за двома календарями](ukraine-by-two-calendars.zip?raw=true) | Compare the date of Ukraine’s Fourth Universal with the meeting report, then see how Kyiv’s *Nova Rada* printed Julian and Gregorian dates after the 1918 calendar reform. Includes five searchable Ukrainian pages, a Processor clipping and five linked Notes citations. |
+| [Cyrus in Polytonic Greek / Κύρου Ἀνάβασις](cyrus-in-polytonic-greek.zip?raw=true) | Follow payments, the stated reason for the expedition and a river crossing in Xenophon’s *Anabasis*. Includes five searchable pages of Ancient Greek with scan-checked transcriptions, a Processor clipping and five linked Notes citations. |
 
 Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
 credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders

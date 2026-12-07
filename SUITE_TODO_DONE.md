@@ -21868,3 +21868,9 @@ No migration written: nothing to migrate.
   A scratch SwiftPM harness using the app's confirmation and save code passed 57 focused tests and 92 tests with the ArchiveNotesCore suite included.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s178-verify -->
+
+- [x] **W52.bench-lang-script-expand-20261207-s10 — Cyrus in Polytonic Greek showcase [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-07 (this commit).
+  Added five searchable public-domain pages from Xenophon’s *Anabasis*, 129 scan-checked lines of the Greek narrative, a Marsyas River practice clipping and a Notes starter with five page citations. The [showcase](docs/showcase-mini-archives/README.md#showcase-mini-archives) credits the Boston College Library scan and Perseus transcription.
+  Verified the extracted ZIP, scan streams and renders, 14 PDFKit search terms, catalogue binding, five relocated page links and 11 offline Python tests. API spend was $0.
+  No migration written: nothing to migrate.
+  <!-- /W52.bench-lang-script-expand-20261207-s10 -->
