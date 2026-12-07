@@ -21416,3 +21416,8 @@ the same three lines and landing them separately would silently revert part of t
   Verification: all 35 focused note-link Python tests (`test_note_link_*.py`) and secrets scan passed.
   No migration written: nothing to migrate.
   <!-- /W52.proc-note-link-vlm-train-audit -->
+- [x] **W50.rc-reverify — Post-1.1 release-candidate worktree verification [M-L · Tier-2]** · §Archive Suite 1.0 release readiness — W50.rc (lane: suite) (uses: build,vm) · Completed 2026-12-06 (this commit, following checkpoints `3b7679496` and `15a5971fb`).
+  The cold Processor Settings UITest now scrolls Processing back to the top after Appearance search. It passed in 149.730 s on macOS 27.2, with all six tabs exercised in Light and Dark. The worktree's signed Release audit passed. Clean Sonoma 14.8.7 and Sequoia 15.7.7 passed the Notes library labels, Processor Quick Start and sample OCR → Reader → Notes preview and Reveal. Both guests preserved all five input hashes and reported zero Suite crashes or hangs. Screenshots were inspected and every disposable clone was deleted.
+  The [verification matrix](verification/evidence/core/W50.rc-reverify.md) and [release plan](execution-plans/v1-release-readiness.md) retain the remaining RC sign-off evidence and the physical-device checks under `W40.h3`, `W40.i4` and `W52.capture-android-aoa-smoke`.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc-reverify -->

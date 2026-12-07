@@ -80,22 +80,22 @@ Owner updates (2026-11-30 and **2026-12-02**):
 - **`W50.rc-sequoia-vm-smoke` [M · Tier-2]** (`lane: suite`, `uses: build,vm`, added by owner **2026-12-04**):
   - Clean **macOS 15 Sequoia** (`macos-sequoia-vanilla`) Tart VM verification on `TART_HOME="/Volumes/Archive Test/tart"` covering the same Release DMG install, functional `docs/sample-mini-archive.zip` pipeline, `mlx-vlm==0.7.4` wheel resolution/import, Release-sandbox checks, and sighted Light/Dark UI screenshot audit across all three apps. Record evidence in `verification/evidence/core/W50.rc-sequoia-vm-smoke.md`.
 
-- **`W50.rc-reverify` [M-L · Tier-2]** (`lane: suite`, `uses: build,vm`):
-  - Post-1.1 release-candidate verification pass (superseding Nov 26's `W40.h2`, run at RC HEAD with cross-family review sign-off):
-    - Re-run every journey (`d1`–`d11`, Android Release APK E2E, iOS simulator E2E), full VM UI suites, layout/visual/accessibility sweeps (`e9`–`e13`), TSan/ASan (`e1`), and crash/leak harvest (`e2`).
-    - Reconcile all four feature ledgers (`verification/reader.md`, `notes.md`, `processor.md`, `capture.md`): re-verify and clear the 7 stale `broken` rows (`R-12`, `R-13`, `R-16`, `P-17`, `P-23`, `P-39`, `P-48`), move every `fixed-pending-recheck` row to `works` (or file `W40.fix-*`), and audit remaining `unproven` rows so every 1.0 promise has current evidence or an explicit disposition (`unverifiable-here` / `dropped`).
-  - **2026-12-06 checkpoint at product baseline `38456873f`.** The host test matrix, signed Release
-    audit, Reader 4/4 and Notes 11/11 are recorded. Processor's focused run passed the keyboard,
-    Quick Start, image sizing, migration and spread-split checks. The cloud-folder warning passed
-    on isolated retry after the first run stopped in the file picker. All six Settings tabs
-    passed the standalone Light and Dark tours. The cold Settings test failed twice after
-    navigating to Appearance through search. A diagnostic with one extra test-only scroll
-    passed the full sequence. R-16 and P-17 cleared their ledger re-checks.
-  - **Still open.** Complete the remaining macOS 27.2 checks and ledger cases above, the phone
-    journeys, and cross-family sign-off. The current RC also needs its clean Sonoma and Sequoia
-    re-checks of Notes' first-launch library actions, Processor's onboarding, and the sample
-    workflow. Earlier clean-guest smoke passes used an older build.
-  - [RC verification evidence, counts and remaining checks](../verification/evidence/core/W50.rc-reverify.md).
+- **`W50.rc-reverify` — Worktree pass complete (2026-12-06).** The host matrix and focused
+  macOS 27.2 runs at product baseline `38456873f` recorded Reader 4/4, Notes 11/11 and
+  Processor's selected workflow and Settings results. The one-line test scroll fixed the cold
+  Settings journey, which passed through all six tabs in Light and Dark. R-16 and P-17 cleared
+  their ledger re-checks.
+  - The signed Release audit passed at worktree revision `15a5971fb` (build `4738`). Clean
+    Sonoma 14.8.7 and Sequoia 15.7.7 guests passed the two first-launch re-checks and the
+    Quick Start sample from Processor OCR through Reader to a Notes source block, preview
+    and Reveal. All sample source hashes matched and both guests reported zero Suite crashes
+    or hangs. Screenshots were inspected and every disposable clone was deleted.
+  - **Remaining release sign-off evidence.** Full macOS 27.2 UI suites and `e9`–`e13` sweeps,
+    full `d1`–`d11` replay, signed Android APK and iOS simulator E2E, `e1` sanitizers, `e2`
+    leak harvest, remaining ledger dispositions (including R-12, R-13, P-23, P-39 and P-48),
+    and cross-family sign-off. Physical-device checks sit under `W40.h3`, `W40.i4` and
+    `W52.capture-android-aoa-smoke` below.
+  - [RC verification matrix, screenshots and coverage limits](../verification/evidence/core/W50.rc-reverify.md).
 
 - **`W50.rc-release-kit` [S]** (`lane: suite,docs`, `uses: light`):
   - Deliver the repeatable 1.0 release kit:
@@ -112,7 +112,8 @@ Owner updates (2026-11-30 and **2026-12-02**):
 ## Owner milestones (`## HOLD QUEUE`, updated 2026-12-02)
 
 - **`W40.g-sessions`** — **CLOSED (2026-12-02, Decision 4):** Reader, Notes, and both parts of `processor-1` were returned and all 20 follow-ups shipped; remaining Mac re-checks fold into `1.0.0-beta.1` dogfooding.
-- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — blocked on `W40.h2`, `W49.proc-pdfium-notices`, and `W50.rc-release-kit`. Owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts notarized `1.0.0-beta.1` DMG + signed Android APK + TestFlight iOS build, and installs them in `/Applications` for dogfooding.
-- **`W40.i4` (Real-iPhone Part B on TestFlight — OWNER)** — moved after `W40.h3` (blocks `W40.h4`) so Wi-Fi + Drive relay are verified directly on the TestFlight `1.0.0-beta.1` build.
+- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — blocked on `W40.h2`, `W49.proc-pdfium-notices`, and `W50.rc-release-kit`. Owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts the notarized `1.0.0-beta.1` DMG, signed Android APK and TestFlight iOS build, and installs the Mac apps in `/Applications` on physical hardware for dogfooding and the remaining Mac re-checks from `W40.g-sessions`.
+- **`W40.i4` (Real-iPhone Part B on TestFlight — OWNER)** — after `W40.h3` and before `W40.h4`, verify camera capture, Wi-Fi pairing and signed-in Drive relay on a physical iPhone with TestFlight `1.0.0-beta.1`. The earlier Part A covered cable pairing and full-resolution JPEGs on a development build.
+- **`W52.capture-android-aoa-smoke` (Physical Android cable capture — OWNER)** — on a handset with the signed APK and a signed Mac build, check accessory pairing with debugging and networking off, photo upload and Finish, interrupted-upload recovery, and the explicit ADB and Wi-Fi fallbacks. [Device checklist](items/W52.capture-android-aoa-smoke.md).
 - **`W40.h4` (Owner Acceptance + Closed Beta Pass — OWNER)** — blocked on `W40.h3` and `W40.i4`. Owner completes acceptance pass with the reconciled ledgers, runs the 3–5 person Closed Beta (`1.0.0-beta.1` → `1.0.0-rc.N`), confirms zero open `S1`/`S2` defects, and publishes Public `1.0.0`.
 - **`W42.int-s7-standalone` (OWNER)** — blocked on `W40.h4`. Retires standalone Vision OCR once Archive Suite `1.0.0` is live.

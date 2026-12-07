@@ -121,6 +121,7 @@ final class SettingsTabsUITests: XCTestCase {
                     continue
                 }
                 if title == "Processing" {
+                    settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000)
                     let banner = settings.staticTexts["ap.settings.readerOffMacGrayed"].firstMatch
                     let privacy = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
                     let turnedOn = !banner.exists
