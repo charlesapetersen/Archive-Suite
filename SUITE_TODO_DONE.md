@@ -21951,3 +21951,10 @@ No migration written: nothing to migrate.
   The SwiftUI folder-check code type-checked in isolation. The full Debug build timed out waiting for the shared Mac lock.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-proc-s212-verify -->
+
+- [x] **W50.rc2-reader-s205-verify — Route Zotero, Notes handoff, and Copy Archival Location to each row's workspace archive [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-205](verification/SUSPECTS.md#s-205--zotero-export-archive-notes-handoff-and-copy-archival-location-fail-or-misread-rows-from-secondary-workspace-archives) on `8a33545c7`. Zotero gathered no items for a secondary catalogue row alone or for a selection spanning the Finder-tag and catalogue archives. The single-archive control passed.
+  Zotero export and Add to Zotero now use each row's own archive, metadata mode, container values, and link, in selection order. The Notes source link and Copy Archival Location also use the row's archive. Durable links are refused when two open folders share an identity.
+  A separate Codex reviewer checked the baseline evidence and the routing changes. All 19 focused ArchiveReaderTests passed under the shared Mac lock. The write-surface lint and its 33 mutation checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reader-s205-verify -->

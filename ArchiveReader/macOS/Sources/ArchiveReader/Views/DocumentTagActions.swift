@@ -159,12 +159,12 @@ struct DocumentTagActions {
     }
 
     func exportToZotero() {
-        guard let navigation, let paths = libraryPaths(navigation) else { return }
+        guard let navigation, let paths = libraryPaths(navigation, acrossWorkspace: true) else { return }
         navigation.exportToZotero(paths: paths) { viewer.tagStatus = $0 }
     }
 
     func addToZotero() {
-        guard let navigation, let paths = libraryPaths(navigation) else { return }
+        guard let navigation, let paths = libraryPaths(navigation, acrossWorkspace: true) else { return }
         navigation.addToZotero(paths: paths) { viewer.tagStatus = $0 }
     }
 
@@ -174,8 +174,9 @@ struct DocumentTagActions {
     }
 
     /// The open file's path when the library holds it; otherwise the status line says why nothing happens.
-    private func libraryPaths(_ navigation: NavigationModel) -> [String]? {
-        guard let paths, !navigation.libraryFiles(atPaths: paths).isEmpty else {
+    private func libraryPaths(_ navigation: NavigationModel, acrossWorkspace: Bool = false) -> [String]? {
+        guard let paths, !(acrossWorkspace ? navigation.workspaceActionFiles(paths: paths)
+                                          : navigation.libraryFiles(atPaths: paths)).isEmpty else {
             viewer.tagStatus = "This file is not in the archive's library, so it has no archive link or Zotero entry here."
             return nil
         }

@@ -23,6 +23,13 @@ the rescan message stayed visible for over five minutes until another action
 replaced it. Both are S3 observations for 1.1.
 [VM evidence](../verification/evidence/reader/W50.rc2-vm-explore-reader.md#messy-files-corrupt-index-narrow-window-and-segment-export).
 
+## FIXED (W50.rc2-reader-s205-verify, 2026-12-07) — Research actions could miss documents from another open archive
+
+- Zotero export and Add to Zotero, New Note in Archive Notes, and Copy Archival Location now use the selected
+  document's own archive. Zotero preserves the order of a selection spanning multiple archives.
+  [Regression evidence](../verification/SUSPECTS.md#s-205--zotero-export-archive-notes-handoff-and-copy-archival-location-fail-or-misread-rows-from-secondary-workspace-archives).
+  (accepted: fixed by W50.rc2-reader-s205-verify)
+
 ## FIXED (W50.rc2-reader-s204-verify, 2026-12-07) — Shortcuts could lose a link or report a refused request as complete
 
 - Reader keeps valid links received during startup and follows them when navigation is ready. Shortcuts

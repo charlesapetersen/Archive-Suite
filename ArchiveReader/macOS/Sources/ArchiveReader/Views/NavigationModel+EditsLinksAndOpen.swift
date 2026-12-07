@@ -252,7 +252,7 @@ extension NavigationModel {
 
     var jpegPartnerUnavailableMessage: String { jpegPartnerUnavailableMessage(for: library) }
 
-    private func jpegPartnerUnavailableMessage(for archive: ArchiveLibrary) -> String {
+    func jpegPartnerUnavailableMessage(for archive: ArchiveLibrary) -> String {
         switch archive.jpegPartnerScanStatus {
         case .needsCommonParentGrant:
             return "Choose the common folder containing both “\(ReaderArchiveLayout.mainDirectoryName)” and “\(ReaderArchiveLayout.jpegDirectoryName)” to use JPEG partners."

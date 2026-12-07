@@ -13,7 +13,7 @@ extension NavigationModel {
                         report: ((String) -> Void)? = nil) {
         let files = researchExportFiles(paths: paths, currentList: currentList)
         guard !files.isEmpty, let root = rootStore.root else { return }
-        let linkContext = researchLinkTarget()
+        let linkContext = researchLinkTarget(for: rootStore, requiringJPEGScanIn: library)
         if format.isFindingAid, let refusal = linkContext.refusal {
             reportResearchStatus(refusal, report: report)
             return
@@ -127,13 +127,22 @@ extension NavigationModel {
         return pdf.pageCount
     }
 
-    func copyArchivalLocation(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
-        let files = tagTargets(paths)
-        let lookup = containerTree.map { ContainerLookup(treeRoot: $0.url) }
+    func copyArchivalLocation(paths: [String]? = nil, pasteboard: NSPasteboard = .general,
+                              report: ((String) -> Void)? = nil) {
+        let files = workspaceActionFiles(paths: paths)
+        var lookups: [ObjectIdentifier: ContainerLookup] = [:]
         var seen = Set<String>()
         let locations = files.compactMap { file -> String? in
-            let fields = containerCatalog.rows[file.path].map(Self.zoteroContainer)
-                ?? lookup?.shown(for: file.url).mapValues(\.text) ?? [:]
+            guard let store = archiveStore(containingPath: file.path), let root = store.root else { return nil }
+            let fields: [ContainerField: String]
+            if let row = containerRow(for: file.path) {
+                fields = Self.zoteroContainer(row)
+            } else {
+                let key = ObjectIdentifier(store)
+                let lookup = lookups[key] ?? ContainerLookup(treeRoot: ReaderArchiveLayout(grantedRoot: root).mainRoot)
+                lookups[key] = lookup
+                fields = lookup.shown(for: file.url).mapValues(\.text)
+            }
             let text = ResearchExport.archivalLocation(fields)
             return !text.isEmpty && seen.insert(text).inserted ? text : nil
         }
@@ -141,21 +150,15 @@ extension NavigationModel {
             reportResearchStatus("No archival location is recorded for the selection.", report: report)
             return
         }
-        NSPasteboard.general.clearContents()
-        let copied = NSPasteboard.general.setString(locations.joined(separator: "\n"), forType: .string)
+        pasteboard.clearContents()
+        let copied = pasteboard.setString(locations.joined(separator: "\n"), forType: .string)
         reportResearchStatus(copied ? "Copied archival location." : "Could not copy the archival location.", report: report)
     }
 
     func newNoteInArchiveNotes(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
-        let files = tagTargets(paths)
-        guard files.count == 1, let file = files.first else { return }
-        let linkContext = researchLinkTarget()
-        guard let target = linkContext.target, let index = library.jpegPartnerIndex else {
-            reportResearchStatus(linkContext.refusal ?? jpegPartnerUnavailableMessage, report: report)
-            return
-        }
-        guard let source = ArchiveLinkWriter.durableLink(for: file.url, target: target, jpegPartnerIndex: index) else {
-            reportResearchStatus("This document belongs to a different archive.", report: report)
+        let context = notesSourceLink(paths: paths)
+        guard let source = context.link else {
+            if let refusal = context.refusal { reportResearchStatus(refusal, report: report) }
             return
         }
         let bundleID = "com.archivenotes.app"
@@ -190,9 +193,38 @@ extension NavigationModel {
         }
     }
 
+    func notesSourceLink(paths: [String]? = nil) -> (link: DurableLink?, refusal: String?) {
+        let files = workspaceActionFiles(paths: paths)
+        guard files.count == 1, let file = files.first else { return (nil, nil) }
+        let wrongArchive = "This document belongs to a different archive."
+        guard let archive = workspaceArchive(containingPath: file.path) else { return (nil, wrongArchive) }
+        let context = workspaceResearchLinkTarget(for: archive, requiringJPEGScan: true)
+        guard let target = context.target else { return (nil, context.refusal) }
+        guard let source = ArchiveLinkWriter.durableLink(for: file.url, target: target,
+                                                        jpegPartnerIndex: archive.library.jpegPartnerIndex) else {
+            return (nil, wrongArchive)
+        }
+        return (source, nil)
+    }
+
+    func workspaceResearchLinkTarget(for archive: WorkspaceArchive, requiringJPEGScan: Bool = false)
+        -> (target: ArchiveLinkTarget?, refusal: String?) {
+        let store = archive.store
+        let context = researchLinkTarget(for: store, requiringJPEGScanIn: requiringJPEGScan ? archive.library : nil)
+        if let marker = context.target?.marker,
+           workspaceRoots.contains(where: { item in
+               guard item.store !== store, let root = item.store.root else { return false }
+               return RootMarkerState.reading(root).durableMarker?.guid == marker.guid
+           }) {
+            return (nil, "More than one open folder has this archive’s identity. Close one copy and try again.")
+        }
+        return context
+    }
+
     /// These commands read an existing identity. Choosing the archive folder is the normal way to establish it.
-    private func researchLinkTarget() -> (target: ArchiveLinkTarget?, refusal: String?) {
-        guard let root = rootStore.root, let rootPath = rootStore.discoveredPathPrefix else {
+    private func researchLinkTarget(for store: RootFolderStore, requiringJPEGScanIn archive: ArchiveLibrary?)
+        -> (target: ArchiveLinkTarget?, refusal: String?) {
+        guard let root = store.root, let rootPath = store.discoveredPathPrefix else {
             return (nil, "Choose an archive folder first.")
         }
         let markerState = RootMarkerState.reading(root)
@@ -200,8 +232,8 @@ extension NavigationModel {
             return (nil, markerState.degradation?.message
                 ?? "Choose the archive folder again to set up durable archive links.")
         }
-        guard library.jpegPartnerScanStatus == .ready, library.jpegPartnerIndex?.isClean == true else {
-            return (nil, jpegPartnerUnavailableMessage)
+        if let archive, archive.jpegPartnerScanStatus != .ready || archive.jpegPartnerIndex?.isClean != true {
+            return (nil, jpegPartnerUnavailableMessage(for: archive))
         }
         return (ArchiveLinkTarget(rootPath: rootPath, marker: marker,
                                   mainRootPath: ReaderArchiveLayout(grantedRoot: root).mainRoot.path), nil)

@@ -17,7 +17,7 @@ extension NavigationModel {
     /// `paths` nil exports the list's selection; the document window passes its open file, and `report` receives each
     /// status line so its own status bar can show it (W49.reader-doc-window-parity).
     func exportToZotero(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
-        let files = tagTargets(paths)
+        let files = workspaceActionFiles(paths: paths)
         guard !files.isEmpty else { return }
         guard let gather = zoteroGathererWithLinks(files) else {
             reportZoteroLinkFailure(report)
@@ -63,7 +63,7 @@ extension NavigationModel {
     /// its connector (`ZoteroConnector`), with the subjects as tags, which the CSL-JSON file cannot carry. Zotero saves
     /// them into the library or collection selected in it. Nothing is written on this Mac.
     func addToZotero(paths: [String]? = nil, report: ((String) -> Void)? = nil) {
-        let files = tagTargets(paths)
+        let files = workspaceActionFiles(paths: paths)
         guard !files.isEmpty else { return }
         guard let gather = zoteroGathererWithLinks(files) else {
             reportZoteroLinkFailure(report)
@@ -91,43 +91,75 @@ extension NavigationModel {
         report?(message)
     }
 
+    private struct ZoteroArchiveBatch: Sendable {
+        let root: URL
+        let target: ArchiveLinkTarget
+        let index: JPEGPartnerIndex?
+        let usesCatalogue: Bool
+        let memory: CatalogueReader.ReadMemory?
+        var entries: [(offset: Int, url: URL, source: ZoteroSource)] = []
+    }
+
     func zoteroGathererWithLinks(_ files: [ArchiveFile]) -> (@Sendable () -> [ZoteroSource])? {
-        guard let root = rootStore.root, let path = rootStore.discoveredPathPrefix,
-              let marker = RootMarkerState.reading(root).durableMarker else { return nil }
-        let target = ArchiveLinkTarget(rootPath: path, marker: marker,
-                                       mainRootPath: ReaderArchiveLayout(grantedRoot: root).mainRoot.path)
-        let index = library.jpegPartnerIndex.flatMap { $0.isClean ? $0 : nil }
-        let links = files.compactMap {
-            ArchiveLinkWriter.durableLink(for: $0.url, target: target, jpegPartnerIndex: index)?.url.absoluteString
+        var batches: [ObjectIdentifier: ZoteroArchiveBatch] = [:]
+        for (offset, file) in files.enumerated() {
+            guard let archive = workspaceArchive(containingPath: file.path), let root = archive.store.root else {
+                return nil
+            }
+            let key = ObjectIdentifier(archive.store)
+            if batches[key] == nil {
+                guard let target = workspaceResearchLinkTarget(for: archive).target else { return nil }
+                batches[key] = ZoteroArchiveBatch(
+                    root: root, target: target, index: archive.library.jpegPartnerIndex.flatMap { $0.isClean ? $0 : nil },
+                    usesCatalogue: archive.library.usesCatalogue, memory: archive.library.catalogueSnapshot?.memory
+                )
+            }
+            guard let target = batches[key]?.target,
+                  let link = ArchiveLinkWriter.durableLink(for: file.url, target: target,
+                                                          jpegPartnerIndex: batches[key]?.index) else { return nil }
+            let source = ZoteroSource(fileName: file.name, container: Self.zoteroContainer(containerRow(for: file.path)),
+                                     link: link.url.absoluteString)
+            batches[key]?.entries.append((offset, file.url, source))
         }
-        guard links.count == files.count else { return nil }
-        let urls = files.map(\.url)
-        let usesCatalogue = library.usesCatalogue
-        let tree = containerTree?.url ?? ContainerLookup.treeRoot(forGrantedRoot: root)
-        // The library's last pass lets a walk for a split document's owner skip every unchanged file's parse.
-        let memory = library.catalogueSnapshot?.memory
+
+        // A catalogue may need one inventory walk per archive. Keep each row's place even when it yields several items.
+        let prepared = Array(batches.values)
+        let count = files.count
         return {
             CorpusWalker.withDatalessMaterializationDisabled {
-                let scoped = root.startAccessingSecurityScopedResource()
-                defer { if scoped { root.stopAccessingSecurityScopedResource() } }
-                let sources = zip(urls, links).map { url, link in
-                    var source = ZoteroSource(fileName: url.lastPathComponent, link: link)
-                    if !usesCatalogue {
-                        switch CorpusWalker.inspect(url, predicate: { _ in true }) {
-                        case .tracked(let entry) where !entry.isDataless:
-                            source.tags = DocumentTags.parse(raw: entry.tagNames, labelNumber: entry.labelNumber)
-                        case .tracked:
-                            source.catalogueUnavailable = "the archive file is not downloaded"
-                        default:
-                            source.catalogueUnavailable = "the archive file could not be read"
-                        }
+                var byFile = [[ZoteroSource]](repeating: [], count: count)
+                for batch in prepared {
+                    for (entry, sources) in zip(batch.entries, Self.gatherZoteroBatch(batch)) {
+                        byFile[entry.offset] = sources
                     }
-                    return source
                 }
-                return Self.gatherZotero(sources, urls: urls, tree: tree,
-                                         catalogueRoot: usesCatalogue ? root : nil, memory: memory)
+                return byFile.flatMap { $0 }
             }
         }
+    }
+
+    nonisolated private static func gatherZoteroBatch(_ batch: ZoteroArchiveBatch) -> [[ZoteroSource]] {
+        let scoped = batch.root.startAccessingSecurityScopedResource()
+        defer { if scoped { batch.root.stopAccessingSecurityScopedResource() } }
+        let tree = ReaderArchiveLayout(grantedRoot: batch.root).mainRoot
+        let urls = batch.entries.map(\.url)
+        if batch.usesCatalogue {
+            return gatherCatalogueZoteroByFile(batch.entries.map(\.source), urls: urls, tree: tree, root: batch.root,
+                                               memory: batch.memory, identifyPDF: CataloguePDFIdentity.identify)
+        }
+        let sources = batch.entries.map { entry in
+            var source = entry.source
+            switch CorpusWalker.inspect(entry.url, predicate: { _ in true }) {
+            case .tracked(let entry) where !entry.isDataless:
+                source.tags = DocumentTags.parse(raw: entry.tagNames, labelNumber: entry.labelNumber)
+            case .tracked:
+                source.catalogueUnavailable = "the archive file is not downloaded"
+            default:
+                source.catalogueUnavailable = "the archive file could not be read"
+            }
+            return source
+        }
+        return gatherZotero(sources, urls: urls, tree: tree).map { [$0] }
     }
 
     /// The catalogue's sources for `urls` under the granted `root`: each file's record read again from disk, as
@@ -136,6 +168,14 @@ extension NavigationModel {
                                                   memory: CatalogueReader.ReadMemory? = nil,
                                                   identifyPDF: @escaping CatalogueReader.IdentifyPDF
                                                       = CataloguePDFIdentity.identify) -> [ZoteroSource] {
+        gatherCatalogueZoteroByFile(sources, urls: urls, tree: tree, root: root, memory: memory,
+                                   identifyPDF: identifyPDF).flatMap { $0 }
+    }
+
+    nonisolated private static func gatherCatalogueZoteroByFile(
+        _ sources: [ZoteroSource], urls: [URL], tree: URL?, root: URL, memory: CatalogueReader.ReadMemory?,
+        identifyPDF: @escaping CatalogueReader.IdentifyPDF
+    ) -> [[ZoteroSource]] {
         let lookup = tree.map(ContainerLookup.init(treeRoot:))
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
@@ -146,7 +186,7 @@ extension NavigationModel {
         var resolved = CatalogueSourceFacts.resolve(relative.compactMap { $0.map { .init(relativePath: $0) } },
                                                     grantedRoot: root, inventoryForForeignOwners: true,
                                                     memory: memory, identifyPDF: identifyPDF).makeIterator()
-        return zip(sources, zip(urls, relative)).flatMap { source, file -> [ZoteroSource] in
+        return zip(sources, zip(urls, relative)).map { source, file -> [ZoteroSource] in
             let (url, path) = file
             let resolution = path == nil ? .unavailable(.invalid(.root)) : resolved.next() ?? .unavailable(.invalid(.root))
             let container = source.container.isEmpty ? lookup?.shown(for: url).mapValues(\.text) ?? [:] : source.container

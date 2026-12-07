@@ -3,8 +3,10 @@ import ArchiveCore
 import Combine
 
 extension NavigationModel {
-    var workspaceRoots: [(store: RootFolderStore, library: ArchiveLibrary, indexer: ContentIndexer,
-                          exclusions: ExcludedFoldersStore)] {
+    typealias WorkspaceArchive = (store: RootFolderStore, library: ArchiveLibrary, indexer: ContentIndexer,
+                                  exclusions: ExcludedFoldersStore)
+
+    var workspaceRoots: [WorkspaceArchive] {
         [(rootStore, library, indexer, excludedFolders)] + additionalRoots.map {
             ($0.store, $0.library, $0.indexer, $0.exclusions)
         }
@@ -20,12 +22,20 @@ extension NavigationModel {
     }
 
     func archiveStore(containingPath path: String) -> RootFolderStore? {
+        workspaceArchive(containingPath: path)?.store
+    }
+
+    func workspaceArchive(containingPath path: String) -> WorkspaceArchive? {
         let candidate = LibraryIndexPath(path)
         return workspaceRoots.first { item in
             guard let prefix = item.store.discoveredPathPrefix else { return false }
             let root = LibraryIndexPath(prefix)
             return candidate == root || candidate.isContained(in: root)
-        }?.store
+        }
+    }
+
+    func workspaceActionFiles(paths: [String]?) -> [ArchiveFile] {
+        paths.map { presentationLibrary.files(atPaths: $0) } ?? selectedFiles
     }
 
     func allowsArchive(_ url: URL, except store: RootFolderStore) -> Bool {
@@ -403,7 +413,7 @@ extension NavigationModel {
 
 extension NavigationModel {
     func copyWorkspaceArchiveLinks(paths: [String]?) {
-        let files = paths.map { presentationLibrary.files(atPaths: $0) } ?? selectedFiles
+        let files = workspaceActionFiles(paths: paths)
         guard !files.isEmpty else { return }
         var entries: [ArchiveLinkPayload.Entry] = []
         for file in files {

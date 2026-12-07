@@ -1,4 +1,6 @@
+import AppKit
 import ArchiveCore
+import CoreGraphics
 import XCTest
 @testable import ArchiveReader
 
@@ -107,6 +109,121 @@ final class ReaderWorkspaceTests: XCTestCase {
         reopened.clear()
         XCTAssertFalse(RootFolderStore(defaults: defaults, bookmarkKey: bookmarkKey).hasSavedBookmark)
         XCTAssertTrue(RootFolderStore(defaults: defaults).hasSavedBookmark)
+    }
+
+    func testResearchActionsUseTheSelectedRowsArchives() async throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let primary = scratch.appendingPathComponent("Primary", isDirectory: true)
+        let secondary = scratch.appendingPathComponent("Secondary", isDirectory: true)
+        let primaryBox = primary.appendingPathComponent("Box 1", isDirectory: true)
+        let secondaryTree = secondary.appendingPathComponent("Archival Photos", isDirectory: true)
+        let secondaryBox = secondaryTree.appendingPathComponent("Box 2", isDirectory: true)
+        let jpegPath = "Archival Photos JPEGS/Box 2/letter.jpg"
+        let jpeg = secondary.appendingPathComponent(jpegPath)
+        for folder in [primaryBox, secondaryBox, jpeg.deletingLastPathComponent()] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try Data("Scratch JPEG partner".utf8).write(to: jpeg)
+        for tree in [primary, secondaryTree] {
+            try ContainerFileStore.writeLevelMap(.init(levels: [.box]), root: tree.resolvingSymlinksInPath(), expecting: nil)
+        }
+        for name in ["letter.pdf", "report.pdf"] {
+            let pdf = primaryBox.appendingPathComponent(name)
+            try TestPDFBuilder.textPDFData(pages: ["Finder archive"]).write(to: pdf)
+            try (pdf as NSURL).setResourceValue(["Unread", "1901", "Finder subject"], forKey: .tagNamesKey)
+        }
+        try writeCatalogueLetter(to: secondaryBox.appendingPathComponent("letter.pdf"))
+
+        let defaults = fixtureDefaults()
+        XCTAssertNil(RootFolderStore(defaults: defaults).setRoot(primary))
+        let primaryIndex = ContentIndexer(url: scratch.appendingPathComponent("primary.sqlite3"))
+        let model = NavigationModel(defaults: defaults, indexer: primaryIndex, workspaceCacheDirectory: scratch)
+        model.filter = LibraryFilter()
+        try await waitUntil { model.displayed.count == 2 }
+        let primaryRows = model.displayed.sorted { $0.name < $1.name }
+        let primaryGUID = try XCTUnwrap(model.rootStore.rootMarker?.guid)
+        let primaryLinks: [DurableLink] = primaryRows.map {
+            .readerReveal(rootGUID: primaryGUID, relativePath: "Box 1/\($0.name)", page: nil)
+        }
+        let singleArchive = try XCTUnwrap(model.zoteroGathererWithLinks(primaryRows))()
+        XCTAssertEqual(singleArchive.compactMap { $0.link.flatMap(URL.init(string:)).flatMap(DurableLink.init(url:)) },
+                       primaryLinks)
+
+        model.addArchive(secondary)
+        let entry = try XCTUnwrap(model.additionalRoots.first)
+        try await waitUntil {
+            model.displayed.count == 3 && entry.library.usesCatalogue && entry.library.jpegPartnerScanStatus == .ready
+                && model.library.jpegPartnerScanStatus == .ready && model.presentationContainerRows.count == 3
+        }
+        let secondaryRow = try XCTUnwrap(entry.library.files.first)
+        let secondaryGUID = try XCTUnwrap(entry.store.rootMarker?.guid)
+        let secondaryLink = DurableLink.readerReveal(rootGUID: secondaryGUID,
+                                                    relativePath: "Archival Photos/Box 2/letter.pdf",
+                                                    page: nil, jpegRelativePath: jpegPath)
+        model.selection = [secondaryRow.id]
+        XCTAssertEqual(model.selectedFiles.map(\.path), [secondaryRow.path])
+        let selected = model.zoteroGathererWithLinks(model.selectedFiles)?() ?? []
+        XCTAssertEqual(selected.compactMap { $0.link.flatMap(URL.init(string:)).flatMap(DurableLink.init(url:)) },
+                       [secondaryLink])
+        XCTAssertEqual(selected.first.flatMap { ZoteroExport.item($0)["title"] as? String }, "Catalogue letter")
+        XCTAssertEqual(selected.first?.container[.container], "Box 2")
+
+        let paths = [primaryRows[0].path, secondaryRow.path, primaryRows[1].path]
+        let mixed = model.zoteroGathererWithLinks(model.workspaceActionFiles(paths: paths))?() ?? []
+        XCTAssertEqual(mixed.compactMap { $0.link.flatMap(URL.init(string:)).flatMap(DurableLink.init(url:)) },
+                       [primaryLinks[0], secondaryLink, primaryLinks[1]])
+        XCTAssertEqual(mixed.compactMap { $0.container[.container] }, ["Box 1", "Box 2", "Box 1"])
+        XCTAssertEqual(mixed.first?.tags?.subjects, ["Finder subject"])
+
+        XCTAssertEqual(model.notesSourceLink().link, secondaryLink)
+        XCTAssertEqual(model.notesSourceLink(paths: [secondaryRow.path]).link, secondaryLink)
+        XCTAssertEqual(model.notesSourceLink(paths: [primaryRows[0].path]).link, primaryLinks[0])
+        XCTAssertNil(model.notesSourceLink(paths: paths).link)
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        model.copyArchivalLocation(pasteboard: pasteboard)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Box 2")
+        model.copyArchivalLocation(paths: paths, pasteboard: pasteboard)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Box 1\nBox 2")
+
+        // An open copy can share the same durable identity, which link resolution cannot disambiguate.
+        let marker = try Data(contentsOf: primary.appendingPathComponent(RootMarker.filename))
+        try marker.write(to: secondary.appendingPathComponent(RootMarker.filename), options: .atomic)
+        XCTAssertNil(model.zoteroGathererWithLinks([secondaryRow]))
+        XCTAssertNil(model.notesSourceLink().link)
+        XCTAssertTrue(model.notesSourceLink().refusal?.contains("More than one open folder") == true)
+        model.copyArchivalLocation(pasteboard: pasteboard)
+        XCTAssertEqual(pasteboard.string(forType: .string), "Box 2")
+
+        model.removeArchive(entry)
+        primaryIndex.startIndexing([])
+        await primaryIndex.closeForTesting()
+        await entry.indexer.closeForTesting()
+    }
+
+    private func writeCatalogueLetter(to url: URL) throws {
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let packet = Data("""
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        </rdf:RDF>
+        </x:xmpmeta>
+        """.utf8)
+        var bounds = CGRect(x: 0, y: 0, width: 60, height: 60)
+        let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &bounds, nil))
+        pdf.addDocumentMetadata(try XCTUnwrap(identity.adding(to: packet)) as CFData)
+        pdf.beginPDFPage(nil)
+        pdf.fill(bounds.insetBy(dx: 10, dy: 10))
+        pdf.endPDFPage()
+        pdf.closePDF()
+        let document = UUID()
+        try Data("""
+        {"schema":1,"fileID":"\(identity.fileID)","contentRevision":"\(identity.contentRevision)",
+         "revision":"\(UUID())","parents":[],"fileFields":{},
+         "pages":[{"id":"\(UUID())","physicalIndex":0,"documentID":"\(document)","role":"searchable"}],
+         "documents":[{"id":"\(document)","ownerFileID":"\(identity.fileID)","fields":{
+          "title":{"state":"value","value":"Catalogue letter","fieldRevision":"\(UUID())","origin":"user"}}}]}
+        """.utf8).write(to: url.appendingPathExtension("archivesuite.json"))
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
