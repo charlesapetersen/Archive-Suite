@@ -9,8 +9,9 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b1`, 2026-10-12.
   `W23.m9`, `W24.jpeg1`, `W24.cal1-reader`, `W26.walk2`, `W14.2-fu`). `SPEC/tag-format.md` is the contract
   behind R-05 and R-45.
 - **Sources and code read at:** `caefe33a`.
-- **Count:** `unproven 25 · works 20 · broken 2 · fixed-pending-recheck 0 · dropped 1` (2026-12-06: R-16
-  passed the RC re-check. The remaining broken rows are R-12 and R-13.)
+- **RC2 triage:** [2026-12-07 review of the 25 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
+- **Count:** `unproven 25 · works 21 · broken 1 · fixed-pending-recheck 0 · dropped 1` (2026-12-07:
+  R-12 passed the RC2 re-check. R-13 still awaits its scale re-check.)
   Earlier: Updated by `W40.g1-reader-2-ledger`, 2026-11-06, from the owner's Reader session 2 ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md)) and what it left on disk ([`evidence/reader/W40.g1-reader-2-ledger-on-disk.md`](evidence/reader/W40.g1-reader-2-ledger-on-disk.md)).
 
 **Runtime evidence, for every row below: none yet.** The W40.a3 full VM suite
@@ -277,10 +278,15 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   `.testPassOnUnopenableIndexReportsUnavailable`.
 - **Runtime evidence:** [S-003 independent Reader VM run](evidence/reader/W49.reader-s003-reproduce-check.md).
   The list shows “No matches” alongside the unavailable-index status.
-- **Status:** `broken` · S3 · `W49.fix-reader-dead-index-overlay`
+  The [RC2 off-screen replay](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-12--failed-content-index)
+  at `6687f0ae0` showed the amber status and “OCR search unavailable” overlay with Rescan. After scratch
+  repair, a matching search recovered and a genuinely empty search showed “No matches”.
+- **Status:** `works`
 - **History:**
   - 2026-10-12 W40.b1 — row written, `unproven`.
   - 2026-11-21 W49.reader-s003-reproduce-check — independently reproduced the misleading empty-list message.
+  - 2026-12-07 W50.rc2-reverify-journeys-ledgers — `broken` → `works` after independent replay of
+    `W49.fix-reader-dead-index-overlay` (`f991191d7`).
 
 ### R-13 · The navigation table and its columns
 

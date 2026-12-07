@@ -13,6 +13,8 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b2`, 2026-10-12.
   `W23.m9`/`-fu3`, `W23.m14`/`-fu`, `W37.dual-date`, `W24.cal1`, `W24.cal1-toggle`, `W24.cal1-validator`,
   and the W0–W8 records under §*Archive Notes — NEW APP*.
 - **Sources and code read at:** `9e8959ef`.
+- **RC2 triage:** The [2026-12-07 review](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage)
+  covers the 27 unproven rows.
 - **Count:** `unproven 27 · works 25` (2026-11-26, after `W40.h2` re-checked the `fixed-pending-recheck` rows at HEAD: works: N-04, N-07, N-11, N-12, N-14, N-16, N-17, N-19, N-20, N-21, N-26, N-29, N-32, N-34, N-35, N-36, N-37, N-41, N-43, N-44, N-45, N-49, N-50, N-51, N-52).
   Earlier: Updated by `W40.g2-notes-2-ledger` from the owner's Notes session 2, 2026-11-06 ([`sessions/notes-2-returned.md`](sessions/notes-2-returned.md)) and what it left on disk ([`evidence/notes/W40.g2-notes-2-ledger-on-disk.md`](evidence/notes/W40.g2-notes-2-ledger-on-disk.md)): of the nine rows waiting for that recheck, seven to `works`, N-26 to `broken`, and N-22 back to `unproven`; N-04, N-17, N-20, N-21, N-29, N-32, N-36 and N-43 to `works`; N-19 to `broken`. N-26 back to `fixed-pending-recheck` by W40.fix-notes-folder-drag-again (2026-11-08), N-19 by W40.fix-notes-date-cell-erase (2026-11-08, reconciled 2026-11-10).
 
@@ -1134,7 +1136,8 @@ are `ArchiveNotesTests` (unit, app-hosted), `ArchiveNotesUITests` (XCUITest, VM 
   `runSearchAwaitingResult`, which skips the debounce but runs the same `beginSearch`/`applySearch`);
   `ArchiveNotesTests/NotesIndexTests.bm25TitleOutranksBody`.
 - **Runtime evidence:** none
-- **Status:** `unproven`
+- **Status:** `unproven` · [S-213](SUSPECTS.md#s-213--notes-can-keep-stale-keyword-results-after-reload-library)
+  tracks whether an unchanged keyword query retains old results and excerpts after Reload Library.
 - **History:**
   - 2026-10-12 W40.b2 — row written, `unproven`.
 - **Notes:** `W9.e2-search` ran `NotesE2SearchTests` 2/2 VM-green at checkpoint `850aac3` (the body-only word
@@ -1190,11 +1193,10 @@ are `ArchiveNotesTests` (unit, app-hosted), `ArchiveNotesUITests` (XCUITest, VM 
   - 2026-10-12 W40.b2 — row written, `unproven`.
   - 2026-11-06 W40.g2-notes-2-ledger — runtime evidence for saving and editing a smart folder from Advanced Search; stays `unproven`: the filter bar's own Save as Smart Folder and the live count were not shown. Edit ▸ Advanced Search… was not in the menu bar for the owner and ⇧⌥⌘F did nothing (row 23, `W40.fix-notes-advanced-search-menu`, to reproduce); its tag rule neither autocompletes nor makes chips (row 24, `W40.fix-notes-tag-fields`).
 - **Notes:** `W9.e2-search` added the smart-folder test to `NotesE2SearchTests` (tag-saved and keyword-saved
-  folders, `kind: smart` in `organization.json`, scoping), and `testW9D9_…` was already on main. Source conflict
-  confirmed in code: `currentUserFilter` (`Core/NotesNavigationModel.swift:269`) folds the live keyword into
-  `searchText`, which `NotesFilter.matches` tests as a title substring (`Models/NotesFilter.swift:107-108`). A
-  smart folder saved from a body-only word therefore does not match the note that contains it. The promise
-  sources record this as design. A smart folder saved with a tag facet also inherits `S-012`.
+  folders, `kind: smart` in `organization.json`, scoping), and `testW9D9_…` was already on main. The earlier
+  title-substring limitation predates `W40.notes-advanced-search`. The current save path
+  (`NotesNavigationModel.saveAsSmartFolder`) stores the keyword as a full-text rule.
+  `W49.fix-notes-tag-filter-case` cleared S-012.
 
 ## Reader sources and provenance
 

@@ -8,6 +8,7 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b3`, 2026-10-21.
   checklist §2.0-2.14, Tier 2D driver list), `ArchiveProcessor/LIVE_CAPTURE_ANDROID_TEST.md` (Runs A-C, Mac side
   only), and `SPEC/tag-format.md` (§Invariants 3, 5, 6, 7 and §2-page PDF structure).
 - **Sources read at:** `8a03097c`; code traced at the same commit.
+- **RC2 triage:** [2026-12-07 review of the 30 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
 - **Count:** `unproven 30 · works 17 · broken 3 · unverifiable-here 1 · verified 2` (2026-12-06:
   P-17 passed the RC re-check. P-23, P-39 and P-48 await their RC re-checks. P-10 is unverifiable here.
   P-25 and P-26 retain the status `verified` pending their owner item.)
@@ -898,7 +899,8 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Real-path test:** `scripts/test-controlled-vocabulary.sh` compiles the real `ControlledVocabulary.swift`. The CSV
   parser (`Views/SettingsView.swift:1105`, private) is untested.
 - **Runtime evidence:** none.
-- **Status:** `unproven`
+- **Status:** `unproven` · [S-214](SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two)
+  tracks quoted fields split during CSV import.
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
 - **Notes:** a non-UTF-8 CSV is ignored silently (`:1106`).

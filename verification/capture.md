@@ -112,6 +112,9 @@ not of sign-in, which cannot work with the placeholder client id.
 
 ## Feature ledger
 
+The [2026-12-07 RC2 triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage)
+reviews the 20 unproven companion rows against the active companion and relay suspects.
+
 Written by `W40.b4`, 2026-10-21.
 
 - **Sources the promises were written from (rule 3):** `ArchiveProcessor/README.md` §Live Capture (On the phone,
@@ -367,7 +370,8 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Status:** `unproven`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
-- **Notes:** Drive carries no heartbeat (suspect S-038, Mac side).
+- **Notes:** Drive carries pending counts after the S-038 fix. The Android app's live delivery and
+  the restored-session behavior are tracked with P-48.
 
 ### C-13 · Android · USB with no shared Wi-Fi
 

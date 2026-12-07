@@ -2814,3 +2814,19 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Reproduced behaviour:** Stop a running batch, then Resume Run with the same URL list in the same window. The resumed run completes, but Start and its shortcut stay blocked on “Checking the selected folders…”. Clearing and re-adding the identical files restores Start. Both the on-screen Cancel and the Processing menu's Stop reproduced the same outcome. Clearing `migrationPreviewFiles` leaves the Start gate waiting when the `.task(id: droppedFiles)` identity stays equal.
 - **Regression:** Hold a generated scratch batch in OCR with the offline reader, stop, resume and wait for successful completion. Require Start to re-enable for the existing selection. Check that a changed selection and an invalid staged migration input still go through the folder validation. [VNC and accessibility evidence](evidence/processor/W50.rc2-vm-explore-processor.md#s-212--start-stays-disabled-after-resuming-the-same-file-selection).
 - **Status:** `open` · `W50.rc2-proc-s212-verify`.
+
+### S-213 · Notes can keep stale keyword results after Reload Library
+
+- **Raised:** 2026-12-07 · Codex RC2 ledger triage at `6687f0ae0` · S2 source suspect (N-31).
+- **Where:** `ArchiveNotes/macOS/Sources/ArchiveNotes/Core/NotesModel+LibraryIndex.swift` (`reloadLibrary`, `reloadItems`) and `Core/NotesNavigationModel.swift` (the `model.$allItems` subscription, `applySearch`).
+- **Suspected behaviour:** Reload Library updates the disk-backed FTS index and publishes fresh items. The navigation model recomputes the list with its previous keyword result IDs, ranks and excerpts. It refreshes saved scope text rules on the item update but does not rerun the active keyword query. A changed note could stay hidden or keep appearing with an obsolete excerpt until the user changes the search.
+- **Would confirm or clear it:** In a scratch library, search for a body-only word, remove it from one note and add it to a second note on disk, then choose File ▸ Reload Library while keeping the search text. Require the list and excerpt to follow the refreshed index. Clear and re-enter the same query as a control. If confirmed, cover the normal editor save path too.
+- **Status:** `open` · `W50.rc2-notes-s213-verify`. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
+
+### S-214 · Processor can split one quoted CSV vocabulary term into two
+
+- **Raised:** 2026-12-07 · Codex RC2 ledger triage at `6687f0ae0` · S2 source suspect (P-36).
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsOutputTab.swift` (`TagVocabularySheet.load(from:)`).
+- **Suspected behaviour:** Import from CSV splits every comma, including a comma inside a quoted field. The current split turns a valid CSV field `"Washington, DC"` into `"Washington` and `DC"`. If the user uses the imported list to constrain automatic tagging, the intended term is unavailable and the two fragments may be treated as allowed terms.
+- **Would confirm or clear it:** Import a synthetic UTF-8 CSV containing `"Washington, DC"` and `Labor` through Settings ▸ Output. Check the preview and the vocabulary the next scratch run receives. Cover the same input by drop, and preserve plain text, case-insensitive deduplication and ordinary unquoted CSV imports.
+- **Status:** `open` · `W50.rc2-proc-s214-verify`. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
