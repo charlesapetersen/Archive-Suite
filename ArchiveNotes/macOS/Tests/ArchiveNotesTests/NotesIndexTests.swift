@@ -165,7 +165,7 @@ import Foundation
                      datePrecision: datePrecision, dateUncertain: dateUncertain,
                      sortDate: sortDate, quality: quality, created: created,
                      modified: modified, managedTags: managedTags, sourceCount: sourceCount,
-                     linkedDocs: linkedDocs)
+                     linkedDocs: linkedDocs, fileRef: nil, capturedAt: .now)
     }
 
     private func cleanup(_ dir: URL) {

@@ -33,7 +33,8 @@ import Foundation
         NoteIndexRow(id: id, mtime: 1, title: title, kind: .note, tags: "",
                      body: body, date: nil, datePrecision: nil,
                      dateUncertain: false, sortDate: nil, quality: nil, created: Date(),
-                     modified: Date(), managedTags: "[]", sourceCount: 0)
+                     modified: Date(), managedTags: "[]", sourceCount: 0,
+                     fileRef: nil, capturedAt: .now)
     }
 
     /// A setup failure must throw AND leave nothing behind, so the retry after the bad file is

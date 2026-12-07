@@ -218,7 +218,8 @@ struct NotesAdvancedSearchTests {
         return NoteIndexRow(id: id, mtime: 0, title: title, kind: .note, tags: tags,
                             body: body, date: nil, datePrecision: nil,
                             dateUncertain: false, sortDate: nil, quality: nil, created: t,
-                            modified: t, managedTags: "[]", sourceCount: 0)
+                            modified: t, managedTags: "[]", sourceCount: 0,
+                            fileRef: nil, capturedAt: .now)
     }
 
     /// Three notes: "Budget memo" (body: balanced budget, deficit), "Deficit hawks" (body: Stockman), and
