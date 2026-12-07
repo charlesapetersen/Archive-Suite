@@ -2082,3 +2082,57 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `CaptureSession.startCloudRelay`, its `.driveCredentialsChanged` observer, and `relayReceiverDidFail`; `SettingsCaptureTab.signOutDrive`; `DriveAuth.accessToken`; `LiveCaptureView.pairingPayload`. The notification-to-start path was added in `008dd7ed8`.
 - **Reproduced:** Codex ran the windowless app at `e92a02e2c` with a scratch backup, fake credentials, and fake Google HTTP. After a Settings credential-change notification, a running watcher kept polling the first account's folder through account change and sign-out. A refused folder setup left Cloud in the decoded QR and a later sign-in never started polling. First sign-in and the already-stopped control passed. The baseline failed five of 27 checks.
 - **Status:** `fixed` in `W49.proc-s122-verify`. The [scratch relay regression](../ArchiveProcessor/scripts/test-filerelay.sh) checks first sign-in, account change, sign-out, retry after failed folder setup, and an already-stopped session. A held poll verifies that the replacement waits for the old scan to finish and then polls only the new account's folder. The decoded QR keeps the same LAN fields and advertises Cloud once the current watcher is ready.
+
+### S-123 · Finish can stage a document while its Wi-Fi phone still has a page to send
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61`. The ordering survives the Finish rewrite in `22586a64b`.
+- **Where:** `LiveCaptureProcessor.proceedToFinishIfReady`, `completeOpenGroupsForFinish`, and `photoIngested`; `CaptureSession.completeAllOpenDocGroups` and `phonePendingCount`.
+- **Suspected behaviour:** Finish checks Drive and Android-accessory holds before force-completing open groups. The regular direct phone count is checked only afterward. The operator can save the newly offered tag card and stage a one-page document while the phone still reports a pending second page. Once that group is staged, the late page goes to the Backup Folder and is omitted from the document.
+- **Would confirm it:** In the scratch Live Capture driver, send page 1 over LAN with a fresh positive direct heartbeat. Click Finish, resolve a tag card if offered, wait for staging, then send page 2 and a zero heartbeat. Check the staged PDF, late-page notice, and Backup Folder. Run a drained direct control and the existing Drive and AOA controls.
+- **Would clear it:** A fresh positive direct count holds open-group completion, and the eventual staged document includes both pages.
+- **Status:** `open` · `W49.proc-s123-verify`.
+
+### S-124 · A queue file that cannot be retired can restore a removed batch again
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of the `e92a02e2c` recovery seam.
+- **Where:** `ProcessingQueueStore.save`, `removeQueueFile`, and `ProcessingQueueFiles.restore`.
+- **Suspected behaviour:** The store writes a replacement queue and then tries to unlink the restored files. If an old file remains readable but cannot be unlinked, both copies remain. A subsequent removal writes the updated queue, including an empty replacement when appropriate, but a fresh window or relaunch imports the obsolete queue because restore gives the replacement no authority over its predecessors. A removed or already run batch can reappear and be run again.
+- **Would confirm it:** Give a scratch predecessor file the user-immutable flag, restore its batch into a writable replacement queue, remove that batch, and release the original store. A fresh store should expose whether the removed batch came back. A writable-predecessor control and an interrupted clean-up retry should restore only the current waiting batches.
+- **Would clear it:** Restore respects the successfully saved replacement and never re-enqueues a batch solely from its obsolete predecessor.
+- **Status:** `open` · `W49.proc-s124-verify`.
+
+### S-125 · Migration Wizard handoff can replace an idle Process Files selection
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of `fbe7fa083`.
+- **Where:** `ArchiveMigrationWizardWindow.handoffStepView`; `OCRView.admitMigrationIntakeFolders`, `add`, and `replaceFiles`.
+- **Suspected behaviour:** **Send to Process Files Queue** validates the staged folders, then clears `droppedFiles` whenever the receiving run is neither active nor held. This also clears the selection's folder assignments and capture metadata. An operator who already loaded an unrelated batch and has yet to click Process loses that selection without a replacement prompt. The active-run branch already keeps the current batch and queues the migration separately.
+- **Would confirm it:** Load ordinary files into idle Process Files, then send a staged migration batch from the wizard. Check whether the original list and folder assignments vanish while the wizard reports success. Repeat while a run is active as a control.
+- **Would clear it:** Successful handoff preserves the idle selection and admits the migration as its own batch, or explicitly refuses while the idle selection is occupied.
+- **Status:** `open` · `W49.proc-s125-verify`.
+
+### S-126 · Quitting during migration filing leaves the Wizard with no route back to the saved job
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of `c25c0ac9d` and `fbe7fa083`.
+- **Where:** `ArchiveMigrationWizardWindow.init` and `onDisappear`; `MigrationWizardModel.init`, `scanAndPropose`, `fileApprovedCopies`, and `makePrivateStateDirectory`; `MigrationSession.fileApproved` and `MigrationImport.bind`.
+- **Suspected behaviour:** The filing ledger and reviewed plan survive in a private `session-UUID` directory. Resume Filing uses the directory, approved review, and destination held by the current model. A reopened app creates a fresh model at the source step. The wizard neither restores the saved model nor offers to reopen an existing session. Starting the scan again makes a different state directory, losing the original review and the binding needed for that job's safe retry.
+- **Would confirm it:** Interrupt a scratch migration after one of two approved files is filed, quit Processor, and reopen the wizard. Check whether it can reopen the reviewed job and finish against the same ledger. Keep an in-window Cancel → Resume Filing run as a control.
+- **Would clear it:** The reopened wizard can recover the original review and bound destination and finish with exactly one verified output per approved item.
+- **Status:** `open` · `W49.proc-s126-verify`.
+
+### S-127 · Facing-page filing can override a saved document boundary
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61` of `4d88db01c`.
+- **Where:** `OCRProcessor.manualSegPendingEnd`, `manualSegEndAndTag`, `outputMergeSegments`, and `catalogueDrafts`.
+- **Suspected behaviour:** Segment & Tag lets the user end a document at the first half of a split photo and give the second half a different document's tags. At output, `outputMergeSegments` forces the halves into one PDF and can split surrounding merge groups. The catalogue still uses the reviewed segmentation for document ownership and takes the merged PDF's document fields from its first input. The second approved document can lose its only catalogue representation.
+- **Would confirm it:** In a scratch Segment & Tag run, end the first of two accepted facing pages as a document, approve distinct dates or subjects for both sides, and file. Check which boundaries and fields survived in the filed PDF and companion. Use both halves in one approved segment as a control.
+- **Would clear it:** Review enforces the pair before the user commits incompatible segmentation and tags, or filing preserves both approved document identities and fields while keeping the physical pair together.
+- **Status:** `open` · `W49.proc-s127-verify`.
+
+### S-128 · DMG packaging can accept a libusb kit and apps from the wrong build
+
+- **Raised:** 2026-12-06 · `W49.proc-arch-review` · Codex source review at `4f0cb1b61`. `9d5c63bf0` makes `--no-build` the documented packaging path for a release-matched kit.
+- **Where:** `release/build-suite-dmg.sh`, `build_one` and the app identity check; `release/audit-macos-app.py`, `audit_relink_kit`.
+- **Suspected behaviour:** `--no-build` skips comparisons of each signed app's version, build, and Git SHA against the requested release. The kit auditor compares the receipt to the Processor found on disk. A stale signed Processor and its matching kit can pass while the DMG name, volume, and Agent Tools use the new requested version. Reader and Notes can likewise be from a different build.
+- **Would confirm it:** Use a scratch shell harness with signed-app and kit audit stand-ins. Supply an internally consistent older set for a new requested version and confirm the packaging script reaches staging. Repeat with one stale app and with three matching app identities. Stop before disk-image creation.
+- **Would clear it:** Packaging refuses any app whose identity disagrees with the intended release, and accepts the matching prebuilt set.
+- **Status:** `open` · `W49.proc-s128-verify`.

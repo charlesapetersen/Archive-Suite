@@ -21438,3 +21438,8 @@ the same three lines and landing them separately would silently revert part of t
   Verification: 31 ArchiveOCRBench tests, 217 segbench corpus tests, 44 OCR scorer and panel tests, and a redacted secrets scan. No source images were downloaded, API spend was $0, and no Colab GPU was used. The offline test fixtures were temporary.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261206 -->
+### W49.proc-arch-review · 2026-12-06 · delta through `4f0cb1b61`
+
+Reviewed `cf5b0d173..4f0cb1b61`, including 12 macOS Processor source commits, Android AOA, shared code, and DMG packaging. Filed S-123–S-128 for failing-test-first verification. They cover premature Wi-Fi group completion, obsolete queue recovery, replacement of an idle file list during migration handoff, Wizard recovery after quitting, facing-page grouping at filing, and stale prebuilt apps in DMG packaging. The standing item remains open. Release-driver lint, the pipeline, page-reader and local-model seam checks, and shell syntax checks passed. Source review only, with $0 spent. [Review record](old/W49.proc-arch-review-20261206-4f0cb1b61.md)
+No migration written: nothing to migrate.
+<!-- /W49.proc-arch-review-20261206-4f0cb1b61 -->
