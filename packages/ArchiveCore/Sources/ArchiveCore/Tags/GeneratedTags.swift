@@ -154,13 +154,22 @@ public struct GeneratedTags: Codable, Sendable {
 
     /// Coerce a JSON value to a trimmed non-empty String — LLMs often return year/month/day as a
     /// JSON *number* (`"year": 1987`), which `as? String` would drop, spuriously forcing a no-date.
+    /// Truncate fractional numbers toward zero and ignore numbers that cannot fit in an Int.
     public static func stringField(_ value: Any?) -> String? {
         if let s = value as? String {
             let t = s.trimmingCharacters(in: .whitespaces)
             return t.isEmpty ? nil : t
         }
+        // Foundation can bridge a Double above Int.max to Int.max. Check the Double before that cast.
+        if let d = value as? Double {
+            guard let i = Int(exactly: d.rounded(.towardZero)) else { return nil }
+            // An exact decimal below Int.min can round up to Int.min when bridged to Double.
+            if i == Int.min, let decimal = value as? NSDecimalNumber, decimal.decimalValue < Decimal(Int.min) {
+                return nil
+            }
+            return String(i)
+        }
         if let i = value as? Int { return String(i) }
-        if let d = value as? Double { return String(Int(d)) }
         return nil
     }
 }

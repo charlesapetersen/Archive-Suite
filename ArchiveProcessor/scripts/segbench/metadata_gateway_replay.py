@@ -70,8 +70,6 @@ def build():
     date_inheritance = date.split("    struct Inheritance {", 1)[1].split("    /// The trace call", 1)[0]
     date_apply = date.split("extension DateRoute.Decision {", 1)[1].split("    /// W46.date-route-header", 1)[0]
     sent_with = enclosure.split("enum EnclosureDates {", 1)[1].split("    /// An operator-typed Sent-with", 1)[0]
-    tagger = (SWIFT_APP / "Tagging/TagGenerator.swift").read_text()
-    parse_tags = tagger.split("    private func parseTagResponse", 1)[1].rsplit("}", 1)[0]
     typed = (SWIFT_APP / "Tagging/TypedDateTags.swift").read_text()
     typed_date = typed.split("    static func date(year:", 1)[1].split("    static func write(", 1)[0]
     source = build_dir / "ProductionDates.swift"
@@ -79,8 +77,7 @@ def build():
                       "extension DateRoute {\n    struct Inheritance {" + date_inheritance + "}\n"
                       "extension DateRoute.Decision {" + date_apply + "}\n"
                       "enum EnclosureDates {" + sent_with + "}\n"
-                      "enum TypedDateTags {\n    static func date(year:" + typed_date + "}\n"
-                      "enum ReplayTagger {\n    static func parseTagResponse" + parse_tags + "}\n")
+                      "enum TypedDateTags {\n    static func date(year:" + typed_date + "}\n")
     product = build_dir / "debug"
     subprocess.run(["swiftc", "-module-cache-path", build_dir / "clang-cache", "-I", product, "-L", product, "-lProcessorCore",
                     SWIFT_APP / "OCR/ImageEncoding.swift", source,

@@ -2141,7 +2141,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `GeneratedTags.stringField` in ArchiveCore and its caller `TagGenerator.parseTagResponse` in Processor.
 - **Suspected behaviour:** The model response parser hands decoded date components to `stringField`. A numeric value that fits a `Double` but exceeds the integer range reaches a trapping `Int(d)` conversion before the normal date validation can reject it.
 - **Would confirm or clear it:** Feed the production tag-response parser a synthetic out-of-range numeric year. Require a recoverable invalid-date result and preserve the existing behavior for ordinary numeric and string dates.
-- **Status:** `open` · `W50.rc2-core-s129-verify`.
+- **Status:** `fixed` · 2026-12-07 · `W50.rc2-core-s129-verify`.
+- **History:**
+  - Codex reproduced the trap at `7d52d6d01` using the verbatim production parser and a JSON year of `1e100`. A separate Codex GPT-5.6 Sol session reran the test and reproduced the same trap.
+  - Date conversion now rejects numeric overflow before Foundation can clamp a floating-point value to `Int.max`. ProcessorCore regressions cover both bounds, ordinary numeric and string dates, and retention of subjects when a date is discarded.
 
 ### S-130 · Undoing a Reader tag change can add a subject to Processor's controlled list
 

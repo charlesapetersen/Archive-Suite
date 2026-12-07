@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — An oversized date number from a model could crash tagging
+
+- Processor discards date components that exceed the integer range and keeps the rest of the model's reply. [Verification record](../verification/SUSPECTS.md#s-129--an-out-of-range-model-date-can-crash-processor) (accepted: fixed by W50.rc2-core-s129-verify)
+
 ## FIXED (2026-12-07) — Reconnecting could load the entire offline photo queue into memory
 
 - Archive Capture loads up to two queued photos at a time while sending them to the Mac. The queue keeps reporting outstanding pages and automatically retries failed transfers. [Verification record](../verification/SUSPECTS.md#s-196--reconnecting-can-load-an-entire-offline-capture-queue-into-memory) (accepted: fixed by W50.rc2-comp-s196-verify)

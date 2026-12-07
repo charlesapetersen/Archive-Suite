@@ -21789,3 +21789,10 @@ No migration written: nothing to migrate.
   Both host regressions held at two loaded JPEGs, reported 48 pending during the stall, and drained all 48 with an automatic retry and a final report of zero pending. [Host evidence and Tier-2 review](verification/evidence/capture/W50.rc2-comp-s196-verify.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s196-verify -->
+
+- [x] **W50.rc2-core-s129-verify — Reject out-of-range model date numbers [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-129](verification/SUSPECTS.md#s-129--an-out-of-range-model-date-can-crash-processor) at `7d52d6d01`. A synthetic `1e100` year trapped in the production parser, and a separate Codex GPT-5.6 Sol session reproduced the trap.
+  The app and offline benchmark replay use the same parser in ProcessorCore. ArchiveCore drops out-of-range date components and retains ordinary numeric and string dates, including the existing truncation of fractional values.
+  All 27 ProcessorCore SwiftPM tests passed. ArchiveCore reported 629 XCTest cases with 7 opt-in skips and zero failures, plus 270 passing Swift Testing cases. The write-surface lint passed, and the offline replay compiled and linked with ProcessorCore.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s129-verify -->

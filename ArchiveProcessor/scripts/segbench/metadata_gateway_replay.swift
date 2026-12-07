@@ -141,7 +141,7 @@ enum GatewayReplay {
                 imageNote: note, context: UnifiedMetadata.context(text: full, near: near))
             let separateBase = DateRoute.decide(text: own, near: near, traceRaw: answer?.trace,
                                                image: image, imageNote: note)
-            let separateTags = answer?.tagging.flatMap { ReplayTagger.parseTagResponse($0) } ?? GeneratedTags()
+            let separateTags = answer?.tagging.flatMap { TagResponseParser.parse($0) } ?? GeneratedTags()
             let a = apply(separateBase, tags: separateTags, cover: doc.cover, prior: separate)
             let b = apply(combinedBase,
                           tags: reply.map { UnifiedMetadata.tags($0, vocabulary: []) } ?? GeneratedTags(),
