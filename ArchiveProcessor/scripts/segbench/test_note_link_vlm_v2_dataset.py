@@ -897,7 +897,7 @@ class LabelingAndAuditTests(unittest.TestCase):
                 self.assertTrue(res_a["ok"])
                 self.assertEqual(res_a["boxes"], [{"label": "3", "bbox_2d": [10.0, 12.0, 24.0, 30.0]}])
                 cmd_a, env_a = captured_agy[0]
-                self.assertIn("-p", cmd_a)
+                self.assertTrue(any(arg.startswith("-p=") for arg in cmd_a))
                 self.assertIn("gemini-4-neon-medium", cmd_a)
                 self.assertIn("--add-dir", cmd_a)
                 self.assertIn("--output-format", cmd_a)

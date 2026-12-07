@@ -1870,7 +1870,6 @@ def run_teacher_agy(
     prompt = build_teacher_prompt(rpath, clean_size, use_read_file=True)
     cmd = [
         agy_bin,
-        "-p",
         "--model",
         model,
         "--add-dir",
@@ -1878,6 +1877,7 @@ def run_teacher_agy(
         "--output-format",
         "text",
         "--disable-slash-commands",
+        f"-p={prompt}",
     ]
     env = _subscription_env()
     last_err = ""
@@ -1886,7 +1886,6 @@ def run_teacher_agy(
         try:
             proc = subprocess.run(
                 cmd,
-                input=prompt,
                 cwd=str(rpath.parent),
                 env=env,
                 capture_output=True,
