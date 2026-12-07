@@ -2157,7 +2157,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `CataloguePairFiler.run`, `prepare`, `create`, and `copyPreparedPDF`.
 - **Suspected behaviour:** The reserved pending companion and journal names become visible before their contents are fully written. After an interrupted write, retry skips preparing an existing journal or companion and fails to verify its partial bytes. The same operation remains stuck after storage recovers. The prepared PDF already uses a unique temporary file before publishing its reserved name.
 - **Would confirm or clear it:** Inject a partial write at each staging boundary in the scratch filer, restore successful writes, and retry the same operation. Require exactly one verified pair and receipt. An unrelated pre-existing occupant must remain intact and cause a refusal.
-- **Status:** `open` · `W50.rc2-core-s131-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-core-s131-verify`). On `422ddd21f` the [scratch filing regression](../packages/ArchiveCore/Tests/ArchiveCoreTests/CataloguePairFilerTests.swift) wrote half the companion or journal bytes before returning `ENOSPC`. Retrying the same operation failed with `.malformedJSON` or `.journalInvalid`, respectively. A separate Codex reviewer (GPT-6.1 Sol) confirmed the reproduction and checked the fix. The filer now flushes complete staging files before claiming the reserved names with exclusive renames. Both retries produce exactly one verified pair and receipt, and the foreign-occupant control preserves the existing bytes.
 
 ### S-132 · Catalogue export can omit a split-document member and report success
 

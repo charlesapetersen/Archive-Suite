@@ -56,6 +56,38 @@ struct CataloguePairFilerTests {
         #expect(try discovered.facts(at: receipt.pdfRelativePath).file.get().revision.facts == fixture.record.revision)
     }
 
+    enum StagingWrite: CaseIterable { case companion, journal }
+
+    @Test(arguments: StagingWrite.allCases)
+    func partialStagingWriteAllowsTheSameFilingToBeRetried(stage: StagingWrite) throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let reserved = stage == .companion ? fixture.pendingCompanion : fixture.journal
+        let interrupted = CataloguePairFiler(reader: try fixture.reader(), beforeStagingWrite: { name, data, descriptor in
+            guard name == reserved.lastPathComponent else { return }
+            let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
+            try file.write(contentsOf: data.prefix(data.count / 2))
+            throw POSIXError(.ENOSPC)
+        }, boundary: { _ in })
+        #expect(throws: POSIXError(.ENOSPC)) { try fixture.file(with: interrupted) }
+        let exists = FileManager.default.fileExists(atPath:)
+        #expect(!exists(reserved.path))
+        #expect(!exists(fixture.finalPDF.path) && !exists(fixture.finalCompanion.path) && !exists(fixture.receipt.path))
+
+        let receipt = try fixture.file()
+        #expect(receipt.operationID == fixture.id)
+        #expect(try fixture.recover() == receipt)
+        #expect(try fixture.file() == receipt)
+        #expect(try Data(contentsOf: fixture.input) == fixture.pdfBytes)
+        #expect(try Data(contentsOf: fixture.finalPDF) == fixture.pdfBytes)
+        #expect(try Data(contentsOf: fixture.finalCompanion) == fixture.record.originalJSON)
+        let names = try FileManager.default.contentsOfDirectory(atPath: fixture.parent.path)
+        #expect(names.filter { !$0.hasPrefix(".") }.sorted() ==
+                [fixture.finalPDF.lastPathComponent, fixture.finalCompanion.lastPathComponent].sorted())
+        #expect(names.filter { $0.hasSuffix(".receipt") } == [fixture.receipt.lastPathComponent])
+        #expect(!exists(fixture.journal.path) && !exists(fixture.pendingCompanion.path) && !exists(fixture.pendingPDF.path))
+    }
+
     @Test func unavailablePreservationWithholdsTheReceiptAndRecoveryCannotBypassIt() throws {
         let fixture = try Fixture(preservation: true)
         defer { fixture.cleanUp() }

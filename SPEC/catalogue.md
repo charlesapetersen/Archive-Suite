@@ -320,6 +320,8 @@ path fails the saved proof. The working PDF remains available until the producer
 Under the catalogue parent lock, the filer verifies and flushes the staged files and writes a hidden
 journal containing their pending and final names, physical identities and SHA-256 digests. The journal
 also binds the operation to the granted instance and the physical root and parent directory.
+The filer writes and flushes the companion and journal bytes in unique sibling files before claiming
+their reserved names. An interrupted write can leave a hidden sibling that retries ignore.
 The filer flushes the journal before claiming either final name. It claims each name exclusively, reopens and verifies the pair, then renames
 the journal to a completion receipt and flushes the directory before returning. The PDF's bytes and
 filesystem metadata travel with the staged file when its name changes. The copy always leaves any working-copy
@@ -333,7 +335,7 @@ recognizes either exact member at its pending or final name and can finish a mis
 receipt is reverified against both files on each retry. A missing member, a different file at either name,
 a changed digest, a damaged journal or unverifiable scope withholds success and retains all available
 files for reconciliation. If the journal was never created, the producer can retry preparation with
-the same staged PDF and record. Unusable partial staging or journal bytes require reconciliation. The
+the same staged PDF and record. Unusable bytes already at a reserved name require reconciliation. The
 caller keeps the original input and can use a fresh operation once it confirms the destination names
 are free. Filing uses exclusive destination names throughout and leaves source retirement to its caller.
 

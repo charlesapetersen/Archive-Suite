@@ -30,14 +30,18 @@ public struct CataloguePairFiler: Sendable {
     }
 
     private let writer: CatalogueWriter
+    private let beforeStagingWrite: @Sendable (String, Data, Int32) throws -> Void
     private let boundary: @Sendable (Boundary) throws -> Void
 
     public init(reader: CatalogueReader) {
         self.init(reader: reader, boundary: { _ in })
     }
 
-    init(reader: CatalogueReader, boundary: @escaping @Sendable (Boundary) throws -> Void) {
+    init(reader: CatalogueReader,
+         beforeStagingWrite: @escaping @Sendable (String, Data, Int32) throws -> Void = { _, _, _ in },
+         boundary: @escaping @Sendable (Boundary) throws -> Void) {
         writer = CatalogueWriter(reader: reader)
+        self.beforeStagingWrite = beforeStagingWrite
         self.boundary = boundary
     }
 
@@ -228,7 +232,7 @@ public struct CataloguePairFiler: Sendable {
             guard sourceDigest == pdf.digest else { throw Failure.changed(paths.pendingPDF) }
         }
         if try version(paths.pendingCompanion, in: scope) == nil {
-            try create(record.originalJSON, as: paths.pendingCompanion, in: scope)
+            try stageJSON(record.originalJSON, as: paths.pendingCompanion, in: scope)
         }
         let companion = try reader.directory.withFile(paths.pendingCompanion, in: scope.parent, artifact: .companion) { entry in
             let staged = try CatalogueReader.record(in: entry)
@@ -243,7 +247,7 @@ public struct CataloguePairFiler: Sendable {
                               root: .init(scope.root.info), parent: .init(scope.parent.info),
                               pdf: pdf, companion: companion,
                               requiresPreservation: record.preservationManifestSHA256 != nil ? true : nil)
-        try create(JSONEncoder().encode(journal), as: scope.pendingJournal, in: scope)
+        try stageJSON(JSONEncoder().encode(journal), as: scope.pendingJournal, in: scope)
         try writer.sync(scope.parent.descriptor, operation: "flush filing journal")
         try boundary(.journalFlushed)
     }
@@ -443,12 +447,20 @@ public struct CataloguePairFiler: Sendable {
         }
     }
 
-    private func create(_ data: Data, as name: String, in scope: Scope) throws {
+    /// A failed write can leave an unclaimed sibling, so retry never mistakes partial bytes for staging.
+    private func stageJSON(_ data: Data, as name: String, in scope: Scope) throws {
         try reader.validateScope(root: scope.root, parent: scope.parent)
-        let descriptor = try writer.createExclusive(name, in: scope.parent)
+        let temporary = ".archivesuite-pair-stage-" + UUID().uuidString.lowercased()
+        let descriptor = try writer.createExclusive(temporary, in: scope.parent)
         defer { close(descriptor) }
+        try beforeStagingWrite(name, data, descriptor)
         try writer.write(data, to: descriptor)
         try writer.sync(descriptor, operation: "flush \(name)")
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_size == data.count else { throw Failure.changed(temporary) }
+        try reader.validateScope(root: scope.root, parent: scope.parent)
+        guard try version(temporary, in: scope) == Directory.FileVersion(info) else { throw Failure.changed(temporary) }
+        try claimName(temporary, to: name, in: scope)
     }
 
     private func version(_ name: String, in scope: Scope) throws -> Directory.FileVersion? {

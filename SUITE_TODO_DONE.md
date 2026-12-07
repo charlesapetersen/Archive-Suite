@@ -21664,3 +21664,8 @@ No migration written: nothing to migrate.
   Verified `26/26` `ArchiveCoreTests.TagChangeLogTests` passed (`testFollowingReaderUndoRestoresASuggestionWithoutAddingAControlledSubject` and `testFollowingReaderUndoRestoresAControlledSubjectWithoutAddingASuggestion`).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s130-verify -->
+- [x] **W50.rc2-core-s131-verify — Keep partial catalogue staging writes from stranding filing retries [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-131](verification/SUSPECTS.md#s-131--a-partial-staging-write-can-strand-a-catalogue-filing-retry) on `422ddd21f`. Injecting `ENOSPC` after writing half the companion or journal caused the same scratch filing to fail again after writes recovered. A separate Codex reviewer (GPT-6.1 Sol) confirmed the reproduction and checked the fix.
+  ArchiveCore flushes complete files before assigning their reserved staging names. Both retries produce one verified PDF and companion with one reusable receipt. The foreign-occupant control preserves the existing bytes and refuses publication. The full ArchiveCore SwiftPM suite passed with 905 tests, seven opt-in skips and zero failures. The write-surface lint passed.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s131-verify -->

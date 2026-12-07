@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — An interrupted catalogue write could strand a filing retry
+
+- ArchiveCore publishes each staged companion and journal at its reserved name only after the write completes. Retrying the same filing can finish it once storage is available. [Verification record](../verification/SUSPECTS.md#s-131--a-partial-staging-write-can-strand-a-catalogue-filing-retry) (accepted: fixed by W50.rc2-core-s131-verify)
+
 ## FIXED (2026-12-07) — Android could report an empty queue before it found recovered photos
 
 - Archive Capture checks for saved photos before resuming uploads and reporting its queue. The Mac keeps waiting when a recovered photo is pending, including pages held for review. [Verification record](../verification/SUSPECTS.md#s-193--android-can-report-an-empty-queue-before-recovering-photos-from-disk) (accepted: fixed by W50.rc2-comp-s193-verify)
