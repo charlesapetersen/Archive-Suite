@@ -21770,3 +21770,9 @@ No migration written: nothing to migrate.
   The iPhone renews the positive report until the last ended segment is acknowledged on Wi-Fi or cable or its Cloud marker is published. All 419 iOS host checks passed, including a failed handoff, retry and delivery of the original date and quality in the completion payload. [Host evidence and review](verification/evidence/capture/W50.rc2-comp-s189-verify.md).
   No migration written: nothing to migrate.
   <!-- /W50.rc2-comp-s189-verify -->
+
+- [x] **W50.rc2-comp-s194-verify — Tell the iPhone operator when a requested photo was missed [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: processor) (uses: build) · Completed 2026-12-07 (this commit).
+  Reproduced [S-194](verification/SUSPECTS.md#s-194--iphone-shutter-can-silently-drop-a-failed-capture) with the original callback behavior from `be070cba2`. A failed camera callback unlocked the shutter and queued no photo, but the host test found no retake prompt. Archive Capture now prompts the operator to retake the photo before moving the document and accepts a new shutter tap once the alert is dismissed.
+  All 428 iOS host checks passed, including the failed callback followed by a successful retake that added exactly one page. The Debug sources passed `swiftc -typecheck` against the iOS SDK.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-comp-s194-verify -->

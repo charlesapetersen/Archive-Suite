@@ -9,10 +9,13 @@ final class CameraController: NSObject, ObservableObject {
     private let queue = DispatchQueue(label: "com.archiveprocessor.capture.camera")
     private var configured = false
     private var hasVideoInput = false
-    /// Completions keyed by AVFoundation's per-request unique ID so overlapping captures never collide
-    /// (a shared single completion could be overwritten by a rapid second tap → a silently dropped page).
-    /// Only ever touched on `queue`, so there's no cross-queue data race.
-    private var completions: [Int64: (Data?) -> Void] = [:]
+    private struct PendingPhoto {
+        let completion: (Data?) -> Void
+        var data: Data?
+    }
+
+    /// Results keyed by AVFoundation's per-request unique ID. Access is confined to `queue`.
+    private var pendingPhotos: [Int64: PendingPhoto] = [:]
     /// Whether the controller has been asked to run (tracks start/stop intent across background cycles).
     private var shouldBeRunning = false
     /// Tracks how the phone is physically held; the portrait-only UI cannot (W40.fix-ios-landscape-orientation).
@@ -115,7 +118,7 @@ final class CameraController: NSObject, ObservableObject {
                 if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
             }
             let settings = CaptureSettings.photoSettings(for: self.photoOutput)
-            self.completions[settings.uniqueID] = completion
+            self.pendingPhotos[settings.uniqueID] = PendingPhoto(completion: completion)
             self.photoOutput.capturePhoto(with: settings, delegate: self)
         }
     }
@@ -140,12 +143,19 @@ enum CaptureSettings {
 
 extension CameraController: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        let data = photo.fileDataRepresentation()
+        let data = error == nil ? photo.fileDataRepresentation() : nil
         let id = photo.resolvedSettings.uniqueID
-        // Confine all access to `completions` to `queue` — the delegate fires on AVFoundation's private queue.
+        queue.async { self.pendingPhotos[id]?.data = data }
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor settings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        let id = settings.uniqueID
+        // AVFoundation delivers this last, so any processing result is already queued. A capture
+        // that ends with an error or without image data still completes and releases the shutter.
         queue.async {
-            let completion = self.completions.removeValue(forKey: id)
-            DispatchQueue.main.async { completion?(data) }
+            guard let photo = self.pendingPhotos.removeValue(forKey: id) else { return }
+            let data = error == nil ? photo.data : nil
+            DispatchQueue.main.async { photo.completion(data) }
         }
     }
 }

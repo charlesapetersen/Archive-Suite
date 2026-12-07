@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-// Host tests for the iOS companion's CaptureQueue, compiled with swiftc against the app's real
-// Capture/CaptureQueue.swift, CaptureModels.swift and SessionStore.swift, and Net/DriveTokenStore.swift (scripts/test-ios-capture-queue.sh).
+// Host tests for the iOS companion's shutter, queue, session and pairing code,
+// compiled with swiftc against the app's sources by scripts/test-ios-capture-queue.sh.
 // The iOS app has no test target and no simulator runtime to host one (W40.i-fix-ios-testable-core).
 //
 // Tests marked CURRENT pin today's behaviour where a queued fix will change it; that fix flips the assertion
@@ -24,6 +24,45 @@ func makeQueue() -> CaptureQueue {
     return CaptureQueue(newGroupId: { n += 1; return "g\(n)" })
 }
 func url(_ name: String) -> URL { URL(fileURLWithPath: "/scratch/\(name).jpg") }
+
+test("a failed camera callback prompts a retake and leaves the shutter usable") {
+    let shutter = CaptureShutter()
+    var queue = makeQueue()
+    var cameraCallback: ((Data?) -> Void)?
+    var cameraRequests = 0
+    var misses: [String] = []
+    var savedPhotos: [Data] = []
+    @MainActor func tapShutter() {
+        shutter.capture(using: { completion in
+            cameraRequests += 1
+            cameraCallback = completion
+        }, onMiss: { misses.append($0) }, onPhoto: { data in
+            savedPhotos.append(data)
+            _ = queue.addDocument(fileURL: url("retake"))
+        })
+    }
+
+    tapShutter()
+    check(shutter.isCapturing, "accepted tap makes the shutter busy")
+    tapShutter()
+    check(cameraRequests == 1, "another tap cannot replace the pending camera request")
+    cameraCallback?(nil)
+    check(misses.count == 1 && misses.first?.localizedCaseInsensitiveContains("retake") == true,
+          "missing photo raises one operator prompt to retake it")
+    check(!shutter.isCapturing, "failed callback releases the shutter")
+    check(savedPhotos.isEmpty && queue.items.isEmpty, "failed capture never reaches the save or queue path")
+
+    let missesBeforeRetake = misses.count
+    cameraCallback = nil
+    tapShutter()
+    check(shutter.isCapturing && cameraRequests == 2, "retake starts a new camera request")
+    let retake = Data([0xff, 0xd8, 0xff, 0xd9])
+    cameraCallback?(retake)
+    check(!shutter.isCapturing, "successful retake releases the shutter")
+    check(savedPhotos == [retake] && queue.items.map(\.fileURL) == [url("retake")],
+          "only the successful retake reaches the save and queue path")
+    check(misses.count == missesBeforeRetake, "successful retake raises no missed-photo prompt")
+}
 
 test("document pages share the current group with rising ids and seqs") {
     var q = makeQueue()

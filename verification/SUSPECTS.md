@@ -2668,7 +2668,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** iOS `CameraController.capturePhoto`, `photoOutput(_:didFinishProcessingPhoto:error:)` and `CaptureScreen.capture`.
 - **Suspected behaviour** The controller calls the completion with nil when the video connection is inactive, including during camera startup or interruption. A processed callback can also lack JPEG data. The screen resets its busy flag and returns on nil without a missed-photo alert. The alert only covers a subsequent write failure, so an operator can turn the archival page without knowing that the shutter attempt produced no queue entry.
 - **Would confirm or clear it** Inject a nil camera result after an accepted shutter tap and separately exercise the inactive connection guard. Require a visible retake prompt and no phantom queue entry; then verify the next successful shot.
-- **Status** `open` · `W50.rc2-comp-s194-verify`. [Pass 1 evidence](evidence/capture/W50.rc2-audit-companions.md).
+- **Status** `fixed` (2026-12-07, `W50.rc2-comp-s194-verify`). The host regression injected a missing photo into the original shutter logic from `be070cba2` and failed on the absent retake prompt. An inactive connection or a capture that ends with an error or without image data now triggers the prompt. The regression verifies the failed attempt reaches neither the save nor queue path and the next tap queues one page. All 428 iOS host checks and iOS SDK typechecking passed. [Regression test](../ArchiveProcessor/ArchiveCaptureiOS/HostTests/CaptureQueueTests.swift) · [Codex and Gemini source audit](evidence/capture/W50.rc2-audit-companions.md).
 
 ### S-195 · A late camera callback can put a page in the next document
 

@@ -9,7 +9,7 @@ struct CaptureScreen: View {
     @StateObject private var camera = CameraController()
     @State private var showClearConfirm = false
     @State private var showRepairConfirm = false
-    @State private var isCapturing = false
+    @StateObject private var shutter = CaptureShutter()
 
     /// Current in-flight work: document pages, plus any PENDING/FAILED marker needing attention.
     private var strip: [CapturedItem] {
@@ -122,7 +122,7 @@ struct CaptureScreen: View {
                         .accessibilityLabel(vm.selectedItemId != nil ? "Reclassify the selected photo as a folder marker"
                                                                      : "Folder. Capture a folder-label marker")
                 }
-                .disabled(isCapturing)
+                .disabled(shutter.isCapturing)
 
                 // W23.m8's port (W40.i-fix-ios-session-durability): the session snapshot didn't reach phone storage.
                 // Its own line, because the status line is overwritten by the next capture and this lasts until a
@@ -201,7 +201,7 @@ struct CaptureScreen: View {
         } message: {
             Text("This photo, or a change to it, hasn't reached the Mac yet. Its transfer stops first. Deleting it permanently loses it forever; saving it to Photos keeps a copy there.")
         }
-        .alert("Photo not saved", isPresented: Binding(
+        .alert("Photo not captured", isPresented: Binding(
             get: { vm.captureError != nil },
             set: { if !$0 { vm.captureError = nil } }
         )) {
@@ -222,11 +222,7 @@ struct CaptureScreen: View {
     /// Reclassify a selected page into a Box/Folder if one is selected; otherwise take a new photo.
     private func capture(_ type: GroupType) {
         if type != .document, vm.selectedItemId != nil { vm.reclassifySelected(type); return }
-        guard !isCapturing else { return }
-        isCapturing = true
-        camera.capturePhoto { data in
-            isCapturing = false
-            guard let data else { return }
+        shutter.capture(using: camera.capturePhoto, onMiss: { vm.captureError = $0 }) { data in
             guard let url = vm.persistCapturedJPEG(data) else { return }   // surfaces a blocking alert on failure
             if type == .document { vm.addDocumentPhoto(url) } else { vm.captureMarker(url, type: type) }
         }
@@ -247,10 +243,10 @@ struct CaptureScreen: View {
             if Task.isCancelled { E2EHarness.status("FAIL driver cancelled before doc \(i + 1)"); return }
             let n = i + 1
             guard E2EHarness.stage(doc) else { E2EHarness.status("FAIL staging doc \(n)"); return }
-            guard await E2EHarness.wait(10, { !isCapturing }) else { E2EHarness.status("FAIL shutter busy \(n)"); return }
+            guard await E2EHarness.wait(10, { !shutter.isCapturing }) else { E2EHarness.status("FAIL shutter busy \(n)"); return }
             capture(.document)
             guard await E2EHarness.wait(10, {
-                !isCapturing && vm.items.contains { $0.groupId == vm.currentGroupId && $0.type == .document }
+                !shutter.isCapturing && vm.items.contains { $0.groupId == vm.currentGroupId && $0.type == .document }
             }) else {
                 E2EHarness.status("FAIL capture \(n): \(vm.captureError ?? vm.statusMessage)"); return
             }

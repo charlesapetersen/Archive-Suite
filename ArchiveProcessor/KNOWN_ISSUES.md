@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-07) — iPhone shutter could miss a photo without telling the operator
+
+- Archive Capture shows a retake alert if the camera fails to capture the photo. The shutter is ready for a new attempt after the alert is dismissed. [Verification record](../verification/SUSPECTS.md#s-194--iphone-shutter-can-silently-drop-a-failed-capture) (accepted: fixed by W50.rc2-comp-s194-verify)
+
 ## FIXED (2026-12-07) — iPhone Finish could open a tag card before End segment arrived
 
 - Archive Capture keeps reporting a pending handoff after the final photo receipt. It reports zero after the Mac acknowledges End segment on Wi-Fi or cable, or after Drive accepts the Cloud completion marker. [Verification record](../verification/SUSPECTS.md#s-189--iphone-can-report-a-drained-queue-before-the-final-segment-reaches-the-mac) (accepted: fixed by W50.rc2-comp-s189-verify)

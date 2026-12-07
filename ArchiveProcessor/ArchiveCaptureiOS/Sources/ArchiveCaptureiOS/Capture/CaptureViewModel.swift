@@ -58,7 +58,7 @@ final class CaptureViewModel: ObservableObject {
     @Published private(set) var armed = false
     @Published private(set) var sentCount = 0
     @Published private(set) var transferFlash: String?
-    @Published var captureError: String?   // set when a capture couldn't be written to disk (blocking alert)
+    @Published var captureError: String?   // blocking alert when a photo could not be taken or saved
     @Published var restoreWarning: String? // set when a restored session lists photos no longer on disk (alert)
     /// W23.m8's port: the latest session snapshot did not reach phone storage. Its own line, not the status line,
     /// because the status line is overwritten by the next capture and this lasts until a later save lands.
