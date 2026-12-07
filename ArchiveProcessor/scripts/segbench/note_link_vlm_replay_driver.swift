@@ -1,28 +1,42 @@
-// Replay shipped PrintedNoteLinks.find(in:) with VLM-detected markers injected onto accurate Vision pages.
+// Replay shipped PrintedNoteLinks.find(in:) on cached whole-book evidence.
 // Usage: note_link_vlm_replay <pages_and_vlm_json> <out_json>
 import CoreGraphics
 import Foundation
 import ProcessorCore
 
-struct RectIn: Codable { let x: Double, y: Double, w: Double, h: Double }
-struct LineIn: Codable { let text: String; let box: RectIn }
-struct SiteIn: Codable { let label: String; let box: RectIn }
 struct PageIn: Codable {
     let index: Int
     let lines: [LineIn]
     let markers: [SiteIn]
     let raised_labels: [SiteIn]
     let rules: [Double]
+    let transform: [Double]?
+}
+struct BookIn: Codable {
+    let pages: [PageIn]
+    let unread: Set<Int>
 }
 struct LinkOut: Codable {
     let source: Int
     let target: Int
-    let marker_norm: RectIn
-    let note_norm: RectIn
+    let marker_norm: RectIn?
+    let note_norm: RectIn?
+    let marker_pdf: RectIn?
+    let note_pdf: RectIn?
+
+    init(_ link: PrintedNoteLinks.Link, normalized: Bool) {
+        source = link.source
+        target = link.target
+        marker_norm = normalized ? RectIn(link.marker) : nil
+        note_norm = normalized ? RectIn(link.note) : nil
+        marker_pdf = normalized ? nil : RectIn(link.marker)
+        note_pdf = normalized ? nil : RectIn(link.note)
+    }
 }
 struct ReportOut: Codable {
     let page_count: Int
     let find_ms: Double
+    let coordinate_space: String
     let links: [LinkOut]
 }
 
@@ -35,42 +49,49 @@ struct NoteLinkVLMReplay {
             exit(2)
         }
         let raw = try Data(contentsOf: URL(fileURLWithPath: args[1]))
-        let pagesIn = try JSONDecoder().decode([PageIn].self, from: raw)
-        let pages: [PrintedNoteLinks.Page] = pagesIn.map { p in
+        let decoder = JSONDecoder()
+        let legacy = try? decoder.decode([PageIn].self, from: raw)
+        let book = try legacy.map { BookIn(pages: $0, unread: []) } ?? decoder.decode(BookIn.self, from: raw)
+        let pages: [PrintedNoteLinks.Page] = try book.pages.map { p in
+            let transform: CGAffineTransform
+            if legacy != nil {
+                transform = .identity
+            } else if let t = p.transform {
+                guard t.count == 6 else { throw CocoaError(.coderInvalidValue) }
+                transform = CGAffineTransform(a: t[0], b: t[1], c: t[2], d: t[3], tx: t[4], ty: t[5])
+                guard t[0] * t[3] != t[1] * t[2] else { throw CocoaError(.coderInvalidValue) }
+            } else {
+                throw CocoaError(.coderInvalidValue)
+            }
             let lines = p.lines.map {
-                PrintedNoteLinks.Line(text: $0.text, box: CGRect(x: $0.box.x, y: $0.box.y, width: $0.box.w, height: $0.box.h))
+                PrintedNoteLinks.Line(text: $0.text, box: $0.box.rect)
             }
             let markers: [PrintedNoteLinks.Site] = p.markers.compactMap { m in
                 guard let lbl = PrintedNoteLinks.Label(m.label[...]) else { return nil }
-                return PrintedNoteLinks.Site(label: lbl, box: CGRect(x: m.box.x, y: m.box.y, width: m.box.w, height: m.box.h))
+                return PrintedNoteLinks.Site(label: lbl, box: m.box.rect)
             }
             let raised: [PrintedNoteLinks.Site] = p.raised_labels.compactMap { m in
                 guard let lbl = PrintedNoteLinks.Label(m.label[...]) else { return nil }
-                return PrintedNoteLinks.Site(label: lbl, box: CGRect(x: m.box.x, y: m.box.y, width: m.box.w, height: m.box.h))
+                return PrintedNoteLinks.Site(label: lbl, box: m.box.rect)
             }
             return PrintedNoteLinks.Page(
                 index: p.index,
                 lines: lines,
                 markers: markers,
                 raisedLabels: raised,
-                toPDF: .identity,
+                toPDF: transform,
                 rules: p.rules.map { CGFloat($0) }
             )
         }
         let t0 = CFAbsoluteTimeGetCurrent()
-        let found = PrintedNoteLinks.find(in: pages)
+        guard Set(pages.map(\.index)).count == pages.count else { throw CocoaError(.coderInvalidValue) }
+        let found = PrintedNoteLinks.find(in: pages, unread: book.unread)
         let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
         let out = ReportOut(
             page_count: pages.count,
             find_ms: (ms * 100).rounded() / 100,
-            links: found.map { lk in
-                LinkOut(
-                    source: lk.source,
-                    target: lk.target,
-                    marker_norm: RectIn(x: Double(lk.marker.minX), y: Double(lk.marker.minY), w: Double(lk.marker.width), h: Double(lk.marker.height)),
-                    note_norm: RectIn(x: Double(lk.note.minX), y: Double(lk.note.minY), w: Double(lk.note.width), h: Double(lk.note.height))
-                )
-            }
+            coordinate_space: legacy == nil ? "pdf_points" : "scan_normalized",
+            links: found.map { LinkOut($0, normalized: legacy != nil) }
         )
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted]

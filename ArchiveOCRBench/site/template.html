@@ -331,6 +331,11 @@ footer p { font-size: 13px; }
       <p class="note" id="note-link-vlm-holdouts-mac"></p>
       <p class="note"><a href="../../ArchiveProcessor/segbench-results/note-link-vlm-holdout-eval.md">Results and measurement card</a></p>
     </div>
+    <div id="note-link-crops" hidden>
+      <h3>Exact clicks after the matcher fix</h3>
+      <div class="tbl"><table><thead><tr><th scope="col">Layout</th><th scope="col">Detector</th><th scope="col">Exact links</th><th scope="col">Wrong links</th></tr></thead><tbody id="note-link-crops-rows"></tbody></table></div>
+      <p class="note">These two books served as diagnostics for the crop experiment. The wrong-link denominator includes click areas on control pages. <a href="../../ArchiveProcessor/segbench-results/note-link-vlm-localize.md">Crop results and measurement card</a></p>
+    </div>
   </section>
   <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
     <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
@@ -1468,6 +1473,16 @@ if (noteLinkVlmHoldouts) {
     `${mac.gb_on_disk.toFixed(2)} GB on disk, ${mac.mlx_peak_gb.toFixed(2)} GB peak MLX allocation and ` +
     `${mac.median_page_s.toFixed(1)} s median per page after warm-up.`;
   document.getElementById('note-link-vlm-holdouts').hidden = false;
+}
+
+const noteLinkCrops = DATA.note_link_crops;
+if (noteLinkCrops) {
+  const ratio = (n, d) => d ? `${n}/${d} (${(100 * n / d).toFixed(1)}%)` : '—';
+  document.getElementById('note-link-crops-rows').innerHTML = noteLinkCrops.layouts.flatMap(layout =>
+    layout.arms.map(arm => `<tr><th scope="row">${layout.layout}</th><td>${arm.name}</td>` +
+      `<td>${ratio(arm.exact, layout.reference)}</td><td>${ratio(arm.wrong, arm.emitted)}</td></tr>`)
+  ).join('');
+  document.getElementById('note-link-crops').hidden = false;
 }
 
 const noteLinkPilot = DATA.note_link_vlm_pilot;

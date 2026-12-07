@@ -3,7 +3,7 @@
 
 Measures on the 5 development works (81 blind frozen pages; all holdouts sealed):
   - Marker recall & precision vs frozen blind GT
-  - End-to-end backmatter endnote & same-page footnote link coverage + wrong links
+  - Destination-type screening for backmatter endnotes and same-page footnotes
   - RECITATION block rate on published books
   - Latency and exact token cost extrapolated to a 300-page book
 """
@@ -154,19 +154,19 @@ def build_replay_bin(cache: Path = PILOT_CACHE) -> Path:
     mod_dir = bin_dir / "mod"
     mod_dir.mkdir(parents=True, exist_ok=True)
     bin_path = bin_dir / "note_link_vlm_replay"
-    core_swift = REPO / "ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PrintedNoteLinks.swift"
-    pk_swift = REPO / "ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PageKindName.swift"
+    core = REPO / "ArchiveProcessor/ProcessorCore/Sources/ProcessorCore"
     driver = HERE / "note_link_vlm_replay_driver.swift"
     core_obj = bin_dir / "ProcessorCore.o"
+    compiler = ["swiftc", "-module-cache-path", str(bin_dir / "ModuleCache")]
     subprocess.run([
-        "swiftc", "-O", "-whole-module-optimization", "-emit-module", "-emit-object", "-parse-as-library",
+        *compiler, "-O", "-whole-module-optimization", "-emit-module", "-emit-object", "-parse-as-library",
         "-module-name", "ProcessorCore",
         "-emit-module-path", str(mod_dir / "ProcessorCore.swiftmodule"),
-        "-o", str(core_obj), str(core_swift), str(pk_swift),
+        "-o", str(core_obj), str(core / "PrintedNoteLinks.swift"), str(core / "PageKindName.swift"),
     ], check=True)
     subprocess.run([
-        "swiftc", "-O", "-parse-as-library", "-I", str(mod_dir),
-        "-o", str(bin_path), str(core_obj), str(driver),
+        *compiler, "-O", "-parse-as-library", "-I", str(mod_dir),
+        "-o", str(bin_path), str(core_obj), str(driver), str(HERE / "note_link_replay_geometry.swift"),
         "-framework", "CoreGraphics", "-framework", "Foundation",
     ], check=True)
     return bin_path
@@ -195,6 +195,17 @@ def replay_markers(markers, lines):
         return int(cy * 1000), box["x"]
 
     return sorted(sites, key=row_key)
+
+
+def screening_link_counts(links, references):
+    remaining = [bool(ref.get("has_same_page_note")) for ref in references]
+    matched = 0
+    for link in links:
+        same = link["source"] == link["target"]
+        if same in remaining:
+            remaining.remove(same)
+            matched += 1
+    return matched, len(links) - matched
 
 
 def main():
@@ -296,33 +307,14 @@ def main():
                 if gl in rem:
                     rec_n += 1
                     rem.remove(gl)
-            # Links on this page
-            p_links = links_by_src.get(idx, [])
-            if not gt_ms:
-                wrong_n += len(p_links)
-            else:
-                # Match links to GT markers (same-page vs cross-page)
-                used = set()
-                for lk in p_links:
-                    is_same = (lk["source"] == lk["target"])
-                    # Match by proximity or kind
-                    matched_gt = False
-                    for gi, gm in enumerate(gt_ms):
-                        if gi in used:
-                            continue
-                        if bool(gm.get("has_same_page_note")) == is_same:
-                            used.add(gi)
-                            matched_gt = True
-                            break
-                    if matched_gt:
-                        corr_n += 1
-                    else:
-                        wrong_n += 1
+            matched, unmatched = screening_link_counts(links_by_src.get(idx, []), gt_ms)
+            corr_n += matched
+            wrong_n += unmatched
         tot_gt += gt_n; tot_rec += rec_n; tot_corr += corr_n; tot_wrong += wrong_n
         rows.append((key, layout, gt_n, rec_n, corr_n, wrong_n, len(rep["links"])))
-        print(f"  {key:8s} ({layout:20s}): GT={gt_n:2d} marker_rec={rec_n:2d}/{gt_n:2d} ({100*rec_n/max(1,gt_n):5.1f}%) links={corr_n:2d}/{gt_n:2d} ({100*corr_n/max(1,gt_n):5.1f}%) wrong={wrong_n}", flush=True)
+        print(f"  {key:8s} ({layout:20s}): GT={gt_n:2d} marker_rec={rec_n:2d}/{gt_n:2d} ({100*rec_n/max(1,gt_n):5.1f}%) type-match={corr_n:2d}/{gt_n:2d} ({100*corr_n/max(1,gt_n):5.1f}%) type-mismatch={wrong_n}", flush=True)
 
-    print(f"\nPOOLED: GT={tot_gt} marker_rec={tot_rec}/{tot_gt} ({100*tot_rec/tot_gt:.1f}%) links={tot_corr}/{tot_gt} ({100*tot_corr/tot_gt:.1f}%) wrong={tot_wrong}", flush=True)
+    print(f"\nPOOLED: GT={tot_gt} marker_rec={tot_rec}/{tot_gt} ({100*tot_rec/tot_gt:.1f}%) type-match={tot_corr}/{tot_gt} ({100*tot_corr/tot_gt:.1f}%) type-mismatch={tot_wrong}", flush=True)
 
 
 if __name__ == "__main__":

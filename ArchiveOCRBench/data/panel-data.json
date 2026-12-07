@@ -7704,6 +7704,524 @@
   "pdf_replays_qpdf_passed": 4,
   "pdf_replays_unchanged_page_streams_and_existing_annotations": 4
  },
+ "note_link_crops": {
+  "layouts": [
+   {
+    "layout": "Symbol footnotes",
+    "reference": 10,
+    "arms": [
+     {
+      "name": "Corrected Vision",
+      "exact": 1,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 1,
+      "center_recalled": 1,
+      "duplicates": 0,
+      "emitted": 1,
+      "gained": 0,
+      "lost": 0
+     },
+     {
+      "name": "Raw LoRA-400",
+      "exact": 0,
+      "wrong": 3,
+      "source_miss": 3,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 10,
+      "center_recalled": 0,
+      "duplicates": 0,
+      "emitted": 3,
+      "gained": 0,
+      "lost": 1
+     },
+     {
+      "name": "Vision-only strip selection",
+      "exact": 2,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 3,
+      "center_recalled": 3,
+      "duplicates": 0,
+      "emitted": 2,
+      "gained": 1,
+      "lost": 0
+     },
+     {
+      "name": "Vision on LoRA-selected strips",
+      "exact": 2,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 3,
+      "center_recalled": 3,
+      "duplicates": 0,
+      "emitted": 2,
+      "gained": 1,
+      "lost": 0
+     },
+     {
+      "name": "Vision on the same strips with label filtering",
+      "exact": 2,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 3,
+      "center_recalled": 3,
+      "duplicates": 0,
+      "emitted": 2,
+      "gained": 1,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B candidate-choice probe",
+      "exact": 2,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 3,
+      "center_recalled": 3,
+      "duplicates": 0,
+      "emitted": 2,
+      "gained": 1,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B direct pixel-box probe",
+      "exact": 2,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 3,
+      "center_recalled": 3,
+      "duplicates": 0,
+      "emitted": 2,
+      "gained": 1,
+      "lost": 0
+     }
+    ]
+   },
+   {
+    "layout": "Backmatter endnotes",
+    "reference": 88,
+    "arms": [
+     {
+      "name": "Corrected Vision",
+      "exact": 56,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 57,
+      "center_recalled": 57,
+      "duplicates": 0,
+      "emitted": 56,
+      "gained": 0,
+      "lost": 0
+     },
+     {
+      "name": "Raw LoRA-400",
+      "exact": 0,
+      "wrong": 83,
+      "source_miss": 83,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 88,
+      "center_recalled": 0,
+      "duplicates": 0,
+      "emitted": 83,
+      "gained": 0,
+      "lost": 56
+     },
+     {
+      "name": "Vision-only strip selection",
+      "exact": 69,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 71,
+      "center_recalled": 71,
+      "duplicates": 0,
+      "emitted": 69,
+      "gained": 13,
+      "lost": 0
+     },
+     {
+      "name": "Vision on LoRA-selected strips",
+      "exact": 71,
+      "wrong": 1,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 1,
+      "label_recalled": 74,
+      "center_recalled": 74,
+      "duplicates": 0,
+      "emitted": 72,
+      "gained": 15,
+      "lost": 0
+     },
+     {
+      "name": "Vision on the same strips with label filtering",
+      "exact": 71,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 74,
+      "center_recalled": 74,
+      "duplicates": 0,
+      "emitted": 71,
+      "gained": 15,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B candidate-choice probe",
+      "exact": 69,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 71,
+      "center_recalled": 71,
+      "duplicates": 0,
+      "emitted": 69,
+      "gained": 13,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B direct pixel-box probe",
+      "exact": 69,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 71,
+      "center_recalled": 71,
+      "duplicates": 0,
+      "emitted": 69,
+      "gained": 13,
+      "lost": 0
+     }
+    ]
+   },
+   {
+    "layout": "Combined",
+    "reference": 98,
+    "arms": [
+     {
+      "name": "Corrected Vision",
+      "exact": 57,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 58,
+      "center_recalled": 58,
+      "duplicates": 0,
+      "emitted": 57,
+      "gained": 0,
+      "lost": 0
+     },
+     {
+      "name": "Raw LoRA-400",
+      "exact": 0,
+      "wrong": 86,
+      "source_miss": 86,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 98,
+      "center_recalled": 0,
+      "duplicates": 0,
+      "emitted": 86,
+      "gained": 0,
+      "lost": 57
+     },
+     {
+      "name": "Vision-only strip selection",
+      "exact": 71,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 74,
+      "center_recalled": 74,
+      "duplicates": 0,
+      "emitted": 71,
+      "gained": 14,
+      "lost": 0
+     },
+     {
+      "name": "Vision on LoRA-selected strips",
+      "exact": 73,
+      "wrong": 1,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 1,
+      "label_recalled": 77,
+      "center_recalled": 77,
+      "duplicates": 0,
+      "emitted": 74,
+      "gained": 16,
+      "lost": 0
+     },
+     {
+      "name": "Vision on the same strips with label filtering",
+      "exact": 73,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 77,
+      "center_recalled": 77,
+      "duplicates": 0,
+      "emitted": 73,
+      "gained": 16,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B candidate-choice probe",
+      "exact": 71,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 74,
+      "center_recalled": 74,
+      "duplicates": 0,
+      "emitted": 71,
+      "gained": 14,
+      "lost": 0
+     },
+     {
+      "name": "Vision strips plus the 3B direct pixel-box probe",
+      "exact": 71,
+      "wrong": 0,
+      "source_miss": 0,
+      "source_ambiguity": 0,
+      "wrong_note": 0,
+      "wrong_scan": 0,
+      "label_recalled": 74,
+      "center_recalled": 74,
+      "duplicates": 0,
+      "emitted": 71,
+      "gained": 14,
+      "lost": 0
+     }
+    ]
+   }
+  ],
+  "paired_page_bootstrap": {
+   "baseline": [
+    0.0,
+    0.0
+   ],
+   "raw": [
+    -66.7,
+    -48.2
+   ],
+   "vision": [
+    7.7,
+    21.4
+   ],
+   "hint": [
+    8.4,
+    24.8
+   ],
+   "hint-label": [
+    8.4,
+    24.8
+   ],
+   "hybrid": [
+    7.7,
+    21.4
+   ],
+   "direct-box": [
+    7.7,
+    21.4
+   ]
+  },
+  "scope": "diagnostic exact links on preselected reference and control pages",
+  "paired_page_bootstrap_vs_vision_strips": {
+   "hint-label": [
+    -3.1,
+    6.5
+   ],
+   "hybrid": [
+    0.0,
+    0.0
+   ],
+   "direct-box": [
+    0.0,
+    0.0
+   ]
+  },
+  "development_strip_crops": {
+   "work_count": 5,
+   "crop_ocr": {
+    "vision": {
+     "crops": 390,
+     "pages": 69,
+     "crop_s": 143.09
+    },
+    "hint": {
+     "crops": 149,
+     "pages": 50,
+     "crop_s": 18.55
+    }
+   },
+   "hybrid": {
+    "budget_selected": 14,
+    "planned_pages": 29,
+    "hint_pages": 50,
+    "proposal_pages": 29,
+    "accepted_sites": 0,
+    "invoked": 14,
+    "decisions": {
+     "choice:schema": 12,
+     "choice:malformed": 2
+    },
+    "proposal_masks": {
+     "candidate_tie": 20,
+     "label_budget": 1
+    },
+    "runtime_s": 11.39,
+    "median_s": 0.68,
+    "p90_s": 1.42,
+    "peak_mlx_gb": 3.9,
+    "peak_rss_gb": 2.53,
+    "screen": {
+     "type_match": 56,
+     "type_mismatch": 0,
+     "reference": 144,
+     "approx_center": 40
+    }
+   },
+   "destination_type_screen": {
+    "baseline": {
+     "type_match": 53,
+     "type_mismatch": 0,
+     "reference": 144,
+     "approx_center": 40
+    },
+    "vision": {
+     "type_match": 56,
+     "type_mismatch": 0,
+     "reference": 144,
+     "approx_center": 40
+    },
+    "hint": {
+     "type_match": 57,
+     "type_mismatch": 0,
+     "reference": 144,
+     "approx_center": 42
+    },
+    "hint-label": {
+     "type_match": 57,
+     "type_mismatch": 0,
+     "reference": 144,
+     "approx_center": 42
+    }
+   },
+   "sampled_pages": 81
+  },
+  "diagnostic_strip_crops": {
+   "work_count": 2,
+   "crop_ocr": {
+    "vision": {
+     "crops": 196,
+     "pages": 37,
+     "crop_s": 27.71
+    },
+    "hint": {
+     "crops": 60,
+     "pages": 29,
+     "crop_s": 7.61
+    }
+   },
+   "hybrid": {
+    "budget_selected": 11,
+    "planned_pages": 18,
+    "hint_pages": 29,
+    "proposal_pages": 18,
+    "accepted_sites": 0,
+    "invoked": 11,
+    "decisions": {
+     "choice:schema": 11
+    },
+    "proposal_masks": {
+     "candidate_tie": 4
+    },
+    "runtime_s": 6.74,
+    "median_s": 0.57,
+    "p90_s": 0.65,
+    "peak_mlx_gb": 3.9,
+    "peak_rss_gb": 2.53,
+    "availability": {
+     "missed": 27,
+     "on_hint_pages": 27,
+     "on_invoked_pages": 12,
+     "candidate_recalled": 5,
+     "candidate_on_selected": 2
+    },
+    "added_links": {
+     "gain": 0,
+     "lost": 0,
+     "added_wrong": 0,
+     "added_scored_links": 0
+    }
+   },
+   "scored_pages": 55,
+   "controls": 22
+  },
+  "diagnostic_direct_pixel_box": {
+   "planned_pages": 12,
+   "selected_pages": 7,
+   "invoked": 7,
+   "accepted_sites": 0,
+   "exact": 71,
+   "wrong": 0,
+   "emitted": 71,
+   "gained": 0,
+   "lost": 0,
+   "decisions": {
+    "schema": 6,
+    "ink_missing": 1
+   },
+   "runtime_s": 7.11,
+   "median_s": 0.86
+  },
+  "hybrid_model_load_s": 2.02
+ },
  "farmshare": {
   "truth": [
    {

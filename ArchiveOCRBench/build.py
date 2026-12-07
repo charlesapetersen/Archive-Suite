@@ -60,6 +60,7 @@ R6_SPOT = HERE / "data" / "r6-spot.json"
 NOTE_LINK_RULES = HERE / "data" / "note-link-rules-20261204.json"  # W49.proc-note-link-rules-verify, hand-entered, sourced
 NOTE_LINK_HOLDOUTS = RESULTS / "note-link-final-check.json"
 NOTE_LINK_VLM_HOLDOUTS = RESULTS / "note-link-vlm-holdout-eval.json"
+NOTE_LINK_CROPS = RESULTS / "note-link-vlm-localize.json"
 KIND_CLASSIFIER = RESULTS / "kind-classifier.json"  # W41.bench-kind-classifier: kind_classifier.py report
 KIND_ATRIUM = RESULTS / "kind-atrium.json"  # W46.kind-mixed-support: covered estimates and full-call bounds
 MIXED_SWITCH = RESULTS / "mixed-switch-score.json"
@@ -2258,6 +2259,7 @@ def main():
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()), "note_link_rules": json.loads(NOTE_LINK_RULES.read_text()),
              "note_link_holdouts": json.loads(NOTE_LINK_HOLDOUTS.read_text()),
              "note_link_vlm_holdouts": json.loads(NOTE_LINK_VLM_HOLDOUTS.read_text()),
+             "note_link_crops": json.loads(NOTE_LINK_CROPS.read_text()) if NOTE_LINK_CROPS.exists() else None,
              "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": ranking, "rerun_noise": rerun_noise(),
              "regions_orderfree": regions_orderfree(), "public_segmentation": public_segmentation(),
              "kind_classifier": json.loads(KIND_CLASSIFIER.read_text()) if KIND_CLASSIFIER.exists() else None,

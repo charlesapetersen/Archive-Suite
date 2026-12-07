@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Score Colab Qwen2.5-VL-3B outputs (zero_shot, lora_100, lora_200) through shipped PrintedNoteLinks.find(in:)."""
+"""Screen Colab outputs by label and same-scan/off-scan destination type.
+
+For exact click placement and note-entry accuracy, use note_link_exact_replay.py.
+"""
 from __future__ import annotations
 
 import json
 import subprocess
 from pathlib import Path
+
+from note_link_vlm_pilot import screening_link_counts
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -28,7 +33,7 @@ def score_arm(arm: str, preds_file: Path, replay_bin: Path) -> dict:
     freeze = json.loads((BASE_CACHE / "truth-freeze.json").read_text())
     sampled_by_work = {m["key"]: set(m["sampled_pages"]) for m in freeze["manifest"]}
 
-    out = {"arm": arm, "works": {}}
+    out = {"arm": arm, "metric": "destination-type screening", "works": {}}
     tot_gt = tot_rec = tot_corr = tot_wrong = 0
     end_gt = end_rec = end_corr = end_wrong = 0
 
@@ -101,33 +106,18 @@ def score_arm(arm: str, preds_file: Path, replay_bin: Path) -> dict:
                     rec_n += 1
                     rem.remove(gl)
             p_links = links_by_src.get(idx, [])
-            if not gt_ms:
-                wrong_n += len(p_links)
-            else:
-                used = set()
-                for lk in p_links:
-                    is_same = (lk["source"] == lk["target"])
-                    matched_gt = False
-                    for gi, gm in enumerate(gt_ms):
-                        if gi in used:
-                            continue
-                        if bool(gm.get("has_same_page_note")) == is_same:
-                            used.add(gi)
-                            matched_gt = True
-                            break
-                    if matched_gt:
-                        corr_n += 1
-                    else:
-                        wrong_n += 1
+            matched, unmatched = screening_link_counts(p_links, gt_ms)
+            corr_n += matched
+            wrong_n += unmatched
         tot_gt += gt_n; tot_rec += rec_n; tot_corr += corr_n; tot_wrong += wrong_n
         if key in ("SPCEX6ZG", "B78DWR9G"):
             end_gt += gt_n; end_rec += rec_n; end_corr += corr_n; end_wrong += wrong_n
         out["works"][key] = {"gt": gt_n, "rec": rec_n, "corr": corr_n, "wrong": wrong_n}
-        print(f"  [{arm:9s}] {key:8s} ({layout:20s}): GT={gt_n:2d} rec={rec_n:2d}/{gt_n:2d} ({100*rec_n/max(1,gt_n):5.1f}%) links={corr_n:2d}/{gt_n:2d} ({100*corr_n/max(1,gt_n):5.1f}%) wrong={wrong_n}")
+        print(f"  [{arm:9s}] {key:8s} ({layout:20s}): GT={gt_n:2d} rec={rec_n:2d}/{gt_n:2d} ({100*rec_n/max(1,gt_n):5.1f}%) type-match={corr_n:2d}/{gt_n:2d} ({100*corr_n/max(1,gt_n):5.1f}%) type-mismatch={wrong_n}")
     out["pooled"] = {"gt": tot_gt, "rec": tot_rec, "corr": tot_corr, "wrong": tot_wrong}
     out["endnotes"] = {"gt": end_gt, "rec": end_rec, "corr": end_corr, "wrong": end_wrong}
-    print(f"  [{arm:9s}] ENDNOTES: rec={end_rec}/{end_gt} ({100*end_rec/end_gt:.1f}%) links={end_corr}/{end_gt} ({100*end_corr/end_gt:.1f}%) wrong={end_wrong}")
-    print(f"  [{arm:9s}] POOLED:   rec={tot_rec}/{tot_gt} ({100*tot_rec/tot_gt:.1f}%) links={tot_corr}/{tot_gt} ({100*tot_corr/tot_gt:.1f}%) wrong={tot_wrong}\n")
+    print(f"  [{arm:9s}] ENDNOTES: rec={end_rec}/{end_gt} ({100*end_rec/end_gt:.1f}%) type-match={end_corr}/{end_gt} ({100*end_corr/end_gt:.1f}%) type-mismatch={end_wrong}")
+    print(f"  [{arm:9s}] POOLED:   rec={tot_rec}/{tot_gt} ({100*tot_rec/tot_gt:.1f}%) type-match={tot_corr}/{tot_gt} ({100*tot_corr/tot_gt:.1f}%) type-mismatch={tot_wrong}\n")
     return out
 
 
