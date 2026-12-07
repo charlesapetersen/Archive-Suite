@@ -1,0 +1,108 @@
+"""Worker for a single rolling OCR pack on a private Colab runtime."""
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from zipfile import ZipFile
+
+RUNTIME_ROOT = Path("/content")
+VLLM = "vllm==0.31.0"
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def start_server(model: str, *, layout: bool = False, text_only: bool = False) -> str:
+    """Start the same local vLLM interface used by the institutional compute kit."""
+    os.environ.update(HF_HOME="/content/hf", XDG_CACHE_HOME="/content/cache",
+                      VLLM_WORKER_MULTIPROC_METHOD="spawn")
+    install = [sys.executable, "-m", "pip", "install", "-q", VLLM, "pillow"]
+    if layout:
+        from institutional import news_layout
+        install.extend([f"newspaper-ocr=={news_layout.NPO_VERSION}", "doclayout-yolo"])
+    url = "http://127.0.0.1:8000"
+    args = [
+        sys.executable, "-m", "vllm.entrypoints.openai.api_server",
+        "--model", model, "--host", "127.0.0.1", "--port", "8000",
+        "--max-model-len", "16384", "--max-num-seqs", "24",
+        "--gpu-memory-utilization", "0.80" if layout else "0.92",
+        "--limit-mm-per-prompt", '{"image":0}' if text_only else '{"image":1}',
+        "--disable-log-requests",
+    ]
+    if layout:
+        args.extend(["--speculative-config", '{"method":"mtp","num_speculative_tokens":1}'])
+    with (RUNTIME_ROOT / "w49-engine.log").open("ab") as log:
+        subprocess.run(install, stdout=log, stderr=log, check=True, timeout=600)
+        server = subprocess.Popen(args, stdout=log, stderr=log)
+    deadline = time.monotonic() + 600
+    while server.poll() is None and time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url + "/health", timeout=10) as reply:
+                if reply.status == 200:
+                    return url
+        except OSError:
+            time.sleep(5)
+    if server.poll() is None:
+        server.terminate()
+    raise RuntimeError("Local OCR engine startup failed")
+
+
+class Reader:
+    def __init__(self, route: str, model: str):
+        self.route, self.model = route, model
+        layout = route == "broadsheet"
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "institutional"))
+        if layout:
+            from institutional import news_layout
+            url = start_server(model, layout=True)
+            self.reader = news_layout.LayoutReader(news_layout.build_pipeline(url, model))
+        else:
+            from institutional.cluster_ocr import BULK_MAX_TOKENS, Server
+            url = start_server(model)
+            self.reader = Server(url, model, BULK_MAX_TOKENS, thinking_off=True, guard=True)
+
+    def _read(self, bundle, sha: str) -> dict | None:
+        if not SHA256.fullmatch(sha):
+            raise ValueError("Invalid input SHA")
+        image = bundle.read(sha + ".jpg")
+        if hashlib.sha256(image).hexdigest() != sha:
+            raise ValueError("Uploaded JPEG failed SHA-256 verification")
+        reply, meta = self.reader.read(image, timeout=300)
+        if meta["status"] != "ok" or not reply or not reply.get("parsed"):
+            return None
+        if any(status in {"error", "timeout", "repetition"} and count
+               for status, count in meta.get("region_status", {}).items()):
+            return None
+        text = reply["parsed"].get("text")
+        if not isinstance(text, str) or not text.strip():
+            return None
+        return {"sha256": sha, "text": text, "model": self.model,
+                "route": self.route, "cluster": "Google Colab"}
+
+    def process(self, keys: list[str], filename: str) -> None:
+        if not re.fullmatch(r"w49-results-[0-9]+\.jsonl", filename):
+            raise ValueError("Unexpected checkpoint filename")
+        with ZipFile(RUNTIME_ROOT / "w49-images.zip") as bundle, (
+            RUNTIME_ROOT / filename
+        ).open("xb") as results, ThreadPoolExecutor(max_workers=12) as executor:
+            jobs = [executor.submit(self._read, bundle, sha) for sha in keys]
+            failed = 0
+            for job in as_completed(jobs):
+                try:
+                    row = job.result()
+                except Exception:
+                    failed += 1
+                    continue
+                if row is None:
+                    failed += 1
+                    continue
+                results.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
+                results.flush()
+                os.fsync(results.fileno())
+        if failed:
+            raise RuntimeError(f"{failed} pages did not produce a full transcript")

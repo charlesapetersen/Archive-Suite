@@ -108,3 +108,72 @@ Based on `ArchiveProcessor/scripts/segbench/institutional-compute/FARMSHARE_MEAS
 - **Zero paid API spend:** Paid Gemini Batch API / OpenRouter / Stanford gateway OCR/metadata calls are forbidden for this conversion (`$0` real-money cap).
 - **Hard unit-budget circuit breaker:** Every Colab batch checks `colab usage` before starting and stops if cumulative spend would exceed the phase cap (50 units for Phase 1; 200 units for Phase 2). Every run enforces `colab stop` in `finally:`.
 - **External HD readiness:** Stage 1/Stage 4 verify the 2 TB external HD is mounted, APFS/HFS+-formatted, and has ≥ 2× selected-subset headroom before writing.
+
+## 5. Phase 1 first-pass checkpoint (2026-12-06)
+
+**Finder scope measured locally.** The direct Finder-attribute scan found **11,421 PDFs with both
+`Unread` and `P10`** in 74 containing folders, plus **2,370 label PDFs** in those folders. This
+replaces the earlier Spotlight-based estimate for planning this run. The 91,152 PDFs enumerated
+were regular files in visible archive directories. The private manifest records the original
+relative path, byte count, SHA-256, Finder tags and label, logical page count and JPEG pairing
+for each selected PDF.
+
+| Stage 1 measure | Count |
+|---|---:|
+| Scoped PDFs | 13,791 |
+| Source pages | 17,228 |
+| Multi-page PDFs | 81 |
+| Document PDFs | 11,419 |
+| Box labels | 607 |
+| Folder labels | 1,764 |
+| Ambiguous Box/Folder marker | 1 |
+| Matched one-page JPEG originals | 13,525 |
+| Single-page PDFs using PDF image rendering | 185 |
+| Multi-page PDFs using PDF image rendering | 81 |
+| Scoped PDF bytes | 3,462,458,824 |
+| Matched JPEG bytes, counted per association | 26,534,307,598 |
+
+The manifest and per-page classification checkpoint are in private local state. Archive Test
+was mounted as APFS with about 1.63 TB free. The doubled input-size requirement was about 60 GB.
+
+**Local page routing, in progress at checkpoint.** The first 288 classified pages included
+148 typewritten, 63 printed, 53 handwritten, 11 clippings and 13 forms. Five pages had a clear
+orientation correction and 192 had insufficient evidence for an automatic turn. Extrapolating
+235 routine and 53 hard pages to the scoped page total, the provisional rates project **61.2 CU
+and 25.6 hours** with CPU metadata, or **82.1 CU and 27.9 hours** with L4 metadata. These are
+sample projections using nominal rates. They exclude cold starts and transfer overhead. The
+full page-kind distribution, any broadsheets outside this sample, and measured Colab throughput
+may change the projection. Both provisional projections exceed the **50 CU** cap. The paid API budget is **$0**.
+
+**Scratch pilot passed.** Eight synthetic source PDFs and one matched JPEG exercised Finder
+selection, both label types, unmatched PDF rendering, and a multi-page PDF. Four dual-tagged
+documents and two labels produced six 1-to-1 PDF/catalogue pairs with 14 physical output pages.
+All six passed veraPDF PDF/A-2b validation and a read through `CatalogueReader`. All seven image
+pages used the shipped `ArchiveOCR` font with invisible `3 Tr` and fitted `Tz` text. All seven
+text pages contained the new Vision OCR. The legacy text decoy stayed out of OCR results.
+The six Preservation payloads matched their source hashes, the source PDFs and JPEG retained
+their bytes and Finder attributes, the derived PDFs had no Finder tags or label, and the
+catalogues preserved the tested subject and date rules. The resumed run filed four of six
+pairs after a two-pair checkpoint. Repeating the finished run wrote zero pairs and left the
+output hashes unchanged. Both container runs and the carry-forward baseline read back.
+Offline Vision supplied OCR and synthetic metadata responses exercised the date merger. The
+pilot used zero Colab compute units and zero paid API calls.
+
+**Colab readiness.** The signed-in account reported 575.09 CU available and zero active
+assignments. The 35 focused Python tests passed, including interrupted checkpoint recovery, runtime cleanup,
+and metadata fallback. The existing pairing and Colab CLI tests also passed. The real GPU routes, CPU metadata proxy, GPU
+fallback, and remote runtime watchdog await a bounded representative live pilot. Full Phase 1
+requires the completed page-kind inventory and a live pilot receipt projecting at most 50 CU.
+No Colab job started during this checkpoint. Enclosure cues stay in the companion as evidence
+for review. The ambiguous container
+marker, largest multi-page files and Reader Smart Folder carry-over have yet to be verified
+on the derived external archive.
+
+The Phase 1 entry points are `inventory.py`, `convert.py` and `pilot.py` under
+`ArchiveProcessor/scripts/segbench/corpus_conversion/`. They use Pillow and PyMuPDF, the
+worktree's Debug Processor, qpdf and veraPDF. Run local classification or a synthetic pilot
+under the project's shared heavy-work lock. The read-only `convert.py estimate` command can
+report checkpoint progress while classification runs. `convert.py cloud-pilot` takes the
+offline pilot summary, a private temporary destination and a representative file count.
+The separate `convert.py full` entry point checks the same inventory, live pilot receipt and
+external volume before making any Colab calls.

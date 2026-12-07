@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""W49 Phase 1 entry points. Use a dedicated private state directory throughout."""
+
+import argparse
+from collections import Counter, defaultdict
+from itertools import islice
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import tempfile
+
+from assemble import assemble, preflight_output
+from inventory import STATE, REPO, atomic_json, private_destination
+import metadata
+from metadata_stage import Request, run_metadata
+from pages import classify, page_calls, page_summary, upload_rows, validate_checkpoint
+import rolling
+
+DEFAULT_TOOL = REPO / "ArchiveProcessor/macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor"
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def estimate(summary, files):
+    hours = units = reserved = 0
+    completed = summary["classifiedPages"]
+    if not completed:
+        return {"classifiedPages": 0, "complete": False}
+    scale = summary["inventoryPages"] / completed
+    for name, observed in summary["routes"].items():
+        count = round(observed * scale)
+        route = rolling.ROUTES[name]
+        hours += count / route.pages_per_hour
+        units += count / route.pages_per_hour * route.units_per_hour
+        size = rolling.ROUTE_BATCH_PAGES[name]
+        reserved += sum(route.duration(min(size, count - first)) * route.max_units_per_hour / 3600
+                        for first in range(0, count, size))
+    metadata_hours = files / rolling.RUNTIME_ROUTES["metadata-cpu"].pages_per_hour
+    fallback_hours = files / rolling.RUNTIME_ROUTES["metadata-l4"].pages_per_hour
+    return {
+        "classifiedPages": summary["classifiedPages"],
+        "complete": completed == summary["inventoryPages"],
+        "extrapolated": scale != 1,
+        "routePageCountsObserved": summary["routes"],
+        "ocrHours": round(hours, 2),
+        "ocrCU": round(units, 2),
+        "ocrReservedCU": round(reserved, 2),
+        "cpuMetadataTotalHours": round(hours + metadata_hours, 2),
+        "cpuMetadataTotalCU": round(units + metadata_hours * 0.1, 2),
+        "l4MetadataTotalHours": round(hours + fallback_hours, 2),
+        "l4MetadataTotalCU": round(units + fallback_hours * 1.6, 2),
+    }
+
+
+def document_text(entry, state, transcripts):
+    return "\n\n".join(transcripts[call["sha256"]]["text"] for call in page_calls(state, entry))
+
+
+def read_metadata(manifest, state, transport, transcripts, *, cap):
+    groups = defaultdict(list)
+    for entry in manifest["entries"]:
+        groups[str(Path(entry["relativePath"]).parent)].append(entry)
+    def context():
+        for group in groups.values():
+            text = [document_text(row, state, transcripts) for row in group]
+            for index, row in enumerate(group):
+                neighbours = tuple((name, text[other]) for name, other in
+                                   (("P1", index - 1), ("N1", index + 1)) if 0 <= other < len(group))
+                yield row, text[index], neighbours
+
+    results = {}
+    pending = context()
+    while batch := list(islice(pending, 500)):
+        with tempfile.TemporaryDirectory(dir=state) as temp:
+            requests = []
+            for row, text, neighbours in batch:
+                tags = metadata.merge(row["tags"], row["colour"])
+                needs_date = not tags["documentFields"].get("documentDate") or bool(tags.get("conflicts"))
+                kind = row["itemType"] if row["itemType"] in {"box", "folder"} else None
+                context_key = json.dumps([row["sha256"], row["relativePath"], text, neighbours], ensure_ascii=True)
+                opaque = hashlib.sha256(context_key.encode()).hexdigest()
+                image = None
+                if kind or needs_date:
+                    image = Path(temp) / (opaque + ".jpg")
+                    upload = next(upload_rows({**manifest, "entries": [row]}, state))
+                    image.write_bytes(upload["image"]())
+                requests.append(Request(opaque, text, neighbours, kind, image, needs_date))
+            batch_results = run_metadata(requests, state, transport, cap=cap)
+            for (row, _, _), request in zip(batch, requests, strict=True):
+                record = batch_results[request.id]
+                results[row["relativePath"]] = {"fields": record["result"], "route": record["model"]}
+    return results
+
+
+def pilot_scope(manifest, state, target_files):
+    info = []
+    for entry in manifest["entries"]:
+        if entry["pageCount"] > 20 or entry["itemType"] == "ambiguous-label":
+            continue
+        calls = page_calls(state, entry)
+        tags = metadata.merge(entry["tags"], entry["colour"])
+        coverage = {"kind:" + call["kind"] for call in calls} | {"route:" + call["route"] for call in calls}
+        coverage |= {entry["itemType"], "jpeg" if "jpeg" in entry else "pdf", "multi" if len(calls) > 1 else "single"}
+        coverage.add("date" if "documentDate" in tags["documentFields"] else "undated")
+        if "Checked Date" in entry["tags"]:
+            coverage.add("checked date")
+        info.append((entry, coverage))
+    random.Random("W49 Stage 0").shuffle(info)
+    remaining = set().union(*(coverage for _, coverage in info))
+    chosen, used = [], set()
+    total_pages = 0
+    page_limit = max(500, target_files + 100)
+
+    def accept(entry):
+        nonlocal total_pages
+        if entry["relativePath"] in used or total_pages + entry["pageCount"] > page_limit:
+            return False
+        chosen.append(entry)
+        used.add(entry["relativePath"])
+        total_pages += entry["pageCount"]
+        return True
+
+    while remaining:
+        entry, coverage = max(info, key=lambda pair: (
+            len(pair[1] & remaining) if pair[0]["relativePath"] not in used else 0, -pair[0]["pageCount"]
+        ))
+        if not (coverage & remaining) or not accept(entry):
+            raise ValueError("pilot page limit cannot cover the inventoried routes")
+        remaining -= coverage
+    for entry, _ in info:
+        if len(chosen) == target_files:
+            break
+        accept(entry)
+    if len(chosen) < target_files:
+        raise ValueError("insufficient whole PDFs for the requested representative pilot")
+    return {**manifest, "entries": sorted(chosen, key=lambda row: row["relativePath"])}
+
+
+def measured_projection(state, summary, total_items, metadata_route, transcripts, model_fields):
+    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "usage.jsonl") as handle:
+        ledger = list(rolling.read_rows(handle))
+    sessions = {row["session"]: row for row in ledger if "route" in row}
+    settled = {row["session"]: row for row in ledger if "charge" in row}
+    if not sessions or sessions.keys() != settled.keys():
+        raise ValueError("pilot sessions must all have verified stop receipts")
+    totals = defaultdict(lambda: [0.0, 0.0])
+    for session, pending in sessions.items():
+        row = settled[session]
+        if row.get("elapsedSeconds") is None:
+            continue
+        totals[pending["route"]][0] += row["charge"]
+        totals[pending["route"]][1] += row["elapsedSeconds"] / 3600
+    charge = sum(row["charge"] for row in settled.values())
+    projected_cu, projected_hours = charge, 0.0
+    measured_rows = Counter(row["route"] for row in transcripts.values())
+    selected_model = rolling.RUNTIME_ROUTES[metadata_route].model
+    measured_rows[metadata_route] = sum(
+        row["route"] == selected_model if metadata_route == "metadata-l4" else
+        row["route"].rsplit("/", 1)[-1].startswith(selected_model)
+        for row in model_fields.values()
+    )
+    needed = {**summary["routes"], metadata_route: total_items}
+    for route, count in needed.items():
+        cu, hours = totals[route]
+        samples = measured_rows[route]
+        if not samples or not hours:
+            raise ValueError("missing representative pilot timing for a required route")
+        # The full-folder prompt has different neighbours than the live-pilot subset.
+        remainder = count if route == metadata_route else max(0, count - samples)
+        projected_cu += remainder * cu / samples
+        projected_hours += remainder * hours / samples
+    return {"pilotChargedCU": round(charge, 3), "projectedTotalCU": round(projected_cu, 3),
+            "projectedRemainingHours": round(projected_hours, 2), "sampleCounts": dict(measured_rows),
+            "withinCap": projected_cu <= rolling.CAP}
+
+
+def cloud_pilot(manifest, state, args, summary):
+    scratch = load(private_destination(args.scratch_summary))
+    if (not scratch.get("sourcePreservation") or not scratch.get("resumeAndIdempotency")
+            or not 5 <= scratch.get("pdfa2b", 0) <= 10 or scratch.get("pdfa2b") != scratch.get("cataloguePairs")):
+        raise ValueError("run and verify the small offline scratch pilot before Colab")
+    scope = pilot_scope(manifest, state, args.files)
+    pilot_state = state / "cloud-pilot"
+    pilot_state.mkdir(mode=0o700, exist_ok=True)
+    pilot_output, *_ = preflight_output(scope, pilot_state, args.output, scratch=True)
+    private_destination(pilot_output, state)
+    covered = {call["route"] for entry in scope["entries"] for call in page_calls(state, entry)}
+    if covered != set(summary["routes"]):
+        raise ValueError("pilot selection does not cover each inventoried OCR route")
+    transport = rolling.ColabTransport(state)
+    transcripts = rolling.run_pages(upload_rows(scope, state), state, transport, cap=args.cap)
+    model_fields = read_metadata(scope, state, transport, transcripts, cap=args.cap)
+    output = assemble(scope, pilot_state, pilot_output, args.tool, transcripts, model_fields,
+                      scratch=True, page_state=state)
+    if output["verified"] != len(scope["entries"]):
+        raise ValueError("live pilot catalogue is incomplete")
+    fallback = any(result["route"] == rolling.RUNTIME_ROUTES["metadata-l4"].model
+                   for result in model_fields.values())
+    route = "metadata-l4" if fallback else "metadata-cpu"
+    metrics = measured_projection(state, summary, len(manifest["entries"]), route, transcripts, model_fields)
+    receipt = {"cataloguePairs": output["verified"], "metrics": metrics,
+               "inventorySHA256": hashlib.sha256((state / "corpus-manifest.json").read_bytes()).hexdigest()}
+    atomic_json(state / "live-pilot-receipt.json", receipt)
+    return receipt
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--state", type=Path, default=STATE)
+    cli.add_argument("--tool", type=Path, default=DEFAULT_TOOL)
+    sub = cli.add_subparsers(required=True, dest="command")
+    classification = sub.add_parser("classify")
+    classification.add_argument("--limit", type=int)
+    sub.add_parser("estimate")
+    pilot = sub.add_parser("cloud-pilot")
+    pilot.add_argument("--files", type=int, choices=range(100, 501), default=100, metavar="100–500")
+    pilot.add_argument("--cap", type=float, default=rolling.CAP)
+    pilot.add_argument("--scratch-summary", type=Path, required=True)
+    pilot.add_argument("output", type=Path)
+    full = sub.add_parser("full")
+    full.add_argument("--cap", type=float, default=rolling.CAP)
+    full.add_argument("output", type=Path)
+    args = cli.parse_args()
+    os.umask(0o077)
+    state = private_destination(args.state)
+    manifest_file = state / "corpus-manifest.json"
+    manifest = load(manifest_file)
+    state = private_destination(state, manifest["pdfRoot"], manifest["jpegRoot"])
+    if args.command == "estimate":
+        validate_checkpoint(state)
+        summary = page_summary(state, manifest["summary"]["pages"])
+        print(json.dumps({"classification": summary, "projection": estimate(summary, len(manifest["entries"]))},
+                         sort_keys=True))
+        return
+    with rolling.locked(state / "conversion.lock"):
+        if args.command == "classify":
+            result = classify(manifest_file, state, args.tool, limit=args.limit)
+        else:
+            validate_checkpoint(state)
+            summary = load(state / "page-summary.json")
+            projection = estimate(summary, len(manifest["entries"]))
+            if not projection["complete"]:
+                raise ValueError("complete Stage 1 classification before launching Colab")
+            elif args.command == "cloud-pilot":
+                result = cloud_pilot(manifest, state, args, summary)
+            else:
+                receipt = load(state / "live-pilot-receipt.json")
+                if (receipt["inventorySHA256"] != hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+                        or not receipt["metrics"]["withinCap"] or not 0 < args.cap <= rolling.CAP
+                        or receipt["metrics"]["projectedTotalCU"] > args.cap):
+                    raise ValueError("live pilot did not verify this inventory and budget")
+                output, *_ = preflight_output(manifest, state, args.output)
+                transport = rolling.ColabTransport(state)
+                transcripts = rolling.run_pages(upload_rows(manifest, state), state, transport, cap=args.cap)
+                results = read_metadata(manifest, state, transport, transcripts, cap=args.cap)
+                result = assemble(manifest, state, output, args.tool, transcripts, results)
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

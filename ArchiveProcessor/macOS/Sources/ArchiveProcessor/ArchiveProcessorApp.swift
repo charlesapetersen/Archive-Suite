@@ -5,6 +5,28 @@ import ArchiveCore
 import ProcessorCore
 
 @main
+private enum ProcessorMain {
+    @MainActor
+    static func main() {
+#if DEBUG
+        let args = CommandLine.arguments
+        if args.count == 4, args[1] == "--corpus-conversion" {
+            Task.detached {
+                do {
+                    try await CorpusConversionTool.run(args[2], input: args[3])
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("\(error)\n".utf8))
+                    exit(1)
+                }
+            }
+            dispatchMain()
+        }
+#endif
+        ArchiveProcessorApp.main()
+    }
+}
+
 struct ArchiveProcessorApp: App {
     @NSApplicationDelegateAdaptor(ProcessorAppDelegate.self) private var appDelegate
     // The Backup Folder has one active capture roster, even with multiple Process Files windows.

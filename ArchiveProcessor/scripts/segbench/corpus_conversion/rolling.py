@@ -1,0 +1,589 @@
+"""Phase 1 page packs, SHA-only OCR checkpoints and the Colab compute-unit breaker."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import dataclass
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from zipfile import ZIP_STORED, ZipFile
+
+HERE = Path(__file__).resolve().parent
+SHA256 = re.compile(r"[0-9a-f]{64}")
+CAP = 50.0
+MAX_BYTES = 950_000_000
+MAX_PAGES = 5000
+ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 400, "broadsheet": 1000}
+MAX_JPEG = 32_000_000
+CHUNK_BYTES = 16 * 1024 * 1024
+DOWNLOAD_PAGES = 32
+STOP_SECONDS = 90
+ENTRY_ALLOWANCE = 256
+MAX_TRANSCRIPT = 200_000
+
+
+class RollingError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Route:
+    gpu: str
+    model: str
+    units_per_hour: float
+    max_units_per_hour: float
+    pages_per_hour: int
+
+    def duration(self, pages: int) -> float:
+        # Provisional, deliberately padded until the representative live pilot measures each route.
+        return 900 + 1.25 * 3600 * pages / self.pages_per_hour
+
+
+ROUTES = {
+    "routine": Route("L4", "Qwen/Qwen3.5-9B", 1.6, 2.5, 1800),
+    "hard": Route("A100", "Qwen/Qwen3.6-27B-FP8", 7.5, 10.0, 500),
+    "broadsheet": Route("L4", "zai-org/GLM-OCR", 1.6, 2.5, 500),
+}
+RUNTIME_ROUTES = {
+    **ROUTES,
+    "metadata-cpu": Route("CPU", "gemini-3.8-flash", 0.1, 0.5, 1200),
+    "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 1.6, 2.5, 1000),
+}
+
+
+def route_for(page: dict) -> str:
+    if "route" in page:
+        route = page["route"]
+        if route not in ROUTES:
+            raise RollingError("Unknown OCR route")
+        return route
+    kind = (page.get("kind") or "").lower()
+    if kind in {"broadsheet", "newspaper", "newspapers"}:
+        return "broadsheet"
+    if kind in {"handwritten", "unknown", ""} or (
+        kind == "mixed" and float(page.get("confidence") or 0) < 0.80
+    ):
+        return "hard"
+    return "routine"
+
+
+def private_state(path: Path) -> Path:
+    path = Path(path).resolve()
+    if any((parent / ".git").exists() for parent in (path, *path.parents)):
+        raise RollingError("OCR state must be outside Git worktrees")
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if path.stat().st_uid != os.getuid() or path.stat().st_mode & 0o077:
+        raise RollingError("OCR state directory must be private to the current user")
+    return path
+
+
+def private_file(path: Path):
+    fd = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    handle = os.fdopen(fd, "a+b")
+    info = os.fstat(fd)
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or info.st_uid != os.getuid() or info.st_mode & 0o077):
+        handle.close()
+        raise RollingError("OCR checkpoints must be private, regular files")
+    return handle
+
+
+@contextmanager
+def locked(path: Path):
+    with private_file(path) as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RollingError("Another conversion owns this state directory") from None
+        yield
+
+
+def append_row(handle, row: dict) -> None:
+    handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False).encode() + b"\n")
+    handle.flush()
+    os.fsync(handle.fileno())
+
+
+def read_rows(handle):
+    handle.seek(0)
+    while True:
+        offset = handle.tell()
+        line = handle.readline()
+        if not line:
+            return
+        if not line.endswith(b"\n"):
+            handle.truncate(offset)
+            handle.flush()
+            os.fsync(handle.fileno())
+            return
+        try:
+            row = json.loads(line)
+        except (UnicodeError, ValueError):
+            raise RollingError("OCR journal has an invalid committed row") from None
+        if not isinstance(row, dict):
+            raise RollingError("OCR journal has an invalid committed row")
+        yield row
+
+
+def verified_row(row: dict, route: str, transport) -> bool:
+    text = row.get("text")
+    return (
+        set(row) == {"sha256", "text", "route", "model", "cluster"}
+        and row.get("route") == route
+        and row.get("model") == transport.model(route)
+        and row.get("cluster") == transport.cluster
+        and isinstance(text, str)
+        and 0 < len(text.encode()) <= MAX_TRANSCRIPT
+        and bool(text.strip())
+    )
+
+
+def image_bytes(page: dict) -> bytes:
+    image = page["image"]
+    if callable(image):
+        image = image()
+    if not isinstance(image, bytes):
+        with Path(image).open("rb") as handle:
+            image = handle.read(MAX_JPEG + 1)
+    if len(image) > MAX_JPEG or not image.startswith(b"\xff\xd8\xff"):
+        raise RollingError("OCR input must be a bounded JPEG")
+    if hashlib.sha256(image).hexdigest() != page["sha256"]:
+        raise RollingError("Prepared JPEG changed after it was inventoried")
+    return image
+
+
+def packs(pages, archive: Path, *, max_pages: int, max_bytes: int):
+    """Build and yield one bounded ZIP at a time. A pending image stays in memory only."""
+    source = iter(pages)
+    pending = next(source, None)
+    while pending is not None:
+        keys = []
+        nbytes = 22  # ZIP end-of-directory record
+        with ZipFile(archive, "w", compression=ZIP_STORED, allowZip64=False) as bundle:
+            while pending is not None and len(keys) < max_pages:
+                page, image = pending
+                charge = len(image) + ENTRY_ALLOWANCE
+                if charge + 22 > max_bytes:
+                    raise RollingError("One JPEG exceeds the batch size limit")
+                if nbytes + charge > max_bytes:
+                    break
+                sha = page["sha256"]
+                bundle.writestr(sha + ".jpg", image)
+                keys.append(sha)
+                nbytes += charge
+                pending = next(source, None)
+        yield keys
+
+
+@dataclass(frozen=True)
+class Usage:
+    balance: float
+    rate: float
+    assignments: int
+
+
+def parse_usage(stdout: str) -> Usage:
+    patterns = (
+        r"^Current balance: ([0-9]+(?:\.[0-9]+)?) compute units$",
+        r"^Usage rate: ([0-9]+(?:\.[0-9]+)?)/hr$",
+        r"^Active assignments: ([0-9]+)$",
+    )
+    values = [re.findall(pattern, stdout, re.MULTILINE) for pattern in patterns]
+    if any(len(matches) != 1 for matches in values):
+        raise RollingError("Colab usage response is unavailable or unrecognized")
+    balance, rate, count = (matches[0] for matches in values)
+    usage = Usage(float(balance), float(rate), int(count))
+    if not math.isfinite(usage.balance) or not math.isfinite(usage.rate):
+        raise RollingError("Colab usage response is outside the supported range")
+    return usage
+
+
+class LocalTransport:
+    """A local scratch reader exercises pack validation, checkpointing and resume with no CU."""
+
+    cluster = "Local scratch pilot"
+
+    def __init__(self, read, model="Local scratch OCR"):
+        self.read = read
+        self.model_name = model
+
+    def model(self, route):
+        return self.model_name
+
+    def usage(self):
+        return Usage(CAP, 0.0, 0)
+
+    def reserve(self, route, page_count):
+        return 0.0
+
+    def deadline(self, route, page_count):
+        return math.inf
+
+    def start(self, session, route, deadline):
+        pass
+
+    def stop(self, session):
+        return self.usage()
+
+    def process(self, session, route, archive, keys, accept, deadline):
+        with ZipFile(archive) as bundle:
+            for sha in keys:
+                text = self.read(sha, bundle.read(sha + ".jpg"), route)
+                accept({"sha256": sha, "text": text, "route": route,
+                        "cluster": self.cluster, "model": self.model(route)})
+
+
+class ColabTransport:
+    """Stream a bounded pack into one named runtime. Private data only passes through VM-local storage."""
+
+    cluster = "Google Colab"
+
+    def __init__(self, state: Path, *, colab: str | None = None):
+        # Reuse the established CLI discovery. Its pack helpers target fixed benchmark datasets and log paths.
+        sys.path.insert(0, str(HERE.parent / "colab"))
+        try:
+            from colab_cli_run import find_colab_bin
+        finally:
+            sys.path.pop(0)
+        self.state = private_state(state)
+        self.cli = [colab or find_colab_bin(), "--config", str(self.state / "sessions.json")]
+
+    def model(self, route):
+        return RUNTIME_ROUTES[route].model
+
+    def _call(self, *args, timeout=25, input=None):
+        env = dict(os.environ, COLAB_CLI_ASSIGN_RETRIES="0")
+        try:
+            result = subprocess.run(
+                [*self.cli, *args], capture_output=True, text=True, errors="replace",
+                input=input, timeout=timeout, check=False, env=env,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            raise RollingError(f"Colab {args[0]} was unavailable or exceeded its time limit") from None
+        if result.returncode:
+            raise RollingError(f"Colab {args[0]} failed (exit {result.returncode})")
+        return result.stdout
+
+    def usage(self, timeout=25):
+        return parse_usage(self._call("usage", timeout=timeout, input=""))
+
+    def reserve(self, route, page_count):
+        settings = RUNTIME_ROUTES[route]
+        return settings.max_units_per_hour * (settings.duration(page_count) + STOP_SECONDS) / 3600 + 0.05
+
+    def deadline(self, route, page_count):
+        return time.monotonic() + RUNTIME_ROUTES[route].duration(page_count)
+
+    @staticmethod
+    def _seconds(deadline, limit):
+        seconds = min(limit, deadline - time.monotonic())
+        if seconds <= 0:
+            raise RollingError("The reserved Colab runtime has expired")
+        return seconds
+
+    def start(self, session, route, deadline):
+        gpu = RUNTIME_ROUTES[route].gpu
+        hardware = [] if gpu == "CPU" else ["--gpu", gpu]
+        if gpu == "A100":
+            hardware.append("--high-mem")
+        output = self._call("new", "-s", session, *hardware, timeout=self._seconds(deadline, 120), input="")
+        if "[colab] Session READY." not in output.splitlines():
+            raise RollingError("Colab did not confirm the new runtime")
+        self.check_rate(route, deadline)
+        self._watchdog(session, gpu, deadline)
+
+    def _watchdog(self, session, gpu, deadline):
+        # An independent VM process covers a Mac crash after startup. The CLI stop remains the primary cleanup.
+        remaining = self._seconds(deadline, 24 * 3600)
+        watchdog = (
+            "import time\n"
+            "from google.colab import runtime\n"
+            f"time.sleep({remaining!r})\n"
+            "for attempt in range(2):\n"
+            "    try: runtime.unassign(); break\n"
+            "    except Exception: time.sleep(5)\n"
+        )
+        self.execute(session, (
+            "import os, subprocess, sys\n"
+            "from google.colab import runtime\n"
+            "if not callable(runtime.unassign) or not os.environ.get('TBE_RUNTIME_ADDR'):\n"
+            "    raise RuntimeError('Runtime release watchdog unavailable')\n"
+            f"subprocess.Popen([sys.executable, '-c', {watchdog!r}], stdin=subprocess.DEVNULL, "
+            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)\n"
+            f"expected = {gpu!r}\n"
+            "if expected != 'CPU':\n"
+            "    gpu = subprocess.check_output(['nvidia-smi', '--query-gpu=name,memory.total', "
+            "'--format=csv,noheader,nounits'], text=True).strip()\n"
+            "    name, ram = gpu.split(',')\n"
+            "    if expected != name.split()[1].split('-')[0] or int(ram) < (75000 if expected == 'A100' else 22000):\n"
+            "        raise RuntimeError('Allocated GPU differs from the reserved hardware')\n"
+            "print('W49_REMOTE_OK', flush=True)\n"
+        ), deadline, limit=25)
+
+    def check_rate(self, route, deadline):
+        usage = self.usage(timeout=self._seconds(deadline, 25))
+        if usage.assignments != 1 or not 0 < usage.rate <= RUNTIME_ROUTES[route].max_units_per_hour:
+            raise RollingError("Colab usage does not match the reserved runtime")
+
+    def stop(self, session):
+        cleanup_deadline = time.monotonic() + STOP_SECONDS
+        for _ in range(2):
+            try:
+                self._call("stop", "-s", session, timeout=self._seconds(cleanup_deadline, 20), input="")
+                usage = self.usage(timeout=self._seconds(cleanup_deadline, 25))
+                if usage.assignments == 0 and usage.rate == 0:
+                    return usage
+            except RollingError:
+                pass
+        raise RollingError("Colab stop could not be verified. Check active runtimes before retrying")
+
+    def execute(self, session, code, deadline, *, limit=1800):
+        output = self._call(
+            "exec", "-s", session, "--timeout", "0",
+            input=code, timeout=self._seconds(deadline, limit),
+        )
+        if "W49_REMOTE_OK" not in output.splitlines():
+            raise RollingError("Colab did not confirm the checkpoint")
+
+    def upload(self, session, source, remote, deadline):
+        self._call("upload", "-s", session, str(source), f"content/{remote}",
+                   timeout=self._seconds(deadline, 180), input="")
+
+    def download(self, session, remote, target, deadline):
+        self._call("download", "-s", session, f"content/{remote}", str(target),
+                   timeout=self._seconds(deadline, 45), input="")
+
+    def process(self, session, route, archive, keys, accept, deadline):
+        with tempfile.TemporaryDirectory(prefix="transfer-", dir=archive.parent) as temp:
+            temp = Path(temp)
+            support = temp / "support.zip"
+            with ZipFile(support, "w", compression=ZIP_STORED) as bundle:
+                for source, entry in (
+                    (HERE / "rolling_remote.py", "rolling_remote.py"),
+                    (HERE.parent / "ocr_panel.py", "ocr_panel.py"),
+                    (HERE.parent / "ocr_truth.py", "ocr_truth.py"),
+                    (HERE.parent / "corpus_survey.py", "corpus_survey.py"),
+                    (HERE.parent / "institutional-compute" / "cluster_ocr.py", "institutional/cluster_ocr.py"),
+                    (HERE.parent / "institutional-compute" / "news_layout.py", "institutional/news_layout.py"),
+                ):
+                    bundle.write(source, entry)
+            self.upload(session, support, "w49-support.zip", deadline)
+
+            # The Jupyter Contents API accepts small parts reliably. Never create another copy of the whole pack.
+            chunk = temp / "part"
+            count = 0
+            with archive.open("rb") as source:
+                while block := source.read(CHUNK_BYTES):
+                    chunk.write_bytes(block)
+                    self.upload(session, chunk, f"w49-part-{count}", deadline)
+                    count += 1
+            chunk.unlink()
+            self.execute(session, (
+                "import sys, shutil, zipfile\nfrom pathlib import Path\n"
+                "with Path('/content/w49-images.zip').open('wb') as out:\n"
+                f"    for index in range({count}):\n"
+                "        part = Path(f'/content/w49-part-{index}')\n"
+                "        with part.open('rb') as src: shutil.copyfileobj(src, out)\n"
+                "        part.unlink()\n"
+                "with zipfile.ZipFile('/content/w49-support.zip') as support: support.extractall('/content/w49-code')\n"
+                "sys.path.insert(0, '/content/w49-code')\n"
+                "import rolling_remote\n"
+                f"w49_reader = rolling_remote.Reader({route!r}, {self.model(route)!r})\n"
+                "print('W49_REMOTE_OK', flush=True)\n"
+            ), deadline)
+            for offset in range(0, len(keys), DOWNLOAD_PAGES):
+                self.check_rate(route, deadline - 45)
+                name = f"w49-results-{offset}.jsonl"
+                try:
+                    self.execute(session, (
+                        f"w49_reader.process({keys[offset:offset + DOWNLOAD_PAGES]!r}, {name!r})\n"
+                        "print('W49_REMOTE_OK', flush=True)\n"
+                    ), deadline - 45, limit=600)
+                except BaseException:
+                    # The remote journal contains complete rows even after a partial failure. Import them before stop.
+                    try:
+                        self._harvest(session, name, temp, accept, deadline)
+                    except RollingError:
+                        pass  # Preserve the original failure when the remote journal cannot be read.
+                    raise
+                else:
+                    self._harvest(session, name, temp, accept, deadline)
+
+    def _harvest(self, session, name, temp, accept, deadline):
+        result = temp / name
+        self.download(session, name, result, deadline)
+        with result.open("r+b") as handle:
+            for row in read_rows(handle):
+                accept(row)
+        result.unlink()
+
+
+def settle(ledger, transport, pending: dict) -> float:
+    """Release the exact owned session. Leave its reservation intact if teardown is unconfirmed."""
+    after = transport.stop(pending["session"])
+    # Balance is reported to hundredths. Retain the full reservation for interrupted sessions.
+    elapsed = time.monotonic() - pending["started"] if "started" in pending else None
+    observed = max(0.0, pending["balance"] - after.balance)
+    charge = max(pending["reserve"], observed + 0.02 if observed else 0)
+    if elapsed is not None:
+        elapsed_charge = elapsed * pending["rate_ceiling"] / 3600 + 0.02 if pending["reserve"] else 0
+        charge = max(elapsed_charge, observed + (0.02 if observed else 0))
+    append_row(ledger, {"session": pending["session"], "charge": charge,
+                        "observedCU": observed, "elapsedSeconds": elapsed})
+    return charge
+
+
+def recover_reservation(ledger, transport) -> float:
+    spent = 0.0
+    pending = None
+    for row in read_rows(ledger):
+        session = row.get("session")
+        if not isinstance(session, str) or not re.fullmatch(r"as-w49-[0-9a-f]{16}", session):
+            raise RollingError("Invalid session in the Phase 1 usage ledger")
+        if row.get("cluster") == transport.cluster and pending is None:
+            if not all(isinstance(row.get(key), (int, float)) and math.isfinite(row[key]) and row[key] >= 0
+                       for key in ("reserve", "balance", "rate_ceiling")):
+                raise RollingError("Invalid reservation in the Phase 1 usage ledger")
+            pending = row
+        elif pending and session == pending.get("session") and "charge" in row:
+            charge = row["charge"]
+            if not isinstance(charge, (int, float)) or not math.isfinite(charge) or charge < 0:
+                raise RollingError("Invalid charge in the Phase 1 usage ledger")
+            spent += charge
+            pending = None
+        else:
+            raise RollingError("OCR usage ledger is inconsistent or belongs to another transport")
+    if pending is not None:
+        with handle_termination():
+            spent += settle(ledger, transport, pending)
+    return spent
+
+
+@contextmanager
+def handle_termination():
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = {signum: signal.signal(signum, interrupted) for signum in (signal.SIGHUP, signal.SIGTERM)}
+    try:
+        yield
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
+@contextmanager
+def reserved_session(ledger, transport, route, count, cap):
+    spent = recover_reservation(ledger, transport)
+    usage = transport.usage()
+    reserve = transport.reserve(route, count)
+    if usage.assignments != 0 or usage.rate != 0:
+        raise RollingError("Colab account already has an active runtime")
+    if not 0 <= reserve <= min(cap - spent, usage.balance):
+        raise RollingError("The next batch would exceed the remaining Colab allowance")
+    session = "as-w49-" + uuid.uuid4().hex[:16]
+    pending = {"session": session, "reserve": reserve, "balance": usage.balance,
+               "rate_ceiling": RUNTIME_ROUTES[route].max_units_per_hour, "cluster": transport.cluster,
+               "route": route, "count": count}
+    with handle_termination():
+        append_row(ledger, pending)
+        pending["started"] = time.monotonic()
+        try:
+            deadline = transport.deadline(route, count)
+            transport.start(session, route, deadline)
+            yield session, deadline
+        finally:
+            spent += settle(ledger, transport, pending)
+    if spent > cap:
+        raise RollingError("Observed Colab use exceeded the Phase 1 allowance")
+
+
+@contextmanager
+def metered_session(state, transport, route, count, *, cap=CAP):
+    """Run a metadata slice against the same lifetime ledger as OCR."""
+    if route not in {"metadata-cpu", "metadata-l4"} or not 0 < cap <= CAP or not 0 < count <= MAX_PAGES:
+        raise RollingError("Invalid Phase 1 metadata runtime settings")
+    state = private_state(state)
+    with locked(state / "ocr.lock"), private_file(state / "usage.jsonl") as ledger:
+        with reserved_session(ledger, transport, route, count, cap) as runtime:
+            yield runtime
+
+
+def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX_BYTES) -> dict[str, dict]:
+    """Read missing pages and return the requested SHA-to-transcript map.
+
+    Each page has sha256, image (JPEG path, bytes or a lazy callback), and kind/confidence or route.
+    Use the same private state for every rolling call so retries share both transcripts and the lifetime cap.
+    """
+    if not (0 < cap <= CAP and 1 <= max_pages <= MAX_PAGES and 512 <= max_bytes <= MAX_BYTES):
+        raise RollingError("Batch settings exceed Phase 1's hard limits")
+    state = private_state(state)
+    by_sha = {}
+    for page in pages:
+        sha = page.get("sha256")
+        if not isinstance(sha, str) or not SHA256.fullmatch(sha):
+            raise RollingError("OCR input requires a lowercase SHA-256")
+        route = route_for(page)
+        prior = by_sha.setdefault(sha, (route, page))
+        if prior[0] != route:
+            raise RollingError("The same input SHA has conflicting OCR routes")
+    with (
+        locked(state / "ocr.lock"),
+        private_file(state / "transcripts.jsonl") as journal,
+        private_file(state / "usage.jsonl") as ledger,
+        tempfile.TemporaryDirectory(prefix="pack-", dir=state) as scratch,
+    ):
+        existing = {}
+        for row in read_rows(journal):
+            sha = row.get("sha256")
+            if not isinstance(sha, str) or not SHA256.fullmatch(sha):
+                raise RollingError("Invalid image SHA in the OCR journal")
+            if sha in existing and existing[sha] != row:
+                raise RollingError("OCR journal has conflicting results for one input")
+            existing[sha] = row
+        if recover_reservation(ledger, transport) > cap:
+            raise RollingError("The previous Colab use exceeds the Phase 1 allowance")
+        for sha, (route, _) in by_sha.items():
+            if sha in existing and not verified_row(existing[sha], route, transport):
+                raise RollingError("Saved transcript provenance does not match the requested route")
+
+        archive = Path(scratch) / "images.zip"
+        for route in ROUTES:
+            missing = ((page, image_bytes(page)) for sha, (candidate, page) in by_sha.items()
+                       if sha not in existing and candidate == route)
+            batch_limit = min(max_pages, ROUTE_BATCH_PAGES[route])
+            for keys in packs(missing, archive, max_pages=batch_limit, max_bytes=max_bytes):
+                key_set = set(keys)
+
+                def accept(row):
+                    sha = row.get("sha256")
+                    if not isinstance(sha, str) or sha not in key_set or not verified_row(row, route, transport):
+                        raise RollingError("Colab returned an unexpected or incomplete transcript")
+                    if sha in existing:
+                        if existing[sha] != row:
+                            raise RollingError("Conflicting results for one input")
+                        return
+                    append_row(journal, row)
+                    existing[sha] = row
+
+                with reserved_session(ledger, transport, route, len(keys), cap) as (session, deadline):
+                    transport.process(session, route, archive, keys, accept, deadline)
+                if key_set.difference(existing):
+                    raise RollingError("Some batch pages are incomplete. Completed pages were checkpointed")
+        return {sha: existing[sha] for sha in by_sha}

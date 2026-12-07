@@ -1,0 +1,214 @@
+"""Metered, restartable Stage 3. Requests, replies and caches live outside Git."""
+
+import base64
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import re
+import tempfile
+
+import metadata
+import metadata_remote
+import rolling
+
+
+BATCH_ITEMS = 500
+SLICE_ITEMS = 12
+MAX_SLICE_BYTES = 16 * 1024 * 1024
+MAX_REPLY_BYTES = 300_000
+
+
+@dataclass(frozen=True)
+class Request:
+    id: str
+    text: str
+    neighbours: tuple = ()
+    item_type: str | None = None
+    image: Path | None = None
+    ambiguous_date: bool = False
+    day_first: bool = False
+
+    def wire(self):
+        if not rolling.SHA256.fullmatch(self.id):
+            raise rolling.RollingError("Metadata request requires an opaque input ID")
+        if self.item_type not in (None, "box", "folder"):
+            raise rolling.RollingError("Unknown metadata item type")
+        if self.image is not None and not (self.item_type or self.ambiguous_date):
+            raise rolling.RollingError("Metadata images require a container label or ambiguous date")
+        prompt = metadata.unified_prompt(self.text, self.neighbours, day_first=self.day_first, item_type=self.item_type)
+        row = {"id": self.id, "prompt": prompt}
+        if self.image is not None:
+            with self.image.open("rb") as handle:
+                image = handle.read(MAX_SLICE_BYTES // 2)
+                if handle.read(1) or not image.startswith(b"\xff\xd8"):
+                    raise rolling.RollingError("Metadata expects a bounded, prepared JPEG")
+            row["image"] = base64.b64encode(image).decode("ascii")
+        wire = json.dumps(row, sort_keys=True, ensure_ascii=False).encode()
+        row["requestSHA256"] = hashlib.sha256(wire).hexdigest()
+        return row
+
+
+def _model_matches(route, model):
+    if not isinstance(model, str):
+        return False
+    if route == "metadata-l4":
+        return model == metadata_remote.QWEN
+    return route == "metadata-cpu" and bool(re.fullmatch(
+        metadata_remote.GEMINI + r"(?:-\d+)?", model.rsplit("/", 1)[-1]))
+
+
+def _json_bytes(row):
+    return json.dumps(row, ensure_ascii=False, allow_nan=False).encode()
+
+
+def _slice_rows(batch):
+    rows, size = [], 2
+    for row in batch:
+        stream = _json_bytes(row)
+        if len(stream) + 2 > MAX_SLICE_BYTES:
+            raise rolling.RollingError("One metadata request exceeds the upload limit")
+        if rows and (size + len(stream) + 1 > MAX_SLICE_BYTES or len(rows) == SLICE_ITEMS):
+            yield rows
+            rows, size = [], 2
+        rows.append(row)
+        size += len(stream) + 1
+    if rows:
+        yield rows
+
+
+def _checked_results(handle, wire_by_id):
+    complete = {}
+    for row in rolling.read_rows(handle):
+        key = row.get("id")
+        expected = wire_by_id.get(key)
+        if expected is None:
+            continue
+        if (row.get("requestSHA256") != expected
+                or not _model_matches(row.get("route"), row.get("model"))
+                or not isinstance(row.get("result"), dict) or key in complete):
+            raise rolling.RollingError("Metadata checkpoints do not match the supplied inputs")
+        complete[key] = row
+    return complete
+
+
+def _harvest(result_path, batch, requirements, already, handle, route):
+    expected = {row["id"]: row["requestSHA256"] for row in batch}
+    returned = set()
+    proxy_unavailable = False
+    invalid = 0
+    with result_path.open("r+b") as replies:
+        for row in rolling.read_rows(replies):
+            key = row.get("id")
+            if (key not in expected or key in returned or row.get("requestSHA256") != expected[key]
+                    or row.get("route") != route or not _model_matches(route, row.get("model"))):
+                raise rolling.RollingError("Unexpected metadata result identity")
+            returned.add(key)
+            if route == "metadata-cpu" and row.get("status") == "proxy-unavailable":
+                proxy_unavailable = True
+                continue
+            raw = row.get("text")
+            if row.get("status") != "ok" or not isinstance(raw, str) or len(raw) > MAX_REPLY_BYTES:
+                invalid += 1
+                continue
+            request = requirements[key]
+            try:
+                result = metadata.normalize_unified_reply(raw, request.text, request.neighbours,
+                                                          has_image=request.image is not None)
+            except ValueError:
+                invalid += 1
+                continue
+            record = {"id": key, "requestSHA256": expected[key], "result": result,
+                      "route": route, "model": row["model"]}
+            rolling.append_row(handle, record)
+            already[key] = record
+    return len(returned) == len(expected), proxy_unavailable, invalid
+
+
+def _run_route(state, transport, route, cap, keys, requirements, wires, complete, handle):
+    remote = Path(metadata_remote.__file__)
+    for start in range(0, len(keys), BATCH_ITEMS):
+        batch = keys[start:start + BATCH_ITEMS]
+        with tempfile.TemporaryDirectory(prefix="metadata-", dir=state) as temp_dir, \
+             rolling.metered_session(state, transport, route, len(batch), cap=cap) as (session, deadline):
+            temp = Path(temp_dir)
+            transport.upload(session, remote, "metadata_remote.py", deadline)
+            if route == "metadata-l4":
+                transport.upload(session, Path(rolling.__file__).with_name("rolling_remote.py"),
+                                 "rolling_remote.py", deadline)
+            transport.execute(session, (
+                "import sys\nsys.path.insert(0, '/content')\nimport metadata_remote\n"
+                f"w49_metadata = metadata_remote.Reader({route!r})\nw49_metadata.ready()\n"
+                "print('W49_REMOTE_OK', flush=True)\n"
+            ), deadline)
+            readiness = temp / "ready.json"
+            transport.download(session, "w49-metadata-ready.json", readiness, deadline)
+            ready_model = json.loads(readiness.read_bytes()).get("model")
+            if ready_model is None and route == "metadata-cpu":
+                return True
+            if not _model_matches(route, ready_model):
+                raise rolling.RollingError("Unexpected Colab metadata model")
+
+            def prepared():
+                for key in batch:
+                    row = requirements[key].wire()
+                    if row["requestSHA256"] != wires[key]:
+                        raise rolling.RollingError("Metadata input changed after it was planned")
+                    yield row
+
+            for rows in _slice_rows(prepared()):
+                transport.check_rate(route, deadline - 45)
+                upload, download = temp / "input.json", temp / "output.jsonl"
+                upload.write_bytes(b"[" + b",".join(map(_json_bytes, rows)) + b"]")
+                transport.upload(session, upload, "w49-metadata-input.json", deadline)
+                # Clear the prior remote slice from the reused filename before work starts.
+                code = (
+                    "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
+                    "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
+                )
+                try:
+                    transport.execute(session, code, deadline - 45, limit=600)
+                except rolling.RollingError:
+                    try:
+                        transport.download(session, "w49-metadata-results.jsonl", download, deadline)
+                        _harvest(download, rows, requirements, complete, handle, route)
+                    except (rolling.RollingError, ValueError, FileNotFoundError):
+                        pass
+                    raise
+                transport.download(session, "w49-metadata-results.jsonl", download, deadline)
+                all_returned, proxy_missing, invalid = _harvest(download, rows, requirements, complete, handle, route)
+                download.unlink()
+                if proxy_missing:
+                    return True
+                if not all_returned or invalid:
+                    raise rolling.RollingError("The metadata slice did not yield complete valid replies")
+    return False
+
+
+def run_metadata(requests, state, transport, *, cap=rolling.CAP):
+    """Read requests, returning persistent normalized rows keyed by their opaque document ID.
+
+    A recognized CPU proxy failure releases that runtime, then reads only missing
+    requests on the private L4 vLLM service. Invalid results or uncertain teardown
+    stop the run so neither budget nor provenance depends on an unverified fallback.
+    """
+    state = rolling.private_state(state)
+    requirements = {}
+    wires = {}
+    for request in requests:
+        if request.id in requirements:
+            raise rolling.RollingError("Duplicate metadata request")
+        requirements[request.id] = request
+        # Retain only the digest and request ID. Holding every base64 image and prompt
+        # in memory would defeat the rolling bound for a large selection.
+        wire = request.wire()
+        wires[request.id] = wire["requestSHA256"]
+    with rolling.locked(state / "metadata.lock"), rolling.private_file(state / "metadata.jsonl") as handle:
+        complete = _checked_results(handle, wires)
+
+        def missing():
+            return [key for key in requirements if key not in complete]
+
+        if _run_route(state, transport, "metadata-cpu", cap, missing(), requirements, wires, complete, handle):
+            _run_route(state, transport, "metadata-l4", cap, missing(), requirements, wires, complete, handle)
+        return complete

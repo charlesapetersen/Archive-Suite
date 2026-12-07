@@ -1,0 +1,176 @@
+"""Render inputs and checkpoint the Processor's on-Mac orientation and page-kind results."""
+
+import hashlib
+from itertools import islice
+import json
+import random
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+
+from PIL import Image, ImageOps
+import pymupdf
+
+from inventory import atomic_json, finder, fingerprint
+
+PACK_EDGE = 2048
+CLASSIFY_BATCH = 96
+
+
+def native(tool, state, operation, value):
+    with tempfile.TemporaryDirectory(dir=state) as directory:
+        request = Path(directory) / "request.json"
+        atomic_json(request, value)
+        result = subprocess.run([tool, "--corpus-conversion", operation, request],
+                                capture_output=True, timeout=1800)
+        if result.returncode:
+            with (state / "native-errors.log").open("ab") as log:
+                log.write(result.stderr + b"\n")
+            raise RuntimeError(f"Processor {operation} failed. See the private native-errors log.")
+        return json.loads(result.stdout)
+
+
+def source_path(manifest, entry, original=False):
+    item = entry["jpeg"] if original else entry
+    root = Path(manifest["jpegRoot" if original else "pdfRoot"])
+    path = root / item["relativePath"]
+    if path.resolve(strict=True) != path or not path.is_relative_to(root):
+        raise ValueError("source path moved or escapes its root")
+    if fingerprint(path) != {"sha256": item["sha256"], "bytes": item["bytes"]}:
+        raise ValueError("source bytes changed since the inventory")
+    return path
+
+
+def verify_source(manifest, entry):
+    pdf = source_path(manifest, entry)
+    _, raw, colour = finder(pdf)
+    if raw != entry["finderTags"] or colour != entry["colour"]:
+        raise ValueError("source Finder attributes changed since inventory")
+    return pdf
+
+
+def pixels(path, index, *, max_edge=None):
+    if path.suffix.lower() != ".pdf":
+        with Image.open(path) as image:
+            image = ImageOps.exif_transpose(image).convert("RGB")
+    else:
+        with pymupdf.open(path) as document:
+            page = document[index]
+            # Use the effective resolution of the scanned images placed on the PDF page.
+            dpi = max((max(info["width"] * 72 / (box[2] - box[0]),
+                           info["height"] * 72 / (box[3] - box[1]))
+                       for info in page.get_image_info()
+                       if (box := info["bbox"])[2] > box[0] and box[3] > box[1]), default=300)
+            scale = min(600, max(72, dpi)) / 72
+            if max_edge:
+                scale = min(scale, max_edge / max(page.rect.width, page.rect.height))
+            pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), colorspace=pymupdf.csRGB)
+            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+    if max_edge:
+        image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+    return image
+
+
+def packed_bytes(path, index, clockwise):
+    from io import BytesIO
+
+    with BytesIO() as output:
+        image = pixels(path, index, max_edge=PACK_EDGE)
+        image.rotate(-clockwise, expand=True).save(output, format="JPEG", quality=85)
+        return output.getvalue()
+
+
+def classify(manifest_file, state, tool, *, limit=None):
+    manifest = json.loads(manifest_file.read_bytes())
+    from rolling import route_for
+
+    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("CREATE TABLE IF NOT EXISTS inventory (digest TEXT PRIMARY KEY)")
+        db.execute("CREATE TABLE IF NOT EXISTS pages (relative TEXT, page INTEGER, call TEXT, PRIMARY KEY (relative, page))")
+        digest = fingerprint(manifest_file)["sha256"]
+        db.execute("INSERT INTO inventory SELECT ? WHERE NOT EXISTS (SELECT * FROM inventory)", (digest,))
+        if db.execute("SELECT digest FROM inventory").fetchone()[0] != digest:
+            raise ValueError("page checkpoint belongs to a different inventory")
+        completed = set(db.execute("SELECT relative, page FROM pages"))
+        db.commit()
+
+        entries = manifest["entries"].copy()
+        random.Random(digest).shuffle(entries)
+
+        def missing():
+            for entry in entries:
+                rel = entry["relativePath"]
+                indices = [index for index in range(entry["pageCount"]) if (rel, index) not in completed]
+                if indices:
+                    pdf = verify_source(manifest, entry)
+                    path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
+                    yield from ((entry, rel, index, path) for index in indices)
+
+        remaining = islice(missing(), limit)
+        while batch := list(islice(remaining, CLASSIFY_BATCH)):
+            with tempfile.TemporaryDirectory(dir=state) as directory:
+                folder = Path(directory)
+                scans = []
+                for serial, (entry, _, index, path) in enumerate(batch):
+                    picture = folder / f"{serial}.jpg"
+                    pixels(path, index, max_edge=PACK_EDGE).save(picture, quality=85)
+                    scans.append(dict(image=str(picture), tags=entry["tags"]))
+                calls = native(tool, state, "classify", scans)
+                if len(calls) != len(scans):
+                    raise ValueError("incomplete classification result")
+                updates = []
+                for (_, rel, index, path), call in zip(batch, calls, strict=True):
+                    raw = packed_bytes(path, index, call["clockwise"])
+                    call["sha256"] = hashlib.sha256(raw).hexdigest()
+                    call["route"] = route_for(call)
+                    updates.append((rel, index, json.dumps(call, sort_keys=True)))
+                db.executemany("INSERT INTO pages VALUES (?, ?, ?)", updates)
+                db.commit()
+
+    summary = page_summary(state, manifest["summary"]["pages"])
+    atomic_json(state / "page-summary.json", summary)
+    return summary
+
+
+def page_summary(state, inventory_pages):
+    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+        kinds = dict(db.execute("SELECT json_extract(call, '$.kind'), count(*) FROM pages GROUP BY 1"))
+        routes = dict(db.execute("SELECT json_extract(call, '$.route'), count(*) FROM pages GROUP BY 1"))
+        turned, uncertain = db.execute(
+            "SELECT sum(json_extract(call, '$.clockwise') != 0), "
+            "sum(json_extract(call, '$.orientationUncertain')) FROM pages"
+        ).fetchone()
+    return {"classifiedPages": sum(kinds.values()), "inventoryPages": inventory_pages, "kinds": kinds,
+            "routes": routes, "turned": turned or 0, "orientationUncertain": uncertain or 0}
+
+
+def page_calls(state, entry):
+    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+        rows = db.execute("SELECT page, call FROM pages WHERE relative = ? ORDER BY page",
+                          (entry["relativePath"],)).fetchall()
+    if [index for index, _ in rows] != list(range(entry["pageCount"])):
+        raise ValueError("page kind checkpoint is incomplete")
+    return [json.loads(call) for _, call in rows]
+
+
+def validate_checkpoint(state):
+    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+        expected = db.execute("SELECT digest FROM inventory").fetchone()
+    if expected != (fingerprint(state / "corpus-manifest.json")["sha256"],):
+        raise ValueError("page checkpoint belongs to a different inventory")
+
+
+def upload_rows(manifest, state):
+    for entry in manifest["entries"]:
+        pdf = verify_source(manifest, entry)
+        path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
+        for index, call in enumerate(page_calls(state, entry)):
+            def image(p=path, i=index, turn=call["clockwise"], expected=call["sha256"]):
+                raw = packed_bytes(p, i, turn)
+                if hashlib.sha256(raw).hexdigest() != expected:
+                    raise ValueError("prepared input no longer matches the inventory image")
+                return raw
+
+            yield {**call, "image": image}
