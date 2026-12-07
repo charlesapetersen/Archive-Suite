@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (W50.rc2-core-s135-verify, 2026-12-07) — Reload Library could keep search results from before a restore
+
+Reload Library now picks up the title, search text, and source links of a restored note even when
+the restored file has an older modification time. A queued update from a superseded file cannot
+put that version back into search. (accepted: fixed by W50.rc2-core-s135-verify)
+
 ## FIXED (W50.rc2-core-s136-verify, 2026-12-07) — Oversized imported numbers could stop indexing or folder restore
 
 Notes keeps imported date and quality metadata in Markdown. Dates outside the supported range have

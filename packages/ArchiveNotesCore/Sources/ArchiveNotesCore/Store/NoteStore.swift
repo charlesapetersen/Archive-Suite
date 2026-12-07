@@ -20,6 +20,17 @@ public struct ItemRef: Sendable {
         self.revision = revision
         self.identity = identity
     }
+
+    static func modificationTime(at url: URL) -> Double? {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attrs?[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate
+    }
+
+    func matchesCurrentFile() -> Bool {
+        guard Self.modificationTime(at: url) == mtime else { return false }
+        guard let identity else { return true }
+        return FileIdentity.capture(url).map(identity.matches) ?? false
+    }
 }
 
 /// The outcome of one atomic item transaction (`NoteStore.withItem`/`withTemplate`): the item
@@ -325,13 +336,10 @@ public actor NoteStore {
     /// the older transaction into the disposable index and briefly show stale metadata in the UI.
     public func currentItemTransaction(_ id: UUID) throws -> ItemTransaction {
         let url = try mdURL(for: id)
-        let item = try loadEntry(id, in: itemDir(id))
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)?
-            .timeIntervalSinceReferenceDate ?? Date().timeIntervalSinceReferenceDate
-        return ItemTransaction(
-            item: item,
-            ref: ItemRef(id: id, url: url, mtime: mtime,
-                         revision: revisions[id] ?? 0, identity: FileIdentity.capture(url)))
+        let mtime = ItemRef.modificationTime(at: url) ?? Date().timeIntervalSinceReferenceDate
+        let ref = ItemRef(id: id, url: url, mtime: mtime,
+                          revision: revisions[id] ?? 0, identity: FileIdentity.capture(url))
+        return ItemTransaction(item: try loadEntry(id, at: url), ref: ref)
     }
 
     /// Every on-disk item as an `ItemRef` (id + `.md` URL + mtime) for a full index (re)build. Items
@@ -342,8 +350,7 @@ public actor NoteStore {
         var refs: [ItemRef] = []
         for id in allItemIDs() {
             guard let url = try? mdURL(for: id) else { continue }
-            let mtime = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)?
-                .timeIntervalSinceReferenceDate ?? 0
+            let mtime = ItemRef.modificationTime(at: url) ?? 0
             refs.append(ItemRef(id: id, url: url, mtime: mtime))
         }
         return refs
@@ -539,13 +546,15 @@ public actor NoteStore {
         let text = FrontMatterCodec.encode(item)
         try Data(text.utf8).write(to: fileURL, options: [.atomic])
 
-        let mtime = (try? fm.attributesOfItem(atPath: fileURL.path)[.modificationDate] as? Date)?
-            .timeIntervalSinceReferenceDate ?? Date().timeIntervalSinceReferenceDate
+        let mtime = ItemRef.modificationTime(at: fileURL) ?? Date().timeIntervalSinceReferenceDate
         return ItemRef(id: item.id, url: fileURL, mtime: mtime, identity: FileIdentity.capture(fileURL))
     }
 
     private func loadEntry(_ id: UUID, in dir: URL) throws -> Item {
-        let url = try mdURL(for: id, in: dir)
+        try loadEntry(id, at: mdURL(for: id, in: dir))
+    }
+
+    private func loadEntry(_ id: UUID, at url: URL) throws -> Item {
         guard let data = FileManager.default.contents(atPath: url.path),
               let text = String(data: data, encoding: .utf8) else {
             throw StoreError.readFailed("Cannot read \(url.lastPathComponent)")
@@ -593,8 +602,7 @@ public actor NoteStore {
         try Data(text.utf8).write(to: replacementURL)
         _ = try fm.replaceItemAt(targetURL, withItemAt: replacementURL, backupItemName: nil, options: [])
 
-        let mtime = (try? fm.attributesOfItem(atPath: targetURL.path)[.modificationDate] as? Date)?
-            .timeIntervalSinceReferenceDate ?? Date().timeIntervalSinceReferenceDate
+        let mtime = ItemRef.modificationTime(at: targetURL) ?? Date().timeIntervalSinceReferenceDate
         return ItemRef(id: item.id, url: targetURL, mtime: mtime, identity: FileIdentity.capture(targetURL))
     }
 

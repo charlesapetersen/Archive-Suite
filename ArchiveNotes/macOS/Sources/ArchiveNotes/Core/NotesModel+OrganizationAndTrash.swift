@@ -450,12 +450,8 @@ extension NotesModel {
             }
             restored.append(id)
             trashedNoteIDs.remove(id)
-            if let index, let item = try? await noteStore.load(id) {
-                let mtime = (try? await noteStore.mdURL(for: id)).flatMap {
-                    (try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date)?
-                        .timeIntervalSinceReferenceDate
-                } ?? Date().timeIntervalSinceReferenceDate
-                do { try await index.upsertBatch([NoteIndexRow(item: item, mtime: mtime)]) }
+            if let index, let tx = try? await noteStore.currentItemTransaction(id) {
+                do { try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)]) }
                 catch { NSLog("NotesModel: put note \(id) back but could not index it: \(error)") }
             }
             let existing = Set(organization.folders.filter { $0.kind == .normal }.map(\.id))

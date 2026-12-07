@@ -360,12 +360,9 @@ final class NotesIndexer: ObservableObject {
 
     /// Read a .md file and extract an index row. Runs off the main actor (Sendable inputs only).
     private nonisolated static func extractRow(from ref: ItemRef, diagnosticLog: @Sendable (String) -> Void) -> NoteIndexRow? {
-        guard let data = try? Data(contentsOf: ref.url),
-              let text = String(data: data, encoding: .utf8),
-              let item = try? FrontMatterCodec.decode(text) else { return nil }
-        if let message = filenameDivergence(title: item.title, url: ref.url) { diagnosticLog(message) }
-        // The Item→row mapping lives on NoteIndexRow so the edit-path re-index (W6-S7) matches exactly.
-        return NoteIndexRow(item: item, mtime: ref.mtime)
+        guard let row = NoteIndexRow(reading: ref.url) else { return nil }
+        if let message = filenameDivergence(title: row.title, url: ref.url) { diagnosticLog(message) }
+        return row
     }
 
     nonisolated static func filenameDivergence(title: String, url: URL) -> String? {

@@ -119,7 +119,7 @@ extension NotesModel {
         // so without it the new note stayed out of every list until the next launch's index build.
         // Non-fatal: the note is already written and filed, so still select it if only the cache fails.
         if let index {
-            do { try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)]) }
+            do { try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)]) }
             catch { report(error, "index the new note") }
         }
         await reloadItems()
@@ -158,8 +158,7 @@ extension NotesModel {
             try await organization.addMembership(item: created.id,
                                                  folder: folderId ?? organization.extractsHomeFolderId)
             if let index {
-                try await index.upsertBatch([NoteIndexRow(item: projectionTx.item,
-                                                          mtime: projectionTx.ref.mtime)])
+                try await index.upsertBatch([NoteIndexRow(item: projectionTx.item, ref: projectionTx.ref)])
             }
             await reloadItems()
             rebuild()
@@ -186,7 +185,7 @@ extension NotesModel {
             let tx = try await ExtractBuilder(store: noteStore).append(toExtract: id,
                                                                        passages: passages)
             if let index {
-                try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)])
+                try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)])
             }
             await reloadItems()
             rebuild()
@@ -263,7 +262,7 @@ extension NotesModel {
         }
         relatedNotesRevision &+= 1
         do {
-            if let index { try await index.upsertBatch([NoteIndexRow(item: saved.item, mtime: saved.ref.mtime)]) }
+            if let index { try await index.upsertBatch([NoteIndexRow(item: saved.item, ref: saved.ref)]) }
         } catch { report(error, "index the saved note") }
         await reloadItems()
         return true
@@ -324,7 +323,7 @@ extension NotesModel {
             return nil
         }
         do {
-            if let index { try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)]) }
+            if let index { try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)]) }
         } catch { report(error, action) }
         return (seen.value, tx.item.tags)
     }
@@ -464,7 +463,7 @@ extension NotesModel {
                 item.modified = Date()
             }
             if let index {
-                try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)])
+                try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)])
             }
             await reloadItems()
         } catch { report(error, "set the quality") }
@@ -600,7 +599,7 @@ extension NotesModel {
             // retrying an old baseline after that would manufacture another conflict draft.
             for tx in transactions {
                 do {
-                    if let index { try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)]) }
+                    if let index { try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)]) }
                 } catch { report(error, "index the saved note") }
             }
             await reloadItems()
@@ -735,7 +734,7 @@ extension NotesModel {
             item.modified = Date()
         }
         if let index {
-            try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)])
+            try await index.upsertBatch([NoteIndexRow(item: tx.item, ref: tx.ref)])
         }
         await reloadItems()
     }
@@ -773,7 +772,7 @@ extension NotesModel {
                 item.modified = Date()
             }
             if let index {
-                let row = NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)
+                let row = NoteIndexRow(item: tx.item, ref: tx.ref)
                 #if DEBUG
                 if let indexProjectionTestHook { await indexProjectionTestHook(row) }
                 #endif

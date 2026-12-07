@@ -80,6 +80,61 @@ struct ExtractSourcesIndexTests {
         }
     }
 
+    @Test func reloadIndexesAnOlderDiskReplacement() async throws {
+        try await withIndex { index, indexURL in
+            let store = NoteStore(root: indexURL.deletingLastPathComponent())
+            let originalSource = UUID()
+            let restoredSource = UUID()
+            var original = makeExtract(title: "Original extract", blocks: [passage(originalSource, index: 1)])
+            original.trailingBodyRaw = "originalsearchword\n"
+            var restored = makeExtract(title: "Restored extract", blocks: [passage(restoredSource, index: 2)],
+                                       id: original.id)
+            restored.trailingBodyRaw = "restoredsearchword\n"
+
+            func reloadFromDisk() async throws -> Int {
+                let existing = await index.existingMTimes()
+                let changed = await store.allItemRefs().filter { existing[$0.id.uuidString] != $0.mtime }
+                let rows = try changed.map { ref in
+                    try #require(NoteIndexRow(reading: ref.url))
+                }
+                try await index.upsertBatch(rows)
+                return rows.count
+            }
+
+            let originalRef = try await store.create(original)
+            try #require(try await reloadFromDisk() == 1)
+            try #require(await index.search("originalsearchword") == [original.id])
+            try #require(await index.extractsDerived(from: originalSource).map(\.id) == [original.id])
+            let delayedSave = NoteIndexRow(item: original, ref: originalRef)
+            let delayedScan = try #require(NoteIndexRow(reading: originalRef.url))
+
+            // Simulate an outside restore at the same note path with an ordinary, older file mtime.
+            try FrontMatterCodec.encode(restored).write(to: originalRef.url, atomically: true, encoding: .utf8)
+            let olderDate = Date(timeIntervalSinceReferenceDate: (originalRef.mtime - 86_400).rounded(.down))
+            try FileManager.default.setAttributes([.modificationDate: olderDate], ofItemAtPath: originalRef.url.path)
+            let restoredRef = try #require(await store.allItemRefs().first)
+            try #require(restoredRef.mtime < originalRef.mtime)
+
+            for expectedWork in [1, 0] {
+                #expect(try await reloadFromDisk() == expectedWork)
+                // Queued before the restore, delivered after it. The now-stale rows have higher mtimes.
+                try await index.upsertBatch([delayedSave, delayedScan])
+                #expect(await index.summary(for: original.id)?.title == restored.title)
+                #expect(await index.summary(for: original.id)?.mtime == restoredRef.mtime)
+                #expect(await index.search("restoredsearchword") == [original.id])
+                #expect(await index.search("originalsearchword").isEmpty)
+                #expect(await index.extractsDerived(from: originalSource).isEmpty)
+                #expect(await index.extractsDerived(from: restoredSource).map(\.id) == [original.id])
+            }
+
+            let queuedRestore = try #require(NoteIndexRow(reading: restoredRef.url))
+            let saved = try await store.withItem(original.id) { $0.trailingBodyRaw = "newsearchword\n" }
+            try await index.upsertBatch([NoteIndexRow(item: saved.item, ref: saved.ref), queuedRestore])
+            #expect(await index.search("newsearchword") == [original.id])
+            #expect(await index.search("restoredsearchword").isEmpty)
+        }
+    }
+
     @Test func replacesPassagesAtomicallyAndRejectsOlderProjections() async throws {
         try await withIndex { index, _ in
             let sourceID = UUID()

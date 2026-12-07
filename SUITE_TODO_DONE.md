@@ -21711,3 +21711,8 @@ No migration written: nothing to migrate.
   The full ArchiveCore SwiftPM run reported 918 tests, seven opt-in skips and zero failures. The write-surface lint and all 33 of its self-checks passed.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s134-verify -->
+- [x] **W50.rc2-core-s135-verify — Refresh stale Notes search after an older disk replacement [S · S2 · Tier-2]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Codex reproduced [S-135](verification/SUSPECTS.md#s-135--notes-can-keep-indexing-an-old-version-after-a-disk-restore) on unpatched `038f64528`. Two reloads after replacing a scratch extract with an older copy kept the original title, modification time, search hits, and source links.
+  ArchiveNotesCore now checks file-backed rows against the current Markdown file before updating the index. The regression verifies that the restored copy becomes searchable, delayed rows from the superseded file are ignored, and a second reload extracts zero files. All 30 ArchiveNotesCore SwiftPM tests passed, including the existing reverse-order projection regression.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s135-verify -->

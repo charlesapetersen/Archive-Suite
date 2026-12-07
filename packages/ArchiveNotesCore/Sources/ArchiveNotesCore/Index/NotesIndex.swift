@@ -366,6 +366,11 @@ public actor NotesIndex {
     /// The body of a single-item upsert. Called inside an already-open transaction — fully
     /// synchronous (no await) to preserve the actor-reentrancy invariant.
     private func upsertRow(_ row: NoteIndexRow) throws {
+        // A current disk file may legitimately predate the cached row after an outside restore.
+        // Verify its ref here so neither a queued scan nor a delayed save can replace it with a
+        // version that has since disappeared, even if that version carried a higher mtime.
+        if let ref = row.fileRef, !ref.matchesCurrentFile() { return }
+
         let idStr = row.id.uuidString
         var rowid: Int64? = nil
         var storedMtime: Double? = nil
@@ -381,19 +386,14 @@ public actor NotesIndex {
             sqlite3_finalize(sel)
         }
 
-        // A NotesStore transaction writes the Markdown first and sends its captured file mtime here
-        // afterwards. Two callers can reach this actor in the opposite order from those writes; an
-        // older row must not replace a newer FTS/items projection. Keep this compare and the update
-        // inside the same SQLite transaction and actor turn. Old ExtractBuilder.append rows stored
-        // `Date.timeIntervalSince1970` here, though, so let a current reference-date file mtime repair
-        // an unmistakably Unix-epoch cache value. The index is disposable and the disk row is the
-        // source of truth. The one-day allowance avoids treating a plausible near-future ref-date
-        // mtime as legacy data.
-        let referenceDateCeiling = Date().timeIntervalSinceReferenceDate + 86_400
-        let storedLooksLikeLegacyUnixEpoch = (storedMtime ?? 0) > referenceDateCeiling
-        if let storedMtime, storedMtime > row.mtime,
-           !(storedLooksLikeLegacyUnixEpoch && row.mtime.isFinite && row.mtime <= referenceDateCeiling) {
-            return
+        // Rows without a file ref retain the timestamp ordering guard. Old ExtractBuilder.append
+        // rows stored Unix-epoch mtimes, so allow a reference-date mtime to repair an unmistakably
+        // Unix-epoch cache value. The one-day allowance accounts for plausible future file dates.
+        if row.fileRef == nil, let storedMtime, storedMtime > row.mtime {
+            let referenceDateCeiling = Date().timeIntervalSinceReferenceDate + 86_400
+            guard storedMtime > referenceDateCeiling, row.mtime.isFinite, row.mtime <= referenceDateCeiling else {
+                return
+            }
         }
 
         if let rowid {

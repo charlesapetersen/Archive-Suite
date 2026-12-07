@@ -36,13 +36,12 @@ public struct NoteIndexRow: Sendable {
     public var linkedDocs: String = ""
     /// One row per valid passage, including repeated references to the same source block.
     var extractPassages: [ExtractPassage] = []
+    /// In-memory evidence for a row built from a real file. The index rechecks it when the row arrives.
+    var fileRef: ItemRef? = nil
 }
 
 extension NoteIndexRow {
-    /// Build a row straight from an in-memory `Item` + its file mtime — the single-item re-index path
-    /// used after an edit (W6-S7 `NotesModel.setDate`/`setQuality`). Mirrors `NotesIndexer.extractRow`
-    /// field-for-field (same body join, same JSON encoding) so a one-item upsert lands identically to a
-    /// full off-actor scan; `extractRow` delegates here to keep the mapping DRY.
+    /// Build a row from an item and mtime when there is no file reference to recheck.
     public init(item: Item, mtime: Double) {
         let bodyText = item.blocks.map(\.markdown).joined(separator: "\n")
         // Without the underline and highlight tags (W40.notes-underline-highlight): indexed, `<mark>` made every
@@ -75,6 +74,22 @@ extension NoteIndexRow {
             linkedDocs: Self.linkedDocNames(item.blocks),
             extractPassages: item.kind == .extract ? passages : []
         )
+    }
+
+    /// Project the item returned by a save along with the ref captured by that same transaction.
+    public init(item: Item, ref: ItemRef) {
+        self.init(item: item, mtime: ref.mtime)
+        self.fileRef = ref
+    }
+
+    /// Read a changed Markdown file off the index actor. Capture its version before decoding so the
+    /// eventual upsert can discard the result if a save or replacement intervened.
+    public init?(reading url: URL) {
+        guard let mtime = ItemRef.modificationTime(at: url) else { return nil }
+        let identity = FileIdentity.capture(url)
+        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8),
+              let item = try? FrontMatterCodec.decode(text) else { return nil }
+        self.init(item: item, ref: ItemRef(id: item.id, url: url, mtime: mtime, identity: identity))
     }
 
     /// Each distinct non-empty source display name, in block order.

@@ -2191,7 +2191,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NotesIndex.upsertRow` and the app's `NotesIndexer.launch` / `extractRow`.
 - **Suspected behaviour:** The indexer rereads the file when its modification time changes. The index silently discards a valid disk replacement whose modification time predates the previous copy, treating it as an out-of-order app save. Normal reloads keep finding the same difference and cannot replace the stale title, search text or provenance.
 - **Would confirm or clear it:** Index a scratch note, replace it with changed bytes bearing an older ordinary modification time, and reload twice. Require only the replacement's metadata and search hits. Preserve the existing reverse-order app projection regression.
-- **Status:** `open` · `W50.rc2-core-s135-verify`.
+- **Evidence:** On unpatched `038f64528`, Codex's [scratch SwiftPM regression](../packages/ArchiveNotesCore/Tests/ArchiveNotesCoreTests/ExtractSourcesIndexTests.swift) replaced an indexed extract with an older copy. Both reloads retained the original title, modification time, full-text hits, and source links. The fixed regression also delivers a delayed save and scan after the restore, then verifies that a subsequent app save indexes normally.
+- **Status:** `fixed` · `W50.rc2-core-s135-verify` (this commit). Rows from real notes are checked against the current file when they reach the index. Unchanged timestamps still skip extraction, and the reverse-order projection regression still passes.
 
 ### S-136 · Imported Notes numbers can terminate indexing or folder restore
 
