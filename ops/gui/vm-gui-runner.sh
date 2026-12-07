@@ -549,7 +549,7 @@ prepare_integrations() {
   tart exec "$VM" bash -lc "touch '$GUEST_FIXTURE.pristine/.w40-d10-lane' '$GUEST_FIXTURE/.w40-d10-lane'" \
     || die "could not mark the fixture for the integration journey"
   # W40.d11: one PDF the Processor wrote, into the fixture's Reader corpus (both copies), for the source-block
-  # test. ops/verify/cross-app-contract.sh stages it and names it in notes-source.txt; ditto keeps its tags.
+  # test. ops/verify/cross-app-contract.sh stages the PDF and companion and names it in notes-source.txt.
   if [ "${W40D11_NOTES:-0}" = 1 ]; then
     local d11="$REHEARSAL/processor-output" name gsrc
     [ -f "$d11/notes-source.txt" ] || die "W40D11_NOTES=1 but nothing is staged (ops/verify/cross-app-contract.sh)"
@@ -559,7 +559,11 @@ prepare_integrations() {
     name="$(cat "$d11/notes-source.txt")"
     gsrc="/Volumes/My Shared Files/rehearsal/processor-output/Archival Photos/$(cat "$d11/folder.txt")/$name"
     tart exec "$VM" bash -lc "for d in '$GUEST_FIXTURE.pristine' '$GUEST_FIXTURE'; do
-        ditto '$gsrc' \"\$d/reader-corpus/$name\" && printf '%s' '$name' > \"\$d/.w40-d11-source.txt\" || exit 1
+        ditto '$gsrc' \"\$d/reader-corpus/$name\" || exit 1
+        if [ -f '$gsrc.archivesuite.json' ]; then
+          ditto '$gsrc.archivesuite.json' \"\$d/reader-corpus/$name.archivesuite.json\" || exit 1
+        fi
+        printf '%s' '$name' > \"\$d/.w40-d11-source.txt\" || exit 1
       done" || die "could not stage the Processor's PDF into the Notes fixture"
     log "W40.d11: $name staged in the fixture's reader-corpus"
   fi

@@ -5,8 +5,8 @@ import XCTest
 /// item type beside the name, one token per subject in File tags, and no "needs attention" warning) and the
 /// Inspector's subject chips are compared with what the Processor wrote; then one file is opened, and its
 /// preservation copy (SPEC/catalogue.md, "Preservation copies") must be found. "What the Processor wrote" is
-/// what `ops/verify/cross_app_contract.py expect` stated without the suite's own parsers (plistlib for the
-/// tag xattr, pypdf for page 2).
+/// what `ops/verify/cross_app_contract.py expect` stated from the catalogue companion or legacy tag xattr,
+/// with pypdf for page 2.
 ///
 /// Runs only in its own lane, which stages the folder and its expectation:
 ///     ops/verify/cross-app-contract.sh   (→ READER_JOURNEY=processed ops/gui/vm-gui-runner.sh reader xcuitest)
@@ -18,6 +18,8 @@ import XCTest
 final class ContractJourneyUITests: FixtureUITestCase {
 
     static var expectedPath: String { fixturePath + "/.w40-d11-expected.json" }
+    private var catalogue = false
+    private var inspectorWasOpened = false
 
     private struct Expected {
         let dateCell: String?
@@ -32,6 +34,9 @@ final class ContractJourneyUITests: FixtureUITestCase {
     override func setUp() async throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.expectedPath),
                           "the contract journey runs only in READER_JOURNEY=processed (ops/verify/cross-app-contract.sh)")
+        let data = try Data(contentsOf: URL(fileURLWithPath: Self.expectedPath))
+        let expectation = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        catalogue = expectation["catalogue"] as? Bool ?? false
         try await super.setUp()
         continueAfterFailure = true   // one wrong cell must not hide the next file's
     }
@@ -39,7 +44,7 @@ final class ContractJourneyUITests: FixtureUITestCase {
     override func tearDown() async throws {
         if app != nil, app.state == .runningForeground {
             // The Inspector widens the window's minimum, so it is closed before the window is shrunk back.
-            if app.textFields["ar.tagEditor.addSubject"].exists { pressKey("i", modifiers: [.command, .option]) }
+            if inspectorWasOpened { pressKey("i", modifiers: [.command, .option]) }
             restoreWindowSize()
             app.typeKey("q", modifierFlags: .command)   // a real quit saves the window frame
             if !waitFor(timeout: 15, { self.app.state == .notRunning }) { app.terminate() }
@@ -91,7 +96,9 @@ final class ContractJourneyUITests: FixtureUITestCase {
         XCTAssertTrue(waitFor(timeout: 5) { rows.element(boundBy: 0).isHittable }, "Home should bring row 0 into view")
         clickRow(0)
         pressKey("i", modifiers: [.command, .option])
-        XCTAssertTrue(app.textFields["ar.tagEditor.addSubject"].waitForExistence(timeout: 10), "⌥⌘I shows the Inspector")
+        inspectorWasOpened = true
+        let subjectField = catalogue ? "ar.catalogue.subjects" : "ar.tagEditor.addSubject"
+        XCTAssertTrue(app.textFields[subjectField].waitForExistence(timeout: 10), "⌥⌘I shows the Inspector")
         clickRow(0)
         var lastName: String?
         var seen = Set<String>(), mismatches = 0
@@ -160,6 +167,10 @@ final class ContractJourneyUITests: FixtureUITestCase {
     }
 
     private func chips() -> [String] {
+        if catalogue {
+            let fields = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ar.catalogue.subjects."))
+            return (0..<fields.count).map { text(fields.element(boundBy: $0)) }
+        }
         let prefix = "ar.tagEditor.chip."
         let found = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         return (0..<found.count).map { String(found.element(boundBy: $0).identifier.dropFirst(prefix.count)) }

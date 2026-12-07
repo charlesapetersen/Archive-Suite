@@ -2830,3 +2830,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Import from CSV splits every comma, including a comma inside a quoted field. The current split turns a valid CSV field `"Washington, DC"` into `"Washington` and `DC"`. If the user uses the imported list to constrain automatic tagging, the intended term is unavailable and the two fragments may be treated as allowed terms.
 - **Would confirm or clear it:** Import a synthetic UTF-8 CSV containing `"Washington, DC"` and `Labor` through Settings ▸ Output. Check the preview and the vocabulary the next scratch run receives. Cover the same input by drop, and preserve plain text, case-insensitive deduplication and ordinary unquoted CSV imports.
 - **Status:** `open` · `W50.rc2-proc-s214-verify`. [RC2 ledger triage](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
+
+### S-215 · Reader File tags sort exceeds its at-size budget
+
+- **Raised:** 2026-12-07 · Codex RC2 replay · S2 reproduced on scratch at `6687f0ae0` and `0884cfa59` (R-13).
+- **Where:** `ArchiveReader/macOS/Sources/ArchiveReader/Core/LibraryFilter.swift` (`LibrarySort.sorted`, `subjectsKey`).
+- **Reproduced behaviour:** The optimized table path at 115,999 rows took 458.4 ms and 462.1 ms median across two warm File tags sorts, exceeding the 400 ms budget. The other tested warm column sorts passed. The timed test exercises the list's main-thread sort and does not measure drawn scrolling.
+- **Regression:** Re-run `ReaderAtSizeTests.testListAtOneHundredFiftyThousandFiles` with the 150k scratch fixture and optimization enabled. Preserve localized ordering, missing values and tie order while meeting the existing warm-sort budget. If a change reaches the table presentation, also check the File tags header in the VM.
+- **Status:** `open` · `W50.rc2-reader-s215-verify`. [RC2 scale evidence](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale).

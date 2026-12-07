@@ -87,6 +87,11 @@ final class TriageJourneyUITests: FixtureUITestCase {
         let a = aFile.path
         let expectedNext = nextUnread(after: aRow)
         clickRow(aRow)
+        let selectedBeforeRead = selectedNames()
+        log("[d8]   selected before ⌘⇧M: \(selectedBeforeRead), expected \(aFile.name)")
+        guard selectedBeforeRead == [aFile.name] else {
+            return XCTFail("the row click must select the intended file before sending the write shortcut")
+        }
         pressKey("m", modifiers: [.command, .shift])
         before = check("1 Mark Read & Next (⌘⇧M)", from: before,
                        expect: [a: Delta(remove: ["Unread"], add: ["Read"])])

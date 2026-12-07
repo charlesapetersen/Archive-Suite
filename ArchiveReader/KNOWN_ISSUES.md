@@ -444,6 +444,10 @@ Debug otherwise, and Swift-side sorting is 1.5–3× slower there.
   `searchRanked("Bureau of the Budget")` took **41.7 s** over
   102k rows (the sample's real text, replicated); distinctive single terms take 11–146 ms. It runs on the
   `ContentIndex` actor, so later queries queue behind it. (accepted: fixed, W40.fix-reader-fts-snippet-stall; re-run on the sample by W40.fts-snippet-sample-rerun).
+- **File tags sort at 115,999 rows (RC2):** warm sorts measured 458.4 and 462.1 ms median in two
+  optimized runs against a 400 ms main-thread budget. The edit and selection checks met their budgets.
+  [Replay evidence](../verification/evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale).
+  (queued: W50.rc2-reader-s215-verify)
 - **Fixed 2026-11-05, S3 — `W40.fix-reader-fts-snippets`:** the 250 ms budget above left hits without a snippet
   (owner, Reader session 1), and every hit past the 300th never had one. They are now filled in, off the main thread,
   as their rows are drawn; a query of stop words alone is quoted by scanning the body (`snippet()` on `the` took

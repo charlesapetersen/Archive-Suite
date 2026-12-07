@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """cross_app_contract.py — W40.d11: what the Processor wrote, read without the suite's own parsers.
 
-The other apps must read a Processor output folder exactly as written (SPEC/tag-format.md). This script states
-"as written" independently of ArchiveCore: it decodes each PDF's Finder-tag xattr with plistlib, sorts the tokens
-into facets by the SPEC's grammar (re-implemented here from the SPEC, not from `DocumentTags.parse`), reads page 2
-with pypdf (not PDFKit) and splits off its header by the SPEC's header layout. The result is one JSON file the
+The other apps must read a Processor output folder exactly as written. This script states
+"as written" independently of ArchiveCore: it validates companion identity and ownership for current output
+(SPEC/catalogue.md), or decodes legacy Finder tags (SPEC/tag-format.md). It reads the page-2 header with pypdf.
+The result is one JSON file the
 Reader journey (`ContractJourneyUITests`) and ArchiveCore's `ProcessorOutputContractTests` compare against.
 
   python3 ops/verify/cross_app_contract.py expect <folder of Processor output> <expected.json>
@@ -18,7 +18,11 @@ import re
 import subprocess
 import sys
 import unicodedata
+import uuid
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ArchiveProcessor" / "scripts"))
+from journey_bulk_ocr_check import field_value, read_catalogue
 
 TAG_XATTR = "com.apple.metadata:_kMDItemUserTags"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -137,21 +141,77 @@ def page2_header(pdf: Path):
     return h, len(reader.pages)
 
 
+def catalogue_facets(record, document, owners):
+    owner_id = uuid.UUID(document["ownerFileID"])
+    owner = owners[owner_id]
+    if (uuid.UUID(owner["id"]) != uuid.UUID(document["id"]) or uuid.UUID(owner["ownerFileID"]) != owner_id
+            or "fields" not in owner or (document is not owner and "fields" in document)):
+        raise ValueError("catalogue document membership does not resolve to its owner")
+    fields = owner["fields"]
+    file_fields = record["fileFields"]
+    f = facets([])
+    date = field_value(fields, "documentDate")
+    if date is not None:
+        match = re.fullmatch(r"([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?", date["date"])
+        if match is None:
+            raise ValueError("fixture uses a date outside the contract journey's year/month/day display")
+        f["year"], f["month"], f["day"] = (int(part) if part else None for part in match.groups())
+        f["dateUncertain"] = date.get("uncertain", False)
+    if field_value(fields, "sentWith") is not None or owner.get("enclosedWith") is not None:
+        raise ValueError("fixture uses an enclosure or Sent with date beyond this journey's date comparison")
+    f["subjects"] = field_value(fields, "subjects", [])
+    item_type = field_value(fields, "itemType")
+    f["itemType"] = {"box": "Box", "folder": "Folder", None: None}[item_type.lower() if item_type else None]
+    read = field_value(file_fields, "readState")
+    f["readState"] = {"read": "Read", "unread": "Unread", None: None}[read]
+    f["quality"] = field_value(file_fields, "quality")
+    return f
+
+
 def expect(folder: Path, out: Path):
     files, errors = {}, []
-    for pdf in sorted(folder.glob("*.pdf")):
+    pdfs = sorted(folder.glob("*.pdf"))
+    catalogue = any(pdf.with_name(pdf.name + ".archivesuite.json").exists() for pdf in pdfs)
+    pairs, owners = {}, {}
+    if catalogue:
+        for pdf in pdfs:
+            try:
+                record, document = read_catalogue(str(pdf))
+                file_id = uuid.UUID(record["fileID"])
+                if file_id in owners:
+                    raise ValueError("duplicate file identity")
+                pairs[pdf] = (record, document)
+                owners[file_id] = document
+            except (KeyError, ValueError, OSError) as error:
+                errors.append(f"{pdf.name}: invalid catalogue: {error}")
+    for pdf in pdfs:
         name = unicodedata.normalize("NFC", pdf.name)
         entries = read_tags(pdf)
-        if entries is None:
+        if catalogue and entries is not None:
+            errors.append(f"{name}: catalogue output has a Finder-tag xattr")
+            continue
+        if not catalogue and entries is None:
             errors.append(f"{name}: no Finder-tag xattr")
             continue
         header, pages = page2_header(pdf)
         if header is None:
             errors.append(f"{name}: page 2 does not start with the header sentinel")
             continue
-        names = [n for n, _ in entries]
-        colours = [c for _, c in entries if c]
-        f = facets(names, colours[-1] if colours else 0)
+        names = [n for n, _ in entries or []]
+        colours = [c for _, c in entries or [] if c]
+        quality_assessed = True
+        if catalogue:
+            if pdf not in pairs:
+                continue
+            record, document = pairs[pdf]
+            try:
+                f = catalogue_facets(record, document, owners)
+            except (KeyError, TypeError, ValueError) as error:
+                errors.append(f"{name}: invalid or unsupported catalogue fields: {error}")
+                continue
+            quality_assessed = "quality" in record["fileFields"]
+        else:
+            f = facets(names, colours[-1] if colours else 0)
         if f["sentWith"] is not None:
             errors.append(f"{name}: carries Sent With; its Document date cell is not computed here")
         cls = header.get("Classification")
@@ -163,12 +223,12 @@ def expect(folder: Path, out: Path):
             "facets": f,
             "dateCell": display_date(f),
             "readCell": f["readState"] or "—",
-            "qualityCell": f"Q{f['quality']}" if f["quality"] else "None",
+            "qualityCell": f"Q{f['quality']}" if f["quality"] else "None" if quality_assessed else "Unassessed",
             "classification": cls,
             "header": header,
             "pages": pages,
         }
-    doc = {"source": str(folder), "count": len(files), "errors": errors, "files": files}
+    doc = {"source": str(folder), "count": len(files), "errors": errors, "files": files, "catalogue": catalogue}
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     cls = {}
     for v in files.values():

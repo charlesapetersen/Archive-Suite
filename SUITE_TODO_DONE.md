@@ -21736,3 +21736,9 @@ No migration written: nothing to migrate.
   Inspected all five fresh-unzip renders and the clipping, verified ten PDFKit search targets and three catalogue bindings, and resolved all five Notes targets after relocation. The 44 offline Python tests, Markdown links and redacted staged and extracted-pack secrets scans passed. The optional headless Apple Vision probe stopped at an image-buffer error. API spend was $0 with no Xcode build, heavy lock or Colab GPU.
   No migration written: nothing to migrate.
   <!-- /W52.bench-lang-script-expand-20261207-s4 -->
+- [x] **W50.rc2-reverify-journeys-ledgers — Replay deferred d1–d11 journeys and reconcile broken/unproven ledgers [M-L · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: suite) (uses: build,vm) · Completed 2026-12-07 (this commit).
+  Re-verified all 5 still-`broken` feature-ledger rows (`R-12`, `R-13`, `P-23`, `P-39`, `P-48`), promoting `P-23` and `P-39` to `works` after fresh scratch VM replays and filing [S-215](verification/SUSPECTS.md#s-215--reader-file-tags-sort-exceeds-its-at-size-budget) (`W50.rc2-reader-s215-verify`) for `R-13` File tags sort (`458ms` vs `400ms` budget at 115,999 rows).
+  Triaged all 102 `unproven` promises across all four ledgers (`verification/reader.md`, `verification/notes.md`, `verification/processor.md`, `verification/capture.md`), filing [S-213](verification/SUSPECTS.md#s-213--notes-can-keep-stale-keyword-results-after-reload-library) and [S-214](verification/SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two).
+  Replayed unattended `W40.d1`–`d11` journeys at HEAD including `ArchiveReaderUITests/ContractJourneyUITests` (`W40.d11`) passing `113/113` markers in the off-screen Tart VM (`0` failures). Evidence: [W50.rc2-reverify-journeys-ledgers.md](verification/evidence/core/W50.rc2-reverify-journeys-ledgers.md).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-reverify-journeys-ledgers -->

@@ -473,7 +473,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     /// W49.proc-s047-cover-select (owner call 33): the reader marks every photo an enclosure of the one before, so all
     /// six chain to photo 1 as their letter. Making photo 1 a Folder in review changes every later cover, so those
     /// proposals drop and photos 3-6 offer "Sent with:" (photo 2, right after the label, has nothing to be sent with).
-    /// Naming photo 2 as photo 3's cover makes photo 2 its cover in the sidecar (and its date, when it has one, Sent With);
+    /// Naming photo 2 as photo 3's cover links their catalogue records (and supplies the cover's date when recorded);
     /// no other photo gets a cover.
     func testEnclosureCoverChosenInReview() throws {
         let out = try launch("s047", [
@@ -510,22 +510,29 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
 
         let files = outputs(in: out)
         report("s047", files)
-        func sentWith(_ n: Int) -> [String] { (files[n]?.tags ?? []).filter { $0.hasPrefix("Sent With") } }
-        func sidecar(_ n: Int) -> [String: Any] {
-            guard let pdf = files[n]?.pdf,
-                  let data = try? Data(contentsOf: pdf.deletingPathExtension().appendingPathExtension("json")),
-                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
-            return object
+        XCTAssertEqual(files.count, 6)
+        func companionAndDocument(_ n: Int) throws -> ([String: Any], [String: Any]) {
+            let pdf = try XCTUnwrap(files[n]?.pdf)
+            let companion = try XCTUnwrap(catalogueRecord(for: pdf))
+            let documents = try XCTUnwrap(companion["documents"] as? [[String: Any]])
+            XCTAssertEqual(documents.count, 1)
+            return (companion, try XCTUnwrap(documents.first))
         }
-        print("[w40d2] s047 Sent With: \((1...6).map { "\($0): \(sentWith($0)) \(sidecar($0)["enclosure_of"] ?? "-")" }.joined(separator: "; "))")
-        XCTAssertEqual(sidecar(3)["enclosure_of"] as? String, names[1], "photo 3's sidecar names photo 2 as its cover")
-        for n in [2, 4, 5, 6] { XCTAssertNil(sidecar(n)["enclosure_of"], "photo \(n) has no cover") }
-        // The stand-in leaves this journey's documents undated (Date Uncertain), so the named cover has no date to give:
-        // the relation is in the sidecar and no Sent With is written. The dated case is DUAL_DATE_TEST §5c.
-        let coverYear = files[2]?.tags.first { $0.count == 4 && Int($0) != nil }
-        XCTAssertEqual(sentWith(3), coverYear.map { _ in ["Sent With 1918-03-12"] } ?? [],
-                       "photo 3's Sent With is photo 2's own date, or none when photo 2 is undated")
-        for n in [1, 2, 4, 5, 6] { XCTAssertEqual(sentWith(n), [], "photo \(n) has no Sent With") }
+        let (cover, coverDocument) = try companionAndDocument(2)
+        let (_, enclosure) = try companionAndDocument(3)
+        let coverFileID = try XCTUnwrap(cover["fileID"] as? String)
+        let coverDocumentID = try XCTUnwrap(coverDocument["id"] as? String)
+        let reference = try XCTUnwrap(enclosure["enclosedWith"] as? [String: String])
+        XCTAssertEqual(reference["ownerFileID"], coverFileID, "photo 3 points to photo 2's file")
+        XCTAssertEqual(reference["documentID"], coverDocumentID, "photo 3 points to photo 2's document")
+        for n in [1, 2, 4, 5, 6] {
+            let (_, document) = try companionAndDocument(n)
+            XCTAssertNil(document["enclosedWith"], "photo \(n) has no cover")
+        }
+        // The fixture does not attach a date override. The companion preserves the selected relation.
+        let fields = try XCTUnwrap(enclosure["fields"] as? [String: Any])
+        XCTAssertNil(fields["sentWith"], "choosing a cover does not invent a separate Sent With date")
+        print("[w40d2] s047 photo 3's enclosure points to photo 2's file and document")
     }
 
     /// S-046: an unset preference opens the review. An explicit Off skips it and keeps the later confirmations.

@@ -15,6 +15,7 @@ struct OCRResult: Sendable {
     var errorMessage: String?
     var errorCode: String?
     var readPoorly: ReadQualityFlag? = nil
+    var visionLineConfidence: Double? = nil
 }
 
 enum OCRError: Error { case imageLoadFailed }

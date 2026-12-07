@@ -304,9 +304,10 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
                           "no Processor PDF staged (ops/verify/cross-app-contract.sh … notes)")
         let fileName = try String(contentsOfFile: marker, encoding: .utf8)
         let stem = (fileName as NSString).deletingPathExtension
+        let companion = Self.fixturePath + "/reader-corpus/" + fileName + ".archivesuite.json"
         try withFixture {
             try requireCanonicalScratchFixtureForStoreWrites()
-            let reader = launchReader()
+            let reader = launchReader(catalogue: FileManager.default.fileExists(atPath: companion))
             defer { reader.terminate() }
 
             // Reader: the staged PDF is listed beside pages.pdf; filter to it by its number and open it.
@@ -447,10 +448,11 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
     }
 
     /// Launch the Debug Reader the lane built, on the fixture's scratch corpus.
-    private func launchReader() -> XCUIApplication {
+    private func launchReader(catalogue: Bool = false) -> XCUIApplication {
         let reader = XCUIApplication(bundleIdentifier: Self.readerID)
         reader.launchArguments = ["-ApplePersistenceIgnoreState", "YES",
                                   "-ARUITestRootPath", Self.fixturePath + "/reader-corpus"]
+        if catalogue { reader.launchArguments += ["-ARUITestCatalogue", "YES"] }
         reader.launch()
         reader.activate()
         XCTAssertTrue(reader.windows["Archive Reader"].waitForExistence(timeout: 20), "Reader's window")

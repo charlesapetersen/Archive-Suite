@@ -9,8 +9,8 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b3`, 2026-10-21.
   only), and `SPEC/tag-format.md` (§Invariants 3, 5, 6, 7 and §2-page PDF structure).
 - **Sources read at:** `8a03097c`; code traced at the same commit.
 - **RC2 triage:** [2026-12-07 review of the 30 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
-- **Count:** `unproven 30 · works 19 · broken 1 · unverifiable-here 1 · verified 2` (2026-12-07:
-  P-23 and P-39 passed the RC2 re-check. P-48 awaits its RC2 re-check. P-10 is unverifiable here.
+- **Count:** `unproven 30 · works 20 · broken 0 · unverifiable-here 1 · verified 2` (2026-12-07:
+  P-23, P-39 and P-48 passed the RC2 re-check. P-10 is unverifiable here.
   P-25 and P-26 retain the status `verified` pending their owner item.)
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first, before any
@@ -1184,15 +1184,21 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Reached by:** `CaptureServer` receives `POST /phone/status` and calls `CaptureSession.updatePhonePending`.
   `LiveCaptureView` calls `LiveCaptureProcessor.requestFinish`, then `proceedToFinishIfReady` gates `finishSession`.
 - **Real-path test:** `scripts/test-recovery.sh` holds Finish while `updatePhonePending(1)` is fresh and releases it on
-  0 (`Capture/LiveCaptureRecoveryTestDriver.swift:2652-2701`); direct calls, nothing rendered.
+  0. `scripts/test-filerelay.sh` drives the production relay receiver and Finish against drained, pending and
+  restored scratch sessions. These are headless state checks.
 - **Runtime evidence:** the `W40.a3` E2E finished through `requestFinish`. The [independent relay run](evidence/processor/W49.relay-suspects-check.md) filed one of two photos and kept the late arrival in Backup.
-  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A restored session with old, drained Drive reports blocked direct Wi-Fi Finish. Stopping the connection after checking all four originals let filing proceed. The fresh-relay pending-page hold still has the earlier S-038 fix.
-- **Status:** `broken` — W40.fix-android-walkthrough-drive-finish (S2) for the stale Drive wait.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A restored session with old, drained Drive reports blocked direct Wi-Fi Finish. Stopping the connection after checking all four originals let filing proceed.
+  The [RC2 replay](evidence/core/W50.rc2-reverify-journeys-ledgers.md#p-48--finish-waits-for-the-phone-to-drain)
+  passed 27 relay checks and the recovery suite. Finish completed the direct group when the restored Drive
+  reports were drained, and waited when pages were genuinely pending.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-11-21 W49.relay-suspects-check — independently confirmed S-038. Fix queued as `W49.proc-fix-s038`.
-- **Notes:** a phone silent for 20 s stops blocking Finish (`CaptureSession.phonePendingActive`).
-  The Drive relay now carries pending counts. The already-drained reports in the physical-phone run had no pending hold.
+  - 2026-12-07 W50.rc2-reverify-journeys-ledgers — `broken` → `works` after independently replaying
+    `W40.fix-android-walkthrough-drive-finish` (`71b0eb39d`).
+- **Notes:** the live status and the restored relay proof are separate. The relay replay exercised a transport
+  switch and kept a hold when a second phone, an older report or an anonymous report arrived.
 
 ### P-49 · The backup folder and recovery
 

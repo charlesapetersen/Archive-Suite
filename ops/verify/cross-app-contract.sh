@@ -46,13 +46,13 @@ done < <(find "$SRC" -mindepth 1 -maxdepth 1 ! -name '*.txt' ! -name '*.tsv' -pr
 printf '%s' "$FOLDER" > "$STAGE/folder.txt" || exit 1
 DIR="$STAGE/Archival Photos/$FOLDER"
 python3 "$ROOT/ops/verify/cross_app_contract.py" expect "$DIR" "$STAGE/expected.json" || { log "expectation FAILED"; exit 1; }
-# The Notes source: the first dated Document Start with subjects, by name (deterministic for a given run).
-python3 - "$STAGE/expected.json" > "$STAGE/notes-source.txt" <<'PY' || { log "no dated Document Start to make a source block from"; exit 1; }
+# Prefer a dated document with subjects. A transcription-only fixture can still prove the Notes handoff.
+python3 - "$STAGE/expected.json" > "$STAGE/notes-source.txt" <<'PY' || { log "no Document Start to make a source block from"; exit 1; }
 import json, sys
 files = json.load(open(sys.argv[1], encoding="utf-8"))["files"]
-pick = [n for n, v in sorted(files.items()) if v["classification"] == "Document Start" and v["facets"]["day"]
-        and len(v["facets"]["subjects"]) >= 2 and not any(c in n for c in "'\"$`\\")]
-sys.stdout.write(pick[0]) if pick else sys.exit(1)
+pick = [(not (v["facets"]["day"] and len(v["facets"]["subjects"]) >= 2), n)
+        for n, v in files.items() if v["classification"] == "Document Start" and not any(c in n for c in "'\"$`\\")]
+sys.stdout.write(min(pick)[1]) if pick else sys.exit(1)
 PY
 log "staged $(find "$DIR" -maxdepth 1 -name '*.pdf' | wc -l | tr -d ' ') PDFs at $DIR"
 

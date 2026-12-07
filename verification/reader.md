@@ -11,10 +11,10 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b1`, 2026-10-12.
 - **Sources and code read at:** `caefe33a`.
 - **RC2 triage:** [2026-12-07 review of the 25 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
 - **Count:** `unproven 25 · works 21 · broken 1 · fixed-pending-recheck 0 · dropped 1` (2026-12-07:
-  R-12 passed the RC2 re-check. R-13 still awaits its scale re-check.)
+  R-12 passed the RC2 re-check. R-13 still exceeds the warm File tags sort budget.)
   Earlier: Updated by `W40.g1-reader-2-ledger`, 2026-11-06, from the owner's Reader session 2 ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md)) and what it left on disk ([`evidence/reader/W40.g1-reader-2-ledger-on-disk.md`](evidence/reader/W40.g1-reader-2-ledger-on-disk.md)).
 
-**Runtime evidence, for every row below: none yet.** The W40.a3 full VM suite
+**Initial runtime evidence.** The W40.a3 full VM suite
 ([`evidence/reader/W40.a3-full-ui.md`](evidence/reader/W40.a3-full-ui.md), `a5ab9e3c`) passed every UITest
 named under *Real-path test* here. A green suite is not runtime evidence for a feature (README §Statuses), so
 no row moves to `works` on it. The journeys (`W40.d*`) provide the evidence.
@@ -277,10 +277,10 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   (needs the corrupt-index fixture); `ArchiveReaderTests/ContentIndexerFailureTests.testQueryOnUnopenableIndexReportsUnavailable`,
   `.testPassOnUnopenableIndexReportsUnavailable`.
 - **Runtime evidence:** [S-003 independent Reader VM run](evidence/reader/W49.reader-s003-reproduce-check.md).
-  The list shows “No matches” alongside the unavailable-index status.
+  That run reproduced “No matches” alongside the unavailable-index status.
   The [RC2 off-screen replay](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-12--failed-content-index)
-  at `6687f0ae0` showed the amber status and “OCR search unavailable” overlay with Rescan. After scratch
-  repair, a matching search recovered and a genuinely empty search showed “No matches”.
+  at `6687f0ae0` and again at `0884cfa59` showed the amber status and “OCR search unavailable” overlay
+  with Rescan. After scratch repair, a matching search recovered and a genuinely empty search showed “No matches”.
 - **Status:** `works`
 - **History:**
   - 2026-10-12 W40.b1 — row written, `unproven`.
@@ -305,7 +305,10 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
 - **Runtime evidence:** [`evidence/reader/W40.d7-at-size.md`](evidence/reader/W40.d7-at-size.md), 115,999 rows, `-O`, main thread: one tag edit → list 1,561 ms; `recompute()`
   1,021 ms; a sort change 0.96–5.5 s; the table's per-change refresh 107 ms. Scrolling's cell work is 2.7 ms a row
   (no frame rate measured; the unit host draws nothing).
-- **Status:** `broken` (W40.reader-scale-measure, 2026-11-11)
+  The [RC2 scale and VM re-check](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale)
+  passed the edit, selection, viewer-switch and header tests. Warm File tags sorts took 458.4 and 462.1 ms
+  median against a 400 ms budget at 115,999 rows.
+- **Status:** `broken` — `W50.rc2-reader-s215-verify` (S2 warm File tags sort at scale).
 - **History:**
   - 2026-10-12 W40.b1 — row written, `unproven`.
   - 2026-10-15 W40.d7 — `unproven` → `broken`: every tag edit stalls the main thread ~1.6 s and a sort change 1–5.5 s at 116k rows; filed `W40.fix-reader-list-recompute-at-size` (S2).
@@ -316,6 +319,8 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   - 2026-11-26 W40.d11 — stays `broken` (the at-size items). On 113 PDFs the Processor wrote, in the VM, the Capture marker column appeared once the index had read page 2, and every row's Document date, Capture marker, Quality and Read cells read as the Processor wrote them (`ContractJourneyUITests`, 113 of 113). [`evidence/core/W40.d11-contract.md`](evidence/core/W40.d11-contract.md).
   - 2026-12-06 W50.rc-reverify — the default headers and the live right-click picker passed at `38456873f`.
     The optimized watcher and edit chain at scale still needs its RC re-run. [RC verification](evidence/core/W50.rc-reverify.md)
+  - 2026-12-07 W50.rc2-reverify-journeys-ledgers — the optimized edit and navigation chain passed. The warm
+    File tags sort missed its budget in two runs. Filed [S-215](SUSPECTS.md#s-215--reader-file-tags-sort-exceeds-its-at-size-budget).
 - **Notes:** the headers read "Type" and "Read". There are also flag (⚑) and warning (⚠︎) columns that no
   guide lists.
 
