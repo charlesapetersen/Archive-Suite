@@ -217,8 +217,7 @@ verified disjoint edits from earlier bases. There is no automatic pruning during
 retention policy would have to account for open edit bases and Undo. Coordination applies to local
 writers using this boundary. The writer attempts to restore a racing external version when it can still
 verify both exchange names. Changes outside the lock can leave an uncertain outcome, so both versions
-are kept. Network mounts are refused. Provider synchronization and multi-device writes require their
-own verification.
+are kept. Network mounts are refused. Provider copies are reconciled through the cloud-sync checks below.
 
 File ▸ Use Catalogue Companions for This Folder selects catalogue mode for the open physical root on
 this Mac. In that mode Reader lists PDFs independently of Finder tags and indexes their existing text
@@ -235,6 +234,36 @@ Undo and Redo compare the exact targeted envelopes against verified before and a
 apply only the inverse changes. They preserve unrelated values and refuse a changed target or PDF.
 An interrupted save with an uncertain result withholds older Undo for the affected occurrence while
 verified changes to other occurrences remain available.
+
+
+## Catalogue Mode in a cloud-synced folder
+
+Catalogue Mode stores facts in JSON companions and container records. The supported conflict-copy
+names cover iCloud Drive, OneDrive, Dropbox and Syncthing. Keep legacy Finder-tag archives in local
+folders. The Notes library has its own storage rules. It can link to a cloud-synced Catalogue Mode archive.
+
+Choose **Review Catalogue Sync Conflicts…** in Reader’s **File** menu for the open Catalogue Mode
+archive. The same command in Processor’s **Tools** menu asks for an archive folder. The check looks
+for explicit conflict markers, numbered duplicates and Syncthing `.sync-conflict-` names beside
+`<PDF>.archivesuite.json` and in `.archivesuite` beside `containers.json`. It skips linked directories and
+preservation payloads. A folder it cannot read is reported. Files available only online are left
+offline. Download them using the provider before checking them again.
+
+Keep the hidden recovery files in sync with the active catalogue files. For each pair of versions,
+ArchiveCore locates the nearest unique shared ancestor by checking revision links against the
+SHA-256 digests of exact retained before-images. The two descendants can have edited different fields,
+such as a title on one Mac and a quality rating on another. Those edits combine during the check.
+A shared field edited differently appears in the sheet, with one choice per field. The check preserves
+the complete chosen field envelope, including checks, provenance and evidence. Container directory
+fields and each run’s fields merge separately. A run is identified by its starting filename and level.
+Changes to structural identifiers or PDF content is outside field reconciliation. A missing or ambiguous
+base, an unreadable version, or an incompatible record leaves the copies available for inspection.
+
+The writer saves a merged record with both parent revisions. It revalidates the reviewed bytes and
+scope, then verifies the exchanged record and its recovery copy under the appropriate lock. A fresh
+check recognizes a sync version by its exact bytes in the published ancestry. The original provider
+copy stays where it arrived, including after a successful merge. Keep downloads and sync on both
+devices up to date before checking. Concurrent provider changes can require checking again.
 
 
 ## Repair after a Finder rename

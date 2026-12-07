@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// W49.reader-cloud-drives: cloud-drive provider detection, Finder-tag round-trip policy,
@@ -56,23 +57,48 @@ public enum CloudDrivePolicy {
         return nil
     }
 
+    public static func isDataless(_ url: URL) -> Bool {
+        CorpusWalker.withDatalessMaterializationDisabled {
+            if isPlaceholderName(url) { return true }
+            var info = stat()
+            return stat(url.path, &info) == 0 && info.st_flags & UInt32(SF_DATALESS) != 0
+        }
+    }
+
+    /// Keep PDFKit and ImageIO's lazy reads inside the same synchronous no-download scope.
+    public static func withLocalFile<T>(_ url: URL, _ read: () throws -> T?) rethrows -> T? {
+        try withLocalFile(url, inspect: {
+            var info = stat()
+            return stat(url.path, &info) == 0 ? info : nil
+        }, read)
+    }
+
+    static func withLocalFile<T>(_ url: URL, inspect: () -> stat?, _ read: () throws -> T?) rethrows -> T? {
+        try CorpusWalker.withDatalessMaterializationDisabled {
+            guard !isPlaceholderName(url), let info = inspect(), info.st_mode & S_IFMT == S_IFREG,
+                  info.st_flags & UInt32(SF_DATALESS) == 0 else { return nil }
+            return try read()
+        }
+    }
+
+    private static func isPlaceholderName(_ url: URL) -> Bool {
+        url.lastPathComponent.hasPrefix(".") && url.pathExtension.lowercased() == "icloud"
+    }
+
     /// Pure filename-and-resource placeholder check that never triggers materialization.
     public static func placeholderState(for url: URL) -> PlaceholderState {
-        let name = url.lastPathComponent
-        if name.hasPrefix(".") && name.hasSuffix(".icloud") {
-            return .placeholder
-        }
+        if isPlaceholderName(url) { return .placeholder }
         return CorpusWalker.withDatalessMaterializationDisabled {
+            let dataless = isDataless(url)
             guard let vals = try? url.resourceValues(forKeys: [
                 .isUbiquitousItemKey,
                 .ubiquitousItemDownloadingStatusKey,
                 .ubiquitousItemIsDownloadingKey,
-            ]) else {
-                return .local
+            ]) else { return dataless ? .placeholder : .local }
+            if vals.isUbiquitousItem == true, vals.ubiquitousItemIsDownloading == true { return .downloading }
+            if dataless || (vals.isUbiquitousItem == true && vals.ubiquitousItemDownloadingStatus == .notDownloaded) {
+                return .placeholder
             }
-            guard vals.isUbiquitousItem == true else { return .local }
-            if vals.ubiquitousItemIsDownloading == true { return .downloading }
-            if vals.ubiquitousItemDownloadingStatus == .notDownloaded { return .placeholder }
             return .local
         }
     }

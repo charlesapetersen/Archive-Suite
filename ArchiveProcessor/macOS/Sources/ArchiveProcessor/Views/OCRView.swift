@@ -2303,7 +2303,7 @@ struct OCRView: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "Select Output Folder"
-        panel.message = "Choose a local folder for the new PDFs. For a practice run, create a new folder beside your scans."
+        panel.message = "Choose a folder for the new PDFs. " + CloudDriveWarning.catalogueAdvice
         guard panel.runModal() == .OK, let url = panel.url else { return }
         outputDirectory = url
     }

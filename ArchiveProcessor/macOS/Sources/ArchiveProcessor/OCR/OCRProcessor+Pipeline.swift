@@ -3423,6 +3423,10 @@ extension OCRProcessor {
         let plannedSubfolders = plannedOutputSubfolders   // W47.ct-processor-intake
         plannedOutputSubfolders = [:]
         guard !files.isEmpty else { return }
+        if let offline = files.first(where: CloudDrivePolicy.isDataless) {
+            statusMessage = "Download “\(offline.lastPathComponent)” in Finder before starting this run."
+            return
+        }
         // S-048: Process Files lists a file once, but Live Capture and the test seams fill the list without it. Two
         // jobs for one source would read it twice and then collide at filing, so refuse before any request.
         if let repeated = ProcessFilesTree.firstRepeat(in: files) {

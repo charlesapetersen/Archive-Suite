@@ -268,6 +268,11 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueWriter.swift${SEP}let fd = openat(parent.descriptor, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueWriter.swift${SEP}guard fcopyfile(source.descriptor, fd, nil, copyfile_flags_t(COPYFILE_METADATA)) == 0 else {"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueWriter.swift${SEP}guard renameatx_np(parent.descriptor, artifact, parent.descriptor, companion, UInt32(RENAME_SWAP)) == 0 else {"
+  # W52.catalogue-cloud-sync-safe: lock and verify the single containers.json name and its hash-named
+  # before-image in the already opened .archivesuite directory. No source PDFs or provider copies are written.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueCloudContainerWriter.swift${SEP}let fd = openat(descriptor, edge.name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueCloudContainerWriter.swift${SEP}guard fcopyfile(old, fd, nil, copyfile_flags_t(COPYFILE_METADATA)) == 0, fsync(fd) == 0, fsync(descriptor) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueCloudContainerWriter.swift${SEP}guard renameatx_np(descriptor, artifact, descriptor, ContainerFile.fileName, UInt32(RENAME_SWAP)) == 0 else {"
 
   # Reassociate a verified companion, undo its reassociation, or claim the vacant name on first save.
   # The guarded catalogue writer uses the same exclusive rename between JSON names for all three.

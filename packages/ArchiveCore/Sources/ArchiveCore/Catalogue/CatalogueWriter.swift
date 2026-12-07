@@ -70,9 +70,10 @@ public struct CatalogueWriter: Sendable {
         }
     }
 
-    func commit(targets: [CatalogueEdit.Target], basedOn base: ItemFacts.FileFacts,
+    func commit(targets: [CatalogueEdit.Target]?, basedOn base: ItemFacts.FileFacts,
                 validate: () throws -> Void = {},
                 validatePublished: () throws -> Void = {},
+                validateInScope: (Scope) throws -> Void = { _ in },
                 prepare: (ItemFacts.FileFacts, Scope) throws -> CatalogueRecord) throws -> Receipt {
         let occurrence = base.pair.occurrence
         var recoveryArtifact: String?
@@ -86,9 +87,10 @@ public struct CatalogueWriter: Sendable {
                     guard candidate.revision != live.facts.revision.facts else {
                         return Receipt(before: live.facts, after: live.facts, recoveryArtifact: nil, inverse: nil)
                     }
-                    let changed = try CatalogueEditPatch.changedTargets(targets, before: live.facts.pair.record,
-                                                                       after: candidate)
-                    guard !changed.isEmpty else { throw CatalogueRecord.Invalid.inconsistentRecord }
+                    let changed = try targets.map {
+                        try CatalogueEditPatch.changedTargets($0, before: live.facts.pair.record, after: candidate)
+                    }
+                    guard changed?.isEmpty != true else { throw CatalogueRecord.Invalid.inconsistentRecord }
                     let artifact = CatalogueEditArtifact(filename: filename, pdf: base.pdfVersion.identity,
                                                          before: live.facts.pair.record, after: candidate)
                     let staged = try stage(candidate, as: artifact.name, replacing: live.version, companion: scope.companion,
@@ -106,6 +108,7 @@ public struct CatalogueWriter: Sendable {
                     }
                     try boundary(.beforeExchange)
                     try validate()
+                    try validateInScope(scope)
                     // The reads above validate contents. Check the exact entries again immediately
                     // before exchanging names, since the lock only constrains cooperating writers.
                     try reader.validateScope(root: root, parent: parent)
@@ -134,6 +137,7 @@ public struct CatalogueWriter: Sendable {
                             throw Failure.changedDuringSave
                         }
                         try validatePublished()
+                        try validateInScope(scope)
                         try reader.validateScope(root: root, parent: parent)
                         guard try version(of: scope.filename, in: parent) == base.pdfVersion,
                               try version(of: scope.companion, in: parent) == published,
@@ -146,8 +150,9 @@ public struct CatalogueWriter: Sendable {
                         throw error
                     }
                     try sync(parent.descriptor, operation: "flush exchange")
-                    let inverse = Inverse(before: live.facts, after: verified.facts, targets: changed,
-                                          artifact: artifact)
+                    let inverse = changed.map {
+                        Inverse(before: live.facts, after: verified.facts, targets: $0, artifact: artifact)
+                    }
                     return Receipt(before: live.facts, after: verified.facts, recoveryArtifact: artifact.name,
                                    inverse: inverse)
                 }

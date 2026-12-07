@@ -1,3 +1,4 @@
+import ArchiveCoreUI
 import SwiftUI
 
 /// Calm 1-screen Quick Start (W52.ux-processor-calm): shown once at first start and again from Settings.
@@ -111,6 +112,11 @@ struct GeneralInterviewView: View {
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                Text(CloudDriveWarning.catalogueAdvice)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.quickStart.cloudStorage")
 
                 if let problem {
                     Text(problem).foregroundStyle(.red).font(.caption)

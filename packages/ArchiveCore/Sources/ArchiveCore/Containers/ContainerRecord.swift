@@ -202,7 +202,7 @@ public struct ContainerRun: Equatable, Sendable, Codable {
 public struct ContainerFile: Equatable, Sendable {
     public static let folderName = ".archivesuite"
     public static let fileName = "containers.json"
-    public static let schemaVersion = 1
+    public static let schemaVersion = 2
     /// The largest container, item-field or names file read or written. Measured (W49.ct-file-size-cap): a run is
     /// about 350 bytes with one value and 1,300 with every field of its level, so a selection scattered through the
     /// corpus's largest folder (7,124 files) needs 2.5 MB, and every file there starting a run at every level with
@@ -238,13 +238,22 @@ public struct ContainerFile: Equatable, Sendable {
 }
 
 extension ContainerFile: Codable {
-    private enum CodingKeys: String, CodingKey { case schemaVersion, directory, runs, updatedAt }
+    static let cloudParentsKey = CodingUserInfoKey(rawValue: "archivesuite.container.cloudParents")!
+    private enum CodingKeys: String, CodingKey { case schemaVersion, directory, runs, updatedAt, revision, parents }
     private enum DirectoryKeys: String, CodingKey { case fields }
 
     // Lenient, but every value dropped is noted (`ContainerDropLog`), so a writer never overwrites it.
     public init(from decoder: Decoder) throws {
-        decoder.noteUnknownKeys(["schemaVersion", "directory", "runs", "updatedAt"])
+        decoder.noteUnknownKeys(["schemaVersion", "directory", "runs", "updatedAt", "revision", "parents"])
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try c.decodeIfPresent(Int.self, forKey: .schemaVersion)
+        if version == Self.schemaVersion || c.contains(.revision) || c.contains(.parents) {
+            let revision = try c.decode(UUID.self, forKey: .revision)
+            let parents = try c.decode([UUID].self, forKey: .parents)
+            guard !parents.contains(revision), Set(parents).count == parents.count else {
+                throw CatalogueCloudSync.Refusal.incompatible
+            }
+        }
         var directory = ContainerFieldSet()
         if c.contains(.directory), !((try? c.decodeNil(forKey: .directory)) ?? false) {
             if let d = try? c.nestedContainer(keyedBy: DirectoryKeys.self, forKey: .directory) {
@@ -262,11 +271,16 @@ extension ContainerFile: Codable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(ContainerFile.schemaVersion, forKey: .schemaVersion)
+        let parents = encoder.userInfo[Self.cloudParentsKey] as? [UUID]
+        try c.encode(parents == nil ? 1 : Self.schemaVersion, forKey: .schemaVersion)
         var d = c.nestedContainer(keyedBy: DirectoryKeys.self, forKey: .directory)
         try d.encode(directory, forKey: .fields)
         try c.encode(ContainerFile.normalised(runs), forKey: .runs)
         try c.encodeIfPresent(updatedAt, forKey: .updatedAt)
+        if let parents {
+            try c.encode(UUID(), forKey: .revision)
+            try c.encode(parents, forKey: .parents)
+        }
     }
 
     private struct LenientRun: Decodable {

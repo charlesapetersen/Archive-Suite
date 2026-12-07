@@ -28,9 +28,11 @@ public enum ContainerTree {
     /// each subfolder's the same way, in Finder order. Hidden files and folders (`.archivesuite` among them), packages
     /// and links to folders are not entered. `onDepthLimit` receives the root of each skipped branch in walk order.
     public static func files(in folder: URL, onDepthLimit: ((URL) -> Void)? = nil, accept: (URL) -> Bool) -> [Entry] {
-        var found: [Entry] = []
-        walk(folder, path: [folder.lastPathComponent], accept: accept, onDepthLimit: onDepthLimit, into: &found)
-        return found
+        CorpusWalker.withDatalessMaterializationDisabled {
+            var found: [Entry] = []
+            walk(folder, path: [folder.lastPathComponent], accept: accept, onDepthLimit: onDepthLimit, into: &found)
+            return found
+        }
     }
 
     /// Whether a dropped folder holds files in subfolders, so it is read as a tree rather than flat.
@@ -58,6 +60,7 @@ public enum ContainerTree {
 
     private static func walk(_ dir: URL, path: [String], accept: (URL) -> Bool,
                              onDepthLimit: ((URL) -> Void)?, into found: inout [Entry]) {
+        guard !CloudDrivePolicy.isDataless(dir) else { return }
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
         guard let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys,
                                                                         options: [.skipsHiddenFiles]) else { return }

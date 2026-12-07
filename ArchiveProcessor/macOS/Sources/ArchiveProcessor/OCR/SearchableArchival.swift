@@ -33,7 +33,10 @@ enum SearchableArchival {
     static var isAvailable: Bool { CompressedPage.qpdf != nil }
 
     static func catalogueCopy(of source: URL, identity: CataloguePDFIdentity) throws -> Data {
-        try catalogueCopy(of: Data(contentsOf: source), identity: identity)
+        guard let bytes = try CloudDrivePolicy.withLocalFile(source, { try Data(contentsOf: source) }) else {
+            throw PDFError.sourceUnreadable(source)
+        }
+        return try catalogueCopy(of: bytes, identity: identity)
     }
 
     static func catalogueCopy(of original: Data, identity: CataloguePDFIdentity) throws -> Data {

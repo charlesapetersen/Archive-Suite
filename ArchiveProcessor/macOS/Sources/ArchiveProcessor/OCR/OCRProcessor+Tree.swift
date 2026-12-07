@@ -195,6 +195,11 @@ enum ProcessFilesTree {
     /// Whether `url` is a folder holding a folder of its own (not hidden, a package or a link): only then is the user
     /// asked whether to read the folders inside. One level is read, so it is quick for a folder of any size.
     nonisolated static func hasSubfolders(_ url: URL) -> Bool {
+        CorpusWalker.withDatalessMaterializationDisabled { hasLocalSubfolders(url) }
+    }
+
+    private nonisolated static func hasLocalSubfolders(_ url: URL) -> Bool {
+        guard !CloudDrivePolicy.isDataless(url) else { return false }
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
         guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true,
               let items = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys,
@@ -213,6 +218,13 @@ enum ProcessFilesTree {
     /// filed the same way below the output folder. A file given on its own is taken as it is, with no folder.
     nonisolated static func collect(_ urls: [URL], accept: (URL) -> Bool, sortAll: Bool,
                                     readSubfolders: Bool = true) -> Intake {
+        CorpusWalker.withDatalessMaterializationDisabled {
+            collectLocal(urls, accept: accept, sortAll: sortAll, readSubfolders: readSubfolders)
+        }
+    }
+
+    private nonisolated static func collectLocal(_ urls: [URL], accept: (URL) -> Bool, sortAll: Bool,
+                                                 readSubfolders: Bool) -> Intake {
         let fm = FileManager.default
         func isFolder(_ url: URL) -> Bool {
             var isDir: ObjCBool = false
@@ -229,6 +241,7 @@ enum ProcessFilesTree {
             var files: [URL] = []
             for url in urls {
                 if isFolder(url) {
+                    guard !CloudDrivePolicy.isDataless(url) else { continue }
                     let contents = (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
                     let accepted = contents.filter(accept)
                     if readSubfolders && url.lastPathComponent.hasPrefix(".") {

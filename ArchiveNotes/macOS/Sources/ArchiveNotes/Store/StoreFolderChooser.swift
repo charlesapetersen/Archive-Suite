@@ -174,7 +174,7 @@ final class StoreFolderChooser {
     var pickFolder: @MainActor () -> URL? = { StoreFolderChooser.runOpenPanel() }
     var pickNewLibrary: @MainActor () -> URL? = { StoreFolderChooser.runSavePanel() }
     var didOpenFirstLibrary: @MainActor () -> Void = {}
-    var confirmCloudDrive: @MainActor ([URL]) async -> Bool = { await CloudDriveWarning.confirmUse(of: $0) }
+    var confirmCloudDrive: @MainActor ([URL]) async -> Bool = { await CloudDriveWarning.confirmUse(of: $0, as: .notesLibrary) }
     var confirm: @MainActor (_ folder: URL, _ check: FolderCheck) -> Bool = {
         StoreFolderChooser.runConfirmation(folder: $0, check: $1)
     }

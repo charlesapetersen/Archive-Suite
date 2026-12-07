@@ -19,6 +19,8 @@ public struct ContainerFileStamp: Equatable, Sendable {
     public let size: Int64
     public let modifiedSeconds: Int
     public let modifiedNanoseconds: Int
+    let changedSeconds: Int
+    let changedNanoseconds: Int
     /// The document held something this build drops on reading (a field, source or level it does not know). Such a
     /// document is shown but never overwritten, so a newer build's values are not erased.
     public let droppedOnReading: Bool
@@ -168,15 +170,18 @@ public enum ContainerFileStore {
         var current = stat()
         guard fstatat(sfd, name, &current, AT_SYMLINK_NOFOLLOW) == 0 else { throw ContainerWriteError.changedSinceRead }
         guard (current.st_mode & S_IFMT) == S_IFREG else { throw ContainerWriteError.notOrdinary(name) }
+        guard current.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
         let now = makeStamp(current, dropped: false)
         guard now.inode == expecting.inode, now.size == expecting.size,
               now.modifiedSeconds == expecting.modifiedSeconds,
-              now.modifiedNanoseconds == expecting.modifiedNanoseconds else {
+              now.modifiedNanoseconds == expecting.modifiedNanoseconds,
+              now.changedSeconds == expecting.changedSeconds, now.changedNanoseconds == expecting.changedNanoseconds else {
             throw ContainerWriteError.changedSinceRead
         }
         var old = stat()
         guard fstatat(sfd, aside, &old, AT_SYMLINK_NOFOLLOW) == 0 else { throw ContainerWriteError.changedSinceRead }
         guard (old.st_mode & S_IFMT) == S_IFREG else { throw ContainerWriteError.notOrdinary(aside) }
+        guard old.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
 
         if renameatx_np(sfd, aside, sfd, name, UInt32(RENAME_SWAP)) != 0 {
             let e = errno
@@ -236,6 +241,15 @@ public enum ContainerFileStore {
     /// Reads one document. A linked or misshapen directory or `.archivesuite` reads as unreadable, not as missing.
     static func load<D: Codable & Equatable & Sendable>(_ directory: URL, _ name: String,
                                                                version: Int) -> ContainerLoad<D> {
+        do {
+            return try CatalogueReadDirectory.withoutDownload { loadLocal(directory, name, version: version) }
+        } catch {
+            return .unreadable("offline")
+        }
+    }
+
+    private static func loadLocal<D: Codable & Equatable & Sendable>(_ directory: URL, _ name: String,
+                                                               version: Int) -> ContainerLoad<D> {
         switch openSuiteFolder(directory, create: false) {
         case .success(let sfd):
             defer { close(sfd) }
@@ -251,6 +265,10 @@ public enum ContainerFileStore {
     /// `.archivesuite` (and only it) when it is missing.
     private static func openSuiteFolder(_ directory: URL, create: Bool,
                                         holdingDirectory: Int32? = nil) -> Result<Int32, SuiteFolderError> {
+        var info = stat()
+        if lstat(directory.path, &info) == 0, info.st_flags & UInt32(SF_DATALESS) != 0 {
+            return .failure(.io("directory is offline", EAGAIN))
+        }
         let dfd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard dfd >= 0 else {
             let e = errno
@@ -268,6 +286,10 @@ public enum ContainerFileStore {
             let e = errno
             if e != EEXIST { return .failure(.io("mkdir", e)) }
         }
+        if fstatat(dfd, ContainerFile.folderName, &info, AT_SYMLINK_NOFOLLOW) == 0,
+           info.st_flags & UInt32(SF_DATALESS) != 0 {
+            return .failure(.io(".archivesuite is offline", EAGAIN))
+        }
         let sfd = openat(dfd, ContainerFile.folderName, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard sfd >= 0 else {
             let e = errno
@@ -282,15 +304,19 @@ public enum ContainerFileStore {
     private struct VersionDTO: Decodable { let schemaVersion: Int }
 
     static func read<D: Codable & Equatable & Sendable>(_ sfd: Int32, _ name: String, version: Int) -> ContainerLoad<D> {
+        var st = stat()
+        if fstatat(sfd, name, &st, AT_SYMLINK_NOFOLLOW) == 0, st.st_flags & UInt32(SF_DATALESS) != 0 {
+            return .unreadable("offline")
+        }
         let fd = openat(sfd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else {
             let e = errno
             return e == ENOENT ? .missing : .unreadable(e == ELOOP ? "a link" : "cannot open (errno \(e))")
         }
         defer { close(fd) }
-        var st = stat()
         guard fstat(fd, &st) == 0 else { return .unreadable("cannot look at it") }
         guard (st.st_mode & S_IFMT) == S_IFREG else { return .unreadable("not an ordinary file") }
+        guard st.st_flags & UInt32(SF_DATALESS) == 0 else { return .unreadable("offline") }
         guard st.st_size <= Int64(ContainerFile.maxFileBytes) else { return .unreadable("over \(ContainerFile.maxFileBytes >> 20) MB") }
         guard let data = readAll(fd) else { return .unreadable("cannot read") }
         guard let v = try? decoder.decode(VersionDTO.self, from: data) else { return .unreadable("no schemaVersion") }
@@ -316,6 +342,30 @@ public enum ContainerFileStore {
         }
     }
 
+    static func cloudDocument(from fd: Int32, stat info: stat) throws -> Data {
+        guard info.st_flags & UInt32(SF_DATALESS) == 0,
+              info.st_size > 0, info.st_size <= ContainerFile.maxFileBytes, let data = readAll(fd) else {
+            throw CatalogueCloudSync.Refusal.unreadable
+        }
+        try verifyCloudDocument(data)
+        return data
+    }
+
+    static func verifyCloudDocument(_ data: Data) throws {
+        try CatalogueJSON.check(data, maximumBytes: ContainerFile.maxFileBytes, maximumValues: 5_000_000)
+        let log = ContainerDropLog()
+        let d = decoder
+        d.userInfo[ContainerDropLog.key] = log
+        let version = try containerVersion(data)
+        guard (1...ContainerFile.schemaVersion).contains(version) else { throw CatalogueCloudSync.Refusal.incompatible }
+        _ = try d.decode(ContainerFile.self, from: data)
+        guard !log.dropped else { throw CatalogueCloudSync.Refusal.incompatible }
+    }
+
+    private static func containerVersion(_ data: Data) throws -> Int {
+        try decoder.decode(VersionDTO.self, from: data).schemaVersion
+    }
+
     // MARK: Writing
 
     /// Writes `document`; returns its stamp and, where the old one was set aside, the name it now has.
@@ -324,9 +374,20 @@ public enum ContainerFileStore {
         _ document: D, in directory: URL, name: String, version: Int, expecting: ContainerFileStamp?,
         settingAside: Bool = false, holdingDirectory: Int32? = nil
     ) throws -> (stamp: ContainerFileStamp, setAside: String?) {
-        let data = try encoder.encode(document)
+        try CatalogueReadDirectory.withoutDownload {
+            try writeLocal(document, in: directory, name: name, version: version, expecting: expecting,
+                           settingAside: settingAside, holdingDirectory: holdingDirectory)
+        }
+    }
+
+    private static func writeLocal<D: Codable & Equatable & Sendable>(
+        _ document: D, in directory: URL, name: String, version: Int, expecting: ContainerFileStamp?,
+        settingAside: Bool, holdingDirectory: Int32?
+    ) throws -> (stamp: ContainerFileStamp, setAside: String?) {
+        var data = try encoder.encode(document)
         guard data.count <= ContainerFile.maxFileBytes else { throw ContainerWriteError.tooBig }
 
+        let grantedDirectory = ordinaryDirectoryIdentity(directory.path)
         let sfd: Int32
         switch openSuiteFolder(directory, create: true, holdingDirectory: holdingDirectory) {
         case .success(let fd): sfd = fd
@@ -362,11 +423,48 @@ public enum ContainerFileStore {
             throw ContainerWriteError.refusedExisting("of a newer schemaVersion")
         case .unreadable(let why):
             var st = stat()
-            if fstatat(sfd, name, &st, AT_SYMLINK_NOFOLLOW) == 0, (st.st_mode & S_IFMT) != S_IFREG {
-                throw ContainerWriteError.notOrdinary(name)
+            if fstatat(sfd, name, &st, AT_SYMLINK_NOFOLLOW) == 0 {
+                guard st.st_mode & S_IFMT == S_IFREG else { throw ContainerWriteError.notOrdinary(name) }
+                guard st.st_flags & UInt32(SF_DATALESS) == 0 else { throw ContainerWriteError.refusedExisting("offline") }
             }
             guard settingAside else { throw ContainerWriteError.refusedExisting(why) }
             settingAsideNow = true
+        }
+
+        if name == ContainerFile.fileName {
+            let canExchange = CatalogueWriter.supportsContainerExchange(on: sfd)
+            let versioned = encoder
+            if exists, !settingAsideNow, let expecting {
+                let source = try CatalogueWriter.readCloudContainer(name, descriptor: sfd)
+                var current = stat()
+                guard fstatat(sfd, name, &current, AT_SYMLINK_NOFOLLOW) == 0,
+                      CatalogueReadDirectory.FileVersion(current) == source.1,
+                      makeStamp(current, dropped: false) == expecting else { throw ContainerWriteError.changedSinceRead }
+                if canExchange {
+                    let previous = try CloudCatalogueRevision(source.0, container: true)
+                    versioned.userInfo[ContainerFile.cloudParentsKey] = [previous.id]
+                    data = try versioned.encode(document)
+                    guard data.count <= ContainerFile.maxFileBytes else { throw ContainerWriteError.tooBig }
+                    let suitePath = directory.appendingPathComponent(ContainerFile.folderName, isDirectory: true).path
+                    var openedSuite = stat()
+                    guard let grantedDirectory, fstat(sfd, &openedSuite) == 0 else { throw ContainerWriteError.changedSinceRead }
+                    let grantedSuite = CatalogueReadDirectory.Identity(openedSuite)
+                    let written = try CatalogueWriter.publishCloudContainer(data, replacing: source, descriptor: sfd) {
+                        // APFS can spell an ancestor alias differently in F_GETPATH. Recheck both live
+                        // directory identities and refuse a replacement or symlink at either final name.
+                        guard ordinaryDirectoryIdentity(directory.path) == grantedDirectory,
+                              ordinaryDirectoryIdentity(suitePath) == grantedSuite else {
+                            throw ContainerWriteError.changedSinceRead
+                        }
+                    }
+                    return (makeStamp(written, dropped: false), nil)
+                }
+                guard try containerVersion(source.0) == 1 else { throw CatalogueWriter.Failure.unsupportedVolume }
+            } else if canExchange {
+                versioned.userInfo[ContainerFile.cloudParentsKey] = [UUID]()
+                data = try versioned.encode(document)
+                guard data.count <= ContainerFile.maxFileBytes else { throw ContainerWriteError.tooBig }
+            }
         }
 
         let temp = ".\(name).\(UUID().uuidString).tmp"
@@ -415,7 +513,12 @@ public enum ContainerFileStore {
             flags = 0
         }
         renamed = true
-        return (makeStamp(written, dropped: false), asideName)
+        var published = stat()
+        guard fstatat(sfd, name, &published, AT_SYMLINK_NOFOLLOW) == 0,
+              CatalogueReadDirectory.FileVersion(published).matchesAcrossRename(.init(written)) else {
+            throw ContainerWriteError.changedSinceRead
+        }
+        return (makeStamp(published, dropped: false), asideName)
     }
 
     /// Takes the exclusive `flock` on `.archivesuite`, waiting up to `lockWait`; a volume without locks goes ahead.
@@ -448,7 +551,12 @@ public enum ContainerFileStore {
     /// Throws `.tooBig` when `document` would be written past `limit`, as `write` would: a caller that writes several
     /// folders all or nothing checks each when it prepares it, before any is written (W49.ct-file-size-cap).
     public static func checkSize<D: Encodable>(_ document: D, limit: Int = ContainerFile.maxFileBytes) throws {
-        guard try encoder.encode(document).count <= limit else { throw ContainerWriteError.tooBig }
+        let sizingEncoder = encoder
+        if document is ContainerFile {
+            // A normal update carries one UUID parent. Reserve that overhead when a caller preflights a group.
+            sizingEncoder.userInfo[ContainerFile.cloudParentsKey] = [UUID()]
+        }
+        guard try sizingEncoder.encode(document).count <= limit else { throw ContainerWriteError.tooBig }
     }
 
     /// `document` as it reads back once written: dates in whole seconds, as the file stores them. nil if it does not
@@ -456,6 +564,13 @@ public enum ContainerFileStore {
     public static func asStored<D: Codable>(_ document: D) -> D? {
         guard let data = try? encoder.encode(document) else { return nil }
         return try? decoder.decode(D.self, from: data)
+    }
+
+    private static func ordinaryDirectoryIdentity(_ path: String) -> CatalogueReadDirectory.Identity? {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR,
+              info.st_flags & UInt32(SF_DATALESS) == 0 else { return nil }
+        return .init(info)
     }
 
     static func fileType(_ url: URL) -> mode_t? {
@@ -467,7 +582,8 @@ public enum ContainerFileStore {
     private static func makeStamp(_ st: stat, dropped: Bool) -> ContainerFileStamp {
         ContainerFileStamp(inode: UInt64(st.st_ino), size: Int64(st.st_size),
                            modifiedSeconds: Int(st.st_mtimespec.tv_sec),
-                           modifiedNanoseconds: Int(st.st_mtimespec.tv_nsec), droppedOnReading: dropped)
+                           modifiedNanoseconds: Int(st.st_mtimespec.tv_nsec), changedSeconds: st.st_ctimespec.tv_sec,
+                           changedNanoseconds: st.st_ctimespec.tv_nsec, droppedOnReading: dropped)
     }
 
     static var encoder: JSONEncoder {

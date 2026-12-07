@@ -524,3 +524,98 @@ struct CatalogueWriterTests {
         func cleanUp() { try? FileManager.default.removeItem(at: root) }
     }
 }
+
+extension CatalogueWriterTests {
+    @Test func cloudMergesDisjointCompanionEditsAndKeepsBothHistories() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let writer = CatalogueWriter(reader: try fixture.reader())
+        let base = try fixture.selection()
+        let first = try writer.save([.init(.file(.quality), .set(.rating(3)))], basedOn: base)
+        try base.pair.record.originalJSON.write(to: fixture.companion, options: .atomic)
+        let second = try writer.save([.init(.document(fixture.document, .title), .set(.text("New title")))],
+                                     basedOn: fixture.selection())
+        let incoming = fixture.root.appendingPathComponent("Letter.PDF (A’s conflicted copy 2026-12-06).archivesuite.json")
+        try second.after.pair.record.originalJSON.write(to: incoming)
+        try first.after.pair.record.originalJSON.write(to: fixture.companion, options: .atomic)
+
+        let copy = try #require(writer.scanCloudConflicts().copies.first)
+        guard case .merged = try writer.reconcileCloudCopy(copy) else {
+            Issue.record("Expected a verified merge"); return
+        }
+        let result = try fixture.selection()
+        let record = result.pair.record
+        #expect(record.parents == [first.after.revision.facts, second.after.revision.facts])
+        #expect(try title(record) == "New title")
+        if case .value(let rating)? = record.fileFields.quality?.current { #expect(rating == 3) }
+        else { Issue.record("Quality was not merged") }
+        guard case .alreadyIncluded = try writer.reconcileCloudCopy(copy) else {
+            Issue.record("Retry must recognize the exact included revision"); return
+        }
+        let later = try writer.save([.init(.file(.flagged), .set(.flag(true)))], basedOn: first.after)
+        #expect(try title(later.after.pair.record) == "New title")
+        #expect(try Data(contentsOf: incoming) == second.after.pair.record.originalJSON)
+        #expect(try Data(contentsOf: fixture.pdf) == fixture.pdfBytes)
+    }
+
+    @Test func cloudFieldChoicesAreSpecificAndStaleReviewsCannotSave() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let writer = CatalogueWriter(reader: try fixture.reader())
+        let original = try fixture.selection()
+        let target = CatalogueEdit.Target.document(fixture.document, .title)
+        let left = try writer.save([.init(target, .set(.text("Archive title")))], basedOn: original)
+        try original.pair.record.originalJSON.write(to: fixture.companion, options: .atomic)
+        let right = try writer.save([.init(target, .set(.text("Synced title")))], basedOn: fixture.selection())
+        let incoming = fixture.root.appendingPathComponent("Letter.PDF 2.archivesuite.json")
+        try right.after.pair.record.originalJSON.write(to: incoming)
+        try left.after.pair.record.originalJSON.write(to: fixture.companion, options: .atomic)
+        let copy = try #require(writer.scanCloudConflicts().copies.first)
+        guard case .needsChoices(let review) = try writer.reconcileCloudCopy(copy) else {
+            Issue.record("Expected a choice for the overlapping title"); return
+        }
+        let field = try #require(review.fields.first)
+        #expect(review.fields.count == 1)
+        #expect(field.current.contains("Archive title") && field.incoming.contains("Synced title"))
+        #expect(throws: CatalogueCloudSync.Refusal.unchosenFields) { try writer.resolveCloudCopy(review, choices: [:]) }
+        let intervening = try writer.save([.init(.file(.flagged), .set(.flag(true)))], basedOn: left.after)
+        #expect(throws: CatalogueCloudSync.Refusal.changed) {
+            try writer.resolveCloudCopy(review, choices: [field.id: .incoming])
+        }
+        #expect(try Data(contentsOf: fixture.companion) == intervening.after.pair.record.originalJSON)
+        guard case .needsChoices(let refreshed) = try writer.reconcileCloudCopy(copy) else {
+            Issue.record("Expected a fresh review"); return
+        }
+        try right.after.pair.record.originalJSON.write(to: incoming, options: .atomic)
+        #expect(throws: CatalogueCloudSync.Refusal.changed) {
+            try writer.resolveCloudCopy(refreshed, choices: [field.id: .incoming])
+        }
+        guard case .needsChoices(let confirmed) = try writer.reconcileCloudCopy(copy) else {
+            Issue.record("Expected a review for the new physical copy"); return
+        }
+        _ = try writer.resolveCloudCopy(confirmed, choices: [field.id: .incoming])
+        #expect(try title(fixture.selection().pair.record) == "Synced title")
+        #expect(try Data(contentsOf: incoming) == right.after.pair.record.originalJSON)
+    }
+
+    @Test func cloudRefusesAnIncomingCopyReplacedDuringCommit() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let reader = try fixture.reader()
+        let base = try fixture.selection()
+        let writer = CatalogueWriter(reader: reader)
+        let branch = try writer.save([.init(.file(.quality), .set(.rating(3)))], basedOn: base)
+        let incoming = fixture.root.appendingPathComponent("Letter.PDF.archivesuite.sync-conflict-20261206-120000-TEST.json")
+        try branch.after.pair.record.originalJSON.write(to: incoming)
+        try base.pair.record.originalJSON.write(to: fixture.companion, options: .atomic)
+        let copy = try #require(writer.scanCloudConflicts().copies.first)
+        let replacement = Data("other bytes from the provider".utf8)
+        let racing = CatalogueWriter(reader: reader) { phase in
+            if phase == .beforeExchange { try replacement.write(to: incoming, options: .atomic) }
+        }
+        #expect(throws: CatalogueWriter.Failure.self) { try racing.reconcileCloudCopy(copy) }
+        #expect(try Data(contentsOf: fixture.companion) == base.pair.record.originalJSON)
+        #expect(try Data(contentsOf: incoming) == replacement)
+        #expect(try Data(contentsOf: fixture.pdf) == fixture.pdfBytes)
+    }
+}

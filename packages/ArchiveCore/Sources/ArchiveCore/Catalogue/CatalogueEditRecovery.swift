@@ -62,7 +62,7 @@ extension CatalogueWriter {
                         if digest == artifact.before, history.contains(artifact.after) {
                             state = .published
                         } else if digest == artifact.after, liveDigest == artifact.before,
-                                  retained.parents.first == record?.revision, retained.parents.count == 1 {
+                                  retained.parents.first == record?.revision {
                             state = .staged
                         } else {
                             state = .diverged
@@ -138,7 +138,7 @@ extension CatalogueWriter {
             guard let prior = try? readRecord(artifact.name, in: parent).record,
                   prior.fileID == live.fileID, prior.contentRevision == live.contentRevision,
                   prior.pages.count == live.pages.count, CatalogueEditArtifact.digest(prior) == artifact.before,
-                  current.parents == [prior.revision], seen.insert(artifact.before).inserted else { break }
+                  current.parents.first == prior.revision, seen.insert(artifact.before).inserted else { break }
             history.append(artifact)
             if artifact.before == stop { break }
             current = prior
@@ -148,26 +148,9 @@ extension CatalogueWriter {
     }
 
     private func editArtifacts(prefix: String, in parent: CatalogueReadDirectory.Entry) throws -> [CatalogueEditArtifact] {
-        // Reopen the same descriptor-relative directory so the iterator has its own file offset.
-        let fd = openat(parent.descriptor, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { throw Failure.io(operation: "open edit history", code: errno) }
-        guard let iterator = fdopendir(fd) else {
-            let code = errno
-            close(fd)
-            throw Failure.io(operation: "iterate edit history", code: code)
-        }
-        defer { closedir(iterator) }
-        var artifacts: [CatalogueEditArtifact] = []
-        while true {
-            errno = 0
-            guard let entry = readdir(iterator) else {
-                guard errno == 0 else { throw Failure.io(operation: "read edit history", code: errno) }
-                return artifacts.sorted { $0.name < $1.name }
-            }
-            let count = Int(entry.pointee.d_namlen)
-            let name = withUnsafeBytes(of: entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
-            if let name, let artifact = CatalogueEditArtifact(name: name, prefix: prefix) { artifacts.append(artifact) }
-        }
+        try CatalogueReadDirectory.names(in: parent.descriptor).compactMap {
+            CatalogueEditArtifact(name: $0, prefix: prefix)
+        }.sorted { $0.name < $1.name }
     }
 }
 

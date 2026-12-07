@@ -8,10 +8,10 @@ struct CatalogueJSON {
     private var remainingValues = 500_000
     private let decoder = JSONDecoder()
 
-    static func check(_ data: Data, maximumBytes: Int) throws {
+    static func check(_ data: Data, maximumBytes: Int, maximumValues: Int = 500_000) throws {
         guard data.count <= maximumBytes else { throw CatalogueRecord.Invalid.inputLimit }
         guard String(data: data, encoding: .utf8) != nil else { throw CatalogueRecord.Invalid.malformedJSON }
-        var scanner = Self(bytes: Array(data))
+        var scanner = Self(bytes: Array(data), remainingValues: maximumValues)
         try scanner.value(depth: 0)
         scanner.skipWhitespace()
         guard scanner.peek == nil else { throw CatalogueRecord.Invalid.malformedJSON }
@@ -24,7 +24,7 @@ struct CatalogueJSON {
         private var values: [String: Data]
 
         init(_ data: Data) throws {
-            var scanner = CatalogueJSON(bytes: Array(data))
+            var scanner = CatalogueJSON(bytes: Array(data), remainingValues: 5_000_000)
             guard scanner.take(123) else { throw CatalogueRecord.Invalid.malformedJSON }
             var names: [String] = []
             var values: [String: Data] = [:]
@@ -65,7 +65,7 @@ struct CatalogueJSON {
     }
 
     static func entries(in data: Data) throws -> [Data] {
-        var scanner = CatalogueJSON(bytes: Array(data))
+        var scanner = CatalogueJSON(bytes: Array(data), remainingValues: 5_000_000)
         guard scanner.take(91) else { throw CatalogueRecord.Invalid.malformedJSON }
         if scanner.take(93) { return [] }
         var entries: [Data] = []

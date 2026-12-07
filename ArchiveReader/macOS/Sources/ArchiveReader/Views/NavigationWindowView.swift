@@ -121,6 +121,9 @@ struct NavigationWindowView: View {
         .onChange(of: searchFocused) { _, focused in
             if !focused { model.endFilterTextEdit(.ocr) }
         }
+        .sheet(item: $model.cloudSyncLocation) { location in
+            CatalogueCloudSyncSheet(location: location) { model.rescan() }
+        }
         .sheet(isPresented: $model.showingTagChanges) { TagChangesSheet(model: model) }
         .sheet(isPresented: $model.showingSaveDialog) { SaveSearchSheet(model: model) }
         .sheet(isPresented: Binding(get: { model.containerLevelsDraft != nil },
@@ -449,7 +452,7 @@ struct NavigationWindowView: View {
                     Label("No archive folder chosen", systemImage: "folder.badge.questionmark")
                 } description: {
                     Text("Choose the folder with your archive PDFs. If you’re starting with scans or photos, "
-                         + "use Archive Processor to turn them into PDFs first.")
+                         + "use Archive Processor to turn them into PDFs first.\n\n" + CloudDriveWarning.catalogueAdvice)
                 } actions: {
                     chooseFolderButton
                 }

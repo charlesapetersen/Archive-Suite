@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+
+## FIXED (2026-12-06) — Processing previews could open cloud placeholders
+
+PDF page-count and render probes, image reads and preview thumbnails leave offline files undownloaded.
+Process Files asks the user to download an offline input before starting the run.
+(accepted: fixed by W52.catalogue-cloud-sync-safe)
+
 ## FIXED (2026-12-06) — Live Capture could keep watching the old Google Drive account
 
 Signing out in Settings removes Cloud from the pairing QR and stops new Drive polls. Signing in or

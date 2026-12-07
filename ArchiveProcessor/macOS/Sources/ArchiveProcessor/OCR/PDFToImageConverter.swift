@@ -1,3 +1,4 @@
+import ArchiveCore
 import Foundation
 import PDFKit
 import AppKit
@@ -17,9 +18,11 @@ struct PDFToImageConverter {
     /// The page count of an input `isMultiPagePDF` routes to re-OCR, else nil. Cost estimates need it
     /// because that transform makes one direct model call per page, not one per file.
     static func multiPagePDFPageCount(_ url: URL) -> Int? {
-        guard url.pathExtension.lowercased() == "pdf",
-              let document = PDFDocument(url: url), document.pageCount > 1 else { return nil }
-        return document.pageCount
+        CloudDrivePolicy.withLocalFile(url) {
+            guard url.pathExtension.lowercased() == "pdf",
+                  let document = PDFDocument(url: url), document.pageCount > 1 else { return nil }
+            return document.pageCount
+        }
     }
 
     /// If the URL points to a PDF, render its first page to a temporary JPEG and return
@@ -33,9 +36,11 @@ struct PDFToImageConverter {
     /// Render the first page of a PDF to a JPEG file in the temp directory.
     /// Returns the URL of the temporary JPEG, or nil on failure.
     private static func renderFirstPage(of pdfURL: URL) -> URL? {
-        guard let document = PDFDocument(url: pdfURL),
-              let page = document.page(at: 0) else { return nil }
-        return renderPageToJPEG(page)
+        CloudDrivePolicy.withLocalFile(pdfURL) {
+            guard let document = PDFDocument(url: pdfURL),
+                  let page = document.page(at: 0) else { return nil }
+            return renderPageToJPEG(page)
+        }
     }
 
     /// Render EVERY page of a PDF to a temporary JPEG, preserving page order. Used by the
@@ -45,20 +50,22 @@ struct PDFToImageConverter {
     /// silently drop an archival page in this no-undo output path. The caller owns the returned
     /// temp files and must delete them.
     static func renderAllPages(of pdfURL: URL) -> [URL]? {
-        guard let document = PDFDocument(url: pdfURL) else { return nil }
-        let count = document.pageCount
-        guard count > 0 else { return nil }
+        CloudDrivePolicy.withLocalFile(pdfURL) {
+            guard let document = PDFDocument(url: pdfURL) else { return nil }
+            let count = document.pageCount
+            guard count > 0 else { return nil }
 
-        var urls: [URL] = []
-        urls.reserveCapacity(count)
-        for i in 0..<count {
-            guard let page = document.page(at: i), let jpegURL = renderPageToJPEG(page) else {
-                for u in urls { try? FileManager.default.removeItem(at: u) }
-                return nil
+            var urls: [URL] = []
+            urls.reserveCapacity(count)
+            for i in 0..<count {
+                guard let page = document.page(at: i), let jpegURL = renderPageToJPEG(page) else {
+                    for u in urls { try? FileManager.default.removeItem(at: u) }
+                    return nil
+                }
+                urls.append(jpegURL)
             }
-            urls.append(jpegURL)
+            return urls
         }
-        return urls
     }
 
     /// Render one PDF page to a temporary JPEG in the temp directory.

@@ -107,7 +107,9 @@ struct ReOCRJob {
         let key = try ImproveOCRFlagStore.FileKey(rootGUID: root.guid, root: root.url, file: file)
         let reviewed = try flags.withLock(key, app: Self.app) { try $0.state() }
         guard let flaggedAtReview = Self.isFlagged(file) else { throw Failure.tagsUnreadable }
-        let live = try Data(contentsOf: file)
+        guard let live = try CloudDrivePolicy.withLocalFile(file, { try Data(contentsOf: file) }) else {
+            throw Failure.notEligible(.unreadable)
+        }
         let pairs: [ReOCRPairs.Pair]
         switch ReOCRPairs.validate(live) {
         case .success(let p): pairs = p

@@ -1206,6 +1206,10 @@ final class ProcessorUITests: XCTestCase {
         if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-general-interview-missing") }
         XCTAssertTrue(save.exists, "Quick Start must open at first start")
         XCTAssertTrue(element("ap.quickStart.title").exists, "Quick Start heading must be shown")
+        let advice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                                            "Catalogue Mode", "Catalogue Mode")).firstMatch
+        if !advice.exists { attachScreenshot("processor-quick-start-advice-missing") }
+        XCTAssertTrue(advice.exists, app.debugDescription)
         XCTAssertTrue(element("ap.quickStart.choice.fastFree").exists, "Fast & Free choice must be offered")
         XCTAssertTrue(element("ap.quickStart.choice.higherAccuracyMac").exists, "Higher Accuracy on this Mac choice must be offered")
         XCTAssertTrue(element("ap.quickStart.choice.cloudAPI").exists, "Cloud AI choice must be offered")

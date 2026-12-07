@@ -250,6 +250,11 @@ struct ArchiveReaderCommands: Commands {
                     $0.chooseRoot(adding: true)
                 }
             }
+            if let nav, nav.library.usesCatalogue, let root = nav.rootStore.root {
+                Button("Review Catalogue Sync Conflicts…") {
+                    nav.cloudSyncLocation = .init(root)
+                }
+            }
             Menu("Open Recent") {
                 let recent = RecentArchiveFolders.decode(recentFoldersData)
                 let current = nav?.rootStore.root?.path

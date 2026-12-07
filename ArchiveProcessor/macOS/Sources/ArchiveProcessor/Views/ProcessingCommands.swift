@@ -128,6 +128,10 @@ struct ProcessingCommands: Commands {
 
 /// Tools menu: demoted from a top-level tab into the menu bar (W52.ux-processor-calm) so
 /// Process Files and Live Capture stay calm while every diagnostic tool remains 1 click away.
+extension Notification.Name {
+    static let reviewCatalogueSyncConflicts = Notification.Name("reviewCatalogueSyncConflicts")
+}
+
 struct ProcessorToolsCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
@@ -152,6 +156,9 @@ struct ProcessorToolsCommands: Commands {
                 }
             }
             Divider()
+            Button("Review Catalogue Sync Conflicts…") {
+                NotificationCenter.default.post(name: .reviewCatalogueSyncConflicts, object: nil)
+            }
             Button("Processing History") {
                 openWindow(id: ProcessingHistoryView.windowID)
             }

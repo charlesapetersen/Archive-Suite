@@ -51,9 +51,10 @@ public struct CatalogueReader: Sendable {
     }
 
     /// The Reader's catalogue mode can establish companions for ordinary PDFs using the standard PDF inspector.
-    public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, allowsPlainPDFEdits: Bool) throws {
+    public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, allowsPlainPDFEdits: Bool,
+                staysOnRootVolume: Bool = false) throws {
         try self.init(grantedRoot: grantedRoot, rootInstanceID: rootInstanceID, mode: mode,
-                      isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 },
+                      isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 }, staysOnRootVolume: staysOnRootVolume,
                       allowsPlainPDFEdits: allowsPlainPDFEdits, identifyPDF: CataloguePDFIdentity.identify)
     }
 

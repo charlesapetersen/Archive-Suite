@@ -202,7 +202,7 @@ Owner, 2026-10-31: a dated folder dates the otherwise undated documents inside i
 ## The container file
 
 `<directory>/.archivesuite/containers.json`, in the directory that holds the files it describes; it moves with the
-folder. UTF-8 JSON, sorted keys, dates ISO 8601 in whole seconds (read with or without fractions), at most 64 MB (67,108,864 bytes). That size, the
+folder. UTF-8 JSON, dates ISO 8601 in whole seconds (read with or without fractions), at most 64 MB (67,108,864 bytes). That size, the
 same for the level map, the standard names and the item-field file, is what the corpus's largest folder (7,124 files)
 needs with every file starting a run at every level and every field set (27.5 MB measured; a run is about 350 bytes
 with one value), with room for longer values. A reader leaves a larger file unread; a writer refuses to write one, and
@@ -210,7 +210,9 @@ one that writes several folders together checks each before writing any (W49.ct-
 
 | key | meaning |
 |---|---|
-| `schemaVersion` | `1`. A reader that finds a larger number must not interpret the document, and a writer must not overwrite it. |
+| `schemaVersion` | `2` adds revision ancestry for guarded local saves. Version 1 is readable. A reader leaves a newer version alone. |
+| `revision` | A UUID for this snapshot, required in version 2. |
+| `parents` | Direct parent revision IDs, required in version 2. A newly written file has none. A local edit has one and a verified sync merge has two. |
 | `directory` | `{ "fields": { key: value, … } }`: values for this directory and everything below it. |
 | `runs` | The runs, each `{ "start": name, "level": L, "fields": { … } }`, in order of `start`, then shallow to deep. At most one run per `start` and `level`; a reader keeps the first. |
 | `updatedAt` | When the document was last written. |
@@ -241,11 +243,16 @@ Writing (`ContainerFileStore.write`):
 - holds an exclusive `flock` on `.archivesuite` from the check to the rename, so two apps editing at once never
   overwrite each other unnoticed;
 - refuses a document it cannot read, of a newer `schemaVersion`, holding values it dropped, or changed since the
-  writer read it (inode, size and modification time, `ContainerFileStamp`); a first document is put in place only if
+  writer read it (inode, size, modification time and change time, `ContainerFileStamp`). A first document is put in place only if
   none appeared meanwhile (`RENAME_EXCL`). On a volume without `flock` or exclusive rename (exFAT, some network
   shares) the same checks run without them;
-- writes a temporary file `.<name>.<uuid>.tmp` in `.archivesuite` and renames it over the old one, so a reader sees
-  the old document or the new, never half. A temporary file left by a crash is ignored by readers.
+- on a supported local volume, flushes a staged version and atomically swaps it with an existing
+  `containers.json` through `CatalogueWriter`. It verifies the new file and retains the displaced bytes under
+  `.archivesuite-cloud-<before digest>-<after digest>.json`. An existing version 1 file has a parent ID derived
+  from its exact bytes when an edit creates its first version 2 successor. Sync merges retain both parents
+  and the provider copy. See [Catalogue Mode in a cloud-synced folder](catalogue.md#catalogue-mode-in-a-cloud-synced-folder).
+- for the other JSON stores and version 1 containers on volumes without atomic swaps, it publishes from a
+  staged temporary file. Version 2 containers require guarded swaps. Readers ignore interrupted temporary files.
 
 ## The level map (Route B)
 

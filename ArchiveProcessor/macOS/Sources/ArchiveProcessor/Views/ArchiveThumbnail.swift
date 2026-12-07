@@ -1,3 +1,4 @@
+import ArchiveCore
 import SwiftUI
 import AppKit
 import ImageIO
@@ -58,48 +59,52 @@ struct ArchiveThumbnail: View {
     /// burst of thumbnails never blocks the UI. Callers handle PDFs themselves (page rendering differs).
     static func loadImageThumbnail(url: URL, maxSize: Int) async -> NSImage? {
         let data: Data? = await Task.detached(priority: .userInitiated) {
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                  let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                      kCGImageSourceThumbnailMaxPixelSize: maxSize,
-                      kCGImageSourceCreateThumbnailFromImageAlways: true,
-                      kCGImageSourceCreateThumbnailWithTransform: true
-                  ] as CFDictionary) else { return nil }
-            let out = NSMutableData()
-            guard let dest = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil) else { return nil }
-            CGImageDestinationAddImage(dest, cg, nil)
-            guard CGImageDestinationFinalize(dest) else { return nil }
-            return out as Data
+            CloudDrivePolicy.withLocalFile(url) {
+                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                      let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                          kCGImageSourceThumbnailMaxPixelSize: maxSize,
+                          kCGImageSourceCreateThumbnailFromImageAlways: true,
+                          kCGImageSourceCreateThumbnailWithTransform: true
+                      ] as CFDictionary) else { return nil }
+                let out = NSMutableData()
+                guard let dest = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil) else { return nil }
+                CGImageDestinationAddImage(dest, cg, nil)
+                guard CGImageDestinationFinalize(dest) else { return nil }
+                return out as Data
+            }
         }.value
         return data.flatMap { NSImage(data: $0) }
     }
 
     static func load(url: URL, maxSize: Int, pdfPageIndex: Int? = nil) -> NSImage? {
-        if url.pathExtension.lowercased() == "pdf" {
-            guard let doc = PDFDocument(url: url), let page = doc.page(at: pdfPageIndex ?? 0) else { return nil }
-            if pdfPageIndex != nil {
-                return page.thumbnail(of: NSSize(width: maxSize, height: maxSize), for: .mediaBox)
+        CloudDrivePolicy.withLocalFile(url) {
+            if url.pathExtension.lowercased() == "pdf" {
+                guard let doc = PDFDocument(url: url), let page = doc.page(at: pdfPageIndex ?? 0) else { return nil }
+                if pdfPageIndex != nil {
+                    return page.thumbnail(of: NSSize(width: maxSize, height: maxSize), for: .mediaBox)
+                }
+                let bounds = page.bounds(for: .mediaBox)
+                let scale = CGFloat(maxSize) / max(bounds.width, bounds.height)
+                let size = NSSize(width: bounds.width * scale, height: bounds.height * scale)
+                let image = NSImage(size: size)
+                image.lockFocus()
+                if let ctx = NSGraphicsContext.current?.cgContext {
+                    ctx.setFillColor(CGColor.white)
+                    ctx.fill(CGRect(origin: .zero, size: size))
+                    ctx.scaleBy(x: scale, y: scale)
+                    page.draw(with: .mediaBox, to: ctx)
+                }
+                image.unlockFocus()
+                return image
             }
-            let bounds = page.bounds(for: .mediaBox)
-            let scale = CGFloat(maxSize) / max(bounds.width, bounds.height)
-            let size = NSSize(width: bounds.width * scale, height: bounds.height * scale)
-            let image = NSImage(size: size)
-            image.lockFocus()
-            if let ctx = NSGraphicsContext.current?.cgContext {
-                ctx.setFillColor(CGColor.white)
-                ctx.fill(CGRect(origin: .zero, size: size))
-                ctx.scaleBy(x: scale, y: scale)
-                page.draw(with: .mediaBox, to: ctx)
-            }
-            image.unlockFocus()
-            return image
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [
+                kCGImageSourceThumbnailMaxPixelSize: maxSize,
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true
+            ]
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
         }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceThumbnailMaxPixelSize: maxSize,
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true
-        ]
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
     }
 }

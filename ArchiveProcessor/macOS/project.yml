@@ -148,6 +148,8 @@ targets:
       - path: Tests/ArchiveProcessorTests
         excludes: [Fixtures]
       - path: Sources/ArchiveProcessor/Models/ProcessingQueueStore.swift
+      - path: Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift
+      - path: Sources/ArchiveProcessor/OCR/ImageEncoding.swift
       - path: ../ProcessorCore/Tests/ProcessorCoreTests
       - path: Tests/ArchiveProcessorTests/Fixtures
         type: folder

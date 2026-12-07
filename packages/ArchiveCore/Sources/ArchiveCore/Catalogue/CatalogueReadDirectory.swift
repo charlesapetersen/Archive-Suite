@@ -61,6 +61,10 @@ struct CatalogueReadDirectory: Sendable {
     var staysOnRootVolume = false
 
     func withoutDownload<T>(_ body: () throws -> T) throws -> T {
+        try Self.withoutDownload(body)
+    }
+
+    static func withoutDownload<T>(_ body: () throws -> T) throws -> T {
         let kind = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
         let scope = IOPOL_SCOPE_THREAD
         let previous = getiopolicy_np(kind, scope)
@@ -154,6 +158,30 @@ struct CatalogueReadDirectory: Sendable {
             throw Status.invalid(artifact)
         }
         return result
+    }
+
+    static func names(in directory: Int32) throws -> [String] {
+        let fd = openat(directory, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw CatalogueWriter.Failure.io(operation: "open catalogue directory", code: errno) }
+        guard let iterator = fdopendir(fd) else {
+            let code = errno
+            close(fd)
+            throw CatalogueWriter.Failure.io(operation: "iterate catalogue directory", code: code)
+        }
+        defer { closedir(iterator) }
+        var names: [String] = []
+        while true {
+            errno = 0
+            guard let entry = readdir(iterator) else {
+                guard errno == 0 else {
+                    throw CatalogueWriter.Failure.io(operation: "read catalogue directory", code: errno)
+                }
+                return names
+            }
+            let count = Int(entry.pointee.d_namlen)
+            let name = withUnsafeBytes(of: entry.pointee.d_name) { String(bytes: $0.prefix(count), encoding: .utf8) }
+            if let name, name != ".", name != ".." { names.append(name) }
+        }
     }
 
     private static func openError(_ code: Int32, for artifact: Artifact) -> Status {

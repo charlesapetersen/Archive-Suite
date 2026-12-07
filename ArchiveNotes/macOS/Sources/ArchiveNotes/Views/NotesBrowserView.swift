@@ -831,8 +831,8 @@ private struct ItemListPane: View {
                 .accessibilityIdentifier("an.list.empty.noLibrary")
         } description: {
             Text("A library keeps your notes together as one item in Finder. You can start writing before "
-                 + "you have any archive PDFs.\n\nKeep your notes library and archive material on this Mac. "
-                 + "Cloud drives can create conflicting copies or interrupt access to your files.")
+                 + "you have any archive PDFs.\n\n" + CloudDriveWarning.notesLibraryAdvice + " "
+                 + CloudDriveWarning.catalogueAdvice)
         } actions: {
             NoLibraryOpenActions {
                 LibraryActions.newLibrary(model: model, previewState: previewState)

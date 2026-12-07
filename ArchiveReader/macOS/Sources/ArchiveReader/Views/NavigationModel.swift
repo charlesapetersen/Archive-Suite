@@ -49,6 +49,7 @@ final class AdvancedSearchDraft: ObservableObject {
 @MainActor
 final class NavigationModel: ObservableObject {
     let library: ArchiveLibrary
+    @Published var cloudSyncLocation: CatalogueCloudSyncSheet.Location?
     let rootStore: RootFolderStore
     let workspaceCacheDirectory: URL
     static let workspaceKey = "ar.workspace.additionalFolders"

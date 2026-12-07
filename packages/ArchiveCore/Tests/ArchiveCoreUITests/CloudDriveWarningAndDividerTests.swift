@@ -1,6 +1,6 @@
 import AppKit
-import ArchiveCore
-import ArchiveCoreUI
+@testable import ArchiveCore
+@testable import ArchiveCoreUI
 import SwiftUI
 import Testing
 
@@ -48,6 +48,27 @@ struct CloudDriveWarningAndDividerTests {
         #expect(nested == child)
     }
 #endif
+
+    @Test @MainActor
+    func conflictFieldsRenderAtSheetWidth() throws {
+        let field = CatalogueCloudSync.FieldConflict(id: ["directory", "fields", "place"],
+                                                     current: "Palo Alto", incoming: "Stanford", context: nil)
+        let view = CatalogueCloudSyncFields(fields: [field], choices: .constant([:]))
+            .frame(width: 592, height: 140)
+            .background(.white)
+            .environment(\.colorScheme, .light)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        #expect(image.width == 592 && image.height == 140)
+        let context = try #require(CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                             bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let dark = (0..<(image.width * image.height)).count(where: { pixels[4 * $0] < 128 })
+        #expect(dark > 25, "The review form should render its field heading on the white background")
+    }
 
     @Test @MainActor
     func panelDividerClampsVoiceOverSizeAndSwitchesOrientation() {

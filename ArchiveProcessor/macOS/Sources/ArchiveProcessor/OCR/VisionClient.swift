@@ -1,3 +1,4 @@
+import ArchiveCore
 import Foundation
 import Vision
 import ImageIO
@@ -134,12 +135,15 @@ struct VisionClient: Sendable {
         let image: CGImage
         let orientation: CGImagePropertyOrientation
         if rotationDegrees % 360 == 0 {
-            guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil),
-                  let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-                throw OCRError.imageLoadFailed
+            let local: (CGImage, CGImagePropertyOrientation)? = CloudDrivePolicy.withLocalFile(imageURL) {
+                let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
+                guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil),
+                      let decoded = CGImageSourceCreateImageAtIndex(source, 0, options) else { return nil }
+                return (decoded, storedOrientation(of: source))
             }
-            image = decoded
-            orientation = storedOrientation(of: source)
+            guard let local else { throw OCRError.imageLoadFailed }
+            image = local.0
+            orientation = local.1
         } else {
             // The run's clockwise correction is measured after EXIF, as for the label's model image.
             guard let oriented = ImageEncoding.orientedCGImage(url: imageURL),

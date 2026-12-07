@@ -58,11 +58,15 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
         defer { coldApp.terminate() }
         let newLibrary = coldApp.buttons["an.list.noLibrary.new"].firstMatch
         XCTAssertTrue(newLibrary.waitForExistence(timeout: 15))
-        let advice = "Keep your notes library and archive material on this Mac."
+        let advice = "Keep your notes library on this Mac."
         let message = coldApp.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
                                                                  advice, advice)).firstMatch
         XCTAssertTrue(message.exists)
         libraryShot("first-launch-welcome", coldApp)
+        let catalogue = "Catalogue Mode"
+        let catalogueAdvice = coldApp.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                                                         catalogue, catalogue)).firstMatch
+        XCTAssertTrue(catalogueAdvice.exists, coldApp.debugDescription)
         newLibrary.click()
         let make = coldApp.buttons["Make Library"].firstMatch
         XCTAssertTrue(make.waitForExistence(timeout: 10))

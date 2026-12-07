@@ -52,6 +52,9 @@ final class CloudDriveWarningUITests: XCTestCase {
         let row = app.staticTexts[file.lastPathComponent].firstMatch
         pickInput()
         XCTAssertTrue(warning.waitForExistence(timeout: 10), app.debugDescription)
+        let shot = fm.temporaryDirectory.appendingPathComponent("processor-cloud-folder-warning-\(UUID()).png")
+        try app.screenshot().pngRepresentation.write(to: shot)
+        print("[shot] processor-cloud-folder-warning: wrote \(shot.path)")
         app.buttons["Cancel"].firstMatch.click()
         XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
         XCTAssertFalse(row.exists)

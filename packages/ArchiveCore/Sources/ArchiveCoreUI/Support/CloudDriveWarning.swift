@@ -5,57 +5,32 @@ import FileProvider
 /// Shared across all three macOS apps (`ArchiveCoreUI`, W49.core-ui-dedup). Probes only the selected URLs and their ancestors.
 @MainActor
 public enum CloudDriveWarning {
-    private static let seenKey = "hasSeenCloudDriveWarning"
-    private static let risks = "Cloud drives may download many files at once, create conflicting copies, or stall file access. Use a folder on this Mac outside any cloud drive."
+    public static let catalogueAdvice =
+        "Use Catalogue Mode for archives in iCloud Drive, OneDrive, Dropbox, or Syncthing. Keep Finder-tag archives in a local folder on this Mac."
 
-    public static func showAtFirstLaunch(
-        testLaunch: Bool,
-        title: String = "Keep archive material on this Mac"
-    ) {
-        let defaults: UserDefaults
-#if DEBUG
-        // UI tests can exercise the acknowledgement and relaunch with their own defaults.
-        if let suite = ProcessInfo.processInfo.environment["ARCHIVE_CLOUD_WARNING_TEST_SUITE"] {
-            guard let isolated = UserDefaults(suiteName: suite) else { return }
-            defaults = isolated
-        } else if testLaunch {
-            return
-        } else {
-            defaults = .standard
-        }
-#else
-        defaults = .standard
-#endif
-        guard !defaults.bool(forKey: seenKey) else { return }
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = title
-        alert.informativeText = "Keep the material you use with this app out of iCloud Drive, OneDrive, Google Drive, Dropbox, and other cloud drives. " + risks
-        alert.addButton(withTitle: "OK")
-        if alert.runModal() == .alertFirstButtonReturn {
-            defaults.set(true, forKey: seenKey)
-        }
+    public static let notesLibraryAdvice =
+        "Keep your notes library on this Mac."
+
+    public enum Use {
+        case archive, notesLibrary
     }
 
     /// Ask before the caller opens, scans, or adopts the selection.
-    public static func confirmUse(of urls: [URL]) async -> Bool {
+    public static func confirmUse(of urls: [URL], as use: Use = .archive) async -> Bool {
         let selected = await firstCloudSelection(in: urls)
         guard !Task.isCancelled else { return false }
         guard let url = selected else { return true }
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "This selection is in a cloud drive"
-        let providerNote: String
-        if let provider = CloudDrivePolicy.provider(for: url) {
-            if provider.finderTagsSurviveRoundTrip {
-                providerNote = " (\(provider.rawValue): Finder tags generally sync, but evicted placeholders and conflict copies can still interrupt reading.)"
-            } else {
-                providerNote = " (\(provider.rawValue): macOS Finder tags are not reliably preserved across round-trip sync.)"
-            }
-        } else {
-            providerNote = ""
+        let advice: String
+        switch use {
+        case .archive:
+            advice = catalogueAdvice + " Catalogue Mode stores edits beside each PDF and can review conflicting copies. Download any files you need before processing them."
+        case .notesLibrary:
+            advice = "Keep the notes library in a local folder on this Mac. Cloud drives can create conflicting note copies or interrupt access."
         }
-        alert.informativeText = "“\(url.lastPathComponent)” is stored in a cloud drive.\(providerNote) " + risks
+        alert.informativeText = "“\(url.lastPathComponent)” is stored in a cloud drive.\n\n" + advice
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Use Anyway")
         return alert.runModal() == .alertSecondButtonReturn
@@ -64,9 +39,9 @@ public enum CloudDriveWarning {
     /// Checks `urls` off the main-queue termination path, then runs `action` directly on the main run loop's
     /// default mode if confirmed (used by Archive Notes library switching, where `NSApp.terminate` cannot run inside
     /// a `Task` main-queue job).
-    public static func confirmUse(_ urls: [URL], onMainRunLoop action: @escaping @MainActor () -> Void) {
+    public static func confirmUse(_ urls: [URL], as use: Use = .archive, onMainRunLoop action: @escaping @MainActor () -> Void) {
         Task { @MainActor in
-            guard await confirmUse(of: urls) else { return }
+            guard await confirmUse(of: urls, as: use) else { return }
             let loop = CFRunLoopGetMain()
             CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { MainActor.assumeIsolated(action) }
             CFRunLoopWakeUp(loop)

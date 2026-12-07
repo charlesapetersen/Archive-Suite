@@ -371,9 +371,11 @@ final class ContainerEditTests: XCTestCase {
         return box.resolvingSymlinksInPath()
     }
 
-    func testAnEditWritesOnlyTheFoldersContainerFile() throws {
+    func testAnEditWritesOnlyTheFoldersContainerFileAndItsBeforeImage() throws {
         let box = try makeBox()
         try ContainerFileStore.write(boxAndFolder, directory: box, expecting: nil)
+        let canonical = ContainerFileStore.containerFileURL(in: box)
+        let original = try Data(contentsOf: canonical)
         let before = try snapshot()
         try NavigationModel.editContainerFile(at: box) { file in
             ContainerEdits.setForSelection(.container, to: self.user("Box 9"), group: ["c.pdf"], after: "d.pdf", in: file)
@@ -383,7 +385,12 @@ final class ContainerEditTests: XCTestCase {
         let changed = Set(after.keys).union(before.keys).filter { before[$0] != after[$0] }
             .map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path }
         let suite = box.appendingPathComponent(ContainerFile.folderName).resolvingSymlinksInPath().path
-        XCTAssertEqual(Set(changed), [written, suite], "only the container file changed (and its folder's listing)")
+        let history = changed.filter { URL(fileURLWithPath: $0).lastPathComponent.hasPrefix(".archivesuite-cloud-") }
+        XCTAssertEqual(history.count, 1)
+        let beforeImage = try XCTUnwrap(history.first)
+        XCTAssertEqual(Set(changed), [written, suite, beforeImage])
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: beforeImage)), original,
+                       "only the container file and its exact before-image are written")
         let read = try XCTUnwrap(ContainerFileStore.load(directory: box).document)
         XCTAssertEqual(ContainerResolver.resolve(fileName: "c.pdf", scopes: [ContainerScope(file: read)]).shown(.container),
                        "Box 9")
@@ -398,7 +405,7 @@ final class ContainerEditTests: XCTestCase {
         let doc = suite.appendingPathComponent(ContainerFile.fileName)
         // W49.reader-ct-set-aside: a newer document is refused outright; the others are offered for setting aside.
         let cases: [(String, (Error) -> Bool)] = [
-            (#"{"schemaVersion": 2, "runs": []}"#, { ($0 as? ContainerWriteError) == .refusedExisting(ContainerFile.fileName) }),
+            (#"{"schemaVersion": \#(ContainerFile.schemaVersion + 1), "runs": []}"#, { ($0 as? ContainerWriteError) == .refusedExisting(ContainerFile.fileName) }),
             (#"{"schemaVersion": 1, "runs": [], "future": 1}"#,
              { ($0 as? ContainerSetAsideNeeded)?.reason == .drops(runs: 0, values: 0) }),
             ("{ no", { ($0 as? ContainerSetAsideNeeded)?.reason == .unreadable("no schemaVersion") }),
@@ -681,7 +688,7 @@ final class ContainerEditTests: XCTestCase {
         let second = try makeFolder("Box 2")
         let suite = second.appendingPathComponent(ContainerFile.folderName, isDirectory: true)
         try FileManager.default.createDirectory(at: suite, withIntermediateDirectories: true)
-        try Data(#"{"schemaVersion": 2, "runs": []}"#.utf8).write(to: suite.appendingPathComponent(ContainerFile.fileName))
+        try Data(#"{"schemaVersion": \#(ContainerFile.schemaVersion + 1), "runs": []}"#.utf8).write(to: suite.appendingPathComponent(ContainerFile.fileName))
         let before = try snapshot()
         XCTAssertThrowsError(try NavigationModel.setForSelection(.container, user("Box 5"),
                                                                  in: [(first, ["a.pdf"]), (second, ["a.pdf"])])) {
@@ -767,7 +774,7 @@ final class ContainerEditTests: XCTestCase {
         let box = try makeBox()
         let suite = box.appendingPathComponent(ContainerFile.folderName, isDirectory: true)
         try FileManager.default.createDirectory(at: suite, withIntermediateDirectories: true)
-        let newer = #"{"schemaVersion": 2, "runs": []}"#
+        let newer = #"{"schemaVersion": \#(ContainerFile.schemaVersion + 1), "runs": []}"#
         try Data(newer.utf8).write(to: suite.appendingPathComponent(ContainerFile.fileName))
         try consenting(box) {
             XCTAssertThrowsError(try NavigationModel.editContainerFile(at: box) { file in
@@ -787,14 +794,20 @@ final class ContainerEditTests: XCTestCase {
                 ContainerEdits.set(.folder, to: self.user("3"), at: .directory, in: file)
             }
         })
+        let canonical = ContainerFileStore.containerFileURL(in: box)
+        let beforeSecond = try String(contentsOf: canonical, encoding: .utf8)
         let second = try XCTUnwrap(try NavigationModel.editContainerFile(at: box) { file in
             ContainerEdits.set(.folder, to: self.user("4"), at: .directory, in: file)
         })
+        let beforeUndo = try String(contentsOf: canonical, encoding: .utf8)
         XCTAssertTrue(ContainerUndoStep(restores: [second]).apply().failures.isEmpty)
         XCTAssertTrue(ContainerUndoStep(restores: [first]).apply().failures.isEmpty,
                       "the file holds what the set-aside edit wrote, under a new stamp")
-        XCTAssertEqual(try suiteFiles(box)[ContainerFile.fileName], "{ no")
-        XCTAssertEqual(try suiteFiles(box).count, 2, "nothing deleted")
+        let files = try suiteFiles(box)
+        XCTAssertEqual(files[ContainerFile.fileName], "{ no")
+        XCTAssertEqual(files.count, 4)
+        let retained = files.filter { $0.key.hasPrefix(".archivesuite-cloud-") }.map(\.value)
+        XCTAssertEqual(Set(retained), [beforeSecond, beforeUndo], "each edit keeps its exact before-image")
     }
 
     func testUndoOfASetAsideLeavesAFileAnotherAppChangedAlone() throws {

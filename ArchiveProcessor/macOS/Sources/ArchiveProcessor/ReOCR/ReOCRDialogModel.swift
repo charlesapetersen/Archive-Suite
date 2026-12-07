@@ -91,7 +91,7 @@ final class ReOCRDialogModel {
     @concurrent
     private static func readFile(_ url: URL, selectedPairs: [Int]?, scanDetector: NewspaperDetector) async
         -> (FileEntry, [ReOCRPageChoice]) {
-        let data = (try? Data(contentsOf: url)) ?? Data()
+        let data = CloudDrivePolicy.withLocalFile(url) { try? Data(contentsOf: url) } ?? Data()
         let eligibility = ReOCRPairs.validate(data)
         let file = FileEntry(id: url.path, url: url, eligibility: eligibility, scanDetector: scanDetector)
         let found = (try? eligibility.get()) ?? []

@@ -1,3 +1,4 @@
+import ArchiveCore
 import Foundation
 import ImageIO
 import CoreGraphics
@@ -18,17 +19,21 @@ enum ImageEncoding {
 
     /// The image's long edge in pixels, read from the file header (nil when it cannot be read).
     static func pixelLongEdge(url: URL) -> Int? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
-        let longEdge = max(props[kCGImagePropertyPixelWidth] as? Int ?? 0, props[kCGImagePropertyPixelHeight] as? Int ?? 0)
-        return longEdge > 0 ? longEdge : nil
+        CloudDrivePolicy.withLocalFile(url) {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
+            let longEdge = max(props[kCGImagePropertyPixelWidth] as? Int ?? 0, props[kCGImagePropertyPixelHeight] as? Int ?? 0)
+            return longEdge > 0 ? longEdge : nil
+        }
     }
 
     /// Whether `loadImageAsJPEG` at full scale sends the file's own bytes: an upright RGB/Gray JPEG within the cap.
     static func sendsOwnBytesAtFullScale(url: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return false }
-        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        return sendsOwnBytes(sourceType: CGImageSourceGetType(source) as? String, props: props)
+        CloudDrivePolicy.withLocalFile(url) {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return false }
+            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+            return sendsOwnBytes(sourceType: CGImageSourceGetType(source) as? String, props: props)
+        } ?? false
     }
 
     private static func sendsOwnBytes(sourceType: String?, props: [CFString: Any]?,
@@ -47,49 +52,51 @@ enum ImageEncoding {
     /// resolution setting; the result is then capped at `maxDimension` (default `maxOCRDimension`; the
     /// segmentation windows pass the bench's 1,600 px). Never upscales.
     static func loadImageAsJPEG(url: URL, scale: Double = 1.0, maxDimension: Int = maxOCRDimension) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let sourceType = CGImageSourceGetType(source) as? String
-        let pixelW = props?[kCGImagePropertyPixelWidth] as? Int ?? 0
-        let pixelH = props?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        let maxDim = max(pixelW, pixelH)
+        CloudDrivePolicy.withLocalFile(url) {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+            let sourceType = CGImageSourceGetType(source) as? String
+            let pixelW = props?[kCGImagePropertyPixelWidth] as? Int ?? 0
+            let pixelH = props?[kCGImagePropertyPixelHeight] as? Int ?? 0
+            let maxDim = max(pixelW, pixelH)
 
-        // Apply the optional user scale, then cap for OCR. Never upscale.
-        let scaledDim = (scale > 0 && scale < 1.0) ? Int(Double(maxDim) * scale) : maxDim
-        let target = maxDim > 0 ? min(scaledDim, maxDimension) : maxDimension
+            // Apply the optional user scale, then cap for OCR. Never upscale.
+            let scaledDim = (scale > 0 && scale < 1.0) ? Int(Double(maxDim) * scale) : maxDim
+            let target = maxDim > 0 ? min(scaledDim, maxDimension) : maxDimension
 
-        // Fast path: an already-small baseline RGB/Gray JPEG with normal orientation → send raw bytes,
-        // no decode. Restricted to RGB/Gray: a CMYK/exotic JPEG is a valid `public.jpeg` but is rejected
-        // by the vision APIs, so those must fall through to the re-encode path below (which normalizes
-        // to RGB/Gray).
-        if sendsOwnBytes(sourceType: sourceType, props: props, maxDimension: maxDimension) && target >= maxDim {
-            return try? Data(contentsOf: url)
+            // Fast path: an already-small baseline RGB/Gray JPEG with normal orientation → send raw bytes,
+            // no decode. Restricted to RGB/Gray: a CMYK/exotic JPEG is a valid `public.jpeg` but is rejected
+            // by the vision APIs, so those must fall through to the re-encode path below (which normalizes
+            // to RGB/Gray).
+            if sendsOwnBytes(sourceType: sourceType, props: props, maxDimension: maxDimension) && target >= maxDim {
+                return try? Data(contentsOf: url)
+            }
+
+            // Decode directly to the target long edge — the thumbnail path avoids the full-res buffer
+            // and bakes in orientation via kCGImageSourceCreateThumbnailWithTransform.
+            let thumbOptions: [CFString: Any] = [
+                kCGImageSourceThumbnailMaxPixelSize: target,
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true
+            ]
+            // If the thumbnail decode fails (some HEIC/TIFF variants) fall back to a full decode — but
+            // NEVER return the raw original bytes: a HEIC/TIFF shipped under an `image/jpeg` label is
+            // rejected by the APIs with an opaque error. If we can't produce a real JPEG, return nil so
+            // the caller reports a clean image-load failure.
+            let cg: CGImage
+            if let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) {
+                cg = thumb
+            } else if let full = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                cg = full
+            } else {
+                return nil
+            }
+            let data = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+            guard CGImageDestinationFinalize(dest) else { return nil }
+            return data as Data
         }
-
-        // Decode directly to the target long edge — the thumbnail path avoids the full-res buffer
-        // and bakes in orientation via kCGImageSourceCreateThumbnailWithTransform.
-        let thumbOptions: [CFString: Any] = [
-            kCGImageSourceThumbnailMaxPixelSize: target,
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true
-        ]
-        // If the thumbnail decode fails (some HEIC/TIFF variants) fall back to a full decode — but
-        // NEVER return the raw original bytes: a HEIC/TIFF shipped under an `image/jpeg` label is
-        // rejected by the APIs with an opaque error. If we can't produce a real JPEG, return nil so
-        // the caller reports a clean image-load failure.
-        let cg: CGImage
-        if let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) {
-            cg = thumb
-        } else if let full = CGImageSourceCreateImageAtIndex(source, 0, nil) {
-            cg = full
-        } else {
-            return nil
-        }
-        let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(dest) else { return nil }
-        return data as Data
     }
 
     // MARK: - Target-size JPEG encoding (independent of the OCR cap)
@@ -126,34 +133,36 @@ enum ImageEncoding {
     /// in), rotated if needed, and re-encoded toward the target. `dest` should be a `.jpg`.
     @discardableResult
     static func writeSizedJPEG(from url: URL, to dest: URL, targetMB: Double, rotationDegrees: Int = 0, quality: Double = 0.9) -> Bool {
-        let fm = FileManager.default
-        // Defense in depth: never destroy the source. Both paths below removeItem(dest) before writing, so
-        // if dest resolves to the same file as the source this would delete the original. Treat same-file as
-        // a no-op success — the pristine source already is the desired output. (Case-insensitive: APFS/HFS+.)
-        if dest.standardizedFileURL.path.compare(url.standardizedFileURL.path, options: .caseInsensitive) == .orderedSame { return true }
-        let noRotation = rotationDegrees % 360 == 0
-        // Pristine byte-copy fast path — only valid when there is no rotation to bake in.
-        if noRotation, targetMB > 0, let src = CGImageSourceCreateWithURL(url as CFURL, nil) {
-            let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
-            let type = CGImageSourceGetType(src) as? String
-            let orientation = props?[kCGImagePropertyOrientation] as? Int ?? 1
-            let fileSize = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? Int.max
-            if type == "public.jpeg", orientation == 1, Double(fileSize) <= targetMB * 1_000_000 {
-                try? fm.removeItem(at: dest)
-                if (try? fm.copyItem(at: url, to: dest)) != nil { return true }
+        CloudDrivePolicy.withLocalFile(url) {
+            let fm = FileManager.default
+            // Defense in depth: never destroy the source. Both paths below removeItem(dest) before writing, so
+            // if dest resolves to the same file as the source this would delete the original. Treat same-file as
+            // a no-op success — the pristine source already is the desired output. (Case-insensitive: APFS/HFS+.)
+            if dest.standardizedFileURL.path.compare(url.standardizedFileURL.path, options: .caseInsensitive) == .orderedSame { return true }
+            let noRotation = rotationDegrees % 360 == 0
+            // Pristine byte-copy fast path — only valid when there is no rotation to bake in.
+            if noRotation, targetMB > 0, let src = CGImageSourceCreateWithURL(url as CFURL, nil) {
+                let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+                let type = CGImageSourceGetType(src) as? String
+                let orientation = props?[kCGImagePropertyOrientation] as? Int ?? 1
+                let fileSize = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? Int.max
+                if type == "public.jpeg", orientation == 1, Double(fileSize) <= targetMB * 1_000_000 {
+                    try? fm.removeItem(at: dest)
+                    if (try? fm.copyItem(at: url, to: dest)) != nil { return true }
+                }
             }
-        }
-        guard let oriented = orientedCGImage(url: url) else { return false }
-        let finalImage: CGImage
-        if noRotation {
-            finalImage = oriented
-        } else {
-            guard let rotated = rotate(oriented, byDegreesClockwise: rotationDegrees) else { return false }
-            finalImage = rotated
-        }
-        guard let enc = encodeToTargetMB(finalImage, targetMB: targetMB, quality: quality) else { return false }
-        try? fm.removeItem(at: dest)
-        do { try enc.data.write(to: dest); return true } catch { return false }
+            guard let oriented = orientedCGImage(url: url) else { return false }
+            let finalImage: CGImage
+            if noRotation {
+                finalImage = oriented
+            } else {
+                guard let rotated = rotate(oriented, byDegreesClockwise: rotationDegrees) else { return false }
+                finalImage = rotated
+            }
+            guard let enc = encodeToTargetMB(finalImage, targetMB: targetMB, quality: quality) else { return false }
+            try? fm.removeItem(at: dest)
+            do { try enc.data.write(to: dest); return true } catch { return false }
+        } ?? false
     }
 
     /// Rotate a CGImage CLOCKWISE by 90/180/270 degrees (0 or a multiple of 360 returns the input
@@ -205,16 +214,18 @@ enum ImageEncoding {
 
     /// Decode `url` to a full-resolution, EXIF-oriented CGImage (orientation baked into the pixels).
     static func orientedCGImage(url: URL) -> CGImage? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
-        let w = props?[kCGImagePropertyPixelWidth] as? Int ?? 0
-        let h = props?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        let opts: [CFString: Any] = [
-            kCGImageSourceThumbnailMaxPixelSize: max(w, h) > 0 ? max(w, h) : 100_000,
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+        CloudDrivePolicy.withLocalFile(url) {
+            guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+            let w = props?[kCGImagePropertyPixelWidth] as? Int ?? 0
+            let h = props?[kCGImagePropertyPixelHeight] as? Int ?? 0
+            let opts: [CFString: Any] = [
+                kCGImageSourceThumbnailMaxPixelSize: max(w, h) > 0 ? max(w, h) : 100_000,
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true
+            ]
+            return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+        }
     }
 
     private static func encodeJPEGData(_ image: CGImage, quality: Double) -> Data? {
@@ -239,19 +250,21 @@ enum ImageEncoding {
     /// nil otherwise, so the caller encodes instead. Checked on the bytes read, not the path, so a file replaced
     /// between the check and the read is never sent unchecked.
     static func sourceJPEGIfUpright(url: URL, rotationDegrees: Int, longEdge: Int) -> Data? {
-        guard ((rotationDegrees % 360) + 360) % 360 == 0,
-              let data = try? Data(contentsOf: url),
-              let src = CGImageSourceCreateWithData(data as CFData, nil),
-              CGImageSourceGetType(src) as String? == "public.jpeg", CGImageSourceGetCount(src) == 1,
-              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
-              props[kCGImagePropertyOrientation] == nil || props[kCGImagePropertyOrientation] as? Int == 1,
-              (props[kCGImagePropertyDepth] as? Int ?? 8) == 8,
-              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
-              w > 0, h > 0, max(w, h) <= longEdge else { return nil }
-        let model = props[kCGImagePropertyColorModel] as? String
-        guard model == kCGImagePropertyColorModelRGB as String || model == kCGImagePropertyColorModelGray as String
-        else { return nil }
-        return data
+        CloudDrivePolicy.withLocalFile(url) {
+            guard ((rotationDegrees % 360) + 360) % 360 == 0,
+                  let data = try? Data(contentsOf: url),
+                  let src = CGImageSourceCreateWithData(data as CFData, nil),
+                  CGImageSourceGetType(src) as String? == "public.jpeg", CGImageSourceGetCount(src) == 1,
+                  let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+                  props[kCGImagePropertyOrientation] == nil || props[kCGImagePropertyOrientation] as? Int == 1,
+                  (props[kCGImagePropertyDepth] as? Int ?? 8) == 8,
+                  let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
+                  w > 0, h > 0, max(w, h) <= longEdge else { return nil }
+            let model = props[kCGImagePropertyColorModel] as? String
+            guard model == kCGImagePropertyColorModelRGB as String || model == kCGImagePropertyColorModelGray as String
+            else { return nil }
+            return data
+        }
     }
 
     /// Downscale a CGImage so its long edge is `longEdge` px (never upscales).

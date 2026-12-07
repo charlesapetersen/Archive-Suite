@@ -26,6 +26,7 @@ struct ContentView: View {
     @AppStorage(DefaultsKeys.hasSeenKeyOnboarding) private var hasSeenKeyOnboarding = false
     @AppStorage(DefaultsKeys.hasSeenGeneralInterview) private var hasSeenGeneralInterview = false
     @State private var hasShownFiles = false
+    @State private var cloudSyncLocation: CatalogueCloudSyncSheet.Location?
     @State private var onboardingSheet: FirstLaunchOnboarding.Sheet?
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
@@ -211,6 +212,20 @@ struct ContentView: View {
         }
         .onChange(of: mode) { _, currentMode in
             if currentMode == .files { presentNextOnboardingSheet() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .reviewCatalogueSyncConflicts)) { _ in
+            guard NSApp.keyWindow?.isMainWindow == true, cloudSyncLocation == nil else { return }
+            let panel = NSOpenPanel()
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.directoryURL = ModelSelectionStore.savedOutputDirectory()
+            panel.prompt = "Check Catalogue"
+            panel.message = "Choose a Catalogue Mode archive to check for overlapping edits from a cloud drive."
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            cloudSyncLocation = .init(url)
+        }
+        .sheet(item: $cloudSyncLocation) { location in
+            CatalogueCloudSyncSheet(location: location)
         }
         .sheet(item: $onboardingSheet, onDismiss: {
             firstLaunchOnboarding.sheetDidDismiss()

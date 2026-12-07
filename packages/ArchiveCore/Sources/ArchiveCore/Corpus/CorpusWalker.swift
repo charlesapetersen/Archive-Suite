@@ -812,18 +812,18 @@ enum FileStat {
             let isDirectorySymbolicLink = isDirectory
                 && lstat(rawPath, &linkInfo) == 0
                 && (linkInfo.st_mode & S_IFMT) == S_IFLNK
-            let fingerprint = CorpusFileFingerprint(
-                mtime: timestamp(info.st_mtimespec),
-                ctime: timestamp(info.st_ctimespec),
-                size: info.st_size,
-                inode: UInt64(info.st_ino),
-                isDataless: (info.st_flags & UInt32(SF_DATALESS)) != 0
-            )
+            let fingerprint = Self.fingerprint(for: info)
             return .ok(isRegularFile: (info.st_mode & S_IFMT) == S_IFREG,
                        isDirectory: isDirectory,
                        isDirectorySymbolicLink: isDirectorySymbolicLink,
                        fingerprint: fingerprint)
         }
+    }
+
+    static func fingerprint(for info: stat) -> CorpusFileFingerprint {
+        CorpusFileFingerprint(mtime: timestamp(info.st_mtimespec), ctime: timestamp(info.st_ctimespec),
+                              size: info.st_size, inode: UInt64(info.st_ino),
+                              isDataless: info.st_flags & UInt32(SF_DATALESS) != 0)
     }
 
     private static func timestamp(_ value: timespec) -> TimeInterval {

@@ -73,7 +73,7 @@ final class ContainerFileStoreTests: XCTestCase {
         let names = try FileManager.default.contentsOfDirectory(atPath: suite.path)
         XCTAssertEqual(names, [ContainerFile.fileName], "no temporary file left behind")
         let text = try String(contentsOf: target, encoding: .utf8)
-        XCTAssertTrue(text.contains("\"schemaVersion\" : 1"))
+        XCTAssertTrue(text.contains("\"schemaVersion\" : 2"))
         XCTAssertTrue(text.contains("\"2027-01-15T08:00:00Z\""), "whole-second ISO 8601")
     }
 
@@ -105,7 +105,7 @@ final class ContainerFileStoreTests: XCTestCase {
 
     func testANewerDocumentIsNeitherReadNorOverwritten() throws {
         try FileManager.default.createDirectory(at: suite, withIntermediateDirectories: false)
-        let newer = Data(#"{"schemaVersion": 2, "whatever": true}"#.utf8)
+        let newer = Data(#"{"schemaVersion": \#(ContainerFile.schemaVersion + 1), "whatever": true}"#.utf8)
         try newer.write(to: target)
         XCTAssertEqual(ContainerFileStore.load(directory: dir), .newer)
         XCTAssertThrowsError(try ContainerFileStore.write(sample(), directory: dir, expecting: nil))
@@ -380,7 +380,9 @@ final class ContainerFileStoreTests: XCTestCase {
     }
 
     func testCheckSizeRefusesWhatWriteWouldRefuse() throws {
-        let data = try ContainerFileStore.encoder.encode(sample())
+        let encoder = ContainerFileStore.encoder
+        encoder.userInfo[ContainerFile.cloudParentsKey] = [UUID()]
+        let data = try encoder.encode(sample())
         XCTAssertNoThrow(try ContainerFileStore.checkSize(sample(), limit: data.count))
         XCTAssertThrowsError(try ContainerFileStore.checkSize(sample(), limit: data.count - 1)) {
             XCTAssertEqual($0 as? ContainerWriteError, .tooBig)
