@@ -1,0 +1,38 @@
+# Invitation to try Archive Suite with your research
+
+**Subject** · Try Archive Suite with a few pages from your research
+
+We’re inviting a small group of historians to try turning archival photographs into searchable
+documents and notes that take you back to the source page. Would you be willing to try it over the
+next week or two? Where you hesitate or reach for another tool is as helpful as what goes smoothly.
+
+**What you’ll need** · An Apple silicon Mac (M1 or later) with macOS 14 Sonoma or later.
+A phone is optional. If you want to try capture, tell us whether you have an iPhone or Android
+phone so we can share the right installer. We’ll send the private downloads and return date.
+
+## Try one small piece of research
+
+1. Open the Mac installer from the organizer and drag the three apps into **Applications**.
+   If you’re trying a phone, follow the organizer’s TestFlight invitation on iPhone or open the
+   supplied installer on Android. Stop and tell us if your device blocks an install.
+2. Use the [Quick Start](../docs/QUICK_START.md) and the
+   [practice scans](../docs/sample-mini-archive.zip?raw=true) to make a searchable document,
+   find a word in Reader, and write a note that opens the source page. Try a few pages of your
+   own if you like. Keep originals safe and work from copies you’re allowed to use.
+3. Reply to the invitation with one entry per issue. A successful step or a confusing moment
+   that you managed to get past is worth recording too.
+
+## Copy and fill in for each issue
+
+- App and version (open the app menu and choose **About**) · ______
+- Mac or phone model and system version · ______
+- What I clicked or tried · ______
+- What I expected to happen · ______
+- What happened and which words confused me · ______
+- Could I continue? If so, how? · ______
+- Screenshot or troubleshooting file, if safe to share · ______
+
+Use **Help ▸ Report a Bug / Send Feedback…** in the affected Mac app. To save a file for your reply,
+choose **Help ▸ Export Logs…**, pick a location in the save window, and attach the saved file if it
+contains nothing private. The words on a warning are often enough. Keep unpublished scans and
+personal information out of shared screenshots and attachments.

@@ -98,8 +98,11 @@ PY
 if [ -n "${MCPB_SIGN_INTERMEDIATE:-}" ] || [ -n "${MCPB_SIGN_CA_BUNDLE:-}" ]; then
   VERIFY_CERTS="$WORK/verify-certs.pem"
   cat "$CERT" ${MCPB_SIGN_INTERMEDIATE:+"$MCPB_SIGN_INTERMEDIATE"} > "$VERIFY_CERTS"
+  # These are code-signing identities. Check the configured signer and trust
+  # chain without applying LibreSSL's default S/MIME email-signing purpose.
   /usr/bin/openssl smime -verify -binary -inform DER -in "$WORK/signature.der" \
-    -content "$WORK/unsigned.zip" -CAfile "${MCPB_SIGN_CA_BUNDLE:-/etc/ssl/cert.pem}" \
+    -content "$WORK/unsigned.zip" -purpose any -nointern \
+    -CAfile "${MCPB_SIGN_CA_BUNDLE:-/etc/ssl/cert.pem}" \
     -certfile "$VERIFY_CERTS" -out /dev/null
 else
   /usr/bin/openssl smime -verify -binary -inform DER -in "$WORK/signature.der" \

@@ -21421,3 +21421,9 @@ the same three lines and landing them separately would silently revert part of t
   The [verification matrix](verification/evidence/core/W50.rc-reverify.md) and [release plan](execution-plans/v1-release-readiness.md) retain the remaining RC sign-off evidence and the physical-device checks under `W40.h3`, `W40.i4` and `W52.capture-android-aoa-smoke`.
   No migration written: nothing to migrate.
   <!-- /W50.rc-reverify -->
+
+- [x] **W50.rc-release-kit — 1.0 release checklist, checksums script, draft release notes, beta invite, and tag plan [S]** · §Archive Suite 1.0 release readiness — W50.rc (lane: suite,docs) (uses: light) · Completed 2026-12-06 (this commit).
+  [Release checklist](release/RELEASE_CHECKLIST.md) covers the notarized Mac disk image and release-matched libusb relink kit, the signed Android APK, TestFlight Beta 1, Agent Tools, owner acceptance and device gates, GitHub Release and ArchiveOCRBench Pages publication, and standalone Vision OCR retirement. The [tag plan](release/TAG_PLAN.md) uses a fresh prefix and preserves the withdrawn refs.
+  The Beta 1 and public release notes, historian invitation, and offline student trial are ready for review. A clean 1280×800 offline browser passed the student packet’s disclosures, progress, typing, undo, automatic save, feedback download and backup restore. Checked Markdown paths, anchors and unpacked HTML links. Scratch checksums passed with spaces in names and rejected tampering, missing files and invalid manifests. The Agent Tools builder’s public certificate check now verifies the selected signer and CA chain without imposing an email-signing purpose. Verified against a scratch signed extension, including wrong signer, untrusted root and changed-content cases.
+  [Release readiness plan](execution-plans/v1-release-readiness.md) retains the owner gates and outstanding RC evidence. No migration written: nothing to migrate.
+  <!-- /W50.rc-release-kit -->

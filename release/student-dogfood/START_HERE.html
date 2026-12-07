@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archive Suite student trial</title>
+  <link rel="stylesheet" href="support_files/guide.css">
+  <script src="support_files/feedback.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Archive Suite student trial</h1>
+  <details open>
+    <summary>Why this work matters</summary>
+    <p>Try taking a few pages from a photograph to a citation. We want to know where that
+      journey makes your research easier and where the tools still get in the way.</p>
+  </details>
+
+  <div class="tools" aria-label="Your progress and feedback">
+    <p><strong id="progress">0 of 5 steps reviewed</strong>
+      <span id="saved" role="status">Ready to start</span></p>
+    <div class="buttons">
+      <a class="button" href="#rules">Rules &amp; Examples</a>
+      <button type="button" id="download">Download Feedback</button>
+      <button type="button" id="backup">Save Backup File</button>
+      <button type="button" id="load">Load Previous Backup</button>
+      <button type="button" id="undo" disabled>Undo</button>
+      <input type="file" id="backup-file" accept=".txt,text/plain" hidden>
+    </div>
+  </div>
+
+  <details open>
+    <summary>How to do this task</summary>
+    <p>Set aside six to eight hours, in as many sittings as you need. Try the
+      <a href="support_files/Quick%20Start.html">Quick Start</a> first. Use the steps below to
+      keep your place and record what happens. Open the extra tips only after noting where
+      you got stuck. Mark a step when you’ve tried it, and take breaks whenever you need them.</p>
+    <p>You need an Apple silicon Mac (M1 or later) with macOS 14 Sonoma or newer. Choose
+      <strong>Apple menu → About This Mac</strong> to check. Use the installer and one phone
+      route from your invitation. For the last step, ask your organizer for Zotero access if
+      it’s missing. Keep going with the steps you can try.</p>
+  </details>
+
+  <details id="rules">
+    <summary>Rules &amp; Examples</summary>
+    <p>Use three to five pages from one small coursework topic and make copies you have permission
+      to use. Keep them in a new local folder under Downloads, away from your main archive and shared
+      folders. If you need pages, use the included practice scans. Keep the scanned pages and
+      generated documents on your own device.</p>
+    <p>Use <strong>Done</strong> when you can finish, <strong>Stuck</strong> when you cannot move
+      past a problem, <strong>Skipped</strong> when you lack something needed, and
+      <strong>Not sure</strong> when you cannot tell if the result is right. Use an extra feedback
+      row for anything you had to redo or look up. If a pop-up asks for access you didn’t expect,
+      record its wording and move on.</p>
+    <p><strong>Example 1.</strong> “Step 2. I expected the next page to arrive. The phone said
+      ‘Waiting to send’ for two minutes. I used scans I already had and marked this Stuck.”</p>
+    <p><strong>Example 2.</strong> “Step 4. I expected my note to reopen page 2. Reveal took me
+      to page 1. I tried twice. I wrote ‘page 2’ in the note so I could continue.”</p>
+  </details>
+
+  <h2>Your research steps</h2>
+  <section class="step" id="step-1-install">
+    <h3>1. Open the Mac apps and install one phone app</h3>
+    <p>About 1 hour. Start with a Mac that hasn’t used Archive Suite before if one is available.
+      Otherwise, write down which apps you’ve used before.</p>
+    <details>
+      <summary>Mac installation steps</summary>
+      <ol>
+        <li>In Finder, open <strong>Downloads</strong>. Double-click the Archive Suite file from
+          the organizer whose name ends in <strong>.dmg</strong>. It opens a window with the three apps.</li>
+        <li>Drag <strong>Archive Processor</strong>, <strong>Archive Reader</strong>, and
+          <strong>Archive Notes</strong> onto <strong>Applications</strong> in that window. If
+          asked to replace an existing copy, stop and record it before proceeding.</li>
+        <li>Open <strong>Applications</strong> in Finder. Double-click each app there. If the
+          Mac asks “Are you sure you want to open it?” for the verified installer’s app,
+          click <strong>Open</strong>. If it says the developer cannot be verified, Apple cannot
+          check the app, or the app is damaged, cancel and record the message for the organizer.</li>
+        <li>If an app asks to open your practice folder or find your phone on the local network,
+          allow that access for the task. If you pressed Don’t Allow by mistake, open
+          <strong>Apple menu → System Settings → Privacy &amp; Security</strong> and look for the
+          relevant permission, such as <strong>Local Network</strong> or <strong>Files and Folders</strong>.
+          If your Mac is managed by a school and the setting is locked, record it and continue
+          with any steps you can do.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Phone installation steps</summary>
+      <p><strong>iPhone (iOS 17 or newer).</strong> Get <strong>TestFlight</strong> from the
+        App Store. On your iPhone, open the organizer’s invitation. Tap <strong>Accept</strong>
+        if shown, then <strong>Install</strong> beside Archive Capture and <strong>Open</strong>.
+        If it says the invitation has expired, record that message.</p>
+      <p><strong>Android (Android 8 or newer).</strong> Open the installer from the organizer
+        whose name ends in <strong>.apk</strong>, usually in your phone’s Downloads folder.
+        If asked for permission to install from the app you opened it with, check that the file
+        came from the organizer, tap <strong>Settings</strong>, then turn on
+        <strong>Allow from this source</strong>. Go back, tap <strong>Install</strong> and
+        <strong>Open</strong>. Turn off <strong>Allow from this source</strong> afterward.
+        If the phone shows a security warning or your school blocks the install, stop and record it.</p>
+      <p>Allow camera access when you try taking a photo. On iPhone, allow local network access
+        when asked so the phone can find the Mac.</p>
+    </details>
+    <label for="step-1">How did step 1 go?</label>
+    <select id="step-1" data-step></select>
+  </section>
+  <section class="step">
+    <h3>2. Photograph or gather your pages</h3>
+    <p>About 1 hour. Do the one-page practice run in Quick Start, then photograph three to five
+      pages from your coursework. Try to include two pages from a single document if you have one.</p>
+    <details>
+      <summary>Tips for phone pairing and import</summary>
+      <p>Put both devices on the same trusted Wi-Fi. In Archive Processor, set
+        <strong>Settings → Capture</strong> to <strong>Stage for later</strong>. Open
+        <strong>Live Capture</strong>, click <strong>Start</strong> under <strong>Connection</strong>
+        and point the phone at the square code using its Wi-Fi pairing option. Photograph your pages,
+        tap <strong>End segment</strong> at the end of each document, and check that each page
+        appears on the Mac. Click the button under <strong>Captured</strong> that starts with
+        <strong>Process</strong>. If pairing or capture blocks you, log the problem and add copies
+        of your scans in <strong>Process Files → Add Files…</strong>.</p>
+    </details>
+    <label for="step-2">How did step 2 go?</label>
+    <select id="step-2" data-step></select>
+  </section>
+  <section class="step">
+    <h3>3. Make searchable copies in Archive Processor</h3>
+    <p>About 1½ hours. Make a new <strong>Coursework Archive</strong> folder next to your
+      working copies. Follow Quick Start to make searchable documents in that folder.</p>
+    <details>
+      <summary>Tips for processing and checking the pages</summary>
+      <p>Choose <strong>Skip: free, on this Mac</strong> at first launch. In
+        <strong>Process Files</strong>, check the listed pages. Under <strong>Output Folder</strong>,
+        click <strong>Choose…</strong>, select <strong>Coursework Archive</strong> and click
+        <strong>Start</strong>. Open the finished documents and compare page count, order,
+        orientation and one line of text with the originals. Record any page that looks wrong.
+        Keep all the files the app made together.</p>
+    </details>
+    <label for="step-3">How did step 3 go?</label>
+    <select id="step-3" data-step></select>
+  </section>
+  <section class="step">
+    <h3>4. Find your documents and write notes that lead back to them</h3>
+    <p>About 2 hours. In Archive Reader, select your coursework folder. Find a phrase you know
+      is on one page and add a research tag to one document. In Archive Notes, write three to
+      five notes with page links, then try going back to the cited pages.</p>
+    <details>
+      <summary>Tips for searching, tagging and linking</summary>
+      <ol>
+        <li>In Reader, choose <strong>File → Choose Archive Folder…</strong> and select
+          <strong>Coursework Archive</strong>. Search for a distinctive word from one page, then
+          clear the search. Select the document and choose <strong>View → Show Inspector</strong>.
+          In the tags field, type a reminder such as “seminar” and press Return. Check that it
+          still appears after selecting another document and coming back.</li>
+        <li>Double-click your document and go to the source page. Choose
+          <strong>Edit → Copy Archive Link to This Page</strong>.</li>
+        <li>In Notes, choose <strong>New Library…</strong> and name it <strong>Coursework Notes</strong>.
+          Choose a location beside <strong>Coursework Archive</strong>. If asked whether the
+          library is in an archive, choose <strong>Not in an Archive</strong>. Choose
+          <strong>File → Choose Archive Folder…</strong> and select <strong>Coursework Archive</strong>.</li>
+        <li>Choose <strong>File → New Note</strong>, write an observation, press Return, then choose
+          <strong>Edit → Paste as Source Block(s)</strong>. Add three to five notes this way. Hover
+          over a source block and click <strong>Reveal</strong>. Check that it opens the exact page
+          you meant to cite.</li>
+      </ol>
+    </details>
+    <label for="step-4">How did step 4 go?</label>
+    <select id="step-4" data-step></select>
+  </section>
+  <section class="step">
+    <h3>5. Try a Zotero export and finish your feedback</h3>
+    <p>About 1 hour. Try bringing one source from Archive Reader into Zotero, the tool for
+      collecting references. Finish with one thing that worked well and one thing you’d improve.</p>
+    <details>
+      <summary>Tips for Zotero</summary>
+      <ol>
+        <li>In Reader, select one document in the list. Choose
+          <strong>Selection → Export to Zotero…</strong> and save the file as “Coursework source”
+          in Downloads. Keep the file ending the app adds.</li>
+        <li>Open Zotero. Choose <strong>File → Import…</strong>, choose <strong>A file</strong>
+          if asked, and select your “Coursework source” file. Compare the new reference’s
+          title, date and archival location with the details you had entered. A field with
+          no source detail may be blank. If Zotero is unavailable, save the file and record
+          that you could only test the export.</li>
+      </ol>
+    </details>
+    <label for="step-5">How did step 5 go?</label>
+    <select id="step-5" data-step></select>
+  </section>
+
+  <h2>Fill in your feedback</h2>
+  <p>Type as you go. Paste the exact wording you saw where possible. Use one row per issue,
+    including small things that slowed you down. Put “none” if there’s no attachment.</p>
+  <div class="context">
+    <label>Your name or initials <input id="tester" autocomplete="off"></label>
+    <label>Mac, phone and system versions <input id="devices" autocomplete="off"></label>
+    <label>App versions (from each app’s About window) <input id="versions" autocomplete="off"></label>
+    <label>What worked well or what you’d improve <textarea id="summary" rows="2"></textarea></label>
+  </div>
+  <table>
+    <caption>One row per problem or confusing moment</caption>
+    <thead><tr>
+      <th scope="col">Step</th><th scope="col">What I expected</th><th scope="col">What happened</th>
+      <th scope="col">Confusing wording / friction</th><th scope="col">Screenshot or exported log file?</th>
+    </tr></thead>
+    <tbody id="feedback-rows"></tbody>
+  </table>
+  <div class="buttons">
+    <button type="button" id="add">Add a Note</button>
+    <button type="button" id="remove">Remove Last Row</button>
+  </div>
+  <details>
+    <summary>How to save a troubleshooting file</summary>
+    <ol>
+      <li>In the Mac app where the problem happened, click <strong>Help</strong> in the menu bar,
+        then choose <strong>Export Logs…</strong>.</li>
+      <li>In the save window choose <strong>Downloads</strong> and click <strong>Save</strong>.
+        Write the file name in the last column of your feedback row.</li>
+      <li>Check the file or screenshot for private names, images or details, then attach it to your
+        reply if safe. If it contains anything private, send your written description on its own.</li>
+    </ol>
+  </details>
+  <p>To finish, use <strong>Download Feedback</strong> above and reply with
+    <strong>Archive Suite Feedback.txt</strong>. <a href="00_READ_ME_FIRST.html">Read the return steps again</a>.</p>
+  <noscript><p>To use the feedback sheet, open the unzipped file in a browser that allows it to
+    run. If the sheet stays blank, use a text document and write the five column headings above.</p></noscript>
+</main>
+</body>
+</html>
