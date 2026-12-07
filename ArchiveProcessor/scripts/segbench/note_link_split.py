@@ -15,8 +15,12 @@ HOLDOUTS = (
     "zotero-printed-note-holdouts.json",
     "zotero-citation-holdouts.json",
 )
+OPTIONAL_HOLDOUTS = (
+    "zotero-note-link-w52-fresh-test.json",
+)
 REGISTRY = "zotero-note-link-split.json"
 ROLES = {"validation", "pilot_test", "final_joint_test"}
+OPTIONAL_ROLES = {"w52_fresh_test"}
 
 ATTACHMENTS = """
     SELECT a.key, a.libraryID, ia.path, ia.parentItemID, t.typeName
@@ -146,25 +150,37 @@ class Library:
         }
 
 
+def _collect_holdout_rows(rows, library, reserved):
+    for row in rows:
+        if not row.get("sha256") or not (row.get("title") or row.get("normalized_work_title")):
+            raise ValueError("Reserved inventory has an incomplete identity")
+        reserved.update(identities(row))
+        # Metadata only. Do not open reserved PDFs even to refresh their stored hashes.
+        _, current = library.resolve(row["attachment_key"])
+        reserved.update(identities(current))
+        for field in ("other_attachment_keys_for_work",
+                      "other_attachment_keys_in_same_work_family"):
+            for alias in row.get(field, []):
+                if alias in library.attachments:
+                    _, current = library.resolve(alias)
+                    reserved.update(identities(current))
+
+
 def reserved_identities(directory, library):
     reserved = set()
     for name in HOLDOUTS:
         rows = load(directory / name)["titles"]
         if not rows or {row.get("role") for row in rows} != ROLES:
             raise ValueError("Reserved inventory must cover validation and both test splits")
-        for row in rows:
-            if not row.get("sha256") or not (row.get("title") or row.get("normalized_work_title")):
-                raise ValueError("Reserved inventory has an incomplete identity")
-            reserved.update(identities(row))
-            # Metadata only. Do not open reserved PDFs even to refresh their stored hashes.
-            _, current = library.resolve(row["attachment_key"])
-            reserved.update(identities(current))
-            for field in ("other_attachment_keys_for_work",
-                          "other_attachment_keys_in_same_work_family"):
-                for alias in row.get(field, []):
-                    if alias in library.attachments:
-                        _, current = library.resolve(alias)
-                        reserved.update(identities(current))
+        _collect_holdout_rows(rows, library, reserved)
+    for name in OPTIONAL_HOLDOUTS:
+        path = directory / name
+        if not path.exists():
+            continue
+        rows = load(path)["titles"]
+        if not rows or not {row.get("role") for row in rows} <= OPTIONAL_ROLES:
+            raise ValueError(f"Optional reserved inventory {name} has invalid roles")
+        _collect_holdout_rows(rows, library, reserved)
     return reserved
 
 

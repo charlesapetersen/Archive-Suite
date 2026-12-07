@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,14 @@ from pathlib import Path
 DRIVE_ROOT = Path(os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/ArchiveSuite-Colab"))
 PACK_NAME = os.environ.get("PACK_NAME", "").strip()
 VLLM_VERSION = os.environ.get("VLLM_VERSION", "0.31.0")
+DEFAULT_NOTE_LINK_VLM_V2_PIP = (
+    "transformers==5.24.0",
+    "peft==0.21.2",
+    "accelerate==1.16.0",
+    "qwen-vl-utils==0.0.14",
+    "pillow",
+)
+VALID_NOTE_LINK_VLM_V2_MODES = ("zero_shot_probe", "dry_run_overfit", "train_full")
 
 # Keep Hugging Face weights & caches on fast local Colab NVMe (never slow Drive).
 os.environ["HF_HOME"] = "/content/hf"
@@ -66,6 +75,9 @@ def install_deps(selected_packs: list[str]) -> None:
             need_yolo = True
         elif ptype == "note-link-vlm":
             need_note_vlm = True
+        elif ptype == "note-link-vlm-v2":
+            # Installed per-pack inside run_note_link_vlm_v2_pack() with pinned versions + torchao uninstall.
+            pass
 
     if need_note_vlm:
         subprocess.check_call(
@@ -385,6 +397,259 @@ def run_yolo_marks_pack(pack_dir: Path, res_dir: Path) -> None:
             shutil.copy2(src, dst)
 
 
+def _pip_pkg_name(spec: str) -> str:
+    return re.split(r"[=<>!~;\[\s]", spec.strip(), maxsplit=1)[0].strip()
+
+
+def stage_note_link_vlm_v2_local(
+    pack_dir: Path, local_root: Path = Path("/content")
+) -> tuple[Path, dict, str]:
+    """Verify `freeze.json` SHA-256 digests and stage into a clean digest-keyed local dir."""
+    freeze_path = pack_dir / "freeze.json"
+    if not freeze_path.is_file():
+        raise RuntimeError(f"note-link-vlm-v2 pack missing required freeze.json: {pack_dir}")
+    freeze = json.loads(freeze_path.read_text())
+    files_map = freeze.get("files")
+    if not isinstance(files_map, dict) or not files_map:
+        raise RuntimeError(f"freeze.json missing non-empty 'files' digest map: {freeze_path}")
+    input_id = file_sha256(freeze_path)
+    local_dir = local_root / f"{pack_dir.name}-{input_id[:12]}"
+
+    # Never mix two pack revisions: if an existing dir has a different freeze digest, wipe it.
+    existing_freeze = local_dir / "freeze.json"
+    if local_dir.exists() and (not existing_freeze.is_file() or file_sha256(existing_freeze) != input_id):
+        shutil.rmtree(local_dir)
+    local_dir.mkdir(parents=True, exist_ok=True)
+
+    resolved_local = local_dir.resolve()
+    images_tar_refreshed = False
+    for rel, digest in files_map.items():
+        dst = (local_dir / rel).resolve()
+        if resolved_local not in dst.parents:
+            raise RuntimeError(f"freeze.json path escapes pack directory: {rel!r}")
+        if not dst.exists() or file_sha256(dst) != digest:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(pack_dir / rel, dst)
+            if file_sha256(dst) != digest:
+                raise RuntimeError(f"pack digest mismatch: {rel}")
+            if rel == "images.tar":
+                images_tar_refreshed = True
+                (local_dir / "unpacked").unlink(missing_ok=True)
+    if pack_dir.resolve() != resolved_local:
+        shutil.copyfile(freeze_path, existing_freeze)
+
+    images_tar = local_dir / "images.tar"
+    if images_tar.is_file() and (images_tar_refreshed or not (local_dir / "unpacked").exists()):
+        # Extract strictly into `images/` with tar-member validation so an archive can never
+        # overwrite verified frozen metadata/splits or escape `local_dir/images`.
+        import tarfile
+        from pathlib import PurePosixPath
+
+        protected_rel = {PurePosixPath(rel).as_posix().lstrip("./") for rel in files_map}
+        protected_rel.update({"freeze.json", "colab-pack.json", "unpacked"})
+
+        stale_images = local_dir / "images"
+        if stale_images.exists():
+            shutil.rmtree(stale_images)
+        tmp_extract = local_dir / ".extract_tmp"
+        if tmp_extract.exists():
+            shutil.rmtree(tmp_extract)
+        tmp_extract.mkdir(parents=True, exist_ok=True)
+        resolved_tmp = tmp_extract.resolve()
+        try:
+            with tarfile.open(images_tar, "r:*") as tf:
+                members = tf.getmembers()
+                for m in members:
+                    if not (m.isfile() or m.isdir()):
+                        raise RuntimeError(f"images.tar contains disallowed non-regular member: {m.name!r}")
+                    norm = PurePosixPath(m.name)
+                    parts = [p for p in norm.parts if p not in ("", ".")]
+                    if norm.is_absolute() or not parts or any(p == ".." for p in parts):
+                        raise RuntimeError(f"images.tar contains unsafe path: {m.name!r}")
+                    if parts[0] != "images":
+                        raise RuntimeError(
+                            f"images.tar member {m.name!r} must live strictly under 'images/' "
+                            "(refusing to overwrite top-level verified files)"
+                        )
+                    rel_posix = "/".join(parts)
+                    if rel_posix in protected_rel:
+                        raise RuntimeError(
+                            f"images.tar member {m.name!r} collides with verified frozen file {rel_posix!r}"
+                        )
+                    target_tmp = (tmp_extract / Path(*parts)).resolve()
+                    if resolved_tmp != target_tmp and resolved_tmp not in target_tmp.parents:
+                        raise RuntimeError(f"images.tar member escapes extraction root: {m.name!r}")
+                    if m.isdir():
+                        target_tmp.mkdir(parents=True, exist_ok=True)
+                    else:
+                        target_tmp.parent.mkdir(parents=True, exist_ok=True)
+                        src_fh = tf.extractfile(m)
+                        if src_fh is None:
+                            raise RuntimeError(f"images.tar failed reading member: {m.name!r}")
+                        with src_fh, target_tmp.open("wb") as out_fh:
+                            shutil.copyfileobj(src_fh, out_fh)
+            extracted_images = tmp_extract / "images"
+            if extracted_images.exists():
+                shutil.move(str(extracted_images), str(local_dir / "images"))
+            else:
+                (local_dir / "images").mkdir(parents=True, exist_ok=True)
+        finally:
+            if tmp_extract.exists():
+                shutil.rmtree(tmp_extract)
+        (local_dir / "unpacked").touch()
+
+    _, meta = pack_type(local_dir)
+    return local_dir, meta, input_id
+
+
+def verify_note_link_vlm_v2_env(python_exe: str | None = None) -> dict:
+    """Verify in a fresh child Python that `torchao` is absent and core ML packages import."""
+    check_code = (
+        "import importlib.util, json\n"
+        "if importlib.util.find_spec('torchao') is not None:\n"
+        "    raise SystemExit('torchao is still importable after uninstall')\n"
+        "import transformers, peft, accelerate\n"
+        "print(json.dumps({\n"
+        "    'torchao': 'absent',\n"
+        "    'transformers': transformers.__version__,\n"
+        "    'peft': peft.__version__,\n"
+        "    'accelerate': accelerate.__version__,\n"
+        "}))\n"
+    )
+    proc = subprocess.run(
+        [python_exe or sys.executable, "-c", check_code],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        raise RuntimeError(f"note-link-vlm-v2 environment preflight failed: {detail}")
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def collect_run_environment(pip_pkgs: list[str] | tuple[str, ...]) -> dict:
+    from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
+
+    names: list[str] = ["torch", "torchao"]
+    for spec in pip_pkgs:
+        pkg = _pip_pkg_name(spec)
+        if pkg and pkg not in names:
+            names.append(pkg)
+    packages: dict[str, str] = {}
+    for name in names:
+        try:
+            packages[name] = version(name)
+        except PackageNotFoundError:
+            packages[name] = "absent"
+    return {
+        "python": sys.version.split()[0],
+        "pip_spec": list(pip_pkgs),
+        "packages": packages,
+    }
+
+
+def build_note_link_vlm_v2_cmd(
+    local_dir: Path, res_dir: Path, meta: dict, input_id: str | None = None
+) -> list[str]:
+    mode = meta.get("mode")
+    if mode not in VALID_NOTE_LINK_VLM_V2_MODES:
+        raise ValueError(
+            f"colab-pack.json must explicitly set 'mode' to one of {VALID_NOTE_LINK_VLM_V2_MODES}, got {mode!r}"
+        )
+    script = local_dir / str(meta.get("script", "note_link_vlm_v2_train.py"))
+    cmd = [
+        sys.executable,
+        "-u",
+        str(script),
+        "--pack",
+        str(local_dir),
+        "--out",
+        str(res_dir),
+        "--mode",
+        str(mode),
+    ]
+    key_to_flag = [
+        (("model", "model_id"), "--model"),
+        (("revision",), "--revision"),
+        (("coord_mode",), "--coord-mode"),
+        (("patch_size",), "--patch-size"),
+        (("lora_scope",), "--lora-scope"),
+        (("epochs",), "--epochs"),
+        (("rank", "r"), "--rank"),
+        (("lora_alpha",), "--lora-alpha"),
+        (("lora_dropout",), "--lora-dropout"),
+        (("lr",), "--lr"),
+        (("weight_decay",), "--weight-decay"),
+        (("grad_accum",), "--grad-accum"),
+        (("warmup_ratio",), "--warmup-ratio"),
+        (("min_lr_ratio",), "--min-lr-ratio"),
+        (("neg_weight",), "--neg-weight"),
+        (("min_pixels",), "--min-pixels"),
+        (("max_pixels",), "--max-pixels"),
+        (("max_new_tokens",), "--max-new-tokens"),
+        (("seed",), "--seed"),
+        (("save_every",), "--save-every"),
+        (("probe_models",), "--probe-models"),
+        (("probe_jsonl",), "--probe-jsonl"),
+    ]
+    for keys, flag in key_to_flag:
+        for k in keys:
+            if k in meta and meta[k] is not None:
+                cmd.extend([flag, str(meta[k])])
+                break
+    resolved_input_id = input_id or meta.get("input_id")
+    if resolved_input_id:
+        cmd.extend(["--input-id", str(resolved_input_id)])
+    if meta.get("resume"):
+        cmd.append("--resume")
+    if meta.get("enable_thinking"):
+        cmd.append("--enable-thinking")
+    # Never forward --skip-gate-check from remote Colab packs.
+    return cmd
+
+
+def run_note_link_vlm_v2_pack(pack_dir: Path, res_dir: Path) -> None:
+    """W52.proc-note-link-vlm-localize: pinned LoRA-v2 trainer/probe/dry-run runner."""
+    local, meta, input_id = stage_note_link_vlm_v2_local(pack_dir, Path("/content"))
+    # Validate explicit mode before spending time installing packages.
+    cmd = build_note_link_vlm_v2_cmd(local, res_dir, meta, input_id=input_id)
+    pip_pkgs = list(meta.get("pip") or DEFAULT_NOTE_LINK_VLM_V2_PIP)
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *pip_pkgs])
+    # Colab base image ships stale torchao 0.10.0 which crashes peft (expects >0.16.0 or absent).
+    subprocess.check_call([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"])
+    verified_imports = verify_note_link_vlm_v2_env()
+
+    env_info = collect_run_environment(pip_pkgs)
+    env_info["verified_imports"] = verified_imports
+    print("note-link-vlm-v2 stack:", json.dumps(env_info), flush=True)
+    env_path = res_dir / "run-environment.json"
+    if meta.get("resume") and env_path.is_file():
+        prior = json.loads(env_path.read_text())
+        if prior.get("packages") != env_info["packages"]:
+            raise RuntimeError(
+                f"resuming note-link-vlm-v2 under different training packages: "
+                f"{prior.get('packages')} != {env_info['packages']}"
+            )
+    env_path.write_text(json.dumps(env_info, indent=2) + "\n")
+
+    run_env = os.environ.copy()
+    run_env["PYTHONPATH"] = str(local) + (":" + run_env["PYTHONPATH"] if run_env.get("PYTHONPATH") else "")
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+        env=run_env,
+    )
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+    rc = proc.wait()
+    if rc != 0:
+        raise RuntimeError(f"note_link_vlm_v2_train.py failed with rc={rc}")
+
+
 def main() -> int:
     if not PACK_NAME:
         raise SystemExit("ERROR: PACK_NAME environment variable is required.")
@@ -436,6 +701,8 @@ def main() -> int:
             rc = proc.wait()
             if rc != 0:
                 raise RuntimeError(f"note_link_vlm_train.py failed with rc={rc}")
+        elif ptype == "note-link-vlm-v2":
+            run_note_link_vlm_v2_pack(pdir, rdir)
         else:
             raise RuntimeError(f"Unsupported pack_type {ptype} in {pdir}")
         print(f"<<< Finished pack {pname}", flush=True)
@@ -449,7 +716,18 @@ def main() -> int:
             st = json.loads(status_file.read_text())
             summary = {
                 k: st.get(k)
-                for k in ("state", "done", "total", "errors", "capped", "eval_pages", "total_boxes")
+                for k in (
+                    "state",
+                    "mode",
+                    "done",
+                    "total",
+                    "errors",
+                    "capped",
+                    "eval_pages",
+                    "total_boxes",
+                    "gate_passed",
+                    "best_epoch",
+                )
                 if k in st
             }
             print(" ", rel, "->", summary, flush=True)

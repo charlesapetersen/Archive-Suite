@@ -66,6 +66,45 @@ class TrainSplitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 require_train({**self.train, **changes}, self.blocked)
 
+    def test_optional_w52_fresh_test_holdout_is_enforced(self):
+        import json, tempfile
+        from note_link_split import HOLDOUTS, OPTIONAL_HOLDOUTS, reserved_identities
+
+        class FakeLib:
+            attachments = {"V1": [], "P1": [], "F1": [], "C1": [], "C2": [], "C3": [], "FR1": []}
+
+            def resolve(self, key):
+                return Path(f"{key}.pdf"), {
+                    "attachment_key": key,
+                    "attachment_aliases": [],
+                    "title": f"Book {key}",
+                    "parent_title": "",
+                    "doi": "",
+                    "isbn": "",
+                    "kind": "book",
+                }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for name, keys in zip(HOLDOUTS, (("V1", "P1", "F1"), ("C1", "C2", "C3"))):
+                (d / name).write_text(json.dumps({
+                    "titles": [
+                        {"attachment_key": keys[0], "role": "validation", "title": f"Book {keys[0]}", "sha256": "1" * 64},
+                        {"attachment_key": keys[1], "role": "pilot_test", "title": f"Book {keys[1]}", "sha256": "2" * 64},
+                        {"attachment_key": keys[2], "role": "final_joint_test", "title": f"Book {keys[2]}", "sha256": "3" * 64},
+                    ]
+                }))
+            (d / OPTIONAL_HOLDOUTS[0]).write_text(json.dumps({
+                "titles": [
+                    {"attachment_key": "FR1", "role": "w52_fresh_test", "title": "Fresh Test Book", "sha256": "9" * 64},
+                ]
+            }))
+            res = reserved_identities(d, FakeLib())
+            with self.assertRaisesRegex(ValueError, "attachment"):
+                require_train({**self.train, "attachment_key": "FR1"}, res)
+            with self.assertRaisesRegex(ValueError, "sha256"):
+                require_train({**self.train, "sha256": "9" * 64}, res)
+
 
 if __name__ == "__main__":
     unittest.main()

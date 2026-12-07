@@ -204,20 +204,27 @@ def annotations(matches, pages, preserved=()):
         src, target = row["source"], row["target"]
         if not (0 <= src < len(pages) and 0 <= target < len(pages)):
             raise ValueError("Matcher returned a non-existent page")
-        hit = clickable(xyxy(row["marker_pdf"]), pages[src]["bounds"])
+        raw_rect = xyxy(row["marker_pdf"])
+        hit = clickable(raw_rect, pages[src]["bounds"])
         if hit is not None:
-            by_page[src].append((hit, target, xyxy(row["note_pdf"])))
+            by_page[src].append((hit, target, xyxy(row["note_pdf"]), raw_rect))
     for src, rows in by_page.items():
-        for i, (hit, target, note) in enumerate(rows):
+        for i, (hit, target, note, raw_rect) in enumerate(rows):
             dest = pages[target]
             if not has_area(note) or not touches(note, dest["bounds"]):
                 continue
-            row = {"page": src, "target": target, "rect": hit, "point": destination(note, dest)}
+            row = {
+                "page": src,
+                "target": target,
+                "rect": hit,
+                "point": destination(note, dest),
+                "source_rect": raw_rect,
+            }
             if annotation_key(row) in seen:
                 continue
             if any(touches(hit, taken) for taken in (*pages[src]["occupied"], *occupied[src])):
                 continue
-            if any(i != j and touches(hit, other) for j, (other, _, _) in enumerate(rows)):
+            if any(i != j and touches(hit, other) for j, (other, _, _, _) in enumerate(rows)):
                 continue
             emitted.append(row)
     return emitted
@@ -251,7 +258,8 @@ def marker_scores(evidence, refs):
         labels, centers = [], []
         for row in rows:
             x, y = center(row["glyph"])
-            matching = [j for j, (label, _) in enumerate(candidates) if label == row["label"]]
+            ref_label = unicodedata.normalize("NFKC", row["label"])
+            matching = [j for j, (label, _) in enumerate(candidates) if label == ref_label]
             labels.append(matching)
             centers.append([j for j in matching if abs(candidates[j][1][0]-x) <= 7
                             and abs(candidates[j][1][1]-y) <= 5])
@@ -260,7 +268,7 @@ def marker_scores(evidence, refs):
     return dict(scores)
 
 
-def score(links, reference, pages):
+def score(links, reference, pages, strict_box: bool = False):
     refs = reference["references"]
     sampled = set(reference["scored_pages"])
     if any(not 0 <= page < len(pages) for page in sampled):
@@ -276,6 +284,8 @@ def score(links, reference, pages):
                        controls=len(sampled - by_page.keys()), whole_book_emitted=len(links),
                        scored_emitted=0, exact=0, wrong=0, source_miss=0, source_ambiguity=0,
                        wrong_scan=0, wrong_note=0, duplicates=0)
+    if strict_box:
+        counters["source_oversized"] = 0
     exact = set()
     hits = Counter()
     details = []
@@ -295,27 +305,59 @@ def score(links, reference, pages):
         else:
             hits[index] += 1
             ref = refs[index]
-            rotation = pages[target]["rotation"]
-            x, y = destination(ref["note"], pages[target])
-            lx, ly = link["point"]
-            across, along = abs(lx-x), abs(ly-y)
-            if rotation in (90, 270):
-                across, along = along, across
-            if target != ref["target"]:
-                outcome = "wrong_scan"
-            elif across > 13 or along > 5:
-                outcome = "wrong_note"
-            elif index in exact:
-                outcome = "exact_duplicate"
+            gcx, gcy = center(ref["glyph"])
+            rcx, rcy = center(r)
+            click_w, click_h = r[2] - r[0], r[3] - r[1]
+            src_r = link.get("source_rect")
+            src_oversized = False
+            if src_r is not None:
+                sw, sh = src_r[2] - src_r[0], src_r[3] - src_r[1]
+                scx, scy = center(src_r)
+                src_oversized = (
+                    sw > 18.0
+                    or sh > 14.0
+                    or abs(scx - gcx) > 7.0
+                    or abs(scy - gcy) > 5.0
+                )
+            elif strict_box:
+                # Reopened preserved links lack pre-padding source_rect: derive tight edge-aware cap
+                # (1 pt padding per unclipped interior edge; 0 pt on clipped page borders).
+                pl, pb, pr, pt = pages[src]["bounds"]
+                max_click_w = 18.0 + (0.0 if r[0] <= pl + 1e-6 else 1.0) + (0.0 if r[2] >= pr - 1e-6 else 1.0)
+                max_click_h = 14.0 + (0.0 if r[1] <= pb + 1e-6 else 1.0) + (0.0 if r[3] >= pt - 1e-6 else 1.0)
+                src_oversized = click_w > max_click_w + 1e-6 or click_h > max_click_h + 1e-6
+            if strict_box and (
+                src_oversized
+                or click_w > 20.0
+                or click_h > 16.0
+                or abs(rcx - gcx) > 7.0
+                or abs(rcy - gcy) > 5.0
+            ):
+                outcome = "source_oversized"
             else:
-                outcome = "exact"
-                exact.add(index)
+                rotation = pages[target]["rotation"]
+                x, y = destination(ref["note"], pages[target])
+                lx, ly = link["point"]
+                across, along = abs(lx-x), abs(ly-y)
+                if rotation in (90, 270):
+                    across, along = along, across
+                if target != ref["target"]:
+                    outcome = "wrong_scan"
+                elif across > 13 or along > 5:
+                    outcome = "wrong_note"
+                elif index in exact:
+                    outcome = "exact_duplicate"
+                else:
+                    outcome = "exact"
+                    exact.add(index)
         counters[outcome] += 1
         details.append({"outcome": outcome, "reference": index, "annotation": link})
     counters["duplicates"] = sum(n-1 for n in hits.values())
-    counters["wrong"] = sum(counters[k] for k in ("source_miss", "source_ambiguity", "wrong_scan", "wrong_note"))
+    counters["wrong"] = sum(
+        counters[k] for k in ("source_miss", "source_ambiguity", "source_oversized", "wrong_scan", "wrong_note")
+    )
     counters["missing_exact"] = len(refs) - len(exact)
-    return {"counts": dict(counters), "exact": sorted(exact), "details": details}
+    return {"strict_box": bool(strict_box), "counts": dict(counters), "exact": sorted(exact), "details": details}
 
 
 def captured_evidence(raw):
@@ -330,7 +372,7 @@ def captured_evidence(raw):
             "unread": raw["unread"]}
 
 
-def replay(binary, evidence, scratch, pdf, reference, preserved=(), *, reopen=False):
+def replay(binary, evidence, scratch, pdf, reference, preserved=(), *, reopen=False, strict_box: bool = False):
     scratch.mkdir(parents=True, exist_ok=True)
     source, output = scratch / "evidence.json", scratch / "matches.json"
     source.write_text(json.dumps(evidence))
@@ -340,22 +382,32 @@ def replay(binary, evidence, scratch, pdf, reference, preserved=(), *, reopen=Fa
         raise ValueError("Exact replay requires PDF-point geometry")
     links = annotations(report["links"], pdf.pages, preserved)
     if reopen:
-        links = pdf.write_scratch(links, scratch / "reopen.pdf")
-    report = score(links, reference, pdf.pages)
+        reopened = pdf.write_scratch(links, scratch / "reopen.pdf")
+        # Preserve pre-padding source_rect metadata across the PDF round-trip (already
+        # verified 1-to-1 by check_annotations inside write_scratch) without altering PDF bytes.
+        ordered_orig = sorted(links, key=annotation_key)
+        ordered_reopen = sorted(reopened, key=annotation_key)
+        links = [
+            (r | {"source_rect": o["source_rect"]}) if "source_rect" in o else r
+            for o, r in zip(ordered_orig, ordered_reopen)
+        ]
+    report = score(links, reference, pdf.pages, strict_box=strict_box)
     report["counts"].update(marker_scores(evidence, reference["references"]))
     report["links"] = links
     (scratch / "score.json").write_text(json.dumps(report))
     return report
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base_pdf", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("reference", type=Path)
     parser.add_argument("scratch", type=Path)
     parser.add_argument("--reference-sha256", required=True)
-    args = parser.parse_args()
+    parser.add_argument("--strict-box", action="store_true",
+                        help="Enforce <=20x16 pt click box and <=7x5 pt center offset against reference glyphs")
+    args = parser.parse_args(argv)
     raw = args.reference.read_bytes()
     if hashlib.sha256(raw).hexdigest() != args.reference_sha256:
         parser.error("Frozen reference checksum differs")
@@ -363,8 +415,9 @@ def main():
         parser.error("Use a new private scratch directory")
     args.scratch.mkdir(mode=0o700, parents=True)
     report = replay(build_exact_bin(args.scratch), json.loads(args.evidence.read_text()),
-                    args.scratch, PDF(args.base_pdf), json.loads(raw), reopen=True)
-    print(json.dumps(report["counts"], indent=2))
+                    args.scratch, PDF(args.base_pdf), json.loads(raw),
+                    reopen=True, strict_box=args.strict_box)
+    print(json.dumps({"strict_box": report["strict_box"], "counts": report["counts"]}, indent=2))
 
 
 if __name__ == "__main__":
