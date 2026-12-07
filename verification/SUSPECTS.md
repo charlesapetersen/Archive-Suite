@@ -2693,7 +2693,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveReader/macOS/Sources/ArchiveReader/Views/PageTurnInput.swift` (`PageTurnMonitor`).
 - **Suspected behaviour:** Fresh HEAD `leaks-harvest.sh` reported `348` `OURS` leaked roots (`1,782` nodes, `183,440` bytes) in `ArchiveReaderTests`, dominated by `PageTurnMonitor.__allocating_init()` across document-pane and find views.
 - **Would confirm or clear it:** Reproduce the `PageTurnMonitor` leak on a scratch Reader document-pane teardown (or `leaks-harvest.sh reader`), break the retain cycle / uninstall the monitor on teardown, and re-run `leaks-harvest.sh reader` confirming `0` `PageTurnMonitor` leaks.
-- **Status:** `open` · `W50.rc2-reader-s198-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-reader-s198-verify`) — Fixed `PageTurnMonitor` teardown in `ExtractedTextPane.swift` and `PDFPaneView.swift`. Verified 50/50 focused tests and full `ops/verify/leaks-harvest.sh reader` (`0` `PageTurnMonitor` leaks; total roots dropped from `348` to `175`, remaining dominated by Apple PDFKit `PDFDocument.init(url:)` `CGDataProvider` roots).
 
 ### S-199 · Archive Notes leaks table data source, editor flush registry, and PDF export/identity allocations
 

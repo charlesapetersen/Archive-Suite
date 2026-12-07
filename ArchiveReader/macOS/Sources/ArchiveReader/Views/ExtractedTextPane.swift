@@ -160,6 +160,7 @@ struct ExtractedTextPane: NSViewRepresentable {
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
         coordinator.stopObservingScrolling()
+        (scroll.documentView as? ExtractedTextView)?.stopPageTurnMonitoring()
     }
 
     private func update(_ view: ExtractedTextView, context: Context) {
@@ -214,7 +215,8 @@ struct ExtractedTextPane: NSViewRepresentable {
 /// NSTextView's own would also put the find highlights on the pasteboard as rich text.
 final class ExtractedTextView: NSTextView {
     weak var controller: ExtractedTextController?
-    private let pageTurns = PageTurnMonitor()
+    // Allocate on window attachment. AppKit's frame initializer leaked the eager monitor (S-198).
+    private var pageTurns: PageTurnMonitor?
 
     override func copy(_ sender: Any?) {
         if let copy = controller?.copySelection { copy() } else { super.copy(sender) }
@@ -244,15 +246,22 @@ final class ExtractedTextView: NSTextView {
         if !event.isARepeat { turn(next) }
     }
 
+    func stopPageTurnMonitoring() {
+        pageTurns?.stop()
+        pageTurns = nil
+    }
+
     /// Takes the focus back when the text pane is the focused one and nothing holds it, as `ReaderPDFView`
     /// does for a rebuilt PDF pane.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let scroll = enclosingScrollView {
+        if window != nil, let scroll = enclosingScrollView {
+            let pageTurns = pageTurns ?? PageTurnMonitor()
+            self.pageTurns = pageTurns
             pageTurns.follow(scroll, clip: { [weak scroll] in scroll?.contentView },
                              turn: { [weak self] in self?.controller?.turnPage })
         } else {
-            pageTurns.stop()
+            stopPageTurnMonitoring()
         }
         guard window != nil, controller?.holdsFocus?() == true else { return }
         DispatchQueue.main.async { [weak self] in

@@ -727,6 +727,7 @@ struct PDFPaneView: NSViewRepresentable {
         NotificationCenter.default.removeObserver(coordinator, name: .PDFViewScaleChanged, object: nsView)
         NotificationCenter.default.removeObserver(coordinator, name: .PDFViewSelectionChanged, object: nsView)
         coordinator.stopObservingScrolling()
+        (nsView as? ReaderPDFView)?.stopPageTurnMonitoring()
     }
 
     /// The grey behind an inverted page, before the filter turns it: it draws as about 0.32, a little lighter than
@@ -762,7 +763,7 @@ final class ReaderPDFView: PDFView {
     var pageAccessibilityTitle = "PDF page"
     weak var paneController: PDFPaneController?
     weak var sourcePage: PDFPage?
-    private let pageTurns = PageTurnMonitor()
+    private var pageTurns: PageTurnMonitor?
     private var pageNamingQueued = false
     private nonisolated(unsafe) var linkMonitor: Any?
     private var pressedLink: (origin: CGPoint, index: Int, point: CGPoint, dragged: Bool)?
@@ -955,15 +956,25 @@ final class ReaderPDFView: PDFView {
         return became
     }
 
+    func stopPageTurnMonitoring() {
+        pageTurns?.stop()
+        pageTurns = nil
+    }
+
     /// Each page gets a fresh view (DV-3), and the old one leaves the window holding the focus, which then
     /// falls to the window itself, so the arrows reached nothing after a page turn or on opening. The new
     /// view takes it back when its pane is the focused one; never from a field or another view.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         monitorLinks()
-        // A scroll past the page's edge turns the page (W40.reader-page-nav).
-        pageTurns.follow(self, clip: { [weak self] in self?.documentView?.enclosingScrollView?.contentView },
-                         turn: { [weak self] in self?.paneController?.turnPage })
+        if window != nil {
+            let pageTurns = pageTurns ?? PageTurnMonitor()
+            self.pageTurns = pageTurns
+            pageTurns.follow(self, clip: { [weak self] in self?.documentView?.enclosingScrollView?.contentView },
+                             turn: { [weak self] in self?.paneController?.turnPage })
+        } else {
+            stopPageTurnMonitoring()
+        }
         guard window != nil, paneController?.holdsFocus?() == true else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window, window.firstResponder === window,
