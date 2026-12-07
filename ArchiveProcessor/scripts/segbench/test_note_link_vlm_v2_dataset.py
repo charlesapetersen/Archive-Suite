@@ -619,6 +619,140 @@ class GeometryAndShiftedStripTests(unittest.TestCase):
                 self.assertEqual(len(sr["crop_px_markers"]), 1)
                 self.assertEqual(sr["crop_px_markers"][0]["label"], "14")
 
+    def test_generate_jittered_train_copies_pos_symbol_multi_neg_and_border_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scan_w, scan_h = DEFAULT_SCAN_SIZE
+            # Page 0: single numeric ink at (420, 620)-(440, 646)
+            # Page 1: symbol '*' ink at (420, 620)-(436, 638)
+            # Page 2: two markers at (380, 620)-(400, 646) and (540, 620)-(560, 646)
+            # Page 3: clean negative page (no markers)
+            pages = {
+                0: _distinct_synthetic_strip((scan_w, scan_h), seed=501, ink_boxes=[(420, 620, 440, 646)]),
+                1: _distinct_synthetic_strip((scan_w, scan_h), seed=502, ink_boxes=[(420, 620, 436, 638)]),
+                2: _distinct_synthetic_strip((scan_w, scan_h), seed=503, ink_boxes=[(380, 620, 400, 646), (540, 620, 560, 646)]),
+                3: _distinct_synthetic_strip((scan_w, scan_h), seed=504, ink_boxes=[]),
+            }
+            inject_unexpected_on_page: set[int] = set()
+
+            def fake_crop_runner(_bin, mode, _pdf, folder, jobs=None):
+                assert mode == "crop"
+                folder.mkdir(parents=True, exist_ok=True)
+                out = []
+                for job in (jobs or []):
+                    b = job["box"]
+                    x0 = max(0, int(round(b["x"] * scan_w)))
+                    y0 = max(0, int(round(b["y"] * scan_h)))
+                    x1 = min(scan_w, int(round((b["x"] + b["w"]) * scan_w)))
+                    y1 = min(scan_h, int(round((b["y"] + b["h"]) * scan_h)))
+                    crop_img = pages[job["page"]].crop((x0, y0, x1, y1))
+                    if job.get("image"):
+                        crop_img.save(folder / f"strip-{job['id']}.png", format="PNG")
+                    vis_markers = []
+                    if job["page"] in inject_unexpected_on_page:
+                        vis_markers = [{"label": "99", "box": {"x": 0.90, "y": 0.90, "w": 0.04, "h": 0.06}}]
+                    out.append(
+                        {
+                            "id": job["id"],
+                            "page": job["page"],
+                            "bounds": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0},
+                            "width": x1 - x0,
+                            "height": y1 - y0,
+                            "scan_width": scan_w,
+                            "scan_height": scan_h,
+                            "lines": [],
+                            "markers": vis_markers,
+                            "elapsed_ms": 1.0,
+                            "transform": list(DEFAULT_TO_PDF),
+                        }
+                    )
+                return out
+
+            src_dir = root / "src"
+            (src_dir / "images").mkdir(parents=True)
+            cb = [260, 500, 820, 780]  # 560x280
+
+            def _mk_src(sid: str, page_idx: int, markers_scan: list[tuple[str, list[int]]], style: str):
+                crop_img = pages[page_idx].crop(tuple(cb))
+                p = src_dir / "images" / f"{sid}.png"
+                crop_img.save(p, format="PNG")
+                cpx = [
+                    {"label": lbl, "bbox_2d": [b[0] - cb[0], b[1] - cb[1], b[2] - cb[0], b[3] - cb[1]]}
+                    for lbl, b in markers_scan
+                ]
+                gpdf = [
+                    {"label": m["label"], "bbox_2d": ds.crop_px_to_pdf(m["bbox_2d"], cb, DEFAULT_SCAN_SIZE, [0.0, 0.0, 1.0, 1.0], DEFAULT_TO_PDF)}
+                    for m in cpx
+                ]
+                return {
+                    "strip_id": sid,
+                    "work_key": "WKJIT1",
+                    "key": "WKJIT1",
+                    "page_index": page_idx,
+                    "image_rel": f"images/{sid}.png",
+                    "crop_bounds": list(cb),
+                    "scan_size": list(DEFAULT_SCAN_SIZE),
+                    "frame": [0.0, 0.0, 1.0, 1.0],
+                    "to_pdf": list(DEFAULT_TO_PDF),
+                    "crop_px_markers": cpx,
+                    "gt_pdf_markers": gpdf,
+                    "note_style": style,
+                    "layout": "1col",
+                    "split": "train",
+                    "consensus_status": "agreed_pos" if cpx else "agreed_neg",
+                }
+
+            agreed_rows = [
+                _mk_src("s_num", 0, [("14", [420, 620, 440, 646])], "numeric_footnotes"),
+                _mk_src("s_sym", 1, [("*", [420, 620, 436, 638])], "symbol_footnotes"),
+                _mk_src("s_mul", 2, [("1", [380, 620, 400, 646]), ("2", [540, 620, 560, 646])], "numeric_footnotes"),
+                _mk_src("s_neg", 3, [], "no_notes_control"),
+            ]
+
+            out_dir = root / "jit"
+            jits = ds.generate_jittered_train_copies(
+                agreed_rows,
+                pdf_map={"WKJIT1": root / "dummy.pdf"},
+                strip_bin=None,
+                out_dir=out_dir,
+                copies_per_pos=2,
+                copies_per_neg=1,
+                copies_per_symbol=3,
+                copies_per_multi=3,
+                min_shift_px=14,
+                max_shift_px=42,
+                seed=42,
+                source_pack_dir=src_dir,
+                strip_runner=fake_crop_runner,
+            )
+            by_src = {}
+            for r in jits:
+                by_src.setdefault(r["source_strip_id"], []).append(r)
+                self.assertTrue(r["augmented"])
+                self.assertGreaterEqual(max(abs(r["shift_px"][0]), abs(r["shift_px"][1])), 14)
+                self.assertTrue((out_dir / r["image_rel"]).is_file())
+            self.assertEqual(len(by_src["s_num"]), 2)
+            self.assertEqual(len(by_src["s_sym"]), 3)
+            self.assertEqual(len(by_src["s_mul"]), 3)
+            self.assertEqual(len(by_src["s_neg"]), 1)
+            # Distinct RGB pixels across sibling jitter copies
+            self.assertEqual(len({r["decoded_rgb_sha256"] for r in by_src["s_sym"]}), 3)
+
+            # Border guard: unexpected Vision marker sliding into positive (page 0) or negative (page 3) rejects those copies!
+            inject_unexpected_on_page.update({0, 3})
+            jits_guarded = ds.generate_jittered_train_copies(
+                [agreed_rows[0], agreed_rows[3]],
+                pdf_map={"WKJIT1": root / "dummy.pdf"},
+                strip_bin=None,
+                out_dir=root / "jit_guard",
+                copies_per_pos=2,
+                copies_per_neg=1,
+                seed=42,
+                source_pack_dir=src_dir,
+                strip_runner=fake_crop_runner,
+            )
+            self.assertEqual(jits_guarded, [])
+
 
 class LabelingAndAuditTests(unittest.TestCase):
     def test_draw_pixel_ruler_copy_preserves_clean_source_untouched(self) -> None:
@@ -930,6 +1064,135 @@ class LabelingAndAuditTests(unittest.TestCase):
                 self.assertIn("-o", cmd_b)
                 for var in ds.STRIPPED_API_ENV_VARS:
                     self.assertNotIn(var, env_b)
+
+    def test_hybrid_vision_tier1_behavior_and_safeguards(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pack = root / "raw"
+            # 1. Eligible numeric train strip where Vision & agy agree <= 10 px -> skips Codex!
+            r_t1_ok = _make_strip_row(
+                pack,
+                strip_id="TR_num_agree",
+                work_key="TR1",
+                page_index=1,
+                crop_bounds=[100, 200, 660, 480],
+                seed=701,
+                crop_px_markers=[{"label": "14", "bbox_2d": [120, 80, 140, 104]}],
+                include_targets=False,
+                split="train",
+            )
+            r_t1_ok["note_style"] = "numeric_footnotes"
+            r_t1_ok["vision_crop_markers"] = [{"label": "14", "bbox_2d": [123, 82, 142, 105]}]  # ~2.5 px away
+
+            # 2. Eligible numeric train strip where Vision & agy DISAGREE -> falls back to Codex!
+            r_t1_disagree = _make_strip_row(
+                pack,
+                strip_id="TR_num_disagree",
+                work_key="TR1",
+                page_index=2,
+                crop_bounds=[100, 200, 660, 480],
+                seed=702,
+                crop_px_markers=[{"label": "18", "bbox_2d": [120, 80, 140, 104]}],
+                include_targets=False,
+                split="train",
+            )
+            r_t1_disagree["note_style"] = "numeric_footnotes"
+            r_t1_disagree["vision_crop_markers"] = [{"label": "13", "bbox_2d": [120, 80, 140, 104]}]  # wrong label!
+
+            # 3. Hard negative (empty Vision) -> ALWAYS calls Codex for 3-way negative consensus!
+            r_neg = _make_strip_row(
+                pack,
+                strip_id="TR_neg_empty_vis",
+                work_key="TR1",
+                page_index=3,
+                crop_bounds=[100, 200, 660, 480],
+                seed=703,
+                crop_px_markers=[],
+                include_targets=False,
+                split="train",
+            )
+            r_neg["note_style"] = "no_notes_control"
+            r_neg["vision_crop_markers"] = []
+
+            # 4. Symbol work -> NEVER uses Tier-1 even when Vision & agy match!
+            r_sym = _make_strip_row(
+                pack,
+                strip_id="TR_sym_force_codex",
+                work_key="TR2",
+                page_index=4,
+                crop_bounds=[100, 200, 660, 480],
+                seed=704,
+                crop_px_markers=[{"label": "*", "bbox_2d": [120, 80, 136, 98]}],
+                include_targets=False,
+                split="train",
+            )
+            r_sym["note_style"] = "symbol_footnotes"
+            r_sym["vision_crop_markers"] = [{"label": "*", "bbox_2d": [120, 80, 136, 98]}]
+
+            # 5. Val strip -> NEVER uses Tier-1 even when Vision & agy match!
+            r_val = _make_strip_row(
+                pack,
+                strip_id="VA_force_codex",
+                work_key="VA1",
+                page_index=5,
+                crop_bounds=[100, 200, 660, 480],
+                seed=705,
+                crop_px_markers=[{"label": "22", "bbox_2d": [120, 80, 140, 104]}],
+                include_targets=False,
+                split="val",
+            )
+            r_val["note_style"] = "numeric_footnotes"
+            r_val["vision_crop_markers"] = [{"label": "22", "bbox_2d": [120, 80, 140, 104]}]
+
+            codex_seen: list[str] = []
+            answers = {
+                "TR_num_agree": [{"label": "14", "bbox_2d": [120, 80, 140, 104]}],
+                "TR_num_disagree": [{"label": "18", "bbox_2d": [120, 80, 140, 104]}],
+                "TR_neg_empty_vis": [],
+                "TR_sym_force_codex": [{"label": "*", "bbox_2d": [120, 80, 136, 98]}],
+                "VA_force_codex": [{"label": "22", "bbox_2d": [120, 80, 140, 104]}],
+            }
+
+            def fake_a(rpng: Path, _sz):
+                sid = rpng.name.removesuffix("_ruler.png")
+                return {"teacher": "agy", "model": ds.TEACHER_AGY_MODEL, "ok": True, "boxes": answers[sid], "raw_text": "[]"}
+
+            def fake_b(rpng: Path, _sz):
+                sid = rpng.name.removesuffix("_ruler.png")
+                codex_seen.append(sid)
+                return {"teacher": "codex", "model": ds.TEACHER_CODEX_MODEL, "ok": True, "boxes": answers[sid], "raw_text": "[]"}
+
+            summary = ds.label_strips(
+                [r_t1_ok, r_t1_disagree, r_neg, r_sym, r_val],
+                pack_dir=pack,
+                out_dir=root / "out_hybrid",
+                workers=1,
+                hybrid_vision_tier1=True,
+                render_sheets=False,
+                teacher_a_runner=fake_a,
+                teacher_b_runner=fake_b,
+            )
+            self.assertEqual(summary["accepted"], 5)
+            self.assertEqual(summary["tier1_shortcuts"], 1)
+            self.assertEqual(summary["codex_invoked"], 4)
+            self.assertNotIn("TR_num_agree", codex_seen)
+            self.assertEqual(
+                set(codex_seen),
+                {"TR_num_disagree", "TR_neg_empty_vis", "TR_sym_force_codex", "VA_force_codex"},
+            )
+            accepted = {r["strip_id"]: r for r in ds.load_jsonl(root / "out_hybrid/accepted.jsonl")}
+            self.assertEqual(accepted["TR_num_agree"]["consensus_status"], "agreed_pos_tier1_vision_agy")
+            self.assertEqual(accepted["TR_num_disagree"]["consensus_status"], "agreed_pos")
+            self.assertEqual(accepted["TR_neg_empty_vis"]["consensus_status"], "agreed_neg")
+            self.assertEqual(accepted["TR_sym_force_codex"]["consensus_status"], "agreed_pos")
+            self.assertEqual(accepted["VA_force_codex"]["consensus_status"], "agreed_pos")
+
+            # Verify CLI flag default OFF and optional ON
+            ap = ds.build_arg_parser()
+            ns_def = ap.parse_args(["label-strips", "--strips-jsonl", "a.jsonl", "--out", "o"])
+            self.assertFalse(ns_def.hybrid_vision_tier1)
+            ns_on = ap.parse_args(["label-strips", "--strips-jsonl", "a.jsonl", "--out", "o", "--hybrid-vision-tier1"])
+            self.assertTrue(ns_on.hybrid_vision_tier1)
 
 
 class BuildPackRoundTripTests(unittest.TestCase):

@@ -1200,6 +1200,321 @@ def render_shifted_strips(
     return shifted_rows
 
 
+def _box_intersects_rect(box: Sequence[float], rect: Sequence[float], pad: float = 0.0) -> bool:
+    return not (
+        box[2] < rect[0] - pad
+        or box[0] > rect[2] + pad
+        or box[3] < rect[1] - pad
+        or box[1] > rect[3] + pad
+    )
+
+
+def generate_jittered_train_copies(
+    agreed_rows: Sequence[dict[str, Any]],
+    pdf_map: dict[str, Path],
+    strip_bin: Path | None,
+    out_dir: Path,
+    *,
+    copies_per_pos: int = 2,
+    copies_per_neg: int = 1,
+    copies_per_symbol: int | None = None,
+    copies_per_multi: int | None = None,
+    min_shift_px: int = 14,
+    max_shift_px: int = 42,
+    marker_margin_px: int = 12,
+    seed: int = 42,
+    source_pack_dir: Path | None = None,
+    strip_runner: Callable[..., Any] | None = None,
+    dpi: float = 300.0,
+) -> list[dict[str, Any]]:
+    """Expand verified positive & hard-negative train strips with real CoreGraphics 300-DPI jitter crops.
+
+    Batches `note_link_strip crop` calls per PDF work, keeps all positive GT markers inside with
+    >= `marker_margin_px`, rejects any crop where 300-DPI Vision spots an unexpected marker sliding
+    in across the shifted border, and guarantees distinct decoded RGB pixels from source & siblings.
+    """
+    out_root = Path(out_dir)
+    images_dir = out_root / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+    runner = strip_runner or strip_compare.run_strip
+
+    # Collect known positive scan-pixel GT boxes per (work_key, page_index) so jittered crops
+    # never accidentally pull an unannotated sibling marker from the same page into view.
+    page_known_gt_scan: dict[tuple[str, int], list[tuple[str, list[float]]]] = defaultdict(list)
+    row_gt_scan_map: dict[str, list[list[float]]] = {}
+    for idx, row in enumerate(agreed_rows):
+        sid = v2_train.row_strip_id(row, idx)
+        gt_pdf = row.get("gt_pdf_markers") or []
+        if not gt_pdf:
+            row_gt_scan_map[sid] = []
+            continue
+        wk = str(row.get("work_key") or row.get("key"))
+        pi = int(row["page_index"])
+        orig_cb = common.parse_crop_bounds(row["crop_bounds"])
+        sw, sh = int(row["scan_size"][0]), int(row["scan_size"][1])
+        frame = [float(v) for v in (row.get("frame") or [0.0, 0.0, 1.0, 1.0])]
+        to_pdf = [float(v) for v in (row.get("to_pdf") or row["transform"])]
+        sboxes: list[list[float]] = []
+        for gm in gt_pdf:
+            cbox = pdf_to_crop_px(gm["bbox_2d"], orig_cb, (sw, sh), frame, to_pdf)
+            sbox = [orig_cb[0] + cbox[0], orig_cb[1] + cbox[1], orig_cb[0] + cbox[2], orig_cb[1] + cbox[3]]
+            sboxes.append(sbox)
+            page_known_gt_scan[(wk, pi)].append((sid, sbox))
+        row_gt_scan_map[sid] = sboxes
+
+    # Plan randomized shifted crops grouped by work_key so each PDF runs a single batched `crop` call.
+    jobs_by_work: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    meta_by_work: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    src_rgb_hashes: dict[str, str] = {}
+
+    for idx, row in enumerate(agreed_rows):
+        sid = v2_train.row_strip_id(row, idx)
+        wk = str(row.get("work_key") or row.get("key"))
+        if wk not in pdf_map:
+            raise KeyError(f"pdf_map missing work_key {wk!r} for strip {sid!r}")
+        pi = int(row["page_index"])
+        orig_cb = common.parse_crop_bounds(row["crop_bounds"])
+        ox0, oy0, ox1, oy1 = orig_cb
+        w, h = ox1 - ox0, oy1 - oy0
+        sw, sh = int(row["scan_size"][0]), int(row["scan_size"][1])
+        gt_pdf = row.get("gt_pdf_markers") or []
+        is_pos = len(gt_pdf) > 0
+
+        if is_pos:
+            n_copies = int(copies_per_pos)
+            has_sym = any(str(m.get("label", "")) in common.VALID_SYMBOLS for m in gt_pdf)
+            if copies_per_symbol is not None and has_sym:
+                n_copies = max(n_copies, int(copies_per_symbol))
+            if copies_per_multi is not None and len(gt_pdf) >= 2:
+                n_copies = max(n_copies, int(copies_per_multi))
+        else:
+            n_copies = int(copies_per_neg)
+        if n_copies <= 0:
+            continue
+
+        if source_pack_dir is not None and (row.get("image_rel") or row.get("image")):
+            sp = v2_train.resolve_image_path(source_pack_dir, row)
+            if sp.is_file():
+                src_rgb_hashes[sid] = decoded_rgb_sha256(sp)
+
+        own_sboxes = row_gt_scan_map.get(sid, [])
+        other_sboxes = [
+            sb for other_sid, sb in page_known_gt_scan.get((wk, pi), [])
+            if other_sid != sid
+            and not any(
+                abs(0.5 * (sb[0] + sb[2]) - 0.5 * (ob[0] + ob[2])) <= 6.0
+                and abs(0.5 * (sb[1] + sb[3]) - 0.5 * (ob[1] + ob[3])) <= 6.0
+                for ob in own_sboxes
+            )
+        ]
+
+        rng = random.Random(int(seed) + idx * 1009)
+        planned_for_strip: list[list[int]] = [orig_cb]
+        copy_k = 0
+        for _attempt in range(max(48, n_copies * 32)):
+            if copy_k >= n_copies:
+                break
+            dx = rng.randint(min_shift_px, max_shift_px) * rng.choice((-1, 1))
+            dy = rng.randint(min_shift_px, max_shift_px) * rng.choice((-1, 1))
+            nx0 = max(0, min(sw - w, ox0 + dx))
+            ny0 = max(0, min(sh - h, oy0 + dy))
+            nx1, ny1 = nx0 + w, ny0 + h
+            if min(max(abs(nx0 - pb[0]), abs(ny0 - pb[1])) for pb in planned_for_strip) < min_shift_px:
+                continue
+            cand_rect = [nx0, ny0, nx1, ny1]
+
+            if is_pos:
+                margin_buf = marker_margin_px + 1
+                if not all(
+                    gb[0] >= nx0 + margin_buf
+                    and gb[2] <= nx1 - margin_buf
+                    and gb[1] >= ny0 + margin_buf
+                    and gb[3] <= ny1 - margin_buf
+                    for gb in own_sboxes
+                ):
+                    continue
+                if any(_box_intersects_rect(ob, cand_rect, pad=4.0) for ob in other_sboxes):
+                    continue
+            else:
+                if any(_box_intersects_rect(ob, cand_rect, pad=8.0) for ob in other_sboxes):
+                    continue
+
+            copy_k += 1
+            planned_for_strip.append(cand_rect)
+            jid = len(jobs_by_work[wk])
+            jobs_by_work[wk].append(
+                {
+                    "id": jid,
+                    "page": pi,
+                    "box": {
+                        "x": nx0 / float(sw),
+                        "y": ny0 / float(sh),
+                        "w": (nx1 - nx0) / float(sw),
+                        "h": (ny1 - ny0) / float(sh),
+                    },
+                    "image": True,
+                }
+            )
+            meta_by_work[wk].append(
+                {
+                    "jid": jid,
+                    "copy_k": copy_k,
+                    "src_id": sid,
+                    "src_row": row,
+                    "orig_cb": orig_cb,
+                    "is_pos": is_pos,
+                }
+            )
+
+    augmented_rows: list[dict[str, Any]] = []
+    seen_rgb_by_src: dict[str, set[str]] = defaultdict(set)
+    for sid, h in src_rgb_hashes.items():
+        seen_rgb_by_src[sid].add(h)
+
+    for wk in sorted(jobs_by_work.keys()):
+        pdf = pdf_map[wk]
+        work_jobs = jobs_by_work[wk]
+        work_meta = meta_by_work[wk]
+        with tempfile.TemporaryDirectory(prefix=f"v2-jitter-{wk}-") as tmp_s:
+            crop_dir = Path(tmp_s)
+            res_list = runner(strip_bin, "crop", pdf, crop_dir, jobs=work_jobs)
+            by_id = {int(r["id"]): r for r in res_list}
+
+            for meta in work_meta:
+                jid = meta["jid"]
+                res = by_id.get(jid)
+                if res is None:
+                    continue
+                rendered_png = crop_dir / f"strip-{jid}.png"
+                if not rendered_png.is_file():
+                    continue
+                src_row = meta["src_row"]
+                src_id = meta["src_id"]
+                orig_cb = meta["orig_cb"]
+                is_pos = meta["is_pos"]
+                jit_id = f"{src_id}_jit{meta['copy_k']}"
+
+                scb = common.parse_crop_bounds(res["bounds"])
+                actual_sw, actual_sh = int(res["scan_width"]), int(res["scan_height"])
+                frame = [float(v) for v in (src_row.get("frame") or [0.0, 0.0, 1.0, 1.0])]
+                actual_to_pdf = [float(v) for v in (res.get("transform") or src_row.get("to_pdf") or src_row["transform"])]
+
+                if max(abs(scb[0] - orig_cb[0]), abs(scb[1] - orig_cb[1])) < min_shift_px:
+                    continue
+
+                jit_img = common.load_image_rgb(rendered_png)
+                if (scb[2] - scb[0]) != jit_img.width or (scb[3] - scb[1]) != jit_img.height:
+                    continue
+                # Ensure 1:1 non-downscaling on both factor=28 and factor=32.
+                oversize = False
+                for cf in (common.QWEN25_FACTOR, 32):
+                    ph, pw = common.smart_resize(
+                        jit_img.height, jit_img.width, factor=cf, min_pixels=common.V2_MIN_PIXELS, max_pixels=common.V2_MAX_PIXELS
+                    )
+                    if pw * ph > common.V2_MAX_PIXELS:
+                        oversize = True
+                        break
+                if oversize:
+                    continue
+
+                rgb_sha = decoded_rgb_sha256(rendered_png)
+                if rgb_sha in seen_rgb_by_src[src_id]:
+                    continue
+
+                vis_crop = vision_markers_to_crop_px(res.get("markers", []), (jit_img.width, jit_img.height))
+                if not is_pos:
+                    # Reject any hard-negative jitter copy where 300-DPI Vision detects a marker!
+                    if vis_crop:
+                        continue
+                    jit_crop_markers: list[dict[str, Any]] = []
+                    jit_gt_pdf: list[dict[str, Any]] = []
+                else:
+                    gray = jit_img.convert("L")
+                    jit_crop_markers = []
+                    jit_gt_pdf = []
+                    ok_all = True
+                    for gm in src_row.get("gt_pdf_markers", []):
+                        lbl = common.normalize_label(str(gm["label"]))
+                        if lbl is None:
+                            ok_all = False
+                            break
+                        proj = pdf_to_crop_px(gm["bbox_2d"], scb, (actual_sw, actual_sh), frame, actual_to_pdf)
+                        if not (
+                            proj[0] >= marker_margin_px
+                            and proj[2] <= jit_img.width - marker_margin_px
+                            and proj[1] >= marker_margin_px
+                            and proj[3] <= jit_img.height - marker_margin_px
+                        ):
+                            ok_all = False
+                            break
+                        tight, _reason = common.verify_and_tighten_ink_box(proj, gray, dpi=dpi)
+                        if tight is None:
+                            ok_all = False
+                            break
+                        tight_clean = [round(v, 2) for v in tight]
+                        tight_pdf = crop_px_to_pdf(tight_clean, scb, (actual_sw, actual_sh), frame, actual_to_pdf)
+                        orig_c = (0.5 * (gm["bbox_2d"][0] + gm["bbox_2d"][2]), 0.5 * (gm["bbox_2d"][1] + gm["bbox_2d"][3]))
+                        new_c = (0.5 * (tight_pdf[0] + tight_pdf[2]), 0.5 * (tight_pdf[1] + tight_pdf[3]))
+                        if abs(orig_c[0] - new_c[0]) > 1.8 or abs(orig_c[1] - new_c[1]) > 1.8:
+                            ok_all = False
+                            break
+                        jit_crop_markers.append({"bbox_2d": tight_clean, "label": lbl})
+                        jit_gt_pdf.append({"bbox_2d": [round(v, 4) for v in gm["bbox_2d"]], "label": lbl})
+                    if not ok_all or not jit_crop_markers:
+                        continue
+                    # Reject if 300-DPI Vision detects an unexpected marker far from all known GT boxes
+                    # (guards against sliding a neighboring footnote marker across the border).
+                    unexpected_vis = False
+                    for vm in vis_crop:
+                        vb = vm["bbox_2d"]
+                        vcx, vcy = 0.5 * (vb[0] + vb[2]), 0.5 * (vb[1] + vb[3])
+                        if not any(
+                            math.hypot(vcx - 0.5 * (km["bbox_2d"][0] + km["bbox_2d"][2]),
+                                       vcy - 0.5 * (km["bbox_2d"][1] + km["bbox_2d"][3])) <= 18.0
+                            for km in jit_crop_markers
+                        ):
+                            unexpected_vis = True
+                            break
+                    if unexpected_vis:
+                        continue
+
+                dst_png = images_dir / f"{jit_id}.png"
+                shutil.copyfile(rendered_png, dst_png)
+                seen_rgb_by_src[src_id].add(rgb_sha)
+
+                src_status = str(src_row.get("consensus_status") or ("agreed_pos" if is_pos else "agreed_neg"))
+                augmented_rows.append(
+                    sanitize_row_privacy(
+                        {
+                            "strip_id": jit_id,
+                            "source_strip_id": src_id,
+                            "augmented": True,
+                            "work_key": wk,
+                            "key": wk,
+                            "page_index": int(src_row["page_index"]),
+                            "image_rel": f"images/{jit_id}.png",
+                            "crop_bounds": scb,
+                            "scan_size": [actual_sw, actual_sh],
+                            "frame": frame,
+                            "to_pdf": actual_to_pdf,
+                            "crop_px_markers": common.sort_markers_canonical(jit_crop_markers),
+                            "gt_pdf_markers": common.sort_markers_canonical(jit_gt_pdf),
+                            "vision_crop_markers": vis_crop,
+                            "shift_px": [scb[0] - orig_cb[0], scb[1] - orig_cb[1]],
+                            "image_sha256": file_sha256(dst_png),
+                            "decoded_rgb_sha256": rgb_sha,
+                            "dhash": common.dhash_image(jit_img),
+                            "note_style": str(src_row.get("note_style", "")),
+                            "layout": str(src_row.get("layout", "")),
+                            "split": "train",
+                            "consensus_status": f"{src_status}_jitter",
+                        }
+                    )
+                )
+
+    return augmented_rows
+
+
 # ---------------------------------------------------------------------------
 # Teacher-only pixel ruler copy, dual-teacher reconciliation, audit sheets
 # ---------------------------------------------------------------------------
@@ -2048,6 +2363,152 @@ def _load_or_run_teacher_cached(
     return result
 
 
+_HYBRID_EXCLUDED_STYLES: frozenset[str] = frozenset({"symbol_footnotes", "mixed_notes"})
+_LIMIT_ERROR_RE = re.compile(r"(?:usage limit|rate limit|quota|limit reached|too many requests|\b429\b)", re.IGNORECASE)
+
+
+def _eligible_for_hybrid_tier1(row: dict[str, Any]) -> bool:
+    """Return True only when a train strip is eligible for Tier-1 (Vision + agy) 2-way agreement."""
+    if str(row.get("split", "")).strip().lower() == "val":
+        return False
+    if str(row.get("note_style", "")).strip().lower() in _HYBRID_EXCLUDED_STYLES:
+        return False
+    vis = row.get("vision_crop_markers")
+    if not isinstance(vis, list) or len(vis) == 0:
+        return False
+    for m in vis:
+        lbl = common.normalize_label(str(m.get("label", ""))) if isinstance(m, dict) else None
+        if lbl is None or lbl in common.VALID_SYMBOLS:
+            return False
+    return True
+
+
+def reconcile_tier1_vision_agy(
+    img: Image.Image,
+    agy_boxes: Sequence[dict[str, Any]],
+    vision_boxes: Sequence[dict[str, Any]],
+    *,
+    center_tol_px: float = 10.0,
+    to_pdf: Sequence[float] | None = None,
+    crop_bounds: list[int] | dict[str, Any] | None = None,
+    scan_size: tuple[int, int] | Sequence[int] | None = None,
+    frame: Sequence[float] = (0.0, 0.0, 1.0, 1.0),
+    dpi: float = 300.0,
+    max_w_pt: float = common.MAX_GLYPH_W_PT,
+    max_h_pt: float = common.MAX_GLYPH_H_PT,
+    min_w_pt: float = common.MIN_GLYPH_W_PT,
+    min_h_pt: float = common.MIN_GLYPH_H_PT,
+) -> dict[str, Any]:
+    """Tier-1 2-way positive consensus between Teacher A (`agy`) and 300-DPI Apple Vision.
+
+    Requires non-empty Vision markers, exact 1-to-1 match on ALL normalized labels with center
+    distance <= `center_tol_px` (10 px), and adaptive Otsu ink tightening + strict <= 18x14 pt
+    PDF bounds on every matched box. Any mismatch falls back to full Codex dual-teacher labeling.
+    """
+    gray = img if img.mode == "L" else img.convert("L")
+    img_size = gray.size
+    has_geom = to_pdf is not None and crop_bounds is not None and scan_size is not None
+
+    norm_a, err_a = _normalize_teacher_list(agy_boxes, img_size)
+    norm_v, err_v = _normalize_teacher_list(vision_boxes, img_size)
+    if err_a or err_v or not norm_a or not norm_v or len(norm_a) != len(norm_v):
+        return {"status": "tier1_fallback", "accepted": False, "reason": "count_or_parse_mismatch"}
+
+    if any(m["label"] in common.VALID_SYMBOLS for m in norm_a) or any(m["label"] in common.VALID_SYMBOLS for m in norm_v):
+        return {"status": "tier1_fallback", "accepted": False, "reason": "symbol_requires_dual_teacher"}
+
+    edges: list[tuple[int, int, float]] = []
+    for i, ma in enumerate(norm_a):
+        ba = ma["bbox_2d"]
+        cxa, cya = 0.5 * (ba[0] + ba[2]), 0.5 * (ba[1] + ba[3])
+        for j, mv in enumerate(norm_v):
+            if ma["label"] != mv["label"]:
+                continue
+            bv = mv["bbox_2d"]
+            cxv, cyv = 0.5 * (bv[0] + bv[2]), 0.5 * (bv[1] + bv[3])
+            dist = math.hypot(cxa - cxv, cya - cyv)
+            if dist <= float(center_tol_px):
+                edges.append((i, j, dist))
+
+    matched = _bipartite_min_cost_match(len(norm_a), len(norm_v), edges)
+    if len(matched) != len(norm_a):
+        return {"status": "tier1_fallback", "accepted": False, "reason": "vision_agy_disagreed"}
+
+    eff_dpi = float(dpi)
+    if has_geom:
+        assert to_pdf is not None and scan_size is not None
+        page_w_pt = math.hypot(float(to_pdf[0]), float(to_pdf[1]))
+        page_h_pt = math.hypot(float(to_pdf[2]), float(to_pdf[3]))
+        fw = float(frame[2]) - float(frame[0])
+        fh = float(frame[3]) - float(frame[1])
+        if page_w_pt > 0 and page_h_pt > 0 and fw > 0 and fh > 0:
+            eff_dpi = 0.5 * (
+                (float(scan_size[0]) / fw) * 72.0 / page_w_pt
+                + (float(scan_size[1]) / fh) * 72.0 / page_h_pt
+            )
+
+    agreed_crop: list[dict[str, Any]] = []
+    agreed_pdf: list[dict[str, Any]] = []
+    pair_dists: list[float] = []
+    for i, _j, dist in matched:
+        lbl = norm_a[i]["label"]
+        # Use Teacher A's ruler-calibrated pixel box as the tightening seed once Vision confirms 1-to-1 agreement.
+        seed_box = norm_a[i]["bbox_2d"]
+        tight, reason = common.verify_and_tighten_ink_box(
+            seed_box,
+            gray,
+            dpi=eff_dpi,
+            max_w_pt=max_w_pt,
+            max_h_pt=max_h_pt,
+            min_w_pt=min_w_pt,
+            min_h_pt=min_h_pt,
+        )
+        if tight is None:
+            return {"status": "tier1_fallback", "accepted": False, "reason": f"tier1_ink_failed:{reason}"}
+        tight_clean = [round(float(v), 2) for v in tight]
+        if has_geom:
+            assert to_pdf is not None and crop_bounds is not None and scan_size is not None
+            pdf_box = crop_px_to_pdf(tight_clean, crop_bounds, scan_size, frame, to_pdf)
+            pdf_w_raw = pdf_box[2] - pdf_box[0]
+            pdf_h_raw = pdf_box[3] - pdf_box[1]
+            read_w_pt, read_h_pt = pdf_reading_dims_pt(tight_clean, scan_size, frame, to_pdf)
+            if (
+                pdf_w_raw <= 0.0
+                or pdf_h_raw <= 0.0
+                or read_w_pt > max_w_pt
+                or read_h_pt > max_h_pt
+                or read_w_pt < min_w_pt
+                or read_h_pt < min_h_pt
+            ):
+                return {"status": "tier1_fallback", "accepted": False, "reason": "tier1_pdf_bounds_exceeded"}
+            agreed_pdf.append({"bbox_2d": [round(v, 4) for v in pdf_box], "label": lbl})
+        agreed_crop.append({"bbox_2d": tight_clean, "label": lbl})
+        pair_dists.append(round(dist, 3))
+
+    for i in range(len(agreed_crop)):
+        bi = agreed_crop[i]["bbox_2d"]
+        ai = max(0.0, bi[2] - bi[0]) * max(0.0, bi[3] - bi[1])
+        for j in range(i + 1, len(agreed_crop)):
+            bj = agreed_crop[j]["bbox_2d"]
+            ix0, iy0 = max(bi[0], bj[0]), max(bi[1], bj[1])
+            ix1, iy1 = min(bi[2], bj[2]), min(bi[3], bj[3])
+            if ix1 > ix0 and iy1 > iy0:
+                inter = (ix1 - ix0) * (iy1 - iy0)
+                aj = max(0.0, bj[2] - bj[0]) * max(0.0, bj[3] - bj[1])
+                denom = ai + aj - inter
+                if denom > 0 and (inter / denom) >= 0.30:
+                    return {"status": "tier1_fallback", "accepted": False, "reason": "tier1_overlapping_boxes"}
+
+    return {
+        "status": "agreed_pos_tier1_vision_agy",
+        "accepted": True,
+        "crop_px_markers": common.sort_markers_canonical(agreed_crop),
+        "gt_pdf_markers": common.sort_markers_canonical(agreed_pdf) if has_geom else [],
+        "reason": "tier1_vision_agy_consensus",
+        "details": {"matched": len(matched), "center_dists_px": pair_dists},
+    }
+
+
 def label_strips(
     rows: Sequence[dict[str, Any]],
     *,
@@ -2055,6 +2516,8 @@ def label_strips(
     out_dir: Path,
     workers: int = 4,
     center_tol_px: float = 14.0,
+    hybrid_vision_tier1: bool = False,
+    tier1_center_tol_px: float = 10.0,
     agy_model: str = TEACHER_AGY_MODEL,
     codex_model: str = TEACHER_CODEX_MODEL,
     teacher_a_runner: Callable[[Path, tuple[int, int]], dict[str, Any]] | None = None,
@@ -2062,7 +2525,15 @@ def label_strips(
     render_sheets: bool = True,
     max_per_sheet: int = 12,
 ) -> dict[str, Any]:
-    """Run dual-teacher consensus labeling with resumable per-strip caches and visual audit sheets."""
+    """Run dual-teacher consensus labeling with resumable per-strip caches and visual audit sheets.
+
+    When `hybrid_vision_tier1=True` (train splits only; never `val`, never symbol/mixed works,
+    never empty-Vision hard negatives): strips where 300-DPI Apple Vision and Teacher A (`agy`)
+    agree 1-to-1 on ALL normalized labels within `<= tier1_center_tol_px` (10 px) and pass Otsu
+    ink + `<= 18x14 pt` PDF bounds are accepted as `agreed_pos_tier1_vision_agy` without calling
+    Teacher B (`codex`). All other strips run full dual-teacher (`agy` + `codex`) or 3-way
+    (`vision` + `agy` + `codex`) hard-negative consensus.
+    """
     pack_root = Path(pack_dir)
     out_root = Path(out_dir)
     ruler_dir = out_root / "ruler_copies"
@@ -2075,7 +2546,7 @@ def label_strips(
     run_a = teacher_a_runner or (lambda rpng, sz: run_teacher_agy(rpng, sz, model=agy_model))
     run_b = teacher_b_runner or (lambda rpng, sz: run_teacher_codex(rpng, sz, model=codex_model))
 
-    def _process_one(idx: int, row: dict[str, Any]) -> tuple[int, dict[str, Any], dict[str, Any]]:
+    def _process_one(idx: int, row: dict[str, Any]) -> tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]:
         sid = v2_train.row_strip_id(row, idx)
         clean_png = v2_train.resolve_image_path(pack_root, row)
         img = common.load_image_rgb(clean_png)
@@ -2084,18 +2555,40 @@ def label_strips(
         if not ruler_png.is_file():
             draw_pixel_ruler_copy(clean_png, ruler_png)
 
+        call_stats = {"codex_invoked": False, "tier1_shortcut": False, "codex_limit_error": False}
+
         res_a = _load_or_run_teacher_cached(
             cache_a_dir / f"{sid}.json",
             image_sha256=img_sha,
             model=agy_model,
             runner_fn=lambda: run_a(ruler_png, img.size),
         )
+        geom = v2_train.extract_geometry(row)
+
+        if hybrid_vision_tier1 and res_a.get("ok") and _eligible_for_hybrid_tier1(row):
+            t1 = reconcile_tier1_vision_agy(
+                img,
+                res_a["boxes"],
+                row["vision_crop_markers"],
+                center_tol_px=tier1_center_tol_px,
+                to_pdf=geom[3] if geom is not None else None,
+                crop_bounds=geom[0] if geom is not None else None,
+                scan_size=geom[1] if geom is not None else None,
+                frame=geom[2] if geom is not None else (0.0, 0.0, 1.0, 1.0),
+            )
+            if t1["accepted"]:
+                call_stats["tier1_shortcut"] = True
+                return idx, row, t1, call_stats
+
+        call_stats["codex_invoked"] = True
         res_b = _load_or_run_teacher_cached(
             cache_b_dir / f"{sid}.json",
             image_sha256=img_sha,
             model=codex_model,
             runner_fn=lambda: run_b(ruler_png, img.size),
         )
+        if not res_b.get("ok") and _LIMIT_ERROR_RE.search(str(res_b.get("error") or "")):
+            call_stats["codex_limit_error"] = True
 
         if not res_a.get("ok") or not res_b.get("ok"):
             rec = {
@@ -2107,7 +2600,6 @@ def label_strips(
                 "details": {"err_a": res_a.get("error"), "err_b": res_b.get("error")},
             }
         else:
-            geom = v2_train.extract_geometry(row)
             rec = reconcile_teacher_boxes(
                 img,
                 res_a["boxes"],
@@ -2120,9 +2612,9 @@ def label_strips(
                 scan_size=geom[1] if geom is not None else None,
                 frame=geom[2] if geom is not None else (0.0, 0.0, 1.0, 1.0),
             )
-        return idx, row, rec
+        return idx, row, rec, call_stats
 
-    ordered_results: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
+    ordered_results: list[tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]] = []
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
         futs = [pool.submit(_process_one, idx, row) for idx, row in enumerate(rows)]
         for fut in as_completed(futs):
@@ -2132,9 +2624,18 @@ def label_strips(
     accepted_rows: list[dict[str, Any]] = []
     rejected_rows: list[dict[str, Any]] = []
     status_counts: Counter[str] = Counter()
+    codex_invoked = 0
+    tier1_shortcuts = 0
+    codex_limit_errors = 0
 
-    for _idx, row, rec in ordered_results:
+    for _idx, row, rec, cstats in ordered_results:
         status_counts[rec["status"]] += 1
+        if cstats["codex_invoked"]:
+            codex_invoked += 1
+        if cstats["tier1_shortcut"]:
+            tier1_shortcuts += 1
+        if cstats["codex_limit_error"]:
+            codex_limit_errors += 1
         annotated = sanitize_row_privacy(dict(row))
         annotated["consensus_status"] = rec["status"]
         annotated["consensus_reason"] = rec["reason"]
@@ -2160,6 +2661,10 @@ def label_strips(
         "total": len(rows),
         "accepted": len(accepted_rows),
         "rejected": len(rejected_rows),
+        "hybrid_vision_tier1": bool(hybrid_vision_tier1),
+        "tier1_shortcuts": tier1_shortcuts,
+        "codex_invoked": codex_invoked,
+        "codex_limit_errors": codex_limit_errors,
         "status_counts": dict(sorted(status_counts.items())),
         "audit_sheets": audit_sheets,
     }
@@ -2865,6 +3370,8 @@ def _cmd_label_strips(args: argparse.Namespace) -> int:
         out_dir=Path(args.out),
         workers=args.workers,
         center_tol_px=args.center_tol_px,
+        hybrid_vision_tier1=args.hybrid_vision_tier1,
+        tier1_center_tol_px=args.tier1_center_tol_px,
         agy_model=args.agy_model,
         codex_model=args.codex_model,
         render_sheets=not args.no_audit_sheets,
@@ -2995,6 +3502,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_lbl.add_argument("--out", required=True, help="Output directory for teacher_cache/, accepted.jsonl, audit_sheets/")
     p_lbl.add_argument("--workers", type=int, default=4)
     p_lbl.add_argument("--center-tol-px", type=float, default=14.0)
+    p_lbl.add_argument(
+        "--hybrid-vision-tier1",
+        action="store_true",
+        help="Train-only Tier-1 shortcut: accept 1-to-1 Vision+agy matches (<=10px) without Codex; never used on val/symbol/mixed/negatives",
+    )
+    p_lbl.add_argument("--tier1-center-tol-px", type=float, default=10.0)
     p_lbl.add_argument("--agy-model", default=TEACHER_AGY_MODEL)
     p_lbl.add_argument("--codex-model", default=TEACHER_CODEX_MODEL)
     p_lbl.add_argument("--no-audit-sheets", action="store_true")
