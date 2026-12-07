@@ -73,8 +73,13 @@ struct ProcessorCatalogueRecord: Encodable, Sendable {
     }
 
     struct SourcePage: Sendable {
-        let id = UUID()
+        let id: UUID
         let roles: [String]
+
+        init(id: UUID = UUID(), roles: [String]) {
+            self.id = id
+            self.roles = roles
+        }
     }
 
     let schema = CatalogueRecord.schema

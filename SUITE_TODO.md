@@ -840,7 +840,6 @@ Owner-queued 2026-12-04 for 1.1 (runs below `TIER RC` so 1.0 release-candidate b
 
 
 
-- [ ] **W52.proc-spread-split-build — Opt-in non-destructive two-page facing-spread auto-splitter on Processor intake [M · Tier-2]** (lane: processor) (uses: build,vm) (blocked-on: W52.proc-spread-split-survey) — Implement the algorithm/library selected in `W52.proc-spread-split-survey` as an opt-in intake transform in Processor (supporting both LTR and RTL binding order). Strictly non-destructive: preserve the unsplit original photograph untouched in `Preservation/`, emit clean left/right reading pages into the OCR/PDF pipeline (integrating cleanly with rotation agreement, deskew, page numbering, and resume manifests), and abstain/keep whole when gutter confidence is low rather than cutting through text. Verify with synthetic and real photographed-spread regression fixtures, headless render guards, and a VM UI check. [Survey and build plan](execution-plans/items/W52.proc-spread-split-build.md).
 
 
 - [ ] **W52.capture-android-aoa-smoke — Verify wired Android Capture on a physical phone [S · owner]** (lane: processor) (uses: light) (needs: owner) — Use a signed Mac app and Android APK with a real data cable. Confirm pairing with debugging and phone networking off, interrupted-upload recovery and Finish on scratch, then check the explicit ADB and Wi-Fi fallbacks. [Device checklist](execution-plans/items/W52.capture-android-aoa-smoke.md).

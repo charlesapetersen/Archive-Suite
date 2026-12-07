@@ -296,8 +296,9 @@ extension OCRProcessor {
         guard !Task.isCancelled else { return stop() }
 
         // Merge multi-page documents (before collection organization moves files).
-        if mergeDocuments {
-            await performDocumentMerging(files: files, outputDirectory: plan.outputDirectory, runConfig: runConfig)
+        if mergeDocuments || catalogueRun?.facingSpreads != nil {
+            await performDocumentMerging(files: files, outputDirectory: plan.outputDirectory, runConfig: runConfig,
+                                         mergeDocuments: mergeDocuments)
         } else if linksPrintedNotes || linksPrintedNavigation {
             // Legacy Resume can read a new Merge Documents choice after deferring links on the saved outputs.
             await linkRegeneratedStandalones(excluding: [])
@@ -573,9 +574,9 @@ extension OCRProcessor {
         for url in deferredOutputs.keys where !wanted.contains(url) { deferredOutputs[url] = nil }
         guard !work.isEmpty else { return }
         // For known multi-page outputs, resolve the note references once the segment is assembled.
-        let mergeFiles = lateRunOutputSettings(for: nil).mergeDocuments
-            ? Set(multiPageSegmentsForMerge(files: jobs.map(\.sourceURL)).flatMap(\.pdfURLs))
-            : []
+        let mergeFiles = Set(outputMergeSegments(files: jobs.map(\.sourceURL),
+                                                  mergeDocuments: lateRunOutputSettings(for: nil).mergeDocuments)
+            .flatMap(\.pdfURLs))
         // The layer reads the page with Vision again. On full-size photos, parallel requests can
         // spend much longer waiting for Vision's neural-engine work than a single request at a time.
         for (index, entry) in work.enumerated() {

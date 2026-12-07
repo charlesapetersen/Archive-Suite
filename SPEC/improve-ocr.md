@@ -110,10 +110,11 @@ Processor opens it with `PreservationCopy.open`, checked against the identity em
 the bytes are the ones the map's digest names; it never downloads an offline copy and never writes in the
 Preservation folder. The original is turned to match the reading page, which the reader reads with rotation off: an
 upright JPEG keeps its compressed image data, anything else goes as an upright JPEG decoded at most 12,000 px on
-its long side; neither carries the original's location (GPS) metadata. The whole original is sent, since the Processor
-files one reading page per intake image. The
-turn comes from searching small grey renditions of the original at each quarter turn for the reading page; no clear
-winner is a fallback. The same reader runs either way, with its size target and the collection's sharing switches.
+its long side. Neither carries the original's location (GPS) metadata. For a whole image, the turn
+comes from searching small grey renditions of the original at each quarter turn for the reading page.
+With a facing-page map, Processor uses the saved turn and seam to reconstruct just the requested side
+at full resolution. The same reader runs either way, with its size target and the collection's sharing
+switches.
 A page with no recorded copy, or one that is missing, offline, unverified, unreadable or unmatched, is read from the
 reading PDF's image as before, and the review names, for every page, the Preservation Copy it read or why it read the
 reading PDF (`ReOCRImageInput`).

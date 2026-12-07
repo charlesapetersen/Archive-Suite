@@ -378,7 +378,13 @@ enum ProcessorUITestConfiguration {
     /// The app owns the temporary executable so the runner's container cannot hide it from Process.
     private static func claudeFixture() -> URL? {
         let script: String
-        if arguments.contains("-APUITestLiveCaptureLabelReader") {
+        if arguments.contains("-APUITestFacingSpreadReader") {
+            script = #"""
+                #!/bin/sh
+                /bin/cat >/dev/null
+                printf '%s\n' '{"type":"result","result":"[document_start]\n[rotate_0]\nScratch facing-pages reading."}'
+                """#
+        } else if arguments.contains("-APUITestLiveCaptureLabelReader") {
             script = #"""
                 #!/bin/sh
                 /bin/cat >/dev/null

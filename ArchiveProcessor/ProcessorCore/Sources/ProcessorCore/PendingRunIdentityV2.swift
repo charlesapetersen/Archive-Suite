@@ -30,6 +30,7 @@ public struct PendingRunIdentityV2<Model: Encodable, Gateway: Encodable, LocalAg
     private let completedOutputPaths: [String: String]?
     private let mixedPDFOutcomes: [MixedPDF]?
     private let visionPhotoRetryIndices: [Int]?
+    private let facingSpreadDigest: String?
 
     public init(
         provider: String,
@@ -53,7 +54,8 @@ public struct PendingRunIdentityV2<Model: Encodable, Gateway: Encodable, LocalAg
         completedResults: [String: Result],
         completedOutputPaths: [String: String]?,
         mixedPDFOutcomes: [MixedPDF]?,
-        visionPhotoRetryIndices: [Int]?
+        visionPhotoRetryIndices: [Int]?,
+        facingSpreadDigest: String? = nil
     ) {
         self.provider = provider
         self.model = model
@@ -77,5 +79,6 @@ public struct PendingRunIdentityV2<Model: Encodable, Gateway: Encodable, LocalAg
         self.completedOutputPaths = completedOutputPaths
         self.mixedPDFOutcomes = mixedPDFOutcomes
         self.visionPhotoRetryIndices = visionPhotoRetryIndices
+        self.facingSpreadDigest = facingSpreadDigest
     }
 }

@@ -176,6 +176,7 @@ struct DocumentSegmentReviewSheet: View {
                                 isFocused: idx == focusedIndex,
                                 showDocumentClasses: showDocClasses,
                                 rotationOnly: rotationOnly,
+                                fixedFacingPage: processor.facingPageURLs.contains(processor.documentReviewItems[idx].fileURL),
                                 checked: processor.reviewCheckedFileIndices.contains(
                                     processor.documentReviewItems[idx].fileIndex),
                                 coverOptions: options,
@@ -374,6 +375,7 @@ struct DocumentReviewRow: View {
     var showDocumentClasses: Bool = true
     /// Dedicated rotation-review pass: show only the rotation control, no classification/remove.
     var rotationOnly: Bool = false
+    var fixedFacingPage = false
     /// The user answered the flagged boundary before this page (W36.seg-opt-review).
     var checked: Bool = false
     /// W49.proc-s047-cover-select — set on the first page of an enclosure whose OCR-proposed cover no longer
@@ -463,7 +465,9 @@ struct DocumentReviewRow: View {
                 }
 
                 // Rotation radio buttons — only in the dedicated rotation-review pass.
-                if rotationOnly {
+                if rotationOnly && fixedFacingPage {
+                    Text("Orientation set with facing pages").font(.caption).foregroundStyle(.secondary)
+                } else if rotationOnly {
                     HStack(spacing: 8) {
                         Text("Rotate:")
                             .font(.caption)
@@ -479,7 +483,7 @@ struct DocumentReviewRow: View {
             Spacer()
 
             // Remove / restore button (segmentation review only).
-            if !rotationOnly {
+            if !rotationOnly && !fixedFacingPage {
                 Button {
                     item.markedForRemoval.toggle()
                 } label: {

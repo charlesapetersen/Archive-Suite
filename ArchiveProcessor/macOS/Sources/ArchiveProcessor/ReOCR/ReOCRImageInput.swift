@@ -3,6 +3,7 @@ import CoreGraphics
 import Darwin
 import Foundation
 import ImageIO
+import ProcessorCore
 import UniformTypeIdentifiers
 
 // MARK: - Improve OCR: the image a page is read from (W49.proc-reocr-preservation, owner call 34)
@@ -19,10 +20,8 @@ import UniformTypeIdentifiers
 /// The original is turned to match the reading page, which was made upright when the file was made (the reader runs with
 /// rotation off). The turn is found by searching a small grey rendition of the original, at each quarter turn, for the
 /// reading page at several sizes and every position (the reading copy may be cropped from it); a page whose best turn
-/// is not clearly better than the others falls back rather than risk a sideways reading. The whole original is sent: the
-/// Processor files one reading page per intake image (a PDF original maps a page per page), so the original holds no
-/// other page's text; a future feature that splits one image into several reading pages must send only the matched
-/// region instead. The input goes through the same reader, with the same request constraints (its size target) and the
+/// is not clearly better than the others falls back rather than risk a sideways reading. The
+/// saved facing-page mask selects just the requested side when both pages share one original. The input goes through the same reader, with the same request constraints (its size target) and the
 /// collection's sharing settings, as the reading PDF's image would.
 enum ReOCRImageInput {
     enum Source: Sendable, Equatable {
@@ -147,6 +146,14 @@ enum ReOCRImageInput {
     /// Writes the original, turned to match the reading page, as a JPEG at `url`; nil on success, else why not.
     static func writeOriginal(_ original: PreservationCopy.Original, matching pdf: Data, pageIndex: Int,
                               to url: URL) -> Fallback? {
+        if let crop = original.selection.facingPage {
+            guard let image = FacingSpread.orientedImage(original.bytes, quarterTurns: crop.quarterTurns),
+                  let half = FacingSpread.render(image, crop: crop),
+                  let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+            else { return .unreadable }
+            CGImageDestinationAddImage(destination, half, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+            return CGImageDestinationFinalize(destination) ? nil : .unreadable
+        }
         guard let document = ReOCRPreservationCheck.document(pdf), let page = document.page(at: pageIndex + 1),
               let target = signatureImage(of: page) else { return .unreadable }
         // A PDF original: its mapped page, as the reading PDF's own pages are prepared (the embedded JPEG when that is

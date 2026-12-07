@@ -14,6 +14,8 @@ struct OCRView: View {
     let isActive: Bool
 
     // Persisted via @AppStorage (UserDefaults)
+    @AppStorage(DefaultsKeys.splitFacingPages) private var splitFacingPages = false
+    @AppStorage(DefaultsKeys.facingSpreadOrder) private var facingSpreadOrder: FacingSpread.Order = .leftToRight
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
     @AppStorage(DefaultsKeys.selectedThinking) private var selectedThinking: ThinkingLevel = .low
     @AppStorage(DefaultsKeys.ocrPostCorrection) private var ocrPostCorrection = false
@@ -786,6 +788,15 @@ struct OCRView: View {
             if !KeychainHelper.isHeadlessTestMode { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
             if let path = UserDefaults.standard.string(forKey: DefaultsKeys.outputDirectory), FileManager.default.fileExists(atPath: path) {
                 outputDirectory = URL(fileURLWithPath: path)
+            }
+        }
+        .sheet(item: Binding(get: { processor.facingSpreadProposal }, set: { value in
+            if value == nil, processor.facingSpreadProposal != nil, processor.facingSpreadChoice == nil {
+                processor.facingSpreadChoice = .keepWhole
+            }
+        })) { proposal in
+            FacingSpreadReviewView(proposal: proposal) { choice in
+                if processor.facingSpreadProposal?.id == proposal.id { processor.facingSpreadChoice = choice }
             }
         }
         .sheet(item: $collectionInterview) { target in
@@ -1800,6 +1811,7 @@ struct OCRView: View {
     private var fileList: some View {
         let visibleFiles = filteredFiles
         let fileIndices = indicesByFile
+        let facing = processor.facingSpreadsByOriginal
         let jobsBySource = Dictionary(processor.jobs.map { ($0.sourceURL, $0) }, uniquingKeysWith: { _, last in last })
         return ZStack {
             ScrollViewReader { scrollProxy in
@@ -1809,19 +1821,25 @@ struct OCRView: View {
                     }
                     ForEach(visibleFiles, id: \.self) { url in
                         let index = fileIndices[url] ?? 0
-                        let job = jobsBySource[url].map { processor.automaticReviewPreview(for: $0) }
+                        let pair = facing[url] ?? []
+                        let pageJobs = pair.compactMap { jobsBySource[$0] }
+                        let rowJob = pageJobs.first(where: { $0.status == .failed }) ?? pageJobs.first ?? jobsBySource[url]
+                        let job = rowJob.map { processor.automaticReviewPreview(for: $0) }
                         let itemID = job?.id.uuidString ?? url.path
                         FileRowView(
                             url: url,
                             job: job,
                             showTags: processor.awaitingFinalReview,
                             isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
-                            isReOCRSource: processor.reOCRSourceURLs.contains(url),
+                            isReOCRSource: processor.reOCRSourceURLs.contains(url) || !pair.isEmpty,
                             actions: ItemActionHandler { action, id in performFileAction(action, on: id) },
                             isExpanded: expandedFileID == itemID,
                             presetClassification: capturePreGroupedClassification(at: index)
                         )
-                        .overlay(alignment: .bottomTrailing) { pageKindLine(url) }
+                        .overlay(alignment: .bottomTrailing) {
+                            if pair.isEmpty { pageKindLine(url) }
+                            else { Text("2 reading pages").font(.caption).foregroundStyle(.secondary).padding(.trailing, 8) }
+                        }
                         .contentShape(Rectangle())
                         .id(url)
                         .accessibilityElement(children: .contain)
@@ -2041,7 +2059,8 @@ struct OCRView: View {
 
     private func performFileAction(_ action: ItemAction, on itemID: String) {
         guard let jobIndex = processor.jobs.firstIndex(where: { $0.id.uuidString == itemID }) else { return }
-        if processor.reOCRSourceURLs.contains(processor.jobs[jobIndex].sourceURL) {
+        if processor.reOCRSourceURLs.contains(processor.jobs[jobIndex].sourceURL)
+            || processor.completedFacingPages.contains(processor.jobs[jobIndex].sourceURL) {
             guard action == .viewText else { return }
         }
         switch action {
@@ -2717,7 +2736,9 @@ struct OCRView: View {
                 gatewayConfig: gateway,
                 localAgent: currentLocalAgentConfig,
                 postCorrectionRequested: ocrPostCorrection && !useGateway && !useLocalAgent,
-                chatGPTWindowRoute: chatGPTWindowRoute
+                chatGPTWindowRoute: chatGPTWindowRoute,
+                facingSpreadOrder: splitFacingPages ? facingSpreadOrder : nil,
+                reviewSpread: { proposal in await processor.askAboutFacingSpread(proposal) }
             )
         }
     }

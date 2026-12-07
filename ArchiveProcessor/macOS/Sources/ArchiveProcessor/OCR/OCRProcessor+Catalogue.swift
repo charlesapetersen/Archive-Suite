@@ -160,6 +160,7 @@ extension OCRProcessor {
         let preOCRed: Bool
         let mergeInputs: [CatalogueMergeInput]?
         let preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
+        let facingPages: [URL: (spread: FacingSpreadIntake, crop: PreservationCopy.FacingPage, id: UUID)]
         let migration: MigrationIntake.Sidecar?
     }
 
@@ -171,6 +172,11 @@ extension OCRProcessor {
         do {
             if run.files == nil {
                 statusMessage = "Preparing PDFs for filing…"
+                if run.facingSpreads != nil {
+                    try await PDFGenerator.runWorker(priority: .utility) { [run] in
+                        try run.materializeFacingSpreads(repairing: false)
+                    }
+                }
                 let written = await writtenCatalogueIdentities(run: run, preOCRed: preOCRed)
                 try Task.checkCancellation()
                 run.inputJournalDigests = try catalogueInputJournalDigests(for: run)
@@ -235,6 +241,7 @@ extension OCRProcessor {
             catalogueFilingWarning += " Known batch results were filed. The interrupted submission record is saved at \(archivedBatch.path)."
         }
         if unfiled.isEmpty, run.hasWorkingDirectory { try? FileManager.default.removeItem(at: run.workingRoot) }
+        completedFacingSpreads = run.facingSpreadsByOriginal
         catalogueRun = nil
         catalogueDocumentFields = [:]
         return moves
@@ -286,6 +293,15 @@ extension OCRProcessor {
         for job in jobs {
             if let pdf = work[job.sourceURL] { sourcesByPDF[pdf, default: []].append(job.sourceURL) }
         }
+        for pair in run.spreadPairs {
+            guard let merged = work[pair[0]], merged == work[pair[1]],
+                  let contributions = catalogueMergeInputs[merged],
+                  let index = contributions.firstIndex(where: { $0.intake == pair[0] }),
+                  index + 1 < contributions.count, contributions[index + 1].intake == pair[1],
+                  pair.allSatisfy({ source in jobs.contains(where: { $0.sourceURL == source && $0.status == .succeeded }) })
+            else { throw FacingSpreadFilingFailure() }
+        }
+        let facingPages = run.facingPages
         var seen = Set<URL>()
         let distinct = jobs.compactMap { work[$0.sourceURL] }.filter { seen.insert($0).inserted }
         var migrationBySource: [URL: StagedMigrationBatch.Group] = [:]
@@ -409,7 +425,10 @@ extension OCRProcessor {
             guard exports.allSatisfy({ run.contains($0.prepared) }) else { throw CocoaError(.fileWriteInvalidFileName) }
             return DraftFile(pdf: pdf, sources: sources, destination: destination, identity: identity,
                              document: document, fileFields: fileFields, exports: exports, preOCRed: preOCRed,
-                             mergeInputs: catalogueMergeInputs[pdf], preservationIntake: run.preservationIntake,
+                             mergeInputs: catalogueMergeInputs[pdf],
+                             preservationIntake: activeRunConfig?.keepPreservationCopies != false
+                                || sources.contains(where: { facingPages[$0] != nil }) ? run.preservationIntake : nil,
+                             facingPages: facingPages,
                              migration: migrationBySource[first]?.record)
         }
     }
@@ -452,6 +471,10 @@ extension OCRProcessor {
         }
     }
 
+    private struct FacingSpreadFilingFailure: LocalizedError {
+        var errorDescription: String? { "Both facing pages must be readable and filed together. Resume to finish the pair." }
+    }
+
     struct CatalogueMergeInput: Sendable {
         let intake: URL
         let derivative: URL
@@ -463,6 +486,14 @@ extension OCRProcessor {
         throws -> [ProcessorPreservationFiling.LogicalPage] {
         func pagesForSource(_ url: URL, range: ArraySlice<ProcessorCatalogueRecord.SourcePage>)
             throws -> [ProcessorPreservationFiling.LogicalPage] {
+            if let facing = draft.facingPages[url] {
+                guard range.count == 1, range.first?.id == facing.id,
+                      let original = intake[facing.spread.original],
+                      original.source.fingerprint == facing.spread.sourceFingerprint else {
+                    throw PreservationCopy.Failure.unverified
+                }
+                return [.init(source: original, originalPageIndex: 0, facingPage: facing.crop)]
+            }
             guard let original = intake[url] else { throw PreservationCopy.Failure.unverified }
             var physical = 0
             return range.enumerated().map { index, page in
@@ -529,6 +560,23 @@ extension OCRProcessor {
                     pdf.page(at: $0)?.string?.hasPrefix(PDFGenerator.imagePlaceholderPrefix) == true
                 }) else { throw StagedMigrationBatch.Failure.incompleteOutput }
             }
+            if let merge = draft.mergeInputs, merge.contains(where: { draft.facingPages[$0.intake] != nil }) {
+                var offset = 0
+                for input in merge {
+                    guard let part = PDFDocument(url: input.derivative) else { throw FacingSpreadFilingFailure() }
+                    let count = PDFPageRole.roles(of: part).filter { $0 != .text }.count
+                    guard count > 0, count <= sourcePages.count - offset else { throw FacingSpreadFilingFailure() }
+                    if let facing = draft.facingPages[input.intake] {
+                        guard count == 1, let scan = part.page(at: 0),
+                              scan.string?.hasPrefix(PDFGenerator.imagePlaceholderPrefix) != true else {
+                            throw FacingSpreadFilingFailure()
+                        }
+                        sourcePages[offset] = .init(id: facing.id, roles: sourcePages[offset].roles)
+                    }
+                    offset += count
+                }
+                guard offset == sourcePages.count else { throw FacingSpreadFilingFailure() }
+            }
             let preservation = try draft.preservationIntake.map { intake in
                 let inputs = try Self.preservationPages(for: draft, pages: sourcePages, intake: intake)
                 return try ProcessorPreservationFiling(fileID: draft.identity.fileID, pages: sourcePages, inputs: inputs)
@@ -540,7 +588,7 @@ extension OCRProcessor {
             if let migration = draft.migration {
                 data = try migration.applying(to: CatalogueRecord(json: data)).originalJSON
             }
-            let prepared = workingRoot.appendingPathComponent(draft.identity.fileID.uuidString + ".prepared.pdf")
+            let prepared = workingRoot.appendingPathComponent(draft.identity.fileID.uuidString + "-" + UUID().uuidString + ".prepared.pdf")
             // A working PDF written with its identity is filed as it is; any other gets a copy that adds one.
             let carried = try Data(contentsOf: draft.pdf)
             let bytes: Data

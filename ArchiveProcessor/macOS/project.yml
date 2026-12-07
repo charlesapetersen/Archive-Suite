@@ -145,6 +145,7 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources:
+      - path: Tests/Shared
       - path: Tests/ArchiveProcessorTests
         excludes: [Fixtures]
       - path: Sources/ArchiveProcessor/Models/ProcessingQueueStore.swift
@@ -170,6 +171,7 @@ targets:
     platform: macOS
     sources:
       - Tests/ArchiveProcessorUITests
+      - Tests/Shared
       - path: ../scripts/fake_messages_codex.sh
         buildPhase: resources
       - path: ../../packages/UITestSupport/Runner   # W40.e9 layout guard, shared by every UI suite

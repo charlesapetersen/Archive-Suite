@@ -123,6 +123,21 @@ For models that support low/high thinking, include a dropdown: Low / High.
 
 ---
 
+
+### Facing pages in Process Files
+
+Settings › Advanced › Split facing pages opts a standard image run into looking for open bindings.
+Binding order sets which side is read first. The whole-photo preview shows the proposed seam and order,
+with Split Pages, Keep Whole, and Turn 180°. After a turn Processor checks the seam again before reading
+either side. A weak seam, an unsafe cut, or a cropped or curved binding that cannot be verified continues
+as one image. Both sides of an accepted spread enter the ordinary OCR and deskew stages as reading
+pages and are filed together. Their original can be viewed as a whole. Improve OCR rereads the chosen
+side from that same verified original.
+
+PDF routes, capture handoffs, Migration Kit, paid batches, Copy Source Tags, and runs exporting
+separate originals keep the photograph whole. The setting can add one OCR read per accepted spread.
+If a split is included in a document merge, the preservation record covers every page of that PDF.
+
 ## OCR Output Format
 
 ### Per-file output

@@ -4,6 +4,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 import PDFKit
+import ProcessorCore
 
 extension TextLayerTestDriver {
     static func catalogueRecord(at url: URL?) -> CatalogueRecord? {
@@ -32,6 +33,194 @@ extension TextLayerTestDriver {
             try await batchCatalogueFiling(dir: dir, image: image)
         } catch {
             check("10 catalogue recovery fixtures", false, "\(error)")
+        }
+    }
+
+    /// Actual PageReader, PDF preparation, merge, source lookup and Improve OCR, on synthetic scratch images.
+    static func facingSpreadChecks(in dir: URL, fixtures: URL) async {
+        do {
+            let fm = FileManager.default
+            let names = ["synthetic-spread.png", "synthetic-ambiguous.png", "synthetic-single.png"]
+            let sources = try names.map { name in
+                let destination = dir.appendingPathComponent(name)
+                try fm.copyItem(at: fixtures.appendingPathComponent(name), to: destination)
+                return destination
+            }
+            let bytes = try Data(contentsOf: sources[0])
+            let model = LLMModel.appleVisionModels[0]
+            for order in FacingSpread.Order.allCases {
+                let output = dir.appendingPathComponent(order.rawValue, isDirectory: true)
+                try fm.createDirectory(at: output, withIntermediateDirectories: false)
+                guard SettingsLayerStore.shared.updateCollection(in: output, { doc in
+                    _ = doc.collection.set(.straightenReadingCopy, .bool(true), source: .setByUser(Date()))
+                    _ = doc.collection.set(.searchableFor, .strings(order == .rightToLeft ? ["*/*"] : []),
+                                           source: .setByUser(Date()))
+                }) != nil else { throw CocoaError(.fileWriteUnknown) }
+                let processor = OCRProcessor()
+                processor.taggingMode = .none
+                processor.rotationMode = .off
+                processor.reviewRotation = false
+                var stopped = false
+                if order == .rightToLeft {
+                    OCRProcessor.deferredWritePassHook = { processor in
+                        guard !stopped else { return }
+                        stopped = true
+                        processor.cancel()
+                    }
+                }
+                let task = Task {
+                    await processor.startProcessing(
+                        files: sources, provider: .appleVision, model: model, thinkingLevel: nil, apiKey: "",
+                        outputDirectory: output, batchMode: false, enableTagging: false,
+                        reviewFreshDocumentSegmentation: false, segmentationContext: .init(), facingSpreadOrder: order)
+                }
+                processor.processingTask = task
+                await task.value
+                OCRProcessor.deferredWritePassHook = nil
+                let active: OCRProcessor
+                if order == .rightToLeft {
+                    guard let saved = OCRProcessor.savedCatalogueRun(), let half = saved.spreadPairs.first?.last else {
+                        check("spread stop preserves ordered pair", false, processor.statusMessage)
+                        return
+                    }
+                    try fm.removeItem(at: half)
+                    try (bytes + Data([0])).write(to: sources[0], options: .atomic)
+                    let resumed = OCRProcessor()
+                    await resumed.resumeRun(apiKey: "")
+                    let visiblePDFs = try fm.contentsOfDirectory(atPath: output.path)
+                        .filter { !$0.hasPrefix(".") && $0.hasSuffix(".pdf") }
+                    check("spread resume refuses a changed physical source before filing",
+                          !fm.fileExists(atPath: half.path) && OCRProcessor.savedCatalogueRun() != nil
+                            && visiblePDFs.isEmpty && resumed.statusMessage.contains("could not be verified"),
+                          resumed.statusMessage)
+                    try bytes.write(to: sources[0], options: .atomic)
+                    let obstruction = output.appendingPathComponent(PreservationCopy.directoryName)
+                    try Data("reserved by the test".utf8).write(to: obstruction, options: .withoutOverwriting)
+                    await resumed.resumeRun(apiKey: "")
+                    let prematurelyFiled = try fm.contentsOfDirectory(atPath: output.path)
+                        .contains { $0.hasPrefix("synthetic-spread") && $0.hasSuffix(".pdf") }
+                    check("spread keeps the prepared pair when Preservation cannot issue a receipt",
+                          !prematurelyFiled && OCRProcessor.savedCatalogueRun()?.files != nil, resumed.statusMessage)
+                    try fm.removeItem(at: obstruction)
+                    await resumed.resumeRun(apiKey: "")
+                    // A second Resume must not produce another file.
+                    await resumed.resumeRun(apiKey: "")
+                    active = resumed
+                } else {
+                    active = processor
+                }
+                let outputs = Set(active.outputURLMap.values)
+                guard outputs.count == 3, let filed = outputs.first(where: {
+                    $0.lastPathComponent.hasPrefix("synthetic-spread")
+                }), let document = PDFDocument(url: filed), let record = catalogueRecord(at: filed),
+                     let pdfBytes = try? Data(contentsOf: filed),
+                     let lookup = ReOCRImageInput.Lookup(root: output, relativePath: filed.lastPathComponent,
+                                                         snapshot: pdfBytes) else {
+                    check("spread mixed run files one pair and two whole photos", false, active.statusMessage)
+                    return
+                }
+                check("spread has two distinct stable logical page IDs", Set(record.pages.compactMap(\.sourcePageID)).count == 2)
+                let roles = PDFPageRole.roles(of: document)
+                let imageIndices = roles.indices.filter { roles[$0] != .text }
+                let paired = roles == [.image, .text, .image, .text]
+                check("spread preserves its two PDF reading roles",
+                      paired || (order == .rightToLeft && roles == [.searchable, .searchable]), "\(roles)")
+                guard imageIndices.count == 2 else {
+                    check("spread PDF has two image pages", false)
+                    return
+                }
+                let sides: [PreservationCopy.FacingPage.Side] = order == .leftToRight ? [.left, .right] : [.right, .left]
+                var originals: Set<URL> = []
+                var searchableHalves: [URL] = []
+                for (index, side) in zip(imageIndices, sides) {
+                    let word = side == .left ? "LEFT LEAF" : "RIGHT LEAF"
+                    guard case .success(let original) = try lookup.original(physicalPageIndex: index) else {
+                        check("spread original link verifies for page \(index)", false)
+                        continue
+                    }
+                    originals.insert(original.fileURL)
+                    check("spread original bytes and physical index for \(side)",
+                          original.selection.facingPage?.side == side && original.selection.originalPageIndex == 0
+                            && PreservationCopy.Fingerprint(bytes: original.bytes) == PreservationCopy.Fingerprint(bytes: bytes))
+                    let imageURL = dir.appendingPathComponent("improve-\(order.rawValue)-\(index).jpg")
+                    let chosen = try ReOCRImageInput.write(pdfBytes, pageIndex: index, lookup: lookup, to: imageURL)
+                    let reread = try await VisionClient(settings: .default).ocr(imageURL: imageURL).text?.uppercased() ?? ""
+                    check("Improve OCR reads only \(side) from its verified photograph",
+                          chosen == .preservation(name: sources[0].lastPathComponent) && reread.contains(word)
+                            && !reread.contains(side == .left ? "RIGHT LEAF" : "LEFT LEAF"), reread)
+                    let imagePage = document.page(at: index)
+                    let layer = imagePage?.string?.uppercased() ?? ""
+                    let text = paired ? document.page(at: index + 1)?.string?.uppercased() ?? "" : ""
+                    check("filed \(side) OCR follows the image",
+                          paired ? text.contains(word) : layer.contains(word), layer + text)
+                    if order == .rightToLeft, let imagePage {
+                        // A one-line fixture may be classified as unknown and legitimately keep its
+                        // text page. Exercise the same output path with the crop's known printed kind.
+                        let search = dir.appendingPathComponent("searchable-\(side).pdf")
+                        let reading = OCRResult(text: reread, classification: nil, errorMessage: nil, errorCode: nil)
+                        let format = try await PDFGenerator.runWorker {
+                            try PDFGenerator().generateOutput(imageURL: imageURL, result: reading, model: model,
+                                                              outputURL: search, originalFileName: sources[0].lastPathComponent,
+                                                              pageKind: .printed,
+                                                              textLayer: .init(searchableFor: ["jpeg/*"])).form
+                        }
+                        check("known printed \(side) uses searchable output", format == .searchable)
+                        searchableHalves.append(search)
+                        let matches = document.findString(word, withOptions: [.caseInsensitive])
+                        let box = imagePage.bounds(for: .mediaBox)
+                        check("searchable \(side) text has selectable bounds on its own image page",
+                              matches.contains { selection in
+                                  selection.pages.contains(imagePage)
+                                    && box.contains(selection.bounds(for: imagePage))
+                                    && !selection.bounds(for: imagePage).isEmpty
+                              })
+                    }
+                    if let page = imagePage?.pageRef, let signature = ReOCRImageInput.signatureImage(of: page) {
+                        let slope = await PDFGenerator.runWorker { ReadingCopy.lineAngle(of: signature) }
+                        check("filed \(side) text is level after deskew", slope.map { abs($0) < 1.0 } == true,
+                              "\(String(describing: slope)) degrees")
+                        if let data = FacingSpread.png(signature),
+                           let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
+                            let url = URL(fileURLWithPath: keep).appendingPathComponent("spread-\(order.rawValue)-\(side).png")
+                            try data.write(to: url)
+                            check("ARTIFACT \(side) \(order.rawValue) \(url.path)", true)
+                        }
+                    } else {
+                        check("filed \(side) image renders headlessly", false)
+                    }
+                }
+                if searchableHalves.count == 2 {
+                    let searchable = dir.appendingPathComponent("searchable-facing-pages.pdf")
+                    try await PDFGenerator.runWorker { [inputs = searchableHalves] in
+                        _ = try PDFGenerator().mergeDocumentPDFs(sourcePDFs: inputs, outputURL: searchable)
+                    }
+                    let merged = PDFDocument(url: searchable)
+                    check("searchable merge keeps both facing-page roles and order",
+                          merged.map(PDFPageRole.roles(of:)) == [.searchable, .searchable]
+                            && merged?.page(at: 0)?.string?.contains("RIGHT LEAF") == true
+                            && merged?.page(at: 1)?.string?.contains("LEFT LEAF") == true)
+                }
+                check("spread uses one preserved source and leaves intake intact", originals.count == 1
+                      && (try? Data(contentsOf: sources[0])) == bytes)
+                if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
+                    try fm.copyItem(at: filed, to: URL(fileURLWithPath: keep).appendingPathComponent(order.rawValue + ".pdf"))
+                }
+            }
+            let disabled = dir.appendingPathComponent("off", isDirectory: true)
+            try fm.createDirectory(at: disabled, withIntermediateDirectories: false)
+            let processor = OCRProcessor()
+            processor.taggingMode = .none
+            processor.rotationMode = .off
+            processor.reviewRotation = false
+            await processor.startProcessing(
+                files: [sources[0]], provider: .appleVision, model: model, thinkingLevel: nil, apiKey: "",
+                outputDirectory: disabled, batchMode: false, enableTagging: false,
+                reviewFreshDocumentSegmentation: false, segmentationContext: .init())
+            check("spread opt-in off keeps one reading page",
+                  processor.outputURLMap[sources[0]].flatMap { catalogueRecord(at: $0) }
+                    .map { Set($0.pages.compactMap(\.sourcePageID)).count } == 1, processor.statusMessage)
+        } catch {
+            check("spread headless mixed run and recovery", false, "\(error)")
         }
     }
 

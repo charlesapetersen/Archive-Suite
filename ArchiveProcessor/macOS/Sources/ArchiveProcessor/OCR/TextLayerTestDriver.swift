@@ -53,6 +53,10 @@ enum TextLayerTestDriver {
         let dir = fm.temporaryDirectory.appendingPathComponent("text-layer-test-\(UUID().uuidString)", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: dir) }
+        if let facingSpreadFixtures = ProcessInfo.processInfo.environment["TEXTLAYER_SPREAD_FIXTURES"] {
+            await facingSpreadChecks(in: dir, fixtures: URL(fileURLWithPath: facingSpreadFixtures))
+            return
+        }
         if ProcessInfo.processInfo.environment["TEXTLAYER_CATALOGUE_ONLY"] == "navigation" {
             printedNavigationChecks(in: dir)
             return

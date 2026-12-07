@@ -54,6 +54,13 @@ struct ProcessorPreservationFiling: Codable, Sendable {
     struct LogicalPage {
         let source: Intake
         let originalPageIndex: Int
+        let facingPage: PreservationCopy.FacingPage?
+
+        init(source: Intake, originalPageIndex: Int, facingPage: PreservationCopy.FacingPage? = nil) {
+            self.source = source
+            self.originalPageIndex = originalPageIndex
+            self.facingPage = facingPage
+        }
     }
 
     let sources: [Intake]
@@ -69,7 +76,8 @@ struct ProcessorPreservationFiling: Codable, Sendable {
                 unique.append(input.source)
                 indices[input.source.url] = index
             }
-            return PreservationCopy.Page(id: page.id, sourceIndex: index, originalPageIndex: input.originalPageIndex)
+            return PreservationCopy.Page(id: page.id, sourceIndex: index, originalPageIndex: input.originalPageIndex,
+                                         facingPage: input.facingPage)
         }
         sources = unique
         manifest = .init(fileID: fileID, sources: sources.map(\.source), pages: mappings)

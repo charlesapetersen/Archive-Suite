@@ -41,6 +41,10 @@ enum RotationLCNet {
         await queue.run { inputImage(from: imageURL).flatMap { correction(for: $0) } }
     }
 
+    static func detectCorrection(uprightImage: CGImage) async -> Int? {
+        await queue.run { input(from: uprightImage).flatMap { correction(for: $0) } }
+    }
+
     /// The label's probabilities, index i = turned i * 90 clockwise; nil on failure. The correction is the
     /// complement of the most probable turn.
     static func probabilities(for image: CGImage) -> [Float]? {

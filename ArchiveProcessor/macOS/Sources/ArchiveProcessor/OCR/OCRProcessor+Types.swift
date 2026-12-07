@@ -58,6 +58,7 @@ struct OutputWriteRequest: Sendable {
     var exportTablesAsCSV = false
     /// The output's CSV name is one this processor wrote before (`writtenTableCSVs`): a rewrite may replace it.
     var ownsTableCSV = false
+    var physicalSource: URL? = nil
 }
 
 /// What one output write came to, carried back to the main actor.

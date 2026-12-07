@@ -44,7 +44,8 @@ struct ProcessorCatalogueRun: Codable, Sendable {
     let workingRoot: URL
     private let workingDirectory: DirectoryIdentity?
     let openedAt: Date
-    let sources: [URL]
+    var sources: [URL]
+    var facingSpreads: [FacingSpreadIntake]? = nil
     var preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
     var files: [File]?
     var inputJournalDigests: [String: String]?
@@ -121,7 +122,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
         let prefix = "catalogue-work-"
         guard run.workingRoot.deletingLastPathComponent().standardizedFileURL == stateRoot,
               name.hasPrefix(prefix), UUID(uuidString: String(name.dropFirst(prefix.count))) != nil,
-              run.outputRoot.isFileURL, run.hasWorkingDirectory, run.migration.map({ $0.files == run.sources }) ?? true,
+              run.outputRoot.isFileURL, run.hasWorkingDirectory, run.validFacingSpreads, run.migration.map({ $0.files == run.sources }) ?? true,
               (run.regeneratedOutputsAwaitingNoteLinks ?? []).allSatisfy({ $0.isFileURL && run.contains($0) }),
               (run.files ?? []).allSatisfy({ run.contains($0.workingPDF) && run.contains($0.prepared) && $0.filing.root == run.outputRoot
                   && $0.exports.allSatisfy { run.contains($0.prepared) } }) else {

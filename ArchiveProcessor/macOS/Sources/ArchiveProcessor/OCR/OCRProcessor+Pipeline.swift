@@ -73,7 +73,8 @@ extension OCRProcessor {
             completedResults: run.completedResults,
             completedOutputPaths: run.completedOutputPaths,
             mixedPDFOutcomes: run.mixedPDFOutcomes,
-            visionPhotoRetryIndices: run.visionPhotoRetryIndices
+            visionPhotoRetryIndices: run.visionPhotoRetryIndices,
+            facingSpreadDigest: run.facingSpreadDigest
         )
         return PendingRunFingerprint.sha256Hex(identity)
     }
@@ -604,6 +605,7 @@ extension OCRProcessor {
                     && !run.enableCollectionSegmentation),
                   run.enableCollectionSegmentation
                     || (!run.confirmCollectionIDs && !run.reviewDocumentSegmentation),
+                  run.facingSpreadDigest == working?.spreadPlanDigest(),
                   validResultKeys, validOutputPaths, VisionPhotoRetry.validJournal(run),
                   mixedPDFOutcomesAreValid(run.mixedPDFOutcomes, images: run.fileURLs,
                                            outputDirectory: run.outputDirectory,
@@ -612,7 +614,7 @@ extension OCRProcessor {
                   let computed = pendingRunFingerprintV2(run) else { return false }
             return stored == computed
         }
-        guard run.mixedPDFOutcomes == nil, run.visionPhotoRetryIndices == nil else { return false }
+        guard run.mixedPDFOutcomes == nil, run.visionPhotoRetryIndices == nil, run.facingSpreadDigest == nil else { return false }
         guard let stored = run.runFingerprint else { return true }
         return stored == runFingerprint(
             files: run.fileURLs, outputDirectory: run.outputDirectory,
@@ -913,6 +915,7 @@ extension OCRProcessor {
             case Self.pendingRunURL:
                 verified = Self.loadPendingRun().map {
                     Self.pendingRunIsSelfConsistent($0)
+                        && $0.facingSpreadDigest == run.spreadPlanDigest()
                         && sameRun($0.outputDirectory, Self.mixedInputURLs(images: $0.fileURLs, pdfs: $0.mixedPDFOutcomes))
                 } == true
             case Self.pendingBatchURL:
@@ -1623,8 +1626,12 @@ extension OCRProcessor {
     }
     /// File URLs from a pending run (for populating the file list on resume).
     var pendingRunFileURLs: [URL]? {
-        if let run = Self.savedCatalogueRun(), run.files != nil { return run.sources }
+        let catalogue = Self.savedCatalogueRun()
+        if let catalogue, catalogue.files != nil { return catalogue.originalSources }
         guard let pending = Self.loadPendingRun() else { return nil }
+        if let catalogue, let digest = pending.facingSpreadDigest, catalogue.spreadPlanDigest() == digest {
+            return catalogue.originalSources
+        }
         guard pending.mixedPDFOutcomes != nil else { return pending.fileURLs }
         guard Self.pendingRunIsSelfConsistent(pending) else { return nil }
         return Self.mixedInputURLs(images: pending.fileURLs, pdfs: pending.mixedPDFOutcomes)
@@ -1866,8 +1873,9 @@ extension OCRProcessor {
     /// Files added to the folder since are not part of the run and are not mentioned.
     nonisolated static func pendingRunMissingNote(_ pending: PendingRun) -> String {
         let fm = FileManager.default
+        let logical = Set(Self.savedCatalogueRun()?.spreadPairs.flatMap { $0 } ?? [])
         let missing = remainingIndices(totalFiles: pending.fileURLs.count, completedResults: pending.completedResults)
-            .filter { !fm.fileExists(atPath: pending.fileURLs[$0].path) }.count
+            .filter { !logical.contains(pending.fileURLs[$0]) && !fm.fileExists(atPath: pending.fileURLs[$0].path) }.count
         guard missing > 0 else { return "" }
         let noun = missing == 1 ? "file" : "files"
         return " \(missing) \(noun) not yet read \(missing == 1 ? "is" : "are") no longer where the run found "
@@ -2189,37 +2197,37 @@ extension OCRProcessor {
         }
     }
 
-    private func resumeRun(_ pending: PendingRun, apiKey: String, readWithoutClusterText: Bool) async {
-        if pending.provider == .openrouter, pending.gatewayConfig == nil, pending.localAgent == nil,
-           pending.completedResults.count < pending.fileURLs.count || pending.enableTagging
-               || pending.enableCollectionSegmentation,
-           let warning = OpenRouterRoute.unavailableSelection(pending.model.id) {
+    private func resumeRun(_ saved: PendingRun, apiKey: String, readWithoutClusterText: Bool) async {
+        if saved.provider == .openrouter, saved.gatewayConfig == nil, saved.localAgent == nil,
+           saved.completedResults.count < saved.fileURLs.count || saved.enableTagging
+               || saved.enableCollectionSegmentation,
+           let warning = OpenRouterRoute.unavailableSelection(saved.model.id) {
             statusMessage = warning + Self.unavailableModelRecoveryNote
             return
         }
-        var runConfig = makePendingRunResumeConfig(pending, apiKey: apiKey)
-        runConfig.localAgent?.requiresSubscription = SettingsLayerStore.shared.resolver(at: pending.outputDirectory)
+        var runConfig = makePendingRunResumeConfig(saved, apiKey: apiKey)
+        runConfig.localAgent?.requiresSubscription = SettingsLayerStore.shared.resolver(at: saved.outputDirectory)
             .monthlyLimitUSD != nil
-        if let folder = pending.runtimeConfig?.institutionalComputeFolder {
+        if let folder = saved.runtimeConfig?.institutionalComputeFolder {
             do {
                 runConfig.institutionalComputeImport = try await reloadInstitutionalComputeImport(folder)
             } catch { return }
             guard !Task.isCancelled else { return }
         }
 
-        let resumeClassifies = (pending.enableTagging && runConfig.taggingMode != .copySource)
-            || runConfig.mergeDocuments || pending.enableCollectionSegmentation
+        let resumeClassifies = (saved.enableTagging && runConfig.taggingMode != .copySource)
+            || runConfig.mergeDocuments || saved.enableCollectionSegmentation
         runConfig.institutionalComputeImport?.classifyPages = resumeClassifies
 
         // W40.fix-processor-instcompute-resume-silent: ask before changing the saved run.
         if !readWithoutClusterText, let prompt = Self.institutionalComputeResumePrompt(
-            recordedFolder: pending.runtimeConfig?.institutionalComputeFolder,
+            recordedFolder: saved.runtimeConfig?.institutionalComputeFolder,
             reloaded: runConfig.institutionalComputeImport,
-            remainingPages: Self.remainingIndices(totalFiles: pending.fileURLs.count,
-                                                  completedResults: pending.completedResults).count,
-            model: pending.model.displayName) {
+            remainingPages: Self.remainingIndices(totalFiles: saved.fileURLs.count,
+                                                  completedResults: saved.completedResults).count,
+            model: saved.model.displayName) {
             // A resume in another window can update or dismiss the journal during the scan.
-            guard Self.loadPendingRun()?.runFingerprint == pending.runFingerprint else {
+            guard Self.loadPendingRun()?.runFingerprint == saved.runFingerprint else {
                 checkForPendingBatch()
                 return
             }
@@ -2228,17 +2236,17 @@ extension OCRProcessor {
         }
         institutionalComputeResumePrompt = nil
         guard SearchableArchival.isAvailable,
-              await beginCatalogueRun(outputRoot: pending.outputDirectory,
-                                sources: Self.mixedInputURLs(images: pending.fileURLs, pdfs: pending.mixedPDFOutcomes) ?? pending.fileURLs,
-                                resuming: true, keepPreservationCopies: pending.runtimeConfig?.keepPreservationCopies,
+              await beginCatalogueRun(outputRoot: saved.outputDirectory,
+                                sources: Self.mixedInputURLs(images: saved.fileURLs, pdfs: saved.mixedPDFOutcomes) ?? saved.fileURLs,
+                                resuming: true, keepPreservationCopies: saved.runtimeConfig?.keepPreservationCopies,
                                 confirmResume: {
             guard let current = Self.loadPendingRun(), Self.pendingRunIsSelfConsistent(current) else { return false }
-            if pending.runtimeConfig != nil && pending.runFingerprint != nil { return current.runFingerprint == pending.runFingerprint }
-            return Self.sameJournalPayload(current, pending)
+            if saved.runtimeConfig != nil && saved.runFingerprint != nil { return current.runFingerprint == saved.runFingerprint }
+            return Self.sameJournalPayload(current, saved)
         }) else { return }
-        activeChatGPTWindowRoute = pending.runtimeConfig?.chatGPTWindowRoute
-        activeClaudeWindowRoute = pending.runtimeConfig?.claudeWindowRoute
-        activeLocalWindowConnection = pending.runtimeConfig?.localWindowConnection
+        activeChatGPTWindowRoute = saved.runtimeConfig?.chatGPTWindowRoute
+        activeClaudeWindowRoute = saved.runtimeConfig?.claudeWindowRoute
+        activeLocalWindowConnection = saved.runtimeConfig?.localWindowConnection
         isResumingWindowSegmentation = true
         defer {
             activeChatGPTWindowRoute = nil
@@ -2249,6 +2257,33 @@ extension OCRProcessor {
         }
 
         isProcessing = true
+        guard await prepareFacingSpreadInputs(expectedDigest: saved.facingSpreadDigest) else {
+            isProcessing = false
+            checkForPendingBatch()
+            return
+        }
+        var reconciled = saved
+        if saved.facingSpreadDigest != nil {
+            let fixed = facingPageURLs
+            let failures = saved.fileURLs.indices.map(String.init).filter { key in
+                guard let index = Int(key), fixed.contains(saved.fileURLs[index]),
+                      let reading = saved.completedResults[key] else { return false }
+                return reading.text == nil
+            }
+            if !failures.isEmpty {
+                for key in failures {
+                    reconciled.completedResults[key] = nil
+                    reconciled.completedOutputPaths?[key] = nil
+                }
+                reconciled.runFingerprint = Self.pendingRunFingerprintV2(reconciled)
+                guard Self.savePendingRun(reconciled) else {
+                    isProcessing = false
+                    checkForPendingBatch()
+                    return
+                }
+            }
+        }
+        let pending = reconciled
         paidRequestScope = PaidRequests.context
         pendingRunInfo = nil
         failedFiles = [:]
@@ -2381,21 +2416,12 @@ extension OCRProcessor {
             let linkNavigation = linksPrintedNavigation
             if defersOutputWrites {
                 // Held back like the readings still to come, and written once after the reviews.
-                let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
                 let missing = Dictionary(toGenerate.map { ($0.outputURL, $0.imageURL) }, uniquingKeysWith: { first, _ in first })
                 for r in restores {
                     guard let imageURL = missing[r.outputURL] else { continue }
-                    deferredOutputs[r.outputURL] = DeferredOutput(request: OutputWriteRequest(
+                    deferredOutputs[r.outputURL] = DeferredOutput(request: outputWriteRequest(
                         imageURL: imageURL, source: r.sourceURL, outputURL: r.outputURL, result: r.result,
-                        model: pending.model, gatewayName: currentGateway?.displayName,
-                        localAgentDisplayName: currentLocalAgent?.provenanceDisplayName,
-                        localAgentModelName: currentLocalAgent?.provenanceModelName,
-                        pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns,
-                        textLayer: textLayerOptions, copySourceTags: passSourceTags,
-                        catalogueIdentity: catalogueWriteIdentity(for: r.outputURL),
-                        linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation,
-                        exportTablesAsCSV: exportsTablesAsCSV,
-                        ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: r.outputURL))))
+                        model: pending.model, runConfig: runConfig))
                 }
             } else if !toGenerate.isEmpty {
                 let deferNotes = (linkNotes || linkNavigation) && runOutputSettings.mergeDocuments
@@ -2615,6 +2641,7 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
+        let fixedOrientations = facingPageURLs
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -2663,7 +2690,7 @@ extension OCRProcessor {
                             customPrompt: segmentationContext.customPrompt,
                             imageScale: scale,
                             gatewayConfig: gateway, localAgent: localAgent,
-                            rotationMode: ocrRun.rotationMode,
+                            rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                             standardImageMB: ocrRun.standardImageMB,
                             visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                             scanDetector: scanDetector, postCorrection: postCorrection
@@ -2747,7 +2774,7 @@ extension OCRProcessor {
                     customPrompt: segmentationContext.customPrompt,
                     imageScale: segmentationContext.imageScale,
                     gatewayConfig: gateway, localAgent: localAgent,
-                    rotationMode: ocrRun.rotationMode,
+                    rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                     standardImageMB: ocrRun.standardImageMB,
                     visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                     scanDetector: scanDetector, postCorrection: postCorrection
@@ -2762,7 +2789,7 @@ extension OCRProcessor {
                         customPrompt: segmentationContext.customPrompt,
                         imageScale: segmentationContext.imageScale,
                         gatewayConfig: gateway, localAgent: localAgent,
-                        rotationMode: ocrRun.rotationMode,
+                        rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                         standardImageMB: ocrRun.standardImageMB,
                         visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                         scanDetector: scanDetector, postCorrection: postCorrection
@@ -3402,7 +3429,9 @@ extension OCRProcessor {
         localAgent requestedLocalAgent: LocalAgentConfig? = nil,
         resumingMixedPDF: PendingMixedPDF? = nil,
         postCorrectionRequested: Bool = false,
-        chatGPTWindowRoute: ChatGPTRoute? = nil
+        chatGPTWindowRoute: ChatGPTRoute? = nil,
+        facingSpreadOrder: FacingSpread.Order? = nil,
+        reviewSpread: (@MainActor (FacingSpreadProposal) async -> FacingSpreadProposal.Choice)? = nil
     ) async {
         // A mixed PDF resume keeps the choice its record saved at Start (owner call 30: Resume skips only a review the
         // user turned off; W40.fix-processor-resume-reviews). An older record without it reads as on.
@@ -3416,11 +3445,11 @@ extension OCRProcessor {
         let useBatch = batchMode && provider.supportsBatch && isDirectOCR
         // W41.app-page-kind: taken and cleared before any early return, so a start that is refused cannot leave its
         // plan for a later run whose caller set none.
-        let plannedReaders = pageReaders
+        var plannedReaders = pageReaders
         pageReaders = .empty
         let plannedImport = institutionalComputeImport
         institutionalComputeImport = nil
-        let plannedSubfolders = plannedOutputSubfolders   // W47.ct-processor-intake
+        var plannedSubfolders = plannedOutputSubfolders   // W47.ct-processor-intake
         plannedOutputSubfolders = [:]
         guard !files.isEmpty else { return }
         if let offline = files.first(where: CloudDrivePolicy.isDataless) {
@@ -3527,6 +3556,12 @@ extension OCRProcessor {
         let enableCollectionSegmentation = enableCollectionSegmentation && migration == nil
         let confirmCollectionIDs = confirmCollectionIDs && migration == nil
         let reviewDocumentSegmentation = reviewDocumentSegmentation && migration == nil
+        let spreadOrder = facingSpreadOrder.flatMap { order -> FacingSpread.Order? in
+            guard !preOCRedInput, !useBatch, resumingMixedPDF == nil, migration == nil,
+                  preGroupedBoundaries.isEmpty, captureSession?.handoffPhotoSnapshot(for: files).isEmpty != false,
+                  !passSourceTags, !exportOriginals else { return nil }
+            return order
+        }
         var incrementalSkipped = 0
         if migration == nil && resumingMixedPDF == nil && skipAlreadyProcessed && preGroupedBoundaries.isEmpty
             && !enableCollectionSegmentation && !mergeDocuments {
@@ -3593,10 +3628,35 @@ extension OCRProcessor {
         let keepsPreservationCopies = resumingMixedPDF?.runtimeConfig.keepPreservationCopies
             ?? SettingsLayerStore.shared.keepsPreservationCopies
         guard await beginCatalogueRun(outputRoot: outputDirectory, sources: files, resuming: resumingMixedPDF != nil,
-                                      keepPreservationCopies: keepsPreservationCopies, migration: migration, confirmResume: {
+                                      keepPreservationCopies: keepsPreservationCopies || spreadOrder != nil,
+                                      migration: migration, confirmResume: {
             guard let resumingMixedPDF else { return true }
             return Self.loadPendingMixedPDF()?.integrity == resumingMixedPDF.integrity
         }) else { return }
+        if let spreadOrder {
+            isProcessing = true
+            do {
+                files = try await selectFacingSpreads(in: files, order: spreadOrder, review: reviewSpread)
+                for (original, pair) in catalogueRun?.facingSpreadsByOriginal ?? [:] {
+                    let previous = plannedReaders.pages.removeValue(forKey: PageReaderPlan.key(original))
+                    for page in pair {
+                        plannedSubfolders[page] = plannedSubfolders[original]
+                        // Keep a hand-picked reader. A kind inferred for the entire photo can
+                        // describe a different side, so the derivative makes its own layout decision.
+                        if let choice = previous?.choice, choice.reason == .override {
+                            plannedReaders.pages[PageReaderPlan.key(page)] = .init(kind: nil, choice: choice)
+                        }
+                    }
+                }
+                guard !Task.isCancelled, isProcessing else { catalogueRunLease = nil; return }
+            } catch {
+                catalogueRunLease = nil
+                isProcessing = false
+                checkForPendingBatch()
+                if !Task.isCancelled { statusMessage = "The facing pages could not be prepared. The originals are intact." }
+                return
+            }
+        }
         if migration != nil {
             taggingMode = .none
             mergeDocuments = true
@@ -3617,6 +3677,7 @@ extension OCRProcessor {
             catalogueRunLease = nil
         }
         isProcessing = true
+        completedFacingSpreads = [:]
         failedFiles = [:]
         clearOutputWarnings()
         segments = []
@@ -3989,6 +4050,7 @@ extension OCRProcessor {
                         runtimeConfig: runtimeConfig
                     )
                     pendingRun.mixedPDFOutcomes = mixedPDFOutcomes
+                    pendingRun.facingSpreadDigest = catalogueRun?.spreadPlanDigest()
                     pendingRun.resolvedSettings = activeResolvedSettings
                     pendingRun.reviewWholeRun = reviewWholeRun
                     if UserDefaults.standard.bool(forKey: DefaultsKeys.visionPhotoRetry),
@@ -4017,6 +4079,11 @@ extension OCRProcessor {
                         activeRunHistory = nil
                         isProcessing = false
                         statusMessage = "Could not save the resume snapshot. No OCR requests were sent."
+                        return
+                    }
+                    guard await prepareFacingSpreadInputs(expectedDigest: pendingRun.facingSpreadDigest) else {
+                        isProcessing = false
+                        checkForPendingBatch()
                         return
                     }
                     recordActiveRunInCollection(kind: "processFiles")
@@ -4204,6 +4271,11 @@ extension OCRProcessor {
         let denyDataCollection = OpenRouterDataPolicy.deny(activeResolvedSettings?.values)
         let standalone = catalogueRunLease == nil
         let source = jobs[index].sourceURL
+        let fixedOrientation = facingPageURLs.contains(source)
+        if completedFacingPages.contains(source) || (fixedOrientation && (standalone || rotation != nil)) {
+            statusMessage = "Use Improve OCR on the filed facing pages to read either page again."
+            return false
+        }
         let previousOutput = outputURLMap[source]
         if standalone {
             guard !isProcessing else { return false }
@@ -4246,7 +4318,7 @@ extension OCRProcessor {
                 imageURL: ocrURL, provider: effectiveRunConfig.provider, model: effectiveRunConfig.model,
                 thinkingLevel: effectiveRunConfig.thinkingLevel, apiKey: effectiveRunConfig.apiKey,
                 previousText: nil, previousImageURL: nil, gatewayConfig: effectiveRunConfig.gateway,
-                localAgent: effectiveRunConfig.localAgent, rotationMode: ocrRun.rotationMode,
+                localAgent: effectiveRunConfig.localAgent, rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientation,
                 standardImageMB: ocrRun.standardImageMB,
                 // W41.app-institutional-compute: no import here. A Retry (or Rotate & re-run) is the user asking for a fresh
                 // read, and an imported page matches its institutional-computing text again by its bytes (Tier-2 review).

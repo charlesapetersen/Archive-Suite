@@ -85,15 +85,50 @@ public enum PreservationCopy {
         public func storedName(at index: Int) -> String { "source-\(index + 1).\(format.rawValue)" }
     }
 
+    /// A straight cut in the full-size, EXIF-oriented image after a clockwise quarter-turn.
+    /// Endpoints are pixel boundaries at the top and bottom edges, measured from the left.
+    public struct FacingPage: Codable, Equatable, Sendable {
+        public enum Side: String, Codable, Sendable { case left, right }
+
+        public let width: Int
+        public let height: Int
+        public let quarterTurns: Int
+        public let top: Int
+        public let bottom: Int
+        public let side: Side
+
+        public init(width: Int, height: Int, quarterTurns: Int, top: Int, bottom: Int, side: Side) {
+            self.width = width
+            self.height = height
+            self.quarterTurns = quarterTurns
+            self.top = top
+            self.bottom = bottom
+            self.side = side
+        }
+
+        public var isValid: Bool {
+            width >= 2 && height >= 2 && width <= 12_000 && height <= 12_000
+                && width * height <= 64_000_000 && (0..<4).contains(quarterTurns) && (1..<width).contains(top) && (1..<width).contains(bottom)
+        }
+
+        public var opposite: Self {
+            .init(width: width, height: height, quarterTurns: quarterTurns, top: top, bottom: bottom,
+                  side: side == .left ? .right : .left)
+        }
+    }
+
     public struct Page: Codable, Equatable, Sendable {
         public let id: UUID
         public let sourceIndex: Int
         public let originalPageIndex: Int
 
-        public init(id: UUID, sourceIndex: Int, originalPageIndex: Int) {
+        public let facingPage: FacingPage?
+
+        public init(id: UUID, sourceIndex: Int, originalPageIndex: Int, facingPage: FacingPage? = nil) {
             self.id = id
             self.sourceIndex = sourceIndex
             self.originalPageIndex = originalPageIndex
+            self.facingPage = facingPage
         }
     }
 
@@ -138,6 +173,19 @@ public enum PreservationCopy {
                     && (sources[$0.sourceIndex].format == .pdf || $0.originalPageIndex == 0) }) else {
                 throw Failure.unverified
             }
+            if pages.contains(where: { $0.facingPage != nil }) {
+                var seen: Set<UUID> = []
+                let order = record.pages.sorted { $0.physicalIndex < $1.physicalIndex }
+                    .compactMap(\.sourcePageID).filter { seen.insert($0).inserted }
+                guard order == pages.map(\.id) else { throw Failure.unverified }
+            }
+            for (index, group) in Dictionary(grouping: pages.indices, by: { pages[$0].sourceIndex }) {
+                guard let first = group.first, group.contains(where: { pages[$0].facingPage != nil }) else { continue }
+                guard sources[index].format != .pdf, group.count == 2, group[1] == first + 1,
+                      let crop = pages[first].facingPage, crop.isValid, pages[group[1]].facingPage == crop.opposite else {
+                    throw Failure.unverified
+                }
+            }
             if let storedNames {
                 let distinct = Set(storedNames.map {
                     $0.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
@@ -175,6 +223,7 @@ public enum PreservationCopy {
     public struct Selection: Equatable, Sendable {
         public let source: Source
         public let originalPageIndex: Int
+        public let facingPage: FacingPage?
     }
 
     public struct Original: Sendable {
@@ -242,7 +291,8 @@ public enum PreservationCopy {
                         try manifest.validate(against: record)
                         guard let page = manifest.pages.first(where: { $0.id == pageID }) else { throw Failure.unverified }
                         let source = manifest.sources[page.sourceIndex]
-                        let selection = Selection(source: source, originalPageIndex: page.originalPageIndex)
+                        let selection = Selection(source: source, originalPageIndex: page.originalPageIndex,
+                                                  facingPage: page.facingPage)
                         return try reader.directory.withFile(manifest.storedName(at: page.sourceIndex), in: folder,
                                                              artifact: .companion) { entry in
                             guard entry.info.st_size == source.fingerprint.byteCount else { throw Failure.unverified }

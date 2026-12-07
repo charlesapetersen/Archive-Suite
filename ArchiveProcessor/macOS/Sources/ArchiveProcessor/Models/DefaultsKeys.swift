@@ -78,6 +78,8 @@ enum DefaultsKeys {
     // Rotation
     static let rotationModeRaw = "rotationModeRaw"
     static let reviewRotation = "reviewRotation"
+    static let splitFacingPages = "splitFacingPages"
+    static let facingSpreadOrder = "facingSpreadOrder"
 
     // Tagging & segmentation
     static let taggingModeRaw = "taggingModeRaw"

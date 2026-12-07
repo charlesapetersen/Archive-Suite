@@ -5,6 +5,7 @@ extension OCRProcessor {
     /// The PDF half of a mixed Process Files run. This record exists before the first paid PDF page.
     /// Its page results are immutable once saved; an unresolved in-flight request is never replayed.
     struct PendingMixedPDF: Codable {
+        var facingSpreadDigest: String? = nil
         let originalFiles: [URL]
         let pdfIndices: [Int]
         let outputDirectory: URL
@@ -79,7 +80,8 @@ extension OCRProcessor {
         let pdfSet = Set(pending.pdfIndices)
         let outputRoot = pending.outputDirectory.standardizedFileURL.path
         let working = catalogueWorkingRun(outputRoot: pending.outputDirectory, sources: pending.originalFiles)
-        guard count >= pending.pdfIndices.count, !pdfSet.isEmpty,
+        guard pending.facingSpreadDigest == working?.spreadPlanDigest(),
+              count >= pending.pdfIndices.count, !pdfSet.isEmpty,
               pdfSet.count == pending.pdfIndices.count,
               pdfSet.allSatisfy({ (0..<count).contains($0) }),
               (0.01...1).contains(pending.imageScale), pending.imageScale.isFinite,
@@ -197,6 +199,7 @@ extension OCRProcessor {
             digests[String(index)] = digest
         }
         let pending = PendingMixedPDF(
+            facingSpreadDigest: catalogueRun?.spreadPlanDigest(),
             originalFiles: originalFiles, pdfIndices: pdfIndices,
             outputDirectory: outputDirectory, provider: provider, model: model,
             thinkingLevel: thinkingLevel, batchMode: batchMode,
@@ -335,6 +338,10 @@ extension OCRProcessor {
     var pendingMixedPDFFileURLs: [URL]? {
         guard let pending = Self.loadPendingMixedPDF(),
               Self.pendingMixedPDFIsSelfConsistent(pending) else { return nil }
+        if let catalogue = Self.savedCatalogueRun(), let digest = pending.facingSpreadDigest,
+           catalogue.spreadPlanDigest() == digest {
+            return catalogue.originalSources
+        }
         return pending.originalFiles
     }
 

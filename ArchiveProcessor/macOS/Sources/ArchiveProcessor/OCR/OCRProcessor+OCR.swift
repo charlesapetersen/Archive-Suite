@@ -1596,6 +1596,7 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
+        let fixedOrientations = facingPageURLs
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -1633,7 +1634,7 @@ extension OCRProcessor {
                 customPrompt: segmentationContext.customPrompt,
                 imageScale: segmentationContext.imageScale,
                 gatewayConfig: gateway, localAgent: localAgent,
-                rotationMode: ocrRun.rotationMode,
+                rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                 standardImageMB: ocrRun.standardImageMB,
                 visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                 scanDetector: scanDetector, postCorrection: postCorrection
@@ -1653,7 +1654,7 @@ extension OCRProcessor {
                     customPrompt: segmentationContext.customPrompt,
                     imageScale: segmentationContext.imageScale,
                     gatewayConfig: gateway, localAgent: localAgent,
-                    rotationMode: ocrRun.rotationMode,
+                    rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                     standardImageMB: ocrRun.standardImageMB,
                     visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                     scanDetector: scanDetector, postCorrection: postCorrection
@@ -1697,6 +1698,7 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
+        let fixedOrientations = facingPageURLs
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -1745,7 +1747,7 @@ extension OCRProcessor {
                         previousText: nil, previousImageURL: prevImageURL,
                         customPrompt: customPrompt, imageScale: imageScale,
                         gatewayConfig: gateway, localAgent: localAgent,
-                        rotationMode: ocrRun.rotationMode,
+                        rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                         standardImageMB: ocrRun.standardImageMB,
                         visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                         scanDetector: scanDetector, postCorrection: postCorrection
@@ -1837,6 +1839,13 @@ extension OCRProcessor {
         // Every reader of `false` treats it as an interruption and therefore KEEPS the paid journal.
         guard index >= 0 && index < jobs.count, jobs[index].id == jobID else { return false }
         let sourceURL = jobs[index].sourceURL
+        var result = result
+        if let spread = catalogueRun?.facingPages[sourceURL] {
+            let classification: DocumentClassification = spread.id == spread.spread.pageIDs[1] ? .documentContinuation
+                : result.classification == .documentContinuation ? .documentContinuation : .documentStart
+            result = result.with(classification: classification, rotationDegrees: 0)
+            result.rotationUnsure = nil
+        }
         jobs[index].result = result
         jobs[index].classification = result.classification
         jobs[index].status = result.text != nil ? .succeeded : .failed
@@ -1912,7 +1921,8 @@ extension OCRProcessor {
             copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
             linkPrintedNotes: linksPrintedNotes, linkPrintedNavigation: linksPrintedNavigation,
             exportTablesAsCSV: exportsTablesAsCSV,
-            ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: outputURL)))
+            ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: outputURL)),
+            physicalSource: catalogueRun?.facingPages[source]?.spread.original)
     }
 
     /// Use the run's frozen setting, including the snapshot restored before a resume.
@@ -1938,6 +1948,7 @@ extension OCRProcessor {
     nonisolated static func writeOutput(_ r: OutputWriteRequest,
                                        onStage: (PDFGenerator.WriteStage) -> Void = { _ in }) -> OutputWriteOutcome {
         let originalFileName = r.source.lastPathComponent
+        let physicalSource = r.physicalSource ?? r.source
         do {
             let output = try PDFGenerator().generateOutput(imageURL: r.imageURL, result: r.result, model: r.model,
                                                           outputURL: r.outputURL,
@@ -1947,10 +1958,10 @@ extension OCRProcessor {
                                                           localAgentModelName: r.localAgentModelName,
                                                           pdfImageMB: r.pdfImageMB, textColumns: r.textColumns,
                                                           textLayer: r.textLayer,
-                                                          sourceFormat: OutputForm.format(ofExtension: r.source.pathExtension),
+                                                          sourceFormat: OutputForm.format(ofExtension: physicalSource.pathExtension),
                                                           // W42.stroke-weight-processor — judged on the source:
                                                           // `imageURL` may be a converted copy without its camera tags.
-                                                          photographed: CompressedPage.isCameraPhoto(r.source),
+                                                          photographed: CompressedPage.isCameraPhoto(physicalSource),
                                                           catalogueIdentity: r.catalogueIdentity,
                                                           linkPrintedNotes: r.linkPrintedNotes,
                                                           linkPrintedNavigation: r.linkPrintedNavigation,
@@ -2117,6 +2128,7 @@ extension OCRProcessor {
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
         rotationMode: RotationMode,
+        fixedOrientation: Bool = false,
         standardImageMB: Double,
         visionSettings: VisionOCRSettings = .default,
         cascade: OCRCascade,
@@ -2131,13 +2143,17 @@ extension OCRProcessor {
         await PaidRequests.$imageScale.withValue(imageScale) {
             await NewspaperPageReader.$spend.withValue(newspaperSpend) {
                 await NewspaperPageReader.$scanDetector.withValue(scanDetector) {
-                    let reading = await performOCRCallUntracked(
+                    var reading = await performOCRCallUntracked(
                         imageURL: imageURL, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey,
                         previousText: previousText, previousImageURL: previousImageURL, customPrompt: customPrompt,
                         imageScale: imageScale, gatewayConfig: gatewayConfig, localAgent: localAgent,
-                        rotationMode: rotationMode, standardImageMB: standardImageMB, visionSettings: visionSettings,
+                        rotationMode: fixedOrientation ? .off : rotationMode, standardImageMB: standardImageMB, visionSettings: visionSettings,
                         cascade: cascade, refusalFallback: refusalFallback, refusalRoutes: refusalRoutes,
                         readers: readers, imported: imported)
+                    if fixedOrientation {
+                        reading = reading.with(classification: reading.classification, rotationDegrees: 0)
+                        reading.rotationUnsure = nil
+                    }
                     guard let postCorrection, gatewayConfig == nil, localAgent == nil,
                           customPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false else {
                         return reading
@@ -2407,6 +2423,7 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
+        let fixedOrientations = facingPageURLs
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -2433,7 +2450,7 @@ extension OCRProcessor {
                 previousText: nil,
                 previousImageURL: nil,
                 gatewayConfig: gateway, localAgent: localAgent,
-                rotationMode: ocrRun.rotationMode,
+                rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                 standardImageMB: ocrRun.standardImageMB,
                 visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                 scanDetector: scanDetector, postCorrection: postCorrection

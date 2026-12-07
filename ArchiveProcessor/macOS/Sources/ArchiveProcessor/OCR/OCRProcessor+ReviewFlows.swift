@@ -982,6 +982,9 @@ extension OCRProcessor {
               documentReviewItems.indices.contains(index), documentReviewItems[index].id == item.id,
               jobs.indices.contains(item.fileIndex), jobs[item.fileIndex].sourceURL == item.fileURL else { return }
         let previous = documentReviewItems[index]
+        if facingPageURLs.contains(item.fileURL),
+           item.rotationDegrees != previous.rotationDegrees || item.markedForRemoval != previous.markedForRemoval
+            || item.classification == .boxLabel || item.classification == .folderLabel { return }
         // A rotation undo from segmentation revises the same durable result that Confirm saved.
         if !reviewRotationOnly, earlyPageReview?.nextReview == nil,
            item.rotationDegrees != previous.rotationDegrees, !applyPendingReviewRotation(item) {
@@ -1338,7 +1341,8 @@ extension OCRProcessor {
     }
 
     func selectHeldRotation(_ item: DocumentReviewItem, at index: Int) {
-        guard let review = heldRotationReview, reviewRotationOnly, awaitingDocumentReview,
+        guard !facingPageURLs.contains(item.fileURL),
+              let review = heldRotationReview, reviewRotationOnly, awaitingDocumentReview,
               review.reservations.indices.contains(index), documentReviewItems.indices.contains(index) else { return }
         let previous = documentReviewItems[index]
         guard previous.id == item.id, previous.rotationDegrees != item.rotationDegrees,

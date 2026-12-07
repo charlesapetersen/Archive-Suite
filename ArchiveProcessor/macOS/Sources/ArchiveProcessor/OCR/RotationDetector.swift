@@ -30,6 +30,22 @@ enum RotationDetector {
         return nil
     }
 
+    /// Same local vote for a verified, EXIF-oriented whole photograph.
+    static func detectCorrection(uprightImage: CGImage) async -> Int? {
+        let pass = await visionQueue.run { () -> Pass in
+            let scale = min(1, Double(maxPixelSize) / Double(max(uprightImage.width, uprightImage.height)))
+            let w = max(1, Int(Double(uprightImage.width) * scale))
+            let h = max(1, Int(Double(uprightImage.height) * scale))
+            guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                                          bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return .failed }
+            context.draw(uprightImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return context.makeImage().map(correction(cgImage:)) ?? .failed
+        }
+        if case .read(let correction) = pass { return correction }
+        return nil
+    }
+
     private enum Pass: Sendable, Equatable {
         case read(Int?)
         case failed

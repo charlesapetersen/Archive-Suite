@@ -126,6 +126,15 @@ share one source page. Several derivative pages that came from a single native P
 carry their original physical page indices. A legitimate metadata edit can keep the map by leaving
 the source-page IDs and digest intact.
 
+Processor files accepted facing pages together in reading order. Each side has its own source-page
+ID. Both map to the same unsplit photograph at original page index 0. Their optional `facingPage`
+fields record the full-resolution width and height after EXIF orientation and the agreed clockwise
+`quarterTurns`. The `top` and `bottom` coordinates measure the seam from the left in pixels at the
+image edges. The `side` identifies the pixels on the left or right of that seam. The verified map
+requires adjacent, complementary sides of the same source in catalogue page order. Viewing the
+original opens the whole photograph. Filing a split always retains that photograph. When a merged
+PDF contains a split, its preservation map covers all the merged pages.
+
 Reader checks the map against the verified PDF and companion inside the archive grant. An explicit
 view verifies and uses the same source bytes. Discovery skips the preservation document directories.
 The copies supply no extra search rows. No automatic download is requested. A companion with a

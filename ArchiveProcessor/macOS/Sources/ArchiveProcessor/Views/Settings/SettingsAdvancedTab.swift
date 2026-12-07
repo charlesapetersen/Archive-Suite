@@ -1,4 +1,5 @@
 import SwiftUI
+import ProcessorCore
 import ArchiveCore
 
 /// Settings › Advanced (W49.proc-settings-redesign-core, §5.5): the lower-scoring and experimental choices (owner call
@@ -6,6 +7,8 @@ import ArchiveCore
 /// switches. Each group says why it is here; any of them in use is named on Settings › Processing.
 struct SettingsAdvancedTab: View {
     @EnvironmentObject private var scope: SettingsScopeModel
+    @AppStorage(DefaultsKeys.splitFacingPages) private var splitFacingPages = false
+    @AppStorage(DefaultsKeys.facingSpreadOrder) private var facingSpreadOrder: FacingSpread.Order = .leftToRight
     @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
     @AppStorage(DefaultsKeys.ocrPostCorrection) private var ocrPostCorrection = false
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
@@ -126,6 +129,21 @@ struct SettingsAdvancedTab: View {
             }
             .accessibilityIdentifier("ap.settings.offerExperimental")
             .id(SettingsSearchDestination.experimental)
+            Toggle(isOn: $splitFacingPages) {
+                HelpLabel("Split facing pages",
+                          help: "Checks photographs in standard Process Files runs for an open binding. You can keep any proposed split whole. The untouched photograph is preserved even if you usually turn original retention off.")
+            }
+            .accessibilityIdentifier("ap.settings.splitFacingPages")
+            if splitFacingPages {
+                Picker("Binding order", selection: $facingSpreadOrder) {
+                    ForEach(FacingSpread.Order.allCases, id: \.self) { order in
+                        Text(order.title).tag(order)
+                    }
+                }
+                .accessibilityIdentifier("ap.settings.facingSpreadOrder")
+                Text("Each accepted spread adds one page to read. Batch jobs, capture handoffs and runs that copy source tags or export separate originals keep photographs whole.")
+                    .font(.caption).fixedSize(horizontal: false, vertical: true)
+            }
             Toggle(isOn: $ocrPostCorrection) {
                 HelpLabel("Correct OCR against the page image",
                           help: whyHelp("post-correction", "Sends the image and its text to OpenRouter for one paid check per eligible page. Some readings can get worse."),

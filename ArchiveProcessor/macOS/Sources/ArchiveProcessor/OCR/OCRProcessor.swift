@@ -374,6 +374,9 @@ class OCRProcessor: ObservableObject {
     var defersOutputWrites = false
     var catalogueRun: ProcessorCatalogueRun?
     var catalogueRunLease: ProcessorCatalogueRun.Lease?
+    var completedFacingSpreads: [URL: [URL]] = [:]
+    @Published var facingSpreadProposal: FacingSpreadProposal?
+    var facingSpreadChoice: FacingSpreadProposal.Choice?
     var catalogueMergeInputs: [URL: [CatalogueMergeInput]] = [:]
     var catalogueDocumentFields: [URL: ProcessorCatalogueRecord.DocumentFields] = [:]
     var catalogueFilingWarning = ""
@@ -815,6 +818,7 @@ class OCRProcessor: ObservableObject {
     }
 
     struct PendingRun: Codable {
+        var facingSpreadDigest: String? = nil
         let provider: LLMProvider
         let model: LLMModel
         let thinkingLevel: ThinkingLevel?

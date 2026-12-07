@@ -1658,7 +1658,8 @@ extension OCRProcessor {
     @discardableResult
     func manualSegSetKind(_ kind: ManualPhotoKind, at idx: Int) -> Bool {
         guard canReviseSegmentAndTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
-              !manualSegConsumed.contains(idx), kind != manualSegImages[idx].kind else { return false }
+              !manualSegConsumed.contains(idx), kind != manualSegImages[idx].kind,
+              kind == .document || !facingPageURLs.contains(manualSegImages[idx].url) else { return false }
         let previous = manualSegImages[idx].kind
         manualSegImages[idx].kind = kind
         guard persistManualSegmentAndTagProgress(completed: false, segments: manualSegCompleted) else {
@@ -1674,7 +1675,8 @@ extension OCRProcessor {
     @discardableResult
     func manualSegSetRemoved(_ removed: Bool, at idx: Int) -> Bool {
         guard canReviseSegmentAndTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
-              !manualSegConsumed.contains(idx), manualSegRemoved.contains(idx) != removed else { return false }
+              !manualSegConsumed.contains(idx), manualSegRemoved.contains(idx) != removed,
+              !removed || !facingPageURLs.contains(manualSegImages[idx].url) else { return false }
         let previous = manualSegRemoved
         if removed { manualSegRemoved.insert(idx) } else { manualSegRemoved.remove(idx) }
         guard persistManualSegmentAndTagProgress(completed: false, segments: manualSegCompleted) else {
@@ -2672,6 +2674,26 @@ extension OCRProcessor {
         return segs.filter { !$0.isBox && !$0.isFolder && $0.pdfURLs.count > 1 }
     }
 
+    /// Both halves share one preservation manifest and always reach the same PDF. An inferred
+    /// boundary between them cannot send them to two independent output files.
+    func outputMergeSegments(files: [URL], mergeDocuments: Bool) -> [DocumentSegment] {
+        var result = mergeDocuments ? multiPageSegmentsForMerge(files: files) : []
+        for pair in catalogueRun?.spreadPairs ?? [] {
+            if result.contains(where: { segment in
+                guard let index = segment.pdfURLs.firstIndex(of: pair[0]), index + 1 < segment.pdfURLs.count else { return false }
+                return segment.pdfURLs[index + 1] == pair[1]
+            }) { continue }
+            result = result.flatMap { segment -> [DocumentSegment] in
+                guard segment.pdfURLs.contains(where: pair.contains) else { return [segment] }
+                return segment.pdfURLs.split(whereSeparator: pair.contains).filter { $0.count > 1 }.map {
+                    DocumentSegment(pdfURLs: Array($0))
+                }
+            }
+            result.append(DocumentSegment(pdfURLs: pair))
+        }
+        return result
+    }
+
     /// Apply local notes to regenerated outputs that the final review left as separate PDFs.
     func linkRegeneratedStandalones(excluding mergeSources: Set<URL>) async {
         let linkNotes = linksPrintedNotes
@@ -2714,9 +2736,10 @@ extension OCRProcessor {
         files: [URL],
         outputDirectory: URL,
         runConfig: SessionProcessingConfig? = nil,
-        tagWriter: MergedTagWriter? = nil
+        tagWriter: MergedTagWriter? = nil,
+        mergeDocuments: Bool = true
     ) async {
-        let multiPageSegments = multiPageSegmentsForMerge(files: files)
+        let multiPageSegments = outputMergeSegments(files: files, mergeDocuments: mergeDocuments)
         defer {
             outputNoteScans.removeAll()
             regeneratedOutputsAwaitingNoteLinks.removeAll()
@@ -2769,6 +2792,11 @@ extension OCRProcessor {
             // source — two segments sharing a source basename would otherwise overwrite each other.
             let firstOutputPDF = sourcePDFs[0]
             let baseName = firstOutputPDF.deletingPathExtension().lastPathComponent
+            let spread = catalogueRun?.facingPages[segment.pdfURLs[0]]?.spread
+            let pdfName = segment.pdfURLs.count == 2 && spread != nil
+                && catalogueRun?.facingPages[segment.pdfURLs[1]]?.spread.original == spread?.original
+                ? String(segment.pdfURLs[0].deletingPathExtension().lastPathComponent.dropLast(" - page 1".count)) + ".pdf"
+                : baseName + "_merged.pdf"
             func mergeParent() -> URL {
                 outputSubfolders[segment.pdfURLs[0].standardizedFileURL.path] == nil
                     ? catalogueRun?.workingRoot ?? outputDirectory : firstOutputPDF.deletingLastPathComponent()
@@ -2779,7 +2807,7 @@ extension OCRProcessor {
                 defer { try? FileManager.default.removeItem(at: staging) }
                 let candidate = staging.appendingPathComponent("merged.pdf")
                 // A merged document is a file of its own: its own identity, in the one write (W49.proc-identity-at-write).
-                let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"))
+                let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(pdfName))
                 let scans = mergeInputs.reduce(into: [URL: PDFNoteLinkWriter.Scan]()) { scans, input in
                     scans[input.derivative] = noteScan(for: input)
                 }
@@ -2792,7 +2820,7 @@ extension OCRProcessor {
                       mergeParent() == mergeDirectory else { return }
 
                 let mergedURL = OutputFileSafety.reserveUniqueDestination(
-                    preferred: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"),
+                    preferred: mergeDirectory.appendingPathComponent(pdfName),
                     reservedPaths: &_takenOutputPaths)
                 try PDFGenerator.installArchival(candidate, at: mergedURL, replacingExisting: false)
 
