@@ -188,21 +188,34 @@ final class TagChangeLogTests: XCTestCase {
         vocab.add(rawTags: ["Draft", "Labor"])
         let remove = change("draft", "")
         let first = TagChangeLog.follow(TagChangeDocument(changes: [remove]), app: TagChangeLog.processor, handled: [],
-                                        applied: [], vocabulary: vocab, controlled: ["Draft", "Oil"])
+                                        appliedToSuggestions: [], appliedToControlled: [],
+                                        vocabulary: vocab, controlled: ["Draft", "Oil"])
         XCTAssertEqual(first.controlled, ["Oil"])
-        XCTAssertEqual(first.applied, [remove.id])
+        XCTAssertEqual(first.appliedToSuggestions, [remove.id])
+        XCTAssertEqual(first.appliedToControlled, [remove.id])
         XCTAssertEqual(vocab.snapshot(), ["Labor"])
         var undone = remove; undone.withdrawn = true
         let back = TagChangeLog.follow(TagChangeDocument(changes: [undone]), app: TagChangeLog.processor,
-                                       handled: [remove.id], applied: [remove.id], vocabulary: vocab, controlled: ["Oil"])
+                                       handled: [remove.id], appliedToSuggestions: Set(first.appliedToSuggestions),
+                                       appliedToControlled: Set(first.appliedToControlled), vocabulary: vocab, controlled: ["Oil"])
         XCTAssertEqual(back.controlled, ["Oil", "draft"])
         XCTAssertEqual(back.unapplied, [remove.id])
         XCTAssertTrue(vocab.snapshot().contains { isSameTag($0, "Draft") })
         XCTAssertFalse(vocab.remove("Nobody"))
         // A remove never empties the controlled list (an empty list is no list).
-        let only = TagChangeLog.follow(TagChangeDocument(changes: [change("Oil", "")]), app: TagChangeLog.processor,
-                                       handled: [], applied: [], vocabulary: vocab, controlled: ["Oil"])
+        let last = change("Oil", "")
+        let only = TagChangeLog.follow(TagChangeDocument(changes: [last]), app: TagChangeLog.processor,
+                                       handled: [], appliedToSuggestions: [], appliedToControlled: [],
+                                       vocabulary: vocab, controlled: ["Oil"])
         XCTAssertEqual(only.controlled, ["Oil"])
+        XCTAssertEqual(only.appliedToControlled, [])
+        var lastUndone = last; lastUndone.withdrawn = true
+        let afterEdit = TagChangeLog.follow(TagChangeDocument(changes: [lastUndone]), app: TagChangeLog.processor,
+                                            handled: Set(only.handled), appliedToSuggestions: Set(only.appliedToSuggestions),
+                                            appliedToControlled: Set(only.appliedToControlled), vocabulary: vocab,
+                                            controlled: ["Coal"])
+        XCTAssertEqual(afterEdit.controlled, ["Coal"], "Undo leaves the user's later replacement in place")
+        XCTAssertEqual(afterEdit.unapplied, [last.id], "Redo can still follow a change that had no effect")
     }
 
     // MARK: The inbox
@@ -256,6 +269,64 @@ final class TagChangeLogTests: XCTestCase {
 
     // MARK: Following without asking (the Processor)
 
+    func testFollowingReaderUndoRestoresASuggestionWithoutAddingAControlledSubject() throws {
+        for to in ["Final", ""] {
+            let root = root.appendingPathComponent(to.isEmpty ? "remove" : "rename", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+            let vocab = TagVocabulary(fileURL: root.appendingPathComponent("vocab.json"))
+            vocab.add(rawTags: ["Draft", "Labor"])
+            let controlled = ["Oil", "Water"]
+            let entry = change("Draft", to)
+            try TagChangeLog.record([entry], root: root)
+
+            let doc = try XCTUnwrap(TagChangeLog.load(root: root).document)
+            let first = TagChangeLog.follow(doc, app: TagChangeLog.processor, handled: [],
+                                           appliedToSuggestions: [], appliedToControlled: [],
+                                           vocabulary: vocab, controlled: controlled)
+            XCTAssertEqual(first.controlled, controlled)
+            XCTAssertEqual(vocab.snapshot(), to.isEmpty ? ["Labor"] : ["Final", "Labor"])
+
+            try TagChangeLog.setWithdrawn([entry.id], true, root: root)
+            let withdrawn = try XCTUnwrap(TagChangeLog.load(root: root).document)
+            let back = TagChangeLog.follow(withdrawn, app: TagChangeLog.processor, handled: Set(first.handled),
+                                          appliedToSuggestions: Set(first.appliedToSuggestions),
+                                          appliedToControlled: Set(first.appliedToControlled),
+                                          vocabulary: vocab, controlled: first.controlled)
+            XCTAssertEqual(back.controlled, controlled, "Reader Undo must not promote a suggestion to a controlled subject")
+            XCTAssertEqual(back.unapplied, [entry.id])
+            XCTAssertEqual(vocab.snapshot(), to.isEmpty ? ["Draft", "Labor"] : ["Draft", "Final", "Labor"])
+
+            try TagChangeLog.setWithdrawn([entry.id], false, root: root)
+            let redone = try XCTUnwrap(TagChangeLog.load(root: root).document)
+            let again = TagChangeLog.follow(redone, app: TagChangeLog.processor,
+                                           handled: Set(first.handled).subtracting(back.unapplied),
+                                           appliedToSuggestions: Set(first.appliedToSuggestions).subtracting(back.unapplied),
+                                           appliedToControlled: Set(first.appliedToControlled).subtracting(back.unapplied),
+                                           vocabulary: vocab, controlled: back.controlled)
+            XCTAssertEqual(again.controlled, controlled)
+            XCTAssertEqual(vocab.snapshot(), to.isEmpty ? ["Labor"] : ["Final", "Labor"])
+        }
+    }
+
+    func testFollowingReaderUndoRestoresAControlledSubjectWithoutAddingASuggestion() {
+        let vocab = TagVocabulary(fileURL: root.appendingPathComponent("vocab.json"))
+        vocab.add(rawTags: ["Labor"])
+        var entry = change("Draft", "Final")
+        let first = TagChangeLog.follow(TagChangeDocument(changes: [entry]), app: TagChangeLog.processor,
+                                        handled: [], appliedToSuggestions: [], appliedToControlled: [],
+                                        vocabulary: vocab, controlled: ["Draft", "Oil"])
+        XCTAssertEqual(first.controlled, ["Final", "Oil"])
+        XCTAssertEqual(vocab.snapshot(), ["Labor"])
+
+        entry.withdrawn = true
+        let back = TagChangeLog.follow(TagChangeDocument(changes: [entry]), app: TagChangeLog.processor,
+                                       handled: Set(first.handled), appliedToSuggestions: Set(first.appliedToSuggestions),
+                                       appliedToControlled: Set(first.appliedToControlled), vocabulary: vocab,
+                                       controlled: first.controlled)
+        XCTAssertEqual(back.controlled, ["Final", "Oil", "Draft"])
+        XCTAssertEqual(vocab.snapshot(), ["Labor"])
+    }
+
     func testRenamedListReplacesInPlaceAndMergesIntoAnExistingEntry() {
         XCTAssertEqual(TagChangeLog.renamed(["Labor", "civil rights", "Oil"], from: "Civil Rights", to: "Civil Rights Movement"),
                        ["Labor", "Civil Rights Movement", "Oil"])
@@ -283,25 +354,33 @@ final class TagChangeLogTests: XCTestCase {
         vocab.add(rawTags: ["Draft", "Labor"])
         let a = change("Draft", "Final"), mine = change("Labor", "Work", app: TagChangeLog.processor)
         let first = TagChangeLog.follow(TagChangeDocument(changes: [a, mine]), app: TagChangeLog.processor, handled: [],
-                                        applied: [], vocabulary: vocab, controlled: ["Draft", "Oil"])
+                                        appliedToSuggestions: [], appliedToControlled: [],
+                                        vocabulary: vocab, controlled: ["Draft", "Oil"])
         XCTAssertEqual(first.controlled, ["Final", "Oil"])
         XCTAssertEqual(first.handled, [a.id])
-        XCTAssertEqual(first.applied, [a.id])
+        XCTAssertEqual(first.appliedToSuggestions, [a.id])
+        XCTAssertEqual(first.appliedToControlled, [a.id])
         XCTAssertEqual(vocab.snapshot(), ["Final", "Labor"], "its own entry is not applied")
 
         let again = TagChangeLog.follow(TagChangeDocument(changes: [a]), app: TagChangeLog.processor, handled: [a.id],
-                                        applied: [a.id], vocabulary: vocab, controlled: first.controlled)
+                                        appliedToSuggestions: Set(first.appliedToSuggestions),
+                                        appliedToControlled: Set(first.appliedToControlled), vocabulary: vocab,
+                                        controlled: first.controlled)
         XCTAssertEqual(again, TagChangeFollow(controlled: ["Final", "Oil"]), "handled: nothing again")
 
         var undone = a; undone.withdrawn = true
         let back = TagChangeLog.follow(TagChangeDocument(changes: [undone]), app: TagChangeLog.processor,
-                                       handled: [a.id], applied: [a.id], vocabulary: vocab, controlled: ["Final", "Oil"])
+                                       handled: [a.id], appliedToSuggestions: Set(first.appliedToSuggestions),
+                                       appliedToControlled: Set(first.appliedToControlled), vocabulary: vocab,
+                                       controlled: ["Final", "Oil"])
         XCTAssertEqual(back.controlled, ["Final", "Oil", "Draft"], "from comes back; to stays")
         XCTAssertEqual(back.unapplied, [a.id])
         XCTAssertTrue(vocab.snapshot().contains("Draft"))
         // An empty controlled list means no list: nothing is added to it.
         XCTAssertEqual(TagChangeLog.follow(TagChangeDocument(changes: [undone]), app: TagChangeLog.processor,
-                                           handled: [a.id], applied: [a.id], vocabulary: vocab, controlled: []).controlled, [])
+                                           handled: [a.id], appliedToSuggestions: Set(first.appliedToSuggestions),
+                                           appliedToControlled: Set(first.appliedToControlled), vocabulary: vocab,
+                                           controlled: []).controlled, [])
     }
 
     func testTheArchiveIsTheNearestReaderMarkerAbove() throws {

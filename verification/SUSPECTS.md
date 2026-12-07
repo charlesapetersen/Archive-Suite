@@ -2149,7 +2149,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `TagChangeLog.follow` and `ProcessorTagChanges.follow`.
 - **Suspected behaviour:** Following an incoming rename or removal marks it applied even if the source spelling was absent from the controlled list. Withdrawing the change then adds the spelling to any nonempty controlled list. A subject that was only a suggestion, or was absent altogether, becomes eligible for controlled tagging after Undo.
 - **Would confirm or clear it:** Follow and withdraw a change with separate scratch suggestion and controlled lists. Require the controlled list to retain exactly its prior entries when it was untouched, and require restoration when it actually lost a spelling.
-- **Status:** `open` · `W50.rc2-core-s130-verify`.
+- **Status:** `fixed` (2026-12-07, `W50.rc2-core-s130-verify`) — Fixed `TagChangeLog.swift` and `ProcessorTagChanges.swift` so following a Reader tag Undo restores only lists whose entries actually changed without expanding Processor's controlled subject list or suggestions. Verified `26/26` `TagChangeLogTests` passed.
 
 ### S-131 · A partial staging write can strand a catalogue filing retry
 

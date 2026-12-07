@@ -21658,3 +21658,9 @@ No migration written: nothing to migrate.
   `NoteStore` now limits the filename stem to 200 UTF-8 bytes at whole-character boundaries, strips NUL from the filename, and keeps copy and recovery labels and room for numbered collisions. Full titles round-trip in Markdown. The complete ArchiveNotesCore SwiftPM suite passed all 21 tests, including 36 parameterized create, save, guarded create and duplicate cases and the nested-library, recovered-draft and collision checks.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-core-s200-verify -->
+
+- [x] **W50.rc2-core-s130-verify — Keep Reader tag Undo from expanding Processor's controlled list [S · S2 · Tier-2]** · §Tier 2 Pre-1.0 Hardening Sprint — W50.rc2 (lane: suite) (uses: build) · Completed 2026-12-07 (this commit).
+  Fixed [S-130](verification/SUSPECTS.md#s-130--undoing-a-reader-tag-change-can-add-a-subject-to-processors-controlled-list) in `TagChangeLog.swift` and `ProcessorTagChanges.swift` so following a withdrawn Reader tag change restores only lists whose entries actually changed.
+  Verified `26/26` `ArchiveCoreTests.TagChangeLogTests` passed (`testFollowingReaderUndoRestoresASuggestionWithoutAddingAControlledSubject` and `testFollowingReaderUndoRestoresAControlledSubjectWithoutAddingASuggestion`).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc2-core-s130-verify -->

@@ -59,37 +59,44 @@ enum ProcessorTagChanges {
         for (guid, url) in archives(vocabulary: vocabulary, outputFolder: outputFolder) {
             guard let doc = TagChangeLog.load(root: url).document else { continue }
             let handled = TagChangeHandled(rootGUID: guid.uuidString)
-            let applied = TagChangeHandled.applied(rootGUID: guid.uuidString)
+            let appliedToSuggestions = TagChangeHandled.appliedToSuggestions(rootGUID: guid.uuidString)
+            let appliedToControlled = TagChangeHandled.appliedToControlled(rootGUID: guid.uuidString)
+            let handledBefore = handled.ids
+            let suggestionsBefore = appliedToSuggestions.ids
+            let controlledBefore = appliedToControlled.ids
             let stored = defaults.string(forKey: DefaultsKeys.tagVocabulary) ?? ""
-            let list = stored.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-            let (handledBefore, appliedBefore) = (handled.ids, applied.ids)
+            let list = controlledList(stored)
             let result = TagChangeLog.follow(doc, app: TagChangeLog.processor, handled: handledBefore,
-                                             applied: appliedBefore, vocabulary: vocabulary, controlled: list)
-            handled.insert(result.handled)
-            applied.insert(result.applied)
-            handled.remove(result.unapplied)   // a later Redo applies again
-            applied.remove(result.unapplied)
-            // The Tags window may have edited the list since it was read: apply the same entries to the fresh list
-            // rather than write over its edit (against the same handled lists; the vocabulary changes repeat as no-ops).
-            var controlled = result.controlled
+                                             appliedToSuggestions: suggestionsBefore, appliedToControlled: controlledBefore,
+                                             vocabulary: vocabulary, controlled: list)
+            // Recalculate from the latest settings if the Tags window edited the controlled list during the follow.
             let fresh = defaults.string(forKey: DefaultsKeys.tagVocabulary) ?? ""
+            var listToUpdate = list
+            var controlledResult = result
             if fresh != stored {
-                let freshList = fresh.components(separatedBy: .newlines)
-                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                controlled = TagChangeLog.follow(doc, app: TagChangeLog.processor, handled: handledBefore,
-                                                 applied: appliedBefore, vocabulary: vocabulary,
-                                                 controlled: freshList).controlled
-                if controlled != freshList {
-                    defaults.set(controlled.joined(separator: "\n"), forKey: DefaultsKeys.tagVocabulary)
-                }
-            } else if controlled != list {
-                defaults.set(controlled.joined(separator: "\n"), forKey: DefaultsKeys.tagVocabulary)
+                listToUpdate = controlledList(fresh)
+                controlledResult = TagChangeLog.follow(doc, app: TagChangeLog.processor, handled: handledBefore,
+                                                       appliedToSuggestions: [], appliedToControlled: controlledBefore,
+                                                       vocabulary: nil, controlled: listToUpdate)
             }
-            changed = changed || !result.applied.isEmpty || !result.unapplied.isEmpty
+            if controlledResult.controlled != listToUpdate {
+                defaults.set(controlledResult.controlled.joined(separator: "\n"), forKey: DefaultsKeys.tagVocabulary)
+            }
+            appliedToSuggestions.insert(result.appliedToSuggestions)
+            appliedToControlled.insert(controlledResult.appliedToControlled)
+            appliedToSuggestions.remove(result.unapplied)
+            appliedToControlled.remove(result.unapplied)
+            handled.insert(result.handled)
+            handled.remove(result.unapplied)
+            changed = changed || !result.handled.isEmpty || !result.unapplied.isEmpty
         }
         if changed { vocabulary.flush() }
         return changed
+    }
+
+    private static func controlledList(_ stored: String) -> [String] {
+        stored.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
     }
 }

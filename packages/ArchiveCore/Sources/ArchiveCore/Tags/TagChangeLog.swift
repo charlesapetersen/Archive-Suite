@@ -189,39 +189,42 @@ public enum TagChangeLog {
         return out
     }
 
-    /// Applies every unhandled entry of other apps in `doc` to `vocabulary` and `controlled`, oldest first, with no
-    /// question: a vocabulary is a list of spellings, not of anyone's items. A remove drops `from` from both (but never
-    /// empties the controlled list). A withdrawal of an entry applied before
-    /// puts `from` back in both (`to` stays: it may be in use by then). Returns the new controlled list, the ids to add
-    /// to the handled and applied lists, and the withdrawals put back, which the caller removes from both lists so a
-    /// later Redo applies again.
-    public static func follow(_ doc: TagChangeDocument, app: String, handled: Set<UUID>, applied: Set<UUID>,
-                              vocabulary: TagVocabulary, controlled: [String]) -> TagChangeFollow {
+    /// Follows other apps' entries in both lists, oldest first. A remove never empties the controlled list.
+    /// A withdrawal puts `from` back only in lists that the entry changed. `to` stays because it may be in use.
+    /// The caller clears the withdrawn entries from its tracking so a later Redo can apply them again.
+    /// Pass nil for `vocabulary` when recalculating only the controlled list after a settings edit.
+    public static func follow(_ doc: TagChangeDocument, app: String, handled: Set<UUID>,
+                              appliedToSuggestions: Set<UUID>, appliedToControlled: Set<UUID>,
+                              vocabulary: TagVocabulary?, controlled: [String]) -> TagChangeFollow {
         var result = TagChangeFollow(controlled: controlled)
         for change in doc.changes where change.app != app && isRecordable(change) {
             if change.withdrawn {
-                guard applied.contains(change.id) else { continue }   // never applied: nothing to put back
-                vocabulary.add(rawTags: [change.from])
-                let fromKey = tagKey(change.from)
-                if !result.controlled.isEmpty, !result.controlled.contains(where: { tagKey($0) == fromKey }) {
+                guard handled.contains(change.id) else { continue }
+                if appliedToSuggestions.contains(change.id) { vocabulary?.add(rawTags: [change.from]) }
+                let fromKey = tagKey(change.from.trimmingCharacters(in: .whitespacesAndNewlines))
+                if appliedToControlled.contains(change.id), !result.controlled.isEmpty,
+                   !result.controlled.contains(where: { tagKey($0.trimmingCharacters(in: .whitespacesAndNewlines)) == fromKey }) {
                     result.controlled.append(change.from)
                 }
                 result.unapplied.append(change.id)
                 continue
             }
             guard !handled.contains(change.id) else { continue }
+            let controlledBefore = result.controlled
+            let suggestionsChanged: Bool?
             if change.isRemoval {
-                vocabulary.remove(change.from)
+                suggestionsChanged = vocabulary?.remove(change.from)
                 let fromKey = tagKey(change.from.trimmingCharacters(in: .whitespacesAndNewlines))
                 let kept = result.controlled.filter { tagKey($0.trimmingCharacters(in: .whitespacesAndNewlines)) != fromKey }
                 // Never to an empty list: an empty list is no list, which would stop holding subjects to it at all.
                 if !kept.isEmpty { result.controlled = kept }
             } else {
-                vocabulary.rename(from: change.from, to: change.to)
+                suggestionsChanged = vocabulary?.rename(from: change.from, to: change.to)
                 result.controlled = renamed(result.controlled, from: change.from, to: change.to)
             }
             result.handled.append(change.id)
-            result.applied.append(change.id)
+            if suggestionsChanged == true { result.appliedToSuggestions.append(change.id) }
+            if result.controlled != controlledBefore { result.appliedToControlled.append(change.id) }
         }
         return result
     }
@@ -268,8 +271,9 @@ public enum TagChangeLog {
 public struct TagChangeFollow: Equatable, Sendable {
     public var controlled: [String]
     public var handled: [UUID] = []
-    public var applied: [UUID] = []
-    /// Withdrawals put back: no longer applied.
+    public var appliedToSuggestions: [UUID] = []
+    public var appliedToControlled: [UUID] = []
+    /// Withdrawn entries to clear from the caller's tracking so Redo can follow them again.
     public var unapplied: [UUID] = []
 
     public init(controlled: [String]) { self.controlled = controlled }
@@ -308,6 +312,16 @@ public struct TagChangeHandled: Sendable {
     /// The entries this app applied at the root: a withdrawal of one is shown once, then it is removed from here.
     public static func applied(rootGUID: String, suiteName: String? = nil) -> TagChangeHandled {
         TagChangeHandled(key: "tagChangesApplied." + rootGUID, suiteName: suiteName)
+    }
+
+    /// Processor entries that changed autocomplete suggestions at this root.
+    public static func appliedToSuggestions(rootGUID: String, suiteName: String? = nil) -> TagChangeHandled {
+        TagChangeHandled(key: "tagChangesAppliedToSuggestions." + rootGUID, suiteName: suiteName)
+    }
+
+    /// Processor entries that changed the controlled subject list at this root.
+    public static func appliedToControlled(rootGUID: String, suiteName: String? = nil) -> TagChangeHandled {
+        TagChangeHandled(key: "tagChangesAppliedToControlled." + rootGUID, suiteName: suiteName)
     }
 
     private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
