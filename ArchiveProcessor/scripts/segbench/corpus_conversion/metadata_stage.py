@@ -130,7 +130,8 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
     for start in range(0, len(keys), BATCH_ITEMS):
         batch = keys[start:start + BATCH_ITEMS]
         with tempfile.TemporaryDirectory(prefix="metadata-", dir=state) as temp_dir, \
-             rolling.metered_session(state, transport, route, len(batch), cap=cap) as (session, deadline):
+             rolling.metered_session(state, transport, route, len(batch), cap=cap) as runtime:
+            session, deadline = runtime.session, runtime.deadline
             temp = Path(temp_dir)
             transport.upload(session, remote, "metadata_remote.py", deadline)
             if route == "metadata-l4":
@@ -156,6 +157,7 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                         raise rolling.RollingError("Metadata input changed after it was planned")
                     yield row
 
+            runtime.begin_work()
             for rows in _slice_rows(prepared()):
                 transport.check_rate(route, deadline - 45)
                 upload, download = temp / "input.json", temp / "output.jsonl"

@@ -144,3 +144,19 @@ class ScopeTest(unittest.TestCase):
                                           transcripts, model_fields)
             self.assertEqual(metrics["sampleCounts"], {"routine": 2, "metadata-l4": 4})
             self.assertAlmostEqual(metrics["projectedTotalCU"], 21.75)
+
+    def test_pilot_projection_counts_runtime_setup_once_per_future_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with rolling.private_file(state / "usage.jsonl") as ledger:
+                for index, (route, work) in enumerate((("routine", 20), ("metadata-cpu", 50))):
+                    session = f"as-w49-{index:016x}"
+                    rolling.append_row(ledger, {"session": session, "route": route, "count": 10})
+                    rolling.append_row(ledger, {"session": session, "charge": 1,
+                                                "elapsedSeconds": 100, "variableSeconds": work})
+            transcripts = {str(i): {"route": "routine"} for i in range(10)}
+            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-cpu"].model} for i in range(10)}
+            metrics = measured_projection(state, {"routes": {"routine": 110}}, 20, "metadata-cpu",
+                                          transcripts, fields)
+            self.assertEqual(metrics["projectedTotalCU"], 6.30)
+            self.assertEqual(metrics["projectedRemainingHours"], 0.12)

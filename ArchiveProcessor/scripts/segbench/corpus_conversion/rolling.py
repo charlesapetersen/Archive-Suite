@@ -39,6 +39,22 @@ class RollingError(RuntimeError):
     pass
 
 
+@dataclass
+class MeteredRuntime:
+    session: str
+    deadline: float
+    variable_seconds: float = 0.0
+    work_started: float | None = None
+
+    def begin_work(self):
+        self.work_started = time.monotonic()
+
+    def end_work(self):
+        if self.work_started is not None:
+            self.variable_seconds += time.monotonic() - self.work_started
+            self.work_started = None
+
+
 @dataclass(frozen=True)
 class Route:
     gpu: str
@@ -238,7 +254,8 @@ class LocalTransport:
     def stop(self, session):
         return self.usage()
 
-    def process(self, session, route, archive, keys, accept, deadline):
+    def process(self, runtime, route, archive, keys, accept):
+        runtime.begin_work()
         with ZipFile(archive) as bundle:
             for sha in keys:
                 text = self.read(sha, bundle.read(sha + ".jpg"), route)
@@ -366,7 +383,8 @@ class ColabTransport:
         self._call("download", "-s", session, f"content/{remote}", str(target),
                    timeout=self._seconds(deadline, 45), input="")
 
-    def process(self, session, route, archive, keys, accept, deadline):
+    def process(self, runtime, route, archive, keys, accept):
+        session, deadline = runtime.session, runtime.deadline
         with tempfile.TemporaryDirectory(prefix="transfer-", dir=archive.parent) as temp:
             temp = Path(temp)
             support = temp / "support.zip"
@@ -385,12 +403,14 @@ class ColabTransport:
             # The Jupyter Contents API accepts small parts reliably. Never create another copy of the whole pack.
             chunk = temp / "part"
             count = 0
+            runtime.begin_work()
             with archive.open("rb") as source:
                 while block := source.read(CHUNK_BYTES):
                     chunk.write_bytes(block)
                     self.upload(session, chunk, f"w49-part-{count}", deadline)
                     count += 1
             chunk.unlink()
+            runtime.end_work()
             self.execute(session, (
                 "import sys, shutil, zipfile\nfrom pathlib import Path\n"
                 "with Path('/content/w49-images.zip').open('wb') as out:\n"
@@ -404,6 +424,7 @@ class ColabTransport:
                 f"w49_reader = rolling_remote.Reader({route!r}, {self.model(route)!r})\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
+            runtime.begin_work()
             for offset in range(0, len(keys), DOWNLOAD_PAGES):
                 self.check_rate(route, deadline - 45)
                 name = f"w49-results-{offset}.jsonl"
@@ -442,7 +463,8 @@ def settle(ledger, transport, pending: dict) -> float:
         elapsed_charge = elapsed * pending["rate_ceiling"] / 3600 + 0.02 if pending["reserve"] else 0
         charge = max(elapsed_charge, observed + (0.02 if observed else 0))
     append_row(ledger, {"session": pending["session"], "charge": charge,
-                        "observedCU": observed, "elapsedSeconds": elapsed})
+                        "observedCU": observed, "elapsedSeconds": elapsed,
+                        "variableSeconds": pending.get("variableSeconds")})
     return charge
 
 
@@ -510,11 +532,16 @@ def reserved_session(ledger, transport, route, count, cap):
     with handle_termination():
         append_row(ledger, pending)
         pending["started"] = time.monotonic()
+        runtime = None
         try:
             deadline = transport.deadline(route, count)
+            runtime = MeteredRuntime(session, deadline)
             transport.start(session, route, deadline)
-            yield session, deadline
+            yield runtime
         finally:
+            if runtime is not None:
+                runtime.end_work()
+                pending["variableSeconds"] = runtime.variable_seconds
             spent += settle(ledger, transport, pending)
     if spent > cap:
         raise RollingError("Observed Colab use exceeded the Phase 1 allowance")
@@ -588,8 +615,8 @@ def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX
                     append_row(journal, row)
                     existing[sha] = row
 
-                with reserved_session(ledger, transport, route, len(keys), cap) as (session, deadline):
-                    transport.process(session, route, archive, keys, accept, deadline)
+                with reserved_session(ledger, transport, route, len(keys), cap) as runtime:
+                    transport.process(runtime, route, archive, keys, accept)
                 if key_set.difference(existing):
                     raise RollingError("Some batch pages are incomplete. Completed pages were checkpointed")
         return {sha: existing[sha] for sha in by_sha}

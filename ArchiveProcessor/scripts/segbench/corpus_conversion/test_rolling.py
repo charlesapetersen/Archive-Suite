@@ -172,7 +172,7 @@ class RollingTest(unittest.TestCase):
         self.assertFalse(runtime.history)
 
         class WrongResult(Runtime):
-            def process(self, session, route, archive, keys, accept, deadline):
+            def process(self, runtime, route, archive, keys, accept):
                 accept({"sha256": page(3)["sha256"], "text": "Wrong page"})
 
         with self.assertRaisesRegex(rolling.RollingError, "unexpected"):

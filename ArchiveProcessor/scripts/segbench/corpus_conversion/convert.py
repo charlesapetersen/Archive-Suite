@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from itertools import islice
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -14,7 +15,7 @@ import tempfile
 from assemble import assemble, preflight_output
 from inventory import STATE, REPO, atomic_json, private_destination
 import metadata
-from metadata_stage import Request, run_metadata
+from metadata_stage import BATCH_ITEMS, Request, run_metadata
 from pages import (
     classify, load_vision_fallback, page_calls, page_summary, prepare_vision_fallback, upload_rows, validate_checkpoint,
     vision_fallback_eligibility,
@@ -190,13 +191,22 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
     settled = {row["session"]: row for row in ledger if "charge" in row}
     if not sessions or sessions.keys() != settled.keys():
         raise ValueError("pilot sessions must all have verified stop receipts")
-    totals = defaultdict(lambda: [0.0, 0.0])
+    totals = defaultdict(lambda: {"charge": 0.0, "elapsed": 0.0, "variable": 0.0, "maxSetup": 0.0})
     for session, pending in sessions.items():
         row = settled[session]
-        if row.get("elapsedSeconds") is None:
+        elapsed = row.get("elapsedSeconds")
+        if elapsed is None:
             continue
-        totals[pending["route"]][0] += row["charge"]
-        totals[pending["route"]][1] += row["elapsedSeconds"] / 3600
+        variable = row.get("variableSeconds")
+        if variable is None:
+            variable = elapsed
+        if not 0 <= variable <= elapsed or not math.isfinite(elapsed):
+            raise ValueError("invalid timing in the pilot settlement")
+        timing = totals[pending["route"]]
+        timing["charge"] += row["charge"]
+        timing["elapsed"] += elapsed
+        timing["variable"] += variable
+        timing["maxSetup"] = max(timing["maxSetup"], elapsed - variable)
     charge = sum(row["charge"] for row in settled.values())
     projected_cu, projected_hours = charge, 0.0
     measured_rows = Counter(row["route"] for row in transcripts.values())
@@ -208,14 +218,16 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
     )
     needed = {**summary["routes"], metadata_route: total_items}
     for route, count in needed.items():
-        cu, hours = totals[route]
+        timing = totals[route]
         samples = measured_rows[route]
-        if not samples or not hours:
+        if not samples or not timing["elapsed"] or not timing["variable"]:
             raise ValueError("missing representative pilot timing for a required route")
         # The full-folder prompt has different neighbours than the live-pilot subset.
         remainder = count if route == metadata_route else max(0, count - samples)
-        projected_cu += remainder * cu / samples
-        projected_hours += remainder * hours / samples
+        batch_size = BATCH_ITEMS if route == metadata_route else rolling.ROUTE_BATCH_PAGES[route]
+        seconds = math.ceil(remainder / batch_size) * timing["maxSetup"] + remainder * timing["variable"] / samples
+        projected_cu += seconds * timing["charge"] / timing["elapsed"]
+        projected_hours += seconds / 3600
     return {"pilotChargedCU": round(charge, 3), "projectedTotalCU": round(projected_cu, 3),
             "projectedRemainingHours": round(projected_hours, 2), "sampleCounts": dict(measured_rows),
             "withinCap": projected_cu <= rolling.CAP}
