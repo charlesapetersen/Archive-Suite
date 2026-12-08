@@ -17,8 +17,8 @@ from inventory import STATE, REPO, atomic_json, private_destination
 import metadata
 from metadata_stage import BATCH_ITEMS, Request, run_metadata
 from pages import (
-    classify, load_vision_fallback, page_calls, page_summary, prepare_vision_fallback, upload_rows, validate_checkpoint,
-    vision_fallback_eligibility,
+    classify, load_vision_fallback, page_calls, page_summary, prepare_vision_fallback, recheck_unknown,
+    upload_rows, validate_checkpoint, vision_fallback_eligibility,
 )
 import rolling
 
@@ -274,6 +274,8 @@ def main():
     sub = cli.add_subparsers(required=True, dest="command")
     classification = sub.add_parser("classify")
     classification.add_argument("--limit", type=int)
+    recheck = sub.add_parser("recheck-unknown")
+    recheck.add_argument("--limit", type=int)
     sub.add_parser("estimate")
     vision = sub.add_parser("estimate-vision-fallback")
     vision.add_argument("--limit", type=int, choices=range(1, 501), default=100, metavar="1–500")
@@ -303,6 +305,13 @@ def main():
     with rolling.locked(state / "conversion.lock"):
         if args.command == "classify":
             result = classify(manifest_file, state, args.tool, limit=args.limit)
+        elif args.command == "recheck-unknown":
+            validate_checkpoint(state)
+            result = recheck_unknown(manifest, state, args.tool, limit=args.limit)
+            projection = estimate(result["classification"], len(manifest["entries"]))
+            atomic_json(state / "stage1-projection.json",
+                        {"classification": result["classification"], "projection": projection})
+            result["projection"] = projection
         elif args.command == "estimate-vision-fallback":
             validate_checkpoint(state)
             summary = page_summary(state, manifest["summary"]["pages"])

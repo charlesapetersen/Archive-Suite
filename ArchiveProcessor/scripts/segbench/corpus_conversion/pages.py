@@ -82,9 +82,38 @@ def packed_bytes(path, index, clockwise):
         return output.getvalue()
 
 
+def classify_batch(batch, state, tool):
+    from rolling import route_for
+
+    with tempfile.TemporaryDirectory(dir=state) as directory:
+        folder = Path(directory)
+        scans = []
+        for serial, (entry, _, index, path) in enumerate(batch):
+            picture = folder / f"{serial}.jpg"
+            pixels(path, index, max_edge=PACK_EDGE).save(picture, quality=85)
+            scans.append(dict(image=str(picture), tags=entry["tags"]))
+        calls = native(tool, state, "classify", scans)
+        if len(calls) != len(scans):
+            raise ValueError("incomplete classification result")
+        unknown = [index for index, call in enumerate(calls) if call["kind"] == "unknown"]
+        if unknown:
+            # A transient Vision failure can leave a readable page without a kind.
+            # A second native process gives it one fresh attempt.
+            repeated = native(tool, state, "classify", [scans[index] for index in unknown])
+            for index, call in zip(unknown, repeated, strict=True):
+                if call["kind"] != "unknown":
+                    calls[index] = call
+        updates = []
+        for (_, rel, index, path), call in zip(batch, calls, strict=True):
+            raw = packed_bytes(path, index, call["clockwise"])
+            call["sha256"] = hashlib.sha256(raw).hexdigest()
+            call["route"] = route_for(call)
+            updates.append((rel, index, call))
+    return updates
+
+
 def classify(manifest_file, state, tool, *, limit=None):
     manifest = json.loads(manifest_file.read_bytes())
-    from rolling import route_for
 
     with sqlite3.connect(state / "page-kinds.sqlite") as db:
         db.execute("PRAGMA synchronous=FULL")
@@ -111,28 +140,55 @@ def classify(manifest_file, state, tool, *, limit=None):
 
         remaining = islice(missing(), limit)
         while batch := list(islice(remaining, CLASSIFY_BATCH)):
-            with tempfile.TemporaryDirectory(dir=state) as directory:
-                folder = Path(directory)
-                scans = []
-                for serial, (entry, _, index, path) in enumerate(batch):
-                    picture = folder / f"{serial}.jpg"
-                    pixels(path, index, max_edge=PACK_EDGE).save(picture, quality=85)
-                    scans.append(dict(image=str(picture), tags=entry["tags"]))
-                calls = native(tool, state, "classify", scans)
-                if len(calls) != len(scans):
-                    raise ValueError("incomplete classification result")
-                updates = []
-                for (_, rel, index, path), call in zip(batch, calls, strict=True):
-                    raw = packed_bytes(path, index, call["clockwise"])
-                    call["sha256"] = hashlib.sha256(raw).hexdigest()
-                    call["route"] = route_for(call)
-                    updates.append((rel, index, json.dumps(call, sort_keys=True)))
-                db.executemany("INSERT INTO pages VALUES (?, ?, ?)", updates)
-                db.commit()
+            updates = classify_batch(batch, state, tool)
+            db.executemany("INSERT INTO pages VALUES (?, ?, ?)",
+                           ((rel, index, json.dumps(call, sort_keys=True)) for rel, index, call in updates))
+            db.commit()
 
     summary = page_summary(state, manifest["summary"]["pages"])
     atomic_json(state / "page-summary.json", summary)
     return summary
+
+
+def recheck_unknown(manifest, state, tool, *, limit=None):
+    """Retry old unknown calls before downstream work binds to their image hashes."""
+    for name in ("usage.jsonl", "transcripts.jsonl"):
+        journal = state / name
+        if journal.exists() and journal.stat().st_size:
+            raise ValueError("classification cannot change after Colab or OCR work starts")
+    entries = {entry["relativePath"]: entry for entry in manifest["entries"]}
+    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+        db.execute("PRAGMA synchronous=FULL")
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vision_fallback'").fetchone():
+            if db.execute("SELECT 1 FROM vision_fallback LIMIT 1").fetchone():
+                raise ValueError("classification cannot change after local transcripts are prepared")
+        db.execute("CREATE TABLE IF NOT EXISTS page_kind_rechecks "
+                   "(relative TEXT, page INTEGER, previous TEXT, PRIMARY KEY (relative, page))")
+        old = list(islice(db.execute(
+            "SELECT relative, page, call FROM pages WHERE json_extract(call, '$.kind') = 'unknown' "
+            "ORDER BY rowid"
+        ), limit))
+        recovered = 0
+        for start in range(0, len(old), CLASSIFY_BATCH):
+            saved = old[start:start + CLASSIFY_BATCH]
+            scans = []
+            for relative, page, _ in saved:
+                entry = entries[relative]
+                pdf = verify_source(manifest, entry)
+                path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
+                scans.append((entry, relative, page, path))
+            updates = classify_batch(scans, state, tool)
+            for (relative, page, previous), (_, _, call) in zip(saved, updates, strict=True):
+                if call["kind"] == "unknown":
+                    continue
+                db.execute("INSERT INTO page_kind_rechecks VALUES (?, ?, ?)", (relative, page, previous))
+                db.execute("UPDATE pages SET call = ? WHERE relative = ? AND page = ?",
+                           (json.dumps(call, sort_keys=True), relative, page))
+                recovered += 1
+            db.commit()
+    summary = page_summary(state, manifest["summary"]["pages"])
+    atomic_json(state / "page-summary.json", summary)
+    return {"retried": len(old), "recovered": recovered, "classification": summary}
 
 
 def page_summary(state, inventory_pages):

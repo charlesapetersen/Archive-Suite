@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-08) — Conversion could send a readable page to the expensive OCR route after a transient classification miss
+
+- The conversion preflight retries an unknown page once and can recheck older misses before OCR starts. It keeps the original decisions with any corrections. (accepted: fixed by W49.colab-corpus-convert)
+
 ## FIXED (2026-12-08) — An unattended conversion could miss the stop signal for its Colab runtime
 
 - The conversion runner enables stop signals while it owns a metered runtime and releases the runtime when a stop arrives. A synthetic test covers a launcher that starts with the signal blocked. (accepted: fixed by W49.colab-corpus-convert checkpoint 45ddac228)

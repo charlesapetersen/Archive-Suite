@@ -7,15 +7,51 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from PIL import Image
+
 from assemble import preflight_output
 from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope, transcribe
-from pages import load_vision_fallback, prepare_vision_fallback
+from pages import classify_batch, load_vision_fallback, prepare_vision_fallback, recheck_unknown
 import rolling
 from inventory import label_kind, private_destination
 from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
+    def test_classification_retries_only_unknown_pages_in_a_new_native_call(self):
+        first = [dict(kind="unknown", clockwise=0), dict(kind="printed", clockwise=0)]
+        second = [dict(kind="typewritten", clockwise=90)]
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            batch = [({"tags": []}, name, 0, state / name) for name in ("a.pdf", "b.pdf")]
+            with patch("pages.pixels", return_value=Image.new("RGB", (8, 4))), \
+                 patch("pages.native", side_effect=[first, second]) as native:
+                updated = classify_batch(batch, state, None)
+        self.assertEqual([len(args.args[3]) for args in native.call_args_list], [2, 1])
+        self.assertEqual([(call["kind"], call["clockwise"]) for _, _, call in updated],
+                         [("typewritten", 90), ("printed", 0)])
+
+    def test_recheck_keeps_the_original_call_and_refuses_to_change_read_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            old = {"kind": "unknown", "route": "hard", "clockwise": 0}
+            new = {"kind": "typewritten", "route": "routine", "clockwise": 0}
+            with sqlite3.connect(state / "page-kinds.sqlite") as db:
+                db.execute("CREATE TABLE pages (relative TEXT, page INTEGER, call TEXT, PRIMARY KEY (relative, page))")
+                db.execute("INSERT INTO pages VALUES ('a.pdf', 0, ?)", (json.dumps(old),))
+            manifest = {"entries": [{"relativePath": "a.pdf"}], "summary": {"pages": 1}}
+            with patch("pages.verify_source", return_value=state / "a.pdf"), \
+                 patch("pages.classify_batch", return_value=[("a.pdf", 0, new)]) as classify:
+                self.assertEqual(recheck_unknown(manifest, state, None)["recovered"], 1)
+                self.assertEqual(recheck_unknown(manifest, state, None)["retried"], 0)
+                classify.assert_called_once()
+            with sqlite3.connect(state / "page-kinds.sqlite") as db:
+                self.assertEqual(json.loads(db.execute("SELECT call FROM pages").fetchone()[0]), new)
+                self.assertEqual(json.loads(db.execute("SELECT previous FROM page_kind_rechecks").fetchone()[0]), old)
+            (state / "usage.jsonl").write_text("prior synthetic runtime\n")
+            with self.assertRaisesRegex(ValueError, "work starts"):
+                recheck_unknown(manifest, state, None)
+
     def test_labels_require_reserved_names_or_a_finder_label(self):
         self.assertEqual(label_kind({"folder"}, None), "item")
         self.assertEqual(label_kind({"Box", "Folder"}, None), "ambiguous-label")
