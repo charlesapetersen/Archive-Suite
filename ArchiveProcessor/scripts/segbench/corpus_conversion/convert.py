@@ -16,7 +16,7 @@ from inventory import STATE, REPO, atomic_json, private_destination
 import metadata
 from metadata_stage import Request, run_metadata
 from pages import (
-    classify, page_calls, page_summary, prepare_vision_fallback, upload_rows, validate_checkpoint,
+    classify, load_vision_fallback, page_calls, page_summary, prepare_vision_fallback, upload_rows, validate_checkpoint,
     vision_fallback_eligibility,
 )
 import rolling
@@ -81,6 +81,21 @@ def document_text(entry, state, transcripts):
     return "\n\n".join(transcripts[call["sha256"]]["text"] for call in page_calls(state, entry))
 
 
+def transcribe(manifest, state, transport, *, cap, vision):
+    local = {}
+
+    def cloud_rows():
+        for row in upload_rows(manifest, state):
+            sha = row["sha256"]
+            if sha in vision:
+                local[sha] = vision[sha]
+            else:
+                yield row
+
+    cloud = rolling.run_pages(cloud_rows(), state, transport, cap=cap)
+    return {**cloud, **local}
+
+
 def read_metadata(manifest, state, transport, transcripts, *, cap):
     groups = defaultdict(list)
     for entry in manifest["entries"]:
@@ -117,14 +132,21 @@ def read_metadata(manifest, state, transport, transcripts, *, cap):
     return results
 
 
-def pilot_scope(manifest, state, target_files):
+def transcript_route(call, vision):
+    return "vision-fallback" if call.get("sha256") in vision else call["route"]
+
+
+def pilot_scope(manifest, state, target_files, *, vision=None):
+    vision = vision or {}
     info = []
     for entry in manifest["entries"]:
         if entry["pageCount"] > 20 or entry["itemType"] == "ambiguous-label":
             continue
         calls = page_calls(state, entry)
         tags = metadata.merge(entry["tags"], entry["colour"])
-        coverage = {"kind:" + call["kind"] for call in calls} | {"route:" + call["route"] for call in calls}
+        coverage = {"kind:" + call["kind"] for call in calls} | {
+            "route:" + transcript_route(call, vision) for call in calls
+        }
         coverage |= {entry["itemType"], "jpeg" if "jpeg" in entry else "pdf", "multi" if len(calls) > 1 else "single"}
         coverage.add("date" if "documentDate" in tags["documentFields"] else "undated")
         if "Checked Date" in entry["tags"]:
@@ -199,21 +221,25 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
             "withinCap": projected_cu <= rolling.CAP}
 
 
-def cloud_pilot(manifest, state, args, summary):
+def cloud_pilot(manifest, state, args, summary, *, vision=None, vision_digest=None):
+    vision = vision or {}
     scratch = load(private_destination(args.scratch_summary))
     if (not scratch.get("sourcePreservation") or not scratch.get("resumeAndIdempotency")
             or not 5 <= scratch.get("pdfa2b", 0) <= 10 or scratch.get("pdfa2b") != scratch.get("cataloguePairs")):
         raise ValueError("run and verify the small offline scratch pilot before Colab")
-    scope = pilot_scope(manifest, state, args.files)
-    pilot_state = state / "cloud-pilot"
+    scope = pilot_scope(manifest, state, args.files, vision=vision)
+    pilot_state = state / ("cloud-pilot-vision" if vision_digest else "cloud-pilot")
     pilot_state.mkdir(mode=0o700, exist_ok=True)
     pilot_output, *_ = preflight_output(scope, pilot_state, args.output, scratch=True)
     private_destination(pilot_output, state)
-    covered = {call["route"] for entry in scope["entries"] for call in page_calls(state, entry)}
-    if covered != set(summary["routes"]):
+    covered = {transcript_route(call, vision) for entry in scope["entries"] for call in page_calls(state, entry)}
+    required = set(summary["routes"])
+    if vision:
+        required.add("vision-fallback")
+    if covered != required:
         raise ValueError("pilot selection does not cover each inventoried OCR route")
     transport = rolling.ColabTransport(state)
-    transcripts = rolling.run_pages(upload_rows(scope, state), state, transport, cap=args.cap)
+    transcripts = transcribe(scope, state, transport, cap=args.cap, vision=vision)
     model_fields = read_metadata(scope, state, transport, transcripts, cap=args.cap)
     output = assemble(scope, pilot_state, pilot_output, args.tool, transcripts, model_fields,
                       scratch=True, page_state=state)
@@ -223,7 +249,7 @@ def cloud_pilot(manifest, state, args, summary):
                    for result in model_fields.values())
     route = "metadata-l4" if fallback else "metadata-cpu"
     metrics = measured_projection(state, summary, len(manifest["entries"]), route, transcripts, model_fields)
-    receipt = {"cataloguePairs": output["verified"], "metrics": metrics,
+    receipt = {"cataloguePairs": output["verified"], "metrics": metrics, "visionSHA256": vision_digest,
                "inventorySHA256": hashlib.sha256((state / "corpus-manifest.json").read_bytes()).hexdigest()}
     atomic_json(state / "live-pilot-receipt.json", receipt)
     return receipt
@@ -245,6 +271,7 @@ def main():
     pilot.add_argument("--files", type=int, choices=range(100, 501), default=100, metavar="100–500")
     pilot.add_argument("--cap", type=float, default=rolling.CAP)
     pilot.add_argument("--scratch-summary", type=Path, required=True)
+    pilot.add_argument("--vision-fallback", action="store_true")
     pilot.add_argument("output", type=Path)
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
@@ -275,23 +302,44 @@ def main():
             if summary["classifiedPages"] != summary["inventoryPages"]:
                 raise ValueError("complete Stage 1 classification before preparing fallback transcripts")
             result = prepare_vision_fallback(manifest, state, args.tool, limit=args.limit)
+            if result["complete"]:
+                _, routes, _ = load_vision_fallback(state)
+                result["nominalProjection"] = estimate({**summary, "routes": routes}, len(manifest["entries"]))
         else:
             validate_checkpoint(state)
-            summary = load(state / "page-summary.json")
+            summary = page_summary(state, manifest["summary"]["pages"])
             projection = estimate(summary, len(manifest["entries"]))
             if not projection["complete"]:
                 raise ValueError("complete Stage 1 classification before launching Colab")
             elif args.command == "cloud-pilot":
-                result = cloud_pilot(manifest, state, args, summary)
+                vision, vision_digest = {}, None
+                if args.vision_fallback:
+                    prior_receipt = state / "live-pilot-receipt.json"
+                    prior = load(prior_receipt) if prior_receipt.exists() else {}
+                    same_inventory = prior.get("inventorySHA256") == hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+                    prior_over_cap = same_inventory and not prior["metrics"]["withinCap"]
+                    previous_vision = same_inventory and prior.get("visionSHA256")
+                    if projection["cpuMetadataTotalCU"] <= args.cap and not prior_over_cap and not previous_vision:
+                        raise ValueError("the Vision fallback requires a projection over the Colab cap")
+                    vision, cloud_routes, vision_digest = load_vision_fallback(state)
+                    summary = {**summary, "routes": cloud_routes}
+                if estimate(summary, len(manifest["entries"]))["cpuMetadataTotalCU"] > args.cap:
+                    raise ValueError("the nominal Phase 1 projection exceeds the Colab cap before pilot")
+                result = cloud_pilot(manifest, state, args, summary, vision=vision, vision_digest=vision_digest)
             else:
                 receipt = load(state / "live-pilot-receipt.json")
                 if (receipt["inventorySHA256"] != hashlib.sha256(manifest_file.read_bytes()).hexdigest()
                         or not receipt["metrics"]["withinCap"] or not 0 < args.cap <= rolling.CAP
                         or receipt["metrics"]["projectedTotalCU"] > args.cap):
                     raise ValueError("live pilot did not verify this inventory and budget")
+                vision = {}
+                if receipt.get("visionSHA256"):
+                    vision, _, digest = load_vision_fallback(state)
+                    if digest != receipt["visionSHA256"]:
+                        raise ValueError("the local Vision plan changed since the live pilot")
                 output, *_ = preflight_output(manifest, state, args.output)
                 transport = rolling.ColabTransport(state)
-                transcripts = rolling.run_pages(upload_rows(manifest, state), state, transport, cap=args.cap)
+                transcripts = transcribe(manifest, state, transport, cap=args.cap, vision=vision)
                 results = read_metadata(manifest, state, transport, transcripts, cap=args.cap)
                 result = assemble(manifest, state, output, args.tool, transcripts, results)
     print(json.dumps(result, sort_keys=True))

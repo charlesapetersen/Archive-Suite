@@ -1,6 +1,7 @@
 """Render inputs and checkpoint the Processor's on-Mac orientation and page-kind results."""
 
 import hashlib
+from collections import Counter
 from itertools import islice
 import json
 import random
@@ -241,6 +242,31 @@ def prepare_vision_fallback(manifest, state, tool, *, limit=None):
         checked, accepted = db.execute("SELECT count(*), count(text) FROM vision_fallback").fetchone()
     return {"candidateImages": len(candidates), "checkedImages": checked, "eligibleImages": accepted,
             "complete": checked == len(candidates)}
+
+
+def load_vision_fallback(state):
+    """Return verified local transcripts, remaining cloud page counts, and the plan digest."""
+    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vision_fallback'").fetchone():
+            raise ValueError("prepare the local Vision fallback before the live pilot")
+        saved = dict(db.execute("SELECT sha, text FROM vision_fallback ORDER BY sha"))
+        if saved.keys() != vision_candidates(db).keys():
+            raise ValueError("local Vision fallback preparation is incomplete")
+        readings = {}
+        for sha, text in saved.items():
+            if text is None:
+                continue
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError("invalid text in the local Vision checkpoint")
+            readings[sha] = {"sha256": sha, "text": text, "route": "vision-fallback",
+                             "model": "Apple Vision", "cluster": "Mac"}
+        remaining = Counter()
+        for record, in db.execute("SELECT call FROM pages"):
+            call = json.loads(record)
+            if call["sha256"] not in readings:
+                remaining[call["route"]] += 1
+    digest = hashlib.sha256(json.dumps(saved, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+    return readings, dict(remaining), digest
 
 
 def upload_rows(manifest, state):

@@ -8,10 +8,11 @@ import unittest
 from unittest.mock import patch
 
 from assemble import preflight_output
-from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope
-from pages import prepare_vision_fallback
+from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope, transcribe
+from pages import load_vision_fallback, prepare_vision_fallback
 import rolling
 from inventory import label_kind, private_destination
+from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
@@ -77,10 +78,34 @@ class ScopeTest(unittest.TestCase):
             with patch("pages.read_vision_candidates", side_effect=read):
                 first = prepare_vision_fallback({"entries": []}, state, None, limit=1)
                 self.assertEqual((first["candidateImages"], first["checkedImages"], first["complete"]), (2, 1, False))
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    load_vision_fallback(state)
                 finished = prepare_vision_fallback({"entries": []}, state, None)
                 self.assertEqual((finished["eligibleImages"], finished["complete"]), (1, True))
                 self.assertEqual(prepare_vision_fallback({"entries": []}, state, None), finished)
             self.assertEqual(seen, ["a.pdf", "c.pdf"])
+            readings, remaining, digest = load_vision_fallback(state)
+            self.assertEqual(set(readings), {"a" * 64})
+            self.assertEqual(remaining, {"routine": 4})
+            self.assertEqual(load_vision_fallback(state)[2], digest)
+
+    def test_hybrid_ocr_reuses_local_text_without_building_its_cloud_image(self):
+        def would_upload_local_image():
+            self.fail("the local image was passed to cloud OCR")
+
+        cloud = page(42, kind="printed")
+        local = {**page(43), "image": would_upload_local_image}
+        vision = {local["sha256"]: {"sha256": local["sha256"], "text": "synthetic Vision text",
+                                    "route": "vision-fallback", "model": "Apple Vision", "cluster": "Mac"}}
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "private"
+            transport = rolling.LocalTransport(lambda *_: "synthetic cloud text")
+            with patch("convert.upload_rows", return_value=[local, cloud]):
+                results = transcribe({}, state, transport, cap=50, vision=vision)
+                self.assertEqual(transcribe({}, state, transport, cap=50, vision=vision), results)
+            self.assertEqual(results[local["sha256"]], vision[local["sha256"]])
+            self.assertEqual(results[cloud["sha256"]]["text"], "synthetic cloud text")
+            self.assertNotIn(local["sha256"], (state / "transcripts.jsonl").read_text())
 
     def test_pilot_keeps_whole_pdfs_and_rare_route(self):
         entries = [{"relativePath": f"{i:03}.pdf", "pageCount": 3 if i == 0 else 1,
