@@ -1,12 +1,15 @@
 """Scope, destination refusal and estimate tests using synthetic data only."""
 
+import json
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from assemble import preflight_output
 from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope
+from pages import prepare_vision_fallback
 import rolling
 from inventory import label_kind, private_destination
 
@@ -49,6 +52,35 @@ class ScopeTest(unittest.TestCase):
             result["nominalCPUFallbackTotalCU"], estimate_without_vision["cpuMetadataTotalCU"] - 1.11)
         self.assertAlmostEqual(
             result["nominalL4FallbackTotalCU"], estimate_without_vision["l4MetadataTotalCU"] - 1.11)
+
+    def test_vision_preparation_resumes_and_uses_the_strictest_duplicate_classification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with sqlite3.connect(state / "page-kinds.sqlite") as db:
+                db.execute("CREATE TABLE pages (relative TEXT, page INTEGER, call TEXT)")
+                db.executemany("INSERT INTO pages VALUES (?, 0, ?)", [
+                    (relative, json.dumps(dict(sha256=sha * 64, kind=kind, route="routine", confidence=confidence)))
+                    for relative, sha, kind, confidence in (
+                        ("a.pdf", "a", "typewritten", 0.9),
+                        ("b.pdf", "b", "typewritten", 0.9),
+                        ("c.pdf", "b", "typewritten", 0.7),
+                        ("d.pdf", "c", "typewritten", 0.9),
+                        ("e.pdf", "c", "printed", 0.9),
+                    )
+                ])
+            seen = []
+
+            def read(_entries, _manifest, _state, _tool, candidates):
+                seen.extend(relative for relative, _, _ in candidates)
+                return ["synthetic typed OCR" if call["confidence"] >= 0.8 else None for _, _, call in candidates]
+
+            with patch("pages.read_vision_candidates", side_effect=read):
+                first = prepare_vision_fallback({"entries": []}, state, None, limit=1)
+                self.assertEqual((first["candidateImages"], first["checkedImages"], first["complete"]), (2, 1, False))
+                finished = prepare_vision_fallback({"entries": []}, state, None)
+                self.assertEqual((finished["eligibleImages"], finished["complete"]), (1, True))
+                self.assertEqual(prepare_vision_fallback({"entries": []}, state, None), finished)
+            self.assertEqual(seen, ["a.pdf", "c.pdf"])
 
     def test_pilot_keeps_whole_pdfs_and_rare_route(self):
         entries = [{"relativePath": f"{i:03}.pdf", "pageCount": 3 if i == 0 else 1,

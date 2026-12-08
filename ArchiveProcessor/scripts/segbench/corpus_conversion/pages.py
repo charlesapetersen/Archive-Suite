@@ -169,6 +169,24 @@ def checked_pack(path, index, call):
     return raw
 
 
+def read_vision_candidates(entries, manifest, state, tool, candidates):
+    with tempfile.TemporaryDirectory(dir=state) as folder:
+        scans = []
+        for serial, (relative, page, call) in enumerate(candidates):
+            entry = entries[relative]
+            pdf = verify_source(manifest, entry)
+            path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
+            image = Path(folder) / f"{serial}.jpg"
+            image.write_bytes(checked_pack(path, page, call))
+            scans.append(dict(image=str(image), kindConfidence=call["confidence"]))
+        readings = native(tool, state, "vision-fallback", scans)
+    if len(readings) != len(scans) or any(
+        text is not None and (not isinstance(text, str) or not text.strip()) for text in readings
+    ):
+        raise ValueError("invalid Apple Vision fallback assessment")
+    return readings
+
+
 def vision_fallback_eligibility(manifest, state, tool, *, limit):
     """Measure the approved local OCR threshold without retaining transcripts."""
     with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
@@ -182,21 +200,47 @@ def vision_fallback_eligibility(manifest, state, tool, *, limit):
     entries = {row["relativePath"]: row for row in manifest["entries"]}
     eligible = 0
     for start in range(0, len(sample), CLASSIFY_BATCH):
-        with tempfile.TemporaryDirectory(dir=state) as folder:
-            scans = []
-            for serial, (relative, page, record) in enumerate(sample[start:start + CLASSIFY_BATCH]):
-                entry = entries[relative]
-                call = json.loads(record)
-                pdf = verify_source(manifest, entry)
-                path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
-                image = Path(folder) / f"{serial}.jpg"
-                image.write_bytes(checked_pack(path, page, call))
-                scans.append(dict(image=str(image), kindConfidence=call["confidence"]))
-            readings = native(tool, state, "vision-fallback", scans)
-            if len(readings) != len(scans):
-                raise ValueError("incomplete Apple Vision fallback assessment")
-            eligible += sum(isinstance(text, str) and bool(text.strip()) for text in readings)
+        batch = [(relative, page, json.loads(record)) for relative, page, record in sample[start:start + CLASSIFY_BATCH]]
+        readings = read_vision_candidates(entries, manifest, state, tool, batch)
+        eligible += sum(text is not None for text in readings)
     return {"candidatePages": len(candidates), "sampledPages": len(sample), "eligiblePages": eligible}
+
+
+def vision_candidates(db):
+    """A shared image can use Apple Vision only if all its occurrences are typed."""
+    candidates, other_kinds = {}, set()
+    for relative, page, record in db.execute("SELECT relative, page, call FROM pages ORDER BY relative, page"):
+        call = json.loads(record)
+        sha = call["sha256"]
+        if call["kind"] != "typewritten" or call["route"] != "routine":
+            other_kinds.add(sha)
+            continue
+        existing = candidates.get(sha)
+        if existing is None or call["confidence"] < existing[2]["confidence"]:
+            candidates[sha] = (relative, page, call)
+    for sha in other_kinds:
+        candidates.pop(sha, None)
+    return candidates
+
+
+def prepare_vision_fallback(manifest, state, tool, *, limit=None):
+    """Checkpoint qualified reads once the page-kind inventory is complete."""
+    entries = {row["relativePath"]: row for row in manifest["entries"]}
+    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("CREATE TABLE IF NOT EXISTS vision_fallback (sha TEXT PRIMARY KEY, text TEXT)")
+        candidates = vision_candidates(db)
+        done = {sha for (sha,) in db.execute("SELECT sha FROM vision_fallback")}
+        if not done.issubset(candidates):
+            raise ValueError("Apple Vision checkpoint no longer matches the typed inventory")
+        pending = islice((sha for sha in candidates if sha not in done), limit)
+        while batch := list(islice(pending, CLASSIFY_BATCH)):
+            readings = read_vision_candidates(entries, manifest, state, tool, [candidates[sha] for sha in batch])
+            db.executemany("INSERT INTO vision_fallback VALUES (?, ?)", zip(batch, readings, strict=True))
+            db.commit()
+        checked, accepted = db.execute("SELECT count(*), count(text) FROM vision_fallback").fetchone()
+    return {"candidateImages": len(candidates), "checkedImages": checked, "eligibleImages": accepted,
+            "complete": checked == len(candidates)}
 
 
 def upload_rows(manifest, state):

@@ -15,7 +15,10 @@ from assemble import assemble, preflight_output
 from inventory import STATE, REPO, atomic_json, private_destination
 import metadata
 from metadata_stage import Request, run_metadata
-from pages import classify, page_calls, page_summary, upload_rows, validate_checkpoint, vision_fallback_eligibility
+from pages import (
+    classify, page_calls, page_summary, prepare_vision_fallback, upload_rows, validate_checkpoint,
+    vision_fallback_eligibility,
+)
 import rolling
 
 DEFAULT_TOOL = REPO / "ArchiveProcessor/macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor"
@@ -236,6 +239,8 @@ def main():
     sub.add_parser("estimate")
     vision = sub.add_parser("estimate-vision-fallback")
     vision.add_argument("--limit", type=int, choices=range(1, 501), default=100, metavar="1–500")
+    prepare_vision = sub.add_parser("prepare-vision-fallback")
+    prepare_vision.add_argument("--limit", type=int)
     pilot = sub.add_parser("cloud-pilot")
     pilot.add_argument("--files", type=int, choices=range(100, 501), default=100, metavar="100–500")
     pilot.add_argument("--cap", type=float, default=rolling.CAP)
@@ -264,6 +269,12 @@ def main():
             summary = page_summary(state, manifest["summary"]["pages"])
             observed = vision_fallback_eligibility(manifest, state, args.tool, limit=args.limit)
             result = estimate_vision_fallback(summary, len(manifest["entries"]), observed)
+        elif args.command == "prepare-vision-fallback":
+            validate_checkpoint(state)
+            summary = page_summary(state, manifest["summary"]["pages"])
+            if summary["classifiedPages"] != summary["inventoryPages"]:
+                raise ValueError("complete Stage 1 classification before preparing fallback transcripts")
+            result = prepare_vision_fallback(manifest, state, args.tool, limit=args.limit)
         else:
             validate_checkpoint(state)
             summary = load(state / "page-summary.json")
