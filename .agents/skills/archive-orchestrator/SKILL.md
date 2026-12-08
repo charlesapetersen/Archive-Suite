@@ -46,7 +46,7 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop
   ```
-  Removes `paused-for-gemini`, automatically cleans up any remaining clean/merged `suite-wt-gemini-*` worktrees and their local branches, and reports any dirty or unmerged worktrees that were kept.
+  Runs the full `ops/autonomous/health-gate.sh` check first (unless `--skip-health-gate` is explicitly passed), refusing to hand off a RED health gate to Agent Manager. Once GREEN, removes `paused-for-gemini`, automatically cleans up any remaining clean/merged `suite-wt-gemini-*` worktrees and their local branches, warns if `park.json` / `upkeep-park.json` is present, and reports any dirty or unmerged worktrees that were kept.
 
 ## Orchestration Loop (Strict Rules)
 
@@ -69,6 +69,7 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
    - Use only unmodified official Antigravity / `claude -p` / `codex exec` binaries on the owner's single account.
    - Never run a tight retry loop on rate-limit or quota errors — if Gemini or both workers hit limits, run `gemini-ctl stop` immediately and report status cleanly to the user.
 6. **Always run the Closeout Hygiene Check before `gemini-ctl stop`** so Archive Suite is never left parked or dirty when handing back to Agent Manager:
+   - **Verify `HEALTH GATE: GREEN` before handing off (lesson from 2026-12-08):** Never hand off to Agent Manager without running `ops/autonomous/mac-heavy-lock.py --label handoff-gate run -- bash ops/autonomous/health-gate.sh` (which `gemini-ctl stop` now enforces by default). On 2026-12-08, an interactive sprint handed off with 3 red checks (`processor-release-drivers-lint`, `drive-store`, and `processor-launch`), causing Agent Manager to burn 3 `gate-fix` tries and park itself immediately. Fix every red check on `origin/main` first; never bypass with `--skip-health-gate` unless the user explicitly approves.
    - **Mirror every new `SUITE_TODO.md` item in `.maintenance/AUTONOMOUS_PLAN.md`** in the same session (using `ops/autonomous/plan-edit.sh .maintenance/AUTONOMOUS_PLAN.md add ...`) and run `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/check-handoff.sh" --visibility` — an unmirrored `SUITE_TODO.md` item trips `HEALTH GATE: RED — handoff` and causes Agent Manager to park the project after 3 failed gate-fix tries.
    - **Keep the primary checkout spotless:** Run `git -C "/Users/cp1/Claude/Archive Suite" status -s` and ensure zero tracked edits or stray lockfiles (`tick.lock`, `complete.lock`, etc. — note `plan-edit.sh` takes the plan path as `$1`, e.g. `plan-edit.sh .maintenance/AUTONOMOUS_PLAN.md complete ...`, never `plan-edit.sh complete ...`).
    - **Check Agent Manager status & unpark if needed:** Run `python3 "/Users/cp1/Claude/Agent Manager/manager.py" status` after `gemini-ctl stop`. Confirm `Archive Suite is alive` (not `parked`), check for any `"Needs you"` or disk-space (`< 45 GB`) warnings, clean up finished large Colab packs (`packs/*-relabel`, etc.), and if Archive Suite is parked on an already-fixed gate issue, unpark it cleanly with `python3 "/Users/cp1/Claude/Agent Manager/manager.py" unpark "Archive Suite" --why "..." --by gemini && python3 "/Users/cp1/Claude/Agent Manager/manager.py" tick`.
