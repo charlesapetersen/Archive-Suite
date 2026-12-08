@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-08) — An unattended conversion could miss the stop signal for its Colab runtime
+
+- The conversion runner enables stop signals while it owns a metered runtime and releases the runtime when a stop arrives. A synthetic test covers a launcher that starts with the signal blocked. (accepted: fixed by W49.colab-corpus-convert checkpoint 45ddac228)
+
 ## FIXED (2026-12-08) — The iPhone cable relay could lose its ports after reopening
 
 - The relay waits for both old listeners to finish closing before reopening the configured ports. It still uses a system-chosen port when another program occupies the local relay port. (accepted: fixed by the RC2 health gate follow-up)

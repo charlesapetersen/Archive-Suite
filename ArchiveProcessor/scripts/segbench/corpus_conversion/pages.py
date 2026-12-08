@@ -162,15 +162,49 @@ def validate_checkpoint(state):
         raise ValueError("page checkpoint belongs to a different inventory")
 
 
+def checked_pack(path, index, call):
+    raw = packed_bytes(path, index, call["clockwise"])
+    if hashlib.sha256(raw).hexdigest() != call["sha256"]:
+        raise ValueError("prepared input no longer matches the inventory image")
+    return raw
+
+
+def vision_fallback_eligibility(manifest, state, tool, *, limit):
+    """Measure the approved local OCR threshold without retaining transcripts."""
+    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+        candidates = db.execute(
+            "SELECT relative, page, call FROM pages WHERE json_extract(call, '$.kind') = 'typewritten' "
+            "AND json_extract(call, '$.route') = 'routine' ORDER BY relative, page"
+        ).fetchall()
+    if not candidates:
+        raise ValueError("classify typewritten pages before measuring the local fallback")
+    sample = random.Random("W49 typed Vision fallback").sample(candidates, min(limit, len(candidates)))
+    entries = {row["relativePath"]: row for row in manifest["entries"]}
+    eligible = 0
+    for start in range(0, len(sample), CLASSIFY_BATCH):
+        with tempfile.TemporaryDirectory(dir=state) as folder:
+            scans = []
+            for serial, (relative, page, record) in enumerate(sample[start:start + CLASSIFY_BATCH]):
+                entry = entries[relative]
+                call = json.loads(record)
+                pdf = verify_source(manifest, entry)
+                path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
+                image = Path(folder) / f"{serial}.jpg"
+                image.write_bytes(checked_pack(path, page, call))
+                scans.append(dict(image=str(image), kindConfidence=call["confidence"]))
+            readings = native(tool, state, "vision-fallback", scans)
+            if len(readings) != len(scans):
+                raise ValueError("incomplete Apple Vision fallback assessment")
+            eligible += sum(isinstance(text, str) and bool(text.strip()) for text in readings)
+    return {"candidatePages": len(candidates), "sampledPages": len(sample), "eligiblePages": eligible}
+
+
 def upload_rows(manifest, state):
     for entry in manifest["entries"]:
         pdf = verify_source(manifest, entry)
         path = source_path(manifest, entry, original=True) if "jpeg" in entry else pdf
         for index, call in enumerate(page_calls(state, entry)):
-            def image(p=path, i=index, turn=call["clockwise"], expected=call["sha256"]):
-                raw = packed_bytes(p, i, turn)
-                if hashlib.sha256(raw).hexdigest() != expected:
-                    raise ValueError("prepared input no longer matches the inventory image")
-                return raw
+            def image(p=path, i=index, reading=call):
+                return checked_pack(p, i, reading)
 
             yield {**call, "image": image}

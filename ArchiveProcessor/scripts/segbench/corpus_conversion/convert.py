@@ -15,7 +15,7 @@ from assemble import assemble, preflight_output
 from inventory import STATE, REPO, atomic_json, private_destination
 import metadata
 from metadata_stage import Request, run_metadata
-from pages import classify, page_calls, page_summary, upload_rows, validate_checkpoint
+from pages import classify, page_calls, page_summary, upload_rows, validate_checkpoint, vision_fallback_eligibility
 import rolling
 
 DEFAULT_TOOL = REPO / "ArchiveProcessor/macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor"
@@ -53,6 +53,24 @@ def estimate(summary, files):
         "cpuMetadataTotalCU": round(units + metadata_hours * 0.1, 2),
         "l4MetadataTotalHours": round(hours + fallback_hours, 2),
         "l4MetadataTotalCU": round(units + fallback_hours * 1.6, 2),
+    }
+
+
+def estimate_vision_fallback(summary, files, observed):
+    projection = estimate(summary, files)
+    typed_fraction = observed["candidatePages"] / summary["classifiedPages"]
+    eligible_fraction = observed["eligiblePages"] / observed["sampledPages"]
+    local_pages = round(typed_fraction * eligible_fraction * summary["inventoryPages"])
+    route = rolling.ROUTES["routine"]
+    savings = local_pages * route.units_per_hour / route.pages_per_hour
+    return {
+        **observed,
+        "classifiedPages": summary["classifiedPages"],
+        "inventoryPages": summary["inventoryPages"],
+        "projectedLocalPages": local_pages,
+        "nominalSavedCU": round(savings, 2),
+        "nominalCPUFallbackTotalCU": round(projection["cpuMetadataTotalCU"] - savings, 2),
+        "nominalL4FallbackTotalCU": round(projection["l4MetadataTotalCU"] - savings, 2),
     }
 
 
@@ -216,6 +234,8 @@ def main():
     classification = sub.add_parser("classify")
     classification.add_argument("--limit", type=int)
     sub.add_parser("estimate")
+    vision = sub.add_parser("estimate-vision-fallback")
+    vision.add_argument("--limit", type=int, choices=range(1, 501), default=100, metavar="1–500")
     pilot = sub.add_parser("cloud-pilot")
     pilot.add_argument("--files", type=int, choices=range(100, 501), default=100, metavar="100–500")
     pilot.add_argument("--cap", type=float, default=rolling.CAP)
@@ -239,6 +259,11 @@ def main():
     with rolling.locked(state / "conversion.lock"):
         if args.command == "classify":
             result = classify(manifest_file, state, args.tool, limit=args.limit)
+        elif args.command == "estimate-vision-fallback":
+            validate_checkpoint(state)
+            summary = page_summary(state, manifest["summary"]["pages"])
+            observed = vision_fallback_eligibility(manifest, state, args.tool, limit=args.limit)
+            result = estimate_vision_fallback(summary, len(manifest["entries"]), observed)
         else:
             validate_checkpoint(state)
             summary = load(state / "page-summary.json")

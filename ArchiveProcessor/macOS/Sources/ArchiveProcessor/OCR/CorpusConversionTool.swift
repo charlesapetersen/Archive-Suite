@@ -19,7 +19,10 @@ enum CorpusConversionTool {
         case "classify":
             result = try JSONEncoder().encode(await classify(decoder.decode([Scan].self, from: data)))
         case "read":
-            result = try JSONEncoder().encode(read(decoder.decode(String.self, from: data)))
+            result = try JSONEncoder().encode(visionLines(decoder.decode(String.self, from: data))
+                .map { $0.text }.joined(separator: "\n"))
+        case "vision-fallback":
+            result = try JSONEncoder().encode(visionFallback(decoder.decode([VisionCandidate].self, from: data)))
         case "assemble":
             result = try JSONEncoder().encode(assemble(decoder.decode(Filing.self, from: data)))
         case "verify":
@@ -95,13 +98,31 @@ enum CorpusConversionTool {
                     orientationUncertain: !clearWinner, photographed: kind.photographed)
     }
 
-    private static func read(_ path: String) throws -> String {
+    private struct VisionCandidate: Decodable {
+        let image: String
+        let kindConfidence: Double
+    }
+
+    private static func visionFallback(_ candidates: [VisionCandidate]) throws -> [String?] {
+        try candidates.map { candidate in
+            guard candidate.kindConfidence >= PageKindRouting.minimumConfidence else { return nil }
+            let lines = try visionLines(candidate.image)
+            guard let confidence = ReadQualityFlag.weightedConfidence(lines),
+                  confidence > ReadQualityFlag.flagBelow else { return nil }
+            return lines.map { $0.text }.joined(separator: "\n")
+        }
+    }
+
+    private static func visionLines(_ path: String) throws -> [(text: String, confidence: Float)] {
         guard let image = PageKindClassifier.loadImage(URL(fileURLWithPath: path)) else { throw Failure.invalidRequest }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
+        request.usesLanguageCorrection = true
         try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        return (request.results ?? []).compactMap { observation in
+            observation.topCandidates(1).first.map { ($0.string, $0.confidence) }
+        }
     }
 
     private struct Scope: Decodable {

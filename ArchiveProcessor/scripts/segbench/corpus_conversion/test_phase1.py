@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from assemble import preflight_output
-from convert import estimate, measured_projection, pilot_scope
+from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope
 import rolling
 from inventory import label_kind, private_destination
 
@@ -37,6 +37,18 @@ class ScopeTest(unittest.TestCase):
         self.assertAlmostEqual(projection["ocrCU"], 10.7)
         self.assertAlmostEqual(projection["cpuMetadataTotalHours"], 4.0)
         self.assertGreater(projection["l4MetadataTotalCU"], projection["cpuMetadataTotalCU"])
+
+    def test_vision_fallback_saves_only_the_projected_eligible_routine_reads(self):
+        summary = {"routes": {"routine": 80, "hard": 20}, "classifiedPages": 100, "inventoryPages": 10000}
+        observed = {"candidatePages": 50, "sampledPages": 40, "eligiblePages": 10}
+        result = estimate_vision_fallback(summary, 7000, observed)
+        estimate_without_vision = estimate(summary, 7000)
+        self.assertEqual(result["projectedLocalPages"], 1250)
+        self.assertEqual(result["nominalSavedCU"], 1.11)
+        self.assertAlmostEqual(
+            result["nominalCPUFallbackTotalCU"], estimate_without_vision["cpuMetadataTotalCU"] - 1.11)
+        self.assertAlmostEqual(
+            result["nominalL4FallbackTotalCU"], estimate_without_vision["l4MetadataTotalCU"] - 1.11)
 
     def test_pilot_keeps_whole_pdfs_and_rare_route(self):
         entries = [{"relativePath": f"{i:03}.pdf", "pageCount": 3 if i == 0 else 1,
