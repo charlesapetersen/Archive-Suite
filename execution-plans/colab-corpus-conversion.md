@@ -89,6 +89,8 @@
 
 ## 3. Compute-Unit Estimates (Item-Type Routed, Free Models Only)
 
+The Phase 1 figures in this table predate the Finder inventory. Use the [current item checkpoint](items/W49.colab-corpus-convert.md) for the inventoried counts and the current budget projection.
+
 Based on `ArchiveProcessor/scripts/segbench/institutional-compute/FARMSHARE_MEASUREMENTS.md` and `ArchiveOCRBench/data/panel-data.json` (Colab burn rates: ~1.6 units/hr L4, ~7.5 units/hr A100 80 GB, ~0.1 units/hr CPU; real corpus mix: 60.1% typed, 24.4% printed, 8.4% mixed, 7.2% handwritten):
 
 | Phase / Stage | Route | Est. Compute Units | Paid API Spend |
