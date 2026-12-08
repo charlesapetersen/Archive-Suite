@@ -1503,7 +1503,7 @@ OCR benchmark outputs and job accounting from `sherlock-results/` for the 895-pa
 moved `2026-12-02-Long-Term-Storage-Backup` (with `MOVED-2026-12-02.md`) to OneDrive when retiring `Long term storage`,
 including the ten Oct 2026 `FarmShare-*` folders (~6.5 GB, including the 8-bit MLX `date-2b-8bit` and `seg-date-2b-8bit`
 builds) and the pre-rewrite `Preserved Bundles/` backups (330 MB); private `owner-answers/` and `On-Sherlock.md` moved
-to `.maintenance/`).
+to `.maintenance/`; 8 Dec: moved `2026-12-08` (8.5 GB, with `MOVED-2026-12-08.md`) to OneDrive, containing 28 completed Oct–Nov 2026 folders from `~/.local/state/archive-autonomous/artifacts/` (`layout-photo-20261030` zipped for OneDrive path length) and 12 completed folders from `ArchiveSuiteRehearsal/` (`date-tagging`, `date-image`, `seg-tabme`, `corpus-pairs`, `gateway-gpt-claude`, `ocr-rescore-cache` zipped, `seg-boxes`, `ct-truth`, `seg-adapt-lora`, `date-route-pipeline`, `enh-dewarp`, and `sherlock-results`), while trashing ~11.2 GB of orphaned/duplicate HF hub blobs and ~2.0 GB of rebuildable scratch).
 The walkthrough moves what is movable now (`~/Claude/CLAUDE.md`, "The walkthrough", step 7). Sessions cannot
 read OneDrive (macOS blocks `~/Library/CloudStorage`), so an item that needs a moved folder reports it and asks the
 owner to copy it back to its original path, rather than failing or downloading it again. Sizes 29 Oct; each when nothing open reads it:
