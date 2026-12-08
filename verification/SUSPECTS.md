@@ -2850,3 +2850,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Reproduced behaviour:** The optimized table path at 115,999 rows took 458.4 ms and 462.1 ms median across two warm File tags sorts, exceeding the 400 ms budget. The other tested warm column sorts passed. The timed test exercises the list's main-thread sort and does not measure drawn scrolling.
 - **Regression:** Re-run `ReaderAtSizeTests.testListAtOneHundredFiftyThousandFiles` with the 150k scratch fixture and optimization enabled. Preserve localized ordering, missing values and tie order while meeting the existing warm-sort budget. If a change reaches the table presentation, also check the File tags header in the VM.
 - **Status:** `open` · `W50.rc2-reader-s215-verify`. [RC2 scale evidence](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale).
+
+### S-216 · iPhone cable uploads may stay offline after returning to the app
+
+- **Raised:** 2026-12-08 · Codex Part 7 (`W50.rc2-reverify-full-vm-suites`) · S2 suspect after two matching host results at `7714db339` and `3f0e38944`.
+- **Where:** iOS `Net/USBRelay.swift` (`restart`, `closeAll`, `openListeners`, `makeListener`), called by `CaptureViewModel.returnedFromBackground` through `ContentView`'s scene-phase handler.
+- **Observed behaviour:** The real relay on host loopback closed the existing splice and tunnel at restart. Its fixed tunnel listener did not return during the test wait, so a replacement Mac tunnel could not connect. On iPhone this can leave pending cable uploads waiting after the app returns to the foreground. [Host logs and baseline comparison](evidence/core/W50.rc2-reverify-full-vm-suites.md#ios-cable-relay-host-reproduction-part-7).
+- **Would confirm or clear it:** On the unpatched headless simulator, pair through the simulated cable bridge, queue a scratch capture, background and reopen the app, then watch whether port 48628 accepts a new verified tunnel and the queue drains. Capture listener state and errors to distinguish a late bind from a lost listener. Check ordinary cable startup as the control.
+- **Status:** `open` · `W50.rc2-comp-s216-verify`. The host failure is reproduced. Simulator foreground recovery is pending.
