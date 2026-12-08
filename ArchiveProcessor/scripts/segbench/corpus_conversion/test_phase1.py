@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,13 +12,24 @@ from PIL import Image
 
 from assemble import preflight_output
 from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope, transcribe
-from pages import classify_batch, load_vision_fallback, page_calls, prepare_vision_fallback, recheck_unknown
+from pages import (
+    CLASSIFY_TIMEOUT, classify_batch, load_vision_fallback, native, page_calls, prepare_vision_fallback, recheck_unknown,
+)
 import rolling
 from inventory import label_kind, private_destination
 from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
+    def test_classification_uses_a_bounded_native_call(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with patch("pages.subprocess.run", side_effect=subprocess.TimeoutExpired("scratch", CLASSIFY_TIMEOUT)) as run:
+                with self.assertRaisesRegex(RuntimeError, "classify timed out"):
+                    native("scratch", state, "classify", [])
+            self.assertEqual(run.call_args.kwargs["timeout"], CLASSIFY_TIMEOUT)
+            self.assertEqual(list(state.iterdir()), [])
+
     def test_page_lookup_closes_its_database_connection(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()

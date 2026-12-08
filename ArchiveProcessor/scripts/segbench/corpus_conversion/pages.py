@@ -18,6 +18,7 @@ from inventory import atomic_json, finder, fingerprint
 
 PACK_EDGE = 2048
 CLASSIFY_BATCH = 96
+CLASSIFY_TIMEOUT = 360
 
 
 def read_checkpoint(state):
@@ -28,8 +29,12 @@ def native(tool, state, operation, value):
     with tempfile.TemporaryDirectory(dir=state) as directory:
         request = Path(directory) / "request.json"
         atomic_json(request, value)
-        result = subprocess.run([tool, "--corpus-conversion", operation, request],
-                                capture_output=True, timeout=1800)
+        timeout = CLASSIFY_TIMEOUT if operation == "classify" else 1800
+        try:
+            result = subprocess.run([tool, "--corpus-conversion", operation, request],
+                                    capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"Processor {operation} timed out. Completed checkpoints remain available.") from None
         if result.returncode:
             with (state / "native-errors.log").open("ab") as log:
                 log.write(result.stderr + b"\n")
