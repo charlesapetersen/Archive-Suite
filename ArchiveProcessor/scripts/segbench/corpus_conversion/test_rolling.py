@@ -117,8 +117,15 @@ class RollingTest(unittest.TestCase):
             os.kill(os.getpid(), signal.SIGTERM)
 
         runtime = Runtime(read)
-        with self.assertRaises(KeyboardInterrupt):
-            rolling.run_pages([page(1)], self.state, runtime)
+        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, (signal.SIGTERM,))
+        try:
+            with self.assertRaises(KeyboardInterrupt):
+                rolling.run_pages([page(1)], self.state, runtime)
+            self.assertIn(signal.SIGTERM, signal.pthread_sigmask(signal.SIG_BLOCK, ()))
+        finally:
+            if signal.SIGTERM in signal.sigpending():
+                signal.sigwait((signal.SIGTERM,))
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
         self.assertEqual([event[0] for event in runtime.history], ["start", "stop"])
 
     def test_failed_stop_retains_reservation_and_reuses_exact_session(self):

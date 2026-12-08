@@ -480,10 +480,16 @@ def handle_termination():
     if threading.current_thread() is not threading.main_thread():
         yield
         return
-    previous = {signum: signal.signal(signum, interrupted) for signum in (signal.SIGHUP, signal.SIGTERM)}
+    signals = (signal.SIGHUP, signal.SIGTERM)
+    previous = {signum: signal.signal(signum, interrupted) for signum in signals}
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, ())
     try:
+        # Agent launchers can pass down a blocked mask. Deliver stop requests while
+        # the ledger has a handler and the runtime can still be released.
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, signals)
         yield
     finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
         for signum, handler in previous.items():
             signal.signal(signum, handler)
 
