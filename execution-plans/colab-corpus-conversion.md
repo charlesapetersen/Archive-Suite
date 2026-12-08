@@ -177,3 +177,10 @@ report checkpoint progress while classification runs. `convert.py cloud-pilot` t
 offline pilot summary, a private temporary destination and a representative file count.
 The separate `convert.py full` entry point checks the same inventory, live pilot receipt and
 external volume before making any Colab calls.
+
+## 6. Phase 1 continuation (2026-12-08)
+
+The 2 TB Archive Test drive now holds the working Stage 1 inventory and resumable
+classification database. The read-only Finder rescan confirmed the inventoried scope.
+See the [item checkpoint](items/W49.colab-corpus-convert.md) for the latest page counts,
+budget projection, and Stage 0 size review.
