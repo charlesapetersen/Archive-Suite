@@ -417,7 +417,7 @@ step e2e-cleanup-proof python3 "$ROOT/ArchiveProcessor/scripts/test-e2e-cleanup.
 # W41.ocr-smoke-term: the Processor smoke's teardown and pass/fail oracle on scratch children and fixtures; free.
 step smoke-teardown-proof python3 "$ROOT/ArchiveProcessor/scripts/test-smoke-teardown.py"
 step reader bash -c 'cd ArchiveReader/macOS && xcodegen generate >/dev/null 2>&1 && xcodebuild test -scheme ArchiveReader -destination "platform=macOS" -only-testing:ArchiveReaderTests -derivedDataPath ./build/gate-DD'
-step notes  bash -c 'cd ArchiveNotes/macOS  && xcodegen generate >/dev/null 2>&1 && xcodebuild test -scheme ArchiveNotesUnit -destination "platform=macOS" -only-testing:ArchiveNotesTests -derivedDataPath ./build/gate-DD'
+step notes bash "$ROOT/ops/autonomous/notes-unit-tests.sh"
 # W49.proc-unit-test-target: ProcessorCore's XCTest bundle. Not app-hosted, so it builds neither the app nor a
 # window; the ArchiveProcessorUnit scheme leaves the UI-test runner out. Seconds, free.
 step processor-unit bash -c 'cd ArchiveProcessor/macOS && xcodegen generate >/dev/null 2>&1 && xcodebuild test -scheme ArchiveProcessorUnit -destination "platform=macOS" -only-testing:ArchiveProcessorTests -derivedDataPath ./build/gate-DD'

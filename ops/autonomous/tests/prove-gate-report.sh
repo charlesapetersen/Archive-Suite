@@ -328,6 +328,57 @@ else
   no "harness(es) run by NOTHING and not on the exclusion list:$unwatched — wire each as a \`step\` in health-gate.sh, or add it to the '$MARK' line WITH its reason in the prose above that line. An unrun test reads as coverage and asserts nothing."
 fi
 
+# --- 6. Only a confirmed macOS cache-cleanup interruption retries the Notes suite ---
+notes_fixture="$T/Notes fixture"
+mkdir -p "$notes_fixture/ops/autonomous" "$notes_fixture/ArchiveNotes/macOS" "$T/notes-bin" "$T/Notes.xcresult"
+cp "$HERE/../notes-unit-tests.sh" "$notes_fixture/ops/autonomous/" || exit 1
+# The fake commands do no builds and take no live lock.
+: > "$notes_fixture/ops/autonomous/heavy-enter.sh"
+cat > "$T/notes-bin/xcodegen" <<'EOS'
+#!/bin/bash
+exit 0
+EOS
+cat > "$T/notes-bin/xcodebuild" <<'EOS'
+#!/bin/bash
+if [ -s "$NOTES_CALLS" ]; then rc="$NOTES_SECOND_RC"; else rc="$NOTES_FIRST_RC"; fi
+printf '%s\n' "$*" >> "$NOTES_CALLS"
+[ -z "$NOTES_RESULT" ] || printf 'Test session results, code coverage, and logs:\n\t%s\n' "$NOTES_RESULT"
+exit "$rc"
+EOS
+cat > "$T/notes-bin/xcrun" <<'EOS'
+#!/bin/bash
+[ "$*" = "xcresulttool get test-results summary --path $NOTES_RESULT" ] || exit 1
+printf '%s\n' "$NOTES_SUMMARY"
+EOS
+cat > "$T/notes-bin/log" <<'EOS'
+#!/bin/bash
+printf '%s\n' "$NOTES_EVENT"
+EOS
+chmod +x "$T/notes-bin/"*
+
+killed='{"failedTests":1,"testFailures":[{"targetName":"ArchiveNotesTests","failureText":"Test crashed with signal kill."}]}'
+mixed='{"failedTests":2,"testFailures":[{"targetName":"ArchiveNotesTests","failureText":"Test crashed with signal kill."},{"targetName":"ArchiveNotesTests","failureText":"Expectation failed."}]}'
+cache_event='CacheDeleteAppContainerCaches requesting termination assertion for com.archivenotes.app'
+notes_case() {
+  local name="$1" first="$2" second="$3" summary="$4" event="$5" expected_rc="$6" expected_runs="$7" rc=0
+  : > "$T/notes-calls"
+  PATH="$T/notes-bin:$PATH" NOTES_CALLS="$T/notes-calls" NOTES_RESULT="${8-$T/Notes.xcresult}" \
+    NOTES_FIRST_RC="$first" NOTES_SECOND_RC="$second" NOTES_SUMMARY="$summary" NOTES_EVENT="$event" \
+    bash "$notes_fixture/ops/autonomous/notes-unit-tests.sh" > "$T/notes-output" 2>&1 || rc=$?
+  if [ "$rc" -eq "$expected_rc" ] && [ "$(wc -l < "$T/notes-calls")" -eq "$expected_runs" ] &&
+    ! grep -qvFx 'test -scheme ArchiveNotesUnit -destination platform=macOS -only-testing:ArchiveNotesTests -derivedDataPath ./build/gate-DD' "$T/notes-calls"; then
+    ok "$name"
+  else
+    no "$name (rc=$rc; calls: $(cat "$T/notes-calls"); output: $(cat "$T/notes-output"))"
+  fi
+}
+notes_case 'a green Notes run needs one attempt' 0 0 '' '' 0 1
+notes_case 'the confirmed cache kill reruns the full Notes suite' 65 0 "$killed" "$cache_event" 0 2
+notes_case 'the second Notes result is authoritative' 65 65 "$killed" "$cache_event" 65 2
+notes_case 'an unexplained SIGKILL stays red' 65 0 "$killed" '' 65 1
+notes_case 'a separate Notes assertion failure stays red' 65 0 "$mixed" "$cache_event" 65 1
+notes_case 'a Notes build error without a test result stays red' 65 0 "$killed" "$cache_event" 65 1 ''
+
 echo
 echo "=================== $PASS passed, $FAIL failed ==================="
 [ "$FAIL" -eq 0 ]

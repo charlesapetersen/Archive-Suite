@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-08) — The iPhone cable relay could lose its ports after reopening
+
+- The relay waits for both old listeners to finish closing before reopening the configured ports. It still uses a system-chosen port when another program occupies the local relay port. (accepted: fixed by the RC2 health gate follow-up)
+
 ## FIXED (2026-12-08) — Live Capture could recover a pending Clear under a different photo path
 
 - Relaunch rebuilds saved photo URLs from the configured Backup Folder. A photo keeps the same URL when macOS lists the folder through an alias such as `/private/var`. If Trash still refuses the move, the original and the pending Clear remain available for retry. [Verification record](../verification/SUSPECTS.md#s-181--live-capture-can-permanently-delete-an-original-when-trash-refuses-it) (accepted: fixed by the S-181 health gate follow-up)

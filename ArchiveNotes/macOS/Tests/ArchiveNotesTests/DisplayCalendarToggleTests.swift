@@ -1,7 +1,7 @@
 import Testing
+import AppKit
 import Foundation
 import SwiftUI
-import Vision
 import SQLite3
 import ArchiveCore
 @testable import ArchiveNotes
@@ -10,7 +10,7 @@ import ArchiveCore
 // W24.cal1-toggle — the Settings switch (default off) and the per-item display calendar. Display only:
 // these tests pin that the stored ISO date is the same bytes before and after a calendar is chosen, that
 // the choice round-trips through front-matter and the index, that with the switch off nothing visible
-// changes, and (headless render + OCR) that the header actually draws a non-Gregorian date. Scratch
+// changes, and (headless render) that the header actually draws a non-Gregorian date. Scratch
 // `mktemp` stores only — never a real corpus.
 
 @Suite("DisplayCalendarToggle — setting, front-matter round trip, unchanged stored date")
@@ -242,15 +242,15 @@ struct DisplayCalendarToggleTests {
 
     // MARK: - Headless render
 
-    /// Draws the detail header's date labels off-screen and reads the pixels back with Vision, so the
-    /// claim is "the header draws a Julian date", not just "a function returns one".
+    /// Draw the reference label on the same Mac. This checks the glyphs without loading an OCR model.
     @Test("the detail header draws a date in a non-Gregorian calendar")
-    func headerRendersCalendarDate() async throws {
+    func headerRendersCalendarDate() throws {
         let s = summary(date: "1752-09-13", calendar: .julianEnglish1752)
-        let view = HStack(spacing: 10) { ItemHeaderDates(item: s, calendarsEnabled: true) }
-        let text = try recognizedText(in: view)
-        #expect(text.contains("2 September 1752"), "OCR read: \(text)")
-        #expect(!text.contains("Sep 13"), "OCR read: \(text)")
+        let actual = try dateRowPNG { ItemHeaderDates(item: s, calendarsEnabled: true) }
+        let julian = try dateRowPNG { Label("2 September 1752 (O.S.)", systemImage: "calendar") }
+        let gregorian = try dateRowPNG { Label("Sep 13, 1752", systemImage: "calendar") }
+        try #require(julian != gregorian, "The reference dates must draw different pixels")
+        #expect(actual == julian, "The header should draw the Julian date")
     }
 
     @Test func headerRendersAllAdditionalDatesInTheChosenCalendar() throws {
@@ -259,10 +259,17 @@ struct DisplayCalendarToggleTests {
             try #require(DateValue(date: "1752-09-13", precision: .day, uncertain: true)),
             try #require(DateValue(date: "1760", precision: .decade)),
         ]
-        let view = ItemHeaderAdditionalDates(item: s, calendarsEnabled: true)
-        let text = try recognizedText(in: view)
-        #expect(text.contains("2 September 1752"), "OCR read: \(text)")
-        #expect(text.contains("1760s"), "OCR read: \(text)")
+        var expectedDates = AttributedString("2 September 1752 (O.S.)")
+        expectedDates.inlinePresentationIntent = .emphasized
+        expectedDates += AttributedString(" · 1760s")
+        let expected = Label {
+            Text(expectedDates).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "calendar")
+        }
+        .font(.caption)
+        let actual = ItemHeaderAdditionalDates(item: s, calendarsEnabled: true)
+        #expect(try renderedPNG(actual) == renderedPNG(expected), "The header should draw both additional dates")
     }
 
     @Test func relatedNotesSectionRendersTheTargetTitleAndDate() async throws {
@@ -271,16 +278,32 @@ struct DisplayCalendarToggleTests {
         item.title = "Letter about canals"
         item.date = "1835"
         item.datePrecision = .year
-        env.model.replaceItems([ItemSummary(item: item, mtime: 0)])
-        let view = RelatedNotesSection(model: env.model, source: UUID(), ids: [item.id], open: { _ in })
-            .frame(width: 260, alignment: .leading)
-        let text = try recognizedText(in: view)
-        #expect(text.contains("Related notes"), "OCR read: \(text)")
-        #expect(text.contains("Letter about canals"), "OCR read: \(text)")
-        #expect(text.contains("1835"), "OCR read: \(text)")
+        let source = UUID()
+        func sectionPNG(for target: Item) throws -> Data {
+            env.model.replaceItems([ItemSummary(item: target, mtime: 0)])
+            let view = RelatedNotesSection(model: env.model, source: source, ids: [target.id], open: { _ in })
+                .frame(width: 260, alignment: .leading)
+            return try renderedPNG(view)
+        }
+        let original = try sectionPNG(for: item)
+        try #require(try sectionPNG(for: item) == original, "Drawing the same note twice should give the same image")
+        var differentTitle = item
+        differentTitle.title = "Report about locks"
+        var differentDate = item
+        differentDate.date = "1874"
+        #expect(try sectionPNG(for: differentTitle) != original, "The target title should change the rendered row")
+        #expect(try sectionPNG(for: differentDate) != original, "The target date should change the rendered row")
     }
 
-    private func recognizedText(in content: some View) throws -> String {
+    private func dateRowPNG<Content: View>(@ViewBuilder content: () -> Content) throws -> Data {
+        let row = HStack(spacing: 10, content: content)
+            .labelStyle(.titleAndIcon)
+            .font(.caption)
+            .frame(width: 260, alignment: .leading)
+        return try renderedPNG(row)
+    }
+
+    private func renderedPNG(_ content: some View) throws -> Data {
         let view = content
             .padding(12).background(Color.white).environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: view)
@@ -288,11 +311,7 @@ struct DisplayCalendarToggleTests {
         let image = try #require(renderer.cgImage)
         #expect(image.width > 0 && image.height > 0)
 
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: image).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+        return try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
     }
 
     // MARK: - Helpers

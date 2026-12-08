@@ -63,6 +63,7 @@ final class USBRelay: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.archiveprocessor.capture.usbrelay")
     private var tunnelListener: NWListener?
     private var relayListener: NWListener?
+    private var closingListeners: [ObjectIdentifier: NWListener] = [:]
     private var tunnels: [Tunnel] = []
     private var waiting: [Waiter] = []
     /// Local connections accepted but not yet ready.
@@ -84,7 +85,13 @@ final class USBRelay: @unchecked Sendable {
     // MARK: - Public surface
 
     /// Start both listeners (idempotent).
-    func start() { queue.async { if !self.running { self.running = true; self.openListeners() } } }
+    func start() {
+        queue.async {
+            guard !self.running else { return }
+            self.running = true
+            self.openListenersIfReady()
+        }
+    }
 
     /// Tear down both listeners and every tunnel and local connection, then listen again. For each return to the
     /// foreground: a suspended app's sockets are defunct and never report it.
@@ -92,7 +99,7 @@ final class USBRelay: @unchecked Sendable {
         queue.async {
             self.closeAll()
             self.running = true
-            self.openListeners()
+            self.openListenersIfReady()
         }
     }
 
@@ -132,7 +139,10 @@ final class USBRelay: @unchecked Sendable {
 
     // MARK: - Listeners
 
-    private func openListeners() {
+    private func openListenersIfReady() {
+        // cancel() requests teardown. A new listener can still hit EADDRINUSE before the old one
+        // delivers .cancelled, even with local endpoint reuse enabled.
+        guard running, closingListeners.isEmpty else { return }
         generation += 1
         tunnelListener = makeListener(port: config.tunnelPort, isRelay: false)
         relayListener = makeListener(port: config.relayPort, isRelay: true)
@@ -154,8 +164,16 @@ final class USBRelay: @unchecked Sendable {
             guard let self, gen == self.generation else { conn.cancel(); return }
             if isRelay { self.acceptLocal(conn) } else { self.acceptTunnel(conn) }
         }
-        listener.stateUpdateHandler = { [weak self] state in
-            guard let self, gen == self.generation else { return }
+        let listenerID = ObjectIdentifier(listener)
+        listener.stateUpdateHandler = { [weak self, weak listener] state in
+            guard let self else { return }
+            if case .cancelled = state {
+                if self.closingListeners.removeValue(forKey: listenerID) != nil {
+                    self.openListenersIfReady()
+                }
+                return
+            }
+            guard gen == self.generation, let listener else { return }
             switch state {
             case .ready:
                 if isRelay { self.boundRelayPort = listener.port?.rawValue }
@@ -166,7 +184,7 @@ final class USBRelay: @unchecked Sendable {
                 if isRelay {
                     self.boundRelayPort = nil
                     // 48629 taken: a system port instead. The endpoint stores the mode, not the port, so it follows.
-                    if port != 0 { self.relayListener = self.makeListener(port: 0, isRelay: true) }
+                    self.relayListener = port == 0 ? nil : self.makeListener(port: 0, isRelay: true)
                 } else {
                     self.tunnelReady = false
                     self.tunnelListener = nil
@@ -182,8 +200,12 @@ final class USBRelay: @unchecked Sendable {
 
     private func closeAll() {
         generation += 1
-        tunnelListener?.cancel(); tunnelListener = nil
-        relayListener?.cancel(); relayListener = nil
+        for listener in [tunnelListener, relayListener].compactMap({ $0 }) {
+            closingListeners[ObjectIdentifier(listener)] = listener
+            listener.cancel()
+        }
+        tunnelListener = nil
+        relayListener = nil
         boundRelayPort = nil
         tunnelReady = false
         splices.forEach { abort($0) }

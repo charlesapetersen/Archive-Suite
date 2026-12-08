@@ -328,6 +328,13 @@ test("restart drops every tunnel and listens again on the same ports") {
     check(eventually { r.tunnelPort == tPort && r.relayPort == rPort }, "same ports again")
     let again = try macTunnel(r); defer { again.close() }
     check(eventually { r.status.verifiedTunnels == 1 }, "a new tunnel verifies with the kept token")
+
+    r.restart()
+    r.stop()
+    check(again.closedByPeer(), "the second tunnel is closed")
+    check(r.tunnelPort == nil && r.relayPort == nil, "stop cancels the pending restart")
+    r.start()
+    check(eventually { r.tunnelPort == tPort && r.relayPort == rPort }, "start rebinds both configured ports")
 }
 
 test("a busy relay port falls back to a system port, and a Cable endpoint follows it") {

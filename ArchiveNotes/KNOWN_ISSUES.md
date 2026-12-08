@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## FIXED (2026-12-08) — macOS cache cleanup could interrupt the Notes unit suite
+
+On a low-space Mac, system cache cleanup killed the hidden Notes test host during the Julian-date render check.
+The gate retries the complete Notes unit suite once when the Xcode result and macOS log both identify that interruption.
+(accepted: fixed by the RC2 health gate follow-up)
+
 ## FIXED (W50.rc2-notes-s206-verify, 2026-12-07) — A large paste could change a different note or the Raw buffer
 
 Plain-text paste now inserts immediately at every size. Switching notes or entering Raw mode keeps the
