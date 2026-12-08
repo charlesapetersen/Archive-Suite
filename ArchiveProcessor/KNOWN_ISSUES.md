@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-08) — Pilot selection could exhaust the Mac's open-file limit
+
+- The conversion tools close each page-checkpoint connection as soon as it is read. A scratch run verified 5,000 lookups with a 96-file limit. (accepted: fixed by W49.colab-corpus-convert)
+
 ## FIXED (2026-12-08) — Conversion could send a readable page to the expensive OCR route after a transient classification miss
 
 - The conversion preflight retries an unknown page once and can recheck older misses before OCR starts. It keeps the original decisions with any corrections. (accepted: fixed by W49.colab-corpus-convert)

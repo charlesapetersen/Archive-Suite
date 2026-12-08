@@ -2,6 +2,7 @@
 
 import hashlib
 from collections import Counter
+from contextlib import closing
 from itertools import islice
 import json
 import random
@@ -17,6 +18,10 @@ from inventory import atomic_json, finder, fingerprint
 
 PACK_EDGE = 2048
 CLASSIFY_BATCH = 96
+
+
+def read_checkpoint(state):
+    return closing(sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True))
 
 
 def native(tool, state, operation, value):
@@ -115,7 +120,7 @@ def classify_batch(batch, state, tool):
 def classify(manifest_file, state, tool, *, limit=None):
     manifest = json.loads(manifest_file.read_bytes())
 
-    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+    with closing(sqlite3.connect(state / "page-kinds.sqlite")) as db, db:
         db.execute("PRAGMA synchronous=FULL")
         db.execute("CREATE TABLE IF NOT EXISTS inventory (digest TEXT PRIMARY KEY)")
         db.execute("CREATE TABLE IF NOT EXISTS pages (relative TEXT, page INTEGER, call TEXT, PRIMARY KEY (relative, page))")
@@ -157,7 +162,7 @@ def recheck_unknown(manifest, state, tool, *, limit=None):
         if journal.exists() and journal.stat().st_size:
             raise ValueError("classification cannot change after Colab or OCR work starts")
     entries = {entry["relativePath"]: entry for entry in manifest["entries"]}
-    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+    with closing(sqlite3.connect(state / "page-kinds.sqlite")) as db, db:
         db.execute("PRAGMA synchronous=FULL")
         if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vision_fallback'").fetchone():
             if db.execute("SELECT 1 FROM vision_fallback LIMIT 1").fetchone():
@@ -192,7 +197,7 @@ def recheck_unknown(manifest, state, tool, *, limit=None):
 
 
 def page_summary(state, inventory_pages):
-    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+    with read_checkpoint(state) as db:
         kinds = dict(db.execute("SELECT json_extract(call, '$.kind'), count(*) FROM pages GROUP BY 1"))
         routes = dict(db.execute("SELECT json_extract(call, '$.route'), count(*) FROM pages GROUP BY 1"))
         turned, uncertain = db.execute(
@@ -204,7 +209,7 @@ def page_summary(state, inventory_pages):
 
 
 def page_calls(state, entry):
-    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+    with read_checkpoint(state) as db:
         rows = db.execute("SELECT page, call FROM pages WHERE relative = ? ORDER BY page",
                           (entry["relativePath"],)).fetchall()
     if [index for index, _ in rows] != list(range(entry["pageCount"])):
@@ -213,7 +218,7 @@ def page_calls(state, entry):
 
 
 def validate_checkpoint(state):
-    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+    with read_checkpoint(state) as db:
         expected = db.execute("SELECT digest FROM inventory").fetchone()
     if expected != (fingerprint(state / "corpus-manifest.json")["sha256"],):
         raise ValueError("page checkpoint belongs to a different inventory")
@@ -246,7 +251,7 @@ def read_vision_candidates(entries, manifest, state, tool, candidates):
 
 def vision_fallback_eligibility(manifest, state, tool, *, limit):
     """Measure the approved local OCR threshold without retaining transcripts."""
-    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+    with read_checkpoint(state) as db:
         candidates = db.execute(
             "SELECT relative, page, call FROM pages WHERE json_extract(call, '$.kind') = 'typewritten' "
             "AND json_extract(call, '$.route') = 'routine' ORDER BY relative, page"
@@ -283,7 +288,7 @@ def vision_candidates(db):
 def prepare_vision_fallback(manifest, state, tool, *, limit=None):
     """Checkpoint qualified reads once the page-kind inventory is complete."""
     entries = {row["relativePath"]: row for row in manifest["entries"]}
-    with sqlite3.connect(state / "page-kinds.sqlite") as db:
+    with closing(sqlite3.connect(state / "page-kinds.sqlite")) as db, db:
         db.execute("PRAGMA synchronous=FULL")
         db.execute("CREATE TABLE IF NOT EXISTS vision_fallback (sha TEXT PRIMARY KEY, text TEXT)")
         candidates = vision_candidates(db)
@@ -302,7 +307,7 @@ def prepare_vision_fallback(manifest, state, tool, *, limit=None):
 
 def load_vision_fallback(state):
     """Return verified local transcripts, remaining cloud page counts, and the plan digest."""
-    with sqlite3.connect((state / "page-kinds.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+    with read_checkpoint(state) as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vision_fallback'").fetchone():
             raise ValueError("prepare the local Vision fallback before the live pilot")
         saved = dict(db.execute("SELECT sha, text FROM vision_fallback ORDER BY sha"))

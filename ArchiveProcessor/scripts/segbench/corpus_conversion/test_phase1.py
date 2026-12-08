@@ -11,13 +11,24 @@ from PIL import Image
 
 from assemble import preflight_output
 from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope, transcribe
-from pages import classify_batch, load_vision_fallback, prepare_vision_fallback, recheck_unknown
+from pages import classify_batch, load_vision_fallback, page_calls, prepare_vision_fallback, recheck_unknown
 import rolling
 from inventory import label_kind, private_destination
 from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
+    def test_page_lookup_closes_its_database_connection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with sqlite3.connect(state / "page-kinds.sqlite") as db:
+                db.execute("CREATE TABLE pages (relative TEXT, page INTEGER, call TEXT)")
+                db.execute("INSERT INTO pages VALUES ('synthetic.pdf', 0, '{}')")
+            with patch("pages.sqlite3.connect", return_value=db):
+                self.assertEqual(page_calls(state, {"relativePath": "synthetic.pdf", "pageCount": 1}), [{}])
+            with self.assertRaisesRegex(sqlite3.ProgrammingError, "closed"):
+                db.execute("SELECT * FROM pages")
+
     def test_classification_retries_only_unknown_pages_in_a_new_native_call(self):
         first = [dict(kind="unknown", clockwise=0), dict(kind="printed", clockwise=0)]
         second = [dict(kind="typewritten", clockwise=90)]
