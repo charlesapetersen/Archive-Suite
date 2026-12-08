@@ -55,6 +55,14 @@ run
 [ "$RC" = 1 ] && ok "an unmirrored tracker item fails the gate" || no "unmirrored item rc=$RC: $OUT"
 case "$OUT" in *'NO checkbox line in the plan'*W31.missing*) ok "the failure names the invisible tag";; *) no "missing-plan diagnostic lost its tag: $OUT";; esac
 
+owner_item='- [ ] **W31.device — Test on a physical phone** (lane: processor) (uses: light) (needs: owner)'
+printf '%s\n' "$owner_item" > "$TODO"
+run
+[ "$RC" = 1 ] && ok "an owner marker alone still needs a plan mirror" || no "unmirrored owner item rc=$RC: $OUT"
+bash "$ROOT/ops/autonomous/plan-edit.sh" "$PLAN" append '## HOLD QUEUE' "$owner_item"
+run
+[ "$RC" = 0 ] && ok "a physical-device check mirrored only in HOLD QUEUE passes" || no "held owner item rc=$RC: $OUT"
+
 rm -f "$PLAN"
 run
 [ "$RC" = 1 ] && ok "a missing primary plan fails visibility mode" || no "missing plan rc=$RC: $OUT"

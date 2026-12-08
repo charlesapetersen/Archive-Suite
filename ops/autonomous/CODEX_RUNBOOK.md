@@ -110,14 +110,20 @@ After that, "Continue" is enough to resume after an interruption.
 
 ## Filing new work
 
-A follow-up you discover gets a `[ ]` entry in `SUITE_TODO.md` **and** a one-line mirror in the plan's
-`## WORK QUEUE`, in the same commit, with the tag byte-identical in both. Write the mirror with
+When filing a follow-up, add an open checkbox to `SUITE_TODO.md` and mirror its tag byte-for-byte in the
+live plan. For unattended work, add the mirror to `## WORK QUEUE` with
 `bash ops/autonomous/plan-edit.sh "$PLAN" add TAG AFTER-TAG '**TAG — title** (lane: …) — detail in SUITE_TODO.md.'`
 (it takes the plan lock; never edit the plan by hand while workers run). An item that is not in the plan does
 not exist for the daemon. If the follow-up must wait for another item, write `(blocked-on: <TAG>)` on it;
 the resolver reads that tag and cannot read prose. Give it a `(lane: …)` on its first line, the same in both
 files (`ops/autonomous/README.md` §W35.claims lists the lanes); an item with none is `suite` and blocks every
 other worker while it runs.
+
+For a follow-up only the owner can perform, such as a signed-app test with a physical phone, copy the open
+tracker line into `## HOLD QUEUE`, including its checkbox, lane and `(needs: owner)` marker. For example,
+`bash ops/autonomous/plan-edit.sh "$PLAN" append '## HOLD QUEUE' '- [ ] **TAG — title** (lane: processor) (uses: light) (needs: owner)'`.
+Run `HANDOFF_MODE=visibility bash ops/autonomous/check-handoff.sh` from the filing worktree to verify
+the new tracker entry against the live plan before publishing.
 
 ## When to stop
 
