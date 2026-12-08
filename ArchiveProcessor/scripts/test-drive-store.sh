@@ -8,6 +8,7 @@ set -uo pipefail
 . "$(dirname "$0")/../../ops/autonomous/heavy-enter.sh"
 cd "$(dirname "$0")/.."
 REPO="$PWD"; W=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$W"' EXIT
 NET="$REPO/macOS/Sources/ArchiveProcessor/Net"
 MODELS="$REPO/macOS/Sources/ArchiveProcessor/Models"
 cat > "$W/main.swift" <<'SWIFT'
@@ -188,7 +189,7 @@ struct MockOAuth: HTTPExecuting {
 }
 if let credentials {
     let auth = DriveAuth(clientId: credentials.clientID, clientSecret: credentials.clientSecret,
-                         initialRefreshToken: credentials.refreshToken, http: MockOAuth())
+                         refreshToken: credentials.refreshToken, http: MockOAuth())
     check("configured Drive exchanges the test refresh token", (try? auth.accessToken()) == "test-access")
     check("Drive reuses its access token", (try? auth.accessToken()) == "test-access")
     auth.signOut()

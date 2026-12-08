@@ -1,10 +1,11 @@
-# Test-only files grandfathered inside the Processor app target (scripts/lint-release-drivers.sh).
+# Grandfathered test files and explicitly pinned Debug tools in the Processor app target.
 # Each row is an app-relative path, a tab, and space-separated top-level enum, struct and final class names.
 # A dash means the file has none of those declarations. Each file must sit whole in #if DEBUG … #endif.
 # Remove names or rows as tests move to ArchiveProcessorTests. Add new suites there.
 # OCR/VisionPhotoRetryOverlapContract.swift (added 2026-12-01) was grandfathered the day before this list existed.
 # The *Tests, *Test, *Fixture, *Probe, *LiveDriver and ProcessorUITestConfiguration entries were added by
 # W49.proc-driver-lint-suffixes (2026-12-02), when the lint began covering them; they predate it.
+# CorpusConversionTool is an offline CLI entry point. Pin it to the same Debug guard and exact type.
 macOS/Sources/ArchiveProcessor/Adoption/AdoptionTestDriver.swift	AdoptionTestDriver
 macOS/Sources/ArchiveProcessor/Capture/BatchResumeTestDriver.swift	BatchResumeTestDriver
 macOS/Sources/ArchiveProcessor/Capture/CollectionOrganizeTestDriver.swift	CollectionOrganizeTestDriver
@@ -30,6 +31,7 @@ macOS/Sources/ArchiveProcessor/Models/ProcessingHistoryTestDriver.swift	Processi
 macOS/Sources/ArchiveProcessor/Models/ProcessorUITestConfiguration.swift	ProcessorUITestConfiguration
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelContract.swift	BatchCancelContract
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelWiringContract.swift	BatchCancelWiringContract
+macOS/Sources/ArchiveProcessor/OCR/CorpusConversionTool.swift	CorpusConversionTool
 macOS/Sources/ArchiveProcessor/OCR/BatchClosedJournalAppendContract.swift	BatchClosedJournalAppendContract
 macOS/Sources/ArchiveProcessor/OCR/BatchDismissedRunContract.swift	BatchDismissedRunContract
 macOS/Sources/ArchiveProcessor/OCR/BatchInterruptTailContract.swift	BatchInterruptTailContract

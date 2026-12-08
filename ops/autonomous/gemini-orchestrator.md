@@ -24,7 +24,7 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
    - Run only unmodified official clients (Antigravity Desktop/CLI, `claude -p`, `codex exec`) on the owner's single account.
      Zero OAuth token extraction, zero model proxies, zero third-party wrappers, zero account pooling.
    - Keep Gemini orchestration owner-initiated and bounded (no runaway tight retry loops). On any rate-limit or quota error,
-     stop immediately (`ops/agent/gemini-ctl stop`) and hand back to Agent Manager.
+     start the handoff with `ops/agent/gemini-ctl stop`.
 5. **Paid items & $7 rule (owner, 2026-12-02):** It is always fine to pull `paid` items; check with the owner before spending >$7 real money. Never touch the real corpus (`~/Desktop/Google Drive/Archival Photos/`).
 6. **No production material (owner, 2026-08-01):** No migration paths or backward-compatible parsing; state
    `No migration written: nothing to migrate.` in the commit body (until `1.0.0-beta.1` enters production use).
@@ -71,10 +71,18 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
   ```
   Safely removes the specified `suite-wt-gemini-*` worktree (or sweeps all of them when omitted) and deletes its local branch only when the
   working tree is clean and `HEAD` is already merged into `origin/main` (never `--force`; dirty or unmerged worktrees are kept and reported).
-- **Stop (instant handback to Agent Manager):**
-  - Say *"Stop orchestrating"*, run `"/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop` (which also auto-cleans any finished
-    `suite-wt-gemini-*` worktrees), OR run `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" resume "Archive Suite"`.
-  - If you simply close the chat, the `paused-for-gemini` lease auto-expires after 30 minutes and Agent Manager resumes automatically.
+- **Stop and hand back to Agent Manager:**
+  - Say *"Stop orchestrating"* or run `"/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop`.
+  - Stop renews the active lease for up to two hours and runs the full health gate under the Mac heavy lock
+    in a temporary worktree at the published revision. It uses a copy of the live plan and VM rotation state.
+    The primary checkout must be clean and at that revision before and after the check. A failed check
+    prints the failing steps and leaves the lease in place.
+    Fix those steps and retry. A passing check releases the lease and cleans up finished
+    `suite-wt-gemini-*` worktrees. `--skip-health-gate` and `--force` explicitly bypass the check.
+  - Stop warns about existing `park.json` and `upkeep-park.json` records. After fixing the cause,
+    review those records and unpark the project in Agent Manager.
+  - If you simply close the chat, Agent Manager resumes when the `paused-for-gemini` lease expires.
+    The default lease is 30 minutes.
 - **24/7 Fallback & 3rd Agent (`agy -p`):** Whenever the interactive orchestrator is idle or stopped (or if its lease expires), Agent Manager runs Claude, Codex, and opt-in unattended Gemini (`agy -p` under `--sandbox --mode auto` with `gemini_weekly_stop_below_percent: 90` and `gemini_start_below_percent: 88`) 24/7 automatically.
 
 ## 2. Strict Priority Order (owner, 2026-12-02, Option 4B)

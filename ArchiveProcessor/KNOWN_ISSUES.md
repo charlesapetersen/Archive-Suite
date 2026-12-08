@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-08) — Live Capture could recover a pending Clear under a different photo path
+
+- Relaunch rebuilds saved photo URLs from the configured Backup Folder. A photo keeps the same URL when macOS lists the folder through an alias such as `/private/var`. If Trash still refuses the move, the original and the pending Clear remain available for retry. [Verification record](../verification/SUSPECTS.md#s-181--live-capture-can-permanently-delete-an-original-when-trash-refuses-it) (accepted: fixed by the S-181 health gate follow-up)
+
 ## FIXED (2026-12-07) — Vocabulary import could split a quoted CSV term
 
 - Importing a CSV from Settings or by dropping it into the editor now keeps `Washington, DC` as one term and reads doubled quotes as literal quotes. [Verification record](../verification/SUSPECTS.md#s-214--processor-can-split-one-quoted-csv-vocabulary-term-into-two) (accepted: fixed by W50.rc2-proc-s214-verify)

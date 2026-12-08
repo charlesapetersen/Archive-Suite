@@ -1787,9 +1787,12 @@ final class CaptureSession: ObservableObject {
         let fm = FileManager.default
         guard let subdirs = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
         // ISO-8601 folder names sort lexically = chronologically; check newest first.
-        for folder in subdirs.sorted(by: { $0.lastPathComponent > $1.lastPathComponent }) {
+        for name in subdirs.map(\.lastPathComponent).sorted(by: >) {
+            // Directory enumeration can resolve aliases such as /var to /private/var. Rebuild
+            // from the configured root so restored photo URLs match the URLs created by ingest.
+            let folder = root.appendingPathComponent(name, isDirectory: true)
             let manifest = folder.appendingPathComponent("manifest.json")
-            let waitingOnAndroid = isSessionIdName(folder.lastPathComponent) && (loadAOADrain(folder)?.pendingCount ?? 0) > 0
+            let waitingOnAndroid = isSessionIdName(name) && (loadAOADrain(folder)?.pendingCount ?? 0) > 0
             guard let data = try? Data(contentsOf: manifest),
                   let decoded = decodeManifest(data) else {
                 if waitingOnAndroid { return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:]) }

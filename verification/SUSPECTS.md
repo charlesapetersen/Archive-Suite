@@ -2571,7 +2571,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** `CaptureSession.trashOrRemove`, `removePhoto`, `finishPreparedClear` and `clearFiled`, plus the Captured pane’s page removal and Clear actions.
 - **Suspected behaviour** When macOS refuses a Trash move, the helper attempts permanent deletion. The callers discard the result and remove the photo from the session roster. Remove Photo or Clear can therefore destroy the only Mac original after the phone has discarded its copy. Finish can also erase the recoverable original after filing a derivative PDF. The Clear dialog explicitly promises recoverable Trash.
 - **Would confirm or clear it** On unpatched code, inject a Trash refusal where unlink would succeed and use the real Remove Photo, Clear and verified Finish cleanup paths on scratch copies. Require the original to remain recoverable and the failure to be visible. Include a normal successful Trash move.
-- **Status** `open` · `W50.rc2-proc-s181-verify`.
+- **Status** `fixed` · `W50.rc2-proc-s181-verify` (`a3a403d0d`) keeps the original and its roster entry when Trash refuses. The health gate follow-up preserves the configured Backup Folder path on relaunch. The scratch launch regression covers refusal, relaunch and a successful retry, plus the filed ledger after Finish.
 
 ### S-182 · Retrying a capture can remove the previously saved JPEG
 

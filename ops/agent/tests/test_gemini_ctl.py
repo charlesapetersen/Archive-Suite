@@ -152,6 +152,7 @@ class GeminiCtlTests(unittest.TestCase):
         (self.mgr_state / "status.json").write_text(json.dumps(data), encoding="utf-8")
 
     def test_start_status_renew_stop_lifecycle(self):
+        self._install_stop_gate(self._init_temp_repo())
         self._write_status()
         # Initially Agent Manager controls
         r0 = self._run("status", "--json")
@@ -179,8 +180,9 @@ class GeminiCtlTests(unittest.TestCase):
         self.assertEqual(json.loads(r3.stdout)["ttl_seconds"], 1800)
 
         # Stop clears lease and hands back to Agent Manager
-        r4 = self._run("stop")
+        r4 = self._run("stop", env_override={"AUTONOMOUS_GATE_ONLY": "coherence"})
         self.assertEqual(r4.returncode, 0, r4.stderr)
+        self.assertIn("HEALTH GATE: GREEN", r4.stderr)
         self.assertFalse(lease_file.exists())
         r5 = self._run("status", "--json")
         self.assertEqual(json.loads(r5.stdout)["controller"], "agent-manager")
@@ -312,18 +314,122 @@ class GeminiCtlTests(unittest.TestCase):
     def _init_temp_repo(self):
         """Create a temp git repo with a bare `origin` remote so cleanup tests never touch the real repo."""
         origin = self.root / "origin.git"
-        repo = self.root / "repo"
+        repo = self.root / "primary checkout"
         subprocess.run(["/usr/bin/git", "init", "--bare", "-b", "main", str(origin)], check=True, capture_output=True)
         subprocess.run(["/usr/bin/git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
         subprocess.run(["/usr/bin/git", "-C", str(repo), "config", "user.name", "Test"], check=True)
         subprocess.run(["/usr/bin/git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True)
         (repo / "README.md").write_text("init\n", encoding="utf-8")
-        subprocess.run(["/usr/bin/git", "-C", str(repo), "add", "README.md"], check=True)
+        (repo / ".gitignore").write_text("/.maintenance/\n", encoding="utf-8")
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "add", "README.md", ".gitignore"], check=True)
         subprocess.run(["/usr/bin/git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
         subprocess.run(["/usr/bin/git", "-C", str(repo), "remote", "add", "origin", str(origin)], check=True)
         subprocess.run(["/usr/bin/git", "-C", str(repo), "push", "-u", "origin", "main"], check=True, capture_output=True)
         self.env["ARCHIVE_SUITE_REPO"] = str(repo)
         return repo
+
+    def _install_stop_gate(self, repo, *, verdict=None, before_verdict=""):
+        maintenance = repo / ".maintenance"
+        maintenance.mkdir(exist_ok=True)
+        (maintenance / "AUTONOMOUS_PLAN.md").write_text("fixture plan\n", encoding="utf-8")
+        (maintenance / "gui-vm-next-app").write_text("fixture rotation\n", encoding="utf-8")
+        scripts = repo / "ops" / "autonomous"
+        scripts.mkdir(parents=True, exist_ok=True)
+        lock = scripts / "mac-heavy-lock.py"
+        lock.write_text(
+            '#!/bin/sh\n'
+            '[ "$1 $2 $3 $4" = "--label gemini-stop run --" ] || exit 23\n'
+            'shift 4\n'
+            'STOP_GATE_USED_LOCK=1 exec "$@"\n',
+            encoding="utf-8",
+        )
+        lock.chmod(0o755)
+        (scripts / "health-gate.sh").write_text(
+            '[ "$STOP_GATE_USED_LOCK" = 1 ] || exit 24\n'
+            '[ -e "$ARCHIVE_SUITE_STATE/paused-for-gemini" ] || exit 25\n'
+            '[ -z "${AUTONOMOUS_GATE_ONLY+x}" ] || exit 26\n'
+            '[ "$PWD/ops/autonomous/health-gate.sh" = "$0" ] || exit 27\n'
+            '[ "$PWD" != "$(dirname "$(git rev-parse --git-common-dir)")" ] || exit 28\n'
+            '[ "$AUTONOMOUS_PLAN" = "$PWD/.maintenance/AUTONOMOUS_PLAN.md" ] || exit 30\n'
+            '[ "$(cat "$AUTONOMOUS_PLAN")" = "fixture plan" ] || exit 31\n'
+            '[ "$(cat .maintenance/gui-vm-next-app)" = "fixture rotation" ] || exit 32\n'
+            'echo "next rotation" > .maintenance/gui-vm-next-app\n'
+            + before_verdict + (verdict or "echo 'HEALTH GATE: GREEN'\nexit 0") + "\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "add", "ops"], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "commit", "-m", "install fixture gate"],
+                       check=True, capture_output=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "push", "origin", "main"],
+                       check=True, capture_output=True)
+
+    def test_stop_refuses_when_gate_cannot_run(self):
+        self._init_temp_repo()
+        self.mod.write_lease(600, state=self.suite_state)
+        result = self._run("stop")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Handoff refused", result.stderr)
+        self.assertIn("mac-heavy-lock.py", result.stderr)
+        self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+        self.assertEqual(list(self.wt_root.iterdir()), [])
+
+    def test_stop_requires_an_explicit_green_verdict(self):
+        repo = self._init_temp_repo()
+        for output in ("echo 'fixture did not complete'", "echo 'HEALTH GATE: RED — drive-store'"):
+            with self.subTest(output=output):
+                self._install_stop_gate(repo, verdict=output + "\nexit 0")
+                self.mod.write_lease(600, state=self.suite_state)
+                result = self._run("stop")
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("The health gate did not pass", result.stderr)
+                self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+
+    def test_stop_refuses_if_the_primary_checkout_changes_during_the_gate(self):
+        repo = self._init_temp_repo()
+        self._install_stop_gate(
+            repo, before_verdict='echo update >> "$(dirname "$(git rev-parse --git-common-dir)")/README.md"\n',
+        )
+        self.mod.write_lease(600, state=self.suite_state)
+        result = self._run("stop")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("HEALTH GATE: GREEN", result.stderr)
+        self.assertIn("The primary checkout has tracked changes", result.stderr)
+        self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+
+    def test_stop_requires_the_published_revision(self):
+        repo = self._init_temp_repo()
+        self._install_stop_gate(repo)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "commit", "--allow-empty", "-m", "local tip"],
+                       check=True, capture_output=True)
+        self.mod.write_lease(600, state=self.suite_state)
+        result = self._run("stop")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("The primary checkout must be at origin/main", result.stderr)
+        self.assertNotIn("Running the health gate", result.stderr)
+        self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+
+    def test_stop_keeps_a_lease_renewed_during_the_gate(self):
+        repo = self._init_temp_repo()
+        self._install_stop_gate(
+            repo, before_verdict='"$FIXTURE_GEMINI_CTL" renew --ttl 900 >&2 || exit 29\n',
+        )
+        self.mod.write_lease(600, state=self.suite_state)
+        result = self._run("stop", env_override={"FIXTURE_GEMINI_CTL": str(SCRIPT)})
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("The orchestration lease expired or changed", result.stderr)
+        self.assertLessEqual(self.mod.read_lease(self.suite_state)["remaining"], 900)
+        self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+
+    def test_stop_can_explicitly_bypass_the_gate(self):
+        self._install_stop_gate(self._init_temp_repo(), verdict="echo 'HEALTH GATE: RED'\nexit 1")
+        for option in ("--skip-health-gate", "--force"):
+            with self.subTest(option=option):
+                self.mod.write_lease(600, state=self.suite_state)
+                result = self._run("stop", option)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("skipping the health gate", result.stderr)
+                self.assertNotIn("HEALTH GATE: RED", result.stderr)
+                self.assertFalse(self.mod.read_lease(self.suite_state)["exists"])
 
     def test_cleanup_removes_merged_and_keeps_dirty_or_unmerged(self):
         repo = self._init_temp_repo()
@@ -400,6 +506,7 @@ class GeminiCtlTests(unittest.TestCase):
 
     def test_stop_auto_cleans_finished_gemini_worktrees(self):
         repo = self._init_temp_repo()
+        self._install_stop_gate(repo, verdict="echo 'HEALTH GATE: RED — drive-store processor-launch'\nexit 1")
         wt_done = self.wt_root / "suite-wt-gemini-done-1"
         subprocess.run(
             ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "gemini-done-1", str(wt_done), "HEAD"],
@@ -408,13 +515,31 @@ class GeminiCtlTests(unittest.TestCase):
         r_start = self._run("start", "--ttl", "600", "--why", "cleanup test")
         self.assertEqual(r_start.returncode, 0, r_start.stderr)
 
-        r_stop = self._run("stop", "--json")
+        park_files = [self.suite_state / name for name in ("park.json", "upkeep-park.json")]
+        for park in park_files:
+            park.write_text("{}", encoding="utf-8")
+        env = {"ARCHIVE_SUITE_REPO": str(wt_done)}
+        refused = self._run("stop", "--json", env_override=env)
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+        self.assertIn("HEALTH GATE: RED — drive-store processor-launch", refused.stderr)
+        self.assertIn("unpark Archive Suite", refused.stderr)
+        self.assertFalse(json.loads(refused.stdout)["lease_removed"])
+        self.assertTrue(self.mod.read_lease(self.suite_state)["active"])
+        self.assertTrue(wt_done.is_dir())
+
+        self._install_stop_gate(repo)
+        r_stop = self._run("stop", "--json", env_override=env)
         self.assertEqual(r_stop.returncode, 0, r_stop.stderr)
         out = json.loads(r_stop.stdout)
         self.assertTrue(out["lease_removed"])
         self.assertEqual(len(out["removed"]), 1)
         self.assertEqual(Path(out["removed"][0]["worktree"]).name, "suite-wt-gemini-done-1")
         self.assertFalse(wt_done.exists())
+        self.assertEqual(list(self.wt_root.iterdir()), [])
+        for park in park_files:
+            self.assertIn(park.name, r_stop.stderr)
+            self.assertTrue(park.is_file())
+        self.assertEqual((repo / ".maintenance/gui-vm-next-app").read_text(), "fixture rotation\n")
 
     def test_dispatch_auto_removes_empty_noop_worktree(self):
         self._init_temp_repo()

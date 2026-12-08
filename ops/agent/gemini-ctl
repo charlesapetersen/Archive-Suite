@@ -5,8 +5,9 @@ Implements Owner Option 3 (2026-12-02):
 - `start` / `renew` / `stop` / `status`: manage the self-expiring `<state>/paused-for-gemini`
   lease that hands Archive Suite cleanly between Gemini (interactive Antigravity) and
   Agent Manager (24/7 daemon). If Gemini stops, crashes, sleeps, or runs out of quota, the
-  lease expires automatically and Agent Manager resumes with zero manual cleanup. `stop` also
-  sweeps any clean, already-merged `suite-wt-gemini-*` worktrees and their local branches.
+  lease expires automatically and Agent Manager resumes with zero manual cleanup. `stop` checks
+  the primary checkout's revision in an isolated gate worktree before releasing the lease and sweeps any clean,
+  already-merged `suite-wt-gemini-*` worktrees and their local branches.
 - `cleanup`: safely removes one or all clean, already-merged `suite-wt-gemini-*` worktrees
   and their local branches (never `--force`, never touches dirty or unmerged worktrees).
 - `dispatch`: safely launches unmodified official `claude -p` or `codex exec` workers in an
@@ -978,11 +979,99 @@ def cmd_renew(args):
     return 0
 
 
+def handoff_git(repo, *args):
+    return subprocess.check_output(["/usr/bin/git", *args], cwd=repo, text=True).strip()
+
+
+def handoff_tip(primary):
+    head, published = handoff_git(primary, "rev-parse", "HEAD", "origin/main").splitlines()
+    if head != published:
+        raise RuntimeError("The primary checkout must be at origin/main before handoff.")
+    if handoff_git(primary, "status", "--porcelain", "--untracked-files=no"):
+        raise RuntimeError("The primary checkout has tracked changes. Resolve them before handoff.")
+    return head
+
+
+def run_handoff_health_gate(primary, tip):
+    """Build the exact revision that Agent Manager will resume from, in its own worktree."""
+    worktree_root().mkdir(parents=True, exist_ok=True)
+    parent = Path(tempfile.mkdtemp(prefix="archive-handoff-", dir=worktree_root())).resolve()
+    check = parent / "gate checkout"
+    added = False
+    try:
+        subprocess.run(
+            ["/usr/bin/git", "worktree", "add", "--detach", str(check), tip],
+            cwd=primary, check=True, stdout=sys.stderr,
+        )
+        added = True
+        scripts = check / "ops/autonomous"
+        maintenance = check / ".maintenance"
+        maintenance.mkdir(exist_ok=True)
+        # The gate reads its plan and advances its VM rotation in the checkout it tests.
+        for pattern in ("AUTONOMOUS_PLAN.md", "gui-vm-next-app", "gui-vm-plan-*", "gui-vm-test-times.tsv"):
+            for source in (primary / ".maintenance").glob(pattern):
+                shutil.copyfile(source, maintenance / source.name)
+        env = dict(os.environ)
+        for key in ("AUTONOMOUS_GATE_ONLY", "AUTONOMOUS_GATE_OCR", "AUTONOMOUS_TODO", "AUTONOMOUS_GUI_VM_STATE"):
+            env.pop(key, None)
+        env["AUTONOMOUS_PLAN"] = str(maintenance / "AUTONOMOUS_PLAN.md")
+        print(f"Running the health gate for {tip[:12]} before handoff.", file=sys.stderr, flush=True)
+        green = red = False
+        with subprocess.Popen(
+            [str(scripts / "mac-heavy-lock.py"), "--label", "gemini-stop", "run", "--", "bash",
+             str(scripts / "health-gate.sh")],
+            cwd=check, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, errors="replace",
+        ) as proc:
+            for line in proc.stdout:
+                print(line, end="", file=sys.stderr)
+                green |= line.startswith("HEALTH GATE: GREEN")
+                red |= line.startswith("HEALTH GATE: RED")
+            rc = proc.wait()
+        if rc != 0 or red or not green:
+            raise RuntimeError(f"The health gate did not pass (exit {rc}). Review its output and retry.")
+    finally:
+        if added:
+            removed = subprocess.run(["/usr/bin/git", "worktree", "remove", str(check)], cwd=primary)
+            if removed.returncode != 0:
+                print(f"Warning: kept the gate worktree at {check}.", file=sys.stderr)
+        if not any(parent.iterdir()):
+            parent.rmdir()
+
+
 def cmd_stop(args):
     st = suite_state_dir()
-    repo = repo_dir()
-    removed_lease = clear_lease(st)
-    cleaned = cleanup_worktrees(repo)
+    parked = [st / name for name in ("park.json", "upkeep-park.json") if (st / name).exists()]
+    if parked:
+        print("Warning: Archive Suite has park records: " + ", ".join(str(path) for path in parked),
+              file=sys.stderr)
+        print("Review them and unpark Archive Suite in Agent Manager after fixing the cause.",
+              file=sys.stderr)
+    lease = read_lease(st)
+    try:
+        primary = Path(handoff_git(repo_dir(), "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+        if lease["exists"] and not args.skip_health_gate:
+            if not lease["active"]:
+                raise RuntimeError("The orchestration lease has expired. Agent Manager may already have resumed.")
+            tip = handoff_tip(primary)
+            # The full gate and the wait for the Mac can outlast a normal 30-minute lease.
+            renewed = write_lease(MAX_TTL_SECONDS, state=st)
+            run_handoff_health_gate(primary, tip)
+            if handoff_tip(primary) != tip:
+                raise RuntimeError("The published revision changed during the health gate. Retry stop to check it.")
+            current = read_lease(st)
+            if not current["active"] or current["expires_at"] != renewed["expires_at"]:
+                raise RuntimeError("The orchestration lease expired or changed during the health gate.")
+        elif lease["exists"]:
+            print("Warning: skipping the health gate for this handoff.", file=sys.stderr)
+    except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
+        print(f"Handoff refused: {error}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"lease_removed": False, "removed": [], "skipped": [],
+                              "error": str(error)}, indent=2, sort_keys=True))
+        return 1
+    removed_lease = lease["exists"] and clear_lease(st)
+    cleaned = cleanup_worktrees(primary)
     if args.json:
         print(json.dumps({
             "lease_removed": removed_lease,
@@ -991,7 +1080,9 @@ def cmd_stop(args):
         }, indent=2, sort_keys=True))
         return 0
     if removed_lease:
-        print("Gemini orchestration stopped (paused-for-gemini removed). Agent Manager resumes automatically.")
+        print("Gemini orchestration stopped (paused-for-gemini removed).")
+        if not parked:
+            print("Agent Manager resumes automatically.")
     else:
         print("Gemini orchestration was not active (no paused-for-gemini file). Agent Manager is in control.")
     if cleaned["removed"]:
@@ -1370,8 +1461,11 @@ def build_parser():
     p_renew.add_argument("--json", action="store_true")
     p_renew.set_defaults(func=cmd_renew)
 
-    p_stop = sub.add_parser("stop", help="Release paused-for-gemini lease, auto-clean finished Gemini worktrees, and hand back to Agent Manager.")
+    p_stop = sub.add_parser("stop", allow_abbrev=False,
+                            help="Check the health gate before releasing the lease and cleaning up finished worktrees.")
     p_stop.add_argument("--json", action="store_true")
+    p_stop.add_argument("--skip-health-gate", "--force", action="store_true",
+                        help="Release the lease without running the health gate.")
     p_stop.set_defaults(func=cmd_stop)
 
     p_clean = sub.add_parser("cleanup", help="Safely remove finished (clean & merged) suite-wt-gemini-* worktrees and their local branches.")
