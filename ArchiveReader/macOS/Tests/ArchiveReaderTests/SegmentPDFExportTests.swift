@@ -420,6 +420,54 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
+    /// S-156 (W50.rc2-reader-s156-verify): a Finder-tag edit after discovery leaves a legacy segment's bytes
+    /// alone, so the export must take its subjects and dates from the tags on disk, not from the listed row.
+    func testLegacyExportUsesFinderTagsOnDiskNotTheListedRow() throws {
+        try withScratch { root, _ in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            var rows: [ArchiveFile] = []
+            for name in ["1.pdf", "2.pdf"] {
+                let url = root.appendingPathComponent(name)
+                try bytes.write(to: url, options: .withoutOverwriting)
+                try (url as NSURL).setResourceValue(["1965", "Labor"], forKey: .tagNamesKey)
+                rows.append(ArchiveFile(url: url, name: name, fileType: "PDF",
+                                        tags: try XCTUnwrap(TagReading.readTags(url)), contentModified: nil))
+            }
+            // After discovery, the second segment is re-dated and re-subjected in Finder.
+            try (rows[1].url as NSURL).setResourceValue(["1972", "Strikes"], forKey: .tagNamesKey)
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+
+            let companion = try XCTUnwrap(JSONSerialization.jsonObject(with: draft.companion) as? [String: Any])
+            let documents = try XCTUnwrap(companion["documents"] as? [[String: Any]])
+            XCTAssertEqual(documents.count, 2)
+            func facts(_ document: [String: Any]) throws -> (subjects: [String]?, date: String?) {
+                let fields = try XCTUnwrap(document["fields"] as? [String: Any])
+                let subjects = (fields["subjects"] as? [String: Any])?["value"] as? [String]
+                let date = ((fields["documentDate"] as? [String: Any])?["value"] as? [String: Any])?["date"] as? String
+                return (subjects, date)
+            }
+            let unchanged = try facts(documents[0]), edited = try facts(documents[1])
+            XCTAssertEqual(unchanged.subjects, ["Labor"], "the unedited segment keeps its tags")
+            XCTAssertEqual(unchanged.date, "1965")
+            XCTAssertEqual(edited.subjects, ["Strikes"], "the edited segment's subjects are read from disk")
+            XCTAssertEqual(edited.date, "1972", "the edited segment's date is read from disk")
+            let pages = try XCTUnwrap(companion["pages"] as? [[String: Any]])
+            let origins = pages.compactMap { $0["segmentSource"] as? [String: Any] }
+            XCTAssertEqual(origins.map { $0["finderTags"] as? [String] }, [["1965", "Labor"], ["1972", "Strikes"]])
+            let hash = Data(SHA256.hash(data: bytes)).base64EncodedString()
+            XCTAssertEqual(origins.map { $0["sha256"] as? String }, [hash, hash], "the sources' bytes are unchanged")
+            for row in rows { XCTAssertEqual(try Data(contentsOf: row.url), bytes) }
+
+            // A segment typed as a box in Finder after discovery is no longer a segment to combine.
+            try (rows[1].url as NSURL).setResourceValue(["1972", "Box"], forKey: .tagNamesKey)
+            XCTAssertThrowsError(try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false,
+                                                              protectedFolders: [root])) {
+                guard case SegmentPDFExport.Failure.selection = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            for row in rows { XCTAssertEqual(try Data(contentsOf: row.url), bytes) }
+        }
+    }
+
     private func twoPagesWithLink(_ link: String) -> Data {
         func stream(_ contents: String) -> String {
             "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"

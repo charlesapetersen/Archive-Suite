@@ -256,6 +256,20 @@ enum SegmentPDFExport {
             // Never reclassify an already catalogued PDF as a legacy segment.
             throw Failure.catalogue(path)
         }
+        var row = row
+        if record == nil {
+            // A legacy segment's subjects and dates are its Finder tags, which change without touching the
+            // bytes checked above: read them from disk now, never from the row discovery listed (S-156).
+            // The path must still name the file whose bytes were read.
+            var current = stat()
+            guard case .success(let names, let label) = TagReading.read(canonical),
+                  lstat(canonical.path, &current) == 0, current.st_dev == before.st_dev,
+                  current.st_ino == before.st_ino else { throw unavailable }
+            let tags = DocumentTags.parse(raw: names, labelNumber: label)
+            guard tags.itemType == nil else { throw Failure.selection }
+            row = ArchiveFile(url: row.url, name: row.name, fileType: row.fileType, tags: tags,
+                              contentModified: row.contentModified, contentIdentity: row.contentIdentity)
+        }
         return Source(row: row, path: path, pdf: pdf, bytes: data, sha256: sha256.base64EncodedString(),
                       record: record, followsPrevious: followsPrevious, corrections: corrections)
     }

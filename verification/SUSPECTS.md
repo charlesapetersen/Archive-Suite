@@ -2373,7 +2373,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `SegmentPDFExport.prepare`, `open`, and `assemble` in `SegmentPDFExport.swift`.
 - **Suspected behaviour:** Legacy preparation reads current PDF bytes and current item-field corrections, but it takes subjects and dates from the selected `ArchiveFile` rows, including warm-cache rows. A Finder-tag edit leaves the PDF bytes and inode intact, so source verification passes. The new companion can record obsolete dates or subjects as facts even before the export preview is shown.
 - **Would confirm or clear it:** Edit Finder metadata on one of two scratch segments after discovery and before preparing the export. Require the resulting companion to contain verified current metadata or a clear refusal. Compare PDF source hashes and check a good unchanged export.
-- **Status:** `open` · `W50.rc2-reader-s156-verify`.
+- **Status:** `fixed` (2026-12-09, `W50.rc2-reader-s156-verify`). Confirmed on unpatched code: two scratch segments tagged `1965`, `Labor`, the second re-tagged `1972`, `Strikes` after discovery. The companion still gave the second segment `Labor`, 1965 and the old `finderTags`, while both source hashes matched (Claude Opus 5.5; Claude Sonnet 5.5 checked the log and source separately and confirmed it). `SegmentPDFExport.open` now reads a legacy segment's Finder tags from disk after its bytes, through a new uncached URL. It refuses if that read fails or the path no longer names the inode that was read, and refuses the selection if the fresh tags make it a Box or Folder. [Regression test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/SegmentPDFExportTests.swift) (`testLegacyExportUsesFinderTagsOnDiskNotTheListedRow`). Tags edited while the export sheet is open, after preparation, are S-238.
 
 ### S-157 · Combined Segment Export can report success at the old path of a moved folder
 
@@ -3043,4 +3043,13 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** After S-152, the two spellings of `Café.pdf` are listed separately, but Swift `String` keys treat them as one. The second row can show the first row's keyword-in-context preview, and its own fill request is skipped as already queued. Nothing traps: the maps are built by subscript and the workspace merge keeps the first entry.
 - **Would confirm it:** With the S-152 fixture (two spellings, different bodies), run a query both match and read each row's `searchSnippet(for:)`. Confirmed if both rows show the same preview text.
 - **Would clear it:** Each row shows the preview from its own body.
+- **Status:** `open`.
+
+### S-238 · Combined Segment Export does not check its sources again when Save is pressed
+
+- **Raised:** 2026-12-09 · `W50.rc2-reader-s156-verify` · Claude Opus 5.5 adversarial review (code reading).
+- **Where:** `SegmentPDFExport.assemble` builds the list-export `Draft` without `sourceVerification`; `SegmentExportSheet` calls `publish(draft, parent:, name:)` with no `beforePublish` check. Compare Manual Review's `verifyReviewSources`, which re-reads tags and hashes at publish and refuses with `changedInput`.
+- **Suspected behaviour:** After S-156 the companion reflects the Finder tags and bytes as they were when the sheet prepared the export. A tag or byte change made while the sheet is open, before Save, is still published as the old facts without a warning.
+- **Would confirm it:** Prepare a list export of two scratch segments, re-tag one on disk, then publish the same draft to a scratch folder. Confirmed if the published companion carries the old tags and no refusal is raised.
+- **Would clear it:** Publishing refuses with a clear message, or the published companion carries the current tags.
 - **Status:** `open`.
