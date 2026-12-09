@@ -1059,6 +1059,16 @@ reinforces the soft rule: the daemon's `--disallowedTools` blocks the **direct**
 process like `bash release/build-suite-dmg.sh` could still reach `hdiutil`), so the prompt rule — *leave
 release work for the owner* — is the primary control.
 
+**A local test DMG is not a release (owner, 2026-12-09).** W50.rc-first-run-owner-build stopped on the `hdiutil`
+block although its DMG was never to leave this Mac. An unattended session may now build a local test DMG, only
+through `release/build-local-test-dmg.sh <version ending in -local.N>`. The script refuses a version without
+`-local.N`, any signing or release variable (`SIGN_IDENTITY`, `TEAM_ID`, `NOTARY_PROFILE`, `LIBUSB_RELINK_KIT`,
+the `MCPB_*` overrides, `XCODE_XCCONFIG_FILE`) and any app or tool not signed by the local `Archive Suite Dev`
+certificate. With `ARCHIVE_UNATTENDED=1` it opens no Finder window. It keeps no dSYMs, writes
+`/tmp/ArchiveSuite-<version>-local-test.dmg`, and calls `/usr/bin/hdiutil` by its full path, so the deny rule and
+the Codex PATH shim go on blocking the bare command. Publishing, tagging, notarizing and Developer ID signing
+stay the owner's. Test: `release/test-build-local-test-dmg.sh` (refusals only; it builds nothing).
+
 ## Paced review session (moved out of the resume prompt 2026-09-28)
 
 Paced reviews are paused, so every session skips this. It is the procedure a session follows when

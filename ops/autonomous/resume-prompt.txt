@@ -101,6 +101,9 @@ STEP 2 — CHECK THE ASSIGNED ITEM before you start. Do only that item; if it tu
     the owner can perform or judge** (a key, an account, a device, subjective taste). Surface such an item to
     Daemon Report + `STATUS.md`. (A hard backstop also blocks `hdiutil` and `gh release` at the tool layer, but
     the point is to LEAVE the work for the owner, not to lean on the deny.)
+    A LOCAL TEST DMG is not a release (owner, 2026-12-09): when an item needs a throwaway DMG for a test, build
+    it with `release/build-local-test-dmg.sh <version ending in -local.N>` and nothing else. Never upload, tag,
+    notarize or send it, and delete it when the test is done.
     ⚠️ **REMOVED from that list by the owner on 2026-08-13 — do NOT put them back:** `SPEC`/`tag-format` changes,
     HIGH findings on irreversible paths (Capture/·Net/·finalize, TagWriter/file-safety), and money. **TIER-2 IS
     THE GATE** for all of those: adversarial review plus a functional test on scratch copies (`AGENTS.md`

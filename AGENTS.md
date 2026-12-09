@@ -106,6 +106,10 @@ irreversible-code categories, not Tier-2 *plus* a named entry in `OWNER_AUTHORIZ
 3. ⛔ **Tier-3 releases** — a DMG, `gh release`, or a version tag. **Never part of the 2026-08-13 narrowing**;
    it is the one category that reaches outside this machine, and `--disallowedTools` blocks `hdiutil` and
    `gh release` at the tool layer as defence in depth.
+   **A local test DMG is not a release (owner, 2026-12-09):** an unattended session may build one with
+   `release/build-local-test-dmg.sh <version ending in -local.N>` and nothing else. It is self-signed and stays
+   on this Mac; the session deletes it when the test is done. Publishing, tagging, notarizing and Developer ID signing stay
+   the owner's, and the bare `hdiutil` and `gh release` stay blocked.
 
 **NO LONGER a gate — do NOT re-impose it from an older doc:** `Capture/`·`Net/`, finalize/manifest,
 file-writing tag/output, **money**, and `SPEC/tag-format.md`. The per-item rule was written 2026-07-07 on the
