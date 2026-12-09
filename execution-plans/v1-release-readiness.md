@@ -13,6 +13,29 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
    - **Stage 4 — Closed Beta (`W40.h4`) → Public `1.0.0` → Vision OCR retirement (`W42.int-s7-standalone`):** Share `1.0.0-beta.1` with 3–5 trusted historians/colleagues on other Macs/phones for 1–2 weeks using the Quick Start guide, sample scans, and **Help ▸ Report a Bug / Export Logs…**. Fix every `S1`/`S2` bug and sharp UX edge found in `1.0.0-rc.N`. Publish Public `1.0.0` only once a Release Candidate passes clean-VM verification, owner acceptance with reconciled ledgers, and closed beta with zero open `S1`/`S2` defects. Then run `W42.int-s7-standalone` to retire standalone Vision OCR and point its users to Archive Suite.
 4. **Version line starts at `1.0.0` (`4.4`):** Public release line starts at **`1.0.0`** (with `1.0.0-beta.1`, `1.0.0-rc.1`, etc. for the closed beta). The [tag plan](../release/TAG_PLAN.md) uses `archive-suite-v1.0.0-beta.1`, `archive-suite-v1.0.0-rc.N` and `archive-suite-v1.0.0` with owner approval at each cut. The withdrawn `suite-v1.0.0`, `suite-v1.1.0` and `suite-v1.2.0` refs retain their original targets.
 
+5. **Closed Beta scope and operations (owner, 2026-12-09).** These calls update the staging above.
+   - **The 1.1 label is dropped.** The former-1.1 app items start now in rough form and are part of the beta:
+     `W52.proc-note-link-def-and-router`, `W49.proc-read-flag-newspaper-app`,
+     `W49.proc-read-flag-newspaper-whole-app`, `W46.layout-photo-newspapers` and `W46.seg-general-eval-ship`.
+     They use scan-only or model-agreed evidence, recorded in the bench results and not shown to users.
+     Human-checked versions follow behind the 2.0 gate (`W46.newspaper-recheck-human`,
+     `W46.seg-general-eval-human-recheck`).
+   - **The beta cut waits for them.** `W50.beta2-cut` is the notarized build for the owner's testing and the
+     Closed Beta. It waits for the rc2 sign-off, the beta operations items below and the five fold-in items.
+     `W40.h3` was closed on 2026-12-06 with a local self-signed `1.0.0-beta.1` bundle that predates the rc2 fixes.
+   - **Only fixes and named items change app code during the beta** (`W50.beta-freeze-guard`). A release
+     branch was considered and deferred to after Public 1.0 (`W50.v2-release-branch-decide`).
+   - **Beta reports arrive through a private form** on the owner's personal Drive, with email as the
+     fallback (`W50.beta-intake-app`, `W50.beta-triage`). Beta builds stop sending Report a Bug to the public
+     GitHub page (`W50.beta-report-button`).
+   - **Corpus-specific app code is retired now** (`W49.corpus-legacy-retire`). The owner tests with the
+     Phase 1 converted slice; Phase 2 of the conversion stays behind its gate.
+   - **The local note-linking model ships as an optional download** if it clears its recorded bars
+     (`W52.proc-note-link-vlm-ship`). It does not block the cut.
+   - **Notes' structure is confirmed settled.** The DEVONthink import is held until the owner says to start.
+   - **First-run experience.** `W50.rc-first-run-owner-build` prepares a completely fresh install so the owner
+     can see what a first-time user sees.
+
 ---
 
 ## Work items (`W50.rc-*`)
@@ -117,9 +140,10 @@ Owner updates (2026-11-30 and **2026-12-02**):
 ## Owner milestones (`## HOLD QUEUE`, updated 2026-12-06)
 
 - **`W40.g-sessions`** — **CLOSED (2026-12-02, Decision 4):** Reader, Notes, and both parts of `processor-1` were returned and all 20 follow-ups shipped; remaining Mac re-checks fold into `1.0.0-beta.1` dogfooding.
-- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — Waits for `W40.h2` and the remaining release sign-off evidence above. The notices and release kit prerequisites are complete. Owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts the notarized `1.0.0-beta.1` DMG with its matching libusb relink kit, signed Android APK and TestFlight Beta 1, and installs the Mac apps in `/Applications` on physical hardware for dogfooding and the remaining Mac re-checks from `W40.g-sessions`.
+- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — **Closed 2026-12-06** with a local self-signed `1.0.0-beta.1` bundle so that downstream items could proceed. The notarized cut is now `W50.beta2-cut` below. Original scope: owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts the notarized `1.0.0-beta.1` DMG with its matching libusb relink kit, signed Android APK and TestFlight Beta 1, and installs the Mac apps in `/Applications` on physical hardware for dogfooding and the remaining Mac re-checks from `W40.g-sessions`.
 - **`W40.i4` (Real-iPhone Part B on TestFlight — OWNER)** — after `W40.h3` and before `W40.h4`, verify camera capture, Wi-Fi pairing and signed-in Drive relay on a physical iPhone with TestFlight Beta 1 (`1.0.0` plus its recorded build number). The earlier Part A covered cable pairing and full-resolution JPEGs on a development build.
 - **`W52.capture-android-aoa-smoke` (Physical Android cable capture — OWNER)** — on a handset with the signed APK and a signed Mac build, check accessory pairing with debugging and networking off, photo upload and Finish, interrupted-upload recovery, and the explicit ADB and Wi-Fi fallbacks. [Device checklist](items/W52.capture-android-aoa-smoke.md).
 - **`W50.rc-branding-trademark-icons` (Naming and icons — OWNER)** — after `W40.h3`, confirm trademark review, final suite and app names, and icons across Mac, Android and iPhone. Record the decision before building Public `1.0.0`.
-- **`W40.h4` (Owner Acceptance + Closed Beta Pass — OWNER)** — after `W40.h3`, `W40.i4`, and `W50.rc2-tier2-signoff`, complete acceptance against the reconciled ledgers and the 3–5 person Closed Beta (`1.0.0-beta.1` → `1.0.0-rc.N`). Before Public `1.0.0`, record Android device and branding sign-offs, triage the student feedback, clear all open `S1`/`S2` defects, and approve the final artifacts. Review and publish the ArchiveOCRBench Pages site as part of the public release checklist.
+- **`W50.beta2-cut` (Hardened Beta 2 — OWNER, Tier-3)** — added 2026-12-09. After `W50.rc2-tier2-signoff`, the beta operations items (`W50.beta-intake-app`, `W50.beta-report-button`, `W50.beta-freeze-guard`), `W49.corpus-legacy-retire` and the five fold-in items in decision 5, the owner cuts the notarized DMG, libusb relink kit, signed Android APK and TestFlight build from one recorded `main` commit, dogfoods it from `/Applications`, then sends the Closed Beta invitations. The rc3 round does not block this cut.
+- **`W40.h4` (Owner Acceptance + Closed Beta Pass — OWNER)** — after `W40.h3`, `W40.i4`, `W50.rc2-tier2-signoff`, `W50.rc3-signoff` and `W50.beta2-cut`, complete acceptance against the reconciled ledgers and the 3–5 person Closed Beta (`1.0.0-beta.1` → `1.0.0-rc.N`). Before Public `1.0.0`, record Android device and branding sign-offs, triage the student feedback, clear all open `S1`/`S2` defects, and approve the final artifacts. Review and publish the ArchiveOCRBench Pages site as part of the public release checklist.
 - **`W42.int-s7-standalone` (OWNER)** — blocked on `W40.h4`. Retires standalone Vision OCR once Archive Suite `1.0.0` is live.

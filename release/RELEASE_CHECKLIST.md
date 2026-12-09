@@ -227,6 +227,11 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   use owner-approved private sharing for downloads and keep prerelease tags local during the
   Closed Beta. TestFlight uses the named external group. Triage all issues and iterate in
   `1.0.0-rc.N`. Reverify changed workflows on the replacement build.
+  Owner, 2026-12-09: the build that goes to testers is the hardened Beta 2 (`W50.beta2-cut`), cut after
+  the rc2 sign-off and the fold-in items. Give each tester their private report link
+  (`W50.beta-intake-app`); email is the fallback. Sessions reproduce each report and draft the reply
+  (`W50.beta-triage`); the owner sends it. While the beta is open, only fixes and the named fold-in
+  items change app code (`W50.beta-freeze-guard`).
 - [ ] **`W50.rc-branding-trademark-icons` — Owner sign-off.** Review USPTO classes 9 and 42 for
   Archive Suite, Archive Processor, Archive Reader, Archive Notes and Archive Capture. Resolve
   the exact-name Archive Notes overlap (`archive-notes.com`) and the SilverFast Archive Suite /

@@ -10,7 +10,7 @@ Approved by the owner on **2026-12-06**. Runs in parallel with owner dogfooding 
    - **Pillar C — Deferred scripted `W50.rc-reverify` matrix:** Complete the remaining release sign-off evidence logged in `verification/evidence/core/W50.rc-reverify.md` (fresh `e1`/`e2` sanitizers and leaks, full macOS 27.2 VM UI suites with `VM_SPLIT=4` + `e9`–`e13` sweeps, signed Android Release APK + iOS simulator E2E, deferred `d1`–`d11` journeys, and the 5 still-`broken` ledger rows `R-12`, `R-13`, `P-23`, `P-39`, `P-48` plus S1/S2 triage of remaining `unproven` rows).
 2. **Strict S1/S2 bar — no late-stage cosmetic churn:**
    - Focus strictly on **S1/S2 defects**: data loss/corruption, file-safety violations, crashes/hangs, deadlocks/races, broken state machines (e.g., unreachable cancel/frozen finish), silent failures, or broken cross-app contracts.
-   - Minor S3/cosmetic observations are logged for 1.1 rather than churning 1.0 code right before release.
+   - Minor S3/cosmetic observations are logged for a later release rather than churning 1.0 code right before release.
 3. **Evidence & failing-test-first discipline:**
    - Every code-audit or exploratory finding is recorded in `verification/SUSPECTS.md` in the same commit and queued as a lean 2-step verify+fix item (write a failing test or deterministic reproduction on unpatched code, then fix in the same session). Never patch speculative code-reading hunches without a reproduction.
 4. **Subscriptions first (`$0` marginal API spend) & parallel lanes:**

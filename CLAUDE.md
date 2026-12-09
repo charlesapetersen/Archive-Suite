@@ -223,10 +223,11 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
 - ⛔ **Tier‑2 review, scratch‑only tests and no‑force git discipline all stand.** "No production data" means **no
   compatibility burden** — not less care, and it skips no gate.
 
-**The personal DEVONthink import is queued for 1.1** (promoted from 2.0 by the owner, 2026-12-05). It waits for the
-102k corpus conversion (`W49.colab-corpus-convert`), the 1.1 Notes prerequisites (`W52.notes-multi-date`,
-`W52.notes-related-notes`, `W52.notes-chip-vertical-padding`, `W52.notes-copy-scannable-cite`), and the
-owner's confirmation (`W49.notes-devonthink-ready`) that Notes' basic structure is settled (2026-08-01).
+**The personal DEVONthink import is held for the owner** (owner, 2026-12-09). He confirmed that Notes' basic
+structure is settled (`W49.notes-devonthink-ready` answered) but does not want the full import yet. It starts
+only when he says, and still follows the 102k corpus conversion (`W49.colab-corpus-convert-full`) and the Notes
+prerequisites (`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chip-vertical-padding`,
+`W52.notes-copy-scannable-cite`).
 **Retain its full plan**, an explicit exception to the normal plan cleanup convention. See `SUITE_TODO.md`
 §"Archive Notes — DEVONthink import".
 
