@@ -62,11 +62,17 @@ struct QualityInlineMenu: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
+            // One element for the menu: under the plain style each child became a menu button of its own.
+            .accessibilityElement(children: .combine)
         }
-        .menuStyle(.borderlessButton)
+        // A plain button draws the label as written. The borderless menu style split it into its own image and
+        // title, drawing "⌄ ★★★" centred in the cell, and ignored the label's frame (S-230).
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         // The label already draws its own small chevron; the menu's indicator made it "⌄ ★★★ ⌄".
         .menuIndicator(.hidden)
         .controlSize(.small)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("Quality")
         .accessibilityValue(display.accessibilityValue)
         .accessibilityIdentifier("an.cell.quality.\(itemID.uuidString)")

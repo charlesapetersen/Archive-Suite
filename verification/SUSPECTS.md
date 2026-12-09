@@ -2978,7 +2978,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** The code asks for the rating and then a small chevron, aligned left in the cell ("★★★ ⌄"). The VM draws "⌄ ★★★" and "⌄ —", pushed to the cell's right edge, at both column widths. The borderless menu appears to lay its label out as an image and a title of its own and ignore the label's frame. The column then reads as a row of chevrons beside the Tags.
 - **Would confirm it:** On unpatched code, take the VM shot of the note list with the fixture's rated and unrated notes and read the Quality cells. Confirmed if the chevron comes first or the content is not at the cell's left.
 - **Would clear it:** The cell draws the rating first and the chevron after it, from the left edge of the column, and the Inline Quality test still opens the menu.
-- **Status:** `open` · `W50.rc2-notes-s230-verify`.
+- **Status:** `fixed` (2026-12-08, `W50.rc2-notes-s230-verify`). Confirmed on unpatched code in the off-screen VM by the new `QualityCellLayoutUITests`, which reads the window's pixels in each Quality cell: twice, the plain note's cell drew the chevron (5 pt tall) and then the dash, starting 41 pt in from the column's left edge, and the menu's element was 34 pt wide. The menu now uses the button style with a plain button, which draws the label as written; the label's children are combined so the menu stays one element. Patched, all three fixture notes draw the rating then the chevron 9 pt from the column's left ("★★★ ⌄", "— ⌄"); the Inline Quality test and both `ListColumnsFitUITests` pass.
 
 ### S-231 · Processor's first-run Skip test cannot find the interview's model download rows
 
