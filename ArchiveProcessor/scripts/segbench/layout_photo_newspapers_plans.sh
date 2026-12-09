@@ -1,8 +1,10 @@
 #!/bin/bash
 # W46.layout-photo-newspapers, step 2: the app's own newspaper plans for the 19 photographed clippings.
 #
-#   ArchiveProcessor/scripts/segbench/layout_photo_newspapers_plans.sh pp|yolo
+#   ArchiveProcessor/scripts/segbench/layout_photo_newspapers_plans.sh pp|yolo|ppraw
 #
+# ppraw is PP-DocLayoutV3 on the uncorrected photograph (scan mode, no quad): what the quad buys, and what a plan
+# would read on the pages whose quad the app cannot find.
 # Runs the Debug Processor headless with NEWSPAPER_PLAN_DUMP (NewspaperLayoutTestDriver.dumpPlans) in photograph mode:
 # the kind gate is recorded, then NewspaperPagePlan.prepare(photographed: true) with the chosen detector, so both
 # detectors see the same quad-corrected image. A plan the app cannot make is recorded as its whole-page fallback.
@@ -12,8 +14,8 @@
 # $WORK/doclayout-yolo-1280.tgz (checked against the app's pinned size and SHA-256). No reader, network or money.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/require-unsandboxed.sh"
 set -euo pipefail
-det="${1:?pp or yolo}"
-case "$det" in pp|yolo) ;; *) echo "pp or yolo"; exit 2 ;; esac
+det="${1:?pp, yolo or ppraw}"
+case "$det" in pp|yolo) photo=1 ;; ppraw) photo=0 ;; *) echo "pp, yolo or ppraw"; exit 2 ;; esac
 cd "$(dirname "$0")/../.."
 . ../ops/autonomous/heavy-enter.sh
 WORK="${ARCHIVE_BENCH_CACHE:-$HOME/Library/Caches/ArchiveSuiteRehearsal}/layout-photo-newspapers"
@@ -36,7 +38,7 @@ PY
 home="$WORK/model-home"
 mkdir -p "$home/Models" "$WORK/plans/$det"
 [ -e "$home/Runtime" ] || ln -s "$runtime" "$home/Runtime"
-if [ "$det" = pp ]; then
+if [ "$det" != yolo ]; then
     snapshot="$home/Models/hub/models--HashNuke--pp-doclayout-v3-mlx/snapshots/cd50996ad0c7e35a7e20c27480f99cec1822cf7b"
     mkdir -p "$snapshot"
     for f in config.json model.safetensors; do [ -e "$snapshot/$f" ] || ln -s "$lab/$f" "$snapshot/$f"; done
@@ -56,7 +58,7 @@ source scripts/test-child.sh
 processor_test_init "$work"
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" VISIONOCR_MODEL_HOME="$home" \
     NEWSPAPER_PLAN_DUMP="$WORK/pages.tsv" NEWSPAPER_PLAN_OUT="$WORK/plans/$det" \
-    NEWSPAPER_PLAN_PHOTOGRAPHED=1 NEWSPAPER_PLAN_DETECTOR="$det" \
+    NEWSPAPER_PLAN_PHOTOGRAPHED="$photo" NEWSPAPER_PLAN_DETECTOR="${det%raw}" \
     processor_test_start pid "$bin" > "$work/app.log" 2>&1
 source scripts/test-report-wait.sh
 wait_for_test_report "$WORK/plans/$det/report.txt" "$work/app.log" "$pid" newspaper-plans NEWSPAPER 1800

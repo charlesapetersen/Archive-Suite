@@ -43,6 +43,8 @@ enum NewspaperLayoutTestDriver {
             let (id, url) = (parts[0], URL(fileURLWithPath: parts[1]))
             let dest = out.appendingPathComponent(id)
             do {
+                // A page's earlier dump under `out` (scratch the script made) is replaced, never mixed with this one.
+                try? FileManager.default.removeItem(at: dest)
                 try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
                 let kind = await PageKindClassifier.classify(url: url)
                 let started = Date()

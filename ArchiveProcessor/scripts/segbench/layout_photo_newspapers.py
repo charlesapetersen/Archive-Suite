@@ -6,7 +6,7 @@
   python3 ops/autonomous/heavy-run.py run -- "$HOME/Library/Application Support/ArchiveSuite/VisionOCRKit/Runtime/bin/python3" \
       ArchiveProcessor/scripts/segbench/layout_photo_newspapers.py read [--arms whole pp yolo]
   python3 ops/autonomous/heavy-run.py run -- python3 ArchiveProcessor/scripts/segbench/layout_photo_newspapers.py vision
-  uv run --offline --with rapidfuzz --with 'sacrebleu==2.5.1' --with regex --with numpy --with python-Levenshtein \
+  uv run --offline --with rapidfuzz --with 'sacrebleu==2.5.1' --with regex --with numpy --with levenshtein \
       python ArchiveProcessor/scripts/segbench/layout_photo_newspapers.py score
   python3 ArchiveProcessor/scripts/segbench/layout_photo_newspapers.py self-test
 
@@ -28,6 +28,10 @@ app's `read-model.py` prompt, temperature 0, 2,048 px, 4,096 tokens a crop, 8,19
           the quad and perspective correction, the detector, the partition and its outside crops, exactly as the app
           writes them (NewspaperLayoutTestDriver's plan dump).
   yolo    the same plan with DocLayout-YOLO (the scan detector, `doclayout-yolo-1280`), on the same corrected image.
+  ppraw   PP-DocLayoutV3's plan on the uncorrected photograph (no quad), to measure what the quad buys.
+Two rows are derived from these: `routed`, the app today (the kind gate's whole page where it does not call the page
+a newspaper, else the pp plan or its whole-page fallback), and `pp+raw`, the pp plan with the no-quad plan in place
+of the whole-page fallback where the quad is not found (a candidate fallback).
 A plan that cannot be made (no quad, no region) is the app's whole-page fallback: that page takes the whole arm's
 text and the fallback is counted as a failure of the arm.
 
@@ -65,9 +69,12 @@ RESULTS = HERE.parents[1] / 'segbench-results'
 OUT_MD = RESULTS / 'layout-photo-newspapers.md'
 OUT_JSON = RESULTS / 'layout-photo-newspapers.json'
 BIN = CACHE / 'segbench/bin/segbench-dewarp'
-ARMS = ('whole', 'pp', 'yolo')
-DETECTORS = ('pp', 'yolo')
-LABEL = {'whole': 'whole page', 'pp': 'PP-DocLayoutV3 plan', 'yolo': 'DocLayout-YOLO plan'}
+ARMS = ('whole', 'pp', 'ppraw', 'yolo')
+DETECTORS = ('pp', 'ppraw', 'yolo')
+DERIVED = ('routed', 'pp+raw')
+LABEL = {'whole': 'whole page', 'pp': 'PP-DocLayoutV3 plan', 'ppraw': 'PP-DocLayoutV3 plan, no quad',
+         'yolo': 'DocLayout-YOLO plan', 'routed': 'as the app routes it today',
+         'pp+raw': 'PP-DocLayoutV3 plan, no-quad plan where the quad fails'}
 REGION_CUT, WHOLE_CUT, POOR, GRID = 0.45, 0.20, 0.70, 3
 FIRST_FOUR = 4      # the owner's 2026-12-01 scope: the first four selected pages in sample order
 
@@ -348,16 +355,29 @@ def score_all() -> dict:
             r = page_row(arm, pid, img, truths[pid])
             (rows.append(r) if r else missing[arm].append(pid))
     by = {arm: [r for r in rows if r['arm'] == arm] for arm in ARMS}
+    idx = {(r['arm'], r['page']): r for r in rows}
+    by['routed'], by['pp+raw'] = [], []
+    for pid, _ in pages():
+        pp, whole, raw = idx.get(('pp', pid)), idx.get(('whole', pid)), idx.get(('ppraw', pid))
+        pl = plan('pp', pid)
+        if pp and whole and pl is not None:
+            by['routed'].append({**(pp if pl.get('uses_regions') else whole), 'arm': 'routed'})
+        if pp and (not (pl or {}).get('fallback') or raw):
+            by['pp+raw'].append({**(raw if (pl or {}).get('fallback') else pp), 'arm': 'pp+raw'})
+    for k in DERIVED:
+        if len(by[k]) < len(pages()):
+            by[k] = []
     full = {arm: summarise(rr) for arm, rr in by.items() if rr}
     paired = {}
-    for a_, b_ in (('pp', 'whole'), ('yolo', 'whole'), ('pp', 'yolo')):
+    for a_, b_ in (('pp', 'whole'), ('yolo', 'whole'), ('pp', 'yolo'), ('pp', 'ppraw'), ('pp+raw', 'pp'),
+                   ('routed', 'whole')):
         common = sorted({r['page'] for r in by[a_]} & {r['page'] for r in by[b_]})
         if not common:
             continue
         ra = {r['page']: r for r in by[a_]}; rb = {r['page']: r for r in by[b_]}
-        paired[f'{a_}-{b_}'] = {m: S.paired([ra[p][m] for p in common], [rb[p][m] for p in common])
+        paired[f'{a_}|{b_}'] = {m: S.paired([ra[p][m] for p in common], [rb[p][m] for p in common])
                                 for m in ('nes', 'recall', 'precision')}
-        paired[f'{a_}-{b_}']['wins'] = [sum(ra[p]['nes'] > rb[p]['nes'] for p in common),
+        paired[f'{a_}|{b_}']['wins'] = [sum(ra[p]['nes'] > rb[p]['nes'] for p in common),
                                         sum(ra[p]['nes'] < rb[p]['nes'] for p in common)]
     ceiling = {lab: sum(S.score(t['text'], t[k])['nes'] for t in truths.values()) / len(truths)
                for lab, k in (('drafter A', 'a_text'), ('drafter B', 'b_text'))}
@@ -410,7 +430,7 @@ def render(s: dict) -> str:
     L += ['## Arms', '',
           '| arm | pages | strict NES | agreed words read (recall) | words a draft holds (precision) | block-order edit | '
           'app fallbacks | capped | requests | reading s |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
-    for arm in ARMS:
+    for arm in ARMS + DERIVED:
         a = s['arms'].get(arm)
         if a:
             L.append(f"| {LABEL[arm]} | {a['n']} | {_f(a['nes'])} | {_f(a['recall'])} | {_f(a['precision'])} | "
@@ -427,7 +447,7 @@ def render(s: dict) -> str:
               'with its 95% page-bootstrap interval; wins are on strict NES.', '',
               '| pair | strict NES | recall | precision | wins first / second |', '|---|---:|---:|---:|---:|']
         for k, p in s['paired'].items():
-            a_, b_ = k.split('-')
+            a_, b_ = k.split('|')
             L.append(f"| {LABEL[a_]} − {LABEL[b_]} | {_d(p['nes'])} | {_d(p['recall'])} | {_d(p['precision'])} | "
                      f"{p['wins'][0]} / {p['wins'][1]} |")
         L.append('')
