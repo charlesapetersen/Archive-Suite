@@ -13,7 +13,10 @@ final class LayoutGuardUITests: NotesFixtureUITestCase {
     private var restoreWidePanes = false
     /// W48.notes-stacked-layout: the sweeps also run with the list above the note.
     private var layout = Layout.sideBySide
-    override var layoutLaunchArguments: [String] { Self.layoutArguments(layout) }
+    // The sweep toggles the inspector. Leave its setting writable by the app.
+    override var layoutLaunchArguments: [String] {
+        ["-an.layoutMode", layout.rawValue] + (layout == .stacked ? ["-an.listHeight", "240"] : [])
+    }
     override var extraLaunchArguments: [String] {
         let appearance = dark ? LayoutGuard.darkModeArguments : LayoutGuard.lightModeArguments
         return appearance + (restoreWidePanes ? [
@@ -105,6 +108,11 @@ final class LayoutGuardUITests: NotesFixtureUITestCase {
         continueAfterFailure = true   // a layout failure on one screen must not hide the next screen's
         assertLayout(layout, in: mainWindow)
         open(Self.idPlain, in: mainWindow)
+        let inspector = mainWindow.descendants(matching: .any)["an.inspector"].firstMatch
+        if !inspector.exists {
+            mainWindow.buttons["an.inspector.toggle"].firstMatch.click()
+            XCTAssertTrue(inspector.waitForExistence(timeout: 5), "the toolbar should open the inspector")
+        }
         LayoutGuard.sweep(mainWindow, screen: "note window, \(appearance)", in: self,
                           ignore: isHarness)
         checkMinimumControls(mainWindow, name: "note-\(appearance)")

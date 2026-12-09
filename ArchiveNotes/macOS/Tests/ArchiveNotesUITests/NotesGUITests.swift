@@ -1119,28 +1119,57 @@ final class NotesGUITests: NotesFixtureUITestCase {
             try requireCanonicalScratchFixtureForStoreWrites()
             XCTAssertTrue(waitForIndexReady(timeout: 30))
             let window = mainWindow
-            // W52.ux-notes-calm hides Save as Smart Folder until a filter or search is active.
+            let smartRows = window.descendants(matching: .any).matching(identifier: "an.sidebar.smart")
+            @MainActor func saveSmartFolder(named folderName: String) {
+                // W52.ux-notes-calm hides Save as Smart Folder until a filter or search is active.
+                let save = window.buttons["an.filter.save"]
+                XCTAssertTrue(save.waitForExistence(timeout: 5))
+                save.click()
+                let sheet = window.sheets.firstMatch
+                XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+                let name = sheet.textFields.firstMatch
+                XCTAssertTrue(name.exists)
+                name.click()
+                name.typeText(folderName)
+                sheet.buttons["Save"].click()
+                XCTAssertTrue(smartRows.matching(NSPredicate(format: "value == %@", folderName))
+                    .firstMatch.waitForExistence(timeout: 10), "\(folderName) should appear under Smart Folders")
+            }
+            @MainActor func visibleNotes() -> Set<String> {
+                Set([Self.idPlain, Self.idReader, Self.idZotero])
+                    .filter { window.descendants(matching: .any)["an.cell.title.\($0)"].exists }
+            }
+
+            // Text-based smart folders carry no count (`NotesModel.refreshSmartFolderCounts`), so the
+            // badge is checked on a tag facet: the fixture tags two notes "intel". The spare leading
+            // character keeps autocomplete from substituting the stored spelling while typing.
+            let tagField = window.textFields["an.filter.tagInput"]
+            XCTAssertTrue(tagField.waitForExistence(timeout: 10))
+            tagField.click()
+            tagField.typeText("xIntel")
+            tagField.typeKey(.leftArrow, modifierFlags: .command)
+            tagField.typeKey(.forwardDelete, modifierFlags: [])
+            tagField.typeKey(.return, modifierFlags: [])
+            XCTAssertTrue(pollUntil(timeout: 10) { visibleNotes() == [Self.idPlain, Self.idReader] })
+            saveSmartFolder(named: "Fixture intel")
+            XCTAssertTrue(smartRows.matching(NSPredicate(format: "value == %@", "2"))
+                .firstMatch.waitForExistence(timeout: 15), "the badge should count notes in the saved query")
+            let clear = window.descendants(matching: .any)["an.filter.clear"]
+            XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            clear.click()
+
+            // The keyword folder has no badge; opening it shows its two matches.
             let search = window.textFields["an.filter.search"].firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 5))
             search.click()
             search.typeText("note")
-            let save = window.buttons["an.filter.save"]
-            XCTAssertTrue(save.waitForExistence(timeout: 5))
-            save.click()
-
-            let sheet = window.sheets.firstMatch
-            XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-            let name = sheet.textFields.firstMatch
-            XCTAssertTrue(name.exists)
-            name.click()
-            name.typeText("Fixture notes")
-            sheet.buttons["Save"].click()
-
-            let smartRows = window.descendants(matching: .any).matching(identifier: "an.sidebar.smart")
-            XCTAssertTrue(smartRows.matching(NSPredicate(format: "value == %@", "Fixture notes"))
-                .firstMatch.waitForExistence(timeout: 10))
-            XCTAssertTrue(smartRows.matching(NSPredicate(format: "value == %@", "3"))
-                .firstMatch.waitForExistence(timeout: 15), "the badge should count notes in the saved query")
+            saveSmartFolder(named: "Fixture notes")
+            window.buttons["an.filter.searchClear"].click()
+            XCTAssertTrue(pollUntil(timeout: 10) { visibleNotes().count == 3 },
+                          "with no filters set the list should show every note, saw \(visibleNotes())")
+            smartRows.matching(NSPredicate(format: "value == %@", "Fixture notes")).firstMatch.click()
+            XCTAssertTrue(pollUntil(timeout: 10) { visibleNotes().count == 2 },
+                          "the keyword folder should scope the list to its two matches, saw \(visibleNotes())")
 
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "W9.d9-smart-folder-count"
@@ -2113,6 +2142,9 @@ final class NotesGUITests: NotesFixtureUITestCase {
             XCTAssertTrue(chip.waitForExistence(timeout: 8), "the persisted chip must survive selection changes")
 
             mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+            XCTAssertTrue(showAttach.waitForExistence(timeout: 5))
+            showAttach.click()
+            XCTAssertTrue(input.waitForExistence(timeout: 5))
             input.click()
             input.typeText("zotero://select/library/items/FAIL1234")
             XCTAssertEqual(input.value as? String, "zotero://select/library/items/FAIL1234")
@@ -2233,6 +2265,16 @@ final class NotesGUITests: NotesFixtureUITestCase {
             let cellID = "an.cell.quality.\(id)"
             let cell = mainWindow.descendants(matching: .any)[cellID]
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "the inline Quality menu should be visible")
+            // At the fixture's window size the Quality column can sit past the list's right edge (S-221,
+            // `W50.rc2-notes-s221-verify`). Scroll the list sideways until the cell can take a click.
+            @MainActor func bringIntoView(_ element: XCUIElement) {
+                let list = mainWindow.descendants(matching: .any)["an.list.table"].firstMatch
+                for deltaX in [-400.0, -400.0, 400.0, 400.0, 400.0] where !element.isHittable {
+                    list.scroll(byDeltaX: deltaX, deltaY: 0)
+                }
+                XCTAssertTrue(element.isHittable, "the Quality cell should be scrolled into view: \(element.frame)")
+            }
+            bringIntoView(cell)
             cell.click()
             let two = app.menuItems["Quality 2"]
             XCTAssertTrue(two.waitForExistence(timeout: 5), "the inline menu should offer Quality 2")
@@ -2243,6 +2285,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
             let updated = mainWindow.descendants(matching: .any)[cellID]
             XCTAssertTrue(updated.waitForExistence(timeout: 10))
+            bringIntoView(updated)
             updated.click()
             let none = app.menuItems["None"]
             XCTAssertTrue(none.waitForExistence(timeout: 5), "the inline menu should offer None")
@@ -2584,7 +2627,17 @@ final class NotesGUITests: NotesFixtureUITestCase {
             let noteOptions = mainWindow.descendants(matching: .any)["an.detail.noteOptions.heading"].firstMatch
             XCTAssertTrue(noteOptions.waitForExistence(timeout: 10))
             mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
-            noteOptions.click()
+            // A DisclosureGroup's label is not its control on macOS: click the chevron beside it.
+            let labelFrame = noteOptions.frame
+            let chevron = mainWindow.disclosureTriangles.allElementsBoundByIndex.first {
+                $0.frame.maxX <= labelFrame.minX + 2 && abs($0.frame.midY - labelFrame.midY) < 8
+            }
+            if let chevron {
+                chevron.click()
+            } else {
+                noteOptions.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                    .withOffset(CGVector(dx: -10, dy: 0)).click()
+            }
             let toggle = mainWindow.descendants(matching: .any)["an.detail.roundup"].firstMatch
             XCTAssertTrue(toggle.waitForExistence(timeout: 10))
             // The toggle says what it does where it is turned on (W40.fix-notes-small-fixes, notes-1 row 24),

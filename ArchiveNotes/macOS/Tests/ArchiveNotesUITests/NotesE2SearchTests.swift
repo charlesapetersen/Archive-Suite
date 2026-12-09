@@ -37,7 +37,8 @@ final class NotesE2SearchTests: NotesFixtureUITestCase {
             try mainWindow.screenshot().pngRepresentation.write(to: shot)
             print("[shot] w52-notes-historical-search-excerpt: wrote \(shot.path)")
 
-            options.click()
+            if !toggle.exists { options.click() }
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             toggle.click()
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes().isEmpty })
