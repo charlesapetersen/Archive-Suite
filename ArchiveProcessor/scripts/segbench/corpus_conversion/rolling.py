@@ -384,7 +384,16 @@ class ColabTransport:
             input=code, timeout=self._seconds(deadline, limit),
         )
         if "W49_REMOTE_OK" not in output.splitlines():
+            self._record_remote_failure(output)
             raise RollingError("Colab did not confirm the checkpoint")
+
+    def _record_remote_failure(self, output):
+        # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.
+        tail = "\n".join(output.splitlines()[-80:])
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        fd = os.open(self.state / "remote-errors.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as log:
+            log.write(f"--- {stamp}\n{tail}\n")
 
     def upload(self, session, source, remote, deadline):
         self._call("upload", "-s", session, str(source), f"content/{remote}",

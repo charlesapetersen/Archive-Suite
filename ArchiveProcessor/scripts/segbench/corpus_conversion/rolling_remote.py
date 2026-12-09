@@ -32,7 +32,6 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
         "--max-model-len", "16384", "--max-num-seqs", "24",
         "--gpu-memory-utilization", "0.80" if layout else "0.92",
         "--limit-mm-per-prompt", '{"image":0}' if text_only else '{"image":1}',
-        "--disable-log-requests",
     ]
     if layout:
         args.extend(["--speculative-config", '{"method":"mtp","num_speculative_tokens":1}'])
@@ -49,6 +48,9 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
             time.sleep(5)
     if server.poll() is None:
         server.terminate()
+    # The Mac keeps this tail in its private state, so a failed start can be diagnosed without a rerun.
+    tail = (RUNTIME_ROOT / "w49-engine.log").read_text(errors="replace").splitlines()[-40:]
+    print("\n".join(tail), flush=True)
     raise RuntimeError("Local OCR engine startup failed")
 
 
