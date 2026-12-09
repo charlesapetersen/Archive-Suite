@@ -5,7 +5,7 @@
 ## High Priority
 
 ### Quality & Accuracy
-- **Vertical Japanese and Chinese pages with Apple Vision** — Vision reads no vertical columns: on the 40 Meiji
+- **Vertical Japanese and Chinese pages with Apple Vision** (queued: W50.rc-proc-vertical-cjk-warning, owner 2026-12-09, for 1.0) — Vision reads no vertical columns: on the 40 Meiji
   spreads of public stratum N7 it recovered 61 of 15,347 characters with Japanese named, and a rendered vertical
   column returned nothing while the same text set horizontally read exactly (W52.bench-lang-script-expand, 2026-12-08;
   `segbench-results/bench-corpus/ext-n7-apple-vision.md`). The wish: when Vision returns almost nothing on a page

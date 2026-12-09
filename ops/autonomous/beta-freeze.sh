@@ -7,7 +7,9 @@
 #   * an item tied to a suspect or a beta report  (S-NNN, a tag with an `sNNN` part such as
 #     W49.comp-s224-verify, or a beta report id such as 20261209T081500Z-1a2b3c4d),
 #   * a `W50.rc*` or `W50.beta*` item, or
-#   * one of the named former-1.1 items in NAMED below.
+#   * one of the named former-1.1 items in NAMED below, or the owner's corpus conversion
+#     (W49.colab-corpus-convert and its Phase 2, owner, 2026-12-09 walkthrough: its Processor-side tool is
+#     used only for his corpus, and Phase 1 must finish for his testing).
 # A `Revert "…"` commit also passes: it takes app source back, which is how a commit that slipped by is undone.
 # Tests, harnesses, benchmarks, docs and ops stay free: only the FROZEN paths below are checked.
 # A release branch was considered and deferred (`W50.v2-release-branch-decide`).
@@ -32,7 +34,7 @@ ACTIVE="${BETA_FREEZE_ACTIVE:-1}"
 FREEZE_START="96ca27274"
 # App and package source. Each is a path prefix from the repo root.
 FROZEN_RE='^(ArchiveReader/macOS/Sources/|ArchiveNotes/macOS/Sources/|ArchiveProcessor/macOS/Sources/|ArchiveProcessor/ProcessorCore/Sources/|packages/[^/]+/Sources/|ArchiveProcessor/ArchiveCaptureiOS/Sources/|ArchiveProcessor/ArchiveCapture/app/src/main/)'
-NAMED="W52.proc-note-link-def-and-router W52.proc-note-link-vlm-ship W49.proc-read-flag-newspaper-app W49.proc-read-flag-newspaper-whole-app W46.layout-photo-newspapers W46.seg-general-eval-ship W49.corpus-legacy-retire"
+NAMED="W52.proc-note-link-def-and-router W52.proc-note-link-vlm-ship W49.proc-read-flag-newspaper-app W49.proc-read-flag-newspaper-whole-app W46.layout-photo-newspapers W46.seg-general-eval-ship W49.corpus-legacy-retire W49.colab-corpus-convert W49.colab-corpus-convert-full"
 
 # frozen_paths: stdin = paths, stdout = the frozen ones.
 frozen_paths() { grep -E "$FROZEN_RE" || true; }

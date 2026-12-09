@@ -69,6 +69,8 @@ class BetaFreezeTests(unittest.TestCase):
             "fix(reader): beta report 20261209T081500Z-1a2b3c4d — crash on open",
             "feat(processor): W46.layout-photo-newspapers (checkpoint 2) — ship it",
             "feat(processor): W49.corpus-legacy-retire.",
+            "fix(processor): W49.colab-corpus-convert (checkpoint) — the conversion tool",
+            "fix(processor): W49.colab-corpus-convert-full — Phase 2",
             'Revert "feat(reader): W52.other — slipped past"',
         ]
         for i, s in enumerate(subjects):
@@ -79,7 +81,7 @@ class BetaFreezeTests(unittest.TestCase):
     def test_lookalike_tags_and_body_mentions_refused(self):
         cases = [
             ("feat(processor): W49.corpus-legacy-retire-extra — not the named item", None),
-            ("feat(processor): W49.colab-corpus-convert — app change", None),
+            ("feat(processor): W49.colab-corpus-convert-pilot — not the named item", None),
             ("feat(reader): W51.rc-something — not W50", None),
             ("feat(reader): a feature", "body: S-215 filed while here, W50.rc2-x"),
         ]
