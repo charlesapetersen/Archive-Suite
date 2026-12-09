@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import subprocess
 import tempfile
 import time
 import unittest
@@ -32,6 +33,7 @@ class Runtime(rolling.LocalTransport):
         self.cost = cost
         self.fail_start = False
         self.fail_stop = False
+        self.capacity_refusals = 0
 
     def usage(self):
         return rolling.Usage(self.balance, self.active, self.active)
@@ -41,6 +43,9 @@ class Runtime(rolling.LocalTransport):
 
     def start(self, session, route, deadline):
         self.history.append(("start", session, route))
+        if self.capacity_refusals:
+            self.capacity_refusals -= 1
+            raise rolling.CapacityUnavailable("No capacity")
         self.active = 1
         if self.fail_start:
             raise rolling.RollingError("Startup failed")
@@ -111,6 +116,40 @@ class RollingTest(unittest.TestCase):
             rolling.run_pages([page(1)], self.state, runtime)
         self.assertEqual([event[0] for event in runtime.history], ["start", "stop"])
         self.assertEqual(runtime.history[0][1], runtime.history[1][1])
+
+    def test_capacity_refusal_waits_and_requests_a_fresh_runtime(self):
+        runtime = Runtime()
+        runtime.capacity_refusals = 2
+        with patch.object(rolling, "CAPACITY_WAITS", (0, 0, 0)):
+            result = rolling.run_pages([page(1)], self.state, runtime)
+        self.assertEqual(list(result), [page(1)["sha256"]])
+        self.assertEqual([event[0] for event in runtime.history], ["start", "stop"] * 3)
+        self.assertEqual(len({event[1] for event in runtime.history}), 3)
+        rows = [json.loads(line) for line in (self.state / "usage.jsonl").read_text().splitlines()]
+        settled = [row for row in rows if "charge" in row]
+        self.assertEqual([row.get("unassigned", False) for row in settled], [True, True, False])
+        self.assertEqual([row["variableSeconds"] for row in settled[:2]], [0.0, 0.0])
+
+    def test_capacity_refusals_stop_after_the_last_wait(self):
+        runtime = Runtime()
+        runtime.capacity_refusals = 5
+        with patch.object(rolling, "CAPACITY_WAITS", (0, 0)):
+            with self.assertRaises(rolling.CapacityUnavailable):
+                rolling.run_pages([page(1)], self.state, runtime)
+        self.assertEqual([event[0] for event in runtime.history], ["start", "stop"] * 3)
+        self.assertEqual(runtime.active, 0)
+
+    def test_cli_reports_wrapped_capacity_refusal(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        refused = subprocess.CompletedProcess([], 1, "", "ColabRequestError: Failed to issue request POST\n"
+                                              "https://colab.research.google.com/tun/m/assign?variant=GPU: Service\n"
+                                              "Unavailable\n")
+        with patch.object(rolling.subprocess, "run", return_value=refused):
+            with self.assertRaises(rolling.CapacityUnavailable):
+                transport._call("new", "-s", "as-w49-owned", "--gpu", "L4")
+            with self.assertRaises(rolling.RollingError) as other:
+                transport._call("exec", "-s", "as-w49-owned")
+        self.assertNotIsInstance(other.exception, rolling.CapacityUnavailable)
 
     def test_stop_on_sigterm(self):
         def read(*args):

@@ -195,7 +195,8 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
     for session, pending in sessions.items():
         row = settled[session]
         elapsed = row.get("elapsedSeconds")
-        if elapsed is None:
+        # A start that failed did no work, so its time is not a batch's setup. Its charge still counts.
+        if elapsed is None or row.get("unassigned") or row.get("variableSeconds") == 0:
             continue
         variable = row.get("variableSeconds")
         if variable is None:

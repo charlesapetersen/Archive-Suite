@@ -33,10 +33,16 @@ DOWNLOAD_PAGES = 32
 STOP_SECONDS = 90
 ENTRY_ALLOWANCE = 256
 MAX_TRANSCRIPT = 200_000
+# Seconds between fresh assignment requests after Colab refuses one for lack of capacity (HTTP 503).
+CAPACITY_WAITS = (60, 120, 240, 480, 600, 600)
 
 
 class RollingError(RuntimeError):
     pass
+
+
+class CapacityUnavailable(RollingError):
+    """Colab refused the assignment for lack of capacity, so no runtime was created."""
 
 
 @dataclass
@@ -291,6 +297,9 @@ class ColabTransport:
         except (OSError, subprocess.TimeoutExpired):
             raise RollingError(f"Colab {args[0]} was unavailable or exceeded its time limit") from None
         if result.returncode:
+            # The CLI wraps its error text, so compare with whitespace collapsed.
+            if args[0] == "new" and "Service Unavailable" in " ".join((result.stdout + result.stderr).split()):
+                raise CapacityUnavailable("Colab had no capacity for the requested runtime")
             raise RollingError(f"Colab {args[0]} failed (exit {result.returncode})")
         return result.stdout
 
@@ -462,9 +471,11 @@ def settle(ledger, transport, pending: dict) -> float:
     if elapsed is not None:
         elapsed_charge = elapsed * pending["rate_ceiling"] / 3600 + 0.02 if pending["reserve"] else 0
         charge = max(elapsed_charge, observed + (0.02 if observed else 0))
-    append_row(ledger, {"session": pending["session"], "charge": charge,
-                        "observedCU": observed, "elapsedSeconds": elapsed,
-                        "variableSeconds": pending.get("variableSeconds")})
+    row = {"session": pending["session"], "charge": charge, "observedCU": observed,
+           "elapsedSeconds": elapsed, "variableSeconds": pending.get("variableSeconds")}
+    if pending.get("unassigned"):
+        row["unassigned"] = True
+    append_row(ledger, row)
     return charge
 
 
@@ -519,29 +530,44 @@ def handle_termination():
 @contextmanager
 def reserved_session(ledger, transport, route, count, cap):
     spent = recover_reservation(ledger, transport)
-    usage = transport.usage()
-    reserve = transport.reserve(route, count)
-    if usage.assignments != 0 or usage.rate != 0:
-        raise RollingError("Colab account already has an active runtime")
-    if not 0 <= reserve <= min(cap - spent, usage.balance):
-        raise RollingError("The next batch would exceed the remaining Colab allowance")
-    session = "as-w49-" + uuid.uuid4().hex[:16]
-    pending = {"session": session, "reserve": reserve, "balance": usage.balance,
-               "rate_ceiling": RUNTIME_ROUTES[route].max_units_per_hour, "cluster": transport.cluster,
-               "route": route, "count": count}
+    waits = iter(CAPACITY_WAITS)
     with handle_termination():
-        append_row(ledger, pending)
-        pending["started"] = time.monotonic()
-        runtime = None
+        while True:
+            usage = transport.usage()
+            reserve = transport.reserve(route, count)
+            if usage.assignments != 0 or usage.rate != 0:
+                raise RollingError("Colab account already has an active runtime")
+            if not 0 <= reserve <= min(cap - spent, usage.balance):
+                raise RollingError("The next batch would exceed the remaining Colab allowance")
+            session = "as-w49-" + uuid.uuid4().hex[:16]
+            pending = {"session": session, "reserve": reserve, "balance": usage.balance,
+                       "rate_ceiling": RUNTIME_ROUTES[route].max_units_per_hour, "cluster": transport.cluster,
+                       "route": route, "count": count}
+            append_row(ledger, pending)
+            pending["started"] = time.monotonic()
+            try:
+                deadline = transport.deadline(route, count)
+                transport.start(session, route, deadline)
+                break
+            except CapacityUnavailable:
+                # A refused request creates no runtime. Settle verifies that before the next request,
+                # and the projection leaves the unassigned wait out of each batch's setup time.
+                pending["variableSeconds"], pending["unassigned"] = 0.0, True
+                spent += settle(ledger, transport, pending)
+                wait = next(waits, None)
+                if wait is None:
+                    raise
+                time.sleep(wait)
+            except BaseException:
+                pending["variableSeconds"] = 0.0
+                spent += settle(ledger, transport, pending)
+                raise
+        runtime = MeteredRuntime(session, deadline)
         try:
-            deadline = transport.deadline(route, count)
-            runtime = MeteredRuntime(session, deadline)
-            transport.start(session, route, deadline)
             yield runtime
         finally:
-            if runtime is not None:
-                runtime.end_work()
-                pending["variableSeconds"] = runtime.variable_seconds
+            runtime.end_work()
+            pending["variableSeconds"] = runtime.variable_seconds
             spent += settle(ledger, transport, pending)
     if spent > cap:
         raise RollingError("Observed Colab use exceeded the Phase 1 allowance")
