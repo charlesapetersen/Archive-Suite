@@ -130,7 +130,7 @@ Taken on the recommendations on 2026-11-06 (section "Owner's calls (2026-11-06)"
 - **layout-coverage-fallback**: implemented by W46.layout-newspapers; the geometry sweep and its 95% engineering floor, whole-line guard and accuracy limits are recorded below. An OCR-accuracy-optimal floor is still unmeasured.
 - **layout-kind-label**: resolved by W46.layout-newspapers; the existing newspaper label and its confidence gate are used, with all other kinds whole-page.
 - **layout-by-reader-size** (E-layout test 3, free for open readers, about $0.40 paid arm): whole against regions by reader size and by kind on the 96 and L3, L4, L1, order-free (W46.ocr-rescore-offline). Settles clippings and periodicals.
-- **layout-photo-newspapers**: done (W46.layout-photo-newspapers, layout-photo-newspapers.md): detectors tie on 19 photographed clippings; the quad and the kind gate follow up as W52.newspaper-quad-fallback-noquad and W52.newspaper-photo-kind-gate.
+- **layout-photo-newspapers**: done (W46.layout-photo-newspapers, layout-photo-newspapers.md): detectors tie on 19 photographed clippings; the quad follows up as W52.newspaper-quad-fallback-noquad. The kind gate (W52.newspaper-photo-kind-gate, newspaper-photo-kind-gate.md): the owner's Clippings tag sends every clipping whole, then the column rule's 200-line floor; lines ≥ 60 with widest lines < 0.31 separates them from the 96's printed pages in-sample (91% balanced), filed as W52.newspaper-clipping-column-gate.
 - **Table gaps:** the `whole-page` row has no `cost`, `time` or `memory` figure (the reader's own cost sits in stage 04; the stage itself adds nothing measured), and no `app_route`; filled when `settings_routes.py` is built.
 
 ## 9. Profile test expectations

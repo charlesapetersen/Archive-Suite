@@ -1,0 +1,1107 @@
+{
+ "per_set": {
+  "clippings": {
+   "pages": 19,
+   "photographed": 15,
+   "classifier": [
+    [
+     "printed",
+     19
+    ]
+   ],
+   "shape": [
+    [
+     "too few lines, too wide",
+     11
+    ],
+    [
+     "enough lines, too wide",
+     4
+    ],
+    [
+     "narrow, too few lines",
+     2
+    ],
+    [
+     "lines >= 600",
+     1
+    ],
+    [
+     "columns",
+     1
+    ]
+   ],
+   "gate_tagged": [
+    [
+     "Clippings tag",
+     19
+    ]
+   ],
+   "gate_untagged": [
+    [
+     "shape: not a newspaper",
+     17
+    ],
+    [
+     "regions",
+     2
+    ]
+   ],
+   "plan_wins": 11,
+   "plan_scored": 15,
+   "plan_gain_median": 16.5,
+   "medians": {
+    "lines": 118,
+    "wideW": 0.263,
+    "classifier_confidence": 0.9978
+   },
+   "ranges": {
+    "lines": [
+     5,
+     919
+    ],
+    "wideW": [
+     0.154,
+     0.821
+    ],
+    "classifier_confidence": [
+     0.8964,
+     0.9997
+    ]
+   }
+  },
+  "printed96": {
+   "pages": 30,
+   "photographed": 16,
+   "classifier": [
+    [
+     "printed",
+     26
+    ],
+    [
+     "forms",
+     2
+    ],
+    [
+     "typewritten",
+     2
+    ]
+   ],
+   "shape": [
+    [
+     "too few lines, too wide",
+     30
+    ]
+   ],
+   "gate_tagged": [
+    [
+     "shape: not a newspaper",
+     16
+    ],
+    [
+     "Clippings tag",
+     13
+    ],
+    [
+     "classifier: forms",
+     1
+    ]
+   ],
+   "gate_untagged": [
+    [
+     "shape: not a newspaper",
+     26
+    ],
+    [
+     "classifier: forms",
+     2
+    ],
+    [
+     "classifier: typewritten",
+     2
+    ]
+   ],
+   "plan_wins": 9,
+   "plan_scored": 30,
+   "plan_gain_median": -1.4,
+   "medians": {
+    "lines": 53.0,
+    "wideW": 0.4865,
+    "classifier_confidence": 0.99395
+   },
+   "ranges": {
+    "lines": [
+     3,
+     181
+    ],
+    "wideW": [
+     0.237,
+     0.859
+    ],
+    "classifier_confidence": [
+     0.9559,
+     0.9998
+    ]
+   }
+  }
+ },
+ "cuts": {
+  "lines": {
+   "cut": 155.0,
+   "clippings_above": true,
+   "balanced": 0.7201754385964912,
+   "clippings_side": 9,
+   "printed96_side": 29
+  },
+  "wideW": {
+   "cut": 0.3285,
+   "clippings_above": false,
+   "balanced": 0.7850877192982456,
+   "clippings_side": 14,
+   "printed96_side": 25
+  },
+  "classifier_confidence": {
+   "cut": 0.9963500000000001,
+   "clippings_above": true,
+   "balanced": 0.6324561403508772,
+   "clippings_side": 12,
+   "printed96_side": 19
+  }
+ },
+ "within": {
+  "clippings": {
+   "wins": 11,
+   "not": 4,
+   "lines": {
+    "cut": 87.5,
+    "wins_above": true,
+    "balanced": 0.9090909090909092,
+    "wins_side": 9,
+    "not_side": 4,
+    "median_wins": 184,
+    "median_not": 32.0
+   },
+   "wideW": {
+    "cut": 0.4335,
+    "wins_above": false,
+    "balanced": 0.875,
+    "wins_side": 11,
+    "not_side": 3,
+    "median_wins": 0.259,
+    "median_not": 0.45899999999999996
+   },
+   "classifier_confidence": {
+    "cut": 0.9955499999999999,
+    "wins_above": true,
+    "balanced": 0.9090909090909092,
+    "wins_side": 9,
+    "not_side": 4,
+    "median_wins": 0.9988,
+    "median_not": 0.99135
+   }
+  },
+  "printed96": {
+   "wins": 9,
+   "not": 21,
+   "lines": {
+    "cut": 143.0,
+    "wins_above": true,
+    "balanced": 0.6111111111111112,
+    "wins_side": 2,
+    "not_side": 21,
+    "median_wins": 49,
+    "median_not": 57
+   },
+   "wideW": {
+    "cut": 0.4675,
+    "wins_above": true,
+    "balanced": 0.5952380952380952,
+    "wins_side": 6,
+    "not_side": 11,
+    "median_wins": 0.488,
+    "median_not": 0.45
+   },
+   "classifier_confidence": {
+    "cut": 0.9952000000000001,
+    "wins_above": true,
+    "balanced": 0.6666666666666666,
+    "wins_side": 6,
+    "not_side": 14,
+    "median_wins": 0.9971,
+    "median_not": 0.9932
+   }
+  }
+ },
+ "target": {
+  "clippings_helped": 11,
+  "printed96_not_helped": 21,
+  "lines": {
+   "cut": 149.0,
+   "helped_above": true,
+   "balanced": 0.8636363636363636,
+   "helped_side": 8,
+   "not_side": 21
+  },
+  "wideW": {
+   "cut": 0.32799999999999996,
+   "helped_above": false,
+   "balanced": 0.8831168831168831,
+   "helped_side": 10,
+   "not_side": 18
+  },
+  "classifier_confidence": {
+   "cut": 0.9963500000000001,
+   "helped_above": true,
+   "balanced": 0.7662337662337663,
+   "helped_side": 9,
+   "not_side": 15
+  }
+ },
+ "rule": {
+  "today": {
+   "lines": 200,
+   "width": 0.2,
+   "balanced": 0.5454545454545454,
+   "clippings": {
+    "routed": 1,
+    "helped": 1,
+    "gain_sum": 78.6,
+    "pages": [
+     "n016"
+    ]
+   },
+   "printed96": {
+    "routed": 0,
+    "helped": 0,
+    "gain_sum": 0,
+    "pages": []
+   }
+  },
+  "best": {
+   "lines": 60,
+   "width": 0.31,
+   "balanced": 0.9069264069264069,
+   "clippings": {
+    "routed": 11,
+    "helped": 10,
+    "gain_sum": 379.5,
+    "pages": [
+     "n002",
+     "n006",
+     "n013",
+     "n016",
+     "n030",
+     "n032",
+     "n046",
+     "n049",
+     "n051",
+     "n075",
+     "n080"
+    ]
+   },
+   "printed96": {
+    "routed": 4,
+    "helped": 2,
+    "gain_sum": 6.7,
+    "pages": [
+     "p003",
+     "p072",
+     "p083",
+     "p084"
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "set": "clippings",
+   "page": "n002",
+   "classifier": "printed",
+   "classifier_confidence": 0.9967,
+   "lines": 63,
+   "wideW": 0.194,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "narrow, too few lines",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 55.1
+  },
+  {
+   "set": "clippings",
+   "page": "n006",
+   "classifier": "printed",
+   "classifier_confidence": 0.9978,
+   "lines": 475,
+   "wideW": 0.217,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "enough lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 24.7
+  },
+  {
+   "set": "clippings",
+   "page": "n010",
+   "classifier": "printed",
+   "classifier_confidence": 0.9944,
+   "lines": 5,
+   "wideW": 0.821,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -1.6
+  },
+  {
+   "set": "clippings",
+   "page": "n013",
+   "classifier": "printed",
+   "classifier_confidence": 0.9991,
+   "lines": 162,
+   "wideW": 0.174,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "narrow, too few lines",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.1
+  },
+  {
+   "set": "clippings",
+   "page": "n016",
+   "classifier": "printed",
+   "classifier_confidence": 0.9997,
+   "lines": 436,
+   "wideW": 0.176,
+   "photographed": true,
+   "engine_newspaper": true,
+   "call_tagged": "clippings",
+   "call_untagged": "newspapers",
+   "shape": "columns",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "regions",
+   "plan_gain": 78.6
+  },
+  {
+   "set": "clippings",
+   "page": "n030",
+   "classifier": "printed",
+   "classifier_confidence": 0.9973,
+   "lines": 101,
+   "wideW": 0.304,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 15.2
+  },
+  {
+   "set": "clippings",
+   "page": "n032",
+   "classifier": "printed",
+   "classifier_confidence": 0.9991,
+   "lines": 184,
+   "wideW": 0.294,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 36.1
+  },
+  {
+   "set": "clippings",
+   "page": "n033",
+   "classifier": "printed",
+   "classifier_confidence": 0.9995,
+   "lines": 919,
+   "wideW": 0.154,
+   "photographed": true,
+   "engine_newspaper": true,
+   "call_tagged": "clippings",
+   "call_untagged": "newspapers",
+   "shape": "lines >= 600",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "regions",
+   "plan_gain": null
+  },
+  {
+   "set": "clippings",
+   "page": "n046",
+   "classifier": "printed",
+   "classifier_confidence": 0.992,
+   "lines": 74,
+   "wideW": 0.206,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -2.6
+  },
+  {
+   "set": "clippings",
+   "page": "n049",
+   "classifier": "printed",
+   "classifier_confidence": 0.9493,
+   "lines": 161,
+   "wideW": 0.259,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 40.1
+  },
+  {
+   "set": "clippings",
+   "page": "n051",
+   "classifier": "printed",
+   "classifier_confidence": 0.9988,
+   "lines": 200,
+   "wideW": 0.222,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "enough lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 16.5
+  },
+  {
+   "set": "clippings",
+   "page": "n055",
+   "classifier": "printed",
+   "classifier_confidence": 0.9809,
+   "lines": 54,
+   "wideW": 0.418,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 1.4
+  },
+  {
+   "set": "clippings",
+   "page": "n061",
+   "classifier": "printed",
+   "classifier_confidence": 0.9783,
+   "lines": 35,
+   "wideW": 0.449,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -0.8
+  },
+  {
+   "set": "clippings",
+   "page": "n064",
+   "classifier": "printed",
+   "classifier_confidence": 0.8964,
+   "lines": 68,
+   "wideW": 0.305,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": null
+  },
+  {
+   "set": "clippings",
+   "page": "n066",
+   "classifier": "printed",
+   "classifier_confidence": 0.9907,
+   "lines": 29,
+   "wideW": 0.469,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -22.5
+  },
+  {
+   "set": "clippings",
+   "page": "n072",
+   "classifier": "printed",
+   "classifier_confidence": 0.9992,
+   "lines": 118,
+   "wideW": 0.227,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": null
+  },
+  {
+   "set": "clippings",
+   "page": "n075",
+   "classifier": "printed",
+   "classifier_confidence": 0.9995,
+   "lines": 387,
+   "wideW": 0.263,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "enough lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 40.6
+  },
+  {
+   "set": "clippings",
+   "page": "n077",
+   "classifier": "printed",
+   "classifier_confidence": 0.9978,
+   "lines": 82,
+   "wideW": 0.45,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": null
+  },
+  {
+   "set": "clippings",
+   "page": "n080",
+   "classifier": "printed",
+   "classifier_confidence": 0.9991,
+   "lines": 281,
+   "wideW": 0.299,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "enough lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 75.1
+  },
+  {
+   "set": "printed96",
+   "page": "p003",
+   "classifier": "printed",
+   "classifier_confidence": 0.9895,
+   "lines": 131,
+   "wideW": 0.272,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -6.5
+  },
+  {
+   "set": "printed96",
+   "page": "p010",
+   "classifier": "printed",
+   "classifier_confidence": 0.9985,
+   "lines": 149,
+   "wideW": 0.488,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 6.5
+  },
+  {
+   "set": "printed96",
+   "page": "p011",
+   "classifier": "printed",
+   "classifier_confidence": 0.983,
+   "lines": 16,
+   "wideW": 0.535,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -23.0
+  },
+  {
+   "set": "printed96",
+   "page": "p018",
+   "classifier": "forms",
+   "classifier_confidence": 0.9823,
+   "lines": 79,
+   "wideW": 0.237,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "forms",
+   "call_untagged": "forms",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "classifier: forms",
+   "gate_untagged": "classifier: forms",
+   "plan_gain": -25.2
+  },
+  {
+   "set": "printed96",
+   "page": "p021",
+   "classifier": "printed",
+   "classifier_confidence": 0.9574,
+   "lines": 27,
+   "wideW": 0.755,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.1
+  },
+  {
+   "set": "printed96",
+   "page": "p029",
+   "classifier": "printed",
+   "classifier_confidence": 0.9559,
+   "lines": 41,
+   "wideW": 0.402,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -2.1
+  },
+  {
+   "set": "printed96",
+   "page": "p034",
+   "classifier": "printed",
+   "classifier_confidence": 0.9874,
+   "lines": 3,
+   "wideW": 0.548,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -49.1
+  },
+  {
+   "set": "printed96",
+   "page": "p037",
+   "classifier": "printed",
+   "classifier_confidence": 0.9566,
+   "lines": 46,
+   "wideW": 0.843,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.0
+  },
+  {
+   "set": "printed96",
+   "page": "p042",
+   "classifier": "printed",
+   "classifier_confidence": 0.9996,
+   "lines": 108,
+   "wideW": 0.422,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -1.4
+  },
+  {
+   "set": "printed96",
+   "page": "p043",
+   "classifier": "printed",
+   "classifier_confidence": 0.9935,
+   "lines": 100,
+   "wideW": 0.448,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -3.8
+  },
+  {
+   "set": "printed96",
+   "page": "p044",
+   "classifier": "printed",
+   "classifier_confidence": 0.9993,
+   "lines": 106,
+   "wideW": 0.416,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -5.3
+  },
+  {
+   "set": "printed96",
+   "page": "p058",
+   "classifier": "printed",
+   "classifier_confidence": 0.9806,
+   "lines": 57,
+   "wideW": 0.783,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -8.9
+  },
+  {
+   "set": "printed96",
+   "page": "p061",
+   "classifier": "printed",
+   "classifier_confidence": 0.9944,
+   "lines": 32,
+   "wideW": 0.855,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -0.3
+  },
+  {
+   "set": "printed96",
+   "page": "p062",
+   "classifier": "printed",
+   "classifier_confidence": 0.9992,
+   "lines": 81,
+   "wideW": 0.398,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.4
+  },
+  {
+   "set": "printed96",
+   "page": "p063",
+   "classifier": "printed",
+   "classifier_confidence": 0.9775,
+   "lines": 48,
+   "wideW": 0.736,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -1.2
+  },
+  {
+   "set": "printed96",
+   "page": "p065",
+   "classifier": "forms",
+   "classifier_confidence": 0.9932,
+   "lines": 18,
+   "wideW": 0.352,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "forms",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "classifier: forms",
+   "plan_gain": -0.6
+  },
+  {
+   "set": "printed96",
+   "page": "p067",
+   "classifier": "printed",
+   "classifier_confidence": 0.9971,
+   "lines": 17,
+   "wideW": 0.859,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 8.1
+  },
+  {
+   "set": "printed96",
+   "page": "p072",
+   "classifier": "printed",
+   "classifier_confidence": 0.9995,
+   "lines": 181,
+   "wideW": 0.258,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 14.6
+  },
+  {
+   "set": "printed96",
+   "page": "p073",
+   "classifier": "printed",
+   "classifier_confidence": 0.9983,
+   "lines": 22,
+   "wideW": 0.764,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -47.1
+  },
+  {
+   "set": "printed96",
+   "page": "p074",
+   "classifier": "printed",
+   "classifier_confidence": 0.9959,
+   "lines": 41,
+   "wideW": 0.65,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "printed",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "shape: not a newspaper",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.5
+  },
+  {
+   "set": "printed96",
+   "page": "p075",
+   "classifier": "printed",
+   "classifier_confidence": 0.9908,
+   "lines": 49,
+   "wideW": 0.485,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 14.1
+  },
+  {
+   "set": "printed96",
+   "page": "p078",
+   "classifier": "printed",
+   "classifier_confidence": 0.9756,
+   "lines": 111,
+   "wideW": 0.418,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -4.6
+  },
+  {
+   "set": "printed96",
+   "page": "p079",
+   "classifier": "typewritten",
+   "classifier_confidence": 0.9986,
+   "lines": 31,
+   "wideW": 0.62,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "typewritten",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "classifier: typewritten",
+   "plan_gain": 0.2
+  },
+  {
+   "set": "printed96",
+   "page": "p080",
+   "classifier": "printed",
+   "classifier_confidence": 0.9945,
+   "lines": 137,
+   "wideW": 0.501,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -1.4
+  },
+  {
+   "set": "printed96",
+   "page": "p081",
+   "classifier": "printed",
+   "classifier_confidence": 0.9978,
+   "lines": 69,
+   "wideW": 0.45,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -50.3
+  },
+  {
+   "set": "printed96",
+   "page": "p082",
+   "classifier": "printed",
+   "classifier_confidence": 0.996,
+   "lines": 42,
+   "wideW": 0.385,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -20.1
+  },
+  {
+   "set": "printed96",
+   "page": "p083",
+   "classifier": "printed",
+   "classifier_confidence": 0.9998,
+   "lines": 109,
+   "wideW": 0.287,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -1.5
+  },
+  {
+   "set": "printed96",
+   "page": "p084",
+   "classifier": "printed",
+   "classifier_confidence": 0.9654,
+   "lines": 99,
+   "wideW": 0.278,
+   "photographed": true,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": 0.1
+  },
+  {
+   "set": "printed96",
+   "page": "p085",
+   "classifier": "printed",
+   "classifier_confidence": 0.9976,
+   "lines": 57,
+   "wideW": 0.596,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "printed",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "shape: not a newspaper",
+   "plan_gain": -0.7
+  },
+  {
+   "set": "printed96",
+   "page": "p098",
+   "classifier": "typewritten",
+   "classifier_confidence": 0.9784,
+   "lines": 24,
+   "wideW": 0.723,
+   "photographed": false,
+   "engine_newspaper": false,
+   "call_tagged": "clippings",
+   "call_untagged": "typewritten",
+   "shape": "too few lines, too wide",
+   "gate_tagged": "Clippings tag",
+   "gate_untagged": "classifier: typewritten",
+   "plan_gain": -21.9
+  }
+ ],
+ "gate": {
+  "lines": 600,
+  "column_lines": 200,
+  "column_width": 0.2,
+  "sure": 0.8
+ }
+}

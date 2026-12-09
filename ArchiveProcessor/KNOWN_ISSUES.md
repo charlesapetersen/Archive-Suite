@@ -1013,9 +1013,10 @@ Advanced › Lower-scoring and experimental choices, off by default.
 `OCR/NewspaperPageReader.swift` (`NewspaperPagePlan.usesRegions`, `prepare`'s quad). On 19 photographed newspaper
 clippings scored on model-agreed provisional truth (`segbench-results/layout-photo-newspapers.md`), with the Mac
 PaddleOCR-VL 1.6 4-bit reader:
-- **The kind gate reads 17 of 19 whole.** The page-kind classifier calls them printed, not newspapers, so the app reads
-  them whole (61.4 strict NES as routed) while PP-DocLayoutV3's plan scores 76.0 (+18.7 [+6.8, +31.8] over the whole
-  page, an upper bound since the bench loop has no repetition guard) (queued: W52.newspaper-photo-kind-gate).
+- **The kind gate reads all 19 whole on the owner's files.** Their `Clippings` Finder tag makes the kind `clippings`,
+  which `usesRegions` never plans; untagged, the column rule's 200-line floor still passes only 2 of 19 (median 118
+  lines). PP-DocLayoutV3's plan scores 76.0 against 57.3 for the whole page (+18.7 [+6.8, +31.8], an upper bound since
+  the bench loop has no repetition guard); `segbench-results/newspaper-photo-kind-gate.md` (queued: W52.newspaper-clipping-column-gate).
 - **The quad is not found on 4 of 19**, which the app then reads whole; on these clippings the no-quad plan ties the
   quad plan on strict NES and reads more of the agreed words (queued: W52.newspaper-quad-fallback-noquad).
 - **The whole-page read-poorly check over-flags photographs.** Vision on 3 x 3 tiles at 0.20 flagged 4 of 11 good
