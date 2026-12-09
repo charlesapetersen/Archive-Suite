@@ -1,0 +1,394 @@
+{
+ "report": "bench-corpus/ext-n7-qwen3-vl-8b.md",
+ "rows": [
+  {
+   "stratum": "N7",
+   "reader": "Qwen3-VL 8B 4-bit (Mac, MLX)",
+   "setting": "Panel prompt, temperature 0",
+   "pages": 40,
+   "with_text": 35,
+   "nes": 0.7056792658824682,
+   "word_f1": 0.7569953904430041,
+   "chars_read": 12943,
+   "truth_chars": 15347,
+   "terms_found": 3,
+   "terms": 4
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 5,
+  "finish": {
+   "stop": 35,
+   "length": 5,
+   "loop": 0
+  },
+  "median_s": 45.88,
+  "total_min": 62.1,
+  "peak_gb": 7.73
+ },
+ "pages": {
+  "qwen3-vl-8b-mlx4": [
+   {
+    "page": "835181/10",
+    "ok": true,
+    "chars": 412,
+    "finish": "stop",
+    "nes": 0.7887640449438202,
+    "word_f1": 0.837378640776699,
+    "terms": 0
+   },
+   {
+    "page": "835181/11",
+    "ok": true,
+    "chars": 413,
+    "finish": "stop",
+    "nes": 0.8242009132420092,
+    "word_f1": 0.8781094527363185,
+    "terms": 0
+   },
+   {
+    "page": "835181/12",
+    "ok": true,
+    "chars": 437,
+    "finish": "stop",
+    "nes": 0.7810526315789473,
+    "word_f1": 0.8236658932714617,
+    "terms": 0
+   },
+   {
+    "page": "835181/13",
+    "ok": true,
+    "chars": 418,
+    "finish": "stop",
+    "nes": 0.819634703196347,
+    "word_f1": 0.8543451652386781,
+    "terms": 0
+   },
+   {
+    "page": "835181/14",
+    "ok": true,
+    "chars": 473,
+    "finish": "stop",
+    "nes": 0.8073022312373225,
+    "word_f1": 0.8593576965669989,
+    "terms": 0
+   },
+   {
+    "page": "835181/15",
+    "ok": true,
+    "chars": 340,
+    "finish": "stop",
+    "nes": 0.8432432432432433,
+    "word_f1": 0.9115853658536586,
+    "terms": 0
+   },
+   {
+    "page": "835181/21",
+    "ok": true,
+    "chars": 390,
+    "finish": "stop",
+    "nes": 0.775609756097561,
+    "word_f1": 0.856020942408377,
+    "terms": 0
+   },
+   {
+    "page": "835181/22",
+    "ok": true,
+    "chars": 437,
+    "finish": "stop",
+    "nes": 0.8213507625272332,
+    "word_f1": 0.8669724770642202,
+    "terms": 0
+   },
+   {
+    "page": "835181/23",
+    "ok": true,
+    "chars": 429,
+    "finish": "stop",
+    "nes": 0.8816964285714286,
+    "word_f1": 0.897196261682243,
+    "terms": 0
+   },
+   {
+    "page": "835181/4",
+    "ok": true,
+    "chars": 393,
+    "finish": "stop",
+    "nes": 0.900709219858156,
+    "word_f1": 0.9347258485639687,
+    "terms": 1
+   },
+   {
+    "page": "835181/5",
+    "ok": true,
+    "chars": 406,
+    "finish": "stop",
+    "nes": 0.8461538461538461,
+    "word_f1": 0.866581956797967,
+    "terms": 0
+   },
+   {
+    "page": "835181/6",
+    "ok": true,
+    "chars": 385,
+    "finish": "stop",
+    "nes": 0.821078431372549,
+    "word_f1": 0.8359788359788359,
+    "terms": 0
+   },
+   {
+    "page": "835181/8",
+    "ok": true,
+    "chars": 404,
+    "finish": "stop",
+    "nes": 0.8452655889145496,
+    "word_f1": 0.8767123287671232,
+    "terms": 0
+   },
+   {
+    "page": "835181/9",
+    "ok": true,
+    "chars": 381,
+    "finish": "stop",
+    "nes": 0.8486352357320099,
+    "word_f1": 0.863517060367454,
+    "terms": 0
+   },
+   {
+    "page": "836957/10",
+    "ok": true,
+    "chars": 483,
+    "finish": "stop",
+    "nes": 0.8946322067594433,
+    "word_f1": 0.9288793103448276,
+    "terms": 0
+   },
+   {
+    "page": "836957/11",
+    "ok": true,
+    "chars": 436,
+    "finish": "stop",
+    "nes": 0.8358862144420132,
+    "word_f1": 0.8671328671328671,
+    "terms": 0
+   },
+   {
+    "page": "836957/12",
+    "ok": true,
+    "chars": 351,
+    "finish": "stop",
+    "nes": 0.8981233243967829,
+    "word_f1": 0.9264069264069265,
+    "terms": 0
+   },
+   {
+    "page": "836957/16",
+    "ok": true,
+    "chars": 245,
+    "finish": "stop",
+    "nes": 0.8550185873605948,
+    "word_f1": 0.8686868686868687,
+    "terms": 1
+   },
+   {
+    "page": "836957/17",
+    "ok": true,
+    "chars": 250,
+    "finish": "stop",
+    "nes": 0.8434163701067616,
+    "word_f1": 0.8897795591182365,
+    "terms": 0
+   },
+   {
+    "page": "836957/18",
+    "ok": true,
+    "chars": 248,
+    "finish": "stop",
+    "nes": 0.8592057761732852,
+    "word_f1": 0.9036144578313253,
+    "terms": 0
+   },
+   {
+    "page": "836957/19",
+    "ok": true,
+    "chars": 249,
+    "finish": "stop",
+    "nes": 0.8478260869565217,
+    "word_f1": 0.8817635270541082,
+    "terms": 0
+   },
+   {
+    "page": "836957/4",
+    "ok": true,
+    "chars": 409,
+    "finish": "stop",
+    "nes": 0.8870967741935484,
+    "word_f1": 0.9093137254901961,
+    "terms": 0
+   },
+   {
+    "page": "836957/5",
+    "ok": true,
+    "chars": 425,
+    "finish": "stop",
+    "nes": 0.8654708520179373,
+    "word_f1": 0.8862559241706162,
+    "terms": 0
+   },
+   {
+    "page": "836957/6",
+    "ok": true,
+    "chars": 397,
+    "finish": "stop",
+    "nes": 0.8776978417266187,
+    "word_f1": 0.8959390862944162,
+    "terms": 0
+   },
+   {
+    "page": "836957/7",
+    "ok": true,
+    "chars": 374,
+    "finish": "stop",
+    "nes": 0.8838383838383839,
+    "word_f1": 0.8983957219251337,
+    "terms": 0
+   },
+   {
+    "page": "836957/8",
+    "ok": true,
+    "chars": 362,
+    "finish": "stop",
+    "nes": 0.8560209424083769,
+    "word_f1": 0.8774373259052924,
+    "terms": 0
+   },
+   {
+    "page": "836957/9",
+    "ok": true,
+    "chars": 398,
+    "finish": "stop",
+    "nes": 0.854066985645933,
+    "word_f1": 0.8852459016393442,
+    "terms": 0
+   },
+   {
+    "page": "837084/10",
+    "ok": true,
+    "chars": 284,
+    "finish": "stop",
+    "nes": 0.6348684210526316,
+    "word_f1": 0.8258527827648114,
+    "terms": 0
+   },
+   {
+    "page": "837084/11",
+    "ok": true,
+    "chars": 351,
+    "finish": "stop",
+    "nes": 0.4085714285714286,
+    "word_f1": 0.7845934379457917,
+    "terms": 0
+   },
+   {
+    "page": "837084/13",
+    "ok": true,
+    "chars": 306,
+    "finish": "stop",
+    "nes": 0.49230769230769234,
+    "word_f1": 0.801980198019802,
+    "terms": 0
+   },
+   {
+    "page": "837084/14",
+    "ok": false,
+    "chars": 0,
+    "finish": "length",
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "837084/15",
+    "ok": true,
+    "chars": 323,
+    "finish": "stop",
+    "nes": 0.8181818181818181,
+    "word_f1": 0.8585055643879174,
+    "terms": 0
+   },
+   {
+    "page": "837084/16",
+    "ok": true,
+    "chars": 326,
+    "finish": "stop",
+    "nes": 0.7752161383285303,
+    "word_f1": 0.831496062992126,
+    "terms": 0
+   },
+   {
+    "page": "837084/3",
+    "ok": true,
+    "chars": 336,
+    "finish": "stop",
+    "nes": 0.7977839335180055,
+    "word_f1": 0.8364779874213837,
+    "terms": 0
+   },
+   {
+    "page": "837084/4",
+    "ok": false,
+    "chars": 0,
+    "finish": "length",
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "837084/5",
+    "ok": false,
+    "chars": 0,
+    "finish": "length",
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "837084/6",
+    "ok": false,
+    "chars": 0,
+    "finish": "length",
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "837084/7",
+    "ok": false,
+    "chars": 0,
+    "finish": "length",
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "837084/8",
+    "ok": true,
+    "chars": 313,
+    "finish": "stop",
+    "nes": 0.7259036144578312,
+    "word_f1": 0.7880794701986755,
+    "terms": 0
+   },
+   {
+    "page": "837084/9",
+    "ok": true,
+    "chars": 359,
+    "finish": "stop",
+    "nes": 0.711340206185567,
+    "word_f1": 0.7718309859154929,
+    "terms": 1
+   }
+  ]
+ }
+}

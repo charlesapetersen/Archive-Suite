@@ -528,6 +528,9 @@ reads no vertical columns: 61 of 15,347 characters with Japanese named and none 
 ([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md)).
 PaddleOCR-VL 1.6, run on this Mac, reads the columns in order: 75.11% NES on 39 of 40 spreads and all four terms
 ([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-paddleocr-vl.md)).
+Qwen3-VL 8B at 4-bit ties it on the 35 spreads both finished (80.65% against 79.60% NES) but runs five hospital-guide
+spreads to the token cap, 70.57% over all 40, at ten times the time and three times the memory
+([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-qwen3-vl-8b.md)).
 [N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected

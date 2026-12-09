@@ -39149,6 +39149,19 @@
     "truth_chars": 15347,
     "terms_found": 4,
     "terms": 4
+   },
+   {
+    "stratum": "N7",
+    "reader": "Qwen3-VL 8B 4-bit (Mac, MLX)",
+    "setting": "Panel prompt, temperature 0",
+    "pages": 40,
+    "with_text": 35,
+    "nes": 0.7056792658824682,
+    "word_f1": 0.7569953904430041,
+    "chars_read": 12943,
+    "truth_chars": 15347,
+    "terms_found": 3,
+    "terms": 4
    }
   ],
   "specialists": [
