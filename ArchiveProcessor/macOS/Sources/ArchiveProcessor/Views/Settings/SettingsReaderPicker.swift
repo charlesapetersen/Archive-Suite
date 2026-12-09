@@ -194,12 +194,15 @@ struct SettingsReaderPicker: View {
                    let currentModel = p.models.first(where: { $0.id == id }) {
                     Text(directLabel(p, currentModel)).tag(ReaderChoice.direct(p, currentModel.id).tag).selectionDisabled(grayOffMac)
                 }
+                // A Picker selects only its own rows: a tagged row inside a nested Menu draws disabled (S-220), so the
+                // submenu's rows are buttons that apply the reader, which the row above then shows as the selection.
                 if !unkeyedProviders.isEmpty {
                     Menu("More cloud models…") {
                         ForEach(unkeyedProviders) { p in
                             Section(p.rawValue) {
                                 ForEach(p.models) { m in
-                                    Text(directLabel(p, m)).tag(ReaderChoice.direct(p, m.id).tag).selectionDisabled(grayOffMac)
+                                    Button(directLabel(p, m)) { ReaderChoice.direct(p, m.id).apply(store: modelStore) }
+                                        .disabled(grayOffMac)
                                 }
                             }
                         }

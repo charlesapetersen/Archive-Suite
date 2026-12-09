@@ -181,9 +181,17 @@ final class ProcessorUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         attachScreenshot("processor-openrouter-unavailable-picker")
         picker.click()
-        let replacement = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "OpenRouter · Gemini 3.8 Flash")).firstMatch
+        let title = NSPredicate(format: "title BEGINSWITH %@", "OpenRouter · Gemini 3.8 Flash")
+        // S-220: choose from the warning's own picker; without a key, OpenRouter's models are in its submenu.
+        let more = picker.menuItems["More cloud models…"]
+        if more.waitForExistence(timeout: 2) { more.hover() }
+        let replacement = picker.menuItems.matching(title).firstMatch
         XCTAssertTrue(replacement.waitForExistence(timeout: 5), "the picker offers a pinned replacement")
+        XCTAssertTrue(replacement.isEnabled, "the pinned replacement can be chosen")
         replacement.click()
+        attachScreenshot("processor-openrouter-replacement-chosen")
+        XCTAssertTrue(waitUntil { renderedText(of: picker).contains("Gemini 3.8 Flash") },
+                      "the picker shows the chosen route: \(renderedText(of: picker))")
         XCTAssertTrue(waitUntil { !warning.exists }, "an explicit replacement clears the saved-model warning")
     }
 

@@ -2889,7 +2889,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Processor's saved-model replacement warning and its route picker (Processor group 2 of the Part 8 full suite).
 - **Observed behaviour:** The test selected a replacement in the picker, but the warning stayed through the assertion. The record could not tell whether the click reached the intended picker.
 - **Would confirm or clear it:** In the off-screen VM, scope the selection to the warning's own picker, confirm the saved route changed, and check the warning. Confirmed if the warning stays after the route changes. Cleared if a correctly scoped selection removes it.
-- **Status:** `open` · `W50.rc2-proc-s220-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#processor-part-8-group-2-of-4).
+- **Status:** `fixed` (2026-12-08, `W50.rc2-proc-s220-verify`). Confirmed on unpatched `e360cbbda` in the off-screen guest, with a different cause than suspected: the warning refreshes correctly, but the replacement was never chosen. With no OpenRouter key, OpenRouter's models sit in the Reader picker's "More cloud models…" submenu (since `4681fcbad`), and every row there was disabled (`isEnabled` false), because a SwiftUI `Picker` selects only its own rows. A separate Claude Sonnet 5.5 review agreed. The submenu rows are now buttons that apply the reader (`SettingsReaderPicker.swift`); the test, scoped to the picker's own menu, saw the route change to Gemini 3.8 Flash and the warning clear. [Evidence](evidence/processor/W50.rc2-proc-s220-verify.md); first sighting: [Part 8 group 2](evidence/core/W50.rc2-reverify-full-vm-suites.md#processor-part-8-group-2-of-4).
 
 ### S-221 · Notes' list may need horizontal scrolling at minimum width
 
