@@ -570,28 +570,28 @@ final class VisualReviewUITests: FixtureUITestCase {
         return done()
     }
 
-    /// Scrolls the file list until row 0 is hittable, with wheel events at a fixed point inside a row that is in
-    /// view. The point is taken against the window, whose frame stays put while the rows move; the wheel's
-    /// direction is learned from the first step, since only row 0's frame says which way is up.
+    /// Scrolls the file list to its top with wheel events at the middle of the window, near the list's left edge,
+    /// and stops once row 0's frame no longer moves. A row's hit point cannot tell where the list shows: rows
+    /// scrolled under the translucent toolbar still read as hittable (a scan picked one at y 55, in the toolbar,
+    /// where the wheel scrolled nothing). The wheel's direction is learned from row 0's frame.
     private func scrollListToTop() -> Bool {
-        let rows = table.tableRows, firstRow = rows.element(boundBy: 0)
-        if firstRow.isHittable { return true }
-        guard let inView = (1..<min(rows.count, 120)).first(where: { rows.element(boundBy: $0).isHittable })
-        else { return false }
-        let window = app.windows.firstMatch, windowFrame = window.frame, rowFrame = rows.element(boundBy: inView).frame
+        let firstRow = table.tableRows.element(boundBy: 0)
+        guard firstRow.waitForExistence(timeout: 5) else { return false }
+        let window = app.windows.firstMatch, windowFrame = window.frame
         let point = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
-            dx: rowFrame.minX + 40 - windowFrame.minX, dy: rowFrame.midY - windowFrame.minY))
-        var step: CGFloat = 1000, lastY = firstRow.frame.minY
-        for _ in 0..<16 {
+            dx: firstRow.frame.minX + 40 - windowFrame.minX, dy: windowFrame.height / 2))
+        var step: CGFloat = 1000, lastY = firstRow.frame.minY, movedUp = false
+        for _ in 0..<30 {
             point.scroll(byDeltaX: 0, deltaY: step)
             pause(0.5)
-            if firstRow.isHittable { return true }
             let y = firstRow.frame.minY
-            if y < lastY { step = -step }     // moved away from the top: the wheel runs the other way
-            else if y == lastY { break }      // nothing moved
+            if y > lastY { movedUp = true }
+            else if y < lastY { step = -step }          // away from the top: the wheel runs the other way
+            else if movedUp { break }                   // at the top
+            else { step = -step }                       // at the top already, or at the bottom going down
             lastY = y
         }
-        return firstRow.isHittable
+        return movedUp || lastY > windowFrame.minY + 60
     }
 
     private func rowContains(_ index: Int, _ text: String) -> Bool {
