@@ -45,11 +45,11 @@ STEP 1 — RECOVER STATE (always, first):
   judge) and `(blocked-on:)`-dependent items — both below. ⚠️ **SPEC changes and HIGH findings on irreversible
   paths are NO LONGER hold-queue** (owner, 2026-08-13 — TIER-2 IS THE GATE; see `AGENTS.md` §*Gating baseline*).
   If the plan's "RUN STATUS:" line reads COMPLETE, there is nothing to do — stop immediately, unless your
-  assignment is `doc-fix` or `gate-fix` (those are handed out even with an empty queue).
+  assignment is `doc-fix`, `gate-fix` or `engine-repair` (those are handed out even with an empty queue).
 
 STEP 1.5 — DOC-FIX AND GATE-FIX ASSIGNMENTS. The engine picks your item (the ENGINE ASSIGNMENT block above), so
-  this prompt no longer has queue-picking or review-cadence steps. Two assignments are not queue items; each is your
-  ONE item for the session. Do NOT delete either request file: the engine retires it itself.
+  this prompt no longer has queue-picking or review-cadence steps. Three assignments are not queue items; each is
+  your ONE item for the session. Do NOT delete a request file: the engine retires it itself.
   DOC-FIX (your item is `doc-fix`): a guarded document is at or over its size budget. The request is
   `~/.local/state/archive-autonomous/doc-fix`: line 1 is REQUIRED (something is OVER; the health gate stays RED until
   it is under) or ADVISORY (nothing is over yet, but trimming now is what prevents a park). `FILES:` names them; the
@@ -71,8 +71,9 @@ STEP 1.5 — DOC-FIX AND GATE-FIX ASSIGNMENTS. The engine picks your item (the E
   why in the commit message and check the PER-SESSION ORIENTATION total still holds.
   Verify before you stop (instant, pure shell): ./ops/autonomous/context-budget.sh — then commit, push and STOP.
   GATE-FIX (your item is `gate-fix`): the health gate failed twice in a row and making it pass is your item (the
-  daemon stopped parking on a red gate on 2026-10-05 so that a session could fix it; parking stays its backstop
-  after three committed attempts). The
+  daemon stopped parking on a red gate on 2026-10-05 so that a session could fix it; since 2026-12-08 a spent
+  gate-fix gets one REPAIR try before a park, and a `class: hang` request means the gate timed out: find the step
+  it hung on and clear what it waits on, which is often outside the code). The
   request is `~/.local/state/archive-autonomous/gate-fix`: it names the failing steps, the command the gate runs
   for each, and the log's tail. Then:
     * Reproduce each failing step ALONE with its command (never the whole 20-minute gate), in your worktree.
@@ -85,6 +86,11 @@ STEP 1.5 — DOC-FIX AND GATE-FIX ASSIGNMENTS. The engine picks your item (the E
       tests that prove it, and STOP. The engine retires the request when the next gate run is GREEN.
     * If the cause needs the owner (an account, a device, taste) or is outside this repo, append it to Daemon
       Report and stop.
+  ENGINE-REPAIR (your item is `engine-repair`, owner 2026-12-08): the engine was about to park and hands you the
+  cause instead. `~/.local/state/archive-autonomous/engine-repair` has the park reason, the latest sessions and the
+  engine log's tail. Reproduce and fix the cause like a gate-fix (same rules: never weaken a check), or clear it
+  when it lies outside the code. Never change the Agent Manager's policy, registry or permissions, or spend money.
+  If only the owner can resolve it, append it to Daemon Report (without the words "no decision") and stop.
 
 STEP 2 — CHECK THE ASSIGNED ITEM before you start. Do only that item; if it turns out to be any of these, record
   why and stop (write `$AGENT_WORKER_STATE/blocked` when the cause is something unavailable rather than
