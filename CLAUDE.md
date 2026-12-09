@@ -144,7 +144,7 @@ Engine sessions use this dedicated parent, not loose folders in `~/Claude`. When
 `$AGENT_WORKER_STATE/worktree` immediately. If a session is interrupted, the engine preserves its inactive
 checkout intact in `~/.local/state/archive-autonomous/retired-worktrees/`, including ignored results, Git
 administration and staged changes, and removes its worktree registration. A retry receives pointers for
-its own item. Codex retries start inside the previous checkout or a restored copy, including uncommitted and
+its own item. Codex and Claude retries (Claude since 2026-12-08) start inside the previous checkout or a restored copy, including uncommitted and
 staged changes (`AGENT_RESUME_WORKTREE`); continue there and reconcile newer main changes before shipping.
 Failed restoration stops the launch instead of silently starting over. These recovery copies are ordinary
 directories and must not be edited or deleted by a session; only the walkthrough moves them to the Trash, once their item is finished (owner, 2026-10-31; `ops/autonomous/README.md` §"The bench cache"). Active or claimed worktrees are left alone.
