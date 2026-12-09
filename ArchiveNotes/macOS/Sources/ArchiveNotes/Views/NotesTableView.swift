@@ -111,14 +111,18 @@ struct NotesTableView: NSViewRepresentable {
 
         let columns: [(id: String, title: String, width: CGFloat, minWidth: CGFloat, maxWidth: CGFloat, sortField: NoteSortField?)] = [
             ("kind",       "⬦",       28,  26,   34,  .kind),
-            ("title",      "Title",   300, 180,  800, .title),
+            ("title",      "Title",   300, 140,  800, .title),
             ("instances",  "Folders", 64,  48,   90,  nil),   // opt-in (W52.ux-notes-calm)
-            ("date",       "Date",    140, 100,  220, .date),
+            ("date",       "Date",    140, 90,   220, .date),
             ("sentWith",   "Sent with", 110, 80, 200, nil),   // opt-in (W40.suite-date-design)
-            ("quality",    "Quality", 90,  70,   120, .quality),
+            ("quality",    "Quality", 90,  64,   120, .quality),
             ("sources",    "Sources", 70,  50,   120, nil),
-            ("tags",       "Tags",    280, 140,  600, nil),
+            ("tags",       "Tags",    280, 80,   600, nil),
         ]
+        // The widths are what the columns are fitted from (`Coordinator.fitColumns`). The minimums keep each
+        // window's default columns inside the list at its 540 pt floor with legacy scrollers (a 523 pt clip): the
+        // Extracts window's six come to 498 pt with their spacing (S-221).
+        coordinator.preferredWidths = Dictionary(uniqueKeysWithValues: columns.map { ($0.id, $0.width) })
         for col in columns {
             let tc = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(col.id))
             tc.title = col.title
@@ -138,6 +142,7 @@ struct NotesTableView: NSViewRepresentable {
 
         scrollView.documentView = tableView
         coordinator.tableView = tableView
+        scrollView.onTile = { [weak coordinator] clip in coordinator?.fitColumns(toClipWidth: clip) }
         coordinator.displayedByID = Dictionary(uniqueKeysWithValues: model.displayed.map { ($0.id, $0) })
 
         let dataSource = NotesTableDataSource(tableView: tableView) { [weak coordinator] tv, column, _, itemID in
@@ -255,8 +260,40 @@ struct NotesTableView: NSViewRepresentable {
         /// The tags field laid over a row's Tags cell while its tags are edited, and the item it edits.
         var editingTags: NoteTagsCellField?
         var editingTagsItemID: UUID?
+        /// Each column's starting width, which `fitColumns` fits to the list until the user sizes a column.
+        var preferredWidths: [String: CGFloat] = [:]
+        /// Set once the user drags a column edge: from then on the list only shrinks their widths when it is too
+        /// narrow for them, and never puts its own back.
+        private(set) var columnsSizedByUser = false
+        /// The clip width and shown columns last fitted to, so a tile that changed neither fits nothing.
+        private var lastFit: (clip: CGFloat, columns: [String])?
+        private var isFittingColumns = false
 
         init(_ parent: NotesTableView) { self.parent = parent }
+
+        /// Fit the shown columns to the list's clip whenever its width or the shown columns change (S-221). AppKit
+        /// only spreads a change in width, so without this the columns kept their starting widths, wider than the
+        /// list, behind a horizontal scroll. Only a change of clip width or of the shown columns fits again: a
+        /// column the user drags wider than the list stays so until the list is resized. Setting the widths
+        /// re-tiles the table without changing the clip (the scrollers are fixed), so this settles in one pass.
+        func fitColumns(toClipWidth clip: CGFloat) {
+            guard let tableView, !isFittingColumns, clip > 0 else { return }
+            let shown = tableView.tableColumns.filter { !$0.isHidden }
+            let key = (clip: clip, columns: shown.map(\.identifier.rawValue))
+            if let lastFit, lastFit.clip == key.clip, lastFit.columns == key.columns { return }
+            lastFit = key
+            let available = clip - CGFloat(shown.count) * tableView.intercellSpacing.width
+            let current = shown.reduce(0) { $0 + $1.width }
+            if columnsSizedByUser && current <= available { return }
+            let fitted = NotesColumnFit.widths(shown.map { column in
+                NotesColumnFit.Column(preferred: columnsSizedByUser ? column.width
+                                                                    : preferredWidths[column.identifier.rawValue] ?? column.width,
+                                      min: column.minWidth, max: column.maxWidth)
+            }, available: available)
+            isFittingColumns = true
+            defer { isFittingColumns = false }
+            for (column, width) in zip(shown, fitted) where column.width != width { column.width = width }
+        }
 
         func applySnapshot(_ ids: [UUID], animated: Bool) {
             guard ids != currentSnapshotIDs else { return }
@@ -465,6 +502,10 @@ struct NotesTableView: NSViewRepresentable {
         }
 
         func tableViewColumnDidResize(_ notification: Notification) {
+            // A drag on a column edge in the header; AppKit's own autoresizing and `fitColumns` have no resized column.
+            if !isFittingColumns, let header = tableView?.headerView, header.resizedColumn >= 0 {
+                columnsSizedByUser = true
+            }
             guard let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn,
                   column.identifier.rawValue == "tags" else { return }
             noteRowHeights()
@@ -788,6 +829,8 @@ final class ColumnPickerHeaderView: NSTableHeaderView {
               let tv = tableView,
               let col = tv.tableColumns.first(where: { $0.identifier.rawValue == id }) else { return }
         col.isHidden.toggle()
+        // Fit the shown columns again now rather than on the next tile, which a hidden column need not cause (S-221).
+        (tv.enclosingScrollView as? NotesListScrollView)?.fitColumnsNow()
         if id == "sentWith", tv.numberOfRows > 0, let date = tv.tableColumn(withIdentifier: .init("date")) {
             // The Date column drops or regains the sent-with date it shows while this column is hidden.
             tv.reloadData(forRowIndexes: IndexSet(integersIn: 0..<tv.numberOfRows),
@@ -1012,8 +1055,14 @@ final class NotesTagsCellView: NSTableCellView {
 /// The list's scroll view. Under the UITest harness its tiling and layout calls feed `LayoutLoopProbe`, which
 /// writes the sequence when one run-loop turn relays the view too many times (the stacked tree-toggle crash).
 final class NotesListScrollView: NSScrollView {
+    /// Called after every tile with the clip's width, in whole points (`Coordinator.fitColumns`).
+    var onTile: ((CGFloat) -> Void)?
+
+    func fitColumnsNow() { onTile?(contentView.bounds.width.rounded(.down)) }
+
     override func tile() {
         super.tile()
+        fitColumnsNow()
 #if DEBUG
         LayoutLoopProbe.note(self, "tile")
 #endif

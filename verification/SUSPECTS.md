@@ -2897,7 +2897,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Archive Notes' note list columns (the Quality column) beside the sidebar.
 - **Observed behaviour:** The Inline Quality test's recording shows the Quality column clipped at the right edge of the list with a horizontal scrollbar. The suite's surface budget allows no horizontal scroll for default columns on a 13–14" laptop.
 - **Would confirm or clear it:** In the off-screen VM, open the generated fixture at the default window size for a 13" display with the sidebar shown and the default columns. Confirmed if any default column needs horizontal scrolling. Cleared if only the test's minimum-width window clips it.
-- **Status:** `open` · `W50.rc2-notes-s221-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#notes-part-5-chunk-2-of-4).
+- **Status:** `fixed` (2026-12-08, `W50.rc2-notes-s221-verify`). Confirmed beyond the test's window: the new `ListColumnsFitUITests` failed on unpatched code in the off-screen VM at the minimum window, which is also where the window opens with no saved size (1134 × 700: the list's clip ended at x 1142 and the Quality cell began at x 1144, Tags out of view), and at a 13" MacBook Pro's whole screen (1440 × 900: Tags ran 311 pt past the list). AppKit's column autoresizing spreads only a change of width, so the starting widths (878 pt with spacing) never fitted the list. The list now fits its shown columns to the clip, and both cases and the Inline Quality test pass. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#notes-part-5-chunk-2-of-4).
 
 ### S-222 · A phone's session-complete can close another phone's open group while pages are still pending
 
@@ -2970,3 +2970,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** On unpatched Android, hold the save, end B, delete a page from A, release the save, and record the order of segment markers written to the scratch relay store.
 - **Would clear it:** Held signals go out in segment-end order on both companions.
 - **Status:** `open` · `W49.comp-s229-verify`.
+
+### S-230 · Notes' inline Quality menu draws its chevron before the stars, against the list's right edge
+
+- **Raised:** 2026-12-08 · `W50.rc2-notes-s221-verify` · Claude Opus 5.5, from the off-screen VM shots of the note list at 1134 × 700 and 1440 × 900.
+- **Where:** `QualityInlineMenu` in `ArchiveNotes/macOS/Sources/ArchiveNotes/Views/QualityControl.swift` (`.menuStyle(.borderlessButton)`, label `HStack { Text, Image(chevron.down) }` with `.frame(maxWidth: .infinity, alignment: .leading)`).
+- **Suspected behaviour:** The code asks for the rating and then a small chevron, aligned left in the cell ("★★★ ⌄"). The VM draws "⌄ ★★★" and "⌄ —", pushed to the cell's right edge, at both column widths. The borderless menu appears to lay its label out as an image and a title of its own and ignore the label's frame. The column then reads as a row of chevrons beside the Tags.
+- **Would confirm it:** On unpatched code, take the VM shot of the note list with the fixture's rated and unrated notes and read the Quality cells. Confirmed if the chevron comes first or the content is not at the cell's left.
+- **Would clear it:** The cell draws the rating first and the chevron after it, from the left edge of the column, and the Inline Quality test still opens the menu.
+- **Status:** `open` · `W50.rc2-notes-s230-verify`.
