@@ -28,13 +28,23 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
     url = "http://127.0.0.1:8000"
     args = [
         sys.executable, "-m", "vllm.entrypoints.openai.api_server",
-        "--model", model, "--host", "127.0.0.1", "--port", "8000",
-        "--max-model-len", "16384", "--max-num-seqs", "24",
-        "--gpu-memory-utilization", "0.80" if layout else "0.92",
+        "--model", model, "--host", "127.0.0.1", "--port", "8000", "--max-model-len", "16384",
         "--limit-mm-per-prompt", '{"image":0}' if text_only else '{"image":1}',
     ]
     if layout:
-        args.extend(["--speculative-config", '{"method":"mtp","num_speculative_tokens":1}'])
+        args.extend(["--max-num-seqs", "24", "--gpu-memory-utilization", "0.80",
+                     "--speculative-config", '{"method":"mtp","num_speculative_tokens":1}'])
+    else:
+        # An fp8 KV cache, as the institutional kit's Qwen presets that the bench scored use (models.sh).
+        args.extend(["--kv-cache-dtype", "fp8"])
+        memory = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                                         text=True).split()[0]
+        if int(memory) < 40000:
+            # On a 24 GB L4, Qwen3.5-9B's 17.7 GiB of weights left 0.45 GiB of KV cache at 0.92 and 24 sequences,
+            # short of one 16,384-token request. These settings were measured to start with 58,088 cache tokens.
+            args.extend(["--max-num-seqs", "8", "--gpu-memory-utilization", "0.95", "--enforce-eager"])
+        else:
+            args.extend(["--max-num-seqs", "24", "--gpu-memory-utilization", "0.92"])
     with (RUNTIME_ROOT / "w49-engine.log").open("ab") as log:
         subprocess.run(install, stdout=log, stderr=log, check=True, timeout=600)
         server = subprocess.Popen(args, stdout=log, stderr=log)
