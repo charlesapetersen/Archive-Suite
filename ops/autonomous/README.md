@@ -204,7 +204,7 @@ The resolver hides claimed tags and conflicting `(lane: …)` items. A lane name
 plan documents), `colab` (an item whose work runs on Colab and edits no app or bench source: it writes only its own
 item notes, results and output folders, so it runs beside any lane; owner, 2026-12-08, so that a long Colab run
 stops holding the `processor` and `segbench` lanes; it still takes the heavy lock for any Mac-side build or batch),
-or `suite`. A list `(lane: notes,reader)` is a set: two items conflict when their sets share a
+`bench` (a bench item that builds its own truth set or measurement and writes only its own scripts, results and item notes, never the shared routes table, figures, prototype or training script; bench items run beside each other and beside `segbench`; owner, 2026-12-08), or `suite`. `bench` and `colab` are open lanes in the Agent Manager registry: two items that share only open lanes do not conflict. A `colab` item also runs in a fourth place beside the three ordinary ones, and only there (Agent Manager `workers.extra`). A list `(lane: notes,reader)` is a set: two items conflict when their sets share a
 lane. An unlabelled item uses `suite`, which conflicts with every lane, and anything that edits `packages/`,
 `SPEC/` or code several apps share stays `suite`. Every open item in the plan and SUITE_TODO carries a lane
 (efficiency plan, 2026-10-07: until then every item was `suite`, so two workers never overlapped). A doc-budget fix, gate fix or paced review takes a suite
