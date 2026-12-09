@@ -124,6 +124,98 @@ final class InlineTagEditingTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), bytes)
     }
 
+    /// S-145: an inline edit is bound to the file it started on. If another PDF is filed under the same path while
+    /// the field is open, the commit is refused and neither file's tags change. A Finder edit to an unrelated tag
+    /// on the original file is not a replacement: the commit applies and keeps that tag.
+    func testInlineEditRefusesAReplacementFiledUnderTheSamePath() async throws {
+        for (commitByReturn, typeFirst) in [(true, false), (false, false), (true, true), (false, true)] {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            let indexer = ContentIndexer(url: root.appendingPathComponent("index.sqlite"))
+            let url = root.appendingPathComponent("example.pdf")
+            let originalBytes = TestPDFBuilder.textPDFData(pages: ["Original PDF"], pairs: false)
+            try originalBytes.write(to: url)
+            try (url as NSURL).setResourceValue(["Unread", "Economics"], forKey: .tagNamesKey)
+            let savedLedgerURL = AuditLedger.shared.fileURL
+            AuditLedger.shared.fileURL = root.appendingPathComponent("audit.jsonl")
+            let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: root),
+                                        indexer: indexer, workspaceCacheDirectory: root)
+            model.recompute()
+            let (window, table, coordinator, cell) = try makeTable(for: model)
+            let field = cell.tokenField
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            editor.moveToEndOfDocument(nil)   // focus selects every chip; type after them
+
+            // Typing first begins the edit on the original; otherwise the field is only focused.
+            if typeFirst { editor.insertText("Led", replacementRange: NSRange(location: NSNotFound, length: 0)) }
+            // While the field is open, the original moves aside and a different PDF is filed at its path.
+            let movedOriginal = root.appendingPathComponent("moved-original.pdf")
+            try FileManager.default.moveItem(at: url, to: movedOriginal)
+            let replacementBytes = TestPDFBuilder.textPDFData(pages: ["Replacement PDF"], pairs: false)
+            try replacementBytes.write(to: url)
+            try (url as NSURL).setResourceValue(["Unread", "Economics"], forKey: .tagNamesKey)
+
+            editor.insertText(typeFirst ? "ger proof" : "Ledger proof",
+                              replacementRange: NSRange(location: NSNotFound, length: 0))
+            if commitByReturn {
+                try await pressReturn(in: editor, window: window)
+            } else {
+                XCTAssertTrue(window.makeFirstResponder(table))
+            }
+            func tags(_ file: URL) throws -> Set<String> {
+                Set(try URL(fileURLWithPath: file.path).resourceValues(forKeys: [.tagNamesKey]).tagNames ?? [])
+            }
+            let route = (commitByReturn ? "Return" : "leaving the field") + (typeFirst ? " after typing" : "")
+            XCTAssertEqual(try tags(url), ["Unread", "Economics"], "\(route): the replacement must not take the edit")
+            XCTAssertEqual(try tags(movedOriginal), ["Unread", "Economics"], "\(route): the moved original is untouched")
+            XCTAssertEqual(try Data(contentsOf: url), replacementBytes)
+            XCTAssertEqual(try Data(contentsOf: movedOriginal), originalBytes)
+            XCTAssertTrue(AuditLedger.shared.entries().isEmpty, "\(route): nothing was written")
+            withExtendedLifetime(coordinator) { window.close() }
+            AuditLedger.shared.fileURL = savedLedgerURL
+            await indexer.closeForTesting()
+            try FileManager.default.removeItem(at: root)
+        }
+    }
+
+    func testInlineEditKeepsAnUnrelatedFinderTagAddedToTheSameFileDuringTheEdit() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let indexer = ContentIndexer(url: root.appendingPathComponent("index.sqlite"))
+        addTeardownBlock {
+            await indexer.closeForTesting()
+            try FileManager.default.removeItem(at: root)
+        }
+        let url = root.appendingPathComponent("example.pdf")
+        let bytes = TestPDFBuilder.textPDFData(pages: ["Scratch PDF"], pairs: false)
+        try bytes.write(to: url)
+        try (url as NSURL).setResourceValue(["Unread", "Economics"], forKey: .tagNamesKey)
+        let savedLedgerURL = AuditLedger.shared.fileURL
+        AuditLedger.shared.fileURL = root.appendingPathComponent("audit.jsonl")
+        defer { AuditLedger.shared.fileURL = savedLedgerURL }
+        let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: root),
+                                    indexer: indexer, workspaceCacheDirectory: root)
+        model.recompute()
+        let (window, table, coordinator, cell) = try makeTable(for: model)
+        defer { withExtendedLifetime(coordinator) { window.close() } }
+        let field = cell.tokenField
+        XCTAssertTrue(window.makeFirstResponder(field))
+        let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        editor.moveToEndOfDocument(nil)   // focus selects every chip; type after them
+
+        // Finder adds a tag to the same file while the field is open.
+        try (URL(fileURLWithPath: url.path) as NSURL).setResourceValue(["Unread", "Economics", "Finder"],
+                                                                      forKey: .tagNamesKey)
+        editor.insertText("Ledger proof", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await pressReturn(in: editor, window: window)
+        editor.insertText("History", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertTrue(window.makeFirstResponder(table))
+        let onDisk = Set(try URL(fileURLWithPath: url.path).resourceValues(forKeys: [.tagNamesKey]).tagNames ?? [])
+        XCTAssertEqual(onDisk, ["Unread", "Economics", "Finder", "Ledger proof", "History"])
+        XCTAssertEqual(try Data(contentsOf: url), bytes)
+    }
+
     private func makeTable(for model: NavigationModel) throws
         -> (NSWindow, ContextMenuTableView, AppKitTableView.Coordinator, TagTokenCellView) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100),

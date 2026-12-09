@@ -720,7 +720,10 @@ extension AppKitTableView {
                 tagCell.tokenField.isEditable = file?.canEditDocumentFacets == true
                 tagCell.tokenField.placeholderString = file?.canEditDocumentFacets == false ? nil : "Add tags…"
                 tagCell.itemID = itemID
+                tagCell.shownIdentity = file?.contentIdentity
                 tagCell.editBase = nil
+                tagCell.editIdentity = nil
+                tagCell.editTargetReplaced = false
                 tagCell.subjectSave = nil
             }
             tagCell.tokenField.font = .systemFont(ofSize: currentFontSize)
@@ -744,6 +747,10 @@ extension AppKitTableView {
             guard let tf = obj.object as? NSTokenField,
                   let tagCell = tf.superview as? TagTokenCellView else { return }
             tagCell.editBase = (tf.objectValue as? [String]) ?? []
+            // The field shows the tags of the file recorded with them, which may have been replaced since.
+            let row = tagCell.itemID.flatMap { file(for: $0) }
+            tagCell.editTargetReplaced = row?.stillHolds(tagCell.shownIdentity) == false
+            tagCell.editIdentity = row?.liveIdentity()
             tagCell.subjectSave = nil
             editingItemID = tagCell.itemID
         }
@@ -781,12 +788,15 @@ extension AppKitTableView {
             }
             guard let base = tagCell.editBase,
                   let fileID = tagCell.itemID, let file = self.file(for: fileID) else { return }
+            if tagCell.editTargetReplaced { parent.model.refuseReplacedSubjectEdit(file); return }
             let save = TagTokenCellView.SubjectSave(tokens: edited)
             tagCell.subjectSave = save
             let model = parent.model
             let rootID = model.catalogueReader?.rootInstanceID
-            let identity = rootID == nil ? nil : file.liveIdentity()
-            model.commitSubjectEdit(from: base, to: edited, for: file) { [weak self, weak tagCell, weak model] verified in
+            let pinned = tagCell.editIdentity
+            let identity = pinned ?? (rootID == nil ? nil : file.liveIdentity())
+            model.commitSubjectEdit(from: base, to: edited, for: file,
+                                    expecting: pinned) { [weak self, weak tagCell, weak model] verified in
                 let activeCell = tagCell.flatMap { $0.subjectSave === save ? $0 : nil }
                 activeCell?.subjectSave = nil
                 if verified { activeCell?.editBase = edited }
@@ -799,7 +809,7 @@ extension AppKitTableView {
                 if let activeCell {
                     self?.commitInProgress(activeCell, edited: next)
                 } else if save.editingEnded {
-                    model.commitSubjectEdit(from: verified ? edited : base, to: next, for: file)
+                    model.commitSubjectEdit(from: verified ? edited : base, to: next, for: file, expecting: pinned)
                 }
             }
         }
@@ -815,8 +825,12 @@ extension AppKitTableView {
                 return
             }
             let save = tagCell.subjectSave
+            let pinned = tagCell.editIdentity
+            let replaced = tagCell.editTargetReplaced
             tagCell.subjectSave = nil
             tagCell.editBase = nil
+            tagCell.editIdentity = nil
+            tagCell.editTargetReplaced = false
             editingItemID = nil
             let edited = tagCell.tokenField.chipTitles
             if let save {
@@ -824,7 +838,11 @@ extension AppKitTableView {
                 save.editingEnded = true
                 save.nextTokens = edited
             } else if !TagEditing.subjectDelta(from: base, to: edited).isEmpty {
-                parent.model.commitSubjectEdit(from: base, to: edited, for: file)
+                if replaced {
+                    parent.model.refuseReplacedSubjectEdit(file)
+                } else {
+                    parent.model.commitSubjectEdit(from: base, to: edited, for: file, expecting: pinned)
+                }
             }
             catchUpRows()
         }

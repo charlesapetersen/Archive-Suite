@@ -222,4 +222,12 @@ extension ArchiveFile {
     /// Returns `nil` when the file has no resolvable identity (missing, or a volume that vends none) →
     /// the caller then passes no §6 check for that file, exactly as `expecting: nil` does by default.
     func liveIdentity() -> FileIdentity? { FileIdentity.capture(url) }
+
+    /// Whether the file at `url` is still the one whose tags were read (same inode), so an edit that starts
+    /// from a row's tags starts on that file (S-145). No recorded identity passes.
+    func stillHolds(_ expected: ContentIdentity?) -> Bool {
+        guard let expected else { return true }
+        var current = stat()
+        return stat(url.path, &current) == 0 && current.st_ino == expected.inode
+    }
 }

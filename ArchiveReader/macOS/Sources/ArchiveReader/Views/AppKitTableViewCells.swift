@@ -239,7 +239,13 @@ final class TagTokenCellView: NSTableCellView {
         return tf
     }()
     var itemID: ArchiveFile.ID?
+    /// The discovered identity of the file whose tags the field shows, recorded with them.
+    var shownIdentity: ContentIdentity?
     var editBase: [String]?
+    /// The file the edit started on (S-145). A commit is refused if another file now sits at its path.
+    var editIdentity: FileIdentity?
+    /// The row's file had already been replaced when the edit began, so the field's tags are another file's.
+    var editTargetReplaced = false
     /// A Return submission and any later draft the user submits while that save is in flight.
     final class SubjectSave {
         let tokens: [String]

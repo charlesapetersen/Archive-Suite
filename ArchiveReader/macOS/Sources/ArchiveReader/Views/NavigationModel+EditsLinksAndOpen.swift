@@ -30,14 +30,21 @@ extension NavigationModel {
     /// delta = one write + one undo step; a no-op edit writes nothing. Subjects only — other facets stay.
     /// Returns whether a save started or the edit was resolved synchronously. The completion reports whether
     /// the edit was verified, including after an asynchronous catalogue save.
+    /// `identity`: the file the field showed when the edit began (S-145). A different file filed under the same
+    /// path since then is refused, so the delta never lands on a document the user was not editing.
     @discardableResult
     func commitSubjectEdit(from base: [String], to edited: [String], for file: ArchiveFile,
+                           expecting identity: FileIdentity? = nil,
                            completed: ((Bool) -> Void)? = nil) -> Bool {
         func finish(_ verified: Bool) -> Bool {
             completed?(verified)
             return verified
         }
         if refuseWhileTagBatchRuns() { return finish(false) }
+        if let identity, file.liveIdentity().map(identity.matches) != true {
+            refuseReplacedSubjectEdit(file)
+            return finish(false)
+        }
         if library.usesCatalogue {
             let delta = TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag))
             guard !delta.isEmpty else { return finish(true) }
@@ -50,7 +57,14 @@ extension NavigationModel {
             return started || finish(false)
         }
         guard let file = reverifyCacheRow(file) else { return finish(false) }
-        return finish(applyDelta(TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag)), to: file))
+        return finish(applyDelta(TagEditing.subjectDelta(from: base, to: edited.map(spellingForNewTag)), to: file,
+                                 expecting: identity))
+    }
+
+    /// Another file was filed under the edited file's path during an inline edit (S-145); nothing is written.
+    func refuseReplacedSubjectEdit(_ file: ArchiveFile) {
+        statusMessage = "\(file.name) was replaced while its tags were being edited, so it was not changed."
+        announce(statusMessage)
     }
 
     func setReadStateInline(_ target: ReadState, for file: ArchiveFile) {
@@ -91,11 +105,13 @@ extension NavigationModel {
     }
 
     /// `readState`: the delta touches only Read/Unread, so the JPEGS tree is in bounds too.
+    /// `pinned`: an identity the edit captured when it began; otherwise it is captured now (§6).
     @discardableResult
-    func applyDelta(_ delta: TagDelta, to file: ArchiveFile, readState: Bool = false) -> Bool {
+    func applyDelta(_ delta: TagDelta, to file: ArchiveFile, readState: Bool = false,
+                    expecting pinned: FileIdentity? = nil) -> Bool {
         guard !delta.isEmpty else { return true }
         guard let file = reverifyCacheRow(file, readState: readState) else { return false }
-        let identity = file.liveIdentity()   // §6: capture lazily at edit time
+        let identity = pinned ?? file.liveIdentity()   // §6: capture lazily at edit time
         let group = UUID()
         do {
             let r = try AuditLedger.withContext(group: group) { try TagWriter.apply(delta, to: file.url, expecting: identity) }
