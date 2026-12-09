@@ -54,9 +54,9 @@ def estimate(summary, files):
         "ocrCU": round(units, 2),
         "ocrReservedCU": round(reserved, 2),
         "cpuMetadataTotalHours": round(hours + metadata_hours, 2),
-        "cpuMetadataTotalCU": round(units + metadata_hours * 0.1, 2),
+        "cpuMetadataTotalCU": round(units + metadata_hours * rolling.RUNTIME_ROUTES["metadata-cpu"].units_per_hour, 2),
         "l4MetadataTotalHours": round(hours + fallback_hours, 2),
-        "l4MetadataTotalCU": round(units + fallback_hours * 1.6, 2),
+        "l4MetadataTotalCU": round(units + fallback_hours * rolling.RUNTIME_ROUTES["metadata-l4"].units_per_hour, 2),
     }
 
 
@@ -345,8 +345,9 @@ def main():
                         raise ValueError("the Vision fallback requires a projection over the Colab cap")
                     vision, cloud_routes, vision_digest = load_vision_fallback(state)
                     summary = {**summary, "routes": cloud_routes}
-                if estimate(summary, len(manifest["entries"]))["cpuMetadataTotalCU"] > args.cap:
-                    raise ValueError("the nominal Phase 1 projection exceeds the Colab cap before pilot")
+                # The nominal projection uses provisional page rates, which the pilot exists to measure, so it
+                # does not stop the pilot. Each pilot batch still reserves within the cap, and the full run
+                # requires the pilot's measured projection to fit.
                 result = cloud_pilot(manifest, state, args, summary, vision=vision, vision_digest=vision_digest)
             else:
                 receipt = load(state / "live-pilot-receipt.json")

@@ -74,15 +74,17 @@ class Route:
         return 900 + 1.25 * 3600 * pages / self.pages_per_hour
 
 
+# Unit rates are the Colab meter read on this account on 2026-12-09 (L4 2.73/h, high-memory A100 13.10/h,
+# CPU 0.08/h); the plan's 1.6 and 7.5 were estimates. Each ceiling leaves about 10% for meter rounding.
 ROUTES = {
-    "routine": Route("L4", "Qwen/Qwen3.5-9B", 1.6, 2.5, 1800),
-    "hard": Route("A100", "Qwen/Qwen3.6-27B-FP8", 7.5, 10.0, 500),
-    "broadsheet": Route("L4", "zai-org/GLM-OCR", 1.6, 2.5, 500),
+    "routine": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1800),
+    "hard": Route("A100", "Qwen/Qwen3.6-27B-FP8", 13.1, 14.5, 500),
+    "broadsheet": Route("L4", "zai-org/GLM-OCR", 2.73, 3.0, 500),
 }
 RUNTIME_ROUTES = {
     **ROUTES,
-    "metadata-cpu": Route("CPU", "gemini-3.8-flash", 0.1, 0.5, 1200),
-    "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 1.6, 2.5, 1000),
+    "metadata-cpu": Route("CPU", "gemini-3.8-flash", 0.08, 0.5, 1200),
+    "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
 }
 
 

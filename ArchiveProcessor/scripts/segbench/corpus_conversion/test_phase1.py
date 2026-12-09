@@ -97,7 +97,8 @@ class ScopeTest(unittest.TestCase):
         projection = estimate({"routes": {"routine": 1800, "hard": 500, "broadsheet": 500},
                                "classifiedPages": 2800, "inventoryPages": 2800}, 1200)
         self.assertTrue(projection["complete"])
-        self.assertAlmostEqual(projection["ocrCU"], 10.7)
+        # One hour of each route at its metered rate.
+        self.assertAlmostEqual(projection["ocrCU"], round(sum(r.units_per_hour for r in rolling.ROUTES.values()), 2))
         self.assertAlmostEqual(projection["cpuMetadataTotalHours"], 4.0)
         self.assertGreater(projection["l4MetadataTotalCU"], projection["cpuMetadataTotalCU"])
 
@@ -107,11 +108,13 @@ class ScopeTest(unittest.TestCase):
         result = estimate_vision_fallback(summary, 7000, observed)
         estimate_without_vision = estimate(summary, 7000)
         self.assertEqual(result["projectedLocalPages"], 1250)
-        self.assertEqual(result["nominalSavedCU"], 1.11)
+        routine = rolling.ROUTES["routine"]
+        saved = round(1250 * routine.units_per_hour / routine.pages_per_hour, 2)
+        self.assertEqual(result["nominalSavedCU"], saved)
         self.assertAlmostEqual(
-            result["nominalCPUFallbackTotalCU"], estimate_without_vision["cpuMetadataTotalCU"] - 1.11)
+            result["nominalCPUFallbackTotalCU"], estimate_without_vision["cpuMetadataTotalCU"] - saved)
         self.assertAlmostEqual(
-            result["nominalL4FallbackTotalCU"], estimate_without_vision["l4MetadataTotalCU"] - 1.11)
+            result["nominalL4FallbackTotalCU"], estimate_without_vision["l4MetadataTotalCU"] - saved)
 
     def test_vision_preparation_resumes_and_uses_the_strictest_duplicate_classification(self):
         with tempfile.TemporaryDirectory() as directory:
