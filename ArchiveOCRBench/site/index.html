@@ -616,6 +616,11 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Public OCR extension coverage</h2></div>
     <p class="note">Page counts for the extension. The 895-page comparison uses its original sample.</p>
     <div class="tbl"><table><thead><tr><th>Stratum</th><th>Language</th><th>Script</th><th>Period</th><th>Document type</th><th>Pages</th></tr></thead><tbody id="pub-extension-rows"></tbody></table></div>
+    <div id="pub-extension-scores" hidden>
+      <h3>Extension scores</h3>
+      <div class="tbl"><table><thead><tr><th>Stratum</th><th>Reader</th><th>Setting</th><th>Pages with text</th><th>NES</th><th>Characters read</th><th>Search terms found</th></tr></thead><tbody id="pub-extension-score-rows"></tbody></table></div>
+      <p class="note">Apple Vision reads horizontal Japanese but returned no lines for the vertical columns of N7's Meiji print; the few characters it found are stray marks. Report: <code>ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md</code>.</p>
+    </div>
   </section>
   <section class="panel" id="pub-table">
     <div class="head"><h2>By stratum</h2><span class="meta" id="pub-meta"></span></div>
@@ -39906,6 +39911,34 @@ true,
 "era":"Meiji (1877\u20131884)",
 "kind":"Vertical print",
 "pages":40
+}
+],
+"extension_scores":[
+{
+"stratum":"N7",
+"reader":"Apple Vision",
+"setting":"Japanese named",
+"pages":40,
+"with_text":23,
+"nes":0.0029161411333590236,
+"word_f1":0.0037108798401323377,
+"chars_read":61,
+"truth_chars":15347,
+"terms_found":0,
+"terms":4
+},
+{
+"stratum":"N7",
+"reader":"Apple Vision",
+"setting":"Automatic language",
+"pages":40,
+"with_text":20,
+"nes":0.0029119392417989833,
+"word_f1":0.003761766236153042,
+"chars_read":68,
+"truth_chars":15347,
+"terms_found":0,
+"terms":4
 }
 ],
 "specialists":[
@@ -90717,6 +90750,17 @@ if (PB?.extension_coverage?.length) {
     }
   }
   document.getElementById('pub-extension').hidden = false;
+}
+if (PB?.extension_scores?.length) {
+  const table = document.getElementById('pub-extension-score-rows');
+  for (const r of PB.extension_scores) {
+    const tr = table.insertRow();
+    for (const value of [r.stratum, r.reader, r.setting, r.with_text + '/' + r.pages, (100 * r.nes).toFixed(2) + '%',
+      r.chars_read.toLocaleString() + ' of ' + r.truth_chars.toLocaleString(), r.terms_found + '/' + r.terms]) {
+      tr.insertCell().textContent = value;
+    }
+  }
+  document.getElementById('pub-extension-scores').hidden = false;
 }
 const STRATUM_NAMES = { L1: 'English letters and diaries', L2: 'English manuscripts, 1700-1850', L3: 'Typescripts and telegrams',
   L4: 'Ledgers and forms', L5: 'Dutch and Romance archival hands', L6: 'German Kurrent', L7: 'Charters before 1600',

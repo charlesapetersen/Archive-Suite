@@ -90,6 +90,18 @@ class PublicPageTests(unittest.TestCase):
         ])
         self.assertIn("hidden", self.parsed.by_id["extension-coverage"][1])
 
+    def test_extension_scores_export_only_summary_figures(self):
+        public = {"strata": {}, "extension_scores": [
+            {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
+             "nes": 0.0029, "word_f1": 0.0037, "chars_read": 61, "truth_chars": 15347, "terms_found": 0,
+             "terms": 4, "text": "raw reading"}]}
+        got = public_export.public_corpus(public, {}, {}, {})
+        self.assertEqual(got["extension_scores"], [
+            {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
+             "nes": 0.0029, "chars_read": 61, "truth_chars": 15347, "terms_found": 0, "terms": 4},
+        ])
+        self.assertIn("hidden", self.parsed.by_id["extension-scores"][1])
+
     def test_canonical_routes_and_exact_chart_scores_and_prices(self):
         prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
         selected = {

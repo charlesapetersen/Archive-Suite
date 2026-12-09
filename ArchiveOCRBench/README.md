@@ -522,8 +522,10 @@ The public page opens on Reading-Room Photographs, with a separate tab for Publi
 The extension coverage table appears when the [extension manifest](../ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
 contains pages. It shows page counts by language, script, period and document type alongside the original
 895-page benchmark. N7 contributes 40 two-page Meiji Japanese scans for testing whether readers recover
-cholera terms, dates and vertical column order. Its table entry records corpus coverage. Apple Vision
-has yet to produce a reading on this sample.
+cholera terms, dates and vertical column order. Below the coverage, an extension score table lists each reader
+measured on a stratum, built from every `ext-*.json` in `segbench-results/bench-corpus/`. On N7, Apple Vision
+reads no vertical columns: 61 of 15,347 characters with Japanese named and none of four search terms
+([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md)).
 [N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected

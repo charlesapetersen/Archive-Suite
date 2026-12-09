@@ -389,6 +389,11 @@ def public_corpus(public, scorers, vision, names):
              "era": sanitize_text(row["era"]), "kind": sanitize_text(row["kind"]), "pages": row["pages"]}
             for row in public.get("extension_coverage", [])
         ],
+        "extension_scores": [
+            {"stratum": row["stratum"], "reader": sanitize_text(row["reader"]), "setting": sanitize_text(row["setting"]),
+             **select(row, "pages", "with_text", "nes", "chars_read", "truth_chars", "terms_found", "terms")}
+            for row in public.get("extension_scores", [])
+        ],
         "open_sweep": sorted(models, key=lambda row: -row["nes"]),
         "references": references, "specialists": specialists,
         "hydrogen": select(hydrogen or {}, "pages", "read", "strict_nes", "answered_nes",

@@ -1094,6 +1094,9 @@ def public(family_rerun):
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
             "extension_coverage": extension_manifest.coverage(
                 extension_manifest.read(PUBLIC / extension_manifest.NAME, manifest)),
+            # W52.bench-lang-script-expand: one summary row per reader and setting on an extension stratum.
+            "extension_scores": [row for f in sorted(PUBLIC.glob("ext-*.json"))
+                                 for row in json.loads(f.read_text())["rows"]],
             "specialists": specialists, "open_sweep": open_sweep(num, family_rerun), "churro_overlap": churro_ov,
             "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
             "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None,

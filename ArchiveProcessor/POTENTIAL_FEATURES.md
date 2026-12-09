@@ -5,6 +5,12 @@
 ## High Priority
 
 ### Quality & Accuracy
+- **Vertical Japanese and Chinese pages with Apple Vision** — Vision reads no vertical columns: on the 40 Meiji
+  spreads of public stratum N7 it recovered 61 of 15,347 characters with Japanese named, and a rendered vertical
+  column returned nothing while the same text set horizontally read exactly (W52.bench-lang-script-expand, 2026-12-08;
+  `segbench-results/bench-corpus/ext-n7-apple-vision.md`). The wish: when Vision returns almost nothing on a page
+  that is visibly dense with CJK columns, say so and suggest a vision-language reader, rather than leaving
+  `No text returned by model.` as the only sign. Which reader to suggest waits on a scored comparison on N7.
 
 ### Workflow
 - **Queue system** — add files to a processing queue and process in the background (queued: W49.proc-run-queue behind nice-to-have, owner 2026-11-20)
