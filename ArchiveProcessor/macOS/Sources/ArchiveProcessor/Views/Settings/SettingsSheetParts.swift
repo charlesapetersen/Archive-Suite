@@ -52,7 +52,9 @@ struct SearchableFormatControls: View {
 }
 
 /// A disclosure drawn as a button (W47.settings-panels): SwiftUI's `DisclosureGroup` triangle carries no accessibility
-/// action, which the audit fails now that the sheet's boxes sit in Settings.
+/// action, which the audit fails now that the sheet's boxes sit in Settings. Measured in the macOS 27.2 guest
+/// (W50.rc2-proc-s218-verify): an `AXDisclosureTriangle` with no actions and no writable state, so VoiceOver and
+/// Switch Control cannot open it. Use this, or `FormDisclosure` in a Form, rather than a `DisclosureGroup`.
 struct SheetDisclosure<Content: View>: View {
     let title: String
     let identifier: String?
@@ -68,15 +70,45 @@ struct SheetDisclosure<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let identifier {
-                disclosureButton.accessibilityIdentifier(identifier)
+                DisclosureButton(title: title, expanded: $expanded).accessibilityIdentifier(identifier)
             } else {
-                disclosureButton
+                DisclosureButton(title: title, expanded: $expanded)
             }
             if expanded { content().padding(.leading, 18) }
         }
     }
+}
 
-    private var disclosureButton: some View {
+/// `SheetDisclosure` for a Form's rows (S-218, W50.rc2-proc-s218-verify): the button is a row of its own and, open,
+/// the content follows as the Form's own rows, so labels and controls keep the Form's alignment. The caller owns the
+/// expanded state, so it can open the group when a setting inside is in use.
+struct FormDisclosure<Content: View>: View {
+    let title: String
+    let identifier: String
+    var help: String? = nil
+    var scrollID: AnyHashable? = nil
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        header
+        if isExpanded { content().padding(.leading, 18) }
+    }
+
+    @ViewBuilder private var header: some View {
+        let row = HStack {
+            DisclosureButton(title: title, expanded: $isExpanded).accessibilityIdentifier(identifier)
+            if let help { HelpButton(text: help) }
+        }
+        if let scrollID { row.id(scrollID) } else { row }
+    }
+}
+
+private struct DisclosureButton: View {
+    let title: String
+    @Binding var expanded: Bool
+
+    var body: some View {
         Button { expanded.toggle() } label: {
             Label(title, systemImage: expanded ? "chevron.down" : "chevron.right")
         }

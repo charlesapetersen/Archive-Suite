@@ -188,7 +188,8 @@ struct SettingsAdvancedTab: View {
 
     @ViewBuilder private var downloadsSection: some View {
         Section {
-            DisclosureGroup("Optional heavy downloads", isExpanded: $downloadsExpanded) {
+            FormDisclosure(title: "Optional heavy downloads", identifier: "ap.settings.downloads.disclosure",
+                           scrollID: SettingsSearchDestination.downloads, isExpanded: $downloadsExpanded) {
                 if ManagedGemma.supportedArchitecture {
                     LayeredToggle(key: .placeHandOnImage) {
                         HelpLabel("Place handwritten text directly on the page image",
@@ -200,7 +201,6 @@ struct SettingsAdvancedTab: View {
                         .font(.caption)
                 }
             }
-            .id(SettingsSearchDestination.downloads)
         }
     }
 
@@ -208,7 +208,8 @@ struct SettingsAdvancedTab: View {
 
     @ViewBuilder private var endpointsSection: some View {
         Section("Backends, custom endpoints & cluster") {
-            DisclosureGroup("Custom gateway & local server", isExpanded: $gatewayExpanded) {
+            FormDisclosure(title: "Custom gateway & local server", identifier: "ap.settings.gateway.disclosure",
+                           scrollID: SettingsSearchDestination.endpoints, isExpanded: $gatewayExpanded) {
                 Text(useGateway && !gatewayManagedModel.isEmpty
                      ? "The Reader is a model the app runs itself (Settings › Models). These fields are for your own server or gateway, kept for when you choose it again."
                      : useGateway ? "The Reader is this gateway now." : "Choose the gateway as the Reader in Settings › Processing to read with it.")
@@ -250,26 +251,25 @@ struct SettingsAdvancedTab: View {
                         .accessibilityIdentifier("ap.settings.openAIPresetHelp")
                 }
             }
-            .id(SettingsSearchDestination.endpoints)
 
-            DisclosureGroup(isExpanded: $cliExpanded) {
+            FormDisclosure(title: "Command-line agent (CLI) overrides", identifier: "ap.settings.cli.disclosure",
+                           help: whyHelp("cli-fields"), isExpanded: $cliExpanded) {
                 SettingsField("CLI path") {
                     TextField("CLI path", text: $localAgentBinaryPath, prompt: Text("Optional — auto-detected if blank"))
                 }
                 SettingsField("CLI model") {
                     TextField("CLI model", text: $localAgentModel, prompt: Text("Optional — the CLI's default if blank"))
                 }
-            } label: {
-                HelpLabel("Command-line agent (CLI) overrides", help: whyHelp("cli-fields"))
             }
 
-            DisclosureGroup(isExpanded: $localSegExpanded) {
+            FormDisclosure(title: "Local segmenter server", identifier: "ap.settings.localSegmenter.disclosure",
+                           help: whyHelp("local-segmenter"), isExpanded: $localSegExpanded) {
                 LocalSegmenterControls()
-            } label: {
-                HelpLabel("Local segmenter server", help: whyHelp("local-segmenter"))
             }
 
-            DisclosureGroup(isExpanded: $clusterExpanded) {
+            FormDisclosure(title: "Institutional computing & cluster (Slurm / HPC)", identifier: "ap.settings.cluster.disclosure",
+                           help: "Configure Slurm/HPC cluster access, GPUs per job, and model fine-tuning options for the Accuracy & Cost Advisor.",
+                           isExpanded: $clusterExpanded) {
                 LayeredToggle(key: .cluster) {
                     HelpLabel("I can use a computing cluster (Slurm / HPC)",
                               help: "Shared university or institutional computers with GPUs that take jobs through a queue (such as Slurm). Enables cluster import controls and cluster options in the Accuracy & Cost Advisor.")
@@ -291,9 +291,6 @@ struct SettingsAdvancedTab: View {
                     HelpLabel("Model fine-tuning on corrections",
                               help: "Once you have corrected enough pages, a reader can be trained on your material. Most historians leave this set to No.")
                 }
-            } label: {
-                HelpLabel("Institutional computing & cluster (Slurm / HPC)",
-                          help: "Configure Slurm/HPC cluster access, GPUs per job, and model fine-tuning options for the Accuracy & Cost Advisor.")
             }
 
             Button("Manage custom models…") { showManageModels = true }
@@ -365,7 +362,9 @@ struct SettingsAdvancedTab: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
             cascadeRows
-            DisclosureGroup(isExpanded: $visionTuningExpanded) {
+            FormDisclosure(title: "Apple Vision tuning", identifier: "ap.settings.visionTuning.disclosure",
+                           help: whyHelp("vision-tuning"), scrollID: SettingsSearchDestination.visionTuning,
+                           isExpanded: $visionTuningExpanded) {
                 Toggle("Fast recognition", isOn: $visionFastRecognition)
                     .accessibilityIdentifier("ap.settings.visionFastRecognition")
                 HStack {
@@ -380,10 +379,7 @@ struct SettingsAdvancedTab: View {
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                     .accessibilityIdentifier("ap.settings.visionCustomVocabulary")
                 Text("Custom vocabulary — one word per line or comma-separated.").font(.caption2).foregroundStyle(.secondary)
-            } label: {
-                HelpLabel("Apple Vision tuning", help: whyHelp("vision-tuning"))
             }
-            .id(SettingsSearchDestination.visionTuning)
             Toggle(isOn: $preOCRedInput) {
                 HelpLabel("PDFs that already have text",
                           help: whyHelp("pre-ocred", "Process PDFs that already contain text, from a prior run or another tool: no reading calls; the embedded text is used for tagging and collection ID. Off, a dropped multi-page PDF is split into its pages, each is read again, and one PDF is rebuilt."))

@@ -618,6 +618,31 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertEqual(log.value.map { String(describing: $0) }, "0", "the log file switch is off after Reset")
     }
 
+    /// S-218 (W50.rc2-proc-s218-verify): Advanced's disclosures are buttons, which assistive technology can press,
+    /// not `DisclosureGroup` triangles, which carry no accessibility action. Each reads collapsed by default; the two
+    /// the suspect named open on a click to show their controls and close again.
+    func testAdvancedDisclosuresAreButtonsThatOpenAndClose() throws {
+        guard let settings = launch(["-useGateway", "NO", "-useLocalAgent", "NO"]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        for id in ["downloads", "gateway", "cli", "localSegmenter", "cluster", "visionTuning"] {
+            let button = settings.buttons["ap.settings.\(id).disclosure"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "\(id) is a button: \(settings.debugDescription)")
+            XCTAssertEqual("\(button.value ?? "")", "collapsed", "\(id) starts collapsed")
+        }
+        for (id, revealed) in [("downloads", "ap.settings.placeHandOnImage"), ("gateway", "ap.settings.localModel")] {
+            let button = settings.buttons["ap.settings.\(id).disclosure"].firstMatch
+            let control = settings.descendants(matching: .any)[revealed].firstMatch
+            XCTAssertFalse(control.exists, "\(revealed) is hidden while \(id) is collapsed")
+            try revealControl(button, in: settings)
+            button.click()
+            XCTAssertTrue(control.waitForExistence(timeout: 5), "opening \(id) shows \(revealed)")
+            XCTAssertEqual("\(button.value ?? "")", "expanded")
+            shoot(settings, "settings-advanced-\(id)-open")
+            button.click()
+            XCTAssertTrue(waitUntil { !control.exists }, "closing \(id) hides \(revealed) again")
+        }
+    }
+
     /// A preset fills the reader, and the rows below follow it.
     func testFastAndFreePresetChoosesAppleVision() throws {
         // No launch arguments for the reader's flags: an argument outranks what the preset writes.

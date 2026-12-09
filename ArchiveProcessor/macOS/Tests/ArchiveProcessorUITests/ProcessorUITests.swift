@@ -1287,6 +1287,9 @@ final class ProcessorUITests: XCTestCase {
 
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         let local = element("ap.settings.localModel")
+        let gateway = element("ap.settings.gateway.disclosure")
+        XCTAssertTrue(gateway.waitForExistence(timeout: 5), "Advanced has the custom gateway & local server group")
+        if !local.exists { gateway.click() }
         XCTAssertTrue(local.waitForExistence(timeout: 5), "Advanced has the switch for a model server on this Mac")
         let wasOn = checkboxValue(local) == 1
         if !wasOn { local.click() }

@@ -2873,7 +2873,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsAdvancedTab.swift` (`DisclosureGroup("Optional heavy downloads")`, `DisclosureGroup("Custom gateway & local server")`; the tab's other `DisclosureGroup`s use the same control).
 - **Observed behaviour:** Every audit of Advanced settings reported “Action is missing” on both triangles. They hide the handwriting placer download and the custom gateway and local-server fields. `SettingsSheetParts.swift`'s `SheetDisclosure` documents that a SwiftUI `DisclosureGroup` triangle carries no accessibility action. The guest Press probe skipped for want of an Accessibility grant.
 - **Would confirm or clear it:** As for S-217, expand each disclosure through accessibility activation alone in the off-screen VM and check for `ap.settings.localModel` and the handwriting-placer toggle. If confirmed, check the tab's remaining disclosures too and keep the Advanced audit clean.
-- **Status:** `open` · `W50.rc2-proc-s218-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#accessibility-activation-probe-part-9).
+- **Status:** `fixed` (2026-12-08, `W50.rc2-proc-s218-verify`). Confirmed on unpatched `9393dd17a` in the off-screen guest: with the guest agent's Accessibility grant, `ops/gui/vm-ax-press.swift` found both as `AXDisclosureTriangle`s with no actions and no writable state, so their controls could not be opened by accessibility action. A separate Claude Sonnet 5.5 review agreed; VoiceOver's synthesized-click fallback was not tested. All six of the tab's disclosures are now `FormDisclosure` buttons (`SettingsSheetParts.swift`), and AXPress on them showed the hand-placer switch, the local-model switch and Apple Vision tuning. `SettingsTabsUITests/testAdvancedDisclosuresAreButtonsThatOpenAndClose` passed, and both appearance audits had no Advanced finding. [Evidence](evidence/processor/W50.rc2-proc-s218-verify.md).
 
 ### S-219 · Escape may not close Reader's missing-text warning when the file-name field has focus
 
@@ -2979,3 +2979,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** On unpatched code, take the VM shot of the note list with the fixture's rated and unrated notes and read the Quality cells. Confirmed if the chevron comes first or the content is not at the cell's left.
 - **Would clear it:** The cell draws the rating first and the chevron after it, from the left edge of the column, and the Inline Quality test still opens the menu.
 - **Status:** `open` · `W50.rc2-notes-s230-verify`.
+
+### S-231 · Processor's first-run Skip test cannot find the interview's model download rows
+
+- **Raised:** 2026-12-08 · `W50.rc2-proc-s218-verify` · Claude Opus 5.5, from two off-screen VM runs (patched and unpatched `9393dd17a`).
+- **Where:** `ProcessorUITests/testFirstRunSkipDownloadsNothingAndServerIsInAdvanced` and the general interview's local-model rows (`-APUITestGeneralInterview -APUITestManagedOCR -APUITestFreshReader`).
+- **Suspected behaviour:** Both runs failed at the first assertion, "the interview offers the page readers", because `ap.generalInterview.download.qwen35-9b` never appeared within 10 s. No source file assigns an `ap.generalInterview.download.` identifier any more. So either the interview no longer offers the page-reader downloads, which would be a regression, or the rows lost their identifiers and the test is stale. Either way the test checks nothing past its first line, including Skip's "downloads nothing" promise.
+- **Would confirm it:** On unpatched code, in the off-screen VM, open the general interview with the test's arguments, take a shot, and read whether page-reader download rows are offered. Confirmed if they are missing, or present without the identifier the test needs.
+- **Would clear it:** The interview offers the rows under that identifier and the test passes.
+- **Status:** `open` · `W50.rc2-proc-s231-verify`.
