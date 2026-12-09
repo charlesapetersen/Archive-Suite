@@ -100,7 +100,8 @@ final class CaptureFlowUITests: XCTestCase {
         app.buttons["Retry"].tap()                     // Mac still down: fails again, nothing lost
         expectThumbs("Document page, upload failed, will retry", count: 1, timeout: 45)
         try ctl("mac-start")
-        app.buttons["Retry"].tap()
+        // The first Retry tap above exercised the control. Reconnect can drain
+        // the queue before a second tap, so require the page to arrive.
         expectThumbs("Document page, sent to Mac", count: 1, timeout: 20)
         shot("c39-retry-sent")
         try ctl("mark retry-sent")
@@ -171,7 +172,7 @@ final class CaptureFlowUITests: XCTestCase {
         shutter()
         expectThumbs("Document page, upload failed, will retry", count: 1, timeout: 45)
         app.buttons["Clear"].tap()
-        expectText("1 photo(s) have NOT been uploaded to the Mac and will be permanently lost.", timeout: 5)
+        expectText("1 photo(s) haven't been uploaded to the Mac and will be permanently lost.", timeout: 5)
         shot("clear-dialog-unsent")
         // iOS 26+ draws a confirmation dialog as a popover with no Cancel button: a tap outside it cancels.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()

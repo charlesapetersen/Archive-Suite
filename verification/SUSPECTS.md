@@ -2858,3 +2858,43 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Observed behaviour:** The real relay on host loopback closed the existing splice and tunnel at restart. Its fixed tunnel listener did not return during the test wait, so a replacement Mac tunnel could not connect. On iPhone this can leave pending cable uploads waiting after the app returns to the foreground. [Host logs and baseline comparison](evidence/core/W50.rc2-reverify-full-vm-suites.md#ios-cable-relay-host-reproduction-part-7).
 - **Would confirm or clear it:** On the unpatched headless simulator, pair through the simulated cable bridge, queue a scratch capture, background and reopen the app, then watch whether port 48628 accepts a new verified tunnel and the queue drains. Capture listener state and errors to distinguish a late bind from a lost listener. Check ordinary cable startup as the control.
 - **Status:** `open` · `W50.rc2-comp-s216-verify`. The host failure is reproduced. Simulator foreground recovery is pending.
+
+### S-217 · VoiceOver may be unable to open Notes' Advanced Connection settings
+
+- **Raised:** 2026-12-08 · Claude Part 9 (`W50.rc2-reverify-full-vm-suites`) · S2 candidate from six matching macOS 27.2 accessibility audits at `a3a403d0d`.
+- **Where:** `ArchiveNotes/macOS/Sources/ArchiveNotes/Views/NotesSettingsView.swift` (the Zotero `DisclosureGroup(isExpanded: $showsAdvancedConnection)` that holds Host and Port).
+- **Observed behaviour:** Every Light and Dark audit reported “Action is missing” on the Advanced Connection disclosure triangle. Host and Port are only reachable inside it. Processor already replaced SwiftUI disclosure triangles in its setup sheet for this reason (`SheetDisclosure`, W47.settings-panels). A guest probe that would perform the accessibility Press action skipped because the guest test runner has no Accessibility grant, so activation is unproven either way.
+- **Would confirm or clear it:** In the off-screen VM, open Settings ▸ Zotero and try to expand Advanced Connection through the accessibility action alone (VoiceOver activation, or an accessibility-API Press from a granted runner), then check that Host and Port appear. Confirmed if no action or writable expanded state exists. Cleared if activation reveals both fields. Keep the audit clean afterwards.
+- **Status:** `open` · `W50.rc2-notes-s217-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#accessibility-activation-probe-part-9).
+
+### S-218 · VoiceOver may be unable to open two Processor Advanced settings disclosures
+
+- **Raised:** 2026-12-08 · Claude Part 9 (`W50.rc2-reverify-full-vm-suites`) · S2 candidate from four matching macOS 27.2 accessibility audits at `a3a403d0d`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsAdvancedTab.swift` (`DisclosureGroup("Optional heavy downloads")`, `DisclosureGroup("Custom gateway & local server")`; the tab's other `DisclosureGroup`s use the same control).
+- **Observed behaviour:** Every audit of Advanced settings reported “Action is missing” on both triangles. They hide the handwriting placer download and the custom gateway and local-server fields. `SettingsSheetParts.swift`'s `SheetDisclosure` documents that a SwiftUI `DisclosureGroup` triangle carries no accessibility action. The guest Press probe skipped for want of an Accessibility grant.
+- **Would confirm or clear it:** As for S-217, expand each disclosure through accessibility activation alone in the off-screen VM and check for `ap.settings.localModel` and the handwriting-placer toggle. If confirmed, check the tab's remaining disclosures too and keep the Advanced audit clean.
+- **Status:** `open` · `W50.rc2-proc-s218-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#accessibility-activation-probe-part-9).
+
+### S-219 · Escape may not close Reader's missing-text warning when the file-name field has focus
+
+- **Raised:** 2026-12-08 · Claude Part 9 (`W50.rc2-reverify-full-vm-suites`) · S3 suspect from one full-suite failure at `a3a403d0d`.
+- **Where:** Reader's PDF missing-text warning popover; `ArchiveReaderUITests` `testPDFWarningExplainsMissingTextAndOffersActions`.
+- **Observed behaviour:** The popover showed its explanation, Open Document and Reveal in Finder, but Escape left it open while the file-name field held keyboard focus, and the final assertion failed.
+- **Would confirm or clear it:** In the off-screen VM, open the warning on a scratch text-less PDF, record which element has focus, and press Escape. Confirmed if the popover stays open with focus inside it. Cleared if the test's focus precondition is wrong and Escape closes the popover once it is the focused window.
+- **Status:** `open` · `W50.rc2-reader-s219-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#reader-continuation-part-2).
+
+### S-220 · A Processor saved-model warning may persist after choosing a replacement
+
+- **Raised:** 2026-12-08 · Claude Part 9 (`W50.rc2-reverify-full-vm-suites`) · S3 suspect from one group 2 failure at `a3a403d0d`.
+- **Where:** Processor's saved-model replacement warning and its route picker (Processor group 2 of the Part 8 full suite).
+- **Observed behaviour:** The test selected a replacement in the picker, but the warning stayed through the assertion. The record could not tell whether the click reached the intended picker.
+- **Would confirm or clear it:** In the off-screen VM, scope the selection to the warning's own picker, confirm the saved route changed, and check the warning. Confirmed if the warning stays after the route changes. Cleared if a correctly scoped selection removes it.
+- **Status:** `open` · `W50.rc2-proc-s220-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#processor-part-8-group-2-of-4).
+
+### S-221 · Notes' list may need horizontal scrolling at minimum width
+
+- **Raised:** 2026-12-08 · Claude Part 9 (`W50.rc2-reverify-full-vm-suites`) · S3 suspect from the Inline Quality recording at `a3a403d0d`.
+- **Where:** Archive Notes' note list columns (the Quality column) beside the sidebar.
+- **Observed behaviour:** The Inline Quality test's recording shows the Quality column clipped at the right edge of the list with a horizontal scrollbar. The suite's surface budget allows no horizontal scroll for default columns on a 13–14" laptop.
+- **Would confirm or clear it:** In the off-screen VM, open the generated fixture at the default window size for a 13" display with the sidebar shown and the default columns. Confirmed if any default column needs horizontal scrolling. Cleared if only the test's minimum-width window clips it.
+- **Status:** `open` · `W50.rc2-notes-s221-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#notes-part-5-chunk-2-of-4).
