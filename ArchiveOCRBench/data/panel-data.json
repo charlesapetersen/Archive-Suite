@@ -39136,6 +39136,19 @@
     "truth_chars": 15347,
     "terms_found": 0,
     "terms": 4
+   },
+   {
+    "stratum": "N7",
+    "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+    "setting": "Card prompt OCR:, temperature 0",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.7511100642928303,
+    "word_f1": 0.7966757494286105,
+    "chars_read": 13789,
+    "truth_chars": 15347,
+    "terms_found": 4,
+    "terms": 4
    }
   ],
   "specialists": [

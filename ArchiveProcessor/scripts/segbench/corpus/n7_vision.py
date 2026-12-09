@@ -20,7 +20,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import common as C               # noqa: E402
 import extension_manifest as E   # noqa: E402
-import ocr_panel_score as S      # noqa: E402
 
 RESULTS = HERE.parents[2] / 'segbench-results' / 'bench-corpus'
 RUN = C.CACHE / 'extension-v1' / 'routes'
@@ -69,6 +68,7 @@ def reading(path):
 def report():
     """Writes ext-n7-apple-vision.json: one summary row per setting (the bench page's extension score table,
     ArchiveOCRBench/build.py reads every ext-*.json here) and per-page scores. No text leaves the cache."""
+    import ocr_panel_score as S   # needs sacrebleu, which the MLX venv importing pages() lacks
     rows, per_page = [], {}
     truth_chars = sum(r['truth_chars'] for r, _, _ in pages())
     for key, lang in SETTINGS.items():

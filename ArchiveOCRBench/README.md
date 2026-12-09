@@ -526,6 +526,8 @@ cholera terms, dates and vertical column order. Below the coverage, an extension
 measured on a stratum, built from every `ext-*.json` in `segbench-results/bench-corpus/`. On N7, Apple Vision
 reads no vertical columns: 61 of 15,347 characters with Japanese named and none of four search terms
 ([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md)).
+PaddleOCR-VL 1.6, run on this Mac, reads the columns in order: 75.11% NES on 39 of 40 spreads and all four terms
+([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-paddleocr-vl.md)).
 [N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected
