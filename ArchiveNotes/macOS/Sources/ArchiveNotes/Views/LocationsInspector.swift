@@ -14,7 +14,7 @@ struct LocationsInspector: View {
         VStack(alignment: .leading, spacing: 4) {
             if folders.isEmpty {
                 Text("Not filed in a folder")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.primary)
                     .help("Reachable under All Notes.")
                     .accessibilityIdentifier("an.detail.locations")
             } else if folders.count == 1, let folder = folders.first {
@@ -22,7 +22,7 @@ struct LocationsInspector: View {
                 // rather than the HStack so macOS SwiftUI does not shadow `an.locations.remove.<id>`.
                 HStack(spacing: 6) {
                     Text("Folder:")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                         .accessibilityIdentifier("an.detail.locations")
                     Button(folder.name) { nav.visitScope(.folder(folder.id)) }
                         .buttonStyle(.link).font(.caption)

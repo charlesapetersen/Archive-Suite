@@ -331,7 +331,7 @@ struct NoteMetadataInspector: View {
                         if ref.passageCount > 1 {
                             Text("\(ref.passageCount) passages")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                         }
                     }
                 }
@@ -731,6 +731,8 @@ private struct AdditionalDateField<Messages: View>: View {
 
 /// The inspector's last section (W49.notes-polish-small; compressed to a 1-line secondary footer in
 /// W52.ux-notes-calm): word count + last modified date, with full character count and creation date in tooltip.
+/// Primary, not secondary, text: the secondary label colour measured 3.90:1 here in Light, under AA's 4.5:1
+/// (W50.rc2-notes-contrast; the caption size keeps the footer quiet).
 struct NoteInfoSection: View {
     let item: ItemSummary
     let counts: NoteTextStats.Counts?
@@ -745,7 +747,7 @@ struct NoteInfoSection: View {
                 .accessibilityIdentifier("an.inspector.info.modified")
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.primary)
         .lineLimit(1)
         .truncationMode(.tail)
         .help("\(countsText) · Created \(Self.timestamp(item.created))")
