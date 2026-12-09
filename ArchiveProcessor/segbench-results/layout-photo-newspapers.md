@@ -8,7 +8,7 @@ no paid call; the truth's two drafts were bought for W46.newspaper-photo-truth o
 
 ## What this says
 
-- **Status: the DocLayout-YOLO arm is not run yet.** The app's scan detector (`doclayout-yolo-1280.tgz`, the published model download) is not on this Mac and this session could not fetch it, so the detector comparison the item asks for is still open. What follows is PP-DocLayoutV3 against the whole page and against itself without the quad. No routing changes on this evidence.
+- **The two detectors tie on photographed clippings, leaning PP-DocLayoutV3; photographs keep it.** On the same quad-corrected images PP-DocLayoutV3's plan scores 76.0 strict NES against 71.3 for DocLayout-YOLO's, +4.7 [-0.5, +11.1] (wins 8 / 7), recall +1.2 [-0.5, +3.7], precision +4.3 [-0.4, +12.7]. Both beat the whole page (DocLayout-YOLO +14.0 [+1.4, +27.0]). DocLayout-YOLO makes fewer, larger regions (198 against 351, 8 outside crops against 24) covering more of the lines (95.2% against 85.6%), yet 4 of its pages had a request run to the token cap against 2, and it took 43 s to detect against 25 s. The stage rule (13-stage-rules/03-layout.md §6) switches photographs only if another detector clears PP-DocLayoutV3 beyond its interval after the quad; it does not, so photographs keep PP-DocLayoutV3 and no routing changes. On the 15 L9 scans DocLayout-YOLO leads by 4.6 [+1.1, +8.0] (layout-pair-newspapers.md; scans reported separately, never pooled), so it stays the optional scan detector.
 - **A plan beats the whole page on photographed clippings.** PP-DocLayoutV3's plan scores 76.0 strict NES against 57.3 for the whole page, +18.7 [+6.8, +31.8], ahead on 11 of 19 pages, and reads 86.5% of the agreed words against 69.9%. Most of the whole page's loss is 7 pages whose single request ran to its token cap (a repetition loop on a dense page); on short pages the two tie. The bench loop has no repetition guard and the app's Mac route does, so the whole page's deficit here is an upper bound.
 - **The kind gate sends almost every clipping whole.** The app's page-kind classifier calls 2 of 19 of these photographs newspapers (the rest printed), so as the app routes them today they score 61.4, +4.1 [+0.0, +12.4] over the whole page: the plan's gain is mostly not reached. On these pages the gate, not the detector, is the larger lever.
 - **The quad does not pay on these clippings.** Without it PP-DocLayoutV3's plan scores 77.9 (quad minus no quad -1.9 [-12.5, +6.9], a tie) and reads more of the agreed words (quad minus no quad on recall -7.7 [-19.2, -0.4]). The app's quad is not found on 4 of 19 photographs, which the app then reads whole; the no-quad plan there instead gives +1.8 [-5.7, +11.5] strict and +5.1 [-0.3, +15.4] recall against the quad plan over the 19 pages, a tie. On Real5's skewed modern print the quad lifted PP-DocLayoutV3 by 7.4 points (layout-photo.md); these clippings are mostly photographed square on.
@@ -21,7 +21,7 @@ no paid call; the truth's two drafts were bought for W46.newspaper-photo-truth o
 | whole page | 19 | 57.3 | 69.9 | 66.2 | 0.12 (16) | 0 | 7 | 19 | 360 |
 | PP-DocLayoutV3 plan | 19 | 76.0 | 86.5 | 93.0 | 0.07 (19) | 4 | 2 | 372 | 230 |
 | PP-DocLayoutV3 plan, no quad | 19 | 77.9 | 94.2 | 95.8 | 0.11 (19) | 0 | 1 | 560 | 214 |
-| DocLayout-YOLO plan | not run: 19 pages missing | | | | | | | | |
+| DocLayout-YOLO plan | 19 | 71.3 | 85.3 | 88.8 | 0.10 (19) | 4 | 4 | 209 | 243 |
 | as the app routes it today | 19 | 61.4 | 75.1 | 71.3 | 0.12 (17) | 1 | 6 | 84 | 337 |
 | PP-DocLayoutV3 plan, no-quad plan where the quad fails | 19 | 77.8 | 91.5 | 93.7 | 0.13 (19) | 0 | 1 | 512 | 219 |
 
@@ -34,6 +34,8 @@ Ceiling: each drafter's own text scores 89.3 and 93.4 strict NES against the agr
 | pair | strict NES | recall | precision | wins first / second |
 |---|---:|---:|---:|---:|
 | PP-DocLayoutV3 plan − whole page | +18.7 [+6.8, +31.8] | +16.6 [+3.1, +33.1] | +26.9 [+10.9, +44.8] | 11 / 4 |
+| DocLayout-YOLO plan − whole page | +14.0 [+1.4, +27.0] | +15.4 [+2.3, +31.6] | +22.6 [+7.4, +40.2] | 12 / 3 |
+| PP-DocLayoutV3 plan − DocLayout-YOLO plan | +4.7 [-0.5, +11.1] | +1.2 [-0.5, +3.7] | +4.3 [-0.4, +12.7] | 8 / 7 |
 | PP-DocLayoutV3 plan − PP-DocLayoutV3 plan, no quad | -1.9 [-12.5, +6.9] | -7.7 [-19.2, -0.4] | -2.8 [-7.8, +0.3] | 10 / 9 |
 | PP-DocLayoutV3 plan, no-quad plan where the quad fails − PP-DocLayoutV3 plan | +1.8 [-5.7, +11.5] | +5.1 [-0.3, +15.4] | +0.7 [-0.0, +2.1] | 1 / 3 |
 | as the app routes it today − whole page | +4.1 [+0.0, +12.4] | +5.2 [+0.0, +15.6] | +5.2 [+0.0, +15.5] | 1 / 0 |
@@ -44,12 +46,17 @@ Ceiling: each drafter's own text scores 89.3 and 93.4 strict NES against the agr
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | PP-DocLayoutV3 plan | 19 | 4 | 351 | 344 | 24 | 85.6 | 69 | 25 | 2 | 15 |
 | PP-DocLayoutV3 plan, no quad | 19 | 0 | 494 | 492 | 68 | 91.5 | 84 | 31 | 2 | 15 |
+| DocLayout-YOLO plan | 19 | 4 | 198 | 197 | 8 | 95.2 | 82 | 43 | 2 | 15 |
 
 PP-DocLayoutV3 plan fallbacks: geometry (4).
 
 PP-DocLayoutV3 plan: the page-kind classifier's calls on these images: newspapers 2, printed 17.
 
 PP-DocLayoutV3 plan, no quad: the page-kind classifier's calls on these images: newspapers 2, printed 17.
+
+DocLayout-YOLO plan fallbacks: geometry (4).
+
+DocLayout-YOLO plan: the page-kind classifier's calls on these images: newspapers 2, printed 17.
 
 ## The two read-poorly warnings on these photographs
 
@@ -63,6 +70,8 @@ Regions: Vision on the plan images, 1 − NES ≥ 0.45. Whole: Vision on 3 × 3 
 | PP-DocLayoutV3 plan | recall | 19 | 2 | 2 | 17 | 0 |
 | PP-DocLayoutV3 plan, no quad | strict NES | 19 | 4 | 1 | 15 | 1 |
 | PP-DocLayoutV3 plan, no quad | recall | 19 | 0 | 0 | 19 | 2 |
+| DocLayout-YOLO plan | strict NES | 4 | 1 | 1 | 3 | 0 |
+| DocLayout-YOLO plan | recall | 4 | 1 | 1 | 3 | 0 |
 | as the app routes it today | strict NES | 19 | 7 | 6 | 12 | 4 |
 | as the app routes it today | recall | 19 | 4 | 4 | 15 | 6 |
 | PP-DocLayoutV3 plan, no-quad plan where the quad fails | strict NES | 19 | 5 | 1 | 14 | 0 |

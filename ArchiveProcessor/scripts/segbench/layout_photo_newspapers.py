@@ -430,6 +430,21 @@ def what_this_says(s: dict) -> list[str]:
                  'the published model download) is not on this Mac and this session could not fetch it, so the detector '
                  'comparison the item asks for is still open. What follows is PP-DocLayoutV3 against the whole page and '
                  'against itself without the quad. No routing changes on this evidence.')
+    else:
+        py, yw, yl = P['pp|yolo'], P['yolo|whole'], s['plans']['yolo']
+        L.append(f"- **The two detectors tie on photographed clippings, leaning PP-DocLayoutV3; photographs keep it.** "
+                 f"On the same quad-corrected images PP-DocLayoutV3's plan scores {_f(A['pp']['nes'])} strict NES "
+                 f"against {_f(A['yolo']['nes'])} for DocLayout-YOLO's, {_d(py['nes'])} (wins {py['wins'][0]} / "
+                 f"{py['wins'][1]}), recall {_d(py['recall'])}, precision {_d(py['precision'])}. Both beat the whole page "
+                 f"(DocLayout-YOLO {_d(yw['nes'])}). DocLayout-YOLO makes fewer, larger regions ({yl['regions']} against "
+                 f"{pl['regions']}, {yl['fill_crops']} outside crops against {pl['fill_crops']}) covering more of the lines "
+                 f"({_f(yl['coverage'])}% against {_f(pl['coverage'])}%), yet {A['yolo']['capped']} of its pages had a "
+                 f"request run to the token cap against {A['pp']['capped']}, and it took {yl['detect_seconds']:.0f} s to "
+                 f"detect against {pl['detect_seconds']:.0f} s. The stage rule (13-stage-rules/03-layout.md §6) switches "
+                 "photographs only if another detector clears PP-DocLayoutV3 beyond its interval after the quad; it does "
+                 "not, so photographs keep PP-DocLayoutV3 and no routing changes. On the 15 L9 scans DocLayout-YOLO leads "
+                 "by 4.6 [+1.1, +8.0] (layout-pair-newspapers.md; scans reported separately, never pooled), so it stays "
+                 "the optional scan detector.")
     L.append(f"- **A plan beats the whole page on photographed clippings.** PP-DocLayoutV3's plan scores "
              f"{_f(A['pp']['nes'])} strict NES against {_f(A['whole']['nes'])} for the whole page, "
              f"{_d(P['pp|whole']['nes'])}, ahead on {P['pp|whole']['wins'][0]} of {A['pp']['n']} pages, and reads "
