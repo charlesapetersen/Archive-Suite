@@ -27,8 +27,15 @@ enum NewspaperLayoutTestDriver {
     /// W46.layout-partition-score: the exact images `NewspaperPagePlan.prepare` gives the reader, copied out for a
     /// bench reader, with the kind gate, the raw detector regions (for the raw-region control) and the partition's
     /// counts. Input pages are only read; everything is written under `out`, which the script makes in scratch.
+    /// W46.layout-photo-newspapers: `NEWSPAPER_PLAN_PHOTOGRAPHED=1` prepares every page as a photograph (the quad and
+    /// perspective correction first) and `NEWSPAPER_PLAN_DETECTOR=yolo` uses DocLayout-YOLO, so both detectors see
+    /// the same corrected image. In photograph mode a plan that cannot be made is a result (the app reads that page
+    /// whole), recorded as `fallback` in plan.json, not a failure.
     private static func dumpPlans(list: URL, out: URL) async {
         var log: [String] = [], failures = 0
+        let env = ProcessInfo.processInfo.environment
+        let photographed = env["NEWSPAPER_PLAN_PHOTOGRAPHED"] == "1"
+        let detector: NewspaperDetector = env["NEWSPAPER_PLAN_DETECTOR"] == "yolo" ? .docLayoutYOLO : .ppDocLayoutV3
         let pages = ((try? String(contentsOf: list, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
         for line in pages where !line.isEmpty {
             let parts = line.split(separator: "\t").map(String.init)
@@ -39,8 +46,21 @@ enum NewspaperLayoutTestDriver {
                 try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
                 let kind = await PageKindClassifier.classify(url: url)
                 let started = Date()
-                let plan = try await NewspaperPageReader.queue.run {
-                    try NewspaperPagePlan.prepare(url, photographed: false, isCancelled: { false })
+                let plan: NewspaperPagePlan
+                do {
+                    plan = try await NewspaperPageReader.queue.run {
+                        try NewspaperPagePlan.prepare(url, photographed: photographed, detector: detector, isCancelled: { false })
+                    }
+                } catch where photographed {
+                    let record: [String: Any] = [
+                        "id": id, "fallback": "\(error)", "detector": detector.rawValue, "photographed": true,
+                        "kind": kind?.kind.rawValue ?? NSNull(), "kind_confidence": kind?.confidence ?? NSNull(),
+                        "kind_photographed": kind?.photographed ?? NSNull(), "uses_regions": NewspaperPagePlan.usesRegions(kind),
+                        "prepare_seconds": Date().timeIntervalSince(started)]
+                    try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+                        .write(to: dest.appendingPathComponent("plan.json"))
+                    log.append("FALLBACK \(id): \(error)")
+                    continue
                 }
                 let prepareSeconds = Date().timeIntervalSince(started)
                 defer { plan.removeScratch() }
@@ -51,8 +71,13 @@ enum NewspaperLayoutTestDriver {
                 }
                 // Diagnostics only, recomputed with the plan's own static functions on a second detection.
                 let geometry = try await NewspaperPageReader.queue.run { () throws -> Data in
-                    guard let image = PageKindClassifier.loadImage(url) else { throw NewspaperPagePlan.Failure.image }
-                    let regions = try NewspaperLayout.detect(image: image)
+                    guard let upright = PageKindClassifier.loadImage(url),
+                          let image = photographed ? NewspaperPagePlan.quad(upright) : upright else {
+                        throw NewspaperPagePlan.Failure.image
+                    }
+                    let detectStarted = Date()
+                    let regions = try detector.detect(image, isCancelled: { false })
+                    let detectSeconds = Date().timeIntervalSince(detectStarted)
                     let raw = regions.compactMap { NewspaperPagePlan.pixelBox($0.box, width: image.width, height: image.height) }
                     var kept: [CGRect] = []
                     for box in raw where NewspaperPagePlan.unionArea(kept.map { box.intersection($0) }) < box.width * box.height - 0.5 {
@@ -70,7 +95,7 @@ enum NewspaperLayoutTestDriver {
                     let record: [String: Any] = [
                         "width": image.width, "height": image.height, "vision_lines": vision.count,
                         "fill_lines": owners.filter { $0 == nil }.count, "split_lines": split.count, "kept": kept.count,
-                        "coverage_crops": crops.count,
+                        "coverage_crops": crops.count, "detect_seconds": detectSeconds,
                         "regions": regions.map { ["box": [$0.box.minX, $0.box.minY, $0.box.maxX, $0.box.maxY],
                                                   "order": $0.order, "label": $0.label, "score": $0.score] as [String: Any] }]
                     return try JSONSerialization.data(withJSONObject: record)
@@ -81,6 +106,9 @@ enum NewspaperLayoutTestDriver {
                 record["id"] = id
                 record["kind"] = kind?.kind.rawValue ?? NSNull()
                 record["kind_confidence"] = kind?.confidence ?? NSNull()
+                record["kind_photographed"] = kind?.photographed ?? NSNull()
+                record["detector"] = detector.rawValue
+                record["photographed"] = photographed
                 record["uses_regions"] = NewspaperPagePlan.usesRegions(kind)
                 record["plan_regions"] = plan.regionCount
                 record["coverage"] = plan.coverage ?? NSNull()
