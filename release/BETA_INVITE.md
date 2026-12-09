@@ -19,10 +19,17 @@ phone so we can share the right installer. We’ll send the private downloads an
    [practice scans](../docs/sample-mini-archive.zip?raw=true) to make a searchable document,
    find a word in Reader, and write a note that opens the source page. Try a few pages of your
    own if you like. Keep originals safe and work from copies you’re allowed to use.
-3. Reply to the invitation with one entry per issue. A successful step or a confusing moment
-   that you managed to get past is worth recording too.
+3. Send one report per issue through **your private report link** (below). A successful step or
+   a confusing moment that you managed to get past is worth recording too.
 
-## Copy and fill in for each issue
+**Your private report link** · ______ *(the organizer puts each tester's own link here)*
+
+The link opens a short form in any web browser, with no sign-in. What you type is saved as you go,
+so you can come back to it from another computer. It also shows how to attach a screenshot, the
+app’s troubleshooting file, or the file a Mac saves when an app quits unexpectedly. Please keep the
+link to yourself.
+
+## If the link doesn’t work, reply with this for each issue
 
 - App and version (open the app menu and choose **About**) · ______
 - Mac or phone model and system version · ______
@@ -32,7 +39,7 @@ phone so we can share the right installer. We’ll send the private downloads an
 - Could I continue? If so, how? · ______
 - Screenshot or troubleshooting file, if safe to share · ______
 
-Use **Help ▸ Report a Bug / Send Feedback…** in the affected Mac app. To save a file for your reply,
-choose **Help ▸ Export Logs…**, pick a location in the save window, and attach the saved file if it
-contains nothing private. The words on a warning are often enough. Keep unpublished scans and
-personal information out of shared screenshots and attachments.
+To save the app’s troubleshooting file, choose **Help ▸ Export Logs…** in the affected Mac app,
+pick a location in the save window, and attach the saved file. It holds the app’s recent messages,
+not your documents. The words on a warning are often enough. Keep unpublished scans and personal
+information out of screenshots and attachments.

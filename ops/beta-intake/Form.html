@@ -255,6 +255,7 @@
   function keepLocal() {
     var d = collect();
     d.baseRev = state.rev;
+    d.draftId = state.draftId;
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (e) {}
   }
   function adopt(r) {
@@ -280,6 +281,9 @@
         if (r.conflict) return showConflict(r.server);
         adopt(r);
       }, function (err) {
+        if (/no longer active/.test(err && err.message || '')) {
+          return setStatus('This link has been turned off. Please reply to your invitation email instead.', true);
+        }
         setStatus('Not saved yet — will try again. Your words are also kept in this browser.', true);
         clearTimeout(retryTimer);
         retryTimer = setTimeout(function () { save(); }, 5000);
@@ -340,11 +344,11 @@
       return;
     }
     clearTimeout(saveTimer);
-    $('send').disabled = true;
+    setBusy(true);
     enqueue(function () {
       setStatus('Sending…');
       return call('submitReport', TOKEN, d, state.rev, !!force, navigator.userAgent).then(function (r) {
-        $('send').disabled = false;
+        setBusy(false);
         if (r.conflict) return showConflict(r.server);
         try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
         $('thanks').textContent = 'Thank you — your report was sent (reference ' + r.reportId + '). The form is ready for the next one.';
@@ -354,10 +358,17 @@
         window.scrollTo(0, 0);
         return call('getState', TOKEN).then(function (s) { renderSent(s.submitted); setStatus('Sent ' + timeOf(r.submittedAt)); });
       }, function (err) {
-        $('send').disabled = false;
+        setBusy(false);
         setStatus('Not sent: ' + (err && err.message || err), true);
       });
     });
+  }
+
+  // While a report is being sent, the fields are locked so nothing typed is lost when the form clears.
+  function setBusy(busy) {
+    $('send').disabled = busy;
+    fieldEls.concat(Array.prototype.slice.call(document.querySelectorAll('input[name=severity], #files')))
+      .forEach(function (el) { el.disabled = busy; });
   }
 
   function downloadBackup() {
@@ -419,7 +430,8 @@
         fill(local); unsaved = true;
         setStatus('Restored words that had not been saved yet');
       }
-    } else if (local) {
+    } else if (local && !local.draftId) {
+      // Only words that never reached Drive; a local copy of a draft Drive knew has since been sent.
       fill(local);
       setStatus('Restored the words kept in this browser');
     } else {
@@ -428,7 +440,8 @@
     renderFiles();
     renderSent(s.submitted || []);
     state.loaded = true;
-    if (unsaved || (!s.draft && local)) save();
+    if (!s.draft && local && local.draftId) { try { localStorage.removeItem(LOCAL_KEY); } catch (e) {} }
+    if (unsaved || (!s.draft && local && !local.draftId)) save();
   }, function (err) {
     setStatus('This page could not load your report: ' + (err && err.message || err), true);
   });

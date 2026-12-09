@@ -115,7 +115,9 @@ const testScript = `
     await wait(1300);
 
     $('send').click();
+    check('fields are locked while sending', $('tried').disabled && $('send').disabled);
     await wait(600);
+    check('fields unlock after sending', !$('tried').disabled && !$('send').disabled);
     var st = server();
     check('sending clears the draft', st.draft === null);
     check('the sent report is listed', st.submitted.length === 1 && $('sent').children.length === 1 && !$('sentCard').classList.contains('hidden'));
@@ -128,6 +130,14 @@ const testScript = `
     $('send').click();
     await wait(200);
     check('an empty report is not sent', (window.ALERTS || []).length === 1 && server().submitted.length === 1);
+    MOCK.store.TESTERS = JSON.stringify({ ${JSON.stringify(TOKEN)}: { name: 'Ada Tester', revoked: 'now' } });
+    type('tried', 'after revoke');
+    await wait(1500);
+    check('a turned-off link says so and stops retrying', /turned off/.test($('status').textContent));
+    var calls = 0, realSave = window.saveDraft;
+    window.saveDraft = function () { calls++; return realSave.apply(null, arguments); };
+    await wait(6000);
+    check('no retry loop after turn-off', calls === 0);
   } catch (e) {
     lines.push('FAIL exception: ' + e + ' ' + e.stack); failed++;
   }
@@ -137,7 +147,7 @@ const testScript = `
 
 const form = readFileSync(join(appDir, 'Form.html'), 'utf8');
 const rendered = renderTemplate(form, { token: TOKEN, testerName: 'Ada <Tester>', contactEmail: 'owner@example.com',
-  maxAttachmentMB: 15, maxAttachments: 8 });
+  maxAttachmentMB: 10, maxAttachments: 8 });
 if (!rendered.includes('For Ada &lt;Tester&gt;.')) throw new Error('tester name was not escaped');
 const tmp = mkdtempSync(join(tmpdir(), 'beta-form-'));
 const testPage = join(tmp, 'test.html');

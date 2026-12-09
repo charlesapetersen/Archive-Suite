@@ -6,6 +6,9 @@
  * sees only a short "this link isn't working" page. Sessions read submitted reports through the
  * pull endpoint `<web app URL>?pull=<pull token>` (see README.md and pull-reports.py).
  *
+ * Files are opened by the IDs kept in script properties, never looked up by name: Drive's name
+ * search can lag just after a file is created, and a second autosave would then make a duplicate.
+ *
  * Drive layout under the root folder:
  *   drafts/<testerKey>.json                    the report a tester is writing (autosaved)
  *   drafts/<testerKey>-<draftId>/              its attachments until it is sent
@@ -17,7 +20,8 @@
 
 var REPORT_SCHEMA = 'archive-suite-beta-report/1';
 var DRAFT_SCHEMA = 'archive-suite-beta-draft/1';
-var MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+var MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+var MAX_TESTER_BYTES = 300 * 1024 * 1024;   // all of one tester's uploads, across reports
 var MAX_ATTACHMENTS = 8;
 var MAX_FIELD_CHARS = 20000;
 var FIELD_NAMES = ['title', 'app', 'appVersion', 'device', 'tried', 'expected', 'happened',
@@ -96,12 +100,19 @@ function uploadAttachment(token, name, mimeType, base64) {
     if (current.attachments.length >= MAX_ATTACHMENTS) {
       throw new Error('A report can carry at most ' + MAX_ATTACHMENTS + ' files.');
     }
-    var folder = childFolder_(draftsFolder_(), key + '-' + current.draftId);
+    var used = Number(props_().getProperty('USED_' + key) || 0);
+    if (used + bytes.length > MAX_TESTER_BYTES) {
+      throw new Error('You have attached as much as this form can hold. Please email further files instead.');
+    }
+    var folder = current.filesFolderId ? DriveApp.getFolderById(current.filesFolderId)
+      : draftsFolder_().createFolder(key + '-' + current.draftId);
+    current.filesFolderId = folder.getId();
     var safe = safeFileName_(name);
     var file = folder.createFile(Utilities.newBlob(bytes, String(mimeType || 'application/octet-stream'), safe));
     var att = { fileId: file.getId(), name: safe, mimeType: file.getMimeType(), size: bytes.length,
       uploadedAt: new Date().toISOString() };
     current.attachments.push(att);
+    props_().setProperty('USED_' + key, String(used + bytes.length));
     current.rev = (current.rev || 0) + 1;
     current.savedAt = att.uploadedAt;
     writeDraft_(key, current);
@@ -127,12 +138,17 @@ function removeAttachment(token, fileId) {
   });
 }
 
-/** Saves the draft one last time, files it as a report, and clears the draft. */
+/**
+ * Saves the draft one last time, files it as a report, and clears the draft. The draft is marked
+ * with its report ID before the report is listed, so a retry after a failure part way (a time
+ * limit, a Drive error) finishes that same report instead of filing a second one.
+ */
 function submitReport(token, draft, baseRev, force, userAgent) {
   var tester = requireTester_(token);
   var key = testerKey_(token);
   return withLock_(function () {
     var current = readDraft_(key);
+    if (current && current.submittedAs) return finishSubmit_(key, current);
     if (current && current.rev !== baseRev && !force) {
       return { ok: false, conflict: true, server: current };
     }
@@ -143,11 +159,6 @@ function submitReport(token, draft, baseRev, force, userAgent) {
     var now = new Date();
     var reportId = Utilities.formatDate(now, 'UTC', "yyyyMMdd'T'HHmmss'Z'") + '-' + d.draftId.slice(0, 8);
     var folder = reportsFolder_().createFolder(reportId + ' ' + safeFileName_(tester.name));
-    var attachments = d.attachments.map(function (a) {
-      var f = DriveApp.getFileById(a.fileId);
-      f.moveTo(folder);
-      return a;
-    });
     var report = {
       schema: REPORT_SCHEMA,
       reportId: reportId,
@@ -156,24 +167,40 @@ function submitReport(token, draft, baseRev, force, userAgent) {
       startedAt: d.startedAt,
       severity: d.severity,
       fields: d.fields,
-      attachments: attachments,
+      attachments: d.attachments,
       userAgent: String(userAgent || '').slice(0, 500)
     };
     var reportFile = folder.createFile('report.json', JSON.stringify(report, null, 2), 'application/json');
-    var index = readIndex_();
-    index.push({ reportId: reportId, testerKey: key, tester: tester.name, title: d.fields.title,
-      severity: d.severity, submittedAt: report.submittedAt, folderId: folder.getId(),
-      reportFileId: reportFile.getId() });
-    writeIndex_(index);
-    if (current) {
-      var draftFile = findFile_(draftsFolder_(), key + '.json');
-      if (draftFile) draftFile.setTrashed(true);
-      var attFolder = findFolder_(draftsFolder_(), key + '-' + current.draftId);
-      if (attFolder) attFolder.setTrashed(true);
-    }
-    return { ok: true, reportId: reportId, submittedAt: report.submittedAt };
+    d.submittedAs = { reportId: reportId, submittedAt: report.submittedAt, folderId: folder.getId(),
+      reportFileId: reportFile.getId(), title: d.fields.title, severity: d.severity, tester: tester.name };
+    d.rev += 1;
+    writeDraft_(key, d);
+    return finishSubmit_(key, d);
   });
 }
+
+/** Moves the files beside report.json, lists the report once, and removes the draft. Repeatable. */
+function finishSubmit_(key, d) {
+  var s = d.submittedAs;
+  var folder = DriveApp.getFolderById(s.folderId);
+  d.attachments.forEach(function (a) {
+    var f = DriveApp.getFileById(a.fileId);
+    if (!inAllowedFolder_(f, oneKey_(s.folderId))) f.moveTo(folder);
+  });
+  var index = readIndex_();
+  if (!index.some(function (r) { return r.reportId === s.reportId; })) {
+    index.push({ reportId: s.reportId, testerKey: key, tester: s.tester, title: s.title,
+      severity: s.severity, submittedAt: s.submittedAt, folderId: s.folderId, reportFileId: s.reportFileId });
+    writeIndex_(index);
+  }
+  if (d.filesFolderId) DriveApp.getFolderById(d.filesFolderId).setTrashed(true);
+  var draftId = props_().getProperty('DRAFT_' + key);
+  if (draftId) DriveApp.getFileById(draftId).setTrashed(true);
+  props_().deleteProperty('DRAFT_' + key);
+  return { ok: true, reportId: s.reportId, submittedAt: s.submittedAt };
+}
+
+function oneKey_(k) { var o = {}; o[k] = true; return o; }
 
 // ---- pull endpoint for sessions --------------------------------------------------------------
 
@@ -194,13 +221,20 @@ function pullResponse_(p) {
       base64: Utilities.base64Encode(file.getBlob().getBytes()) });
   }
   var since = String(p.since || '');
+  var unreadable = [];
   var reports = readIndex_().filter(function (r) { return !since || r.submittedAt > since; })
     .map(function (r) {
-      var report = JSON.parse(DriveApp.getFileById(r.reportFileId).getBlob().getDataAsString());
-      report.folderId = r.folderId;
-      return report;
-    });
-  return json_({ ok: true, schema: REPORT_SCHEMA, generatedAt: new Date().toISOString(), reports: reports });
+      try {
+        var report = JSON.parse(DriveApp.getFileById(r.reportFileId).getBlob().getDataAsString());
+        report.folderId = r.folderId;
+        return report;
+      } catch (err) {
+        unreadable.push({ reportId: r.reportId, error: String(err && err.message || err) });
+        return null;
+      }
+    }).filter(function (r) { return r; });
+  return json_({ ok: true, schema: REPORT_SCHEMA, generatedAt: new Date().toISOString(), reports: reports,
+    unreadable: unreadable });
 }
 
 function inAllowedFolder_(file, allowed) {
@@ -236,31 +270,39 @@ function cleanDraft_(draft, current) {
   var severity = String((draft && draft.severity) || '');
   return { schema: DRAFT_SCHEMA, draftId: base.draftId, rev: base.rev, startedAt: base.startedAt,
     savedAt: base.savedAt, severity: SEVERITIES.indexOf(severity) >= 0 ? severity : 'unsure',
-    fields: fields, attachments: base.attachments.slice() };
+    fields: fields, attachments: base.attachments.slice(), filesFolderId: base.filesFolderId || '' };
 }
 
 function readDraft_(key) {
-  var f = findFile_(draftsFolder_(), key + '.json');
-  if (!f) return null;
-  return JSON.parse(f.getBlob().getDataAsString());
+  var f = fileByProperty_('DRAFT_' + key);
+  return f ? JSON.parse(f.getBlob().getDataAsString()) : null;
 }
 
 function writeDraft_(key, draft) {
-  var text = JSON.stringify(draft, null, 2);
-  var f = findFile_(draftsFolder_(), key + '.json');
-  // setContent keeps the earlier text in the file's Drive version history.
-  if (f) f.setContent(text); else draftsFolder_().createFile(key + '.json', text, 'application/json');
+  // setContent keeps earlier text in the file's Drive version history (Drive keeps a limited number).
+  writeByProperty_('DRAFT_' + key, draftsFolder_, key + '.json', JSON.stringify(draft, null, 2));
 }
 
 function readIndex_() {
-  var f = findFile_(reportsFolder_(), 'index.json');
+  var f = fileByProperty_('INDEX_FILE_ID');
   return f ? JSON.parse(f.getBlob().getDataAsString()) : [];
 }
 
 function writeIndex_(index) {
-  var text = JSON.stringify(index, null, 2);
-  var f = findFile_(reportsFolder_(), 'index.json');
-  if (f) f.setContent(text); else reportsFolder_().createFile('index.json', text, 'application/json');
+  writeByProperty_('INDEX_FILE_ID', reportsFolder_, 'index.json', JSON.stringify(index, null, 2));
+}
+
+function fileByProperty_(prop) {
+  var id = props_().getProperty(prop);
+  if (!id) return null;
+  var f = DriveApp.getFileById(id);
+  return f.isTrashed() ? null : f;
+}
+
+function writeByProperty_(prop, folderFn, name, text) {
+  var f = fileByProperty_(prop);
+  if (f) { f.setContent(text); return; }
+  props_().setProperty(prop, folderFn().createFile(name, text, 'application/json').getId());
 }
 
 // ---- testers, tokens, folders ----------------------------------------------------------------
@@ -304,29 +346,19 @@ function rootFolder_() {
   return DriveApp.getFolderById(id);
 }
 
-function draftsFolder_() { return childFolder_(rootFolder_(), 'drafts'); }
-function reportsFolder_() { return childFolder_(rootFolder_(), 'reports'); }
+function draftsFolder_() { return folderByProperty_('DRAFTS_FOLDER_ID', 'drafts'); }
+function reportsFolder_() { return folderByProperty_('REPORTS_FOLDER_ID', 'reports'); }
 
-function childFolder_(parent, name) {
-  return findFolder_(parent, name) || parent.createFolder(name);
-}
-
-function findFolder_(parent, name) {
-  var it = parent.getFoldersByName(name);
-  while (it.hasNext()) {
-    var f = it.next();
+/** Opens a folder under the root by its stored ID, creating it (and storing the ID) the first time. */
+function folderByProperty_(prop, name) {
+  var id = props_().getProperty(prop);
+  if (id) {
+    var f = DriveApp.getFolderById(id);
     if (!f.isTrashed()) return f;
   }
-  return null;
-}
-
-function findFile_(parent, name) {
-  var it = parent.getFilesByName(name);
-  while (it.hasNext()) {
-    var f = it.next();
-    if (!f.isTrashed()) return f;
-  }
-  return null;
+  var made = rootFolder_().createFolder(name);
+  props_().setProperty(prop, made.getId());
+  return made;
 }
 
 function safeFileName_(name) {

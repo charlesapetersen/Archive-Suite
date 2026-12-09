@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ function fresh() {
 const run = (ctx, src) => vm.runInContext(src, ctx);
 // Results cross the vm realm boundary, so compare their plain JSON shape.
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const deq = (a, b, m) => assert.deepEqual(plain(a), plain(b), m);
+const deq = (a, b, m) => assert.deepEqual(plain(a), plain(b), ...(m ? [m] : []));
 const b64 = (s) => Buffer.from(s).toString('base64');
 let passed = 0;
 function test(name, fn) { return Promise.resolve().then(fn).then(() => { passed++; console.log('ok   ' + name); }); }
@@ -71,6 +71,19 @@ await test('each tester gets one link; unknown, short and revoked tokens see onl
   assert.throws(() => ctx.getState(byName.Ben), /no longer active/);
 });
 
+await test('owner setup functions refuse a web visitor, who could otherwise call them through the page bridge', () => {
+  const { ctx, mock, byName } = withTesters(['Ada']);
+  const pull = mock.store.PULL_TOKEN;
+  for (const visitor of ['', 'someone@else.com']) {
+    mock.session.active = visitor;
+    for (const fn of ['setup', 'addTesters', 'revokeTesters', 'listTesters', 'showPullLink', 'rotatePullLink']) {
+      assert.throws(() => run(ctx, fn + '()'), /Only the owner/, fn);
+    }
+  }
+  assert.equal(mock.store.PULL_TOKEN, pull);
+  assert.ok(ctx.getState(byName.Ada), 'testers are unaffected');
+});
+
 await test('autosave keeps revisions, refuses a stale save with the stored copy, and allows an explicit overwrite', () => {
   const { ctx, mock, byName } = withTesters(['Ada']);
   const t = byName.Ada;
@@ -110,7 +123,7 @@ await test('attachments upload into the draft, respect the size and count limits
   assert.equal(up.rev, 2);
   assert.equal(up.attachment.name, '.._evil_Reader.ips'.replace(/^\.+/, ''));
   assert.equal(Buffer.from(mock.items[up.attachment.fileId].bytes).toString(), 'crash text');
-  assert.throws(() => ctx.uploadAttachment(t, 'big.bin', '', Buffer.alloc(15 * 1024 * 1024 + 1).toString('base64')), /larger than 15 MB/);
+  assert.throws(() => ctx.uploadAttachment(t, 'big.bin', '', Buffer.alloc(10 * 1024 * 1024 + 1).toString("base64")), /larger than 10 MB/);
   assert.throws(() => ctx.uploadAttachment(t, 'empty', '', ''), /empty/);
   for (let i = 0; i < 7; i++) ctx.uploadAttachment(t, `s${i}.png`, 'image/png', b64('png' + i));
   assert.throws(() => ctx.uploadAttachment(t, 'ninth.png', 'image/png', b64('x')), /at most 8/);
@@ -158,6 +171,64 @@ await test('a report sent without any autosave still files, and a stale send is 
   assert.equal(ctx.submitReport(t, draft({ tried: 'z' }), 1, false, '').conflict, true);
 });
 
+await test('a send that fails part way is finished by the retry, not filed twice', () => {
+  const { ctx, mock, byName } = withTesters(['Ada']);
+  const t = byName.Ada;
+  const up = ctx.uploadAttachment(t, 'a.png', 'image/png', b64('A'));
+  const realWrite = ctx.writeIndex_;
+  ctx.writeIndex_ = () => { throw new Error('Drive hiccup'); };
+  assert.throws(() => ctx.submitReport(t, draft({ tried: 'x' }), up.rev, false, ''), /hiccup/);
+  ctx.writeIndex_ = realWrite;
+  const retry = ctx.submitReport(t, draft({ tried: 'x' }), 0, false, '');
+  assert.equal(retry.ok, true);
+  const folders = Object.values(mock.items).filter((i) => i.kind === 'folder' && i.name.startsWith(retry.reportId));
+  assert.equal(folders.length, 1);
+  const pull = JSON.parse(ctx.doGet({ parameter: { pull: mock.store.PULL_TOKEN } }).getContent());
+  assert.equal(pull.reports.length, 1);
+  deq(mock.items[up.attachment.fileId].parents, [folders[0].id]);
+  assert.equal(ctx.getState(t).draft, null);
+});
+
+await test('files are opened by stored ID, so a same-named file in the folder changes nothing', () => {
+  const { ctx, mock, byName } = withTesters(['Ada']);
+  const t = byName.Ada;
+  ctx.saveDraft(t, draft({ tried: 'real' }), 0, false);
+  const real = Object.values(mock.items).find((i) => i.kind === 'file' && i.name.endsWith('.json'));
+  ctx.DriveApp.getFolderById(mock.store.DRAFTS_FOLDER_ID).createFile(real.name, '{"rev":99,"fields":{"tried":"decoy"}}', 'application/json');
+  assert.equal(ctx.getState(t).draft.fields.tried, 'real');
+  assert.equal(ctx.saveDraft(t, draft({ tried: 'next' }), 1, false).rev, 2);
+});
+
+await test('tester links need the /exec address; a /dev address is refused', () => {
+  const { ctx, mock } = fresh();
+  run(ctx, 'setup()');
+  ctx.ScriptApp.getService = () => ({ getUrl: () => 'https://script.example/dev' });
+  assert.throws(() => run(ctx, `NEW_TESTERS = ['Ada']; addTesters()`), /ending in \/exec/);
+  run(ctx, `WEB_APP_URL = 'https://script.google.com/macros/s/ID/exec'; addTesters()`);
+  assert.ok(mock.log.some((l) => l.startsWith('Ada: https://script.google.com/macros/s/ID/exec?t=')));
+});
+
+await test('one tester’s uploads are capped in total, across reports', () => {
+  const { ctx, mock, byName } = withTesters(['Ada', 'Ben']);
+  const key = ctx.testerKey_(byName.Ada);
+  mock.store['USED_' + key] = String(300 * 1024 * 1024 - 2);
+  assert.throws(() => ctx.uploadAttachment(byName.Ada, 'x', '', b64('abc')), /as much as this form can hold/);
+  assert.equal(ctx.uploadAttachment(byName.Ben, 'x', '', b64('abc')).ok, true);
+});
+
+await test('one unreadable report does not hide the others from the pull listing', () => {
+  const { ctx, mock, byName } = withTesters(['Ada']);
+  const t = byName.Ada;
+  ctx.submitReport(t, draft({ tried: 'one' }), 0, false, '');
+  ctx.submitReport(t, draft({ tried: 'two' }), 0, false, '');
+  const first = JSON.parse(ctx.doGet({ parameter: { pull: mock.store.PULL_TOKEN } }).getContent()).reports[0];
+  const idx = JSON.parse(Buffer.from(mock.items[mock.store.INDEX_FILE_ID].bytes).toString());
+  delete mock.items[idx.find((r) => r.reportId === first.reportId).reportFileId];
+  const out = JSON.parse(ctx.doGet({ parameter: { pull: mock.store.PULL_TOKEN } }).getContent());
+  assert.equal(out.reports.length, 1);
+  assert.equal(out.unreadable[0].reportId, first.reportId);
+});
+
 await test('the pull endpoint needs its token, filters by time, and serves only sent reports’ files', () => {
   const { ctx, mock, byName } = withTesters(['Ada']);
   const t = byName.Ada;
@@ -199,9 +270,10 @@ await test('no tester token or pull token is written into Drive names or content
 await test('pull-reports.py downloads each report once, with its attachments, through the endpoint', async () => {
   const { ctx, mock, byName } = withTesters(['Ada', 'Ben']);
   let up = ctx.uploadAttachment(byName.Ada, 'ArchiveReader.ips', 'text/plain', b64('{"crash":1}'));
-  ctx.uploadAttachment(byName.Ada, 'ArchiveReader.ips', 'text/plain', b64('second'));
-  ctx.submitReport(byName.Ada, draft({ title: 'Crash', happened: 'quit' }, 'S2'), up.rev + 1, false, '');
-  ctx.submitReport(byName.Ben, draft({ title: 'Wording', tried: 'read' }, 'S4'), 0, false, '');
+  ctx.uploadAttachment(byName.Ada, 'archivereader.IPS', 'text/plain', b64('second'));
+  ctx.uploadAttachment(byName.Ada, 'Report.JSON', 'text/plain', b64('not the report'));
+  ctx.submitReport(byName.Ada, draft({ title: 'Crash', happened: 'quit' }, 'S2'), up.rev + 2, false, '');
+  ctx.submitReport(byName.Ben, draft({ title: 'Wording\u001b[31m', tried: 'read' }, 'S4'), 0, false, '');
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     const out = ctx.doGet({ parameter: Object.fromEntries(u.searchParams) });
@@ -226,12 +298,14 @@ await test('pull-reports.py downloads each report once, with its attachments, th
     const dirs = readdirSync(out).sort();
     assert.equal(dirs.length, 2);
     const crashDir = dirs.map((d) => join(out, d)).find((d) => readFileSync(join(d, 'report.json'), 'utf8').includes('"Crash"'));
-    deq(readdirSync(crashDir).sort(), ['ArchiveReader-2.ips', 'ArchiveReader.ips', 'report.json']);
+    deq(readdirSync(crashDir).sort(), ['ArchiveReader.ips', 'Report-2.JSON', 'archivereader-2.IPS', 'report.json']);
+    const xattr = spawnSync('/usr/bin/xattr', ['-p', 'com.apple.quarantine', join(crashDir, 'ArchiveReader.ips')], { encoding: 'utf8' });
+    assert.match(xattr.stdout, /pull-reports\.py/, 'attachments carry the quarantine mark');
     assert.equal(readFileSync(join(crashDir, 'ArchiveReader.ips'), 'utf8'), '{"crash":1}');
     const again = await py();
     assert.match(again.text, /0 new report\(s\), 2 already here/);
     const listed = await py(['--list']);
-    assert.match(listed.text, /S4\tBen\tWording/);
+    assert.match(listed.text, /S4\tBen\tWording \[31m/, 'escape codes are not printed');
     // Not spawnSync: it would block this process's HTTP server.
     const bad = await py([], url.replace(/pull=\w+/, 'pull=wrong'));
     assert.equal(bad.code, 1);

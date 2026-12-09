@@ -228,6 +228,18 @@ fi
 ARCHIVED_APP="$ARCHIVE_PATH/Products/Applications/ArchiveCaptureiOS.app"
 audit_ios_app "$ARCHIVED_APP"
 echo "✓ Archive created: $ARCHIVE_PATH"
+# The archive sits in /tmp by default; keep its dSYMs for symbolicating crash files (W50.beta-intake-app).
+# TestFlight crashes are also symbolicated by App Store Connect, since the export uploads symbols.
+IOS_DSYM_DIR="${IOS_DSYM_DIR:-$HOME/Library/Developer/ArchiveSuite/dSYMs/ios-${VER}-${BUILD_NUMBER}-${GIT_SHA}}"
+if [ -d "$ARCHIVE_PATH/dSYMs" ] && [ -n "$(ls -A "$ARCHIVE_PATH/dSYMs")" ]; then
+  mkdir -p "$IOS_DSYM_DIR" && ditto "$ARCHIVE_PATH/dSYMs" "$IOS_DSYM_DIR" \
+    || { echo "✗ could not keep the archive's dSYMs" >&2; exit 1; }
+  dwarfdump --uuid "$ARCHIVED_APP/ArchiveCaptureiOS" >"$IOS_DSYM_DIR/UUIDS.txt" 2>/dev/null || true
+  echo "  dSYMs kept in $IOS_DSYM_DIR"
+else
+  echo "✗ the archive has no dSYMs; crash files from this build could not be symbolicated" >&2
+  exit 1
+fi
 
 if [ "$MODE" = "archive-only" ]; then
   echo "  Next: open \"$ARCHIVE_PATH\" in Xcode Organizer, or run without --archive-only to export/upload."

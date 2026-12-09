@@ -118,6 +118,10 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
   ```
 
+- [ ] Keep the dSYMs the build step saved (`DSYM_DIR`, by default
+  `~/Library/Developer/ArchiveSuite/dSYMs/<version>-<build>-<sha>/`, with `UUIDS.txt`) in the release
+  record. `release/retain-dsyms.sh` refuses a build whose dSYMs do not match the apps, and testers’
+  crash files can be symbolicated only against these exact files.
 - [ ] Retain Apple’s accepted submission ID, review its notary log, and mount the image read-only.
   Confirm `libusb Notice.txt` and `libusb Relink Kit.zip` sit beside the apps. Compare the mounted
   ZIP byte-for-byte with the staged copy. Confirm **Agent Tools** includes the extension, command,
@@ -171,7 +175,8 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 - [ ] In App Store Connect, open **TestFlight**, wait for processing, complete any compliance
   prompt, and confirm the exact build number. Add the build to the internal owner group first.
   For the closed group, add the build to an external group and submit beta review when required.
-  Use named email invitations after approval. Use the same numeric version and a fresh build
+  Use named email invitations after approval. The archive step keeps the app’s dSYMs in
+  `~/Library/Developer/ArchiveSuite/dSYMs/ios-<version>-<build>-<sha>/`; keep them with the record. Use the same numeric version and a fresh build
   number for each RC or public-aligned TestFlight build. Record the approved build and expiry
   and describe the iPhone availability in the release notes. The iPhone app is distributed
   through TestFlight. Keep any separately exported `.ipa` private, with its own checksum.
@@ -221,8 +226,13 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   [student packet](#prepare-the-student-packet), Mac installer and one phone install route to a
   history or humanities student for 6–8 hours. Ask for the feedback file. Triage every finding
   into `W40.fix-*` or `W50.rc-docs-sync` before public release.
+- [ ] **Closed Beta report form.** Deploy the private [beta report form](../ops/beta-intake/README.md)
+  on the owner’s Drive (one-time setup, steps 1–7), give each tester their own link, and send a test
+  report end to end. Put each tester’s link in their copy of the invitation. Sessions collect reports
+  with `ops/beta-intake/pull-reports.py` and triage them in `W50.beta-triage`. Archive the deployment
+  when the beta ends.
 - [ ] **Closed Beta.** After owner dogfooding, invite 3–5 historians for 1–2 weeks. Send the
-  [invite](BETA_INVITE.md), [Beta 1 notes](RELEASE_NOTES-beta.1.md), Quick Start, sample and
+  [invite](BETA_INVITE.md) with the tester’s report link, [Beta 1 notes](RELEASE_NOTES-beta.1.md), Quick Start, sample and
   verified private downloads. A GitHub draft is staging for maintainers. For a public repository,
   use owner-approved private sharing for downloads and keep prerelease tags local during the
   Closed Beta. TestFlight uses the named external group. Triage all issues and iterate in

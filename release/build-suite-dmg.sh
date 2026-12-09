@@ -16,6 +16,8 @@
 #   LIBUSB_RELINK_KIT  Release-matched ZIP required for DMG packaging (see libusb-relink.md).
 #                     Audit-only verifies the ZIP when supplied and otherwise checks signing and notices.
 #   MCPB_COMMAND, MCPB_SIGN_CERT, MCPB_SIGN_KEY, MCPB_SIGN_INTERMEDIATE   see build-agent-tools.sh
+#   DSYM_DIR         Where the apps' matching dSYMs are kept for symbolicating testers' crash files
+#                    (default ~/Library/Developer/ArchiveSuite/dSYMs/<version>-<build>-<sha>; retain-dsyms.sh)
 #
 # The DMG is a build artifact — never commit it. Without SIGN_IDENTITY/NOTARY_PROFILE, builds use
 # the local self-signed certificate and are not notarized: on macOS 15+ Sequoia and later, users
@@ -43,6 +45,7 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 TEAM_ID="${TEAM_ID:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+DSYM_DIR="${DSYM_DIR:-$HOME/Library/Developer/ArchiveSuite/dSYMs/${VER}-${BUILD_NUMBER}-${GIT_SHA}}"
 LIBUSB_RELINK_KIT="${LIBUSB_RELINK_KIT:-}"
 LIBUSB_NOTICE_NAME="libusb Notice.txt"
 LIBUSB_KIT_NAME="libusb Relink Kit.zip"
@@ -147,6 +150,15 @@ for a in "${APPS[@]}"; do
   fi
   python3 "$ROOT/release/audit-macos-app.py" "${audit_inputs[@]}" || exit 1
 done
+
+# Keep each app's dSYM, checked against its executable's UUIDs, so a tester's crash file can be
+# symbolicated later (W50.beta-intake-app). The build folder alone is not a record: it is rebuilt.
+built_apps=()
+for a in "${APPS[@]}"; do
+  IFS=: read -r projdir scheme appname <<<"$a"
+  built_apps+=("$ROOT/$projdir/build/rel/Build/Products/$REL/$appname")
+done
+"$ROOT/release/retain-dsyms.sh" "$DSYM_DIR" "${built_apps[@]}" || { echo "✗ dSYM retention failed" >&2; exit 1; }
 
 verify_libusb_packaging() {
   local dir="$1"
@@ -288,5 +300,6 @@ if [ "$IS_DEV_ID" = 1 ]; then
 fi
 
 echo "✓ Built: $DMG"
+echo "  dSYMs: $DSYM_DIR (keep with the release record)"
 hdiutil imageinfo "$DMG" >/dev/null 2>&1 && echo "  (image verified)"
 ls -lh "$DMG" | awk '{print "  size:", $5}'

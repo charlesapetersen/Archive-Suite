@@ -89,7 +89,8 @@
     g.PropertiesService = { getScriptProperties: function () {
       return {
         getProperty: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
-        setProperty: function (k, v) { store[k] = String(v); return this; }
+        setProperty: function (k, v) { store[k] = String(v); return this; },
+        deleteProperty: function (k) { delete store[k]; return this; }
       };
     } };
     g.DriveApp = {
@@ -158,10 +159,14 @@
         return t;
       }
     };
-    g.Session = { getEffectiveUser: function () { return { getEmail: function () { return 'owner@example.com'; } }; } };
+    var session = { active: 'owner@example.com' };
+    g.Session = {
+      getEffectiveUser: function () { return { getEmail: function () { return 'owner@example.com'; } }; },
+      getActiveUser: function () { return { getEmail: function () { return session.active; } }; }
+    };
     g.ScriptApp = { getService: function () { return { getUrl: function () { return opts.url || 'https://script.example/exec'; } }; } };
     g.Logger = { log: function (s) { log.push(String(s)); } };
-    return { items: items, store: store, log: log, myDrive: myDrive };
+    return { items: items, store: store, log: log, myDrive: myDrive, session: session };
   }
   if (typeof module !== 'undefined') module.exports = { install: install };
   else root.installGasMock = install;
