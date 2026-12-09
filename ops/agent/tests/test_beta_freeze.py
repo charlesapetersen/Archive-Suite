@@ -71,6 +71,7 @@ class BetaFreezeTests(unittest.TestCase):
             "feat(processor): W49.corpus-legacy-retire.",
             "fix(processor): W49.colab-corpus-convert (checkpoint) — the conversion tool",
             "fix(processor): W49.colab-corpus-convert-full — Phase 2",
+            "feat(processor): W52.newspaper-clipping-column-gate — clippings by shape",
             'Revert "feat(reader): W52.other — slipped past"',
         ]
         for i, s in enumerate(subjects):
