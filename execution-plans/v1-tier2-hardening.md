@@ -68,3 +68,32 @@ Closes the remaining sign-off items tracked in `verification/evidence/core/W50.r
 
 - **`W50.rc2-tier2-signoff` (`lane: suite`, `uses: light`):** Blocked on all 13 Pillar A/B/C execution items (and any S1/S2 fix items they file). Verifies zero open S1/S2 defects, updates `verification/evidence/core/W50.rc-reverify.md` and `execution-plans/v1-release-readiness.md`, confirms `release/build-suite-dmg.sh --audit-only` passes cleanly, and signals readiness for cutting the hardened Beta 2 / RC2 build ahead of Public `1.0.0` (`W40.h4`).
 - **Upgrading to Tier 3 later (strictly additive):** Because every review unit, exploratory harness, and verification artifact here is modular, upgrading to Tier 3 at any point simply adds: (a) full line-by-line Processor/`VisionOCRKit` S1–S3 review + third-family adjudication, (b) multi-OS (Sonoma 14 / Sequoia 15 / macOS 27.2) + overnight randomized GUI monkey fuzzing + Android emulator exploratory runs using the same `ops/gui/vm-explore.*` harness, and (c) promoting all remaining `unproven` ledger rows + re-running `W40.e4`/`W40.e7`.
+
+## Post-fix round (rc3)
+
+Owner, 2026-12-08. Queued after the rc2 fixes, and Public `1.0.0` (`W40.h4`) waits on `W50.rc3-signoff`.
+Beta 2 / RC2 (`W50.rc2-tier2-signoff`) does not. Like the rc2 Pillar A and B passes, these items are
+owner-authorized bug-finding work; the general daemon pause on paced whole-project reviews and proactive finding
+hunts (root `CLAUDE.md` step 3) does not apply to them. The strict S1/S2 bar above still applies.
+
+The basis is the 90 suspects S-142 to S-231 raised on 6–8 Dec 2026. At filing, 54 were fixed, 36 were open and
+none had been cleared. They fall into recurring kinds, and each item below targets one kind instead of repeating
+a broad audit:
+
+- **Check-then-write** (approval checked, write by path later): S-142, S-145, S-146, S-156–S-158, S-165, S-166,
+  S-168, S-170, S-201. These held 8 of the 9 open S1s. `W50.rc3-bound-write` replaces the per-site fixes with one
+  ArchiveCore primitive and a build check against new path-based writes.
+- **Silent success, background races, archive isolation:** a variant sweep each
+  (`W50.rc3-variant-silent-success`, `W50.rc3-variant-background-races`, `W50.rc3-variant-archive-isolation`).
+  Each starts from the confirmed examples and searches the whole Suite for the same shape.
+- **Unusual input:** `W50.rc3-input-fuzz` adds seeded fuzz and property tests to the normal suites.
+- **Phone capture recovery,** the one area still producing new suspects at filing:
+  `W50.rc3-capture-chaos-harness` builds a seeded fault-injection harness for the emulator, the simulator and the
+  Mac relay. `W50.rc3-capture-chaos-soak` runs it for hours. The soak is the only `long-clock` item in the round,
+  because its sessions mostly wait on the run.
+- **Convergence:** `W50.rc3-fix-delta-review` reviews the fix commits cross-family and mutates each fix to
+  confirm its test fails. `W50.rc3-fresh-audit` is one audit by the family that did neither rc2 pass, with a
+  per-area stopping rule. `W50.rc3-signoff` closes the round.
+
+The round is estimated at roughly one weekly Claude window, most of it in bound-write, the chaos harness and the
+fresh audit.
