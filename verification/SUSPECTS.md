@@ -2330,7 +2330,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ContentIndexer.launch` and `syncUserFields`, `ContentIndex.upsertBatch` and `setUserFields`, and `NavigationModel.syncItemFieldsToIndex`.
 - **Suspected behaviour:** The extraction pass snapshots corrections before kicking off PDF work and embeds those values in every later upsert. The separate correction sync can finish in the meantime. For a first-time row `setUserFields` skips the missing row. For an existing row the extraction upsert can replace the newer projection. In either case the correct value is on disk, while the Item fields column and search can keep the older value until another pass.
 - **Would confirm or clear it:** Hold scratch extraction after the correction snapshot, save a new correction, let its sync finish, then complete extraction. Require the final column value and text hit to use the saved correction for both new and existing rows.
-- **Status:** `open` · `W50.rc2-reader-s151-verify`.
+- **Reproduced:** On `071ac84e9`, by Claude Opus 5.5 (raised by Codex, so cross-family). A scratch pass was held at extraction after it had read the corrections. A new title was then saved and synced, and extraction finished. For a first-time row and for an existing row extracted again, the Item fields column and search both kept the older title.
+- **Status:** `fixed` (2026-12-09, `W50.rc2-reader-s151-verify`). Each correction sync is counted before it reads anything. Once a sync has run during the pass, the pass reads the corrections of the files it just wrote again after each write, and repeats while another sync starts during that read. [Regression tests](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ItemFieldsPassOrderTests.swift).
 
 ### S-152 · Two byte-distinct file paths can crash ranked OCR search
 
@@ -3025,3 +3026,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** On unpatched code in the off-screen VM, read the disclosure's accessibility frame and actions with the guest agent's Accessibility grant, and try to expand it through the accessibility action alone. Confirmed if the frame misses the drawn chevron or no action expands it. Have a separate model confirm.
 - **Would clear it:** The frame covers the drawn chevron and label, and the accessibility action shows the Round-up toggle. Then the Round-up test can click the element itself again.
 - **Status:** `cleared` — not reproduced by `W50.rc2-notes-s235-verify` (2026-12-09): the triangle offers AXPress, which showed the Round-up toggle, and its frame covers the drawn chevron and label. [`evidence/notes/W50.rc2-notes-s235-verify.md`](evidence/notes/W50.rc2-notes-s235-verify.md)
+
+### S-236 · Two quick item-field saves in a secondary workspace archive can reach its search index out of order
+
+- **Raised:** 2026-12-09 · `W50.rc2-reader-s151-verify` · Claude Opus 5.5 adversarial review (code reading).
+- **Where:** the `userItemFieldsRevision` sink in `NavigationModel+Workspace.swift` (`startWorkspaceArchive`), which calls `entry.indexer.syncUserFields` from a new `Task` per change; compare `NavigationModel.syncItemFieldsToIndex`, which runs one sync at a time and queues the next.
+- **Suspected behaviour:** Each sync reads the corrections from disk and then stores them through separate database calls. Two saves in quick succession start two overlapping syncs. The first can read the older value and store it after the second has stored the newer one, so the Item fields column and search show the older correction until the next change or pass. The primary archive's lane is serialized and is not affected.
+- **Would confirm it:** In a scratch two-archive workspace, hold the first sync between its disk read and its store, save a second correction, and let the second sync finish before releasing the first. Confirmed if the secondary archive's column or search keeps the first value. Keep a primary-archive control.
+- **Would clear it:** The final column and search show the second correction.
+- **Status:** `open`.

@@ -7,6 +7,14 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-reader-s151-verify, 2026-12-09) — Indexing could put back an older item-field correction
+
+- A correction saved while the search index was extracting files could be replaced in the Item fields column and in
+  search by the value the pass had read before it started, until another pass. The pass now reads the corrections
+  again after its writes whenever one was saved meanwhile.
+  [Regression evidence](../verification/SUSPECTS.md#s-151--indexing-can-overwrite-a-newer-item-field-correction-with-an-older-one).
+  (accepted: fixed by W50.rc2-reader-s151-verify)
+
 ## FIXED (W50.rc2-reader-s150-verify, 2026-12-09) — A late prune could drop the search hit of a file that was back
 
 - A prune that had already decided to delete could remove the search row of a file that a newer snapshot listed again, or of a

@@ -229,6 +229,7 @@ final class ContentIndexer: ObservableObject {
         let gen = generation
         let idx = index
         let extractPDF = extractPDF
+        let userFieldEdits = userFieldEdits
         // Reserve cores for the main thread + system: at least 1 worker, leave 2 cores free.
         let workers = max(1, ProcessInfo.processInfo.activeProcessorCount - 2)
         task = Task.detached(priority: .utility) { [weak self] in
@@ -281,17 +282,36 @@ final class ContentIndexer: ObservableObject {
 
             // W49.reader-item-fields-search: the user's corrections beside the files, read fresh each pass. A
             // file whose text is current gets them here; one extracted below takes them with its row.
+            // S-151: a correction saved after this read is synced on its own and can land first, before this
+            // pass writes the row (an existing row is overwritten; a new one did not exist to update). So
+            // the count of syncs is noted before the read, and once it moves, each write below is followed by
+            // the files' corrections read again.
+            let editsAtRead = userFieldEdits.count
             let userFields = Self.userFields(of: legacyFiles)
             if let changed = try? await idx.setUserFields(Self.userFieldChanges(
                 stored: await idx.storedUserFields(), current: userFields, among: legacyFiles)), changed > 0 {
                 await self?.didCommit(gen)
             }
+            if userFieldEdits.count != editsAtRead, await Self.resyncUserFields(legacyFiles, idx, edits: userFieldEdits) {
+                await self?.didCommit(gen)
+            }
+
             let work = files.filter { f in
                 guard !f.isDataless else { return false }
                 // PDFKit can fail temporarily without a stamp change. The unreadable row still
                 // reports format health, and the next pass tries the open again.
                 guard let stored = existing[f.path], stored.readable else { return true }
                 return stored.stamp != Self.stamp(f) || (!f.isCatalogue && previouslyCatalogue.contains(UTF8Key(f.path)))
+            }
+            var workByPath: [String: ArchiveFile]?
+            /// After a batch write, the batch's corrections as saved now, when a sync ran during the pass.
+            func resync(_ rows: [IndexRow]) async {
+                guard userFieldEdits.count != editsAtRead else { return }
+                if workByPath == nil {
+                    workByPath = Dictionary(work.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+                }
+                let written = rows.compactMap { workByPath?[$0.path] }
+                if await Self.resyncUserFields(written, idx, edits: userFieldEdits) { await self?.didCommit(gen) }
             }
             let total = files.count
             let skipped = total - work.count
@@ -340,6 +360,7 @@ final class ContentIndexer: ObservableObject {
                         do {
                             try await idx.upsertBatch(batch)
                             await self?.didCommit(gen)
+                            await resync(batch)
                         } catch { droppedRows += batch.count }
                         batch.removeAll(keepingCapacity: true)
                     }
@@ -367,6 +388,7 @@ final class ContentIndexer: ObservableObject {
                 do {
                     try await idx.upsertBatch(batch)
                     await self?.didCommit(gen)
+                    await resync(batch)
                 } catch { droppedRows += batch.count }
             }
 
@@ -468,14 +490,41 @@ final class ContentIndexer: ObservableObject {
     /// or redo, W49.reader-item-fields-search). True when a row changed. A file not yet indexed takes its
     /// corrections when it is.
     func syncUserFields(_ files: [ArchiveFile]) async -> Bool {
-        guard !files.isEmpty, let idx = await openForQuery() else { return false }
-        let changed = await Task.detached(priority: .userInitiated) { () -> Int in
-            let current = Self.userFields(of: files)
-            let changes = Self.userFieldChanges(stored: await idx.storedUserFields(), current: current, among: files)
-            return (try? await idx.setUserFields(changes)) ?? 0
+        guard !files.isEmpty else { return false }
+        // Counted before anything is read or written, so a pass that read the corrections earlier knows to
+        // read them again after its own writes (S-151).
+        userFieldEdits.bump()
+        guard let idx = await openForQuery() else { return false }
+        return await Task.detached(priority: .userInitiated) {
+            await Self.resyncUserFields(files, idx)
         }.value
-        return changed > 0
     }
+
+    /// Reads the corrections beside `files` and stores those that differ from the index. True when a row changed.
+    ///
+    /// With `edits` (a pass), the read is repeated while a sync started during it: that sync can store a newer
+    /// correction between this read and this write, which would then put back the value read here.
+    private nonisolated static func resyncUserFields(_ files: [ArchiveFile], _ idx: ContentIndex,
+                                                     edits: EditCount? = nil) async -> Bool {
+        guard !files.isEmpty else { return false }
+        var changed = false
+        while true {
+            let before = edits?.count
+            let current = userFields(of: files)
+            let changes = userFieldChanges(stored: await idx.storedUserFields(), current: current, among: files)
+            if ((try? await idx.setUserFields(changes)) ?? 0) > 0 { changed = true }
+            guard let edits, edits.count != before else { return changed }
+        }
+    }
+
+    /// How many correction syncs have started, readable off the main actor by a running pass (S-151).
+    final class EditCount: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        var count: Int { lock.withLock { value } }
+        func bump() { lock.withLock { value += 1 } }
+    }
+    private let userFieldEdits = EditCount()
 
     /// Page 2's item fields and the user's corrections, per indexed path that has either.
     func itemFields(for paths: [String]) async -> [String: IndexedItemFields] {
