@@ -2630,6 +2630,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
             // Only the chevron opens the DisclosureGroup: a click on the element's centre lands on its label. The
             // chevron is drawn at the inspector's content edge, but the element's reported frame starts about 24 pt
             // to the left of it, outside the inspector, so aim from the inspector's edge (its 10 pt padding + 6).
+            // Assistive technology is unaffected: the frame still covers the chevron and AXPress opens it (S-235).
             let toggle = mainWindow.descendants(matching: .any)["an.detail.roundup"].firstMatch
             let inspectorLeft = mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.frame.minX
             let chevronX = max(noteOptions.frame.minX, inspectorLeft + 10) + 6

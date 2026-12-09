@@ -10,7 +10,7 @@
 //         The target is matched on AXIdentifier, then AXTitle or AXDescription. When the match itself is not
 //         actionable, the probe also tries its parent and that parent's AXDisclosureTriangle children.
 // Prints JSON; exit 0 if a revealed identifier appeared, 1 if none did, 2 on a usage or lookup error.
-// Written for W50.rc2-notes-s217-verify (S-217) and usable for S-218.
+// Written for W50.rc2-notes-s217-verify (S-217); used again for S-235, which added each candidate's frame.
 import AppKit
 import ApplicationServices
 import Foundation
@@ -53,6 +53,14 @@ func describe(_ element: AXUIElement) -> [String: Any] {
                                  "description": string(element, "AXDescription"),
                                  "actions": (actions as? [String]) ?? [], "settable": settable]
     if let value = attribute(element, "AXValue") { result["value"] = "\(value)" }
+    // The frame, as VoiceOver's cursor draws it (S-235: does it cover the drawn control?).
+    var point = CGPoint.zero, size = CGSize.zero
+    if let position = attribute(element, "AXPosition"), CFGetTypeID(position) == AXValueGetTypeID(),
+       AXValueGetValue(position as! AXValue, .cgPoint, &point),
+       let extent = attribute(element, "AXSize"), CFGetTypeID(extent) == AXValueGetTypeID(),
+       AXValueGetValue(extent as! AXValue, .cgSize, &size) {
+        result["frame"] = [point.x, point.y, size.width, size.height].map { Double($0) }
+    }
     return result
 }
 
