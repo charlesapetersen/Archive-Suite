@@ -211,8 +211,8 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
 /// What the in-memory test cannot see on the file: the content index's answers.
 struct RuleContext: Sendable {
     /// Per text rule id, the paths matching its `ftsExpression`. A text rule missing here (its query has not
-    /// returned yet) is skipped like an inactive one.
-    var textHits: [UUID: Set<String>] = [:]
+    /// returned yet) is skipped like an inactive one. Keyed by the path's bytes, as the library keys rows (S-152).
+    var textHits: [UUID: Set<UTF8Key>] = [:]
     var catalogueHits: [UUID: [UTF8Key: [UUID: Data]]] = [:]
     var needsAttention: Set<String> = []
     var flagged: Set<String> = []
@@ -326,7 +326,7 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
         switch rule.field {
         case .text, .ocrText:
             guard let hits = context.textHits[rule.id] else { return nil }
-            return rule.op == .noWords ? !hits.contains(file.path) : hits.contains(file.path)
+            return rule.op == .noWords ? !hits.contains(UTF8Key(file.path)) : hits.contains(UTF8Key(file.path))
         case .catalogueFields:
             guard let resolved = try? document?.document.get() else { return false }
             let digest = context.catalogueHits[rule.id]?[UTF8Key(file.path)]?[resolved.document.id]

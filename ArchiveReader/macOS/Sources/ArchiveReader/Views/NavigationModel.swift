@@ -124,11 +124,11 @@ final class NavigationModel: ObservableObject {
     /// Per text rule of the scope, the paths its index query matched (`RuleContext.textHits`). A rule not
     /// answered yet is absent and skipped. Separate from `ftsPaths` so a scoped OCR query never lights the user
     /// filter indicators.
-    @Published var baseTextHits: [UUID: Set<String>] = [:]
+    @Published var baseTextHits: [UUID: Set<UTF8Key>] = [:]
     var baseCatalogueHits: [UUID: [UTF8Key: [UUID: Data]]] = [:]
     /// The scope's positive text rules together (`AdvancedSearch.rankingExpression`): their bm25 order, used for
     /// the relevance sort while Find is empty. Scope rules never supply preview snippets.
-    var baseRank: [String: Int]?
+    var baseRank: [UTF8Key: Int]?
     var baseFtsGeneration = 0
     // Sheet/dialog presentation lives on the model so menu commands can trigger it too.
     /// The non-modal inspector follows the visible selection. Its editor owns explicit target paths.
@@ -180,8 +180,10 @@ final class NavigationModel: ObservableObject {
             refreshSmartFolderCounts()
         }
     }
-    @Published var ftsPaths: Set<String>?      // nil = no full-text query active
-    var ftsRank: [String: Int]?    // bm25 position map (0 = best); nil = no ranked query
+    /// Keyed by the path's bytes, as the library keys its rows: two byte-distinct, canonically equivalent
+    /// spellings are two files, which `String` keys would merge or trap on (S-152).
+    @Published var ftsPaths: Set<UTF8Key>?      // nil = no full-text query active
+    var ftsRank: [UTF8Key: Int]?    // bm25 position map (0 = best); nil = no ranked query
     /// Marked keyword-in-context OCR excerpt (see `SearchSnippet`) per matching path, for the
     /// top-ranked hits of the active full-text query. Empty when no query is active. The list reads it
     /// via `searchSnippet(for:)` to render a preview line under matching rows.

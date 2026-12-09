@@ -39,7 +39,7 @@ final class AdvancedSearchTests: XCTestCase {
                      file("/c/sub/Box 2.pdf", ["Unread"], label: 3)]
         let text = rule(.ocrText) { $0.text = "budget" }
         var context = RuleContext()
-        context.textHits[text.id] = ["/c/memo.pdf"]
+        context.textHits[text.id] = [UTF8Key("/c/memo.pdf")]
         let unanswered = rule(.text) { $0.text = "taxes" }   // its index answer has not arrived
         let rows = [rule(.ocrText), rule(.tags), rule(.date),                      // the starter rows, empty
                     rule(.fileName, .contains) { $0.text = "  box " },
@@ -202,9 +202,9 @@ final class AdvancedSearchTests: XCTestCase {
         let f = file("/c/a.pdf", ["Unread"])
         XCTAssertTrue(s.matches(f, RuleContext()))                                  // not yet answered: skipped
         XCTAssertFalse(s.matches(f, RuleContext(textHits: [r.id: []])))
-        XCTAssertTrue(s.matches(f, RuleContext(textHits: [r.id: ["/c/a.pdf"]])))
+        XCTAssertTrue(s.matches(f, RuleContext(textHits: [r.id: [UTF8Key("/c/a.pdf")]])))
         let none = rule(.text, .noWords) { $0.text = "draft" }
-        XCTAssertFalse(search(.all, none).matches(f, RuleContext(textHits: [none.id: ["/c/a.pdf"]])))
+        XCTAssertFalse(search(.all, none).matches(f, RuleContext(textHits: [none.id: [UTF8Key("/c/a.pdf")]])))
         XCTAssertTrue(search(.all, none).matches(f, RuleContext(textHits: [none.id: []])))
     }
 
@@ -312,7 +312,7 @@ final class AdvancedSearchTests: XCTestCase {
         let budget = rule(.ocrText) { $0.text = "budget" }, noDraft = rule(.text, .noWords) { $0.text = "draft" }
         let s = search(.all, budget, noDraft)
         var ctx = RuleContext()
-        for r in s.textRules { ctx.textHits[r.id] = Set(await idx.search(expression: r.ftsExpression!)) }
+        for r in s.textRules { ctx.textHits[r.id] = Set(await idx.search(expression: r.ftsExpression!).map(UTF8Key.init)) }
         let files = ["/a.pdf", "/b.pdf", "/c.pdf"].map { file($0, []) }
         XCTAssertEqual(files.filter { s.matches($0, ctx) }.map(\.path), ["/a.pdf"])
         let ranked = await idx.searchRanked(expression: s.rankingExpression!)

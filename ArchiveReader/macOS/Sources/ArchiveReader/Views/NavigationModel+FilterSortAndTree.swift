@@ -230,8 +230,8 @@ extension NavigationModel {
                 }
             guard generation == self.ftsGeneration else { return }   // superseded by a newer search
             if let result {
-                self.ftsPaths = Set(result.paths)
-                self.ftsRank = Dictionary(uniqueKeysWithValues: result.paths.enumerated().map { ($1, $0) })
+                self.ftsPaths = Set(result.paths.map(UTF8Key.init))
+                self.ftsRank = Self.rankMap(result.paths)
                 self.ftsSnippets = result.snippets
                 self.snippetFill = SnippetFill(resultGeneration: generation, query: q,
                                                historicalSpelling: historicalSpelling,
@@ -245,6 +245,12 @@ extension NavigationModel {
         }
     }
 
+    /// Each hit's position in bm25 order (0 = best), keyed by the path's bytes; a path listed twice keeps
+    /// its first, best position.
+    nonisolated static func rankMap(_ paths: [String]) -> [UTF8Key: Int] {
+        Dictionary(paths.enumerated().map { (UTF8Key($1), $0) }) { first, _ in first }
+    }
+
     /// Highlight segments for the active query's keyword-in-context snippet of `path`, or `nil` when
     /// there is no active full-text query, no snippet for the path yet (one the search left out is then
     /// queued, and arrives with a later table reload), an empty-body doc, or the snippet carries no
@@ -253,7 +259,7 @@ extension NavigationModel {
         guard !fullTextQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let hits = ftsPaths else { return nil }
         guard let raw = ftsSnippets[path], !raw.isEmpty else {
-            if hits.contains(path) { requestSnippet(for: path) }
+            if hits.contains(UTF8Key(path)) { requestSnippet(for: path) }
             return nil
         }
         let segments = SearchSnippet.segments(from: raw)
@@ -272,8 +278,8 @@ extension NavigationModel {
     func setFullTextResultForTesting(query: String, paths: [String], snippets: [String: String]) {
         fullTextQuery = query
         ftsGeneration += 1
-        ftsPaths = Set(paths)
-        ftsRank = Dictionary(uniqueKeysWithValues: paths.enumerated().map { ($1, $0) })
+        ftsPaths = Set(paths.map(UTF8Key.init))
+        ftsRank = Self.rankMap(paths)
         ftsSnippets = snippets
         snippetFill = SnippetFill(resultGeneration: ftsGeneration, query: query)
     }

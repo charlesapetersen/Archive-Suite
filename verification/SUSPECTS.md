@@ -2339,7 +2339,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ContentIndex.readPath` and `rankedHits`, `NavigationModel.runFullTextSearch` (rank-map construction).
 - **Suspected behaviour:** SQLite and the library's byte-keyed path identity can represent two different paths whose Unicode spellings are canonically equivalent. A query returning both paths passes them straight to `Dictionary(uniqueKeysWithValues:)` using Swift `String` keys, which compare the two as equal and trap. A safe rank-map initializer alone would still collapse the hits if the surrounding path sets kept the same equivalence.
 - **Would confirm or clear it:** Seed scratch index results with two byte-distinct, canonically equivalent paths that match one OCR word. Drive the model's ranked search and require both distinct rows, separate ranks and no crash. Keep an ordinary distinct-name control.
-- **Status:** `open` · `W50.rc2-reader-s152-verify`.
+- **Status:** `fixed` (2026-12-09, `W50.rc2-reader-s152-verify`). Confirmed on unpatched code: with a second index row in the other Unicode spelling, the real ranked query trapped in `runFullTextSearch` with `Fatal error: Duplicate values for key` (Claude Opus 5.5; Claude Sonnet 5.5 checked the log and source separately and confirmed it). The OCR hit set, both rank maps (`ftsRank`, the smart folder's `baseRank`), the list's relevance sort and the smart folder's text-rule hits are now keyed by the path's bytes (`UTF8Key`), as the library keys rows. Both spellings are listed with their own ranks, and a word only one spelling holds lists that one alone. [Regression test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ByteDistinctSearchPathTests.swift). The keyword-in-context previews are still keyed by `String`: S-237.
 
 ### S-153 · One archive can change how another archive classifies its files
 
@@ -3035,3 +3035,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** In a scratch two-archive workspace, hold the first sync between its disk read and its store, save a second correction, and let the second sync finish before releasing the first. Confirmed if the secondary archive's column or search keeps the first value. Keep a primary-archive control.
 - **Would clear it:** The final column and search show the second correction.
 - **Status:** `open` · `W50.rc2-reader-s236-verify`.
+
+### S-237 · Two byte-distinct, canonically equivalent paths can share one search preview line
+
+- **Raised:** 2026-12-09 · `W50.rc2-reader-s152-verify` · Claude Opus 5.5 adversarial review (code reading).
+- **Where:** `ContentIndex.RankedSearch.snippets` and `snippetMap`, `NavigationModel.ftsSnippets`, `SnippetFill.queued` and `filledSnippetPaths` (all keyed by `String` path).
+- **Suspected behaviour:** After S-152, the two spellings of `Café.pdf` are listed separately, but Swift `String` keys treat them as one. The second row can show the first row's keyword-in-context preview, and its own fill request is skipped as already queued. Nothing traps: the maps are built by subscript and the workspace merge keeps the first entry.
+- **Would confirm it:** With the S-152 fixture (two spellings, different bodies), run a query both match and read each row's `searchSnippet(for:)`. Confirmed if both rows show the same preview text.
+- **Would clear it:** Each row shows the preview from its own body.
+- **Status:** `open`.

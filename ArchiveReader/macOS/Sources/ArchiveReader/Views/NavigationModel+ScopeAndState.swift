@@ -244,9 +244,9 @@ extension NavigationModel {
     }
 
     /// Each active text rule's index answer, by rule id.
-    func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
+    func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<UTF8Key>] {
         let historicalSpelling = historicalSpellingFolding
-        var hits: [UUID: Set<String>] = [:]
+        var hits: [UUID: Set<UTF8Key>] = [:]
         let sources = hasAdditionalArchives ? workspaceRoots.filter { $0.store.root != nil }
             : [(store: rootStore, library: library, indexer: indexer, exclusions: excludedFolders)]
         for root in sources {
@@ -255,7 +255,7 @@ extension NavigationModel {
             for (id, expression) in expressions {
                 if stopOnCancel, Task.isCancelled { return hits }
                 let paths = await root.indexer.search(expression: expression, historicalSpelling: historicalSpelling)
-                hits[id, default: []].formUnion(paths)
+                hits[id, default: []].formUnion(paths.lazy.map(UTF8Key.init))
             }
         }
         return hits
@@ -386,9 +386,9 @@ extension NavigationModel {
             }
             guard generation == self.baseFtsGeneration else { return }
             let textRules = rules.textRules
-            let hits: [UUID: Set<String>]
+            let hits: [UUID: Set<UTF8Key>]
             if textRules.count == 1, textRules[0].op != .noWords, rules.rankingExpression != nil {
-                hits = [textRules[0].id: Set(ranked.paths)]
+                hits = [textRules[0].id: Set(ranked.paths.map(UTF8Key.init))]
             } else {
                 hits = await self.textHits(for: rules)
             }
@@ -396,9 +396,7 @@ extension NavigationModel {
             guard generation == self.baseFtsGeneration else { return }
             self.baseTextHits = hits
             self.baseCatalogueHits = catalogueHits
-            self.baseRank = rules.rankingExpression.map { _ in
-                Dictionary(ranked.paths.enumerated().map { ($1, $0) }) { a, _ in a }
-            }
+            self.baseRank = rules.rankingExpression.map { _ in Self.rankMap(ranked.paths) }
             self.recompute()
         }
     }
@@ -728,7 +726,7 @@ extension NavigationModel {
     /// Whether a row is listed. The base scope (smart folder) is the visible universe; the user filter layers on
     /// top, the OCR search and the needs-attention status (both from the content index) beside it.
     func rowPredicate(scope: SavedSearch?, filter: LibraryFilter,
-                              ftsPaths: Set<String>?) -> @Sendable (ArchiveFile) -> Bool {
+                              ftsPaths: Set<UTF8Key>?) -> @Sendable (ArchiveFile) -> Bool {
         let rules = scope == nil ? nil : scopeRules
         let context = rules.map { ruleContext(for: $0) }
         let statuses = formatStatuses
@@ -739,7 +737,7 @@ extension NavigationModel {
         return { file in
             if let rules, let context, !rules.matches(file, context) { return false }
             guard filter.matches(file) else { return false }
-            if let ftsPaths, !ftsPaths.contains(file.path) { return false }
+            if let ftsPaths, !ftsPaths.contains(UTF8Key(file.path)) { return false }
             if filter.needsAttentionOnly, statuses[file.path]?.needsAttention != true { return false }
             if let containers, !filter.matchesContainer(containers[file.path]) { return false }
             return true

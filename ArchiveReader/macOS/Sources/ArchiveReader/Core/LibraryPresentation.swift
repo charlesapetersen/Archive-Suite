@@ -14,7 +14,7 @@ struct LibraryPresentation: Sendable {
         let matches: @Sendable (ArchiveFile) -> Bool
         let sort: [ARSortDescriptor]
         let marks: SortMarks
-        let rank: [String: Int]?
+        let rank: [UTF8Key: Int]?
 
         func build() -> LibraryPresentation {
             let universe = excludedPrefixes.isEmpty ? files : files.filter { file in
@@ -23,7 +23,7 @@ struct LibraryPresentation: Sendable {
             let base = universe.filter(matches)
             let rows: [ArchiveFile]
             if let rank, sort.first?.field == .relevance {
-                rows = base.sorted { (rank[$0.path] ?? Int.max) < (rank[$1.path] ?? Int.max) }
+                rows = base.sorted { (rank[UTF8Key($0.path)] ?? Int.max) < (rank[UTF8Key($1.path)] ?? Int.max) }
             } else { rows = LibrarySort.sorted(base, by: sort, marks: marks) }
             return LibraryPresentation(universe: universe, displayed: rows,
                 ambiguousCount: universe.reduce(0) { $0 + ($1.dateIsAmbiguous ? 1 : 0) },
@@ -39,9 +39,9 @@ struct LibraryPresentation: Sendable {
     /// Whether `build()` lists `a` before `b`: the relevance rank when the list sorts by it, else
     /// `LibrarySort.before`. A patched row goes where this puts it (W40.fix-reader-change-incremental).
     static func listedBefore(_ a: ArchiveFile, _ b: ArchiveFile, sort: [ARSortDescriptor], marks: SortMarks,
-                             rank: [String: Int]?) -> Bool {
+                             rank: [UTF8Key: Int]?) -> Bool {
         if let rank, sort.first?.field == .relevance {
-            return (rank[a.path] ?? Int.max) < (rank[b.path] ?? Int.max)
+            return (rank[UTF8Key(a.path)] ?? Int.max) < (rank[UTF8Key(b.path)] ?? Int.max)
         }
         return LibrarySort.before(a, b, by: sort, marks: marks)
     }

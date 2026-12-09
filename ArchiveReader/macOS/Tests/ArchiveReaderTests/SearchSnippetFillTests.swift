@@ -39,7 +39,7 @@ final class SearchSnippetFillTests: XCTestCase {
         while Date() < searchDeadline, model.ftsPaths?.count != 3 {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
-        XCTAssertEqual(model.ftsPaths, Set(paths))
+        XCTAssertEqual(model.ftsPaths, Set(paths.map(UTF8Key.init)))
         XCTAssertTrue(paths.allSatisfy { model.searchSnippet(for: $0) == nil },
                       "non-vacuity: no preview came with the search")
 

@@ -238,7 +238,7 @@ final class AdvancedSearchScopeTests: XCTestCase {
         model.fullTextQuery = "budget"
         model.runFullTextSearch()
         let searchDeadline = Date().addingTimeInterval(5)
-        while Date() < searchDeadline, model.ftsPaths != Set([a.path]) {
+        while Date() < searchDeadline, model.ftsPaths != Set([UTF8Key(a.path)]) {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTAssertEqual(model.displayed.map(\.path), [a.path], "typed text narrows within the smart folder")
