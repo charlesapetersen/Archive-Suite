@@ -2998,7 +2998,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** With no reader stored, the summary behind the Quick Start reads "Reader: Gemini · Gemini 3.8 Flash" and "Tagging: Automatic (LLM)". A fresh setup starts with Apple Vision and No tagging (owner, 2026-11-23), so a new user's first view of the app shows a paid cloud reader. If a run can start before the sheet is answered, it might also use that reader.
 - **Would confirm it:** On unpatched code in the VM, open the app with fresh reader keys and read the summary while the Quick Start is up. Then check in code what `ReaderChoice.current()` resolves to with no keys, and whether anything can start a run before the sheet is answered. Confirmed if the summary names a reader other than Apple Vision.
 - **Would clear it:** The summary reads Apple Vision and No tagging from first launch, before any answer.
-- **Status:** `open` · `W50.rc2-proc-s232-verify`.
+- **Status:** `confirmed` and fixed by `W50.rc2-proc-s232-verify` (2026-12-09): on unpatched code in the VM the summary behind the Quick Start read "Gemini · Gemini 3.8 Flash" (mechanism confirmed by a separate Claude Sonnet session); the app now applies Apple Vision and No tagging at launch where no reader was ever stored, and a VM test asserts the summary before any answer.
 
 ### S-233 · Notes' Zotero inspector section shows its empty state for a pass on each note change
 

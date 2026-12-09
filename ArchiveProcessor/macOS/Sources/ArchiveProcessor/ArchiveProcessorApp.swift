@@ -61,6 +61,9 @@ struct ArchiveProcessorApp: App {
             ProcessorUITestConfiguration.installScratchTagLists()   // the Tags window's check (W40.tag-window-processor)
         }
 #endif
+        // S-232: a Mac that never chose a reader reads with Apple Vision and No tagging from first launch, so the Setup
+        // summary behind the Quick Start, and a run started before it is answered, do not fall back to a cloud reader.
+        if !ArchiveTestHost.isUnitTestHost { MainActor.assumeIsolated { GeneralInterviewView.startWithAppleVision() } }
         // The Appearance setting (W48.appearance-processor), before the first window; a UI test's forced mode wins.
         if !appearanceForced { MainActor.assumeIsolated { AppAppearance.follow() } }
     }

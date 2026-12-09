@@ -239,7 +239,7 @@ struct GeneralInterviewView: View {
     }
 
     /// Owner, 2026-11-23: Apple Vision is the Reader a fresh setup starts with. Only where no reader was ever stored, so
-    /// a reader the user already chose, or their own server, is kept.
+    /// a reader the user already chose, or their own server, is kept. The app calls it at launch (S-232) as well as here.
     static func startWithAppleVision(_ d: UserDefaults = .standard) {
         let readerKeys = [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway,
                           DefaultsKeys.selectedProvider]

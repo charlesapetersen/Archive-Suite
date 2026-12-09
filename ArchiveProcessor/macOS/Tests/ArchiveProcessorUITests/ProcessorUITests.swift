@@ -1232,6 +1232,21 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip must close Quick Start")
     }
 
+    /// S-232: a Mac that never chose a reader shows Apple Vision and No tagging in the Setup summary from first launch,
+    /// while the Quick Start is still up, not the Gemini and LLM tagging the unset flags used to resolve to.
+    func testFirstRunSummaryShowsAppleVisionBeforeQuickStartIsAnswered() throws {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
+        XCTAssertTrue(element("ap.generalInterview.save").waitForExistence(timeout: 10), "the Quick Start opens at first start")
+        let reader = element("ap.ocr.readerSummary")
+        let tagging = element("ap.ocr.taggingMode")
+        XCTAssertTrue(reader.waitForExistence(timeout: 5), "the Setup summary is behind the Quick Start")
+        attachScreenshot("processor-first-run-summary-behind-quick-start")
+        XCTAssertTrue(renderedText(of: reader).contains("Apple Vision"),
+                      "a fresh setup reads with Apple Vision: \(renderedText(of: reader))")
+        XCTAssertTrue(tagging.exists && renderedText(of: tagging).contains("No tagging"),
+                      "and does no tagging: \(renderedText(of: tagging))")
+    }
+
     /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (W52.ux-processor-calm, S-231): a fresh setup
     /// names the measured page reader on its "Higher Accuracy on this Mac" card with its download size, downloads it
     /// only once that card is saved, and makes it the Reader. The guest has 6 GB, so the run says it has 18; the
