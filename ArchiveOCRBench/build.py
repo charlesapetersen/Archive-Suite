@@ -116,6 +116,7 @@ LAYOUT_PHOTO = RESULTS / "layout-photo.json"  # W46.layout-photo: layout_photo.p
 LICENCE_REST = RESULTS / "licence-freed-rest.json"
 LAYOUT_PARTITION = RESULTS / "layout-partition-score.json"  # W46.layout-partition-score: the app's newspaper partition on L9
 LAYOUT_PARTITION_FIX = RESULTS / "layout-partition-fix.json"  # W46.layout-partition-fix: the fixed partition, same reads
+LAYOUT_PHOTO_NEWS = RESULTS / "layout-photo-newspapers.json"  # W46.layout-photo-newspapers: the app's plans on 19 photographed clippings
 RERUN_NOISE = RESULTS / "ocr-rerun-noise.json"  # W46.ocr-rerun-noise: ocr_rerun_noise.py report, the 96 read three times
 LOOPS = PUBLIC / "loop-rerun-20261021.json"  # W46.ocr-loops: corpus/loop_rerun.py report, the capped pages read again
 REGIONS = PUBLIC / "regions-20261021.json"  # W46.ocr-regions: whole page, detector regions and overlapping tiles
@@ -1538,6 +1539,20 @@ def layout_photo(data):
             "gpu_hours": data["meta"]["gpu_hours_reading"], "caps": data["meta"]["caps"]}
 
 
+def layout_photo_news():
+    """W46.layout-photo-newspapers: the app's newspaper plans on 19 photographed clippings, provisional model-agreed truth."""
+    if not LAYOUT_PHOTO_NEWS.exists():
+        return None
+    d = json.loads(LAYOUT_PHOTO_NEWS.read_text())
+    keep = ("n", "nes", "recall", "precision", "fallbacks", "capped", "requests", "seconds")
+    vs = {k.split("|")[0]: [100 * d["paired"][k]["nes"][x] for x in ("delta", "lo", "hi")]
+          for k in ("pp|whole", "yolo|whole", "routed|whole")}
+    return {"arms": {a: {k: e[k] for k in keep} for a, e in d["arms"].items()}, "vs_whole": vs,
+            "pp_vs_yolo": [100 * d["paired"]["pp|yolo"]["nes"][x] for x in ("delta", "lo", "hi")]
+            if "pp|yolo" in d["paired"] else None,
+            "pages": d["pages"], "kind_newspapers": d["plans"]["pp"]["kind_newspapers"]}
+
+
 def layout_partition():
     """W46.layout-partition-score: the app's newspaper partition against whole page and raw regions on L9, one Mac reader."""
     if not LAYOUT_PARTITION.exists():
@@ -2315,7 +2330,7 @@ def main():
              "capture_ladder": json.loads(CAPTURE.read_text()) if CAPTURE.exists() else None,
              "vision_reread": vision_reread(), "vision_unfiltered": vision_unfiltered(), "rotation": rotation(),
              "loops": json.loads(LOOPS.read_text()) if LOOPS.exists() else None, "regions": regions,
-             "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect(),
+             "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "layout_photo_news": layout_photo_news(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect(),
              "licence_freed_rest": licence_freed_rest()}
     if GPT_SUBSCRIPTION_OCR.exists():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())

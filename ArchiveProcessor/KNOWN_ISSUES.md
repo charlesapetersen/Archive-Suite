@@ -999,7 +999,8 @@ Advanced › Lower-scoring and experimental choices, off by default.
   on 15 L9 scans, 14 from one Library of Congress collection. Processor uses masked regions and outside crops
   (W46.layout-partition-fix), and Qwen3.6 27B now reads the whole page. The app's accuracy gain is unmeasured.
   Photographed newspapers always use PP-DocLayoutV3 (accepted: owner, 2026-11-19, call 15, "release as measured";
-  the photographed half is W46.layout-photo-newspapers, behind W46.nice-to-have).
+  on 19 photographed clippings, provisional truth, PP-DocLayoutV3 minus DocLayout-YOLO is +4.7 [-0.5, +11.1], a tie,
+  `segbench-results/layout-photo-newspapers.md`).
 - **Pictures are left out on this route.** As the measured arm did, DocLayout-YOLO's figure boxes (some headlines among
   them) are not read as regions; text Vision finds in them is read as leftover lines (accepted: owner, 2026-11-19,
   call 15, "release as measured": the measured arm drops them).
@@ -1014,9 +1015,13 @@ clippings scored on model-agreed provisional truth (`segbench-results/layout-pho
 PaddleOCR-VL 1.6 4-bit reader:
 - **The kind gate reads 17 of 19 whole.** The page-kind classifier calls them printed, not newspapers, so the app reads
   them whole (61.4 strict NES as routed) while PP-DocLayoutV3's plan scores 76.0 (+18.7 [+6.8, +31.8] over the whole
-  page, an upper bound since the bench loop has no repetition guard) (queued: W46.layout-photo-newspapers).
+  page, an upper bound since the bench loop has no repetition guard) (queued: W52.newspaper-photo-kind-gate).
 - **The quad is not found on 4 of 19**, which the app then reads whole; on these clippings the no-quad plan ties the
-  quad plan on strict NES and reads more of the agreed words (queued: W46.layout-photo-newspapers).
+  quad plan on strict NES and reads more of the agreed words (queued: W52.newspaper-quad-fallback-noquad).
+- **The whole-page read-poorly check over-flags photographs.** Vision on 3 x 3 tiles at 0.20 flagged 4 of 11 good
+  whole readings of these clippings (caught 7 of 8 poor); the region check flagged 0 of 14 good plan readings (caught
+  2 of 5). Both flags ship on the 15-scan calibration (accepted: owner, 2026-12-09, W49.proc-read-flag-newspaper-app
+  and -whole-app; W46.newspaper-recheck-human re-scores the cuts on checked photographs).
 
 ## ⚠️ LIMITATION (W47.wh-mixed-preflag, 2026-11-20; removed from the app 2026-11-24): the mixed-page pre-flag
 

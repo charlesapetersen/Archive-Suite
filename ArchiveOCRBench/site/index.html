@@ -731,6 +731,12 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Arm</th><th>Strict NES</th><th>Δ NES</th><th>Order-free F1</th><th>Δ F1</th><th>Missed /100 words</th><th>Added /100 words</th><th>Requests</th><th>Capped pages</th><th>Reading s</th></tr></thead><tbody id="lpart-rows"></tbody></table></div>
   </section>
 
+  <section class="panel" id="pub-layout-photo-news" hidden>
+    <div class="head"><h2>The app's newspaper plans on photographed clippings</h2><span class="meta">PaddleOCR-VL 1.6 4-bit on this Mac, 19 of the owner's photographed clippings · provisional truth (two model drafts agreeing) · Δ against the whole page, 95% page interval · free (W46.layout-photo-newspapers)</span></div>
+    <p class="note" id="lpn-note"></p>
+    <div class="tbl"><table><thead><tr><th>Arm</th><th>Pages</th><th>Strict NES</th><th>Δ NES</th><th>Agreed words read</th><th>Words a draft holds</th><th>Whole-page fallbacks</th><th>Capped pages</th><th>Requests</th><th>Reading s</th></tr></thead><tbody id="lpn-rows"></tbody></table></div>
+  </section>
+
   <section class="panel" id="licence-freed-rest" hidden>
     <div class="head"><h2>LayoutLMv3 and PP-DocLayoutV3</h2><span class="meta">W46.licence-freed-rest</span></div>
     <p class="note">Ink covered is the share of dark pixels inside the regions that would be sent to OCR. Large regions can cover several articles at once.</p>
@@ -84907,6 +84913,94 @@ null,
 "outside_crops":80
 }
 },
+"layout_photo_news":{
+"arms":{
+"whole":{
+"n":19,
+"nes":0.5727999078292751,
+"recall":0.6989934006426811,
+"precision":0.6615143946877305,
+"fallbacks":0,
+"capped":7,
+"requests":19,
+"seconds":359.53000000000003
+},
+"pp":{
+"n":19,
+"nes":0.7602537110483094,
+"recall":0.864592181322158,
+"precision":0.9301327370741661,
+"fallbacks":4,
+"capped":2,
+"requests":372,
+"seconds":230.02
+},
+"ppraw":{
+"n":19,
+"nes":0.7790983536178543,
+"recall":0.9419231429571601,
+"precision":0.9577400539877323,
+"fallbacks":0,
+"capped":1,
+"requests":560,
+"seconds":213.94
+},
+"yolo":{
+"n":19,
+"nes":0.7132060797916169,
+"recall":0.8526914466636639,
+"precision":0.8875120366956936,
+"fallbacks":4,
+"capped":4,
+"requests":209,
+"seconds":243.11
+},
+"routed":{
+"n":19,
+"nes":0.6141432969209443,
+"recall":0.7510137326462842,
+"precision":0.7132285585037365,
+"fallbacks":1,
+"capped":6,
+"requests":84,
+"seconds":336.74
+},
+"pp+raw":{
+"n":19,
+"nes":0.7779301698213438,
+"recall":0.9151356448046524,
+"precision":0.9372891562440853,
+"fallbacks":0,
+"capped":1,
+"requests":512,
+"seconds":219.35
+}
+},
+"vs_whole":{
+"pp":[
+18.745380321903426,
+6.771113184366461,
+31.812372777178847
+],
+"yolo":[
+14.040617196234173,
+1.4190170550855457,
+27.027030105082616
+],
+"routed":[
+4.134338909166918,
+0.0,
+12.403016727500752
+]
+},
+"pp_vs_yolo":[
+4.704763125669252,
+-0.4521996364364625,
+11.096511849388099
+],
+"pages":19,
+"kind_newspapers":2
+},
 "dewarp_real5":{
 "pages":155,
 "raw":78.5,
@@ -90525,6 +90619,18 @@ if (LPART) {
     return '<tr><td>' + NAME[a] + '</td><td>' + pct(e.nes) + '</td><td>' + dv(v && v.nes) + '</td><td>' + pct(e.bowf1) + '</td><td>' + dv(v && v.bowf1) + '</td><td>' + e.missed.toFixed(1) + '</td><td>' + e.added.toFixed(1) + '</td><td>' + e.requests + '</td><td>' + e.pages_capped + '</td><td>' + Math.round(e.seconds) + '</td></tr>';
   }).join('');
   document.getElementById('lpart-note').textContent = 'The images the app itself hands a reader on newspaper pages (W46.layout-newspapers), read beside the whole page and the raw regions earlier tables measured, all with the same reader, prompt and 2,048 px ceiling. The boundary guard moved ' + LPART.plan.fill_lines.toLocaleString() + ' of ' + LPART.plan.vision_lines.toLocaleString() + ' Vision lines into a masked whole-page fill, on ' + LPART.plan.filled + ' of ' + LPART.plan.pages + ' pages; the fill reads like a whole page and ran to its token cap on every page, so the partition reads about as badly as the whole page. One small reader; larger readers unmeasured.' + (LPART.fix_plan ? ' The fix (W46.layout-partition-fix) gives each line to the region holding most of it (' + LPART.fix_plan.split_lines.toLocaleString() + ' lines cross a region edge) and reads the ' + LPART.fix_plan.fill_lines.toLocaleString() + ' lines no region touches as ' + LPART.fix_plan.outside_crops + ' small crops; detail: segbench-results/layout-partition-fix.md.' : ' The fix is W46.layout-partition-fix.') + ' Detail: segbench-results/layout-partition-score.md.';
+}
+const LPN = DATA.layout_photo_news;
+if (LPN) {
+  document.getElementById('pub-layout-photo-news').hidden = false;
+  const NAME = {whole: 'Whole page', pp: 'PP-DocLayoutV3 plan (quad first)', ppraw: 'PP-DocLayoutV3 plan, no quad', yolo: 'DocLayout-YOLO plan (quad first)', routed: 'As the app routes it today (kind gate)', 'pp+raw': 'PP-DocLayoutV3, no-quad plan where the quad fails'};
+  const pct = x => (100 * x).toFixed(1);
+  const dv = x => x ? (x[0] >= 0 ? '+' : '') + x[0].toFixed(1) + ' [' + x[1].toFixed(1) + ', ' + x[2].toFixed(1) + ']' : '–';
+  document.getElementById('lpn-rows').innerHTML = ['whole', 'pp', 'yolo', 'ppraw', 'pp+raw', 'routed'].filter(a => LPN.arms[a]).map(a => {
+    const e = LPN.arms[a];
+    return '<tr><td>' + NAME[a] + '</td><td>' + e.n + '</td><td>' + pct(e.nes) + '</td><td>' + dv(LPN.vs_whole[a]) + '</td><td>' + pct(e.recall) + '</td><td>' + pct(e.precision) + '</td><td>' + e.fallbacks + '</td><td>' + e.capped + '</td><td>' + e.requests + '</td><td>' + Math.round(e.seconds) + '</td></tr>';
+  }).join('');
+  document.getElementById('lpn-note').textContent = 'The images the app itself makes for a photographed newspaper (the quad, a perspective correction, the detector and its outside crops), read beside the whole page by one reader. The truth is provisional: the text two blind drafts of different model families agree on, with disputed spans left out, and no person has checked it, so these levels are for comparing arms on the same pages, not for setting beside the 96.' + (LPN.pp_vs_yolo ? ' PP-DocLayoutV3 minus DocLayout-YOLO: ' + dv(LPN.pp_vs_yolo) + ' strict NES, a tie, so photographs keep PP-DocLayoutV3.' : '') + ' The app\'s kind gate calls ' + LPN.kind_newspapers + ' of ' + LPN.pages + ' of these photographs newspapers and reads the rest whole. Detail: segbench-results/layout-photo-newspapers.md.';
 }
 const DR5 = DATA.dewarp_real5;
 if (DR5) {
