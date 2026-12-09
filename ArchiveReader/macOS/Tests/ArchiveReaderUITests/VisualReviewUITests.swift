@@ -356,9 +356,13 @@ final class VisualReviewUITests: FixtureUITestCase {
         // The many-chip file sorts first by name ("0000 …").
         if menu("Sort & Filter", "Sort by File Name") { pause(1) }
         // Back to the top: the swipe above scrolled row 0 off screen, and `clickRow` then falls back to a
-        // coordinate tap above the window — which lands in the menu bar and leaves a menu open.
-        for _ in 0..<4 { table.swipeDown() }
-        pause(0.5)
+        // coordinate tap above the window — which lands in the menu bar and leaves a menu open. Swiping the table
+        // back lost its hit point in the Light guest, and Home after a row click left row 0 at y −1893
+        // (W50.rc2-uitest-drift-reader), so scroll the wheel at a point inside a row in view until row 0 shows.
+        // Each hit-point query reads the 301-row tree for ~2 s, and the app is activated first: straight after
+        // the menu, no row read as hittable.
+        app.activate()
+        if !scrollListToTop() { missing.append("scroll back to the first row") }
         // By name, "0000 … Many subjects" is row 0 and "00001 … Memorandum …" (a long name) row 1. Ask only
         // those rows: `rowIndex` walks every row, a second each with 301 of them.
         if !rowContains(0, "Many subjects") { missing.append("many-subjects row first by name") }
@@ -564,6 +568,30 @@ final class VisualReviewUITests: FixtureUITestCase {
             pause(1.5)
         }
         return done()
+    }
+
+    /// Scrolls the file list until row 0 is hittable, with wheel events at a fixed point inside a row that is in
+    /// view. The point is taken against the window, whose frame stays put while the rows move; the wheel's
+    /// direction is learned from the first step, since only row 0's frame says which way is up.
+    private func scrollListToTop() -> Bool {
+        let rows = table.tableRows, firstRow = rows.element(boundBy: 0)
+        if firstRow.isHittable { return true }
+        guard let inView = (1..<min(rows.count, 120)).first(where: { rows.element(boundBy: $0).isHittable })
+        else { return false }
+        let window = app.windows.firstMatch, windowFrame = window.frame, rowFrame = rows.element(boundBy: inView).frame
+        let point = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: rowFrame.minX + 40 - windowFrame.minX, dy: rowFrame.midY - windowFrame.minY))
+        var step: CGFloat = 1000, lastY = firstRow.frame.minY
+        for _ in 0..<16 {
+            point.scroll(byDeltaX: 0, deltaY: step)
+            pause(0.5)
+            if firstRow.isHittable { return true }
+            let y = firstRow.frame.minY
+            if y < lastY { step = -step }     // moved away from the top: the wheel runs the other way
+            else if y == lastY { break }      // nothing moved
+            lastY = y
+        }
+        return firstRow.isHittable
     }
 
     private func rowContains(_ index: Int, _ text: String) -> Bool {

@@ -66,8 +66,9 @@ final class AdvancedSearchUITests: FixtureUITestCase {
         _ = captureScreenshot("w40-advanced-search-starter")
 
         // First row: File name does not contain "00001".
-        fields.element(boundBy: 0).click()
-        app.menuItems["File name"].click()
+        let firstField = fields.element(boundBy: 0)
+        firstField.click()
+        firstField.menuItems["File name"].click()
         let ops = app.popUpButtons.matching(identifier: "ar.advanced.rule.op")
         ops.element(boundBy: 0).click()
         app.menuItems["does not contain"].click()
@@ -130,8 +131,9 @@ final class AdvancedSearchUITests: FixtureUITestCase {
         // A smart folder: File name does not contain "00001".
         advanced.click()
         XCTAssertTrue(count.waitForExistence(timeout: 5), "the form opens")
-        fields.element(boundBy: 0).click()
-        app.menuItems["File name"].click()
+        let firstField = fields.element(boundBy: 0)
+        firstField.click()
+        firstField.menuItems["File name"].click()
         ops.element(boundBy: 0).click()
         app.menuItems["does not contain"].click()
         XCTAssertTrue(text.waitForExistence(timeout: 3))
@@ -194,7 +196,7 @@ final class AdvancedSearchUITests: FixtureUITestCase {
         XCTAssertTrue(app.staticTexts["ar.advanced.count"].waitForExistence(timeout: 5), "the form opens")
         let field = app.popUpButtons.matching(identifier: "ar.advanced.rule.field").element(boundBy: 0)
         field.click()
-        app.menuItems["Quality"].click()
+        field.menuItems["Quality"].click()
         let boxes = app.checkBoxes.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ar.advanced.rule.quality."))
         XCTAssertTrue(boxes.firstMatch.waitForExistence(timeout: 3))
         _ = captureScreenshot("w40-advanced-quality-row")

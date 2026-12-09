@@ -19,8 +19,7 @@ final class ViewerUITests: FixtureUITestCase {
         settle(2)
         let allPages = viewMenuItem("Contact Sheet")
         XCTAssertTrue(allPages.isEnabled)
-        let bar = app.menuBars.element(boundBy: 0)
-        XCTAssertFalse(bar.menuItems["Show All Tabs"].exists, "window tabs must not be confused with document pages")
+        // Native document window tabs are available under W52.reader-keyboard-nav.
         allPages.click()
         let tile = app.buttons["ar.doc.pageTile.1.2"]
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "the OCR page also has a numbered tile")

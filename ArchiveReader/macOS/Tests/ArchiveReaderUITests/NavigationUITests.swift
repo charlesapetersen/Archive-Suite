@@ -397,7 +397,7 @@ final class NavigationUITests: FixtureUITestCase {
                       "a second click should mark it Unread again")
 
         cell.rightClick()
-        let read = app.menuItems["Read"]
+        let read = table.menuItems["Read"]
         XCTAssertTrue(read.waitForExistence(timeout: 5), "a right-click should offer Read")
         XCTAssertTrue(app.menuItems["Clear Read State"].exists, "and Clear Read State")
         captureScreenshot("w40-read-toggle-menu")

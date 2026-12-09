@@ -229,8 +229,9 @@ final class ContainerUITests: XCTestCase {
         let fields = app.popUpButtons.matching(identifier: "ar.advanced.rule.field")
         XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 10))
         for row in 0...1 {
-            fields.element(boundBy: row).click()
-            app.menuItems["Container"].click()
+            let field = fields.element(boundBy: row)
+            field.click()
+            field.menuItems["Container"].click()
         }
         let facets = app.popUpButtons.matching(identifier: "ar.advanced.rule.containerFacet")
         facets.element(boundBy: 0).click()

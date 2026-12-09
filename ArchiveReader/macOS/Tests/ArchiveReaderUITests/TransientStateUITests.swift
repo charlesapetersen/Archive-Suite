@@ -42,16 +42,16 @@ final class TransientStateUITests: FixtureUITestCase {
         }
         app.buttons["ar.filter.more"].click()
         clickRow(0)
-        TransientCheck.check("open the preview sheet", in: app, test: self) {
+        TransientCheck.check("open the preview sheet", in: app, test: self, known: Self.previewFillsIn) {
             toolbarButton("ar.toolbar.preview").click()
         }
         TransientCheck.check("close the preview sheet", in: app, test: self) {
             app.buttons["ar.preview.done"].firstMatch.click()
         }
-        TransientCheck.check("hide the sidebar", in: app, test: self) {
+        TransientCheck.check("hide the sidebar", in: app, test: self, known: Self.sidebarSlideOvershoot) {
             toolbarButton("ar.toolbar.sidebar").click()
         }
-        TransientCheck.check("show the sidebar", in: app, test: self) {
+        TransientCheck.check("show the sidebar", in: app, test: self, known: Self.sidebarSlideOvershoot) {
             toolbarButton("ar.toolbar.sidebar").click()
         }
         TransientCheck.check("toggle the tag cloud", in: app, test: self) {
@@ -73,6 +73,33 @@ final class TransientStateUITests: FixtureUITestCase {
         XCTAssertTrue(findings.contains { $0.contains(" removed: ") },
                       "the planted blink should be reported as a section leaving and coming back: \(findings)")
     }
+
+    // Two tree-only findings that the W40.e13 screen recording showed are not visible (W50.rc2-uitest-drift-reader;
+    // frames 30, 67 and 74 of verification/evidence/core/W50.rc2-reverify-full-vm-suites.md, "Reader W40.e13
+    // recording and frame review"). Both are intermittent, and each matcher is kept to that one shape so that any
+    // other finding on the same transition still fails.
+
+    /// The preview sheet is built from nothing: one pass before it settles, its texts are still filling in. The video
+    /// shows a crossfade over the table that ends on the drawn PDF, with no wrong text on the way.
+    static let previewFillsIn = [TransientCheck.KnownIssue(tag: "preview sheet fills in as it appears",
+                                                           intermittent: true) { finding in
+        (finding.hasPrefix("ar.preview value: step ") || finding.hasPrefix("\(TransientCheck.sheets) value: step "))
+            && finding.contains(" (0 before, ")
+    }]
+
+    /// While the sidebar slides, a list cell's x lands past its settled position for a pass or two: 3 points in the
+    /// recorded run, 20 in the focused rerun (596→576→599). The video shows the same rows redrawing in the space the
+    /// sidebar leaves, the selection kept. More than two passes out, or more than 32 points, still fails.
+    static let sidebarSlideOvershoot = [TransientCheck.KnownIssue(tag: "list cell overshoots as the sidebar slides",
+                                                                  intermittent: true) { finding in
+        let prefix = "ar.table geometry: AXTextField x "
+        guard finding.hasPrefix(prefix),
+              let track = finding.dropFirst(prefix.count).split(separator: ":").first else { return false }
+        let xs = track.split(separator: "→").compactMap { Int($0) }
+        guard (3...4).contains(xs.count), let first = xs.first, let last = xs.last else { return false }
+        let range = min(first, last)...max(first, last)
+        return xs.allSatisfy { x in x >= range.lowerBound - 32 && x <= range.upperBound + 32 }
+    }]
 
     /// `FixtureUITestCase.setUp` has already launched with the fixture; relaunch with the recorder switched on.
     private func relaunch(_ arguments: [String]) {
