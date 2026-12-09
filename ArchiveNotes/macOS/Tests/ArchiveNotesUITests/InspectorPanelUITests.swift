@@ -71,13 +71,28 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
                           "Settings should show the Citation style preset picker")
             XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.styleID"].exists,
                           "Custom CSL style ID field appears when a non-preset style is active")
-            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.advancedConnection"].exists,
-                          "Advanced Connection disclosure should exist in Settings")
+            // S-217: a button, not SwiftUI's action-less disclosure triangle, so assistive technology can press it.
+            let advanced = settings.buttons["an.settings.zotero.advancedConnection"]
+            XCTAssertTrue(advanced.exists, "Advanced Connection disclosure should be a button in Settings")
+            XCTAssertEqual(advanced.value as? String, "collapsed")
             XCTAssertFalse(settings.descendants(matching: .any)["an.settings.zotero.host"].exists,
                            "Host/Port stay collapsed under Advanced Connection by default")
             let settingsShot = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-calm-settings.png")
             try? settings.screenshot().pngRepresentation.write(to: settingsShot, options: .atomic)
             print("[shot] calm-settings: wrote \(settingsShot.path)")
+            advanced.click()
+            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.host"].waitForExistence(timeout: 5),
+                          "Advanced Connection opens to Host")
+            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.port"].exists,
+                          "Advanced Connection opens to Port")
+            XCTAssertEqual(advanced.value as? String, "expanded")
+            let openShot = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-settings-advanced.png")
+            try? settings.screenshot().pngRepresentation.write(to: openShot, options: .atomic)
+            print("[shot] settings-advanced: wrote \(openShot.path)")
+            advanced.click()
+            XCTAssertTrue(pollUntil(timeout: 5) {
+                !settings.descendants(matching: .any)["an.settings.zotero.host"].exists
+            }, "Advanced Connection closes again")
             app.typeKey("w", modifierFlags: .command)
 
             _ = selectItem(uuid: Self.idZotero)   // in Ideas only

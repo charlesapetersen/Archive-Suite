@@ -61,7 +61,16 @@ struct NotesSettingsView: View {
                                   prompt: Text(ZoteroSettings.defaultStyleID))
                             .accessibilityIdentifier("an.settings.zotero.styleID")
                     }
-                    DisclosureGroup(isExpanded: $showsAdvancedConnection) {
+                    // A button, not a `DisclosureGroup`: SwiftUI's triangle carries no accessibility action, so
+                    // VoiceOver could not open it (S-217; the pattern is Processor's `SheetDisclosure`).
+                    Button { showsAdvancedConnection.toggle() } label: {
+                        Label("Advanced Connection",
+                              systemImage: showsAdvancedConnection ? "chevron.down" : "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(showsAdvancedConnection ? "expanded" : "collapsed")
+                    .accessibilityIdentifier("an.settings.zotero.advancedConnection")
+                    if showsAdvancedConnection {
                         TextField("Host", text: $host, prompt: Text(ZoteroSettings.defaultHost))
                             .accessibilityIdentifier("an.settings.zotero.host")
                         TextField("Port", value: $port, format: .number.grouping(.never))
@@ -72,9 +81,6 @@ struct NotesSettingsView: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("an.settings.zotero.relaunchHint")
-                    } label: {
-                        Text("Advanced Connection")
-                            .accessibilityIdentifier("an.settings.zotero.advancedConnection")
                     }
                 }
             } header: {

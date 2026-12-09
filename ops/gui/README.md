@@ -166,6 +166,9 @@ Rebuilding it (`tart` on the host, `vncdotool` in a venv at `~/.tart-mirror/vnce
    for the agent (Accessibility, ScreenCapture, PostEvent, Microphone, SystemPolicyAllFiles) with Cirrus's
    `scripts/update-tcc-database.sh` (it knows macOS 27's new per-user TCC database location), and check with
    `ops/gui/vm-seed-accessibility.sh --check`.
+The XCUITest runner has no Accessibility grant and `click()` posts a mouse event, so to check that assistive
+technology can operate a control, run `ops/gui/vm-ax-press.swift` through `tart exec` while a test holds the
+screen open. It tries AXPress or a writable expanded state alone (W50.rc2-notes-s217-verify).
 `xcodegen` must be on the **host** — the runner generates the `.xcodeproj` into the mounted worktree; the
 guest has no xcodegen.
 
