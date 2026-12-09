@@ -1232,54 +1232,60 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip must close Quick Start")
     }
 
-    /// W49.proc-local-ocr-onboarding: a fresh setup offers the measured page readers by name, downloads only the one
-    /// ticked, and keeps Apple Vision as the Reader. The guest has 6 GB, so the run says it has 18; the download is a
-    /// stand-in that fetches nothing.
+    /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (W52.ux-processor-calm, S-231): a fresh setup
+    /// names the measured page reader on its "Higher Accuracy on this Mac" card with its download size, downloads it
+    /// only once that card is saved, and makes it the Reader. The guest has 6 GB, so the run says it has 18; the
+    /// download is a stand-in that fetches nothing.
     func testFirstRunOffersReaderDownloadsAndKeepsVision() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
         let save = element("ap.generalInterview.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "the general interview opens at first start")
-        let nine = element("ap.generalInterview.download.qwen35-9b")
-        let eight = element("ap.generalInterview.download.qwen3vl-8b")
-        if !nine.waitForExistence(timeout: 5) { attachScreenshot("processor-first-run-readers-missing") }
-        XCTAssertTrue(nine.exists, "the interview offers Qwen3.5 9B by name")
-        XCTAssertTrue(eight.exists, "and Qwen3-VL 8B")
-        XCTAssertTrue(shown("6 GB download"), "with its download size before anything starts")
-        XCTAssertEqual(checkboxValue(nine), 0, "nothing is ticked for download by default")
-        nine.click()
-        XCTAssertEqual(checkboxValue(nine), 1)
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
+        let higher = element("ap.quickStart.choice.higherAccuracyMac")
+        XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers a page reader on this Mac")
+        if !mentioned("Downloads Qwen3.5 9B") { attachScreenshot("processor-first-run-readers-missing") }
+        XCTAssertTrue(mentioned("Downloads Qwen3.5 9B"), "it names the reader it would download")
+        XCTAssertTrue(mentioned("6 GB download"), "with its download size before anything starts")
+        higher.click()
         attachScreenshot("processor-first-run-readers")
         save.click()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Save closes the interview")
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Save closes the Quick Start")
 
         openSettings("Models")
         let cancel = app.buttons["ap.managedOCR.cancel.qwen35-9b"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the ticked model's download is under way in Models")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the chosen reader's download is under way in Models")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "the other model is not downloading")
         attachScreenshot("processor-first-run-download-in-models")
+
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let reader = element("ap.settings.readerPicker")
+        XCTAssertTrue(reader.waitForExistence(timeout: 5), "Processing has the Reader menu")
+        XCTAssertTrue(waitUntil { self.renderedText(of: reader).contains("Qwen3.5 9B") },
+                      "the chosen reader becomes the Reader: \(renderedText(of: reader))")
+        XCTAssertTrue(app.showSettingsPanel("Models"))
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.click()
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 5),
                       "a cancelled download can be started again")
-
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
-        assertReaderIsAppleVision("Apple Vision stays the Reader")
     }
 
-    /// W49.proc-local-ocr-onboarding: Skip downloads nothing, even with a model ticked, and the Reader is Apple Vision.
-    /// The user's own model server is reached in Settings › Advanced.
+    /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (S-231): Skip downloads nothing, even with the
+    /// "Higher Accuracy on this Mac" card chosen, and the Reader is Apple Vision. The user's own model server is
+    /// reached in Settings › Advanced.
     func testFirstRunSkipDownloadsNothingAndServerIsInAdvanced() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
-        let nine = element("ap.generalInterview.download.qwen35-9b")
-        XCTAssertTrue(nine.waitForExistence(timeout: 10), "the interview offers the page readers")
-        XCTAssertTrue(shown("is in Settings › Advanced"), "it says where the user's own server is")
-        nine.click()
-        let skip = app.buttons["Skip: free, on this Mac"]
+        let save = element("ap.generalInterview.save")
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
+        let higher = element("ap.quickStart.choice.higherAccuracyMac")
+        XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers the page reader")
+        XCTAssertTrue(mentioned("Downloads Qwen3.5 9B"), "it names the reader it would download")
+        higher.click()
+        attachScreenshot("processor-first-run-skip-higher-chosen")
+        let skip = element("ap.quickStart.skip")
         XCTAssertTrue(skip.exists)
         skip.click()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                             object: element("ap.generalInterview.save"))
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip closes the interview")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip closes the Quick Start")
 
         openSettings("Models")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 10),
@@ -1308,8 +1314,10 @@ final class ProcessorUITests: XCTestCase {
         if !wasOn { local.click() }
     }
 
-    private func shown(_ fragment: String) -> Bool {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", fragment, fragment))
+    /// Any element whose label or value contains `fragment`: a plain-style button can fold its texts into its label.
+    private func mentioned(_ fragment: String) -> Bool {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", fragment, fragment))
             .firstMatch.exists
     }
 
