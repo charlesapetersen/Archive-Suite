@@ -1,3 +1,4 @@
+import AppKit   // NSPasteboard: the S-233 clipboard link
 import XCTest
 
 /// W40.e13 — transient states between two settled screens (`packages/UITestSupport/Runner/TransientCheck.swift`).
@@ -71,19 +72,19 @@ final class TransientStateUITests: NotesFixtureUITestCase {
     }
 
     func testCommonTransitionsShowNoTransientState() throws {
+        // S-233: a Zotero link on the clipboard draws the editor's "Zotero link on clipboard" banner (`an.zotero.banner`)
+        // on every note that does not carry it. An earlier test in a full run used to leave one there, so the banner's
+        // blink on a note change showed on some runs only; put one there on every run. The app reads it at launch.
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("zotero://select/library/items/S233BLNK", forType: .string)
+        defer { NSPasteboard.general.clearContents() }
         try withFixture {
             continueAfterFailure = true   // one flickering transition must not hide the next one's
             let window = mainWindow
             XCTAssertTrue(window.waitForExistence(timeout: 15))
             row(Self.idPlain, in: window).click()
 
-            // S-233 (`W50.rc2-notes-s233-verify`): on some runs the Zotero section shows its empty attach link for
-            // one pass before the next note's references load. Delete this once the fix ships.
-            let zoteroBlink = TransientCheck.KnownIssue(tag: "S-233", intermittent: true) {
-                $0.hasPrefix("an.zotero value: step 1 of 2: 1 elements ")
-                    || $0.hasPrefix("an.zotero structure: step 1 of 2: 1 elements, ")
-            }
-            TransientCheck.check("next note (click)", in: app, test: self, known: [zoteroBlink]) {
+            TransientCheck.check("next note (click)", in: app, test: self) {
                 row(Self.idReader, in: window).click()
             }
             TransientCheck.check("next note (down arrow)", in: app, test: self) {

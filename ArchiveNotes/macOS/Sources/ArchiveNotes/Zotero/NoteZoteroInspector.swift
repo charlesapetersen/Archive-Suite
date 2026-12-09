@@ -22,6 +22,14 @@ struct NoteZoteroInspector: View {
     @State private var autoFillModel: ZoteroAutoFillModel?
     @State private var autoFillError: String?
 
+    /// Rebuilt per note (`.id(item.id)`). Start from the references read with the note's body, so a note change does not
+    /// draw the empty "+ Attach Zotero reference…" state until the task below reads them again (S-233).
+    init(model: NotesModel, itemID: UUID) {
+        self.model = model
+        self.itemID = itemID
+        _refs = State(initialValue: model.zoteroSnapshot(for: itemID)?.refs ?? [])
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if refs.isEmpty && !showingAttachField {

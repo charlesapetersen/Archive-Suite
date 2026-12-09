@@ -560,9 +560,19 @@ struct NoteEditorPane: View {
 
     /// Dedup is window/selection-local, not cached against the shared pasteboard change count. Moving
     /// between notes with an unchanged clipboard (or attaching a reference) must re-evaluate the banner.
+    /// Keyed to the note the pane shows (`detailItemID`), whose body Attach inserts into. Keyed to the selection, it
+    /// vanished on every note change from the click until a second read of the new note landed (S-233); the read of
+    /// the body leaves the shown note's links in `zoteroSnapshots`, so it now changes in the same pass as the body.
     private var clipboardReference: ZoteroRef? {
-        guard let item = zoteroItem, item.id == nav.selectedItemID else { return nil }
-        let attached = Set(item.zotero.map(\.selectLink) + item.blocks.compactMap { $0.source?.zoteroSelect })
+        guard let id = nav.detailItemID else { return nil }
+        let attached: Set<String>
+        if let item = zoteroItem, item.id == id {
+            attached = NoteZoteroSnapshot(item).attachedLinks
+        } else if let snapshot = nav.model.zoteroSnapshot(for: id) {
+            attached = snapshot.attachedLinks
+        } else {
+            return nil
+        }
         return ZoteroClipboardDetect.detect(pasteboardString: zoteroStatus.clipboardRef?.selectLink,
                                             attachedLinks: attached)
     }

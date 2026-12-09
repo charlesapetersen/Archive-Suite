@@ -57,6 +57,12 @@ final class NotesModel: ObservableObject {
     @Published var itemsGeneration = 0
     /// Inspector metadata can refresh from the file even when a saved link cannot be reindexed.
     @Published var relatedNotesRevision = 0
+    /// The Zotero references of the notes read most recently, taken from the same read as the body (S-233). The detail
+    /// pane changes note only once the editor holds the new body, so its Zotero views find the note's references here
+    /// in that same pass instead of drawing "no reference" until a second read lands. Not published: a view reads it
+    /// while it is being built. A view's own read still replaces it.
+    var zoteroSnapshots: [UUID: NoteZoteroSnapshot] = [:]
+    var zoteroSnapshotOrder: [UUID] = []
 
     // MARK: Templates (W6-S6)
 

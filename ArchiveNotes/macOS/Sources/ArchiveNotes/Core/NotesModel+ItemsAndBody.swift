@@ -485,8 +485,22 @@ extension NotesModel {
         guard let noteStore else { return nil }
         do {
             let item = try await noteStore.load(id)
+            recordZoteroSnapshot(of: item)
             return BlockParser.serialize(leadingText: item.trailingBodyRaw, blocks: item.blocks)
         } catch { report(error, "load the note body"); return nil }
+    }
+
+    /// The Zotero references `item` carried when last read (`zoteroSnapshots`, S-233), nil if it has not been read.
+    func zoteroSnapshot(for id: UUID?) -> NoteZoteroSnapshot? {
+        id.flatMap { zoteroSnapshots[$0] }
+    }
+
+    /// Keep the references of the last few notes read: the one the detail pane shows and the one it is changing to.
+    func recordZoteroSnapshot(of item: Item) {
+        zoteroSnapshots[item.id] = NoteZoteroSnapshot(item)
+        zoteroSnapshotOrder.removeAll { $0 == item.id }
+        zoteroSnapshotOrder.append(item.id)
+        while zoteroSnapshotOrder.count > 8 { zoteroSnapshots[zoteroSnapshotOrder.removeFirst()] = nil }
     }
 
     /// Both inspector fields come from the same read of the saved note.
@@ -665,8 +679,11 @@ extension NotesModel {
     /// `withItem` rather than saving this snapshot back wholesale.
     func itemForZoteroAutoFill(_ id: UUID) async -> Item? {
         guard let noteStore else { return nil }
-        do { return try await noteStore.load(id) }
-        catch { report(error, "read the note for Zotero auto-fill"); return nil }
+        do {
+            let item = try await noteStore.load(id)
+            recordZoteroSnapshot(of: item)
+            return item
+        } catch { report(error, "read the note for Zotero auto-fill"); return nil }
     }
 
     /// Commit just the fields the Zotero confirmation selected, plus its one refreshed Zotero reference.
@@ -796,5 +813,17 @@ extension NotesModel {
             report(error, action)
             return false
         }
+    }
+}
+
+/// What the Zotero views need of a note without reading it again (`NotesModel.zoteroSnapshots`, S-233): its front-matter
+/// references for the inspector, and every link it already carries for the clipboard banner's de-duplication.
+struct NoteZoteroSnapshot: Equatable {
+    let refs: [ZoteroRef]
+    let attachedLinks: Set<String>
+
+    init(_ item: Item) {
+        refs = item.zotero
+        attachedLinks = Set(item.zotero.map(\.selectLink) + item.blocks.compactMap { $0.source?.zoteroSelect })
     }
 }
