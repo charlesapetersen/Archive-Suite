@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --ground: #ede4d5; --card: #f6f2eb; --rule: #d9d3c7; --rule2: #bcb5a7; --dark: #242424;
+    --dark2: #333333; --ink: rgba(0,0,0,.8); --muted: #666666; --accent: #ce4f25; --accent-l: #d1765b;
+    --blue: #229fe2; --hilite: #f6e2c2; --warn: #9a5512;
+    --serif: "Adelle", "Bitter", "Rockwell", Georgia, serif;
+    --sans: "Adelle Sans", "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 var(--serif); }
+  header { background: var(--dark); color: #fff; border-bottom: 3px solid var(--accent); padding: 22px 28px 18px; }
+  .kicker { font: 700 13px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-l); }
+  h1 { font: 800 30px/1.15 var(--sans); margin: 8px 0 4px; }
+  .subtitle { font-style: italic; color: #ddd; margin: 0; }
+  main { max-width: 820px; margin: 0 auto; padding: 22px 20px 40px; }
+  .card { background: var(--card); border: 1px solid var(--rule); padding: 20px 22px; margin: 0 0 18px; }
+  h2 { font: 800 20px/1.2 var(--sans); margin: 0 0 12px; }
+  h2::before { content: ""; display: block; width: 40px; height: 8px; background: var(--dark2); margin-bottom: 10px; }
+  label, .label { display: block; font: 700 15px/1.3 var(--sans); margin: 16px 0 6px; }
+  .hint { font: 15px/1.4 var(--serif); color: var(--muted); font-weight: normal; display: block; margin-top: 2px; }
+  input[type=text], select, textarea {
+    width: 100%; font: 16px/1.45 var(--serif); color: var(--ink); background: #fff;
+    border: 1px solid var(--rule2); border-radius: 0; padding: 8px 10px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 240px; }
+  .sev label { font: 16px/1.4 var(--serif); margin: 6px 0; display: flex; gap: 8px; align-items: baseline; }
+  .sev strong { font-family: var(--sans); }
+  .note { border-left: 4px solid var(--accent); background: var(--hilite); padding: 10px 14px; margin: 12px 0; }
+  .note.warn { border-left-color: var(--warn); }
+  button, .button {
+    font: 700 14px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+    background: var(--card); color: var(--dark); border: 1px solid var(--dark2); border-radius: 4em;
+    padding: 10px 18px; display: inline-block;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+  #status { font: 14px/1.3 var(--sans); color: var(--muted); }
+  #status.bad { color: var(--warn); font-weight: 700; }
+  details { margin: 10px 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+  summary { font: 700 15px/1.3 var(--sans); cursor: pointer; }
+  details ol { margin: 8px 0 4px 1.2em; padding: 0; }
+  code { font: 14px/1.3 "JetBrains Mono", ui-monospace, monospace; background: #fff; padding: 1px 4px; }
+  ul.files { list-style: none; padding: 0; margin: 8px 0; }
+  ul.files li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--rule); padding: 6px 0; }
+  ul.files button { padding: 6px 12px; font-size: 12px; }
+  #sent li { margin: 4px 0; }
+  footer { background: var(--dark); color: #ccc; border-top: 4px solid var(--accent); padding: 18px 28px; font-size: 15px; }
+  footer a { color: #fff; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Archive Suite · Closed Beta</div>
+  <h1>Report something you noticed</h1>
+  <p class="subtitle">For <?= testerName ?>. Everything you type is saved as you go, so you can close this page and come back from any computer with the same link.</p>
+</header>
+<main>
+  <div id="conflict" class="note warn hidden" role="alert">
+    <p><strong>This report was also changed in another window or on another computer</strong> (saved <span id="conflictWhen"></span>).</p>
+    <div class="actions">
+      <button type="button" id="useServer">Show that version</button>
+      <button type="button" id="keepMine">Keep what is on this screen</button>
+    </div>
+  </div>
+  <div id="thanks" class="note hidden" role="status"></div>
+
+  <section class="card">
+    <h2>One problem or moment per report</h2>
+    <p>A step that went smoothly, or a confusing moment you managed to get past, is worth sending too.
+    Keep unpublished scans and personal information out of screenshots and files.</p>
+
+    <label for="title">A few words to name it <span class="hint">For example: “Reader search found nothing after OCR”.</span></label>
+    <input type="text" id="title" data-field="title" maxlength="200">
+
+    <div class="row">
+      <div>
+        <label for="app">Which app</label>
+        <select id="app" data-field="app">
+          <option value="">Choose…</option>
+          <option>Archive Processor</option>
+          <option>Archive Reader</option>
+          <option>Archive Notes</option>
+          <option>Archive Capture on iPhone</option>
+          <option>Archive Capture on Android</option>
+          <option>The installer or download</option>
+          <option>More than one, or not sure</option>
+        </select>
+      </div>
+      <div>
+        <label for="appVersion">App version <span class="hint">Open the app menu and choose <b>About</b>.</span></label>
+        <input type="text" id="appVersion" data-field="appVersion">
+      </div>
+    </div>
+
+    <label for="device">Mac or phone model and system version <span class="hint">On a Mac: Apple menu ▸ About This Mac.</span></label>
+    <input type="text" id="device" data-field="device">
+
+    <label for="tried">What I clicked or tried</label>
+    <textarea id="tried" data-field="tried"></textarea>
+
+    <label for="expected">What I expected to happen</label>
+    <textarea id="expected" data-field="expected"></textarea>
+
+    <label for="happened">What happened, and which words confused me</label>
+    <textarea id="happened" data-field="happened"></textarea>
+
+    <label for="couldContinue">Could I continue? If so, how?</label>
+    <textarea id="couldContinue" data-field="couldContinue"></textarea>
+
+    <div class="label">How serious does it seem? <span class="hint">Your best guess is fine.</span></div>
+    <div class="sev" role="radiogroup">
+      <label><input type="radio" name="severity" value="S1"> <span><strong>Lost or damaged work</strong> — something I made disappeared, or a file was changed or saved in the wrong place.</span></label>
+      <label><input type="radio" name="severity" value="S2"> <span><strong>Something didn’t work at all</strong> — the app quit, froze, or a promised feature wouldn’t work or couldn’t be found.</span></label>
+      <label><input type="radio" name="severity" value="S3"> <span><strong>Wrong, but I got past it</strong> — a wrong result or a detour, with nothing lost.</span></label>
+      <label><input type="radio" name="severity" value="S4"> <span><strong>Looks or wording</strong> — confusing words, layout or appearance.</span></label>
+      <label><input type="radio" name="severity" value="note"> <span><strong>Went well, or an idea</strong> — not a problem.</span></label>
+      <label><input type="radio" name="severity" value="unsure"> <span><strong>Not sure</strong></span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Screenshots and files</h2>
+    <p>Optional. Up to <?= maxAttachments ?> files, each under <?= maxAttachmentMB ?> MB. Files upload as soon as you choose them.</p>
+    <input type="file" id="files" multiple>
+    <ul class="files" id="fileList"></ul>
+    <label for="attachmentNote">Anything to say about the files</label>
+    <input type="text" id="attachmentNote" data-field="attachmentNote">
+
+    <details>
+      <summary>Save the app’s troubleshooting file (Export Logs)</summary>
+      <ol>
+        <li>In the Mac app that had the problem, open the <b>Help</b> menu and choose <b>Export Logs…</b></li>
+        <li>Pick a place you’ll find again, such as the Desktop, and click <b>Save</b>.</li>
+        <li>Come back here and choose that file under <b>Screenshots and files</b>.</li>
+      </ol>
+      <p>The file holds the app’s recent messages. It contains no text from your documents and no passwords or keys.</p>
+    </details>
+    <details>
+      <summary>If a Mac app quit unexpectedly (crash file)</summary>
+      <ol>
+        <li>If macOS shows a “quit unexpectedly” window, you can close it; the crash is saved either way.</li>
+        <li>In the Finder, choose <b>Go ▸ Go to Folder…</b>, type <code>~/Library/Logs/DiagnosticReports</code> and press Return.</li>
+        <li>Look for a file whose name starts with the app’s name, such as <code>ArchiveReader-2026-12-10-104512.ips</code>. Choose the newest one.</li>
+        <li>Attach it here. It describes what the app was doing when it stopped, not your documents.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>If Archive Capture quit on an iPhone</summary>
+      <ol>
+        <li>If TestFlight asks whether to share the crash, choose <b>Share</b>; that reaches us directly.</li>
+        <li>Otherwise open <b>Settings ▸ Privacy &amp; Security ▸ Analytics &amp; Improvements ▸ Analytics Data</b>.</li>
+        <li>Find an entry starting with <code>ArchiveCaptureiOS</code>, open it, use the Share button to save it to Files or email it to yourself, then attach it here.</li>
+      </ol>
+      <p>On Android, describe what you were doing when it stopped; no file is needed.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="actions">
+      <button type="button" class="primary" id="send">Send this report</button>
+      <span id="status" aria-live="polite">Loading…</span>
+    </div>
+    <div class="actions">
+      <button type="button" id="backup">Download backup</button>
+      <label class="button" style="margin:0">Restore backup<input type="file" id="restore" accept="application/json,.json" class="hidden"></label>
+    </div>
+    <p class="hint">A backup saves the words on this screen to your computer. Files you attached stay here.</p>
+  </section>
+
+  <section class="card hidden" id="sentCard">
+    <h2>Reports you have sent</h2>
+    <ul id="sent"></ul>
+  </section>
+</main>
+<footer>
+  If this page stops working, reply to your invitation email with the same details instead<? if (contactEmail) { ?> (<a href="mailto:<?= contactEmail ?>"><?= contactEmail ?></a>)<? } ?>.
+</footer>
+<script>
+(function () {
+  var TOKEN = <?!= JSON.stringify(token) ?>;
+  var MAX_BYTES = <?!= maxAttachmentMB ?> * 1024 * 1024;
+  var MAX_FILES = <?!= maxAttachments ?>;
+  var LOCAL_KEY = 'archive-suite-beta-draft-' + TOKEN.slice(0, 12);
+  var state = { rev: 0, draftId: '', attachments: [], loaded: false, conflict: null };
+  var saveTimer = null, queue = Promise.resolve(), saveQueued = false, retryTimer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var fieldEls = Array.prototype.slice.call(document.querySelectorAll('[data-field]'));
+
+  function call(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[name].apply(runner, args);
+    });
+  }
+  function enqueue(fn) {
+    queue = queue.then(fn, fn);
+    return queue;
+  }
+  function setStatus(text, bad) {
+    $('status').textContent = text;
+    $('status').className = bad ? 'bad' : '';
+  }
+  function timeOf(iso) {
+    try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+    catch (e) { return iso; }
+  }
+  function collect() {
+    var fields = {};
+    fieldEls.forEach(function (el) { fields[el.getAttribute('data-field')] = el.value; });
+    var sev = document.querySelector('input[name=severity]:checked');
+    return { fields: fields, severity: sev ? sev.value : '' };
+  }
+  function fill(d) {
+    var fields = (d && d.fields) || {};
+    fieldEls.forEach(function (el) { el.value = fields[el.getAttribute('data-field')] || ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=severity]'), function (r) {
+      r.checked = !!d && r.value === d.severity;
+    });
+  }
+  function renderFiles() {
+    var ul = $('fileList');
+    ul.innerHTML = '';
+    state.attachments.forEach(function (a) {
+      var li = document.createElement('li');
+      var span = document.createElement('span');
+      span.textContent = a.name + ' (' + Math.max(1, Math.round(a.size / 1024)) + ' KB)';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Remove';
+      btn.onclick = function () { removeFile(a.fileId); };
+      li.appendChild(span); li.appendChild(btn); ul.appendChild(li);
+    });
+  }
+  function renderSent(list) {
+    $('sentCard').classList.toggle('hidden', !list.length);
+    var ul = $('sent');
+    ul.innerHTML = '';
+    list.slice().reverse().forEach(function (r) {
+      var li = document.createElement('li');
+      li.textContent = (r.title || 'Untitled report') + ' — sent ' + new Date(r.submittedAt).toLocaleString();
+      ul.appendChild(li);
+    });
+  }
+  function keepLocal() {
+    var d = collect();
+    d.baseRev = state.rev;
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function adopt(r) {
+    if (r.rev !== undefined) state.rev = r.rev;
+    if (r.draftId) state.draftId = r.draftId;
+    if (r.savedAt) setStatus('Saved ' + timeOf(r.savedAt));
+  }
+  function showConflict(server) {
+    state.conflict = server;
+    $('conflictWhen').textContent = timeOf(server.savedAt);
+    $('conflict').classList.remove('hidden');
+    setStatus('Not saved — choose a version above', true);
+  }
+
+  function save(force) {
+    if (!state.loaded || (state.conflict && !force)) return queue;
+    if (saveQueued) return queue;
+    saveQueued = true;
+    return enqueue(function () {
+      saveQueued = false;
+      setStatus('Saving…');
+      return call('saveDraft', TOKEN, collect(), state.rev, !!force).then(function (r) {
+        if (r.conflict) return showConflict(r.server);
+        adopt(r);
+      }, function (err) {
+        setStatus('Not saved yet — will try again. Your words are also kept in this browser.', true);
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(function () { save(); }, 5000);
+      });
+    });
+  }
+  function scheduleSave() {
+    keepLocal();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { save(); }, 1000);
+  }
+  function saveNow() {
+    keepLocal();
+    clearTimeout(saveTimer);
+    save();
+  }
+
+  function readBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(file);
+    });
+  }
+  function addFiles(files) {
+    Array.prototype.forEach.call(files, function (file) {
+      if (file.size > MAX_BYTES) { alert(file.name + ' is too large to attach here.'); return; }
+      enqueue(function () {
+        if (state.attachments.length >= MAX_FILES) { alert('A report can carry at most ' + MAX_FILES + ' files.'); return; }
+        setStatus('Uploading ' + file.name + '…');
+        return readBase64(file).then(function (b64) {
+          return call('uploadAttachment', TOKEN, file.name, file.type, b64);
+        }).then(function (r) {
+          state.attachments.push(r.attachment);
+          renderFiles();
+          adopt(r);
+        }, function (err) {
+          setStatus('Could not upload ' + file.name + ': ' + (err && err.message || err), true);
+        });
+      });
+    });
+  }
+  function removeFile(fileId) {
+    enqueue(function () {
+      return call('removeAttachment', TOKEN, fileId).then(function (r) {
+        if (!r.ok) return;
+        state.attachments = state.attachments.filter(function (a) { return a.fileId !== fileId; });
+        renderFiles();
+        adopt(r);
+      });
+    });
+  }
+  function send(force) {
+    var d = collect();
+    if (!d.fields.title.trim() && !d.fields.tried.trim() && !d.fields.happened.trim()) {
+      alert('Please say what you tried or what happened before sending.');
+      return;
+    }
+    clearTimeout(saveTimer);
+    $('send').disabled = true;
+    enqueue(function () {
+      setStatus('Sending…');
+      return call('submitReport', TOKEN, d, state.rev, !!force, navigator.userAgent).then(function (r) {
+        $('send').disabled = false;
+        if (r.conflict) return showConflict(r.server);
+        try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+        $('thanks').textContent = 'Thank you — your report was sent (reference ' + r.reportId + '). The form is ready for the next one.';
+        $('thanks').classList.remove('hidden');
+        state.rev = 0; state.draftId = ''; state.attachments = [];
+        fill(null); renderFiles();
+        window.scrollTo(0, 0);
+        return call('getState', TOKEN).then(function (s) { renderSent(s.submitted); setStatus('Sent ' + timeOf(r.submittedAt)); });
+      }, function (err) {
+        $('send').disabled = false;
+        setStatus('Not sent: ' + (err && err.message || err), true);
+      });
+    });
+  }
+
+  function downloadBackup() {
+    var d = collect();
+    var backup = { schema: 'archive-suite-beta-draft/1', draftId: state.draftId, rev: state.rev,
+      savedAt: new Date().toISOString(), severity: d.severity, fields: d.fields,
+      attachments: state.attachments.map(function (a) { return { name: a.name, size: a.size }; }) };
+    var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'archive-suite-beta-report-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function restoreBackup(file) {
+    file.text().then(function (text) {
+      var d = JSON.parse(text);
+      if (!d || !d.fields) throw new Error('not a report backup');
+      fill(d);
+      saveNow();
+      setStatus('Backup restored');
+    }).catch(function () { alert('That file is not a report backup from this page.'); });
+  }
+
+  fieldEls.forEach(function (el) {
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', el.tagName === 'SELECT' ? saveNow : scheduleSave);
+    el.addEventListener('blur', saveNow);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=severity]'), function (r) {
+    r.addEventListener('change', saveNow);
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
+  window.addEventListener('pagehide', saveNow);
+  $('files').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  $('send').addEventListener('click', function () { send(false); });
+  $('backup').addEventListener('click', downloadBackup);
+  $('restore').addEventListener('change', function (e) { if (e.target.files[0]) restoreBackup(e.target.files[0]); e.target.value = ''; });
+  $('useServer').addEventListener('click', function () {
+    var s = state.conflict; state.conflict = null;
+    $('conflict').classList.add('hidden');
+    fill(s); state.attachments = s.attachments || []; renderFiles(); adopt(s);
+  });
+  $('keepMine').addEventListener('click', function () {
+    var s = state.conflict; state.conflict = null;
+    $('conflict').classList.add('hidden');
+    state.attachments = s.attachments || []; renderFiles();
+    save(true);
+  });
+
+  call('getState', TOKEN).then(function (s) {
+    var local = null;
+    try { local = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch (e) {}
+    var unsaved = false;
+    if (s.draft) {
+      fill(s.draft); state.attachments = s.draft.attachments || []; adopt(s.draft);
+      // Words typed here that never reached Drive (the connection dropped) are put back, but only when
+      // nothing else has saved over this draft since.
+      if (local && local.baseRev === s.draft.rev &&
+          JSON.stringify([local.fields, local.severity]) !== JSON.stringify([s.draft.fields, s.draft.severity])) {
+        fill(local); unsaved = true;
+        setStatus('Restored words that had not been saved yet');
+      }
+    } else if (local) {
+      fill(local);
+      setStatus('Restored the words kept in this browser');
+    } else {
+      setStatus('Ready');
+    }
+    renderFiles();
+    renderSent(s.submitted || []);
+    state.loaded = true;
+    if (unsaved || (!s.draft && local)) save();
+  }, function (err) {
+    setStatus('This page could not load your report: ' + (err && err.message || err), true);
+  });
+})();
+</script>
+</body>
+</html>
