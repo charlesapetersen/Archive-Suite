@@ -39139,6 +39139,19 @@
    },
    {
     "stratum": "N7",
+    "reader": "Claude Sonnet 5.5 (subscription, claude -p)",
+    "setting": "Panel prompt, Read tool",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8247866385033975,
+    "word_f1": 0.8912980588758919,
+    "chars_read": 14965,
+    "truth_chars": 15347,
+    "terms_found": 3,
+    "terms": 4
+   },
+   {
+    "stratum": "N7",
     "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
     "setting": "Card prompt OCR:, temperature 0",
     "pages": 40,
