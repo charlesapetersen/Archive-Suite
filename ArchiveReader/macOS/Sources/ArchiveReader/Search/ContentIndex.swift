@@ -51,6 +51,8 @@ actor ContentIndex {
     }
 
     private var db: OpaquePointer?
+    /// The search reads made within the current `checkedRead`, each with the SQLite message if it failed (S-149).
+    private var reads: [(read: SearchRead, failure: String?)] = []
     private let searchTokenizer = ArchiveSearchTokenizer()
     private let url: URL
     private let scope: ReaderRootCacheScope?
@@ -427,16 +429,20 @@ actor ContentIndex {
     /// Matching logical documents, each stamped with the companion bytes that supplied its fields.
     /// Callers compare the digest to their live facts before accepting a hit.
     func catalogueHits(ftsExpression: String, historicalSpelling: Bool = false) -> [UTF8Key: [UUID: Data]] {
-        guard !ftsExpression.isEmpty, let stmt = prepare("""
+        let read = SearchRead(table: .catalogue, match: ftsExpression)
+        guard !ftsExpression.isEmpty, let stmt = prepareRead("""
             SELECT d.path, d.document_id, d.digest FROM catalogue_fts
             JOIN catalogue_documents AS d ON catalogue_fts.rowid = d.rowid WHERE catalogue_fts MATCH ?;
-            """) else { return [:] }
+            """, read) else { return [:] }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, ftsExpression)
         var hits: [UTF8Key: [UUID: Data]] = [:]
-        while stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
+        var rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
+        while rc == SQLITE_ROW {
             if let (path, id, digest) = catalogueIdentity(stmt) { hits[path, default: [:]][id] = digest }
+            rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
         }
+        finishRead(rc, read)
         return hits
     }
 
@@ -492,16 +498,20 @@ actor ContentIndex {
         let sql = limit == nil
             ? "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0, 1.0, 1.0);"
             : "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0, 1.0, 1.0) LIMIT ?;"
-        guard let stmt = prepare(sql) else { return [] }
+        let read = SearchRead(table: .ocr, match: match)
+        guard let stmt = prepareRead(sql, read) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, match)
         if let limit { sqlite3_bind_int(stmt, 2, Int32(limit)) }
         var hits: [(rowid: Int64, path: String)] = []
-        while stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
+        var rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
+        while rc == SQLITE_ROW {
             if let path = readPath(stmt, 1) {
                 hits.append((sqlite3_column_int64(stmt, 0), path))
             }
+            rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
         }
+        finishRead(rc, read)
         return hits
     }
 
@@ -1086,6 +1096,38 @@ actor ContentIndex {
         bind(stmt)
         let rc = sqlite3_step(stmt)
         guard rc == SQLITE_DONE || rc == SQLITE_ROW else { throw IndexError.sql(lastMessage) }
+    }
+
+    /// One search read: the table and the match expression it ran.
+    struct SearchRead: Hashable, Sendable {
+        enum Table: Sendable { case ocr, catalogue }
+        let table: Table
+        let match: String
+    }
+
+    /// Runs `body`'s search reads and returns, with their result, each read and the SQLite message of one that failed
+    /// after the index opened (S-149): a statement that could not be prepared, or a step that ended in an error rather
+    /// than at the last row. Without it such a read answers no hits, or only the hits read before the error, and the
+    /// status bar stays healthy. An expression FTS5 rejects as written is a genuine zero-hit answer, not a failure.
+    func checkedRead<T: Sendable>(_ body: @Sendable (isolated ContentIndex) -> T)
+        -> (value: T, reads: [(read: SearchRead, failure: String?)]) {
+        reads = []
+        defer { reads = [] }
+        let value = body(self)
+        return (value, reads)
+    }
+
+    private func prepareRead(_ sql: String, _ read: SearchRead) -> OpaquePointer? {
+        let stmt = prepare(sql)
+        if stmt == nil { reads.append((read, lastMessage)) }
+        return stmt
+    }
+
+    private func finishRead(_ rc: Int32, _ read: SearchRead) {
+        let message = lastMessage
+        // Words arrive quoted, but an Advanced Search expression SQLite still rejects gives no hits by design.
+        let rejected = rc == SQLITE_ERROR && (message.hasPrefix("fts5: syntax error") || message.hasPrefix("no such column"))
+        reads.append((read, rc == SQLITE_DONE || rejected ? nil : message))
     }
 
     private func prepare(_ sql: String) -> OpaquePointer? {

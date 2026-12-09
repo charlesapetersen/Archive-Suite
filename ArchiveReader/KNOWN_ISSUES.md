@@ -7,6 +7,15 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-reader-s149-verify, 2026-12-09) — A damaged search index could show failed searches as no matches
+
+- An OCR search or catalogue rule whose read fails after the index opened now marks the search index unavailable,
+  and the list says OCR search is unavailable instead of showing no matches. It stays marked until that search
+  reads cleanly again. [Regression evidence](../verification/SUSPECTS.md#s-149--an-open-sqlite-index-can-report-failed-searches-as-no-matches).
+  (accepted: fixed by W50.rc2-reader-s149-verify)
+- Near-spelling suggestions and result snippets still read without that check, so over a damaged index they can
+  quietly offer nothing; the hit list itself is checked first. (queued: W50.rc3-variant-silent-success)
+
 ## FIXED (W50.rc2-reader-s146-verify, 2026-12-09) — Zotero export could follow a swapped folder into the archive
 
 - Export to Zotero now opens the chosen file before gathering, checks where it really is, and writes through that

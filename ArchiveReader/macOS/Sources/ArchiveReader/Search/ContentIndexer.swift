@@ -21,7 +21,7 @@ final class ContentIndexer: ObservableObject {
     /// empty search result is indistinguishable from "no matches", and an empty format-health count
     /// reads as "nothing needs attention".
     enum Failure: Equatable, Sendable {
-        /// The index could not be opened — nothing is searchable until it can be.
+        /// The index could not be opened, or a search could not be read from it (S-149) — results can't be trusted.
         case unavailable(detail: String)
         /// The pass ran, but `rows` cache rows could not be updated or removed — results are incomplete.
         case incomplete(rows: Int)
@@ -49,6 +49,11 @@ final class ContentIndexer: ObservableObject {
 
     /// Published so the status bar can show a degraded index instead of an idle one.
     @Published private(set) var failure: Failure?
+    /// Search reads that failed after the index opened, by table and expression (S-149). Each stays reported until the
+    /// same read succeeds, or the index is replaced; opening again or a finished pass does not clear it.
+    private var failedSearchReads: [ContentIndex.SearchRead: String] = [:]
+    /// What the status bar showed before the first failed read (a pass's `incomplete`), shown again once they clear.
+    private var failureBeforeSearchReads: Failure?
 
     var grantedRootPath: String?
     private var index: ContentIndex
@@ -166,6 +171,8 @@ final class ContentIndexer: ObservableObject {
         index = ContentIndex(url: url, scope: newScope, waitForPrevious: close)
         startIndexing([])
         resetPruneState()
+        failedSearchReads = [:]
+        failureBeforeSearchReads = nil
         setFailure(nil)
     }
 
@@ -494,7 +501,8 @@ final class ContentIndexer: ObservableObject {
         do {
             try await current.open()
             guard current === index, !Task.isCancelled else { return nil }
-            if case .unavailable = failure { setFailure(nil) }
+            // A failed search read stays reported until a search reads cleanly again (S-149).
+            if case .unavailable = failure, failedSearchReads.isEmpty { setFailure(nil) }
             return current
         } catch is CancellationError {
             return nil
@@ -502,6 +510,32 @@ final class ContentIndexer: ObservableObject {
             if current === index { setFailure(.unavailable(detail: Self.detail(error))) }
             return nil
         }
+    }
+
+    /// Runs a search on the opened `index` and reports a read that failed after opening as `unavailable`, so a
+    /// zero or partial hit count over a damaged index is not shown as a healthy "no matches" (S-149). Several reads
+    /// make one search (an Advanced Search's rules and catalogue rules), so a clean read clears only its own earlier
+    /// failure; the report goes once every failed read has succeeded again.
+    private func checkedSearch<T: Sendable>(_ index: ContentIndex,
+                                            _ body: @Sendable (isolated ContentIndex) -> T) async -> T {
+        let (value, reads) = await index.checkedRead(body)
+        guard index === self.index, !reads.isEmpty else { return value }
+        let wasFailing = !failedSearchReads.isEmpty
+        var latest: String?
+        for (read, message) in reads {
+            failedSearchReads[read] = message
+            if let message { latest = message }
+        }
+        if !failedSearchReads.isEmpty {
+            if !wasFailing {
+                if case .unavailable = failure { failureBeforeSearchReads = nil } else { failureBeforeSearchReads = failure }
+            }
+            if let latest { setFailure(.unavailable(detail: "a search could not be read: \(latest)")) }
+        } else if wasFailing {
+            setFailure(failureBeforeSearchReads)
+            failureBeforeSearchReads = nil
+        }
+        return value
     }
 
     /// Assign `failure` only when it actually changes — `@Published` republishes on every set, and the
@@ -520,13 +554,13 @@ final class ContentIndexer: ObservableObject {
     /// Current catalogue-rule hits with each resolved owner's companion digest.
     func catalogueHits(ftsExpression: String, historicalSpelling: Bool = false) async -> [UTF8Key: [UUID: Data]] {
         guard let index = await openForQuery() else { return [:] }
-        return await index.catalogueHits(ftsExpression: ftsExpression, historicalSpelling: historicalSpelling)
+        return await checkedSearch(index) { $0.catalogueHits(ftsExpression: ftsExpression, historicalSpelling: historicalSpelling) }
     }
 
     /// Full-text search → matching file paths in **bm25 relevance order** (best match first).
     func search(_ query: String, bodyOnly: Bool = false) async -> [String] {
         guard let index = await openForQuery() else { return [] }
-        return await index.search(query, bodyOnly: bodyOnly)
+        return await checkedSearch(index) { $0.search(query, bodyOnly: bodyOnly) }
     }
 
     /// Full-text search → every matching path (bm25 order) plus bounded keyword-in-context snippets
@@ -535,14 +569,18 @@ final class ContentIndexer: ObservableObject {
     func searchRanked(_ query: String, snippetLimit: Int = 300,
                       bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> ContentIndex.RankedSearch {
         guard let index = await openForQuery() else { return ContentIndex.RankedSearch(paths: [], snippets: [:]) }
-        return await index.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly, allowApproximate: true,
-                                        historicalSpelling: historicalSpelling)
+        return await checkedSearch(index) {
+            $0.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly, allowApproximate: true,
+                            historicalSpelling: historicalSpelling)
+        }
     }
 
     /// Paths matching a ready-made FTS5 expression (an Advanced Search text rule), bm25 order.
     func search(expression: String, bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> [String] {
         guard let index = await openForQuery() else { return [] }
-        return await index.search(expression: expression, bodyOnly: bodyOnly, historicalSpelling: historicalSpelling)
+        return await checkedSearch(index) {
+            $0.search(expression: expression, bodyOnly: bodyOnly, historicalSpelling: historicalSpelling)
+        }
     }
 
     func fuzzyOCRExpression(_ expression: String, words: [String], bodyOnly: Bool) async -> String {
@@ -554,7 +592,10 @@ final class ContentIndexer: ObservableObject {
     func searchRanked(expression: String, snippetLimit: Int = 300,
                       bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> ContentIndex.RankedSearch {
         guard let index = await openForQuery() else { return ContentIndex.RankedSearch(paths: [], snippets: [:]) }
-        return await index.searchRanked(expression: expression, snippetLimit: snippetLimit, bodyOnly: bodyOnly, historicalSpelling: historicalSpelling)
+        return await checkedSearch(index) {
+            $0.searchRanked(expression: expression, snippetLimit: snippetLimit, bodyOnly: bodyOnly,
+                            historicalSpelling: historicalSpelling)
+        }
     }
 
     /// The snippets `searchRanked` left out, for the hits the list is showing (see `ContentIndex.snippets`).
@@ -825,7 +866,8 @@ final class ContentIndexer: ObservableObject {
 #endif
         // A completed pass is the authority on health: it either wrote everything it extracted
         // (so any earlier failure is stale) or it says what it couldn't write.
-        setFailure(outcome.failure)
+        // A search read that failed is not answered by a pass, which may have written nothing (S-149).
+        if failedSearchReads.isEmpty { setFailure(outcome.failure) } else { failureBeforeSearchReads = outcome.failure }
         task = nil
         if let next = pending { pending = nil; launch(next) }
         else { progress = nil }
