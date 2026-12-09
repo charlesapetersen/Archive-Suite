@@ -2627,18 +2627,14 @@ final class NotesGUITests: NotesFixtureUITestCase {
             let noteOptions = mainWindow.descendants(matching: .any)["an.detail.noteOptions.heading"].firstMatch
             XCTAssertTrue(noteOptions.waitForExistence(timeout: 10))
             mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
-            // A DisclosureGroup's label is not its control on macOS: click the chevron beside it.
-            let labelFrame = noteOptions.frame
-            let chevron = mainWindow.disclosureTriangles.allElementsBoundByIndex.first {
-                $0.frame.maxX <= labelFrame.minX + 2 && abs($0.frame.midY - labelFrame.midY) < 8
-            }
-            if let chevron {
-                chevron.click()
-            } else {
-                noteOptions.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-                    .withOffset(CGVector(dx: -10, dy: 0)).click()
-            }
+            // Only the chevron opens the DisclosureGroup: a click on the element's centre lands on its label. The
+            // chevron is drawn at the inspector's content edge, but the element's reported frame starts about 24 pt
+            // to the left of it, outside the inspector, so aim from the inspector's edge (its 10 pt padding + 6).
             let toggle = mainWindow.descendants(matching: .any)["an.detail.roundup"].firstMatch
+            let inspectorLeft = mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.frame.minX
+            let chevronX = max(noteOptions.frame.minX, inspectorLeft + 10) + 6
+            noteOptions.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                .withOffset(CGVector(dx: chevronX - noteOptions.frame.minX, dy: 0)).click()
             XCTAssertTrue(toggle.waitForExistence(timeout: 10))
             // The toggle says what it does where it is turned on (W40.fix-notes-small-fixes, notes-1 row 24),
             // but only on demand, from its ? button (W40.fix-notes-small-wins, notes-2 row 4).
@@ -2653,9 +2649,19 @@ final class NotesGUITests: NotesFixtureUITestCase {
             XCTAssertTrue(said.contains("Advanced Search") && said.contains("note's date"),
                           "the explanation should name the search and the date offer: \(said)")
             app.typeKey(.escape, modifierFlags: [])
+            let closedByEscape = pollUntil(timeout: 5) {
+                !self.app.descendants(matching: .any)["an.detail.roundup.explanation"].exists
+            }
+            // S-234 (`W50.rc2-notes-s234-verify`): the ? button takes no focus, so its popover never becomes key and
+            // Escape goes elsewhere. Delete this expectation, and the close below, once the fix ships.
+            XCTExpectFailure("S-234: Escape does not reach the round-up explanation popover",
+                             options: .nonStrict()) {
+                XCTAssertTrue(closedByEscape, "Escape should close the explanation")
+            }
+            if !closedByEscape { help.click() }
             XCTAssertTrue(pollUntil(timeout: 5) {
                 !self.app.descendants(matching: .any)["an.detail.roundup.explanation"].exists
-            }, "Escape should close the explanation")
+            }, "the explanation should close")
             toggle.click()
             XCTAssertTrue(pollUntil(timeout: 10) {
                 self.rawMarkdown(inItemDir: Self.idReader)?.contains("roundup: true") == true

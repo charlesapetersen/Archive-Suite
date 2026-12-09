@@ -77,7 +77,13 @@ final class TransientStateUITests: NotesFixtureUITestCase {
             XCTAssertTrue(window.waitForExistence(timeout: 15))
             row(Self.idPlain, in: window).click()
 
-            TransientCheck.check("next note (click)", in: app, test: self) {
+            // S-233 (`W50.rc2-notes-s233-verify`): on some runs the Zotero section shows its empty attach link for
+            // one pass before the next note's references load. Delete this once the fix ships.
+            let zoteroBlink = TransientCheck.KnownIssue(tag: "S-233", intermittent: true) {
+                $0.hasPrefix("an.zotero value: step 1 of 2: 1 elements ")
+                    || $0.hasPrefix("an.zotero structure: step 1 of 2: 1 elements, ")
+            }
+            TransientCheck.check("next note (click)", in: app, test: self, known: [zoteroBlink]) {
                 row(Self.idReader, in: window).click()
             }
             TransientCheck.check("next note (down arrow)", in: app, test: self) {

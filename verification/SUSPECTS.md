@@ -2997,3 +2997,30 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** On unpatched code in the VM, open the app with fresh reader keys and read the summary while the Quick Start is up. Then check in code what `ReaderChoice.current()` resolves to with no keys, and whether anything can start a run before the sheet is answered. Confirmed if the summary names a reader other than Apple Vision.
 - **Would clear it:** The summary reads Apple Vision and No tagging from first launch, before any answer.
 - **Status:** `open` · `W50.rc2-proc-s232-verify`.
+
+### S-233 · Notes' Zotero inspector section shows its empty state for a pass on each note change
+
+- **Raised:** 2026-12-09 · `W50.rc2-uitest-drift-notes` · Claude Opus 5.5, from the off-screen VM run of `TransientStateUITests/testCommonTransitionsShowNoTransientState`.
+- **Where:** `NoteZoteroInspector` in `ArchiveNotes/macOS/Sources/ArchiveNotes/Zotero/NoteZoteroInspector.swift`, which `NoteMetadataInspector` rebuilds per note with `.id(item.id)`. `refs` starts empty and is filled only in `.task(id: model.itemsGeneration)`.
+- **Suspected behaviour:** Clicking from one note to the next, the recorder saw the Zotero section go from six elements to one and back to six ("an.zotero value: step 1 of 2: 1 elements (6 before, 6 after)", and the matching structure finding). The one element fits the "+ Attach Zotero reference…" link that the empty `refs` draws before the task loads the note's references. A user would see the Zotero block blink to the attach link on a note change. The same transition was clean in the Part 8 run, and the arrow-key note changes were clean in this one, so it shows on some runs only.
+- **Would confirm it:** On unpatched code, run the transient test's note-change transitions in the off-screen VM several times, and record the screen (`TRANSIENT_VIDEO=1`) to see whether the attach link is drawn. Confirmed if the empty state is drawn between two notes that both have references.
+- **Would clear it:** The section draws the next note's references, or nothing, without the attach link in between, and the transient test passes with the S-233 known issue removed.
+- **Status:** `open` · `W50.rc2-notes-s233-verify`. Carried as an intermittent known issue on the transient test's "next note (click)" transition until the fix removes it.
+
+### S-234 · Escape does not close Notes' glyph-button popovers (Round-up explanation, search options)
+
+- **Raised:** 2026-12-09 · `W50.rc2-uitest-drift-notes` · Claude Opus 5.5, from off-screen VM runs of `NotesGUITests/testW9_RoundupInspectorAndFilter` and the Part 5 run of `NotesE2SearchTests/testHistoricalSpellingOptionRerunsSearchWithOriginalExcerpt`.
+- **Where:** the Round-up note's ? button in `NoteMetadataInspector.roundupSection` (`.buttonStyle(.borderless)` with `.popover`), and the search field's options button that opens the Historical Spelling Folding popover.
+- **Suspected behaviour:** With the Round-up explanation open, Escape left it open for 5 s, and the test went on only after closing it with its ? button. In the Part 5 search run, the options popover also stayed open after Escape. This matches Reader's S-219: a borderless glyph button takes no focus and the popover holds no field, so the popover never becomes key and Escape goes to the window behind it. A keyboard user cannot dismiss either popover the usual way.
+- **Would confirm it:** On unpatched code in the off-screen VM, open each popover, record which element has focus, and press Escape. Confirmed if the popover stays open. Have a separate model confirm the mechanism.
+- **Would clear it:** Escape closes both popovers. The Round-up test then passes with its S-234 `XCTExpectFailure` and fallback close removed.
+- **Status:** `open` · `W50.rc2-notes-s234-verify`. The Round-up test carries the Escape check as a non-strict expected failure until the fix removes it. The search test's retained diagnostic reopens the popover only if needed, so it does not depend on Escape.
+
+### S-235 · Notes' Note options disclosure reports a frame 24 pt left of its chevron, and may lack an accessibility action
+
+- **Raised:** 2026-12-09 · `W50.rc2-uitest-drift-notes` · Claude Opus 5.5, from four off-screen VM runs of `NotesGUITests/testW9_RoundupInspectorAndFilter` with window screenshots.
+- **Where:** `NoteMetadataInspector.noteOptionsSection`, a SwiftUI `DisclosureGroup` in the inspector. It is the same kind of control as S-217's Advanced Connection disclosure, which `W50.rc2-notes-s217-verify` replaced in Settings only.
+- **Suspected behaviour:** The accessibility tree reports the whole disclosure (`an.detail.noteOptions.heading`, a disclosure triangle) at x 1388, 95.5 × 13 pt, while the inspector's scroll view starts at x 1400 and the chevron is drawn at about x 1414. Clicks at the reported frame's centre, its leading edge, its trailing edge and 8 pt before it left it collapsed (value 0). Only a click aimed from the inspector's own edge opened it. A VoiceOver user's cursor would sit outside the control, and the control may offer no Press action, as S-217's did.
+- **Would confirm it:** On unpatched code in the off-screen VM, read the disclosure's accessibility frame and actions with the guest agent's Accessibility grant, and try to expand it through the accessibility action alone. Confirmed if the frame misses the drawn chevron or no action expands it. Have a separate model confirm.
+- **Would clear it:** The frame covers the drawn chevron and label, and the accessibility action shows the Round-up toggle. Then the Round-up test can click the element itself again.
+- **Status:** `open` · `W50.rc2-notes-s235-verify`.
