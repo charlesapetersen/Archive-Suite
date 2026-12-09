@@ -165,8 +165,8 @@ def usage_percent():
 LIMIT = re.compile(r'usage limit|session limit|hit your limit|rate limit|429|limit reached|out of credits', re.I)
 
 
-def call_claude(model, wd):
-    prompt = 'Read the image file page.jpg in the current folder with the Read tool, then answer.\n\n' + P.PROMPT
+def call_claude(model, wd, prompt_text=None):
+    prompt = 'Read the image file page.jpg in the current folder with the Read tool, then answer.\n\n' + (prompt_text or P.PROMPT)
     env = {k: v for k, v in os.environ.items() if not k.startswith('CLAUDE')}
     cmd = [CLAUDE_BIN, '-p', prompt, '--model', model, '--output-format', 'json', '--allowedTools', 'Read',
            '--permission-mode', 'default', '--no-session-persistence']

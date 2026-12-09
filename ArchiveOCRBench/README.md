@@ -537,6 +537,9 @@ terms, 7.4 points ahead of PaddleOCR-VL paired, most of it on the 1878 hospital 
 Claude Fable 5.1 on the same route ties it as scored (82.22%) and is the first to find all four terms, but on five
 spreads it also writes the furigana in parentheses, which the reference leaves out; without them it reads 87.28%
 ([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-fable.md)).
+Sonnet told the reference's reading rules (no furigana, running titles or folio numbers) reads 84.16%, a tie with its
+panel-prompt run (+1.7 paired), nearly all from fixing one spread's leaf order, and finds two of four terms
+([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-sonnet-rules.md)).
 [N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected

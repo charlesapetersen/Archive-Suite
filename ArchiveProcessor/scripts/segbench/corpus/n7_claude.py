@@ -1,7 +1,7 @@
 """Claude through the subscription (`claude -p`) on the N7 Meiji Japanese stratum (W52.bench-lang-script-expand).
 
-  python3 n7_claude.py run [--model sonnet|fable] [--concurrency 3]   # resumable by spread; stops at the five-hour guard
-  $TORCH_ENV/bin/python3 n7_claude.py report [--model sonnet|fable]   # writes segbench-results/bench-corpus/ext-n7-claude-<model>.json
+  python3 n7_claude.py run [--model sonnet|fable] [--prompt panel|rules] [--concurrency 3]   # resumable; stops at the guard
+  $TORCH_ENV/bin/python3 n7_claude.py report [--model sonnet|fable] [--prompt panel|rules]   # ext-n7-claude-<model>[-rules].json
 
 The route and prompt are the OCR panel's subscription route (ocr_cloud_full.call_claude: the Read tool on a copy of
 the image, the panel prompt), so the N7 score sits beside that model's panel score. $0 of API money.
@@ -31,6 +31,14 @@ MODELS = {  # --model: cache key, model id, report name, reader label
 }
 SETTING = 'Panel prompt, Read tool'
 KEY, MODEL, NAME, READER = MODELS['sonnet']
+PROMPT_TEXT = None  # None: the panel prompt unchanged
+# --prompt rules: the panel prompt with the N7 reference's reading rules placed first (ledger, "N7 Meiji freeze"). It
+# states only what any reader of this material is told; it names no page, word or answer.
+RULES = ('This photograph shows two facing leaves of a Japanese book printed in vertical columns. Read the right-hand '
+         'leaf first, and each leaf from its rightmost column to its leftmost. Transcribe the main printed text only: '
+         'leave out furigana (the small reading kana printed beside characters), the running title repeated at the '
+         'edge of each leaf, and folio numbers. Keep every character in the form printed; do not modernize old forms.'
+         '\n\n')
 
 
 def run(concurrency):
@@ -61,7 +69,7 @@ def run(concurrency):
             shutil.copyfile(img, wd / 'page.jpg')
             t0 = time.time()
             try:
-                raw, meta = F.call_claude(MODEL, wd)
+                raw, meta = F.call_claude(MODEL, wd, PROMPT_TEXT)
             except F.UsageLimit as e:
                 stop.set(); print(f'{KEY}: usage limit, stopping: {str(e)[-200:]}', flush=True); return
             except (RuntimeError, F.subprocess.TimeoutExpired) as e:
@@ -117,7 +125,13 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=['run', 'report'])
     ap.add_argument('--model', choices=sorted(MODELS), default='sonnet')
+    ap.add_argument('--prompt', choices=['panel', 'rules'], default='panel')
     ap.add_argument('--concurrency', type=int, default=3)
     a = ap.parse_args()
     KEY, MODEL, NAME, READER = MODELS[a.model]
+    if a.prompt == 'rules':
+        import ocr_panel as P
+        PROMPT_TEXT = RULES + P.PROMPT.replace('including headers, footers, citations, stamps and copyright lines that '
+                                               'a database or archive added to the page', 'within the rules above')
+        KEY, NAME, SETTING = KEY + '-rules', NAME + '-rules', 'Panel prompt + N7 reading rules, Read tool'
     run(a.concurrency) if a.command == 'run' else report()
