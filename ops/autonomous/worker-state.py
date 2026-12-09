@@ -294,8 +294,8 @@ def lanes(text):
 
 
 USES_ANY = re.compile(r"\(\s*uses\b[^)]*\)", re.I)
-USES_RE = re.compile(r"\(uses:\s*([a-z0-9:]+(?:\s*,\s*[a-z0-9:]+)*)\s*\)")
-USES_VALUES = re.compile(r"light|build|vm|machine|paid|model:[1-9][0-9]*")
+USES_RE = re.compile(r"\(uses:\s*([a-z0-9:-]+(?:\s*,\s*[a-z0-9:-]+)*)\s*\)")
+USES_VALUES = re.compile(r"light|build|vm|machine|paid|long-clock|model:[1-9][0-9]*")
 
 
 def uses(text):

@@ -215,8 +215,13 @@ compaction also holds the stable plan lock, so a coordinator crash does not unlo
 A lane says which files an item edits; a `(uses: …)` tag says which machine resource it needs (W35.uses-tags,
 efficiency plan item 12): `light` (no heavy lock — bash, lint, Python, a read-only survey, a cloud API), `build`
 (xcodebuild or swift under the heavy lock), `vm` (the Tart VM), `model:N` (an on-device model needing N GB),
-`machine` (needs the Mac to itself, e.g. a timing run), `paid` (spends API money); a list `(uses: build,vm)` is
-allowed. The last `(uses…)` on the item's line is its tag, so a title may quote one first. An untagged item reads
+`machine` (needs the Mac to itself, e.g. a timing run), `paid` (spends API money), `long-clock` (long clock time,
+few tokens: a Colab run, a long VM suite or benchmark batch the session mostly waits on; it is a token profile, not a
+resource, so it goes beside the resource values, e.g. `(uses: light,long-clock)`); a list `(uses: build,vm)` is
+allowed. Late in a subscription's week, when ordinary items would spend what is left before the reset but
+`long-clock` items alone would about use it up, the Agent Manager gives that subscription only `long-clock` items
+(owner, 2026-12-08; Agent Manager README, "The end-of-week mode": the thresholds are its pool keys and the rates are
+measured from the sessions). Mark an item `long-clock` only when its sessions mostly wait on a run elsewhere. The last `(uses…)` on the item's line is its tag, so a title may quote one first. An untagged item reads
 as `build`; a malformed tag or unknown value is refused, not defaulted: `worker-state.py reserve` skips that item
 and prints `refused TAG: …` to the worker log, and `check-tracker-sync.sh` fails the gate with `BAD USES TAG` so
 the item cannot starve quietly. A `(cluster: farmshare)` or `(cluster: sherlock)` marker (W46, 2026-10-21) names an

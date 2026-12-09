@@ -173,6 +173,12 @@ class Queue(Fixture):
         self.assertEqual(items["A.three"]["agents"], ["claude", "codex", "gemini"])
         self.assertNotIn("agents", items["A.two"])
 
+    def test_a_long_clock_uses_value_reaches_the_engine(self):
+        plan = PLAN.replace("(uses: light) (effort: high)", "(uses: light,long-clock) (effort: high)")
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", plan)
+        items = {d["tag"]: d for d in self.jsonl(self.hook("queue").stdout)}
+        self.assertEqual((items["A.one"]["status"], items["A.one"]["uses"]), ("ok", ["light", "long-clock"]))
+
     def test_gemini_and_negated_cross_family_agent_markers(self):
         plan = PLAN.replace("(uses: light) (effort: high)", "(uses: light) (effort: high) (agent: !codex)") \
             .replace("- [ ] **A.three — waits on two**", "- [ ] **A.three — waits on two** (agent: gemini)")
