@@ -74,7 +74,7 @@ touch, so these rules are not optional. Each one repairs something that actually
    every one in a commit in this project's own convention, not an external agent's. The omission happens at
    filing time, so **whenever you FILE an item, mirror it in the same commit**, whoever you are, and give both
    lines the same `(lane: …)` (lanes: `ops/autonomous/README.md` §W35.claims; untagged means `suite`, which
-   blocks every other worker).
+   blocks every other worker, so give `suite` only to an item that edits shared build or test files: trial C).
 4. **Irreversible-path findings are gated by TIER-2, not by an owner signature** (lifted 2026-08-13; see
    §*Gating baseline*). Do not re-impose the old per-item rule. Existing grants in
    [`OWNER_AUTHORIZATIONS.md`](OWNER_AUTHORIZATIONS.md) stay a record and their ⛔ constraints still bind.

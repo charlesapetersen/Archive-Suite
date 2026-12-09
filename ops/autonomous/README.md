@@ -206,7 +206,14 @@ item notes, results and output folders, so it runs beside any lane; owner, 2026-
 stops holding the `processor` and `segbench` lanes; it still takes the heavy lock for any Mac-side build or batch),
 `bench` (a bench item that builds its own truth set or measurement and writes only its own scripts, results and item notes, never the shared routes table, figures, prototype or training script; bench items run beside each other and beside `segbench`; owner, 2026-12-08), or `suite`. `bench` and `colab` are open lanes in the Agent Manager registry: two items that share only open lanes do not conflict. A `colab` item also runs in a fourth place beside the three ordinary ones, and only there (Agent Manager `workers.extra`). A list `(lane: notes,reader)` is a set: two items conflict when their sets share a
 lane. An unlabelled item uses `suite`, which conflicts with every lane, and anything that edits `packages/`,
-`SPEC/` or code several apps share stays `suite`. Every open item in the plan and SUITE_TODO carries a lane
+`SPEC/` or code several apps share stays `suite`. **Trial C (owner, 2026-12-08 walkthrough; a one-week trial from
+2026-12-09, Agent Manager `analysis/GEMINI-ORCHESTRATOR-2026-12-08.md`):** when you file an item, give it `suite`
+only when it will edit shared build or test files: `packages/`, `SPEC/`, code several apps share, or the repository's
+shared build and test scripts and harnesses. Every other item gets the lane of the app or area whose files it edits
+(a list when it edits two, such as `(lane: notes,reader)`), even when it reads or runs other apps' code. A `suite`
+item stops every other session, so an item filed there by habit holds up the whole queue. If an item turns out to need
+a shared file, change its lane to `suite` in both the plan and SUITE_TODO before editing it; claims and the merge
+checks still catch a direct conflict. Every open item in the plan and SUITE_TODO carries a lane
 (efficiency plan, 2026-10-07: until then every item was `suite`, so two workers never overlapped). A doc-budget fix, gate fix or paced review takes a suite
 claim instead of a normal queue item. Housekeeping, tidy and every compaction call hold the coordinator lock
 through their entire operation and defer when any worker is in flight. Their children inherit the locks;
