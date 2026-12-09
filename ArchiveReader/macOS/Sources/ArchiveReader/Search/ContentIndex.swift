@@ -968,6 +968,13 @@ actor ContentIndex {
         }
     }
 
+    /// A prune's delete: drops only the `candidates` no file set recorded after `epoch` lists, decided in
+    /// this actor turn so no indexing pass can read the rows in between (S-150).
+    func deletePaths(_ candidates: [String], unlessListedSince epoch: Int,
+                     in fence: ContentIndexer.SnapshotFence) throws {
+        try deletePaths(fence.stillAbsent(candidates, since: epoch))
+    }
+
     /// Post-pass maintenance: merge FTS segments and truncate the WAL. Actor-isolated so the
     /// sqlite3 handle is never touched off-actor. Skips on zero-row passes. Prefers incremental
     /// merge on small passes; full optimize only on bulk builds (rewrites the entire index —

@@ -76,6 +76,8 @@ final class ContentIndexer: ObservableObject {
 #if DEBUG
     /// Deterministic completion seam for async driver tests; not part of user-visible state.
     private(set) var completedPassesForTesting = 0
+    /// No pass running and none queued.
+    var isIdleForTesting: Bool { task == nil && pending == nil }
 
     /// Close a scratch index before its test directory is reclaimed. Production owns its cache for the
     /// process lifetime; tests deliberately use short-lived directories and must not unlink an open WAL.
@@ -207,6 +209,7 @@ final class ContentIndexer: ObservableObject {
     }
 
     func startIndexing(_ files: [ArchiveFile]) {
+        if !files.isEmpty { snapshotFence.record(files) }
         ReaderStages.measure("indexer.startIndexing") { startIndexingStage(files) }
     }
 
@@ -673,8 +676,18 @@ final class ContentIndexer: ObservableObject {
     /// True while `gen` is still the current prune epoch.
     func isCurrentPruneGeneration(_ gen: Int) -> Bool { gen == pruneGeneration }
 
+    /// The newest file set handed to indexing, which a prune's delete is checked against (S-150).
+    private let snapshotFence = SnapshotFence()
+
     /// The in-flight prune task, so a test can await an emission rather than sleep on it.
     var inFlightPruneTask: Task<Void, Never>? { pruneTask }
+
+    /// The latest exclusion prune, for the same reason.
+    private(set) var excludedPruneTask: Task<Void, Never>?
+
+    /// Awaited by a prune just before its row delete. Nil in the app; a test holds a prune at its last
+    /// database hop with it (S-150).
+    var pruneDeleteHold: (@Sendable () async -> Void)?
 
     /// Apply one emission's prune decision: read the pending set, decide, and write the new pending
     /// set — **all in one main-actor hop**, and only if `gen` is still current. Returns the rows to
@@ -754,7 +767,10 @@ final class ContentIndexer: ObservableObject {
         // emission. Everything the task writes below is a no-op once the stamp goes stale.
         let gen = beginPruneGeneration()
         let idx = index
+        let hold = pruneDeleteHold
+        let fence = snapshotFence, decidedAt = snapshotFence.decide()
         pruneTask = Task.detached(priority: .utility) { [weak self] in
+            defer { fence.close(decidedAt) }
             guard !Task.isCancelled else { return }
             // A failed open needs no `Failure` here (unlike the query paths): `allPaths()` then reads
             // empty, `absent` is empty, and the prune deletes nothing — it degrades to a no-op, and
@@ -789,7 +805,11 @@ final class ContentIndexer: ObservableObject {
             }
             guard stillCurrent else { return }
 
-            try? await idx.deletePaths(Array(toDelete))
+            // A snapshot that is not settled indexes without pruning, so it cannot supersede this task: a
+            // file it lists is back, its row was kept as unchanged, and deleting it now would lose the
+            // search hit until the next pass lists it again (S-150). Checked inside the delete's actor turn.
+            await hold?()
+            try? await idx.deletePaths(Array(toDelete), unlessListedSince: decidedAt, in: fence)
             await idx.performMaintenance(rowsIndexed: 0) // checkpoint only
             try? await idx.open() // ensure WAL checkpoint worked; harmless if already open
         }
@@ -801,7 +821,10 @@ final class ContentIndexer: ObservableObject {
     func pruneExcluded(prefixes: [String]) {
         guard !prefixes.isEmpty else { return }
         let idx = index
-        Task.detached(priority: .utility) {
+        let hold = pruneDeleteHold
+        let fence = snapshotFence, decidedAt = snapshotFence.decide()
+        excludedPruneTask = Task.detached(priority: .utility) {
+            defer { fence.close(decidedAt) }
             try? await idx.open()
             let all = await idx.allPaths()
             let toDelete = all.filter { path in
@@ -810,9 +833,55 @@ final class ContentIndexer: ObservableObject {
                 }
             }
             if !toDelete.isEmpty {
-                try? await idx.deletePaths(Array(toDelete))
+                // Re-including the folder before this lands must keep its rows (S-150).
+                await hold?()
+                try? await idx.deletePaths(Array(toDelete), unlessListedSince: decidedAt, in: fence)
                 await idx.performMaintenance(rowsIndexed: 0)
             }
+        }
+    }
+
+    /// The non-empty file sets given to `startIndexing`, counted. A prune notes the count when it decides;
+    /// its delete then spares any path listed by a set recorded after that, not only the newest: a later
+    /// unsettled set can omit a file it failed to reach after an earlier one listed it and skipped its row.
+    ///
+    /// Sets are recorded synchronously on the main actor before their pass can read the index, and read
+    /// inside the delete's actor turn, so either the delete lands first and the pass finds the row gone
+    /// (and extracts the file again) or the delete sees the newer set and keeps the row. Sets are kept
+    /// only while a prune decided before them is still open.
+    final class SnapshotFence: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        private var sets: [(epoch: Int, files: [ArchiveFile])] = []
+        private var open: [Int: Int] = [:]
+
+        func record(_ files: [ArchiveFile]) {
+            lock.withLock {
+                count += 1
+                if !open.isEmpty { sets.append((count, files)) }
+            }
+        }
+
+        /// Opens a prune decision at the current count; each must be closed with `close`.
+        func decide() -> Int {
+            lock.withLock { open[count, default: 0] += 1; return count }
+        }
+
+        func close(_ epoch: Int) {
+            lock.withLock {
+                if let n = open[epoch] { open[epoch] = n > 1 ? n - 1 : nil }
+                guard let oldest = open.keys.min() else { sets = []; return }
+                sets.removeAll { $0.epoch <= oldest }
+            }
+        }
+
+        /// The `candidates` still to delete: those no set recorded after `epoch` lists.
+        func stillAbsent(_ candidates: [String], since epoch: Int) -> [String] {
+            let newer = lock.withLock { sets.filter { $0.epoch > epoch }.map(\.files) }
+            guard !newer.isEmpty else { return candidates }
+            var listed = Set<String>()
+            for files in newer { for file in files { listed.insert(file.path) } }
+            return candidates.filter { !listed.contains($0) }
         }
     }
 

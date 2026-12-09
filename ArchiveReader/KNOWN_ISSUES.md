@@ -7,6 +7,14 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-reader-s150-verify, 2026-12-09) — A late prune could drop the search hit of a file that was back
+
+- A prune that had already decided to delete could remove the search row of a file that a newer snapshot listed again, or of a
+  folder re-included before the prune landed; the file stayed out of search until a later pass. The delete now spares any path a
+  newer file set lists, and re-including a folder in a single archive indexes it again.
+  [Regression evidence](../verification/SUSPECTS.md#s-150--an-outdated-prune-can-remove-search-rows-for-files-that-are-back).
+  (accepted: fixed by W50.rc2-reader-s150-verify)
+
 ## FIXED (W50.rc2-reader-s149-verify, 2026-12-09) — A damaged search index could show failed searches as no matches
 
 - An OCR search or catalogue rule whose read fails after the index opened now marks the search index unavailable,

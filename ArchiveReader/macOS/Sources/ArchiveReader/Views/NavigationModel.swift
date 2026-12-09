@@ -528,7 +528,10 @@ final class NavigationModel: ObservableObject {
             .sink { [weak self] _ in MainActor.assumeIsolated {
                 guard let self else { return }
                 self.rebuildFolderTrees()
-                if self.hasAdditionalArchives { self.indexer.startIndexing(self.indexableFiles(self.library.files)) }
+                // Every archive count, so a re-included folder is indexed again and a prune still waiting to
+                // delete its rows sees it listed (S-150). Unchanged files are skipped.
+                let indexable = self.indexableFiles(self.library.files)
+                if !indexable.isEmpty { self.indexer.startIndexing(indexable) }
                 self.refreshSmartFolderCounts()
                 self.recompute()
                 self.pruneExcludedFromIndex()
