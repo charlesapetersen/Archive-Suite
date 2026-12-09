@@ -3034,4 +3034,4 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Each sync reads the corrections from disk and then stores them through separate database calls. Two saves in quick succession start two overlapping syncs. The first can read the older value and store it after the second has stored the newer one, so the Item fields column and search show the older correction until the next change or pass. The primary archive's lane is serialized and is not affected.
 - **Would confirm it:** In a scratch two-archive workspace, hold the first sync between its disk read and its store, save a second correction, and let the second sync finish before releasing the first. Confirmed if the secondary archive's column or search keeps the first value. Keep a primary-archive control.
 - **Would clear it:** The final column and search show the second correction.
-- **Status:** `open`.
+- **Status:** `open` · `W50.rc2-reader-s236-verify`.
