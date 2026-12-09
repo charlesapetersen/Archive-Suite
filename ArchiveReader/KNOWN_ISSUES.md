@@ -7,6 +7,17 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-reader-s146-verify, 2026-12-09) — Zotero export could follow a swapped folder into the archive
+
+- Export to Zotero now opens the chosen file before gathering, checks where it really is, and writes through that
+  open file, so a folder renamed or replaced by a link meanwhile cannot redirect it into the archive.
+  [Regression evidence](../verification/SUSPECTS.md#s-146--zotero-export-can-write-beyond-the-approved-destination).
+  (accepted: fixed by W50.rc2-reader-s146-verify)
+- The export replaces an existing file's bytes in place, because the sandbox grants the chosen file and no sibling
+  to rename over it. A write that fails partway, such as on a full disk, can leave an earlier export at that name
+  damaged; exporting again rewrites it. A chosen file that is a link, or has a second name, is refused.
+  (queued: W50.rc3-bound-write)
+
 ## FIXED (W50.rc2-reader-s148-verify, 2026-12-07) — A temporary PDF read failure could leave it missing from OCR search
 
 - Reader retries unreadable files on later indexing passes, including after reopening a saved index.

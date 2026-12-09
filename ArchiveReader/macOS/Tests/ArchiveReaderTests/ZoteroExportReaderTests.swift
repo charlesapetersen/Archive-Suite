@@ -127,6 +127,111 @@ final class ZoteroExportReaderTests: XCTestCase {
         XCTAssertNil(NavigationModel.zoteroDestinationRefusal(outside.appendingPathComponent("x.json"), protecting: []))
     }
 
+    /// S-146: the destination's folder is swapped for a link into the archive after the save panel's check, while the
+    /// export is gathered. The write must not follow it, and the archive's own file must stay as it was.
+    func testAnExportRefusesAFolderSwappedForTheArchiveAfterTheCheck() throws {
+        let fm = FileManager.default
+        let (archive, kept, outside, chosen) = try exportScratch()
+        defer { try? fm.removeItem(at: outside) }
+        let destination = chosen.appendingPathComponent("export.json")
+        let moved = outside.appendingPathComponent("Moved", isDirectory: true)
+
+        XCTAssertThrowsError(try NavigationModel.writeZoteroExport({
+            XCTAssertEqual(rename(chosen.path, moved.path), 0)
+            XCTAssertEqual(symlink(archive.path, chosen.path), 0)
+            return [ZoteroSource(fileName: "0003.pdf")]
+        }, to: destination, protecting: [root])) { XCTAssertEqual($0 as? ZoteroExportFile.Failure, .changed) }
+        XCTAssertEqual(try Data(contentsOf: kept), Data("archive file".utf8), "the archive file is untouched")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: archive.path), ["export.json"])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: moved.path), [], "the export's own new file is removed")
+    }
+
+    /// S-146: the chosen folder itself is moved into the archive while the export is gathered.
+    func testAnExportRefusesItsFolderMovedIntoTheArchive() throws {
+        let fm = FileManager.default
+        let (archive, kept, outside, chosen) = try exportScratch()
+        defer { try? fm.removeItem(at: outside) }
+        let destination = chosen.appendingPathComponent("export.json")
+        try Data("earlier export".utf8).write(to: destination)
+        let inside = archive.appendingPathComponent("Exports", isDirectory: true)
+
+        XCTAssertThrowsError(try NavigationModel.writeZoteroExport({
+            XCTAssertEqual(rename(chosen.path, inside.path), 0)
+            return [ZoteroSource(fileName: "0003.pdf")]
+        }, to: destination, protecting: [root])) { XCTAssertEqual($0 as? ZoteroExportFile.Failure, .insideArchive) }
+        XCTAssertEqual(try Data(contentsOf: kept), Data("archive file".utf8))
+        XCTAssertEqual(try Data(contentsOf: inside.appendingPathComponent("export.json")), Data("earlier export".utf8),
+                       "a file that was there keeps its contents")
+    }
+
+    /// S-146 controls: an unchanged outside destination is written, replacing an earlier export; one inside the archive
+    /// (by a link) or a file with a second name inside it is refused when it is opened.
+    func testAnUnchangedOutsideDestinationIsWrittenAndTheArchiveRefusedAtOpen() throws {
+        let fm = FileManager.default
+        let (archive, kept, outside, chosen) = try exportScratch()
+        defer { try? fm.removeItem(at: outside) }
+        let destination = chosen.appendingPathComponent("export.json")
+        try Data("earlier export, longer than the new one will be ".utf8 + Data(count: 4096)).write(to: destination)
+        XCTAssertEqual(try NavigationModel.writeZoteroExport({ [ZoteroSource(fileName: "0003.pdf")] },
+                                                             to: destination, protecting: [root]), 1)
+        let expected = ZoteroExport.export([ZoteroSource(fileName: "0003.pdf")])
+        XCTAssertEqual(try Data(contentsOf: destination), expected)
+
+        let fresh = chosen.appendingPathComponent("new.json")
+        XCTAssertEqual(try NavigationModel.writeZoteroExport({ [ZoteroSource(fileName: "0003.pdf")] },
+                                                             to: fresh, protecting: [root]), 1)
+        XCTAssertEqual(try Data(contentsOf: fresh), expected)
+
+        let link = outside.appendingPathComponent("link")
+        try fm.createSymbolicLink(at: link, withDestinationURL: archive)
+        XCTAssertThrowsError(try ZoteroExportFile(link.appendingPathComponent("export.json"), protecting: [root])) {
+            XCTAssertEqual($0 as? ZoteroExportFile.Failure, .insideArchive)
+        }
+        XCTAssertThrowsError(try ZoteroExportFile(link.appendingPathComponent("other.json"), protecting: [root])) {
+            XCTAssertEqual($0 as? ZoteroExportFile.Failure, .insideArchive)
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: archive.path), ["export.json"], "nothing is left in the archive")
+        let second = chosen.appendingPathComponent("second.json")
+        try fm.linkItem(at: kept, to: second)
+        XCTAssertThrowsError(try ZoteroExportFile(second, protecting: [root])) {
+            XCTAssertEqual($0 as? ZoteroExportFile.Failure, .link)
+        }
+        let symbolic = chosen.appendingPathComponent("symbolic.json")
+        try fm.createSymbolicLink(at: symbolic, withDestinationURL: kept)
+        XCTAssertThrowsError(try ZoteroExportFile(symbolic, protecting: [root])) {
+            XCTAssertEqual($0 as? ZoteroExportFile.Failure, .link)
+        }
+        XCTAssertEqual(try Data(contentsOf: kept), Data("archive file".utf8))
+    }
+
+    /// S-146: the write goes through the file opened at the check. A folder swapped for a link into the archive
+    /// after the last check, just before the bytes are written, still cannot redirect them.
+    func testTheWriteGoesToTheFileCheckedEvenWhenTheFolderIsSwappedJustBefore() throws {
+        let fm = FileManager.default
+        let (archive, kept, outside, chosen) = try exportScratch()
+        defer { try? fm.removeItem(at: outside) }
+        let moved = outside.appendingPathComponent("Moved", isDirectory: true)
+        let file = try ZoteroExportFile(chosen.appendingPathComponent("export.json"), protecting: [root])
+        try file.publish(Data("the export".utf8)) {
+            XCTAssertEqual(rename(chosen.path, moved.path), 0)
+            XCTAssertEqual(symlink(archive.path, chosen.path), 0)
+        }
+        XCTAssertEqual(try Data(contentsOf: kept), Data("archive file".utf8), "the archive file is untouched")
+        XCTAssertEqual(try Data(contentsOf: moved.appendingPathComponent("export.json")), Data("the export".utf8))
+    }
+
+    private func exportScratch() throws -> (archive: URL, kept: URL, outside: URL, chosen: URL) {
+        let fm = FileManager.default
+        let archive = root.appendingPathComponent("Box 17", isDirectory: true)
+        try fm.createDirectory(at: archive, withIntermediateDirectories: true)
+        let kept = archive.appendingPathComponent("export.json")
+        try Data("archive file".utf8).write(to: kept)
+        let outside = fm.temporaryDirectory.appendingPathComponent("zotero-out-\(UUID().uuidString)", isDirectory: true)
+        let chosen = outside.appendingPathComponent("Exports", isDirectory: true)
+        try fm.createDirectory(at: chosen, withIntermediateDirectories: true)
+        return (archive, kept, outside, chosen)
+    }
+
     func testFileName() {
         XCTAssertEqual(NavigationModel.zoteroExportName([URL(fileURLWithPath: "/a/0003 Letter.pdf")]),
                        "0003 Letter (Zotero).json")

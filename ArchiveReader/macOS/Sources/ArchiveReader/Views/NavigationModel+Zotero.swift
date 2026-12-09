@@ -30,7 +30,8 @@ extension NavigationModel {
         panel.message = "Import the file in Zotero with File ▸ Import."
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         guard panel.runModal() == .OK, let destination = panel.url else { return }
-        if let refusal = Self.zoteroDestinationRefusal(destination, protecting: zoteroProtectedFolders(files)) {
+        let protecting = zoteroProtectedFolders(files)
+        if let refusal = Self.zoteroDestinationRefusal(destination, protecting: protecting) {
             statusMessage = refusal
             announce(refusal)
             report?(refusal)
@@ -41,11 +42,7 @@ extension NavigationModel {
         Task { [weak self] in
             // A file that holds several documents gives one item each (W49.storage-notes-zotero).
             let written: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
-                Result {
-                    let sources = gather()
-                    try ZoteroExport.export(sources).write(to: destination, options: .atomic)
-                    return sources.count
-                }
+                Result { try Self.writeZoteroExport(gather, to: destination, protecting: protecting) }
             }.value
             guard let self else { return }
             switch written {
@@ -247,7 +244,7 @@ extension NavigationModel {
 
     /// Why the export may not be saved at `destination`: in or under one of `protecting`, the archive's folders, where
     /// saving an export could collide with archive metadata. Nil when the destination is permitted.
-    static func zoteroDestinationRefusal(_ destination: URL, protecting: [URL]) -> String? {
+    nonisolated static func zoteroDestinationRefusal(_ destination: URL, protecting: [URL]) -> String? {
         // The file does not exist yet, so its folder is the one resolved (a link to the archive is the archive).
         // Compared case-folded: APFS is usually case-insensitive, and refusing one folder too many is safe.
         func resolved(_ url: URL) -> String {
@@ -259,6 +256,22 @@ extension NavigationModel {
             return folder == root || ReaderArchiveLayout.isContained(path: folder, underRootPath: root)
         }
         return inside ? "Save the Zotero export outside the archive folder." : nil
+    }
+
+    /// Opens the destination and checks it again where it really is, then gathers the records and writes them through
+    /// that open file, so the file checked is the one written (S-146). A file this export created is removed again
+    /// when the write fails.
+    nonisolated static func writeZoteroExport(_ gather: () -> [ZoteroSource], to destination: URL,
+                                              protecting: [URL]) throws -> Int {
+        let file = try ZoteroExportFile(destination, protecting: protecting)
+        do {
+            let sources = gather()
+            try file.publish(ZoteroExport.export(sources))
+            return sources.count
+        } catch {
+            file.discard()
+            throw error
+        }
     }
 
     static func zoteroExportedMessage(count: Int, name: String) -> String {

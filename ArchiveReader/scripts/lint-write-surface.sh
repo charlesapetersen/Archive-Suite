@@ -165,14 +165,18 @@ ALLOW=(
   "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}try FileManager.default.moveItem(at: url, to: segment)"
   "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}try FileManager.default.removeItem(at: segment)"
 
-  # Selection ▸ Export to Zotero… (W47.ct-zotero f87bfab3, reshaped by W47.ct-zotero-tags 4e30a1ac; neither ran this
-  # lint), audited for gate-fix 2026-11-19: writes ONE new CSL-JSON file at the URL an NSSavePanel returned, the
-  # sandbox's user-selected file and nothing derived from a scanned corpus URL. Before the write,
-  # `zoteroDestinationRefusal` refuses any folder in or under the granted root, its JPEG tree, a sibling main/JPEG
-  # folder and every selected file's folder, resolved through links and compared case-folded
-  # (`ZoteroExportReaderTests`). The archive itself is only read to gather the items (W49.storage-notes-zotero:
-  # the same write, now also counting the items gathered).
-  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Views/NavigationModel+Zotero.swift${SEP}try ZoteroExport.export(sources).write(to: destination, options: .atomic)"
+  # Selection ▸ Export to Zotero… (W47.ct-zotero f87bfab3; bound to the checked file by W50.rc2-reader-s146-verify,
+  # S-146): writes ONE CSL-JSON file at the URL an NSSavePanel returned, the sandbox's user-selected file and nothing
+  # derived from a scanned corpus URL. `ZoteroExportFile` opens that file through its folder's real path with
+  # O_NOFOLLOW_ANY, refuses it when its real location (F_GETPATH) is in or under the granted root, its JPEG tree, a
+  # sibling main/JPEG folder or a selected file's folder (path and device/inode), when the chosen name no longer
+  # names it, or when it is a link or has a second name; it checks again before writing through the descriptor. The
+  # unlink removes only a file this export created, through a link-free path and only while it is still that inode
+  # (`ZoteroExportReaderTests`). The archive itself is only read to gather the items.
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}let flags = O_WRONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}var fd = open(path, flags | O_CREAT | O_EXCL, 0o644)"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}guard written, ftruncate(descriptor, off_t(data.count)) == 0, fsync(descriptor) == 0 else {"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}unlinkat(AT_FDCWD, path, AT_SYMLINK_NOFOLLOW_ANY)"
   # W49.storage-export: the catalogue pair and subset export writes only into a new hidden staging folder it created
   # beside a destination that must not exist and whose folder is not the archive or inside it (ancestors compared
   # by device and inode, `CatalogueExport.checkDestination`). Files are created exclusively; the staging folder is
