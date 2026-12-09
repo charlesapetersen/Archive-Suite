@@ -28,7 +28,12 @@ final class NotesE2SearchTests: NotesFixtureUITestCase {
             options.click()
             XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             toggle.click()
+            // The options button takes no focus, so the popover never becomes key: Escape must still close it (S-234).
+            let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+            let focus = focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier)" : "none"
             app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(toggle.waitForNonExistence(timeout: 5),
+                          "Escape should close the search options (focus before Escape: \(focus))")
             XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes() == [Self.idReader] })
             let excerpt = mainWindow.staticTexts["an.search.excerpt"].firstMatch
             XCTAssertTrue(excerpt.waitForExistence(timeout: 5))
@@ -37,10 +42,11 @@ final class NotesE2SearchTests: NotesFixtureUITestCase {
             try mainWindow.screenshot().pngRepresentation.write(to: shot)
             print("[shot] w52-notes-historical-search-excerpt: wrote \(shot.path)")
 
-            if !toggle.exists { options.click() }
+            options.click()
             XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             toggle.click()
             app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(toggle.waitForNonExistence(timeout: 5), "Escape should close the search options again")
             XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes().isEmpty })
         }
     }

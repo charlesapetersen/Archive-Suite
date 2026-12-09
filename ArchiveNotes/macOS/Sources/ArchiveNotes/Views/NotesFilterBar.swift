@@ -275,6 +275,7 @@ struct NotesFilterBar: View {
                     .accessibilityIdentifier("an.search.historicalSpelling")
                     .padding(14)
             }
+            .escapeClosesPopover($showingSearchOptions)
             Button("Advanced\u{2026}") { nav.openAdvancedSearch() }
                 .fixedSize()
                 .help("Advanced Search: rules for text, title, tags, kind, quality, dates and folders (⇧⌥⌘F)")

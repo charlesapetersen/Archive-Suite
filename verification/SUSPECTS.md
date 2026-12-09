@@ -3014,7 +3014,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** With the Round-up explanation open, Escape left it open for 5 s, and the test went on only after closing it with its ? button. In the Part 5 search run, the options popover also stayed open after Escape. This matches Reader's S-219: a borderless glyph button takes no focus and the popover holds no field, so the popover never becomes key and Escape goes to the window behind it. A keyboard user cannot dismiss either popover the usual way.
 - **Would confirm it:** On unpatched code in the off-screen VM, open each popover, record which element has focus, and press Escape. Confirmed if the popover stays open. Have a separate model confirm the mechanism.
 - **Would clear it:** Escape closes both popovers. The Round-up test then passes with its S-234 `XCTExpectFailure` and fallback close removed.
-- **Status:** `open` · `W50.rc2-notes-s234-verify`. The Round-up test carries the Escape check as a non-strict expected failure until the fix removes it. The search test's retained diagnostic reopens the popover only if needed, so it does not depend on Escape.
+- **Status:** `confirmed` and fixed by `W50.rc2-notes-s234-verify` (2026-12-09): on unpatched code in the VM both popovers stayed open after Escape (focus on the search field, and on a list cell); Escape now closes both, and both tests assert it.
 
 ### S-235 · Notes' Note options disclosure reports a frame 24 pt left of its chevron, and may lack an accessibility action
 

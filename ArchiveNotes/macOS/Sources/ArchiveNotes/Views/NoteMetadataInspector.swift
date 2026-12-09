@@ -251,6 +251,7 @@ struct NoteMetadataInspector: View {
                         .padding(12)
                         .accessibilityIdentifier("an.detail.roundup.explanation")
                 }
+                .escapeClosesPopover($showsRoundupExplanation)
             }
             if item.roundup, let year = roundupYear,
                item.date != String(year) || item.datePrecision != .year {

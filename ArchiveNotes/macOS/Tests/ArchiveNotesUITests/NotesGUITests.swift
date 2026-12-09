@@ -2649,20 +2649,13 @@ final class NotesGUITests: NotesFixtureUITestCase {
             let said = [explanation.label, explanation.value as? String ?? ""].joined(separator: " ")
             XCTAssertTrue(said.contains("Advanced Search") && said.contains("note's date"),
                           "the explanation should name the search and the date offer: \(said)")
+            // The ? button takes no focus, so the popover never becomes key: Escape must still close it (S-234).
+            let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+            let focus = focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier)" : "none"
             app.typeKey(.escape, modifierFlags: [])
-            let closedByEscape = pollUntil(timeout: 5) {
-                !self.app.descendants(matching: .any)["an.detail.roundup.explanation"].exists
-            }
-            // S-234 (`W50.rc2-notes-s234-verify`): the ? button takes no focus, so its popover never becomes key and
-            // Escape goes elsewhere. Delete this expectation, and the close below, once the fix ships.
-            XCTExpectFailure("S-234: Escape does not reach the round-up explanation popover",
-                             options: .nonStrict()) {
-                XCTAssertTrue(closedByEscape, "Escape should close the explanation")
-            }
-            if !closedByEscape { help.click() }
             XCTAssertTrue(pollUntil(timeout: 5) {
                 !self.app.descendants(matching: .any)["an.detail.roundup.explanation"].exists
-            }, "the explanation should close")
+            }, "Escape should close the explanation (focus before Escape: \(focus))")
             toggle.click()
             XCTAssertTrue(pollUntil(timeout: 10) {
                 self.rawMarkdown(inItemDir: Self.idReader)?.contains("roundup: true") == true
