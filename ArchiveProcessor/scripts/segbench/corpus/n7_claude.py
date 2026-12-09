@@ -1,10 +1,10 @@
 """Claude through the subscription (`claude -p`) on the N7 Meiji Japanese stratum (W52.bench-lang-script-expand).
 
-  python3 n7_claude.py run [--concurrency 3]             # resumable by spread; stops at the five-hour guard
-  $TORCH_ENV/bin/python3 n7_claude.py report             # writes segbench-results/bench-corpus/ext-n7-claude-sonnet.json
+  python3 n7_claude.py run [--model sonnet|fable] [--concurrency 3]   # resumable by spread; stops at the five-hour guard
+  $TORCH_ENV/bin/python3 n7_claude.py report [--model sonnet|fable]   # writes segbench-results/bench-corpus/ext-n7-claude-<model>.json
 
-The route and prompt are the OCR panel's subscription route (ocr_cloud_full.call_claude: Sonnet 5.5, the Read tool
-on a copy of the image, the panel prompt), so the N7 score sits beside Sonnet's panel score. $0 of API money.
+The route and prompt are the OCR panel's subscription route (ocr_cloud_full.call_claude: the Read tool on a copy of
+the image, the panel prompt), so the N7 score sits beside that model's panel score. $0 of API money.
 Replies are cached per spread under extension-v1/routes; a rerun reads only spreads with no saved reply. A usage
 limit stops the run with the spread left open; a harness error is tried once more, then saved as failed.
 """
@@ -25,8 +25,12 @@ import extension_manifest as E   # noqa: E402
 from n7_mlx import stem          # noqa: E402
 from n7_vision import RESULTS, RUN, TERMS, pages   # noqa: E402
 
-KEY, MODEL = 'claude-sonnet5.5', 'claude-sonnet-5-5'
-NAME, READER, SETTING = 'ext-n7-claude-sonnet', 'Claude Sonnet 5.5 (subscription, claude -p)', 'Panel prompt, Read tool'
+MODELS = {  # --model: cache key, model id, report name, reader label
+    'sonnet': ('claude-sonnet5.5', 'claude-sonnet-5-5', 'ext-n7-claude-sonnet', 'Claude Sonnet 5.5 (subscription, claude -p)'),
+    'fable': ('claude-fable5.1', 'claude-fable-5-1', 'ext-n7-claude-fable', 'Claude Fable 5.1 (subscription, claude -p)'),
+}
+SETTING = 'Panel prompt, Read tool'
+KEY, MODEL, NAME, READER = MODELS['sonnet']
 
 
 def run(concurrency):
@@ -112,6 +116,8 @@ def report():
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=['run', 'report'])
+    ap.add_argument('--model', choices=sorted(MODELS), default='sonnet')
     ap.add_argument('--concurrency', type=int, default=3)
     a = ap.parse_args()
+    KEY, MODEL, NAME, READER = MODELS[a.model]
     run(a.concurrency) if a.command == 'run' else report()

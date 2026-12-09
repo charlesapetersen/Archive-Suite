@@ -39139,6 +39139,19 @@
    },
    {
     "stratum": "N7",
+    "reader": "Claude Fable 5.1 (subscription, claude -p)",
+    "setting": "Panel prompt, Read tool",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.822169982056565,
+    "word_f1": 0.8732654221516041,
+    "chars_read": 16569,
+    "truth_chars": 15347,
+    "terms_found": 4,
+    "terms": 4
+   },
+   {
+    "stratum": "N7",
     "reader": "Claude Sonnet 5.5 (subscription, claude -p)",
     "setting": "Panel prompt, Read tool",
     "pages": 40,

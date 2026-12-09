@@ -534,6 +534,9 @@ spreads to the token cap, 70.57% over all 40, at ten times the time and three ti
 Claude Sonnet 5.5 on the Claude subscription reads best so far: text on all 40 spreads, 82.48% NES and three of four
 terms, 7.4 points ahead of PaddleOCR-VL paired, most of it on the 1878 hospital guide
 ([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-sonnet.md)).
+Claude Fable 5.1 on the same route ties it as scored (82.22%) and is the first to find all four terms, but on five
+spreads it also writes the furigana in parentheses, which the reference leaves out; without them it reads 87.28%
+([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-fable.md)).
 [N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected
