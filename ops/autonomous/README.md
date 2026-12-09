@@ -1463,7 +1463,7 @@ nothing ever cleared it; the housekeeping GC covers only build products in workt
 now). It writes `$STATE/cache-budget.txt`: total and available disk (free plus purgeable, as Finder counts it), each folder over 100 MB, every venv with its PyTorch
 version, and the retired worktrees. `WARN` lines lead it. Budgets, derived in the script's header and overridable by
 environment: the cache 65 GB, one folder 5 GB, the shared model caches (`mlx-hf`, `hf`) 35 GB, available disk 30 GB. It
-never deletes or moves anything. Test: `ops/agent/tests/test_hooks.py` class `Upkeep`.
+never deletes or moves anything. Test: `ops/agent/tests/test_hooks.py` class `Upkeep`. Under 30 GB available, and before a low-disk park, the Agent Manager's disk tidy (2026-12-08) moves finished items' retired worktrees to the Trash and runs `uv cache prune`; it leaves this cache's item folders alone.
 
 **Items clear up after themselves.** The rule is in CLAUDE.md ("The bench cache") and the resume prompt's STEP 4: the
 completing session deletes its own rebuildable scratch (rendered pages, written PDFs, extracted archives, stage
