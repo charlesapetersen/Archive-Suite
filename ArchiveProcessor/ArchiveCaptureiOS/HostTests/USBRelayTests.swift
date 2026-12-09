@@ -332,7 +332,11 @@ test("restart drops every tunnel and listens again on the same ports") {
     r.restart()
     r.stop()
     check(again.closedByPeer(), "the second tunnel is closed")
+    // Past the old listeners' .cancelled, so a reopen the stop failed to cancel would have bound by now.
+    Thread.sleep(forTimeInterval: 0.5)
     check(r.tunnelPort == nil && r.relayPort == nil, "stop cancels the pending restart")
+    let probe = Peer(port: tPort); defer { probe.close() }
+    check(!probe.waitReady(1), "nothing listens on the tunnel port after stop")
     r.start()
     check(eventually { r.tunnelPort == tPort && r.relayPort == rPort }, "start rebinds both configured ports")
 }
