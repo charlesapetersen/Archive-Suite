@@ -1007,6 +1007,17 @@ Advanced › Lower-scoring and experimental choices, off by default.
   for the layout processing, against PP-DocLayoutV3's 0.19 s on other pages; the whole Processor's peak footprint was
   636 MB over the 15 pages (`scan-layout-parity.md`) (accepted: the measured cost of the detector the owner released).
 
+## ⚠️ LIMITATION (W46.layout-photo-newspapers, 2026-12-09): photographed clippings mostly miss the newspaper plan
+
+`OCR/NewspaperPageReader.swift` (`NewspaperPagePlan.usesRegions`, `prepare`'s quad). On 19 photographed newspaper
+clippings scored on model-agreed provisional truth (`segbench-results/layout-photo-newspapers.md`), with the Mac
+PaddleOCR-VL 1.6 4-bit reader:
+- **The kind gate reads 17 of 19 whole.** The page-kind classifier calls them printed, not newspapers, so the app reads
+  them whole (61.4 strict NES as routed) while PP-DocLayoutV3's plan scores 76.0 (+18.7 [+6.8, +31.8] over the whole
+  page, an upper bound since the bench loop has no repetition guard) (queued: W46.layout-photo-newspapers).
+- **The quad is not found on 4 of 19**, which the app then reads whole; on these clippings the no-quad plan ties the
+  quad plan on strict NES and reads more of the agreed words (queued: W46.layout-photo-newspapers).
+
 ## ⚠️ LIMITATION (W47.wh-mixed-preflag, 2026-11-20; removed from the app 2026-11-24): the mixed-page pre-flag
 
 - **"Read handwriting on typed pages" and its pre-flag download are gone from the app** (owner, 2026-11-24,
