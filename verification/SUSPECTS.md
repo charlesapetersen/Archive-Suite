@@ -2881,7 +2881,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Reader's PDF missing-text warning popover; `ArchiveReaderUITests` `testPDFWarningExplainsMissingTextAndOffersActions`.
 - **Observed behaviour:** The popover showed its explanation, Open Document and Reveal in Finder, but Escape left it open while the file-name field held keyboard focus, and the final assertion failed.
 - **Would confirm or clear it:** In the off-screen VM, open the warning on a scratch text-less PDF, record which element has focus, and press Escape. Confirmed if the popover stays open with focus inside it. Cleared if the test's focus precondition is wrong and Escape closes the popover once it is the focused window.
-- **Status:** `open` · `W50.rc2-reader-s219-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#reader-continuation-part-2).
+- **Status:** `fixed` (2026-12-08, `W50.rc2-reader-s219-verify`). The off-screen VM reproduced it twice on unpatched code: keyboard focus stayed in the file-name filter (`ar.filter.name`) with the warning open, and Escape left it open. A separate GPT (Codex) review confirmed the mechanism: the glyph button takes no focus and the warning holds no field, so its popover never became key and Escape went to the filter. Making the popover key did not take in the VM. While the warning is shown, Escape now closes it. The test passed three of three iterations, and the date warning's Show in Inspector test still passes. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#reader-continuation-part-2).
 
 ### S-220 · A Processor saved-model warning may persist after choosing a replacement
 

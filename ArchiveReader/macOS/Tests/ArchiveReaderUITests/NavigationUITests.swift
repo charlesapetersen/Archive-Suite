@@ -976,8 +976,11 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(app.buttons["ar.fileHealth.reveal"].exists)
         XCTAssertTrue(app.staticTexts["No selectable text"].exists)
         captureScreenshot("w40-file-health-no-text-detail")
+        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        let focus = focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier)" : "none"
         pressKey(XCUIKeyboardKey.escape.rawValue, modifiers: [])
-        XCTAssertTrue(app.buttons["ar.fileHealth.open"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ar.fileHealth.open"].waitForNonExistence(timeout: 5),
+                      "Escape should close the warning (focus before Escape: \(focus))")
     }
 
     /// A click on a file's alert explains the conflict and opens that file's existing editor.

@@ -81,11 +81,12 @@ struct FileHealthView: View {
 /// A real button over the existing tinted label keeps the small glyph's selection contrast. The whole
 /// date cell is clickable when it carries an alert; an ordinary date or empty warning stays a plain cell.
 @MainActor
-final class FileHealthCellView: TintedTextCellView {
+final class FileHealthCellView: TintedTextCellView, NSPopoverDelegate {
     private(set) var detail: FileHealthDetail?
     private(set) var actionButton: NSButton?
     private(set) var popover: NSPopover?
     private var onAction: (FileHealthDetail.Action) -> Void = { _ in }
+    private var escapeMonitor: Any?
 
     func configure(detail: FileHealthDetail?, onAction: @escaping (FileHealthDetail.Action) -> Void) {
         // Index batches redraw visible rows. An unchanged file must not dismiss details while someone
@@ -133,7 +134,26 @@ final class FileHealthCellView: TintedTextCellView {
         let popover = NSPopover()
         popover.behavior = .transient
         popover.contentViewController = NSHostingController(rootView: view)
+        popover.delegate = self
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
+        // The glyph button takes no focus and the details hold no field, so the popover never becomes key and
+        // Escape would reach the field that had focus, such as the file-name filter (S-219). Making it key does
+        // not take, so Escape is caught while the details are shown.
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak popover] event in
+            guard event.keyCode == 53 else { return event }
+            let closed = MainActor.assumeIsolated {
+                guard let popover, popover.isShown else { return false }
+                popover.close()
+                return true
+            }
+            return closed ? nil : event
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        escapeMonitor = nil
     }
 }

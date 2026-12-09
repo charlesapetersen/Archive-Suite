@@ -22033,3 +22033,7 @@ No migration written: nothing to migrate.
   Kept: nothing; the item's probe output is folded into the evidence and its bench-cache folder went to the Trash.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-notes-s217-verify -->
+- [x] **W50.rc2-reader-s219-verify — Close Reader's missing-text warning on Escape [S · S3]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (lane: reader) (uses: build,vm) · Completed 2026-12-08 (this commit).
+  Reproduced [S-219](verification/SUSPECTS.md#s-219--escape-may-not-close-readers-missing-text-warning-when-the-file-name-field-has-focus) in the off-screen VM on unpatched code in two runs: the PDF missing-text warning opened while the file-name filter kept keyboard focus, and Escape left the warning open. A separate GPT (Codex) review confirmed the mechanism: the glyph button takes no focus and the warning holds no field, so its popover never became key and Escape reached the filter.
+  Making the popover key after showing it did not take in the VM, so `FileHealthCellView` now catches Escape while the warning is shown and closes it, removing the catcher when the popover closes. The test's failure message now names the focused element. `testPDFWarningExplainsMissingTextAndOffersActions` passed three of three iterations, `testFileHealthWarningOpensDetailsAndEditInfoForThatFile` still passes, and the four `FileHealthDetailTests` pass. Clean Debug build with no new warnings. No bench cache was used.
+  <!-- /W50.rc2-reader-s219-verify -->
