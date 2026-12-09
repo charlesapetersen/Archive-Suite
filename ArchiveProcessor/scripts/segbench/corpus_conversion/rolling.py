@@ -70,8 +70,9 @@ class Route:
     pages_per_hour: int
 
     def duration(self, pages: int) -> float:
-        # Provisional, deliberately padded until the representative live pilot measures each route.
-        return 900 + 1.25 * 3600 * pages / self.pages_per_hour
+        # Provisional, deliberately padded until the representative live pilot measures each route. A cold L4
+        # spent over 1,100 s installing vLLM, fetching 18 GB of weights and starting (2026-12-09), so setup gets 1,800 s.
+        return 1800 + 1.25 * 3600 * pages / self.pages_per_hour
 
 
 # Unit rates are the Colab meter read on this account on 2026-12-09 (L4 2.73/h, high-memory A100 13.10/h,
