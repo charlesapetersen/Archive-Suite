@@ -27,7 +27,9 @@ ARCH_GATE = "W49.proc-arch-review-due"
 ARCH_ITEM = "W49.proc-arch-review"
 ARCH_SEED = "4dca78be"          # Last Processor architecture review cutoff (2026-11-30)
 ARCH_MIN_COMMITS = 12           # Trigger every ~12 Processor source commits
-ARCH_PATHS = ["ArchiveProcessor/macOS/Sources"]
+# ProcessorCore holds Processor logic the app target calls (queue files, tag parsing, Wizard model). Its
+# commits count toward the cadence too, so a pass never skips a delta that lives only there (2026-12-08 pass).
+ARCH_PATHS = ["ArchiveProcessor/macOS/Sources", "ArchiveProcessor/ProcessorCore/Sources"]
 
 EVAL_GATE = "W46.eval-new-models-due"
 EVAL_ITEM = "W46.eval-new-models"

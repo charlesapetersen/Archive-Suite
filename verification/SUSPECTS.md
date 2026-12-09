@@ -2898,3 +2898,75 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Observed behaviour:** The Inline Quality test's recording shows the Quality column clipped at the right edge of the list with a horizontal scrollbar. The suite's surface budget allows no horizontal scroll for default columns on a 13–14" laptop.
 - **Would confirm or clear it:** In the off-screen VM, open the generated fixture at the default window size for a 13" display with the sidebar shown and the default columns. Confirmed if any default column needs horizontal scrolling. Cleared if only the test's minimum-width window clips it.
 - **Status:** `open` · `W50.rc2-notes-s221-verify`. [Evidence](evidence/core/W50.rc2-reverify-full-vm-suites.md#notes-part-5-chunk-2-of-4).
+
+### S-222 · A phone's session-complete can close another phone's open group while pages are still pending
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Claude Fable 5.1 source review of `4f0cb1b61..a315ac36d`. Class 1 drift left beside the S-123 fix (`d49394cdc`).
+- **Where:** `CaptureSession.completeAllOpenDocGroups` and `completeRelaySession`; their callers `CaptureServer` (`POST /session/complete`) and `FileRelayReceiver` (the `_session.complete.json` marker); compare `LiveCaptureProcessor.proceedToFinishIfReady`.
+- **Suspected behaviour:** Finish now waits on `phonePendingActive`, which covers direct Wi-Fi heartbeats, relay holds and the cable ledger. Phone-initiated completion still guards only `relayPhonePendingCount` and `aoaPhonePendingCount`. A `POST /session/complete` or a relay session-complete marker therefore closes every open document group while a direct Wi-Fi heartbeat still reports pages pending. The group's tag card appears, and resolving it stages a PDF without the late pages: the S-123 symptom through another entry. Reachability today is narrow: the current iOS and Android companions implement `sessionComplete()` in their transports but no longer call it (the phone Finish was removed), so only an older companion build or the headless E2E harness reaches these paths. The three guard sites still state one rule three different ways.
+- **Would confirm it:** On unpatched code with the LAN listener, send page 1 of a group, a direct heartbeat with one page pending, then `POST /session/complete`. Confirmed if the group enters `completedDocGroups` (its tag card appears) before the zero heartbeat. Repeat through a relay session-complete marker in the FileRelay test driver with a positive direct heartbeat.
+- **Would clear it:** Both phone-initiated paths hold open groups until every transport reports zero, as Finish does, and refuse the completion so the phone retries, while an already-drained phone is completed at once.
+- **Status:** `open` · `W49.proc-s222-verify`.
+
+### S-223 · A CSV vocabulary import with one stray quote silently imports nothing
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Claude Fable 5.1 source review of `4f0cb1b61..a315ac36d`. Class 5 silent failure introduced by the S-214 fix (`6222965b7`).
+- **Where:** `VocabularyImport.csvFields` in ProcessorCore returns nil for an unterminated quote or for text after a closing quote; `TagVocabularySheet.load(from:)` in `SettingsOutputTab.swift` then returns on an empty list with no message, as it already did for a file that is not UTF-8.
+- **Suspected behaviour:** Before the fix a `.csv` with an unbalanced quote imported its comma-split tokens. Now the same file yields an empty list, the editor keeps its old text, and the sheet says nothing. The historian chooses Import from CSV…, picks the file, and nothing visible happens. The unit tests pin the empty result as intended, but the sheet has no way to say why.
+- **Would confirm it:** Drive the sheet's loader with `Labor,"unfinished` and with a Latin-1 file on unpatched code. Confirmed if the editor text is unchanged and no message or hint appears.
+- **Would clear it:** The sheet reports the refusal and where it is (the field or line), or falls back to a plain-text split with a notice; a well-formed CSV still imports exactly as the S-214 tests require.
+- **Status:** `open` · `W49.proc-s223-verify`.
+
+### S-224 · Phone uploads stop while the session cannot be saved, and the banner says to wait
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader, confirmed by Fable 5.1 grep, source review of `4f0cb1b61..a315ac36d`. Class 5 on both companions, from the S-187 fix (`161fdc33f`).
+- **Where:** iOS `CaptureViewModel.pumpUploads`, `trySendSegmentComplete`, `removeConfirmed` and `resumeSavedWork`; Android `CaptureViewModel.pumpUploads` (`if (savedSession?.containsPhoto(item) != true) return`), `segmentsWaitingForSave`, `retirementsWaitingForSave`, `resumeSavedWork`; Android `SessionStore.clear` and `preserveUnreadableManifest`; the "Session not saved to this phone" banner in both `CaptureScreen` files.
+- **Suspected behaviour:** Save-before-send now gates every upload, segment signal and JPEG retirement on the photo being in the last successful save. While saves keep failing, nothing uploads and nothing is sent, yet the only message is the old banner: "Photos are safe; keep the app open." The operator waits for a transfer that cannot happen and the Mac shows "Waiting for the phone to send N more photo(s)." On Android, when the damaged session file cannot be moved aside, `preserveUnreadableManifest` fails every save and `SessionStore.clear` returns early, so even Clear does not recover; the Clear step still resets `sessionNotSaved`.
+- **Would confirm it:** On unpatched code, make the session writer fail (a read-only or full scratch state directory on the simulator and emulator), capture a page, and watch the upload queue and heartbeat. Confirmed if the page never uploads while the banner shows the keep-the-app-open text. On Android also make the set-aside move fail and press Clear.
+- **Would clear it:** The companions say that uploads are paused until the phone can save again (and why), retry the save, and Clear always recovers; a normal save failure that heals still resumes every held upload and signal.
+- **Status:** `open` · `W49.comp-s224-verify`.
+
+### S-225 · A failed Android camera shot is reported only on a status line that the next upload overwrites
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader, confirmed by Fable 5.1 grep. Class 1 drift between the companions after the S-194 fix (`6d184f890`) gave iOS a blocking alert.
+- **Where:** Android `CaptureViewModel.reportCaptureError` (`statusMessage = message`), overwritten by `statusMessage = uploadSummary()` when any upload settles and by the next `addDocumentPhoto`; iOS `CaptureScreen`'s "Photo not captured" alert.
+- **Suspected behaviour:** When CameraX fails a shot, Android shows "Capture failed — please retake" on the status line. Pages stream constantly, so the next completed upload replaces the line within seconds and the operator can turn the page without noticing that a photograph of an irreplaceable document was never taken. iOS stops the operator with an alert for the same event.
+- **Would confirm it:** On the unpatched emulator, inject a capture error with an upload in flight and watch the status line; confirmed if the error text is gone before the operator could act on it, with no other indication.
+- **Would clear it:** Android blocks on a missed capture the way iOS does (a dialog or a persistent error state that the operator dismisses), and a normal shot still clears the status.
+- **Status:** `open` · `W49.comp-s225-verify`.
+
+### S-226 · A page missing at relaunch stays in the Cloud segment roster, so the Mac waits for it forever
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader. Class 1 gap beside the S-190 fix (`82c84415b`), which amends rosters only on explicit delete or reassign.
+- **Where:** iOS `CaptureQueue.restore` (reports `missing` but does not touch `endedSegments`); Android `SessionStore.loadSession` (`if (!f.exists()) continue`); `withdrawFromEndedSegment` on both; Mac `FileRelayReceiver`'s roster deferral (`deferIt = seqs.contains { processed[key(group, $0)] == nil }`).
+- **Suspected behaviour:** If an unconfirmed page's JPEG is gone when the phone relaunches, its seq remains in the saved End-segment roster. The phone still sends the segment signal, but over Drive the Mac defers the segment until that seq arrives, which it never does. The tag card for the group only appears when Finish force-completes it, and the phone's segment tags may never be applied.
+- **Would confirm it:** On unpatched code, end a segment with one page still pending, remove that page's JPEG from the scratch session folder, relaunch, and scan the relay store with the FileRelay driver. Confirmed if the segment stays deferred after every surviving page has arrived.
+- **Would clear it:** Restore withdraws missing pages from the roster (as delete does) or the Mac accepts a roster whose missing seqs are known lost, and an intact roster still waits for its pages.
+- **Status:** `open` · `W49.comp-s226-verify`.
+
+### S-227 · The Mac says "N more photo(s)" when the phone is only retrying an End-segment signal
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader. Class 1 wording drift after `be070cba2` and `161fdc33f` made the reported count at least 1 while an ended segment is unacknowledged.
+- **Where:** iOS `reportableHeartbeatCount` and Android `sendStatusReport` (`max(heartbeatCount, endedSegments.isEmpty ? 0 : 1)`); Mac `LiveCaptureView`'s "Waiting for the phone to send \(count) more photo(s)." lines.
+- **Suspected behaviour:** With no photos left on the phone and one segment signal still being retried, the Mac reads "Waiting for the phone to send 1 more photo(s)." Holding Finish is right; the operator is told to look for a photograph that does not exist.
+- **Would confirm it:** On unpatched code, send a heartbeat whose count comes only from a pending segment signal (the protocol has no field that distinguishes it) and read the Mac's wait text.
+- **Would clear it:** The heartbeat carries, or the Mac infers, that the hold is a segment signal, and the text says so ("waiting for the phone to confirm a segment").
+- **Status:** `open` · `W49.comp-s227-verify`.
+
+### S-228 · An uploaded page can linger on Android after a failed delete
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader. Class 1 difference introduced by `c5d6176df`.
+- **Where:** Android `CaptureViewModel.removeConfirmed` (`if (item.id in deletingItems) return`) and `requeueAfterKeptDelete` (`if (!requiresDeleteConfirmation(items[i])) return`); compare iOS `performDelete`, which calls `removeConfirmed` on the latest item when a delete fails.
+- **Suspected behaviour:** A page's upload finishes just before the operator confirms "save to gallery, then delete", and the gallery copy fails. The page is on the Mac, but its thumbnail and JPEG stay on the phone until the next launch; nothing retries the retirement.
+- **Would confirm it:** On the unpatched emulator, confirm the delete of a page whose upload lands first and make the gallery save fail; confirmed if the page remains listed with its JPEG on disk after the delete is refused.
+- **Would clear it:** The refused delete falls through to ordinary retirement when the page is already confirmed, as on iOS.
+- **Status:** `open` · `W49.comp-s228-verify`.
+
+### S-229 · Android can resend held segment signals in a different order from the one the segments ended in
+
+- **Raised:** 2026-12-08 · `W49.proc-arch-review` · Opus 5.5 companion reader; the triggering sequence is reconstructed, not run. Class 1 difference after `161fdc33f`.
+- **Where:** Android `resumeSavedWork` (sends `segmentsWaitingForSave` in save-gate order); iOS sends in the order the segments ended, which the Mac relies on to show tag cards in order.
+- **Suspected behaviour:** Segment B ends and waits for its save; before that save lands, the operator deletes a page from the earlier segment A, which re-queues A's signal behind B. Android then sends B before A, so the Mac's tag cards appear out of order.
+- **Would confirm it:** On unpatched Android, hold the save, end B, delete a page from A, release the save, and record the order of segment markers written to the scratch relay store.
+- **Would clear it:** Held signals go out in segment-end order on both companions.
+- **Status:** `open` · `W49.comp-s229-verify`.

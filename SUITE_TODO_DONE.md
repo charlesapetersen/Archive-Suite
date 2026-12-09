@@ -22021,3 +22021,9 @@ No migration written: nothing to migrate.
   Kept: the private artifacts under `~/.local/state/archive-autonomous/verification-artifacts/W50.rc2-reverify-full-vm-suites/` (diagnostic patches the drift items reuse, checksummed in the evidence). The bench cache held nothing of this item's. `/tmp/ap-e2e-w50-*` scratch went to the Trash.
   No migration written: nothing to migrate.
   <!-- /W50.rc2-reverify-full-vm-suites -->
+
+### W49.proc-arch-review · 2026-12-08 · delta through `a315ac36d`
+
+Reviewed `4f0cb1b61..a315ac36d`, the routine cadence pass after the 6 December Codex delta: 15 macOS Processor source commits plus ProcessorCore, shared ArchiveCore and both capture companions (Claude Fable 5.1, one Opus 5.5 companion reader). Filed S-222–S-229 for failing-test-first verification. On the Mac they cover phone-initiated session completion that ignores direct Wi-Fi pending pages (S-222) and a vocabulary CSV import that silently imports nothing after one stray quote (S-223). On the companions they cover uploads that stop while the session cannot be saved behind a banner that says to wait (S-224), a failed Android shot shown only on an overwritten status line (S-225), a page missing at relaunch left in the Cloud segment roster (S-226), the Mac's "more photo(s)" wording for a pending segment signal (S-227), an uploaded Android page lingering after a refused delete (S-228) and Android resend order for held segment signals (S-229). The corpus-conversion CLI's `#if DEBUG` pin follows the release-driver allowlist convention and is noted, not filed. `ops/agent/arch-review.py` now counts `ArchiveProcessor/ProcessorCore/Sources` toward the cadence. The standing item remains open. Source review only, with $0 spent. [Review record](old/W49.proc-arch-review-20261208-a315ac36d.md)
+No migration written: nothing to migrate.
+<!-- /W49.proc-arch-review-20261208-a315ac36d -->
