@@ -18,6 +18,9 @@ echo "--- tracker sync (warn-only)"
 bash "$SCRIPTS/check-tracker-sync.sh" || true
 echo "--- todo stubs (warn-only)"
 bash "$SCRIPTS/check-todo-stubs.sh" || true
+# W50.beta-freeze-guard: keep the commit-msg hook that enforces the Closed Beta's app-source rule installed.
+echo "--- beta freeze hook (warn-only)"
+(cd "$REPO" && bash "$SCRIPTS/beta-freeze.sh" --install) || echo "upkeep: the beta freeze hook was not installed"
 # W46.engine-cluster: at most once a day, ask the owner to log in when cluster items wait on the login. Never fails upkeep.
 echo "--- cluster login request (warn-only)"
 /usr/bin/python3 "$SCRIPTS/cluster-reach.py" ask || echo "upkeep: the cluster login request was not written"

@@ -32,6 +32,10 @@ and the GUI verification rules below. Hooks and launch methods vary by agent. Th
   outside `ArchiveCore.CoordinatedTagWriter` (Reader's `TagWriter` routes to it). Keep archival source bytes
   and locations intact. The Reader Core Directive and [catalogue spec](SPEC/catalogue.md#guarded-local-saves-and-recovery)
   name the audited JSON write boundaries.
+- **Closed Beta app-source freeze (owner, 2026-12-09).** App and package source changes only for a suspect or
+  beta-report fix, a `W50.rc*`/`W50.beta*` item or a named fold-in item, named in the commit subject; a
+  commit-msg hook refuses the rest ([`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh), which lists
+  the items). Tests, harnesses, benchmarks, docs and ops are free.
 - **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the
   commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it.
   `SUITE_TODO.md` is the tracker of record — an unattended run reconciles it *before ending*, never leaning

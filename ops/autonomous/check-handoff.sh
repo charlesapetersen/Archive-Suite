@@ -278,6 +278,18 @@ if [ -x "$ROOT/ops/autonomous/check-todo-stubs.sh" ]; then
   fi
 fi
 
+# W50.beta-freeze-guard (owner, 2026-12-09): the commit-msg hook refuses app-source commits outside the beta
+# rule; this lists any that reached main without it (a checkout whose hook was missing). Warn-only: a pushed
+# commit is undone by a revert, not by failing every later handoff.
+if [ -f "$TREE/ops/autonomous/beta-freeze.sh" ]; then
+  if out="$(cd "$TREE" && bash ops/autonomous/beta-freeze.sh --since-start 2>&1)"; then
+    printf '%s\n' "$out" | sed 's/^/  /'
+  else
+    warn "app-source commits outside the Closed Beta rule (revert them or name the allowed item):"
+    printf '%s\n' "$out" | sed 's/^/       /'
+  fi
+fi
+
 # ---------------------------------------------------------------------------------------------------
 head_ "5. the repo's PROSE does not contradict its own policy"
 # The gap that let a policy change be inert in ten places while every other check stayed green: the others all
