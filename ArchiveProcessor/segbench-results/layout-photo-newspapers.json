@@ -395,18 +395,18 @@
   },
   "yolo": {
    "strict NES": {
-    "scored": 4,
-    "poor": 1,
-    "caught": 1,
-    "good": 3,
+    "scored": 19,
+    "poor": 6,
+    "caught": 4,
+    "good": 13,
     "false_alarms": 0
    },
    "recall": {
-    "scored": 4,
-    "poor": 1,
-    "caught": 1,
-    "good": 3,
-    "false_alarms": 0
+    "scored": 19,
+    "poor": 3,
+    "caught": 3,
+    "good": 16,
+    "false_alarms": 1
    }
   },
   "routed": {
@@ -476,7 +476,7 @@
     "nes": 0.872192513368984,
     "recall": 0.9741100323624595,
     "precision": 0.9805194805194806,
-    "flag": null
+    "flag": false
    },
    {
     "arm": "whole",
@@ -508,7 +508,7 @@
     "nes": 0.39724429539986883,
     "recall": 0.47397094430992737,
     "precision": 0.4309071729957806,
-    "flag": null
+    "flag": true
    },
    {
     "arm": "whole",
@@ -540,7 +540,7 @@
     "nes": 0.7302325581395348,
     "recall": 0.9285714285714286,
     "precision": 0.9714285714285714,
-    "flag": null
+    "flag": false
    },
    {
     "arm": "whole",
@@ -572,7 +572,7 @@
     "nes": 0.9569202566452796,
     "recall": 0.9289617486338798,
     "precision": 0.9636871508379888,
-    "flag": null
+    "flag": false
    }
   ]
  },
@@ -642,8 +642,8 @@
    "precision": 0.9805194805194806,
    "reading_words": 308,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.01759061833688702,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -710,8 +710,8 @@
    "precision": 0.4309071729957806,
    "reading_words": 1896,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.5259896478821899,
+   "flag": true
   },
   {
    "arm": "whole",
@@ -778,8 +778,8 @@
    "precision": 0.9714285714285714,
    "reading_words": 35,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.10232558139534886,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -846,8 +846,8 @@
    "precision": 0.9636871508379888,
    "reading_words": 716,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.02921040620721127,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -914,8 +914,8 @@
    "precision": 0.993912562257886,
    "reading_words": 1807,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.05840528186896898,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -982,8 +982,8 @@
    "precision": 0.9773156899810964,
    "reading_words": 529,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.04997128087306146,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1050,8 +1050,8 @@
    "precision": 0.15321507760532152,
    "reading_words": 4510,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.8820798813706844,
+   "flag": true
   },
   {
    "arm": "whole",
@@ -1186,8 +1186,8 @@
    "precision": 0.9383259911894273,
    "reading_words": 227,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.05213903743315507,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1254,8 +1254,8 @@
    "precision": 0.9249329758713136,
    "reading_words": 373,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.6895783611774066,
+   "flag": true
   },
   {
    "arm": "whole",
@@ -1322,8 +1322,8 @@
    "precision": 0.9875690607734806,
    "reading_words": 724,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.06727233398226262,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1390,8 +1390,8 @@
    "precision": 0.9606060606060606,
    "reading_words": 330,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.013507429085997336,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1458,8 +1458,8 @@
    "precision": 0.9625,
    "reading_words": 240,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.017654476670870167,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1594,8 +1594,8 @@
    "precision": 0.937007874015748,
    "reading_words": 127,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.027912621359223344,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1730,8 +1730,8 @@
    "precision": 0.9644859813084112,
    "reading_words": 2140,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.09039938556067584,
+   "flag": false
   },
   {
    "arm": "whole",
@@ -1866,8 +1866,8 @@
    "precision": 0.9576757532281205,
    "reading_words": 1394,
    "warning": "regions",
-   "risk": null,
-   "flag": null
+   "risk": 0.021619684663162886,
+   "flag": false
   }
  ]
 }

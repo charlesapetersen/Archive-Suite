@@ -12,7 +12,7 @@ no paid call; the truth's two drafts were bought for W46.newspaper-photo-truth o
 - **A plan beats the whole page on photographed clippings.** PP-DocLayoutV3's plan scores 76.0 strict NES against 57.3 for the whole page, +18.7 [+6.8, +31.8], ahead on 11 of 19 pages, and reads 86.5% of the agreed words against 69.9%. Most of the whole page's loss is 7 pages whose single request ran to its token cap (a repetition loop on a dense page); on short pages the two tie. The bench loop has no repetition guard and the app's Mac route does, so the whole page's deficit here is an upper bound.
 - **The kind gate sends almost every clipping whole.** The app's page-kind classifier calls 2 of 19 of these photographs newspapers (the rest printed), so as the app routes them today they score 61.4, +4.1 [+0.0, +12.4] over the whole page: the plan's gain is mostly not reached. On these pages the gate, not the detector, is the larger lever.
 - **The quad does not pay on these clippings.** Without it PP-DocLayoutV3's plan scores 77.9 (quad minus no quad -1.9 [-12.5, +6.9], a tie) and reads more of the agreed words (quad minus no quad on recall -7.7 [-19.2, -0.4]). The app's quad is not found on 4 of 19 photographs, which the app then reads whole; the no-quad plan there instead gives +1.8 [-5.7, +11.5] strict and +5.1 [-0.3, +15.4] recall against the quad plan over the 19 pages, a tie. On Real5's skewed modern print the quad lifted PP-DocLayoutV3 by 7.4 points (layout-photo.md); these clippings are mostly photographed square on.
-- **The two warnings on photographs.** The region warning (Vision on the plan images, cut 0.45) raised 0 false alarms on 14 good plan readings and caught 2 of 5 poor ones. The whole-page warning (Vision on 3 × 3 tiles, cut 0.20) flagged 4 of 11 good whole readings and caught 7 of 8 poor: well above the 5% false-alarm ceiling it was cut for on the 15 L9 scans. Both on provisional truth and few pages; recorded for W49.proc-read-flag-newspaper-app and -whole-app, which ship on the scan calibration (owner, 2026-12-09).
+- **The two warnings on photographs.** The region warning (Vision on the plan images, cut 0.45) raised 0 false alarms on 14 good plan readings and caught 2 of 5 poor ones (on DocLayout-YOLO's plans 0 of 13 and 4 of 6). The whole-page warning (Vision on 3 × 3 tiles, cut 0.20) flagged 4 of 11 good whole readings and caught 7 of 8 poor: well above the 5% false-alarm ceiling it was cut for on the 15 L9 scans. Both on provisional truth and few pages; recorded for W49.proc-read-flag-newspaper-app and -whole-app, which ship on the scan calibration (owner, 2026-12-09).
 
 ## Arms
 
@@ -70,8 +70,8 @@ Regions: Vision on the plan images, 1 − NES ≥ 0.45. Whole: Vision on 3 × 3 
 | PP-DocLayoutV3 plan | recall | 19 | 2 | 2 | 17 | 0 |
 | PP-DocLayoutV3 plan, no quad | strict NES | 19 | 4 | 1 | 15 | 1 |
 | PP-DocLayoutV3 plan, no quad | recall | 19 | 0 | 0 | 19 | 2 |
-| DocLayout-YOLO plan | strict NES | 4 | 1 | 1 | 3 | 0 |
-| DocLayout-YOLO plan | recall | 4 | 1 | 1 | 3 | 0 |
+| DocLayout-YOLO plan | strict NES | 19 | 6 | 4 | 13 | 0 |
+| DocLayout-YOLO plan | recall | 19 | 3 | 3 | 16 | 1 |
 | as the app routes it today | strict NES | 19 | 7 | 6 | 12 | 4 |
 | as the app routes it today | recall | 19 | 4 | 4 | 15 | 6 |
 | PP-DocLayoutV3 plan, no-quad plan where the quad fails | strict NES | 19 | 5 | 1 | 14 | 0 |

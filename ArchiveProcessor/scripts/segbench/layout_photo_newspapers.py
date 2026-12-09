@@ -466,7 +466,9 @@ def what_this_says(s: dict) -> list[str]:
     wr, ww = W['pp']['strict NES'], W['whole']['strict NES']
     L.append(f"- **The two warnings on photographs.** The region warning (Vision on the plan images, cut 0.45) raised "
              f"{wr['false_alarms']} false alarms on {wr['good']} good plan readings and caught {wr['caught']} of "
-             f"{wr['poor']} poor ones. The whole-page warning (Vision on 3 × 3 tiles, cut 0.20) flagged "
+             f"{wr['poor']} poor ones" + (f" (on DocLayout-YOLO's plans {W['yolo']['strict NES']['false_alarms']} of "
+             f"{W['yolo']['strict NES']['good']} and {W['yolo']['strict NES']['caught']} of {W['yolo']['strict NES']['poor']})"
+             if 'yolo' in W else '') + f". The whole-page warning (Vision on 3 × 3 tiles, cut 0.20) flagged "
              f"{ww['false_alarms']} of {ww['good']} good whole readings and caught {ww['caught']} of {ww['poor']} poor: "
              "well above the 5% false-alarm ceiling it was cut for on the 15 L9 scans. Both on provisional truth and few "
              "pages; recorded for W49.proc-read-flag-newspaper-app and -whole-app, which ship on the scan calibration "
@@ -530,6 +532,11 @@ def render(s: dict) -> str:
             for lab, c in w.items():
                 L.append(f"| {LABEL[arm]} | {lab} | {c['scored']} | {c['poor']} | {c['caught']} | {c['good']} | "
                          f"{c['false_alarms']} |")
+        short = [LABEL[a] for a, w in s['warnings'].items() if a in s['arms']
+                 and next(iter(w.values()))['scored'] < s['arms'][a]['n']]
+        if short:
+            L.append(f"\nNot every page is scored for: {'; '.join(short)}. A page with no Vision reading of its plan "
+                     "images has no warning; the scored pages are its whole-page fallbacks, checked on the tiles.")
         L.append('')
     ff = s['first_four']
     L += ['## The failure check on the first four pages', '',
