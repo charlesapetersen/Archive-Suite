@@ -8,6 +8,14 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - The check misses vertical pages whose columns sit close enough to read as rows, sparse pages of a few columns, and covers that mix vertical and horizontal text (3 of 5 vertical OmniDocBench pages Vision read almost nothing of); those keep the plain `no text` message. A floor of 1.8 page widths would catch two of them with no false alarm on this set, but only 12 near-empty horizontal CJK readings were checked. (queued: W52.proc-vertical-cjk-floor)
 - A page stored a quarter turn off, with no orientation tag, in a script Vision cannot read at any turn (Hebrew, Arabic, Kurrent, Chinese read under the English default) has a vertical page's geometry and is called vertical Japanese or Chinese: 19 of 66 near-empty sideways readings in the sideways pass. Each was already a failed page, so only the stated reason is wrong; a sideways page in a script Vision reads (Latin, Greek) is cleared by the turned read. (queued: W52.proc-vertical-cjk-floor)
 
+## FIXED (2026-12-09) — Five Processor labels were below 4.5:1 contrast in Light mode
+
+The macOS 27.2 audit measured the Process Files "Reader:" and "Tagging:" labels at 3.90:1, the paused queue
+count at 2.12:1, the saved-queue note at 3.88:1 and the Accounts Keychain note at 3.72:1. They now use the
+primary text color; the paused queue keeps its orange only on the pause icon. The off-screen accessibility
+audit passed in Light and Dark, by launch argument and by setting, with none of them flagged
+(W50.rc2-proc-contrast).
+
 ## FIXED (2026-12-08) — Pilot selection could exhaust the Mac's open-file limit
 
 - The conversion tools close each page-checkpoint connection as soon as it is read. A scratch run verified 5,000 lookups with a 96-file limit. (accepted: fixed by W49.colab-corpus-convert)

@@ -46,12 +46,15 @@ struct ProcessingQueueBar: View {
         if !store.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Label(
-                        "Queued: \(store.batchCount) \(store.batchCount == 1 ? "batch" : "batches") (\(store.totalURLCount) \(store.totalURLCount == 1 ? "item" : "items"))",
-                        systemImage: store.isPaused ? "pause.circle" : "list.bullet.rectangle"
-                    )
+                    // The count is primary text so it reads at 4.5:1 in Light; only the icon carries the paused
+                    // orange (W50.rc2-proc-contrast: orange text measured 2.12:1).
+                    Label {
+                        Text("Queued: \(store.batchCount) \(store.batchCount == 1 ? "batch" : "batches") (\(store.totalURLCount) \(store.totalURLCount == 1 ? "item" : "items"))")
+                    } icon: {
+                        Image(systemName: store.isPaused ? "pause.circle" : "list.bullet.rectangle")
+                            .foregroundStyle(store.isPaused ? .orange : .secondary)
+                    }
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(store.isPaused ? .orange : .secondary)
 
                     Spacer()
 
@@ -73,7 +76,6 @@ struct ProcessingQueueBar: View {
                 if let note {
                     Text(note)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
                         .accessibilityIdentifier("ap.runQueue.note")
                 }
 

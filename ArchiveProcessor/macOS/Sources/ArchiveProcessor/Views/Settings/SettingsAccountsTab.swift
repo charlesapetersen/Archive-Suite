@@ -124,7 +124,6 @@ struct SettingsAccountsTab: View {
         Section {
             Text("Your API keys are encrypted in the macOS Keychain and only accessed by Archive Processor.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.keychainNote")
             Button { showKeyWizard = true } label: {

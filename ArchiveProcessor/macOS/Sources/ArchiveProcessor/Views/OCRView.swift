@@ -984,7 +984,7 @@ struct OCRView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text("Reader:")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption)
                             Text(setupReaderSummary)
                                 .font(.callout.weight(.medium))
                                 .lineLimit(1)
@@ -995,7 +995,7 @@ struct OCRView: View {
                         if !isPDFOnlyReOCR {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text("Tagging:")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption)
                                 Text(taggingMode.displayName)
                                     .font(.callout.weight(.medium))
                                     .accessibilityIdentifier("ap.ocr.taggingMode")
