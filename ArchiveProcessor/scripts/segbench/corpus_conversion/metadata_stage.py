@@ -50,12 +50,8 @@ class Request:
 
 
 def _model_matches(route, model):
-    if not isinstance(model, str):
-        return False
-    if route == "metadata-l4":
-        return model == metadata_remote.QWEN
-    return route == "metadata-cpu" and bool(re.fullmatch(
-        metadata_remote.GEMINI + r"(?:-\d+)?", model.rsplit("/", 1)[-1]))
+    # Owner, 2026-12-10: no Gemini; metadata uses the open-weight L4 route only.
+    return route == "metadata-l4" and model == metadata_remote.QWEN
 
 
 def _json_bytes(row):
@@ -95,8 +91,8 @@ def _checked_results(handle, wire_by_id):
 def _harvest(result_path, batch, requirements, already, handle, route):
     expected = {row["id"]: row["requestSHA256"] for row in batch}
     returned = set()
-    proxy_unavailable = False
-    invalid = 0
+    invalid = []
+    unanswered = 0
     with result_path.open("r+b") as replies:
         for row in rolling.read_rows(replies):
             key = row.get("id")
@@ -104,25 +100,25 @@ def _harvest(result_path, batch, requirements, already, handle, route):
                     or row.get("route") != route or not _model_matches(route, row.get("model"))):
                 raise rolling.RollingError("Unexpected metadata result identity")
             returned.add(key)
-            if route == "metadata-cpu" and row.get("status") == "proxy-unavailable":
-                proxy_unavailable = True
-                continue
             raw = row.get("text")
+            unanswered += row.get("status") == "request-failed"
             if row.get("status") != "ok" or not isinstance(raw, str) or len(raw) > MAX_REPLY_BYTES:
-                invalid += 1
+                invalid.append(key)
                 continue
             request = requirements[key]
             try:
                 result = metadata.normalize_unified_reply(raw, request.text, request.neighbours,
                                                           has_image=request.image is not None)
             except ValueError:
-                invalid += 1
+                invalid.append(key)
                 continue
             record = {"id": key, "requestSHA256": expected[key], "result": result,
                       "route": route, "model": row["model"]}
             rolling.append_row(handle, record)
             already[key] = record
-    return len(returned) == len(expected), proxy_unavailable, invalid
+    if returned and unanswered == len(returned):
+        raise rolling.RollingError("The metadata server stopped answering")
+    return len(returned) == len(expected), invalid
 
 
 def _run_route(state, transport, route, cap, keys, requirements, wires, complete, handle):
@@ -134,9 +130,8 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
             session, deadline = runtime.session, runtime.deadline
             temp = Path(temp_dir)
             transport.upload(session, remote, "metadata_remote.py", deadline)
-            if route == "metadata-l4":
-                transport.upload(session, Path(rolling.__file__).with_name("rolling_remote.py"),
-                                 "rolling_remote.py", deadline)
+            transport.upload(session, Path(rolling.__file__).with_name("rolling_remote.py"),
+                             "rolling_remote.py", deadline)
             transport.execute(session, (
                 "import sys\nsys.path.insert(0, '/content')\nimport metadata_remote\n"
                 f"w49_metadata = metadata_remote.Reader({route!r})\nw49_metadata.ready()\n"
@@ -144,55 +139,62 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
             ), deadline)
             readiness = temp / "ready.json"
             transport.download(session, "w49-metadata-ready.json", readiness, deadline)
-            ready_model = json.loads(readiness.read_bytes()).get("model")
-            if ready_model is None and route == "metadata-cpu":
-                return True
-            if not _model_matches(route, ready_model):
+            if not _model_matches(route, json.loads(readiness.read_bytes()).get("model")):
                 raise rolling.RollingError("Unexpected Colab metadata model")
 
-            def prepared():
-                for key in batch:
+            def prepared(keys):
+                for key in keys:
                     row = requirements[key].wire()
                     if row["requestSHA256"] != wires[key]:
                         raise rolling.RollingError("Metadata input changed after it was planned")
                     yield row
 
             runtime.begin_work()
-            for rows in _slice_rows(prepared()):
-                transport.check_rate(route, deadline - 45)
-                upload, download = temp / "input.json", temp / "output.jsonl"
-                upload.write_bytes(b"[" + b",".join(map(_json_bytes, rows)) + b"]")
-                transport.upload(session, upload, "w49-metadata-input.json", deadline)
-                # Clear the prior remote slice from the reused filename before work starts.
-                code = (
-                    "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
-                    "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
-                )
-                try:
-                    transport.execute(session, code, deadline - 45, limit=600)
-                except rolling.RollingError:
+            todo = batch
+            # One retry in the same runtime for a reply that would not parse. Owner, 2026-12-10: adequate is
+            # enough, so an item that still fails is filed with its existing tags and no model fields.
+            for attempt in range(2):
+                failed = []
+                for rows in _slice_rows(prepared(todo)):
+                    transport.check_rate(route, deadline - 45)
+                    upload, download = temp / "input.json", temp / "output.jsonl"
+                    upload.write_bytes(b"[" + b",".join(map(_json_bytes, rows)) + b"]")
+                    transport.upload(session, upload, "w49-metadata-input.json", deadline)
+                    # Clear the prior remote slice from the reused filename before work starts.
+                    code = (
+                        "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
+                        "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
+                    )
                     try:
-                        transport.download(session, "w49-metadata-results.jsonl", download, deadline)
-                        _harvest(download, rows, requirements, complete, handle, route)
-                    except (rolling.RollingError, ValueError, FileNotFoundError):
-                        pass
-                    raise
-                transport.download(session, "w49-metadata-results.jsonl", download, deadline)
-                all_returned, proxy_missing, invalid = _harvest(download, rows, requirements, complete, handle, route)
-                download.unlink()
-                if proxy_missing:
-                    return True
-                if not all_returned or invalid:
-                    raise rolling.RollingError("The metadata slice did not yield complete valid replies")
-    return False
+                        transport.execute(session, code, deadline - 45, limit=600)
+                    except rolling.RollingError:
+                        try:
+                            transport.download(session, "w49-metadata-results.jsonl", download, deadline)
+                            _harvest(download, rows, requirements, complete, handle, route)
+                        except (rolling.RollingError, ValueError, FileNotFoundError):
+                            pass
+                        raise
+                    transport.download(session, "w49-metadata-results.jsonl", download, deadline)
+                    all_returned, invalid = _harvest(download, rows, requirements, complete, handle, route)
+                    download.unlink()
+                    if not all_returned:
+                        raise rolling.RollingError("The metadata slice did not yield complete replies")
+                    failed.extend(invalid)
+                todo = failed
+                if not todo:
+                    break
+            for key in todo:
+                record = {"id": key, "requestSHA256": wires[key], "result": {}, "route": route,
+                          "model": metadata_remote.QWEN, "unread": True}
+                rolling.append_row(handle, record)
+                complete[key] = record
 
 
 def run_metadata(requests, state, transport, *, cap=rolling.CAP):
-    """Read requests, returning persistent normalized rows keyed by their opaque document ID.
+    """Read requests on the private L4 vLLM service, returning persistent normalized rows by opaque document ID.
 
-    A recognized CPU proxy failure releases that runtime, then reads only missing
-    requests on the private L4 vLLM service. Invalid results or uncertain teardown
-    stop the run so neither budget nor provenance depends on an unverified fallback.
+    A reply that will not parse is retried once in the same runtime and then filed with no model fields.
+    Missing replies, unexpected identities or uncertain teardown stop the run.
     """
     state = rolling.private_state(state)
     requirements = {}
@@ -207,10 +209,6 @@ def run_metadata(requests, state, transport, *, cap=rolling.CAP):
         wires[request.id] = wire["requestSHA256"]
     with rolling.locked(state / "metadata.lock"), rolling.private_file(state / "metadata.jsonl") as handle:
         complete = _checked_results(handle, wires)
-
-        def missing():
-            return [key for key in requirements if key not in complete]
-
-        if _run_route(state, transport, "metadata-cpu", cap, missing(), requirements, wires, complete, handle):
-            _run_route(state, transport, "metadata-l4", cap, missing(), requirements, wires, complete, handle)
+        missing = [key for key in requirements if key not in complete]
+        _run_route(state, transport, "metadata-l4", cap, missing, requirements, wires, complete, handle)
         return complete

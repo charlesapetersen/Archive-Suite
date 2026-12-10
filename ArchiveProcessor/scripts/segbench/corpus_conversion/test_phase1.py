@@ -93,14 +93,15 @@ class ScopeTest(unittest.TestCase):
                     private_destination(destination, source)
             self.assertEqual(private_destination(root / "state", source), root / "state")
 
-    def test_projected_bill_and_clock_distinguish_the_two_metadata_routes(self):
+    def test_projected_bill_and_clock_use_the_l4_metadata_route(self):
         projection = estimate({"routes": {"routine": 1800, "hard": 500, "broadsheet": 500},
                                "classifiedPages": 2800, "inventoryPages": 2800}, 1200)
         self.assertTrue(projection["complete"])
-        # One hour of each route at its metered rate.
-        self.assertAlmostEqual(projection["ocrCU"], round(sum(r.units_per_hour for r in rolling.ROUTES.values()), 2))
-        self.assertAlmostEqual(projection["cpuMetadataTotalHours"], 4.0)
-        self.assertGreater(projection["l4MetadataTotalCU"], projection["cpuMetadataTotalCU"])
+        # Each route's pages at its provisional rate, all on an L4: 1 + 0.5 + 1 OCR hours, 1.2 metadata hours.
+        self.assertAlmostEqual(projection["ocrHours"], 2.5)
+        self.assertAlmostEqual(projection["ocrCU"], 2.5 * rolling.ROUTES["routine"].units_per_hour, places=1)
+        self.assertAlmostEqual(projection["l4MetadataTotalHours"], 3.7)
+        self.assertNotIn("cpuMetadataTotalCU", projection)
 
     def test_vision_fallback_saves_only_the_projected_eligible_routine_reads(self):
         summary = {"routes": {"routine": 80, "hard": 20}, "classifiedPages": 100, "inventoryPages": 10000}
@@ -111,8 +112,6 @@ class ScopeTest(unittest.TestCase):
         routine = rolling.ROUTES["routine"]
         saved = round(1250 * routine.units_per_hour / routine.pages_per_hour, 2)
         self.assertEqual(result["nominalSavedCU"], saved)
-        self.assertAlmostEqual(
-            result["nominalCPUFallbackTotalCU"], estimate_without_vision["cpuMetadataTotalCU"] - saved)
         self.assertAlmostEqual(
             result["nominalL4FallbackTotalCU"], estimate_without_vision["l4MetadataTotalCU"] - saved)
 
@@ -211,39 +210,39 @@ class ScopeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
             with rolling.private_file(state / "usage.jsonl") as ledger:
-                for index, route in enumerate(("routine", "hard", "metadata-cpu")):
+                for index, route in enumerate(("broadsheet", "hard", "metadata-l4")):
                     session = f"as-w49-{index:016x}"
                     rolling.append_row(ledger, {"session": session, "route": route, "count": 10})
                     rolling.append_row(ledger, {"session": session, "charge": 1,
                                                 "elapsedSeconds": 100, "variableSeconds": 100})
             colab = rolling.ColabTransport.cluster
             with rolling.private_file(state / "failures.jsonl") as failures:
-                rolling.append_row(failures, {"sha256": "e" * 64, "route": "routine", "failed": "loop",
-                                              "model": rolling.ROUTES["routine"].model, "cluster": colab})
-                rolling.append_row(failures, {"sha256": "f" * 64, "route": "routine", "failed": "error",
-                                              "model": rolling.ROUTES["routine"].model, "cluster": colab})
-            transcripts = {str(i): {"route": "routine", "cluster": colab} for i in range(9)}
+                rolling.append_row(failures, {"sha256": "e" * 64, "route": "broadsheet", "failed": "loop",
+                                              "model": rolling.ROUTES["broadsheet"].model, "cluster": colab})
+                rolling.append_row(failures, {"sha256": "f" * 64, "route": "broadsheet", "failed": "error",
+                                              "model": rolling.ROUTES["broadsheet"].model, "cluster": colab})
+            transcripts = {str(i): {"route": "broadsheet", "cluster": colab} for i in range(9)}
             transcripts["e" * 64] = {"route": "hard", "cluster": colab}
-            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-cpu"].model} for i in range(10)}
-            metrics = measured_projection(state, {"routes": {"routine": 100, "hard": 0}}, 10, "metadata-cpu",
+            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-l4"].model} for i in range(10)}
+            metrics = measured_projection(state, {"routes": {"broadsheet": 100, "hard": 0}}, 10, "metadata-l4",
                                           transcripts, fields)
-        # One of ten routine pages escalated, so ten of the 100 also need a hard read; a single transient
+        # One of ten broadsheet pages escalated, so ten of the 100 also need a hard read; a single transient
         # failure is a retry, not an escalation.
-        self.assertEqual(metrics["escalations"], {"routine": 1})
+        self.assertEqual(metrics["escalations"], {"broadsheet": 1})
         self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 91 / 9 + 9 + 1, places=3)
 
     def test_pilot_projection_counts_runtime_setup_once_per_future_batch(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
             with rolling.private_file(state / "usage.jsonl") as ledger:
-                for index, (route, work) in enumerate((("routine", 20), ("metadata-cpu", 50))):
+                for index, (route, work) in enumerate((("routine", 20), ("metadata-l4", 50))):
                     session = f"as-w49-{index:016x}"
                     rolling.append_row(ledger, {"session": session, "route": route, "count": 10})
                     rolling.append_row(ledger, {"session": session, "charge": 1,
                                                 "elapsedSeconds": 100, "variableSeconds": work})
             transcripts = {str(i): {"route": "routine"} for i in range(10)}
-            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-cpu"].model} for i in range(10)}
-            metrics = measured_projection(state, {"routes": {"routine": 110}}, 20, "metadata-cpu",
+            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-l4"].model} for i in range(10)}
+            metrics = measured_projection(state, {"routes": {"routine": 110}}, 20, "metadata-l4",
                                           transcripts, fields)
             self.assertEqual(metrics["projectedTotalCU"], 6.30)
             self.assertEqual(metrics["projectedRemainingHours"], 0.12)

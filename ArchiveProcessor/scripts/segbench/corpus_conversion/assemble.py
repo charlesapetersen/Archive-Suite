@@ -150,7 +150,8 @@ def assemble(manifest, state, output, tool, transcripts, metadata_results, *, sc
                 pages = []
                 for index, call in enumerate(scope):
                     reading = transcripts[call["sha256"]]
-                    if reading["sha256"] != call["sha256"] or not reading["text"].strip():
+                    # A page its last reader could not read is filed with an empty reading (rolling.unread_row).
+                    if reading["sha256"] != call["sha256"] or not (reading["text"].strip() or reading.get("unreadable")):
                         raise ValueError("OCR result failed its image hash or text check")
                     image = Path(folder) / f"{index}.jpg"
                     pixels(original or pdf, index).rotate(-call["clockwise"], expand=True).save(image, quality=95)

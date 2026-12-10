@@ -38,20 +38,22 @@ class FakeColab(rolling.LocalTransport):
             raise rolling.RollingError("Sandbox simulation interrupted")
 
     def download(self, session, name, target, deadline):
-        cpu = self.route == "metadata-cpu"
-        model = metadata_remote.GEMINI if cpu else metadata_remote.QWEN
+        model = metadata_remote.QWEN
         if name == "w49-metadata-ready.json":
-            target.write_text(json.dumps({"model": None if self.fail == "proxy" and cpu else model}))
+            target.write_text(json.dumps({"model": model}))
             return
         if self.fail == "timeout":
             raise rolling.RollingError("Remote result was unavailable")
+        self.slices = getattr(self, "slices", 0) + 1
         with target.open("w") as output:
             for index, request in enumerate(self.requests):
-                status = "proxy-unavailable" if self.fail == "partial" and cpu and index else "ok"
+                status, text = "ok", '{"title":{"value":"Synthetic report","quote":"Synthetic report"}}'
+                if self.fail == "dead" or (self.fail == "garbled" and index == 0 and self.slices <= 2):
+                    status = "request-failed" if self.fail == "dead" else "ok"
+                    text = None if self.fail == "dead" else "not json"
                 output.write(json.dumps({
                     "id": request["id"], "requestSHA256": request["requestSHA256"],
-                    "route": self.route, "model": model, "status": status,
-                    "text": '{"title":{"value":"Synthetic report","quote":"Synthetic report"}}',
+                    "route": self.route, "model": model, "status": status, "text": text,
                 }) + "\n")
 
 
@@ -60,15 +62,15 @@ def request(n, **kwargs):
 
 
 class StageTests(unittest.TestCase):
-    def test_partial_proxy_failure_falls_back_for_missing_items_and_resume_burns_zero(self):
+    def test_metadata_reads_on_the_l4_and_resume_burns_zero(self):
         with TemporaryDirectory() as scratch:
-            run = FakeColab("partial")
+            run = FakeColab()
             requests = [request(0), request(1)]
             result = run_metadata(requests, scratch, run)
-            self.assertEqual(run.started, ["metadata-cpu", "metadata-l4"])
+            # Owner, 2026-12-10: no Gemini; the open-weight L4 route is the only metadata route.
+            self.assertEqual(run.started, ["metadata-l4"])
             self.assertEqual(run.started, run.stopped)
-            self.assertEqual(result[requests[0].id]["route"], "metadata-cpu")
-            self.assertEqual(result[requests[1].id]["route"], "metadata-l4")
+            self.assertEqual({row["route"] for row in result.values()}, {"metadata-l4"})
             self.assertEqual(result[requests[1].id]["result"]["title"]["value"], "Synthetic report")
             mark = (Path(scratch) / "metadata.jsonl").read_bytes()
             scratch_replay = FakeColab()
@@ -79,19 +81,29 @@ class StageTests(unittest.TestCase):
                 run_metadata([Request(requests[0].id, "Changed OCR")], scratch, scratch_replay)
             self.assertEqual(scratch_replay.started, [])
 
-    def test_cpu_unavailable_before_send_and_unknown_failure_stops(self):
+    def test_unparsable_reply_is_retried_once_then_filed_without_model_fields(self):
         with TemporaryDirectory() as scratch:
-            run = FakeColab("proxy")
-            result = run_metadata([request(1)], scratch, run)
-            self.assertEqual(run.started, ["metadata-cpu", "metadata-l4"])
-            self.assertEqual(run.started, run.stopped)
-            self.assertEqual(next(iter(result.values()))["route"], "metadata-l4")
-        with TemporaryDirectory() as scratch:
-            run = FakeColab("timeout")
-            with self.assertRaisesRegex(rolling.RollingError, "interrupted"):
-                run_metadata([request(1)], scratch, run)
-            self.assertEqual(run.started, ["metadata-cpu"])
-            self.assertEqual(run.started, run.stopped)
+            run = FakeColab("garbled")
+            requests = [request(0), request(1)]
+            result = run_metadata(requests, scratch, run)
+            self.assertEqual(run.started, ["metadata-l4"])
+            self.assertEqual(run.slices, 2)
+            self.assertEqual(result[requests[0].id]["result"], {})
+            self.assertTrue(result[requests[0].id]["unread"])
+            self.assertNotIn("unread", result[requests[1].id])
+            replay = FakeColab()
+            self.assertEqual(result, run_metadata(requests, scratch, replay))
+            self.assertEqual(replay.started, [])
+
+    def test_dead_server_and_unknown_failure_stop(self):
+        for fail, message in (("dead", "stopped answering"), ("timeout", "interrupted")):
+            with TemporaryDirectory() as scratch:
+                run = FakeColab(fail)
+                with self.assertRaisesRegex(rolling.RollingError, message):
+                    run_metadata([request(1)], scratch, run)
+                self.assertEqual(run.started, ["metadata-l4"])
+                self.assertEqual(run.started, run.stopped)
+                self.assertFalse((Path(scratch) / "metadata.jsonl").read_bytes())
 
     def test_private_paths_are_omitted_and_images_are_gated(self):
         with TemporaryDirectory() as scratch:

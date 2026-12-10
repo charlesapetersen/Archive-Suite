@@ -220,7 +220,7 @@ class RollingTest(unittest.TestCase):
 
     def test_budget_persists_across_metadata_and_ocr(self):
         runtime = Runtime(reserve=1, cost=0.5)
-        with rolling.metered_session(self.state, runtime, "metadata-cpu", 1, cap=1.50):
+        with rolling.metered_session(self.state, runtime, "metadata-l4", 1, cap=1.50):
             pass
         with self.assertRaisesRegex(rolling.RollingError, "allowance"):
             rolling.run_pages([page(1)], self.state, runtime, cap=1.50)
@@ -327,19 +327,19 @@ class RollingTest(unittest.TestCase):
         def call(*args, **kwargs):
             calls.append(args)
             if args[0] == "usage":
-                return "Current balance: 49.99 compute units\nUsage rate: 7.5/hr\nActive assignments: 1\n"
+                return "Current balance: 49.99 compute units\nUsage rate: 2.73/hr\nActive assignments: 1\n"
             if args[0] == "exec":
                 code = kwargs["input"]
                 compile(code, "<simulated Colab watchdog>", "exec")
                 self.assertIn("runtime.unassign", code)
                 self.assertIn("TBE_RUNTIME_ADDR", code)
-                self.assertIn("expected = 'A100'", code)
+                self.assertIn("expected = 'L4'", code)
                 return "W49_REMOTE_OK\n"
             return "[colab] Session READY.\n"
 
         transport._call = call
         transport.start("as-w49-owned", "hard", time.monotonic() + 100)
-        self.assertEqual(calls[0], ("new", "-s", "as-w49-owned", "--gpu", "A100", "--high-mem"))
+        self.assertEqual(calls[0], ("new", "-s", "as-w49-owned", "--gpu", "L4"))
         self.assertEqual([item[0] for item in calls], ["new", "usage", "exec"])
 
     def test_remote_worker_reports_a_failed_page_and_keeps_reading(self):
@@ -408,20 +408,39 @@ class RollingTest(unittest.TestCase):
         with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaises(KeyError):
             worker.process([pages[4]["sha256"]], "w49-results-1.jsonl")
 
-    def test_failed_routine_page_escalates_to_hard_in_the_same_run(self):
-        pages = [page(i) for i in range(3)]
-        runtime = FailingRuntime({(pages[1]["sha256"], "routine"): ["loop"]})
+    def test_failed_broadsheet_page_escalates_to_hard_in_the_same_run(self):
+        pages = [page(0, kind="broadsheet"), page(1, kind="broadsheet"), page(2)]
+        runtime = FailingRuntime({(pages[1]["sha256"], "broadsheet"): ["loop"]})
         result = rolling.run_pages(pages, self.state, runtime)
         self.assertEqual(result[pages[1]["sha256"]]["route"], "hard")
-        self.assertEqual({result[p["sha256"]]["route"] for p in (pages[0], pages[2])}, {"routine"})
-        self.assertEqual([event[2] for event in runtime.history if event[0] == "start"], ["routine", "hard"])
+        self.assertEqual(result[pages[0]["sha256"]]["route"], "broadsheet")
+        self.assertEqual([event[2] for event in runtime.history if event[0] == "start"],
+                         ["routine", "broadsheet", "hard"])
         failures = [json.loads(line) for line in (self.state / "failures.jsonl").read_bytes().splitlines()]
-        self.assertEqual(failures, [{"sha256": pages[1]["sha256"], "route": "routine", "model": "Local scratch OCR",
+        self.assertEqual(failures, [{"sha256": pages[1]["sha256"], "route": "broadsheet", "model": "Local scratch OCR",
                                      "cluster": runtime.cluster, "failed": "loop"}])
         self.assertNotIn("text", failures[0])
         # The resumed run accepts the escalated transcript and starts nothing.
         self.assertEqual(rolling.run_pages(pages, self.state, runtime), result)
-        self.assertEqual(len(runtime.history), 4)
+        self.assertEqual(len(runtime.history), 6)
+
+    def test_routine_page_the_l4_reader_cannot_read_is_recorded_not_escalated(self):
+        # Owner, 2026-12-10: L4/T4 models only, and a page the reader cannot read is recorded, not escalated.
+        pages = [page(0), page(1)]
+        runtime = FailingRuntime({(pages[1]["sha256"], "routine"): ["unparsed"]})
+        result = rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(result[pages[1]["sha256"]], {
+            "sha256": pages[1]["sha256"], "text": "", "route": "routine", "model": "Local scratch OCR",
+            "cluster": runtime.cluster, "unreadable": "unparsed"})
+        self.assertEqual([event[2] for event in runtime.history if event[0] == "start"], ["routine"])
+        self.assertEqual(rolling.run_pages(pages, self.state, runtime), result)
+        self.assertEqual(len(runtime.history), 2)
+
+    def test_hard_route_runs_on_an_l4_with_the_routine_model(self):
+        self.assertEqual(rolling.ROUTES["hard"].gpu, "L4")
+        self.assertEqual(rolling.ROUTES["hard"].model, rolling.ROUTES["routine"].model)
+        self.assertEqual({route.gpu for route in rolling.RUNTIME_ROUTES.values()}, {"L4"})
+        self.assertEqual(set(rolling.RUNTIME_ROUTES), {"routine", "hard", "broadsheet", "metadata-l4"})
 
     def test_transient_failure_retries_the_same_route_once(self):
         pages = [page(1)]
@@ -434,16 +453,16 @@ class RollingTest(unittest.TestCase):
         other = Path(self.scratch.name) / "other"
         with self.assertRaises(rolling.RollingError):
             rolling.run_pages(pages, other, runtime)
-        self.assertEqual(rolling.run_pages(pages, other, runtime)[sha]["route"], "hard")
+        self.assertEqual(rolling.run_pages(pages, other, runtime)[sha]["unreadable"], "exception")
 
-    def test_page_the_hard_route_cannot_read_is_reported_and_not_resubmitted(self):
+    def test_page_the_hard_route_cannot_read_is_recorded_and_not_resubmitted(self):
         pages = [page(1, kind="handwritten"), page(2)]
         runtime = FailingRuntime({(pages[0]["sha256"], "hard"): ["blank"]})
-        with self.assertRaisesRegex(rolling.RollingError, r"1 pages have no transcript yet \(blank 1\)"):
-            rolling.run_pages(pages, self.state, runtime)
+        first = rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(first[pages[0]["sha256"]]["unreadable"], "blank")
+        self.assertEqual(first[pages[0]["sha256"]]["text"], "")
         starts = len(runtime.history)
-        with self.assertRaisesRegex(rolling.RollingError, "blank 1"):
-            rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(rolling.run_pages(pages, self.state, runtime), first)
         self.assertEqual(len(runtime.history), starts)
         transcripts = (self.state / "transcripts.jsonl").read_bytes().splitlines()
         self.assertEqual([json.loads(row)["sha256"] for row in transcripts], [pages[1]["sha256"]])

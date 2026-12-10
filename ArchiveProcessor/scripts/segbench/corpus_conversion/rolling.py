@@ -26,11 +26,12 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 CAP = 50.0
 MAX_BYTES = 950_000_000
 MAX_PAGES = 5000
-ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 400, "broadsheet": 1000}
+ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 1000, "broadsheet": 1000}
 MAX_JPEG = 32_000_000
-# A page its route cannot read moves to the stronger hard route, like the institutional bulk run's escalation.
-# Transient failures get a second try on the same route first. The hard route has no further fallback.
-ESCALATE = {"routine": "hard", "broadsheet": "hard"}
+# A broadsheet page the layout reader cannot read moves to the hard route's whole-page reader. Routine and hard
+# pages share one L4 model (owner, 2026-12-10: L4/T4 models only), so a page it cannot read is recorded as
+# unreadable rather than escalated. Transient failures get a second try on the same route first.
+ESCALATE = {"broadsheet": "hard"}
 # `partial` is the layout reader's "some regions got no answer, a rerun reads the page again".
 TRANSIENT_FAILURES = {"error", "exception", "partial", "region-error", "region-timeout"}
 TRANSIENT_ATTEMPTS = 2
@@ -83,16 +84,17 @@ class Route:
         return 1800 + 1.25 * 3600 * pages / self.pages_per_hour
 
 
-# Unit rates are the Colab meter read on this account on 2026-12-09 (L4 2.73/h, high-memory A100 13.10/h,
-# CPU 0.08/h); the plan's 1.6 and 7.5 were estimates. Each ceiling leaves about 10% for meter rounding.
+# Unit rates are the Colab meter read on this account on 2026-12-09 (L4 2.73/h); the plan's 1.6 was an estimate.
+# Each ceiling leaves about 10% for meter rounding. Owner, 2026-12-10: only models that run on an L4 or T4, and
+# no Gemini, so the hard route reads with Qwen3.5-9B on an L4 (bench handwriting 91.1 against the 27B's 92.8)
+# and metadata uses the open-weight L4 route. Handwritten pages are slower to read, so the hard rate is lower.
 ROUTES = {
     "routine": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1800),
-    "hard": Route("A100", "Qwen/Qwen3.6-27B-FP8", 13.1, 14.5, 500),
+    "hard": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
     "broadsheet": Route("L4", "zai-org/GLM-OCR", 2.73, 3.0, 500),
 }
 RUNTIME_ROUTES = {
     **ROUTES,
-    "metadata-cpu": Route("CPU", "gemini-3.8-flash", 0.08, 0.5, 1200),
     "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
 }
 
@@ -357,8 +359,6 @@ class ColabTransport:
     def start(self, session, route, deadline):
         gpu = RUNTIME_ROUTES[route].gpu
         hardware = [] if gpu == "CPU" else ["--gpu", gpu]
-        if gpu == "A100":
-            hardware.append("--high-mem")
         output = self._call("new", "-s", session, *hardware, timeout=self._seconds(deadline, 120), input="")
         if "[colab] Session READY." not in output.splitlines():
             raise RollingError("Colab did not confirm the new runtime")
@@ -388,7 +388,7 @@ class ColabTransport:
             "    gpu = subprocess.check_output(['nvidia-smi', '--query-gpu=name,memory.total', "
             "'--format=csv,noheader,nounits'], text=True).strip()\n"
             "    name, ram = gpu.split(',')\n"
-            "    if expected != name.split()[1].split('-')[0] or int(ram) < (75000 if expected == 'A100' else 22000):\n"
+            "    if expected != name.split()[1].split('-')[0] or int(ram) < 22000:\n"
             "        raise RuntimeError('Allocated GPU differs from the reserved hardware')\n"
             "print('W49_REMOTE_OK', flush=True)\n"
         ), deadline, limit=25)
@@ -627,7 +627,7 @@ def reserved_session(ledger, transport, route, count, cap):
 @contextmanager
 def metered_session(state, transport, route, count, *, cap=CAP):
     """Run a metadata slice against the same lifetime ledger as OCR."""
-    if route not in {"metadata-cpu", "metadata-l4"} or not 0 < cap <= CAP or not 0 < count <= MAX_PAGES:
+    if route != "metadata-l4" or not 0 < cap <= CAP or not 0 < count <= MAX_PAGES:
         raise RollingError("Invalid Phase 1 metadata runtime settings")
     state = private_state(state)
     with locked(state / "ocr.lock"), private_file(state / "usage.jsonl") as ledger:
@@ -727,13 +727,21 @@ def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX
                     transport.process(runtime, route, archive, keys, accept)
                 if key_set.difference(existing, failed_now):
                     raise RollingError("Some batch pages are incomplete. Completed pages were checkpointed")
-        unread = [sha for sha in by_sha if sha not in existing]
-        if unread:
+        pending = [sha for sha in by_sha if sha not in existing and not unreadable(sha)]
+        if pending:
             reasons = {}
-            for sha in unread:
+            for sha in pending:
                 for reason in failures.get(sha, {}).get(current(sha), ["pending"]):
                     reasons[reason] = reasons.get(reason, 0) + 1
             summary = ", ".join(f"{reason} {count}" for reason, count in sorted(reasons.items()))
-            raise RollingError(f"{len(unread)} pages have no transcript yet ({summary}). "
+            raise RollingError(f"{len(pending)} pages have no transcript yet ({summary}). "
                                "Completed pages and failures were checkpointed")
-        return {sha: existing[sha] for sha in by_sha}
+        # Owner, 2026-12-10: a page the last reader cannot read is recorded, not escalated. It is filed with an
+        # empty reading (the text page says no text was returned), and its last failure is kept with it.
+        return {sha: existing[sha] if sha in existing else unread_row(sha, current(sha), failures, transport)
+                for sha in by_sha}
+
+
+def unread_row(sha, route, failures, transport) -> dict:
+    return {"sha256": sha, "text": "", "route": route, "model": transport.model(route),
+            "cluster": transport.cluster, "unreadable": failures[sha][route][-1]}

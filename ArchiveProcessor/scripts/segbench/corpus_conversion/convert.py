@@ -43,8 +43,7 @@ def estimate(summary, files):
         size = rolling.ROUTE_BATCH_PAGES[name]
         reserved += sum(route.duration(min(size, count - first)) * route.max_units_per_hour / 3600
                         for first in range(0, count, size))
-    metadata_hours = files / rolling.RUNTIME_ROUTES["metadata-cpu"].pages_per_hour
-    fallback_hours = files / rolling.RUNTIME_ROUTES["metadata-l4"].pages_per_hour
+    metadata_hours = files / rolling.RUNTIME_ROUTES["metadata-l4"].pages_per_hour
     return {
         "classifiedPages": summary["classifiedPages"],
         "complete": completed == summary["inventoryPages"],
@@ -53,10 +52,8 @@ def estimate(summary, files):
         "ocrHours": round(hours, 2),
         "ocrCU": round(units, 2),
         "ocrReservedCU": round(reserved, 2),
-        "cpuMetadataTotalHours": round(hours + metadata_hours, 2),
-        "cpuMetadataTotalCU": round(units + metadata_hours * rolling.RUNTIME_ROUTES["metadata-cpu"].units_per_hour, 2),
-        "l4MetadataTotalHours": round(hours + fallback_hours, 2),
-        "l4MetadataTotalCU": round(units + fallback_hours * rolling.RUNTIME_ROUTES["metadata-l4"].units_per_hour, 2),
+        "l4MetadataTotalHours": round(hours + metadata_hours, 2),
+        "l4MetadataTotalCU": round(units + metadata_hours * rolling.RUNTIME_ROUTES["metadata-l4"].units_per_hour, 2),
     }
 
 
@@ -73,7 +70,6 @@ def estimate_vision_fallback(summary, files, observed):
         "inventoryPages": summary["inventoryPages"],
         "projectedLocalPages": local_pages,
         "nominalSavedCU": round(savings, 2),
-        "nominalCPUFallbackTotalCU": round(projection["cpuMetadataTotalCU"] - savings, 2),
         "nominalL4FallbackTotalCU": round(projection["l4MetadataTotalCU"] - savings, 2),
     }
 
@@ -129,7 +125,8 @@ def read_metadata(manifest, state, transport, transcripts, *, cap):
             batch_results = run_metadata(requests, state, transport, cap=cap)
             for (row, _, _), request in zip(batch, requests, strict=True):
                 record = batch_results[request.id]
-                results[row["relativePath"]] = {"fields": record["result"], "route": record["model"]}
+                results[row["relativePath"]] = {"fields": record["result"], "route": record["model"],
+                                                **({"unread": True} if record.get("unread") else {})}
     return results
 
 
@@ -196,7 +193,7 @@ def escalations(state, transcripts):
     for route in rolling.ESCALATE:
         moved = sum(rolling.exhausted(reasons) for reasons in failed[route].values())
         read = sum(1 for row in transcripts.values()
-                   if row.get("route") == route and row.get("cluster") == rolling.ColabTransport.cluster)
+                   if row.get("route") == route and not row.get("unreadable") and row.get("cluster") == rolling.ColabTransport.cluster)
         if moved:
             result[route] = (moved, moved + read)
     return result
@@ -230,11 +227,7 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
     projected_cu, projected_hours = charge, 0.0
     measured_rows = Counter(row["route"] for row in transcripts.values())
     selected_model = rolling.RUNTIME_ROUTES[metadata_route].model
-    measured_rows[metadata_route] = sum(
-        row["route"] == selected_model if metadata_route == "metadata-l4" else
-        row["route"].rsplit("/", 1)[-1].startswith(selected_model)
-        for row in model_fields.values()
-    )
+    measured_rows[metadata_route] = sum(row["route"] == selected_model for row in model_fields.values())
     needed = {**summary["routes"], metadata_route: total_items}
     # Pages a route could not read also cost a hard read in the full run. Charge the pilot's escalation share.
     escalated = escalations(state, transcripts)
@@ -282,10 +275,10 @@ def cloud_pilot(manifest, state, args, summary, *, vision=None, vision_digest=No
                       scratch=True, page_state=state)
     if output["verified"] != len(scope["entries"]):
         raise ValueError("live pilot catalogue is incomplete")
-    fallback = any(result["route"] == rolling.RUNTIME_ROUTES["metadata-l4"].model
-                   for result in model_fields.values())
-    route = "metadata-l4" if fallback else "metadata-cpu"
-    metrics = measured_projection(state, summary, len(manifest["entries"]), route, transcripts, model_fields)
+    metrics = measured_projection(state, summary, len(manifest["entries"]), "metadata-l4", transcripts, model_fields)
+    # Owner, 2026-12-10: pages the last reader could not read are recorded, not escalated.
+    metrics["unreadablePages"] = sum(1 for row in transcripts.values() if row.get("unreadable"))
+    metrics["unreadMetadataItems"] = sum(1 for row in model_fields.values() if row.get("unread"))
     receipt = {"cataloguePairs": output["verified"], "metrics": metrics, "visionSHA256": vision_digest,
                "inventorySHA256": hashlib.sha256((state / "corpus-manifest.json").read_bytes()).hexdigest()}
     atomic_json(state / "live-pilot-receipt.json", receipt)
@@ -365,7 +358,7 @@ def main():
                     same_inventory = prior.get("inventorySHA256") == hashlib.sha256(manifest_file.read_bytes()).hexdigest()
                     prior_over_cap = same_inventory and not prior["metrics"]["withinCap"]
                     previous_vision = same_inventory and prior.get("visionSHA256")
-                    if projection["cpuMetadataTotalCU"] <= args.cap and not prior_over_cap and not previous_vision:
+                    if projection["l4MetadataTotalCU"] <= args.cap and not prior_over_cap and not previous_vision:
                         raise ValueError("the Vision fallback requires a projection over the Colab cap")
                     vision, cloud_routes, vision_digest = load_vision_fallback(state)
                     summary = {**summary, "routes": cloud_routes}
