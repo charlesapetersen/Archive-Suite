@@ -261,6 +261,13 @@ extension TextLayerTestDriver {
             }
             check("S-074 notice: a complete read reports no unread page, an incomplete one names its PDF page",
                   complete.report.unreadPages.isEmpty && incomplete.report.unreadPages == [3])
+            var failedOnce: Set<Int> = []
+            let transient = try PDFNoteLinkWriter.linkedCandidate(stagingCopy(book), budget: PDFChildBudget()) { scan, index in
+                if failedOnce.insert(index).inserted { throw CocoaError(.fileReadCorruptFile) }
+                return try PrintedNoteLinks.read(scan, index: index)
+            }
+            check("S-240: a scan whose first read fails once is read again, with no warning",
+                  !transient.report.hasWarning && failedOnce == [0, 2, 4], "warning = \(transient.report.details() ?? "none")")
             let recorder = OCRProcessor()
             let input = URL(fileURLWithPath: "/tmp/memo.jpg")
             recorder.recordNoteLinks(incomplete.report, forSource: input)

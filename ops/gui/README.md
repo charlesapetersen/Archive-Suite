@@ -361,6 +361,12 @@ Bugs found on 2026-07-30 that are worth not re-introducing:
   missing by 2026-07-30, so `vm-gui-runner.sh sighted` could not run at all. It is a plain venv — recreate
   with `python3 -m venv ~/.tart-mirror/vncenv && ~/.tart-mirror/vncenv/bin/pip install vncdotool`. The
   runner now fails with that exact command in the message instead of a bare "not found".
+- **The guest has no accurate Vision text reader (measured 2026-12-10, S-240).** `VNRecognizeTextRequest` at
+  `.accurate` throws `unknownError` on every call in the macOS 27.2 guest (no Neural Engine; the log says
+  `IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver`); `.fast` works. So any path that reads a page with
+  accurate Vision (Apple Vision OCR, the image page's searchable layer, the printed note-link pass) fails there
+  and reports it. Test that path on the host or headlessly, and have a journey check the guest
+  (`NamesEstimateJourneyUITests.accurateVisionWorks`) rather than expect a Mac's result.
 - **A failed in-VM fixture build is now LOUD.** It used to be `>/dev/null 2>&1 || true`, which is how an
   earlier unmounted source-path bug stayed invisible: the fixtured UITests just XCTSkipped and the suite
   still reported success. Same class as the silent green.

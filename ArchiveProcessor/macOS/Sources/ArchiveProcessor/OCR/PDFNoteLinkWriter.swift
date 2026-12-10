@@ -104,7 +104,16 @@ enum PDFNoteLinkWriter {
                 remaining.removeFirst()
                 guard let scan = ref.page(at: index + 1) else { unread.insert(index); continue }
                 do {
-                    let page = try autoreleasepool { try reader(scan, index) }
+                    let page: PrintedNoteLinks.Page?
+                    do {
+                        page = try autoreleasepool { try reader(scan, index) }
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        // S-240: a Vision request can fail once under load; one more read before naming the page unread.
+                        try Task.checkCancellation()
+                        page = try autoreleasepool { try reader(scan, index) }
+                    }
                     if let page { evidence.append(page) } else { unread.insert(index) }
                 } catch is CancellationError {
                     throw CancellationError()

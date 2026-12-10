@@ -1,4 +1,5 @@
 import AppKit
+import Vision
 import XCTest
 
 /// W49.proc-s044-check: independent user-path check, never calls ProcessFilesTestDriver or the old repro script.
@@ -212,7 +213,12 @@ final class NamesEstimateJourneyUITests: XCTestCase {
             let images = Array(try gatewayImages().dropFirst(imagesBefore))
             let pdfs = try FileManager.default.contentsOfDirectory(atPath: output.path).filter { $0.hasSuffix(".pdf") }
             print("[s048-fix] \(method): status=\(status) rows=\(rows.count) ocr=\(ocr.count) images=\(images.count) PDFs=\(pdfs)")
-            XCTAssertEqual(status, "Done. 1 succeeded, 0 failed.")
+            // S-240: the printed note-link pass reads each scan with accurate Vision. A guest with no working
+            // accurate Vision (the Tart VM has no Neural Engine) cannot read page 1, and says so truthfully.
+            let done = "Done. 1 succeeded, 0 failed."
+            let unreadable = " ⚠️ Printed note links may be incomplete or go to the wrong note in 1 output PDF"
+                + " (check-photo.png: PDF page 1 could not be read). Re-run it to try again."
+            XCTAssertEqual(status, Self.accurateVisionWorks ? done : done + unreadable)
             XCTAssertEqual(ocr.count, 1)
             XCTAssertEqual(images.count, 1)
             XCTAssertEqual(pdfs, ["check-photo.pdf"])
@@ -265,6 +271,24 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .click(forDuration: 0.2, thenDragTo: target)
     }
+
+    /// Whether this machine's accurate Vision text reader runs, as the note-link pass calls it.
+    private static let accurateVisionWorks: Bool = {
+        // Real text, so Vision runs its recognizer rather than stopping at an empty page.
+        let letter = NSImage(size: NSSize(width: 600, height: 400))
+        letter.lockFocus()
+        NSColor.white.setFill(); NSBezierPath(rect: NSRect(x: 0, y: 0, width: 600, height: 400)).fill()
+        "Dear friend,".draw(at: NSPoint(x: 40, y: 100),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 24), .foregroundColor: NSColor.black])
+        letter.unlockFocus()
+        guard let image = letter.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return false }
+        let request = VNRecognizeTextRequest()
+        request.revision = VNRecognizeTextRequestRevision3
+        request.recognitionLevel = .accurate
+        let works = (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil
+        print("[s240] accurate Vision \(works ? "works" : "fails") on this machine")
+        return works
+    }()
 
     private func makeLetter(at url: URL) throws {
         let image = NSImage(size: NSSize(width: 600, height: 400))
