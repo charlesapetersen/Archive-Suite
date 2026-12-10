@@ -91,6 +91,23 @@ public actor NoteStore {
 
     private let root: URL
 
+    #if DEBUG
+    /// Test-only seam (S-168): a checked body save calls the hook at `stage` (after the baseline matched,
+    /// before the last byte check, or after it and just before the swap), so a test can land an uncoordinated outside replacement there. It fires
+    /// once unless `repeating`. Not compiled into Release.
+    enum BodySaveTestStage: Sendable { case checked, publishing, swapping }
+    private var bodySaveHookForTesting: (stage: BodySaveTestStage, repeating: Bool, run: @Sendable (URL) -> Void)?
+    func setBodySaveHookForTesting(at stage: BodySaveTestStage, repeating: Bool = false,
+                                   _ hook: @escaping @Sendable (URL) -> Void) {
+        bodySaveHookForTesting = (stage, repeating, hook)
+    }
+    private func runBodySaveHook(_ stage: BodySaveTestStage, _ url: URL) {
+        guard let hook = bodySaveHookForTesting, hook.stage == stage else { return }
+        if !hook.repeating { bodySaveHookForTesting = nil }
+        hook.run(url)
+    }
+    #endif
+
     public init(root: URL) {
         self.root = root
     }
@@ -168,42 +185,113 @@ public actor NoteStore {
 
     private func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID,
                           in dir: URL, recoveryDirectory: (UUID) -> URL) throws -> BodySave {
-        try coordinateEntry(id, in: dir) { url in
-            let current = try currentEntryTransaction(id, at: url)
-            let body = BlockParser.serialize(leadingText: current.item.trailingBodyRaw, blocks: current.item.blocks)
-            // An identical already-landed body needs no replacement (or modified-time change).
-            if body == markdown { return BodySave(current: current, recoveredDraft: nil) }
+        try coordinateEntry(id, in: dir) { coordinatedURL in
+            // S-168: an editor that does not coordinate can replace the file between the check and the
+            // write, so the check is bound to the exact bytes it read and a late change is checked again.
+            var url = coordinatedURL
+            for _ in 0..<Self.bodySaveAttempts {
+                let (current, verified) = try checkedEntryTransaction(id, at: url)
+                let body = BlockParser.serialize(leadingText: current.item.trailingBodyRaw, blocks: current.item.blocks)
+                // An identical already-landed body needs no replacement (or modified-time change).
+                if body == markdown { return BodySave(current: current, recoveredDraft: nil) }
 
-            var edited = current.item
-            let parsed = BlockParser.parse(markdown)
-            edited.trailingBodyRaw = parsed.leadingText
-            edited.blocks = parsed.blocks
-            edited.modified = Date()
-            if body == expectedBody {
-                let ref = recordRevision(try saveEntry(edited, in: dir))
-                return BodySave(current: ItemTransaction(item: edited, ref: ref), recoveredDraft: nil)
-            }
-
-            edited.id = UUID()
-            edited.title += Self.recoveredDraftTitleSuffix
-            edited.created = edited.modified
-            let draftDir = recoveryDirectory(edited.id)
-            let fm = FileManager.default
-            try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)
-            do {
-                // Finish copying assets before publishing the recovered Markdown.
-                let sourceAssets = Self.entryAssetsDir(dir)
-                if fm.fileExists(atPath: sourceAssets.path) {
-                    try copyRecoveryAssets(from: sourceAssets, to: Self.entryAssetsDir(draftDir),
-                                           itemRoot: dir.resolvingSymlinksInPath())
+                var edited = current.item
+                let parsed = BlockParser.parse(markdown)
+                edited.trailingBodyRaw = parsed.leadingText
+                edited.blocks = parsed.blocks
+                edited.modified = Date()
+                if body == expectedBody {
+                    #if DEBUG
+                    runBodySaveHook(.checked, url)
+                    #endif
+                    guard let ref = try publishBody(edited, over: verified, at: &url, in: dir) else { continue }
+                    return BodySave(current: ItemTransaction(item: edited, ref: recordRevision(ref)), recoveredDraft: nil)
                 }
-                let ref = recordRevision(try createEntry(edited, in: draftDir))
-                return BodySave(current: current, recoveredDraft: ItemTransaction(item: edited, ref: ref))
-            } catch {
-                try? fm.removeItem(at: draftDir)
-                throw error
+                return try saveRecoveredDraft(edited, current: current, from: dir, recoveryDirectory: recoveryDirectory)
             }
+            throw StoreError.writeFailed("The note kept changing outside Notes during the save. Your text is still in the editor; save again.")
         }
+    }
+
+    private static let bodySaveAttempts = 3
+
+    private func saveRecoveredDraft(_ draft: Item, current: ItemTransaction, from dir: URL,
+                                    recoveryDirectory: (UUID) -> URL) throws -> BodySave {
+        var edited = draft
+        edited.id = UUID()
+        edited.title += Self.recoveredDraftTitleSuffix
+        edited.created = edited.modified
+        let draftDir = recoveryDirectory(edited.id)
+        let fm = FileManager.default
+        try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)
+        do {
+            // Finish copying assets before publishing the recovered Markdown.
+            let sourceAssets = Self.entryAssetsDir(dir)
+            if fm.fileExists(atPath: sourceAssets.path) {
+                try copyRecoveryAssets(from: sourceAssets, to: Self.entryAssetsDir(draftDir),
+                                       itemRoot: dir.resolvingSymlinksInPath())
+            }
+            let ref = recordRevision(try createEntry(edited, in: draftDir))
+            return BodySave(current: current, recoveredDraft: ItemTransaction(item: edited, ref: ref))
+        } catch {
+            try? fm.removeItem(at: draftDir)
+            throw error
+        }
+    }
+
+    /// Replace the note's Markdown with `item` only if the file still holds `verified`, the bytes the
+    /// save checked (S-168). The swap keeps the file it replaced; if that is not `verified`, an outside
+    /// version landed in between, so it is put back and nil asks the caller to check again. Nil is
+    /// also returned, with nothing written, when the change shows before the swap. `url` follows a rename.
+    private func publishBody(_ item: Item, over verified: Data, at url: inout URL, in dir: URL) throws -> ItemRef? {
+        let fm = FileManager.default
+        url = try renameToTitle(item, from: url, in: dir)
+        let target = url
+        #if DEBUG
+        runBodySaveHook(.publishing, target)
+        #endif
+        guard fm.contents(atPath: target.path) == verified else { return nil }
+        #if DEBUG
+        runBodySaveHook(.swapping, target)
+        #endif
+        let ours = Data(FrontMatterCodec.encode(item).utf8)
+        let replacementURL = dir.appendingPathComponent(".notes-replacement-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: replacementURL) }
+        try ours.write(to: replacementURL)
+        // The default replacement keeps the note file's Finder tags and color label (see `saveEntry`).
+        let replacedName = ".notes-replaced-\(UUID().uuidString)"
+        let replacedURL = dir.appendingPathComponent(replacedName)
+        do {
+            _ = try fm.replaceItemAt(target, withItemAt: replacementURL, backupItemName: replacedName,
+                                     options: [.withoutDeletingBackupItem])
+        } catch {
+            // A backup left by a half-done swap may be the only copy of the version it replaced.
+            if fm.fileExists(atPath: replacedURL.path) { throw Self.keptReplacedVersion(replacedName, error) }
+            throw error
+        }
+        if fm.contents(atPath: replacedURL.path) == verified {
+            try? fm.removeItem(at: replacedURL)
+            let mtime = ItemRef.modificationTime(at: target) ?? Date().timeIntervalSinceReferenceDate
+            return ItemRef(id: item.id, url: target, mtime: mtime, identity: FileIdentity.capture(target))
+        }
+        let displacedName = ".notes-replaced-\(UUID().uuidString)"
+        let displacedURL = dir.appendingPathComponent(displacedName)
+        do {
+            _ = try fm.replaceItemAt(target, withItemAt: replacedURL, backupItemName: displacedName,
+                                     options: [.withoutDeletingBackupItem])
+        } catch {
+            throw Self.keptReplacedVersion(replacedName, error)
+        }
+        guard fm.contents(atPath: displacedURL.path) == ours else {
+            throw Self.keptReplacedVersion(displacedName, nil)
+        }
+        try? fm.removeItem(at: displacedURL)
+        return nil
+    }
+
+    private static func keptReplacedVersion(_ name: String, _ error: Error?) -> StoreError {
+        .writeFailed("The note changed outside Notes during the save. The version it replaced is kept as "
+            + "the hidden file \(name) in the note's folder." + (error.map { " (\($0.localizedDescription))" } ?? ""))
     }
 
     /// Duplicate Note (W49.notes-polish-small): the note's fields and body under a fresh id, titled "<title> copy". Its
@@ -362,10 +450,20 @@ public actor NoteStore {
     }
 
     private func currentEntryTransaction(_ id: UUID, at url: URL) throws -> ItemTransaction {
+        try checkedEntryTransaction(id, at: url).0
+    }
+
+    /// The transaction and the exact bytes it was decoded from. The identity is captured first, so an
+    /// outside replacement in between pairs newer bytes with an older identity and fails safe.
+    private func checkedEntryTransaction(_ id: UUID, at url: URL) throws -> (ItemTransaction, Data) {
         let mtime = ItemRef.modificationTime(at: url) ?? Date().timeIntervalSinceReferenceDate
         let ref = ItemRef(id: id, url: url, mtime: mtime,
                           revision: revisions[id] ?? 0, identity: FileIdentity.capture(url))
-        return ItemTransaction(item: try Self.loadMarkdown(for: id, at: url), ref: ref)
+        guard let data = FileManager.default.contents(atPath: url.path) else {
+            throw StoreError.readFailed("Cannot read \(url.lastPathComponent)")
+        }
+        let item = try Self.decodeMarkdown(for: id, data: data, name: url.lastPathComponent)
+        return (ItemTransaction(item: item, ref: ref), data)
     }
 
     /// Candidate URLs and mtimes for an index build. Leave the Markdown ID check to row extraction
@@ -596,9 +694,15 @@ public actor NoteStore {
 
     /// Decode a Markdown occurrence only under its container's UUID.
     static func loadMarkdown(for id: UUID, at url: URL) throws -> Item {
-        guard let data = FileManager.default.contents(atPath: url.path),
-              let text = String(data: data, encoding: .utf8) else {
+        guard let data = FileManager.default.contents(atPath: url.path) else {
             throw StoreError.readFailed("Cannot read \(url.lastPathComponent)")
+        }
+        return try decodeMarkdown(for: id, data: data, name: url.lastPathComponent)
+    }
+
+    private static func decodeMarkdown(for id: UUID, data: Data, name: String) throws -> Item {
+        guard let text = String(data: data, encoding: .utf8) else {
+            throw StoreError.readFailed("Cannot read \(name)")
         }
         let item: Item
         do {
@@ -619,23 +723,7 @@ public actor NoteStore {
 
         let currentURL = try markdownCandidate(for: item.id, in: dir)
         _ = try Self.loadMarkdown(for: item.id, at: currentURL)
-        let newFilename = Self.sanitizedTitle(item.title) + ".md"
-        var targetURL = dir.appendingPathComponent(newFilename)
-
-        // Rename if the title changed (filename is a projection of the title).
-        if currentURL.lastPathComponent != newFilename {
-            // Component-boundary guard: both URLs must be under this entry's dir.
-            precondition(currentURL.deletingLastPathComponent().standardizedFileURL ==
-                         dir.standardizedFileURL,
-                         "NoteStore: source URL escapes entry dir")
-
-            // Disambiguate intra-dir collision (defensive; one .md per dir by construction).
-            if fm.fileExists(atPath: targetURL.path) {
-                targetURL = Self.disambiguate(targetURL, in: dir)
-            }
-
-            try fm.moveItem(at: currentURL, to: targetURL)
-        }
+        let targetURL = try renameToTitle(item, from: currentURL, in: dir)
 
         // Replace content atomically while retaining the existing file metadata. Finder tags and the
         // color label belong to this note file, not its YAML bytes; `Data.write(.atomic)` alone swaps
@@ -649,6 +737,23 @@ public actor NoteStore {
 
         let mtime = ItemRef.modificationTime(at: targetURL) ?? Date().timeIntervalSinceReferenceDate
         return ItemRef(id: item.id, url: targetURL, mtime: mtime, identity: FileIdentity.capture(targetURL))
+    }
+
+    /// Rename the Markdown if the title changed (the filename is a projection of the title).
+    private func renameToTitle(_ item: Item, from currentURL: URL, in dir: URL) throws -> URL {
+        let newFilename = Self.sanitizedTitle(item.title) + ".md"
+        guard currentURL.lastPathComponent != newFilename else { return currentURL }
+        // Component-boundary guard: both URLs must be under this entry's dir.
+        precondition(currentURL.deletingLastPathComponent().standardizedFileURL ==
+                     dir.standardizedFileURL,
+                     "NoteStore: source URL escapes entry dir")
+        var targetURL = dir.appendingPathComponent(newFilename)
+        // Disambiguate intra-dir collision (defensive; one .md per dir by construction).
+        if FileManager.default.fileExists(atPath: targetURL.path) {
+            targetURL = Self.disambiguate(targetURL, in: dir)
+        }
+        try FileManager.default.moveItem(at: currentURL, to: targetURL)
+        return targetURL
     }
 
     private func deleteEntry(_ id: UUID, in dir: URL) throws {
