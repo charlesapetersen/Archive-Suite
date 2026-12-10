@@ -87,9 +87,9 @@ struct FileItem: ProcessableItem {
         self.itemID = job?.id.uuidString ?? url.path
         self.title = url.lastPathComponent
         // W50.rc-proc-vertical-cjk-warning: a vertical page Vision read a few characters of says so on its row (one it
-        // read nothing of says so in its error).
-        self.subtitle = job?.result?.newspaperLayout?.summary
-            ?? (job?.result?.readPoorly?.verticalScript == true ? VerticalScript.rowNote : nil)
+        // read nothing of says so in its error), ahead of a newspaper layout note.
+        self.subtitle = job?.result?.readPoorly?.verticalScript == true
+            ? VerticalScript.rowNote : job?.result?.newspaperLayout?.summary
         self.state = Self.state(for: job)
         self.classification = shownClassification
         self.rotationDegrees = (job?.result?.rotationDegrees).flatMap { $0 != 0 ? $0 : nil }

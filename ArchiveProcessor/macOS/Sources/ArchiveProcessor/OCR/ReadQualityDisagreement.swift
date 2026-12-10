@@ -143,6 +143,9 @@ enum ReadQualityDisagreement {
         if let visionOverride { return visionOverride(imageURL, rotationDegrees) }
         let reader = PageReaders.visionReader(rotationDegrees: rotationDegrees)
         guard let read = try? await reader.read(PageReaderInput(imageURL: imageURL)).detail else { return .failed }
+        // W50.rc-proc-vertical-cjk-warning: a page Vision could not read because it is set in vertical columns is no
+        // check on another reader; the cuts were never fitted on vertical script, and the other reader is the remedy.
+        if VerticalScript.marks(read) { return .failed }
         if let text = read.text, !text.isEmpty { return .text(text) }
         return read.errorCode == "vision_no_text" ? .nothing : .failed
     }

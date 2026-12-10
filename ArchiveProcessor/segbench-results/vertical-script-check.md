@@ -8,8 +8,10 @@ public stratum, OmniDocBench's horizontal Chinese and English pages, or four bla
 pages that look less like a column grid. In OmniDocBench these were a dense spread with columns set close together,
 a sparse page of four short columns, and a book cover that mixes vertical and horizontal text. Those pages keep
 Vision's usual `no text` message. So the app says, on the page's result and in the run summary, that the page looks
-like vertical Japanese or Chinese, which Apple Vision cannot read. It also names the two app readers measured on
-N7: Claude Sonnet 5.5 (82.48% NES) and Qwen3-VL 8B on this Mac (70.57%).
+like vertical Japanese or Chinese, which Apple Vision cannot read. The summary and the failed file's hint also name
+the two app readers measured on N7: Claude Sonnet 5.5 (82.48% NES) and Qwen3-VL 8B on this Mac (70.57%). A page
+stored a quarter turn off has a vertical page's geometry, so the check also reads the turned page (below); of 66
+near-empty readings of such pages, 19 in scripts Vision cannot read at any turn were still called vertical.
 
 | Pages | Readings | Read to almost nothing (checked) | Called vertical |
 |---|---|---|---|
@@ -30,11 +32,13 @@ characters. It then asks Vision's text-rectangle detector (`VNDetectTextRectangl
 once as the page stands and once turned a quarter. It adds up the long boxes, those at least four times as wide as
 tall, and measures them in page widths. A page of vertical columns gives long lines only when turned. The page is
 called vertical when the turned page's total is at least 3 page widths ("visibly dense") and at least twice the
-upright page's total. On N7 the turned total was 3.03 to 11.98 widths, and at least 2.39 times the upright one.
+upright page's total, and Vision's accurate recognizer, reading the turned page in lines it is at least half sure of,
+keeps at most 40 characters (a page stored sideways reads when turned; vertical columns do not). On N7 the turned total was 3.03 to 11.98 widths, and at least 2.39 times the upright one.
 Among the other pages it checked, the highest ratio on a page with 3 or more turned widths was 1.08, on a Sephardi
 Bible page. A page with Vision's few characters keeps them, and gets a read-poorly flag that sorts it first. Its
 row says it looks vertical. A page with none gets the message in place of `Apple Vision found no text`. The check
-adds two detector passes on near-empty pages only. An N7 spread took a median of 0.23 seconds in all.
+adds two detector passes on near-empty pages, and one recognizer pass where the geometry fires. An N7 spread took a
+median of 0.23 seconds in all before the recognizer pass was added.
 
 **The misses, and a lower floor.** The sparse four-column page had 1.88 turned widths. The cover had 2.49. Both have
 ratios above 8. A floor of 1.8 widths would catch both and still raise no false alarm on this set. It stays at 3.0,
@@ -43,6 +47,21 @@ on, and few short horizontal pages were checked (12 horizontal OmniDocBench read
 ratio (6.05 upright, 8.36 turned, 1.38). Its columns sit so close that the detector also finds rows. The same
 happens with a rendered page of vertical text set solid, which `scripts/test-vertical-script.sh` therefore renders
 with print's column gap.
+
+**Pages stored sideways** (added after the Tier-2 review, which found the geometry blind to them). The 120 pages in
+[`vertical-script-check-sideways.tsv`](vertical-script-check-sideways.tsv) are quarter-turned copies (`sips -r 90`, no
+orientation tag) of every page the first pass read to almost nothing (100 pages, 3 of them from the owner's drawn
+corpus pages) and of 20 readable Latin print controls (BTP, owner's 96), read with the shipped default; the 40 N7
+spreads are read again under both settings. All 80 N7 readings are still called vertical: with Japanese named, Vision
+reads rotated kanji as up to 231 characters of noise, but at most 15 of them in lines it is at least half sure of,
+which is why the turned read has that floor. The 20 controls read fine sideways (Vision's accurate recognizer handles a
+quarter turn) and were not checked. Of the 100 near-empty pages, 66 readings were checked and the geometry fired on
+20; the turned read cleared one, a sideways Greek print page (Eparchos; 628 characters, 251 of them confident), and
+the other 19 (Hebrew Bibles 10, Arabic Muharaf 4, OmniDocBench Chinese read under the English default 4, one
+Koenigsfelden charter) are called vertical. Those are scripts Vision cannot read upright either, so each was already
+a failed page; the vertical message is then wrong about why. A cue the geometry cannot fake for them (glyph
+squareness and even pitch from the recognizer's character boxes) is queued with the floor work
+(`W52.proc-vertical-cjk-floor`).
 
 **The readers it names.** The message names readers the app ships that the bench has scored on these 40 spreads:
 Claude Sonnet 5.5, 82.48% NES (`bench-corpus/ext-n7-claude-sonnet.md`), and Qwen3-VL 8B 4-bit on this Mac, 70.57%
@@ -64,13 +83,14 @@ the Mac. Both are chosen under Settings ▸ Processing ▸ Reader.
   and with Japanese named (`ja-JP`) on N7 and OmniDocBench. macOS 27.2, one run under the heavy lock.
 - **Noise.** Vision and its detector are deterministic on one image and setting. n is small where it matters:
   12 checked horizontal OmniDocBench readings and 10 vertical ones. The false-alarm rate on near-empty horizontal
-  CJK is therefore 0 of 12 (95% upper bound about 26%). Across every checked non-vertical reading it is 0 of 99
-  (upper bound about 3%). Four processes at once hung one inside Vision's own recognizer, waiting on the Neural
+  CJK is therefore 0 of 12 (95% upper bound about 26%). Across every checked non-vertical upright reading it is 0 of
+  99 (upper bound about 3%); on near-empty pages stored sideways it is 19 of 66, all of scripts Vision cannot read. Four processes at once hung one inside Vision's own recognizer, waiting on the Neural
   Engine. Its remaining 222 pages were rerun alone, and the script now runs two at a time.
 - **Scope.** This does not measure the readers it names (the N7 reports do), vertical pages Vision reads more than
   40 characters of (they are not checked), or handwritten vertical script. It does not cover horizontal Japanese
   or Chinese read under the English default: that reads poorly (23 characters of a rendered Chinese page), and
-  this check rightly leaves it alone.
+  this check rightly leaves it alone. The sideways pass turned every page clockwise only; a page turned the other way
+  has the same geometry and was not measured separately.
 
 Reproduce: `python3 ops/autonomous/heavy-run.py run -- ArchiveProcessor/scripts/segbench/vertical_script_check.sh
 OUT.tsv`, then `python3 ArchiveProcessor/scripts/segbench/vertical_script_report.py OUT.tsv [--rule FLOOR RATIO]`.

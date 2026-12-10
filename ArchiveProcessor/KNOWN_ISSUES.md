@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Apple Vision cannot read vertical Japanese or Chinese; the app now says so (2026-12-09)
+
+- Apple Vision reads no vertical columns (61 of 15,347 characters on the 40 N7 Meiji spreads). When it reads almost nothing of a page that looks like vertical columns, the page's result says so, and the run summary and the failed file's hint name the readers measured on vertical print, Claude Sonnet 5.5 (82.48% NES on N7) and Qwen3-VL 8B on this Mac (70.57%), chosen under Settings › Processing › Reader (Qwen3-VL 8B once downloaded under Settings › Models; a cloud reader with Keep pages on this Mac off). It caught every N7 spread and raised no false alarm on 1,335 other upright readings (`segbench-results/vertical-script-check.md`). (accepted: a platform fact — Vision has no vertical recognition; the warning shipped by W50.rc-proc-vertical-cjk-warning)
+- The check misses vertical pages whose columns sit close enough to read as rows, sparse pages of a few columns, and covers that mix vertical and horizontal text (3 of 5 vertical OmniDocBench pages Vision read almost nothing of); those keep the plain `no text` message. A floor of 1.8 page widths would catch two of them with no false alarm on this set, but only 12 near-empty horizontal CJK readings were checked. (queued: W52.proc-vertical-cjk-floor)
+- A page stored a quarter turn off, with no orientation tag, in a script Vision cannot read at any turn (Hebrew, Arabic, Kurrent, Chinese read under the English default) has a vertical page's geometry and is called vertical Japanese or Chinese: 19 of 66 near-empty sideways readings in the sideways pass. Each was already a failed page, so only the stated reason is wrong; a sideways page in a script Vision reads (Latin, Greek) is cleared by the turned read. (queued: W52.proc-vertical-cjk-floor)
+
 ## FIXED (2026-12-08) — Pilot selection could exhaust the Mac's open-file limit
 
 - The conversion tools close each page-checkpoint connection as soon as it is read. A scratch run verified 5,000 lookups with a 96-file limit. (accepted: fixed by W49.colab-corpus-convert)

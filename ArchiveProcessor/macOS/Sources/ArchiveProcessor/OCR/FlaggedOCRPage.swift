@@ -13,9 +13,12 @@ struct FlaggedOCRPage: Identifiable {
         return number.map { "\(file), page \($0)" } ?? file
     }
 
+    /// The PDF's pages to inspect: those flagged, and (W50.rc-proc-vertical-cjk-warning) a vertical page Vision read
+    /// nothing of, which carries the message in place of a flag.
     static func numbers(in results: [OCRResult]) -> [Int]? {
         let numbers = results.enumerated().compactMap { index, result in
-            result.errorMessage == nil && result.readPoorly != nil ? index + 1 : nil
+            (result.errorMessage == nil && result.readPoorly != nil) || result.errorMessage == VerticalScript.message
+                ? index + 1 : nil
         }
         return numbers.isEmpty ? nil : numbers
     }
@@ -34,9 +37,6 @@ struct FlaggedOCRPage: Identifiable {
     /// W50.rc-proc-vertical-cjk-warning: how many of these jobs' files look like vertical Japanese or Chinese, whether
     /// Vision read a few characters (the flag) or none (the page's message). A multi-page PDF counts once.
     static func verticalScriptFiles(in jobs: [OCRJob]) -> Int {
-        jobs.filter { job in
-            guard let result = job.result else { return false }
-            return result.readPoorly?.verticalScript == true || result.errorMessage == VerticalScript.message
-        }.count
+        jobs.filter { job in job.result.map(VerticalScript.marks) ?? false }.count
     }
 }

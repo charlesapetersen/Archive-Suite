@@ -148,7 +148,7 @@ struct ProcessableItemRow: View {
                         .font(.caption2).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.files.failureReason")
-                    Text(Self.remediationHint(for: kind, errorCode: item.errorCode))
+                    Text(Self.remediationHint(for: kind, errorCode: item.errorCode, errorMessage: item.errorMessage))
                         .font(.caption2).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.files.remediationHint")
@@ -235,7 +235,9 @@ struct ProcessableItemRow: View {
     }
 
     /// Plain-English remediation note explaining why a file was skipped or failed and what to do next (W52.ux-processor-calm).
-    static func remediationHint(for kind: FailureKind, errorCode: String?) -> String {
+    static func remediationHint(for kind: FailureKind, errorCode: String?, errorMessage: String? = nil) -> String {
+        // W50.rc-proc-vertical-cjk-warning: a vertical page Vision could not read names the readers that can.
+        if errorMessage == VerticalScript.message { return VerticalScript.failureHint }
         switch errorCode {
         case "not_a_pdf_in_reocr_run":
             return "Why skipped: “PDFs that already have text” is on in Settings › Advanced, which only accepts PDFs. Turn it off to read image files."

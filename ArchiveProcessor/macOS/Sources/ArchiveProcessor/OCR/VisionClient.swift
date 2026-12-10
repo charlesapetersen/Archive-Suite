@@ -169,9 +169,12 @@ struct VisionClient: Sendable {
         var snapshot = PageVisionSnapshot(observations: request.results ?? [], width: sideways ? image.height : image.width,
                                           height: sideways ? image.width : image.height)
         // W50.rc-proc-vertical-cjk-warning: a page read to almost nothing is asked whether it is set in vertical columns.
+        // Counted before the confidence floor, which is not part of the cache key, so a cached verdict holds for
+        // every floor; a page with more than 40 low-confidence characters is not checked.
         let kept = snapshot.lines.reduce(0) { $0 + $1.text.filter { !$0.isWhitespace }.count }
         if VerticalScript.needsCheck(keptCharacters: kept) {
-            snapshot.verticalColumns = VerticalScript.looksVertical(image, orientation: orientation)
+            snapshot.verticalColumns = VerticalScript.looksVertical(image, orientation: orientation,
+                                                                    languages: settings.languages)
         }
         return snapshot
     }

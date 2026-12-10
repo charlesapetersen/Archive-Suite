@@ -46,11 +46,15 @@ struct VerticalScriptHeadlessDriver {
         check("1 four quarter turns come back", [CGImagePropertyOrientation.up, .right, .down, .left, .upMirrored,
               .leftMirrored, .downMirrored, .rightMirrored].allSatisfy { o in
                   V.quarterTurn(V.quarterTurn(V.quarterTurn(V.quarterTurn(o)))) == o && V.quarterTurn(o) != o })
-        check("1 the message names a reader measured on vertical print and where to choose it",
-              V.message.contains("Claude Sonnet 5.5") && V.message.contains("Qwen3-VL 8B")
-              && V.message.contains("Settings ▸ Processing ▸ Reader"))
-        check("1 the summary counts files", V.summary(files: 1).hasPrefix("1 file looks like")
-              && V.summary(files: 3).hasPrefix("3 files look like") && V.summary(files: 3).contains("them again"))
+        check("1 the page's message gives the reason only; the advice names the readers and where to choose them",
+              !V.message.contains("Sonnet") && V.advice.contains("Claude Sonnet 5.5") && V.advice.contains("Qwen3-VL 8B")
+              && V.advice.contains("Settings › Processing › Reader") && V.failureHint.hasPrefix("Why failed: "))
+        check("1 the summary counts files and carries the advice", V.summary(files: 1).hasPrefix("1 file looks like")
+              && V.summary(files: 3).hasPrefix("3 files look like") && V.summary(files: 3).hasSuffix(V.advice))
+        check("1 marks: the message or the flag", V.marks(OCRResult(text: nil, errorMessage: V.message))
+              && V.marks(OCRResult(text: "明", readPoorly: ReadQualityFlag(visionConfidence: 0.9, verticalScript: true)))
+              && !V.marks(OCRResult(text: nil, errorMessage: "Apple Vision found no text meeting the confidence threshold."))
+              && !V.marks(OCRResult(text: "a", readPoorly: ReadQualityFlag(visionConfidence: 0.5))))
         let flag = ReadQualityFlag(visionConfidence: 0.99, verticalScript: true)
         check("1 a vertical flag is the most concerning", ReadQualityFlag.worst([ReadQualityFlag(visionConfidence: 0.1), flag]) == flag)
         let legacy = #"{"visionConfidence":0.5}"#
@@ -71,6 +75,8 @@ struct VerticalScriptHeadlessDriver {
             ("horizontal-chinese", zh, "STSongti-TC-Regular", false, false, false),
             ("english", en, "Times-Roman", false, false, false),
             ("sideways-english", en, "Times-Roman", false, true, false),
+            // Stored a quarter turn off, a horizontal page has a vertical page's geometry; the turned read rules it out.
+            ("sideways-horizontal-japanese", ja, "HiraMinProN-W3", false, true, false),
             ("blank", "", "Times-Roman", false, false, false),
         ]
         for page in pages {
