@@ -129,8 +129,8 @@ final class ItemFieldsFollowTests: XCTestCase {
             ArchiveFile(url: URL(fileURLWithPath: "/corpus/\(name).pdf"), name: name + ".pdf", fileType: "PDF",
                         tags: DocumentTags.parse(raw: [], labelNumber: nil), contentModified: nil)
         }
-        let marks = SortMarks(itemFields: ["/corpus/a.pdf": "Annual Report · Mary Jones",
-                                           "/corpus/b.pdf": "Survey of 1958", "/corpus/c.pdf": "Ledger 2"])
+        let marks = SortMarks(itemFields: [UTF8Key("/corpus/a.pdf"): "Annual Report · Mary Jones",
+                                           UTF8Key("/corpus/b.pdf"): "Survey of 1958", UTF8Key("/corpus/c.pdf"): "Ledger 2"])
         let up = LibrarySort.sorted(files, by: [ARSortDescriptor(field: .itemFields)], marks: marks)
         XCTAssertEqual(up.map(\.name), ["a.pdf", "c.pdf", "b.pdf", "none.pdf"])
         let down = LibrarySort.sorted(files, by: [ARSortDescriptor(field: .itemFields, ascending: false)], marks: marks)

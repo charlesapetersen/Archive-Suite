@@ -172,10 +172,10 @@ final class ContentIndexTests: XCTestCase {
         try await idx.upsert(path: "/bad.pdf", mtime: 1, name: "bad", classification: nil,
                              body: "", pageCount: 0, hasText: false, readable: false)
         let flags = await idx.formatFlags(for: ["/std.pdf", "/notext.pdf", "/bad.pdf", "/missing.pdf"])
-        XCTAssertEqual(flags["/std.pdf"], .standard)
-        XCTAssertEqual(flags["/notext.pdf"], .noTextLayer)   // >2 pages is NOT a defect — no-text is
-        XCTAssertEqual(flags["/bad.pdf"], .unreadable)
-        XCTAssertNil(flags["/missing.pdf"])                  // unindexed → absent
+        XCTAssertEqual(flags[UTF8Key("/std.pdf")], .standard)
+        XCTAssertEqual(flags[UTF8Key("/notext.pdf")], .noTextLayer)   // >2 pages is NOT a defect — no-text is
+        XCTAssertEqual(flags[UTF8Key("/bad.pdf")], .unreadable)
+        XCTAssertNil(flags[UTF8Key("/missing.pdf")])                  // unindexed → absent
         let count = await idx.needsAttentionCount()
         XCTAssertEqual(count, 2)                              // notext + bad, never std
         await idx.close()
@@ -241,7 +241,7 @@ final class ContentIndexTests: XCTestCase {
         let after = await idx.needsAttentionCount()
         XCTAssertEqual(after, 0)
         let flags = await idx.formatFlags(for: ["/a.pdf"])
-        XCTAssertEqual(flags["/a.pdf"], .standard)
+        XCTAssertEqual(flags[UTF8Key("/a.pdf")], .standard)
         await idx.close()
     }
 

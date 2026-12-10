@@ -41,7 +41,7 @@ final class LibrarySortDecoratedTests: XCTestCase {
             // The ⚑ and ⚠︎ keys (W40.fix-reader-columns): about a third of the rows each.
             let marks = SortMarks(
                 flagged: Set(files.map(\.path).filter { _ in Int.random(in: 0..<3, using: &rng) == 0 }),
-                needsAttention: Set(files.map(\.path).filter { _ in Int.random(in: 0..<3, using: &rng) == 0 }),
+                needsAttention: Set(files.map { UTF8Key($0.path) }.filter { _ in Int.random(in: 0..<3, using: &rng) == 0 }),
                 // The Container cells (W47.ct-reader-view): a few boxes, some files with none.
                 containers: Dictionary(uniqueKeysWithValues: files.compactMap { f in
                     let n = Int.random(in: 0..<6, using: &rng)
@@ -50,7 +50,7 @@ final class LibrarySortDecoratedTests: XCTestCase {
                 // The Item fields cells (W49.reader-item-fields-follow): a few titles, some files with none.
                 itemFields: Dictionary(uniqueKeysWithValues: files.compactMap { f in
                     let n = Int.random(in: 0..<5, using: &rng)
-                    return n == 0 ? nil : (f.path, ["Annual Report", "annual report · Mary Jones", "Ledger 2",
+                    return n == 0 ? nil : (UTF8Key(f.path), ["Annual Report", "annual report · Mary Jones", "Ledger 2",
                                                     "Ledger 10"][n - 1])
                 }))
             let depth = Int.random(in: 1...3, using: &rng)
@@ -66,7 +66,7 @@ final class LibrarySortDecoratedTests: XCTestCase {
     func testFlagAndAttentionSortTheMarkedRowsFirstAndReverse() {
         let files = randomFiles(40, seed: 3)
         let flagged = Set(files.enumerated().filter { $0.offset % 4 == 0 }.map(\.element.path))
-        let marks = SortMarks(flagged: flagged, needsAttention: flagged)
+        let marks = SortMarks(flagged: flagged, needsAttention: Set(flagged.map(UTF8Key.init)))
         for field in [SortField.flag, .attention] {
             let up = LibrarySort.sorted(files, by: [ARSortDescriptor(field: field, ascending: true)], marks: marks)
             XCTAssertEqual(Set(up.prefix(flagged.count).map(\.path)), flagged, "\(field) ascending: marked rows first")
@@ -212,11 +212,11 @@ final class LibrarySortDecoratedTests: XCTestCase {
                 case .subjects: r = nilLast(subjects(a), subjects(b)) { dir($0.localizedStandardCompare($1), d.ascending) }
                 case .flag: r = dir(cmp(marks.flagged.contains(a.path) ? 0 : 1, marks.flagged.contains(b.path) ? 0 : 1), d.ascending)
                 case .attention:
-                    r = dir(cmp(marks.needsAttention.contains(a.path) ? 0 : 1, marks.needsAttention.contains(b.path) ? 0 : 1), d.ascending)
+                    r = dir(cmp(marks.needsAttention.contains(UTF8Key(a.path)) ? 0 : 1, marks.needsAttention.contains(UTF8Key(b.path)) ? 0 : 1), d.ascending)
                 case .container:
                     r = nilLast(marks.containers[a.path], marks.containers[b.path]) { dir($0.localizedStandardCompare($1), d.ascending) }
                 case .itemFields:
-                    r = nilLast(marks.itemFields[a.path], marks.itemFields[b.path]) { dir($0.localizedStandardCompare($1), d.ascending) }
+                    r = nilLast(marks.itemFields[UTF8Key(a.path)], marks.itemFields[UTF8Key(b.path)]) { dir($0.localizedStandardCompare($1), d.ascending) }
                 case .relevance: r = .orderedSame
                 }
                 if r != .orderedSame { return r == .orderedAscending }

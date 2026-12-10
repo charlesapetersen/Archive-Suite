@@ -49,7 +49,7 @@ final class WorkspaceItemFieldSyncOrderTests: XCTestCase {
     private func holdFirstSyncAcrossASecondSave(_ lane: Lane) async throws
         -> (column: String?, later: Bool, earlier: Bool) {
         let path = try XCTUnwrap(lane.library.files.first?.path)
-        try await waitUntil { await lane.indexer.itemFields(for: [path])[path]?.columnText == "Harbour Report" }
+        try await waitUntil { await lane.indexer.itemFields(for: [path])[UTF8Key(path)]?.columnText == "Harbour Report" }
         let gate = HoldFirst()
         lane.indexer.userFieldsReadForTesting = { gate.pass() }
         defer { lane.indexer.userFieldsReadForTesting = nil }
@@ -65,7 +65,7 @@ final class WorkspaceItemFieldSyncOrderTests: XCTestCase {
         gate.open()
         try await waitUntilSettled { lane.indexer.userFieldSyncsFinishedForTesting - finishedBefore == gate.started }
 
-        let column = await lane.indexer.itemFields(for: [path])[path]?.columnText
+        let column = await lane.indexer.itemFields(for: [path])[UTF8Key(path)]?.columnText
         let later = await lane.indexer.search("Quay") == [path]
         let earlier = await lane.indexer.search("Pier") == [path]
         return (column, later, earlier)

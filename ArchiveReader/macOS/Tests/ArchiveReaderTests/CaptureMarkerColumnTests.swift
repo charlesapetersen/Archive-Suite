@@ -111,7 +111,7 @@ final class CaptureMarkerColumnTests: XCTestCase {
         try await index.upsert(path: "/legacy.pdf", mtime: 1, name: "legacy", classification: nil, body: "legacy")
 
         let values = await index.classifications(for: ["/legacy.pdf", "/start.pdf", "/missing.pdf", "/box.pdf"])
-        XCTAssertEqual(values, ["/box.pdf": "Box", "/start.pdf": "Document Start"])
+        XCTAssertEqual(values, [UTF8Key("/box.pdf"): "Box", UTF8Key("/start.pdf"): "Document Start"])
         await index.close()
     }
 
@@ -143,7 +143,7 @@ final class CaptureMarkerColumnTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(indexer.completedPassesForTesting, 1,
                                         "the scratch row must actually reach the index")
             let indexed = await indexer.classifications(for: [indexedPath])
-            XCTAssertEqual(indexed, [indexedPath: "Folder"],
+            XCTAssertEqual(indexed, [UTF8Key(indexedPath): "Folder"],
                            "non-vacuity: the injected row exists before the model joins it")
 
             model.refreshFormatStatuses()

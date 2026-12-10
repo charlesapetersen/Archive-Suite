@@ -128,8 +128,8 @@ final class ContentIndexFreshnessTests: XCTestCase {
         let failedHits = await driver.search("larkspur", bodyOnly: true)
         let failedStatuses = await driver.formatStatuses(for: paths)
         XCTAssertEqual(failedHits, [])
-        XCTAssertEqual(failedStatuses, [pdf.path: .unreadable, textless.path: .noTextLayer,
-                                        unreadable.path: .unreadable])
+        XCTAssertEqual(failedStatuses, [UTF8Key(pdf.path): .unreadable, UTF8Key(textless.path): .noTextLayer,
+                                        UTF8Key(unreadable.path): .unreadable])
 
         // The injected failure affects only the first open. Discovery sees the same file stamp.
         let restoredRows = try urls.map(discover)
@@ -149,8 +149,8 @@ final class ContentIndexFreshnessTests: XCTestCase {
         let recoveredHits = await retryDriver.search("larkspur", bodyOnly: true)
         let recoveredStatuses = await retryDriver.formatStatuses(for: paths)
         XCTAssertEqual(recoveredHits, [pdf.path])
-        XCTAssertEqual(recoveredStatuses, [pdf.path: .standard, textless.path: .noTextLayer,
-                                           unreadable.path: .unreadable])
+        XCTAssertEqual(recoveredStatuses, [UTF8Key(pdf.path): .standard, UTF8Key(textless.path): .noTextLayer,
+                                           UTF8Key(unreadable.path): .unreadable])
         XCTAssertEqual(attempts.count, 2)
         XCTAssertEqual(textlessAttempts.count, 1, "a readable PDF with no text has a current stamp")
         await retryDriver.closeForTesting()

@@ -430,7 +430,7 @@ extension NavigationModel {
             // this stale run instead of mixing a stale snapshot with the current selection (which would
             // pollute it). The selection itself is the epoch — no separate generation counter needed.
             guard self.selection == snapshot else { return }
-            let classifications = paths.map { cls[$0] }
+            let classifications = paths.map { cls[UTF8Key($0)] }
             // Runs are found over the whole library (a filter must not split one), but only the members
             // the list shows join the selection (`W40.fix-reader-phantom-selection`).
             let visible = Set(self.displayed.map(\.id))
@@ -738,7 +738,7 @@ extension NavigationModel {
             if let rules, let context, !rules.matches(file, context) { return false }
             guard filter.matches(file) else { return false }
             if let ftsPaths, !ftsPaths.contains(UTF8Key(file.path)) { return false }
-            if filter.needsAttentionOnly, statuses[file.path]?.needsAttention != true { return false }
+            if filter.needsAttentionOnly, statuses[UTF8Key(file.path)]?.needsAttention != true { return false }
             if let containers, !filter.matchesContainer(containers[file.path]) { return false }
             return true
         }

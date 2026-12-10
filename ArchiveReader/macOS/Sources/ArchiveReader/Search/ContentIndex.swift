@@ -781,15 +781,15 @@ actor ContentIndex {
 
     /// Page 2's item fields and the user's corrections, per indexed path among `paths` that has
     /// any. One scan of the rows that have any, since most files (made before the apps) have none.
-    func itemFields(for paths: [String]) -> [String: IndexedItemFields] {
+    func itemFields(for paths: [String]) -> [UTF8Key: IndexedItemFields] {
         guard !paths.isEmpty, let stmt = prepare("SELECT path, header_fields, user_fields FROM files "
                                                  + "WHERE is_catalogue = 0 AND (header_fields <> '' OR user_fields <> '');") else { return [:] }
         defer { sqlite3_finalize(stmt) }
-        let wanted = Set(paths)
-        var out: [String: IndexedItemFields] = [:]
+        // By bytes: two canonically equivalent spellings of a path are two rows, each with its own fields (S-242).
+        let wanted = Set(paths.map(UTF8Key.init))
+        var out: [UTF8Key: IndexedItemFields] = [:]
         while sqlite3_step(stmt) == SQLITE_ROW {
-            guard let path = readPath(stmt, 0) else { continue }
-            guard wanted.contains(path) else { continue }
+            guard let path = readPath(stmt, 0).map(UTF8Key.init), wanted.contains(path) else { continue }
             let header = sqlite3_column_text(stmt, 1).map { String(cString: $0) } ?? ""
             let user = sqlite3_column_text(stmt, 2).map { String(cString: $0) } ?? ""
             let fields = IndexedItemFields(header: IndexedItemFields.fields(IndexedItemFields.decode(header)),
@@ -849,37 +849,38 @@ actor ContentIndex {
         }
     }
 
-    func classifications(for paths: [String]) -> [String: String] {
+    /// Each indexed path's classification among `paths`, keyed by its bytes (S-242).
+    func classifications(for paths: [String]) -> [UTF8Key: String] {
         guard !paths.isEmpty,
               let stmt = prepare("SELECT classification FROM fts WHERE rowid = "
                                  + "(SELECT rowid FROM files WHERE path = ?) LIMIT 1;") else { return [:] }
         defer { sqlite3_finalize(stmt) }
-        var out: [String: String] = [:]
+        var out: [UTF8Key: String] = [:]
         for path in paths {
             sqlite3_reset(stmt); sqlite3_clear_bindings(stmt)
             bindPath(stmt, 1, path)
             if sqlite3_step(stmt) == SQLITE_ROW, let c = sqlite3_column_text(stmt, 0) {
                 let value = String(cString: c)
-                if !value.isEmpty { out[path] = value }
+                if !value.isEmpty { out[UTF8Key(path)] = value }
             }
         }
         return out
     }
 
     /// Per-path non-standard-PDF status (readable / has-text → `PDFFormatStatus`), for the paths that
-    /// are indexed. Unindexed paths are simply absent from the map. One prepared statement, reset per
-    /// path, so it scales to the whole corpus.
-    func formatFlags(for paths: [String]) -> [String: PDFFormatStatus] {
+    /// are indexed, keyed by their bytes (S-242). Unindexed paths are simply absent from the map. One prepared
+    /// statement, reset per path, so it scales to the whole corpus.
+    func formatFlags(for paths: [String]) -> [UTF8Key: PDFFormatStatus] {
         guard !paths.isEmpty, let stmt = prepare("SELECT readable, has_text FROM files WHERE path = ?;") else { return [:] }
         defer { sqlite3_finalize(stmt) }
-        var out: [String: PDFFormatStatus] = [:]
+        var out: [UTF8Key: PDFFormatStatus] = [:]
         for p in paths {
             sqlite3_reset(stmt); sqlite3_clear_bindings(stmt)
             bindPath(stmt, 1, p)
             if sqlite3_step(stmt) == SQLITE_ROW {
                 let readable = sqlite3_column_int(stmt, 0) != 0
                 let hasText  = sqlite3_column_int(stmt, 1) != 0
-                out[p] = PDFFormatStatus.classify(readable: readable, hasText: hasText)
+                out[UTF8Key(p)] = PDFFormatStatus.classify(readable: readable, hasText: hasText)
             }
         }
         return out

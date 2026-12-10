@@ -57,7 +57,7 @@ final class ContentIndexerDatalessTests: XCTestCase {
         let finalFlags = await directIndex.formatFlags(for: [placeholder.path])
         XCTAssertTrue(finalHits.isEmpty,
                       "stale text for a newly-dataless file must not remain searchable")
-        XCTAssertNil(finalFlags[placeholder.path],
+        XCTAssertNil(finalFlags[UTF8Key(placeholder.path)],
                      "the placeholder is skipped rather than reinserted as an unreadable PDF")
     }
 

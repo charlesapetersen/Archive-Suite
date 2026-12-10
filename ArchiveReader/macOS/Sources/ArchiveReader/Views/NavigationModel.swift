@@ -215,10 +215,10 @@ final class NavigationModel: ObservableObject {
     var ftsSnippetLimit = 300
     /// Page-2 `Classification:` values published by the disposable content index for nav-row display.
     /// Missing/unindexed rows stay absent and render as an em dash; classification never drives a write.
-    @Published var classifications: [String: String] = [:]
+    @Published var classifications: [UTF8Key: String] = [:]
     /// W49.reader-item-fields-search: page 2's item fields with the user's corrections over them, per path, from the
     /// content index, for the Item fields column. Display only.
-    @Published var itemFields: [String: IndexedItemFields] = [:] { didSet { itemFieldsRevision &+= 1 } }
+    @Published var itemFields: [UTF8Key: IndexedItemFields] = [:] { didSet { itemFieldsRevision &+= 1 } }
     /// Bumped with each change to `itemFields`, so the table redraws its Item fields cells.
     var itemFieldsRevision = 0
     /// W47.ct-reader-view: where each listed file sits in its archive, from the container files, the level map
@@ -299,7 +299,7 @@ final class NavigationModel: ObservableObject {
         guard id != "name" else { return }   // the file name is always shown
         if visible { hiddenColumns.remove(id) } else { hiddenColumns.insert(id) }
     }
-    @Published var formatStatuses: [String: PDFFormatStatus] = [:]   // non-standard-PDF detection, per path
+    @Published var formatStatuses: [UTF8Key: PDFFormatStatus] = [:]   // non-standard-PDF detection, per path (bytes)
     @Published var needsAttentionCount = 0     // indexed files that need attention
     @Published var ambiguousDateCount = 0      // files with two tags for one date facet (R-47)
     /// Whether an index pass is running. Its count lives in `indexProgress`, which only the status bar observes:

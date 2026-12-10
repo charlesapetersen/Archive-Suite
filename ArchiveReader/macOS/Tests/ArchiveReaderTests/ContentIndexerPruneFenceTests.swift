@@ -81,7 +81,7 @@ final class ContentIndexerPruneFenceTests: XCTestCase {
 
     /// The indexed paths, required to agree with what a text search finds.
     private func rows(_ ix: ContentIndexer, line: UInt = #line) async -> Set<String> {
-        let indexed = Set(await ix.formatStatuses(for: [keep, gone]).keys)
+        let indexed = Set(await ix.formatStatuses(for: [keep, gone]).keys.map(\.string))
         let hits = Set(await ix.search("fencedword"))
         XCTAssertEqual(indexed, hits, "search must find exactly the indexed rows", line: line)
         return indexed

@@ -3089,4 +3089,13 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** As S-237 was for previews: with both Unicode spellings of `Café.pdf` listed, Swift `String` keys treat them as one, so one row can show the other's classification, PDF format status or item fields (title, sender, corrections) in its columns and Inspector. Nothing traps.
 - **Would confirm it:** With the S-152 fixture (two spellings, different index rows), give each a different classification and item fields and read each row's values. Confirmed if both rows show the same values.
 - **Would clear it:** Each row shows its own values.
-- **Status:** `open` (queued: `W50.rc2-reader-s242-verify`).
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s242-verify`). Confirmed on unpatched code with the S-152 fixture: given "Document Start", "Real Title" and a readable PDF, the real `Café.pdf` row showed the twin's "Continuation", "Twin Title" and unreadable status, was listed by the needs-attention filter, and the Item fields sort held one entry for the two rows. The index itself returned one entry for both spellings. Claude Sonnet 5.5 checked the log and the unpatched source separately and confirmed it. `ContentIndex.itemFields`, `classifications` and `formatFlags`, their `ContentIndexer` wrappers, the model's maps, the needs-attention sets of `SortMarks` and `RuleContext` and the Item fields sort text are now keyed by `UTF8Key`. [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ByteDistinctSearchPathTests.swift). The same collision in the flag set and the Container cells: S-243.
+
+### S-243 · Two byte-distinct, canonically equivalent paths can share one flag and one Container cell
+
+- **Raised:** 2026-12-10 · `W50.rc2-reader-s242-verify` · Claude Opus 5.5 adversarial review (code reading).
+- **Where:** `FlagStore.flagged` (`Set<String>`), read by `SortMarks.flagged` and `RuleContext.flagged`; `NavigationModel.presentationContainerRows` (`[String: ContainerRow]`), read by the Container column, its sort and the Container facet in `rowPredicate`.
+- **Suspected behaviour:** As S-242 was for format status: with both Unicode spellings of `Café.pdf` listed, flagging one row shows both as flagged (and lists both under a Flagged rule), and one row can show the other's Container cell or be filtered by it. Nothing traps.
+- **Would confirm it:** With the S-152 fixture, flag only one spelling and give each a different Container cell; read each row's flag, its Container cell and the Flagged rule's matches. Confirmed if both rows show the same values.
+- **Would clear it:** Each row shows its own flag and cell.
+- **Status:** `open` (queued: `W50.rc2-reader-s243-verify`).

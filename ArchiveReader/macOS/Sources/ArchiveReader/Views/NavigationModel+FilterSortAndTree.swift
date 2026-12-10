@@ -93,13 +93,13 @@ extension NavigationModel {
     }
 
     /// The detected non-standard-PDF status for a file, if the content index has seen it yet.
-    func formatStatus(for path: String) -> PDFFormatStatus? { formatStatuses[path] }
+    func formatStatus(for path: String) -> PDFFormatStatus? { formatStatuses[UTF8Key(path)] }
 
     /// Box/Folder/Document Start/Continuation from the content index, for the optional provenance column.
-    func classification(for path: String) -> String? { classifications[path] }
+    func classification(for path: String) -> String? { classifications[UTF8Key(path)] }
 
     /// A file's item fields as the Inspector shows them, for the Item fields column (W49.reader-item-fields-search).
-    func itemFields(for path: String) -> IndexedItemFields? { itemFields[path] }
+    func itemFields(for path: String) -> IndexedItemFields? { itemFields[UTF8Key(path)] }
 
     /// Whether another currently-displayed row shares this file's base name (case-insensitive) — the
     /// nav list then surfaces the containing folder to disambiguate. Read-only display aid.

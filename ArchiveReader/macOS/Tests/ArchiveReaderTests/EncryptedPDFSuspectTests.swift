@@ -57,7 +57,7 @@ final class EncryptedPDFSuspectTests: XCTestCase {
         }
         XCTAssertEqual(indexer.completedPassesForTesting, 1, "the pass finishes")
         let statuses = await indexer.formatStatuses(for: [url.path])
-        XCTAssertEqual(statuses[url.path], .unreadable, "PDFFormatStatus counts an encrypted PDF as unreadable")
+        XCTAssertEqual(statuses[UTF8Key(url.path)], .unreadable, "PDFFormatStatus counts an encrypted PDF as unreadable")
     }
 
     func testTheViewerExplainsWhyALockedPDFCannotOpen() throws {

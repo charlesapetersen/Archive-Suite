@@ -541,7 +541,7 @@ final class ContentIndexer: ObservableObject {
     private let userFieldEdits = EditCount()
 
     /// Page 2's item fields and the user's corrections, per indexed path that has either.
-    func itemFields(for paths: [String]) async -> [String: IndexedItemFields] {
+    func itemFields(for paths: [String]) async -> [UTF8Key: IndexedItemFields] {
         guard let index = await openForQuery() else { return [:] }
         return await index.itemFields(for: paths)
     }
@@ -674,13 +674,13 @@ final class ContentIndexer: ObservableObject {
     }
 
     /// Classification (`Document Start`/`Continuation`/`Box`/`Folder`) per path, where indexed.
-    func classifications(for paths: [String]) async -> [String: String] {
+    func classifications(for paths: [String]) async -> [UTF8Key: String] {
         guard let index = await openForQuery() else { return [:] }
         return await index.classifications(for: paths)
     }
 
     /// Non-standard-PDF status per path (unreadable / no-text-layer / standard), where indexed.
-    func formatStatuses(for paths: [String]) async -> [String: PDFFormatStatus] {
+    func formatStatuses(for paths: [String]) async -> [UTF8Key: PDFFormatStatus] {
         guard let index = await openForQuery() else { return [:] }
         return await index.formatFlags(for: paths)
     }

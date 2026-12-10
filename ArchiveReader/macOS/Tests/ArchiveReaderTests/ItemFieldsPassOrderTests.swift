@@ -101,7 +101,7 @@ final class ItemFieldsPassOrderTests: XCTestCase {
         }
 
         let shown = await driver.itemFields(for: [a.path])
-        XCTAssertEqual(shown[a.path]?.columnText, "Pier Ledger", "the column shows the saved correction")
+        XCTAssertEqual(shown[UTF8Key(a.path)]?.columnText, "Pier Ledger", "the column shows the saved correction")
         let saved = await driver.search("Ledger")
         XCTAssertEqual(saved, [a.path], "search finds the saved correction")
         let old = await driver.search("Harbour")
@@ -133,7 +133,7 @@ final class ItemFieldsPassOrderTests: XCTestCase {
         }
 
         let shown = await driver.itemFields(for: [a.path])
-        XCTAssertEqual(shown[a.path]?.columnText, "Pier Ledger", "the column shows the saved correction")
+        XCTAssertEqual(shown[UTF8Key(a.path)]?.columnText, "Pier Ledger", "the column shows the saved correction")
         let saved = await driver.search("Ledger")
         XCTAssertEqual(saved, [a.path], "search finds the saved correction")
         let old = await driver.search("Harbour")
@@ -152,7 +152,7 @@ final class ItemFieldsPassOrderTests: XCTestCase {
         let driver = makeDriver(gate)
         try await passHeldAcross(driver, gate, [file(a, modified: 20)]) {}
         let shown = await driver.itemFields(for: [a.path])
-        XCTAssertEqual(shown[a.path]?.columnText, "Harbour Report")
+        XCTAssertEqual(shown[UTF8Key(a.path)]?.columnText, "Harbour Report")
         await driver.closeForTesting()
     }
 }

@@ -125,7 +125,7 @@ final class ContentIndexerFailureTests: XCTestCase {
 
         // And it really wrote: the row is there, flagged unreadable (the path doesn't exist).
         let statuses = await indexer.formatStatuses(for: ["/corpus/a.pdf"])
-        XCTAssertEqual(statuses["/corpus/a.pdf"], .unreadable)
+        XCTAssertEqual(statuses[UTF8Key("/corpus/a.pdf")], .unreadable)
         XCTAssertNil(indexer.failure)
     }
 

@@ -11,51 +11,8 @@ import ArchiveCore
 @MainActor
 final class ByteDistinctSearchPathTests: XCTestCase {
     func testCanonicallyEquivalentPathsKeepSeparateHitsAndRanks() async throws {
-        let scratch = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ByteDistinctSearch-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let (scratch, _, indexer, model, real, twinPath) = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let composed = "Caf\u{E9}.pdf", decomposed = "Cafe\u{301}.pdf"
-        XCTAssertEqual(composed, decomposed, "precondition: Swift treats the two spellings as one string")
-        XCTAssertNotEqual(Array(composed.utf8), Array(decomposed.utf8), "precondition: their bytes differ")
-        for name in [composed, "Other.pdf", "Miss.pdf"] {
-            let url = scratch.appendingPathComponent(name)
-            try Data("scratch fixture".utf8).write(to: url)
-            try (url as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
-        }
-        let database = scratch.appendingPathComponent("content.sqlite3")
-        let twinBody = "a single sharedterm here, and a twinonlyword, in the other spelling"
-        let twinName = TwinName()   // set once the twin's spelling is known
-        let indexer = ContentIndexer(url: database, extractPDFForTesting: { url in
-            // An index pass may read the twin too (the file system opens it as the real file): by its own bytes.
-            let body = twinName.matches(url.lastPathComponent) ? twinBody
-                : url.lastPathComponent.hasPrefix("Miss") ? "nothing relevant here"
-                : url.lastPathComponent.hasPrefix("Other") ? "one sharedterm mention"
-                : "sharedterm sharedterm sharedterm in the cafe file"
-            return ExtractedContent(fullBody: body, strippedBody: body, classification: nil, pageCount: 2)
-        })
-        let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: scratch), indexer: indexer)
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline, indexer.completedPassesForTesting == 0 || !indexer.isIdleForTesting {
-            try await Task.sleep(nanoseconds: 10_000_000)
-        }
-        let real = try XCTUnwrap(model.library.files.first { $0.name == composed }, "the NFC file is listed")
-
-        // The other spelling (the file system stores the name decomposed, so the twin is usually the
-        // composed one): its own library row and its own index row, ranked below the real one (one
-        // mention, like Other.pdf).
-        let twinPath = Self.otherSpelling(real.path)
-        XCTAssertEqual(twinPath, real.path, "precondition: Swift treats the two paths as one string")
-        XCTAssertNotEqual(Array(twinPath.utf8), Array(real.path.utf8), "precondition: their bytes differ")
-        let twinURL = twinPath.withCString { URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false,
-                                                                    relativeTo: nil) }
-        let twin = ArchiveFile(url: twinURL, name: Self.otherSpelling(real.name), fileType: real.fileType,
-                               tags: real.tags, contentModified: real.contentModified)
-        XCTAssertEqual(Array(twin.path.utf8), Array(twinPath.utf8), "precondition: the row keeps its own bytes")
-        twinName.set(twin.name)
-        model.library.replaceFilesForTesting(model.library.files + [twin])
-        try insertIndexRow(database: database, copying: real.path, twinName: twin.name,
-                           body: twinBody)
 
         model.fullTextQuery = "sharedterm"
         model.runFullTextSearch()
@@ -107,6 +64,106 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         XCTAssertEqual(model.displayed.map { Array($0.path.utf8) }, [Array(twinPath.utf8)],
                        "the real file does not hold the word, so it is not listed")
         await indexer.closeForTesting()
+    }
+
+    /// S-242 (W50.rc2-reader-s242-verify): each spelling's classification, PDF format status and item fields
+    /// come from its own index row, in the columns, the Inspector and the needs-attention filter and sort.
+    func testCanonicallyEquivalentPathsKeepSeparateClassificationFormatAndItemFields() async throws {
+        let (scratch, database, indexer, model, real, twinPath) = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let twinName = (twinPath as NSString).lastPathComponent
+        // The twin's library row starts another pass (it reads the twin's row back): let it finish first.
+        let passes = indexer.completedPassesForTesting
+        let settle = Date().addingTimeInterval(10)
+        while Date() < settle, indexer.completedPassesForTesting == passes || !indexer.isIdleForTesting {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        try setIndexValues(database: database, fileName: real.name, classification: "Document Start",
+                           title: "Real Title", readable: true)
+        try setIndexValues(database: database, fileName: twinName, classification: "Continuation",
+                           title: "Twin Title", readable: false)
+
+        model.refreshFormatStatuses()
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, model.itemFields(for: real.path) == nil || model.itemFields(for: twinPath) == nil
+                || model.classification(for: real.path) == nil || model.classification(for: twinPath) == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(model.classification(for: real.path), "Document Start", "the real file's own classification")
+        XCTAssertEqual(model.classification(for: twinPath), "Continuation", "the twin's own classification")
+        XCTAssertEqual(model.formatStatus(for: real.path)?.needsAttention, false, "the real file reads")
+        XCTAssertEqual(model.formatStatus(for: twinPath)?.needsAttention, true, "the twin does not")
+        XCTAssertEqual(model.itemFields(for: real.path)?.columnText, "Real Title", "the real file's own item fields")
+        XCTAssertEqual(model.itemFields(for: twinPath)?.columnText, "Twin Title", "the twin's own item fields")
+
+        // The needs-attention set the filter and the ⚠︎ sort read holds the twin alone.
+        let twin = try XCTUnwrap(model.library.files.first { $0.path.utf8.elementsEqual(twinPath.utf8) })
+        model.sort = [ARSortDescriptor(field: .attention), ARSortDescriptor(field: .itemFields)]
+        let marks = model.sortMarks()
+        XCTAssertEqual(marks.needsAttention, [UTF8Key(twinPath)], "only the twin needs attention")
+        XCTAssertEqual(marks.itemFields, [UTF8Key(real.path): "Real Title", UTF8Key(twinPath): "Twin Title"],
+                       "each spelling sorts by its own item fields")
+        var attention = LibraryFilter()
+        attention.needsAttentionOnly = true
+        let predicate = model.rowPredicate(scope: nil, filter: attention, ftsPaths: nil)
+        XCTAssertFalse(predicate(real), "the real file is not listed by needs attention")
+        XCTAssertTrue(predicate(twin), "the twin is")
+        var rule = AdvancedSearch()
+        rule.rules = [SearchRule(field: .needsAttention)]
+        XCTAssertEqual(model.ruleContext(for: rule).needsAttention, [UTF8Key(twinPath)],
+                       "a smart folder's needs-attention rule matches the twin alone")
+        await indexer.closeForTesting()
+    }
+
+    /// The S-152 fixture: the real `Café.pdf` (as the file system stores it), `Other.pdf` and `Miss.pdf`,
+    /// indexed, plus the other spelling's library row and index row (`twinBody`).
+    private func makeFixture() async throws
+        -> (URL, URL, ContentIndexer, NavigationModel, ArchiveFile, String) {
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ByteDistinctSearch-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let composed = "Caf\u{E9}.pdf", decomposed = "Cafe\u{301}.pdf"
+        XCTAssertEqual(composed, decomposed, "precondition: Swift treats the two spellings as one string")
+        XCTAssertNotEqual(Array(composed.utf8), Array(decomposed.utf8), "precondition: their bytes differ")
+        for name in [composed, "Other.pdf", "Miss.pdf"] {
+            let url = scratch.appendingPathComponent(name)
+            try Data("scratch fixture".utf8).write(to: url)
+            try (url as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
+        }
+        let database = scratch.appendingPathComponent("content.sqlite3")
+        let twinBody = "a single sharedterm here, and a twinonlyword, in the other spelling"
+        let twinName = TwinName()   // set once the twin's spelling is known
+        let indexer = ContentIndexer(url: database, extractPDFForTesting: { url in
+            // An index pass may read the twin too (the file system opens it as the real file): by its own bytes.
+            let body = twinName.matches(url.lastPathComponent) ? twinBody
+                : url.lastPathComponent.hasPrefix("Miss") ? "nothing relevant here"
+                : url.lastPathComponent.hasPrefix("Other") ? "one sharedterm mention"
+                : "sharedterm sharedterm sharedterm in the cafe file"
+            return ExtractedContent(fullBody: body, strippedBody: body, classification: nil, pageCount: 2)
+        })
+        let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: scratch), indexer: indexer)
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, indexer.completedPassesForTesting == 0 || !indexer.isIdleForTesting {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let real = try XCTUnwrap(model.library.files.first { $0.name == composed }, "the NFC file is listed")
+
+        // The other spelling (the file system stores the name decomposed, so the twin is usually the
+        // composed one): its own library row and its own index row, ranked below the real one (one
+        // mention, like Other.pdf).
+        let twinPath = Self.otherSpelling(real.path)
+        XCTAssertEqual(twinPath, real.path, "precondition: Swift treats the two paths as one string")
+        XCTAssertNotEqual(Array(twinPath.utf8), Array(real.path.utf8), "precondition: their bytes differ")
+        let twinURL = twinPath.withCString { URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false,
+                                                                    relativeTo: nil) }
+        let twin = ArchiveFile(url: twinURL, name: Self.otherSpelling(real.name), fileType: real.fileType,
+                               tags: real.tags, contentModified: real.contentModified)
+        XCTAssertEqual(Array(twin.path.utf8), Array(twinPath.utf8), "precondition: the row keeps its own bytes")
+        twinName.set(twin.name)
+        model.library.replaceFilesForTesting(model.library.files + [twin])
+        try insertIndexRow(database: database, copying: real.path, twinName: twin.name,
+                           body: twinBody)
+        return (scratch, database, indexer, model, real, twinPath)
     }
 
     /// The twin's file name, compared by its bytes, for the extractor (which runs off the main actor).
@@ -171,5 +228,41 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         sqlite3_bind_text(insert, 2, twinName, -1, transient)
         sqlite3_bind_text(insert, 3, storedTwin, -1, transient)
         XCTAssertEqual(sqlite3_step(insert), SQLITE_DONE, String(cString: sqlite3_errmsg(db)))
+    }
+
+    /// Sets the classification, a corrected title and the readable flag of the index row whose path ends in
+    /// `fileName`'s bytes, through a second connection (WAL).
+    private func setIndexValues(database: URL, fileName: String, classification: String, title: String,
+                                readable: Bool) throws {
+        var connection: OpaquePointer?
+        XCTAssertEqual(sqlite3_open_v2(database.path, &connection, SQLITE_OPEN_READWRITE, nil), SQLITE_OK)
+        let db = try XCTUnwrap(connection)
+        defer { sqlite3_close(db) }
+        let tokenizer = ArchiveSearchTokenizer()
+        XCTAssertEqual(tokenizer.register(on: db), SQLITE_OK)
+        var read: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT rowid, path FROM files;", -1, &read, nil), SQLITE_OK)
+        var rowid: Int64?
+        while sqlite3_step(read) == SQLITE_ROW {
+            let bytes = UnsafeBufferPointer(start: sqlite3_column_text(read, 1), count: Int(sqlite3_column_bytes(read, 1)))
+            if Array(bytes).suffix(fileName.utf8.count).elementsEqual(fileName.utf8) { rowid = sqlite3_column_int64(read, 0) }
+        }
+        sqlite3_finalize(read)
+        let row = try XCTUnwrap(rowid, "\(fileName) is indexed")
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        for sql in ["UPDATE files SET user_fields = ?1, readable = ?2, has_text = 1 WHERE rowid = ?3;",
+                    "UPDATE fts SET classification = ?4 WHERE rowid = ?3;"] {
+            var stmt: OpaquePointer?
+            XCTAssertEqual(sqlite3_prepare_v2(db, sql, -1, &stmt, nil), SQLITE_OK, String(cString: sqlite3_errmsg(db)))
+            if sql.contains("?1") {
+                sqlite3_bind_text(stmt, 1, IndexedItemFields.encode([.title: title]), -1, transient)
+                sqlite3_bind_int(stmt, 2, readable ? 1 : 0)
+            }
+            sqlite3_bind_int64(stmt, 3, row)
+            if sql.contains("?4") { sqlite3_bind_text(stmt, 4, classification, -1, transient) }
+            XCTAssertEqual(sqlite3_step(stmt), SQLITE_DONE, String(cString: sqlite3_errmsg(db)))
+            XCTAssertEqual(sqlite3_changes(db), 1)
+            sqlite3_finalize(stmt)
+        }
     }
 }

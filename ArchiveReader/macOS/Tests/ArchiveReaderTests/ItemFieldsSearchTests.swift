@@ -150,9 +150,9 @@ final class ItemFieldsSearchTests: XCTestCase {
         let original = await index.search("Reprot")
         XCTAssertEqual(original, ["/a.pdf"], "page 2's own line is still in the text")
         let fields = await index.itemFields(for: ["/a.pdf", "/b.pdf"])
-        XCTAssertEqual(fields["/a.pdf"]?.shown.title, "Harbour Report of 1958")
-        XCTAssertEqual(fields["/a.pdf"]?.header.title, "Harbor Reprot")
-        XCTAssertNil(fields["/b.pdf"], "a file with no item fields has no entry")
+        XCTAssertEqual(fields[UTF8Key("/a.pdf")]?.shown.title, "Harbour Report of 1958")
+        XCTAssertEqual(fields[UTF8Key("/a.pdf")]?.header.title, "Harbor Reprot")
+        XCTAssertNil(fields[UTF8Key("/b.pdf")], "a file with no item fields has no entry")
 
         try await index.setUserFields(["/a.pdf": [:], "/b.pdf": [.byline: "Mary Jones"], "/c.pdf": [.title: "X"]])
         let gone = await index.search("1958")
@@ -162,7 +162,7 @@ final class ItemFieldsSearchTests: XCTestCase {
         let stored = await index.storedUserFields()
         XCTAssertEqual(stored, ["/b.pdf": [.byline: "Mary Jones"]], "a path not indexed is not added")
         let after = await index.itemFields(for: ["/a.pdf"])
-        XCTAssertEqual(after["/a.pdf"]?.shown.title, "Harbor Reprot", "page 2's value shows again")
+        XCTAssertEqual(after[UTF8Key("/a.pdf")]?.shown.title, "Harbor Reprot", "page 2's value shows again")
         await index.close()
     }
 
@@ -258,8 +258,8 @@ final class ItemFieldsSearchTests: XCTestCase {
         hits = await driver.search("Ledger")
         XCTAssertEqual(hits, [a.path])
         let shown = await driver.itemFields(for: [a.path, b.path])
-        XCTAssertEqual(shown[a.path]?.columnText, "Pier Ledger")
-        XCTAssertEqual(shown[b.path]?.columnText, "Lighthouse Survey")
+        XCTAssertEqual(shown[UTF8Key(a.path)]?.columnText, "Pier Ledger")
+        XCTAssertEqual(shown[UTF8Key(b.path)]?.columnText, "Lighthouse Survey")
         await driver.closeForTesting()
     }
 
@@ -365,7 +365,7 @@ final class ItemFieldsSearchTests: XCTestCase {
         XCTAssertTrue(stale.isEmpty)
         XCTAssertTrue(other.isEmpty)
         XCTAssertEqual(corrected, [pdf.path])
-        XCTAssertEqual(shown[pdf.path]?.columnText, "The Catalogue · Corrected Writer")
+        XCTAssertEqual(shown[UTF8Key(pdf.path)]?.columnText, "The Catalogue · Corrected Writer")
         await driver.closeForTesting()
     }
 

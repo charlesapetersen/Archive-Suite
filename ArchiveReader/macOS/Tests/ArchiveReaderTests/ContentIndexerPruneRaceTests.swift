@@ -189,7 +189,7 @@ final class ContentIndexerPruneRaceTests: XCTestCase {
     /// Which of `paths` currently have a row. `formatStatuses` only answers for indexed paths, so
     /// its key set is the presence probe.
     private func indexedPaths(_ ix: ContentIndexer, _ paths: [String]) async -> Set<String> {
-        Set(await ix.formatStatuses(for: paths).keys)
+        Set(await ix.formatStatuses(for: paths).keys.map(\.string))
     }
 
     private func waitForRows(_ ix: ContentIndexer, _ paths: [String],

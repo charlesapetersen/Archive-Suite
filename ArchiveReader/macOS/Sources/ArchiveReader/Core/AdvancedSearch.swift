@@ -214,7 +214,7 @@ struct RuleContext: Sendable {
     /// returned yet) is skipped like an inactive one. Keyed by the path's bytes, as the library keys rows (S-152).
     var textHits: [UUID: Set<UTF8Key>] = [:]
     var catalogueHits: [UUID: [UTF8Key: [UUID: Data]]] = [:]
-    var needsAttention: Set<String> = []
+    var needsAttention: Set<UTF8Key> = []   // by bytes (S-242)
     var flagged: Set<String> = []
     /// The listed files' containers, by path, from the catalog built for the open root. nil while there is none
     /// (not built yet, or built for another root): a container rule is then skipped like a pending text rule.
@@ -390,7 +390,7 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
         case .folder:
             let dir = rule.text.hasSuffix("/") ? String(rule.text.dropLast()) : rule.text
             return (file.path == dir || file.path.hasPrefix(dir + "/")) == positive
-        case .needsAttention: return context.needsAttention.contains(file.path) == positive
+        case .needsAttention: return context.needsAttention.contains(UTF8Key(file.path)) == positive
         case .ambiguousDate:
             if file.isCatalogue, ReaderCatalogueFacets.document(document) == nil { return false }
             return file.dateIsAmbiguous == positive
