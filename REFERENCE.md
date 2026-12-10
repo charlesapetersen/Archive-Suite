@@ -320,3 +320,35 @@ and how to read it: [`REFERENCE.md`](REFERENCE.md) §"The history rewrite — th
   `W46.nice-to-have` (`(blocked-on: W46.nice-to-have)`; `SUITE_TODO.md` §"Nice-to-have, end of project"), which the
   owner opens once the useful work is done. A cluster-only reader counts as useful now: many users of the kit will
   have a cluster like Sherlock.
+
+## Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-10)
+
+The routing hierarchy as it stood in `CLAUDE.md` before the 2026-12-10 token fix, verbatim (the guide keeps every rule in
+shorter words). The Signing bullet's entitlement detail is in §"Signing record" above.
+
+- ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** Stop defaulting to the Stanford AI API gateway; prefer routes in this order whenever a route can serve the task cleanly:
+  1. **Subscriptions first (`$0` marginal API spend):** use the owner's signed-in subscriptions (Claude Code / `claude -p`, ChatGPT / Codex CLI, Google AI Ultra / Gemini CLI) for benchmarks, experiments, truth/label drafting, and model sweeps wherever the needed model is available and subscription limits/resets allow (supersedes the 2026-10-21 "Plan routes wait for the gateway" restriction; still observe rate limits/resets, keep raw replies and archival pages local, and prefer dedicated CLI/batch runners over burning coding-session subagent context on bulk page reading).
+  2. **Google Colab second:** use the owner's personal Google Colab session (`(cluster: colab)`, `colab_cli_run.py`) for open-weight models and GPU workloads using available compute units; Sherlock stays `PREP_ONLY` fallback (`no-sherlock.sh`). Every cluster job requires a size-and-necessity review in `execution-plans/items/<TAG>.md` + `$0` dry-run first. Full cluster rules: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
+  3. **Stanford AI API Gateway third:** `https://aiapi-prod.stanford.edu/v1/chat/completions` (existing relay models only, `$50/mo` PTA, `$7/item` cap; no direct AI Studio Gemini prepay key) only when subscriptions and Colab cannot cover the model/task.
+  4. **OpenRouter fourth:** paid hosted API fallback only when the first three routes cannot serve the model, behind a full price estimate and the `$7/item` ceiling (log deferred paid runs in [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the same commit).
+
+The ArchiveOCRBench rule before the same fix, verbatim:
+
+**ArchiveOCRBench stays current (owner, 2026-10-15).** `ArchiveOCRBench/` is the readable record of what the
+bench has measured. A change that commits a measured OCR or segmentation result updates it in the same commit.
+That covers a new or rerun panel, a new route or model, a measured price, speed or memory figure, a segmentation
+approach scored on the locked boxes, and results such as the Mac-local and FarmShare runs. Point `build.py` at the
+result file, or put hand-entered figures in `ArchiveOCRBench/data/` with their source, extending `build.py` and the
+page where a new kind of result needs it; then run `python3 ArchiveOCRBench/build.py` and commit the built files.
+An estimate goes in only labelled as one, as Sonnet's API price is. Figures from the Vision OCR lab, a separate
+repository, go in by hand with its file and commit when an item or the owner points at them
+(`data/vision-ocr-handwriting.json` is the pattern). The published copy of the page is republished only by an
+interactive session; an unattended one says in its commit body that the published copy is now behind. How to rebuild and read it: [`ArchiveOCRBench/README.md`](ArchiveOCRBench/README.md). Every measured route goes on every chart its data supports (owner, 2026-10-21;
+the README's "Completeness rule"), kept light rather than perfect.
+
+The owner-sheet bullets' full text is in §"Owner sheet record" above.
+
+The bug-verification and benchmark trade-off bullets before the same fix, verbatim:
+
+- **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** For suspects, one independent session writes a failing test on unpatched code and fixes the bug in the same session (skip redundant 3rd `-check` sessions once a test proves the defect). On **routine 12-commit cadence passes** (`W49.proc-arch-review`), **alternate** model families (Claude one pass, Codex the next) and rely on failing-test-first as the mechanical refute check — no cross-family ping-pong on routine passes. Keep full **two-family pairing** (cross-family refute-check + independent second-eyes hunt) at **major milestones / pre-RC gates** (`1.0 RC`, `1.1 RC`, `W50.rc-reverify`) and for `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** write every pending bug candidate directly into `verification/SUSPECTS.md` (tracked by Agent Manager) or queue a concrete refute item in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (`check-tracker-sync.sh` enforces this).
+- **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** Whenever a losing benchmark/experiment arm beats the winner by a material margin on a secondary metric (e.g., ≥2 points on Find recall, accuracy, speed, or failure rate), do **not** simply close with "keep A". Diagnose why B won on that metric and check whether an obvious, cheap hybrid captures both. Automatically queue small (`S`, `$0` or `≤$7`), single-item hybrids or obvious improvements in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when it is larger, over `$7`, or a genuine product trade-off.

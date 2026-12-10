@@ -203,14 +203,32 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   what the user would lose; it does not finalize the withholding. Until the owner answers, the feature stays as it was
   before the item. This covers a feature already shipped that a new figure would take away. Withholdings decided before
   this rule are listed for his review by `W47.withheld-review`. Record: `13-stage-rules/14-owner-calls.md` call 13.
-- ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** Stop defaulting to the Stanford AI API gateway; prefer routes in this order whenever a route can serve the task cleanly:
-  1. **Subscriptions first (`$0` marginal API spend):** use the owner's signed-in subscriptions (Claude Code / `claude -p`, ChatGPT / Codex CLI, Google AI Ultra / Gemini CLI) for benchmarks, experiments, truth/label drafting, and model sweeps wherever the needed model is available and subscription limits/resets allow (supersedes the 2026-10-21 "Plan routes wait for the gateway" restriction; still observe rate limits/resets, keep raw replies and archival pages local, and prefer dedicated CLI/batch runners over burning coding-session subagent context on bulk page reading).
-  2. **Google Colab second:** use the owner's personal Google Colab session (`(cluster: colab)`, `colab_cli_run.py`) for open-weight models and GPU workloads using available compute units; Sherlock stays `PREP_ONLY` fallback (`no-sherlock.sh`). Every cluster job requires a size-and-necessity review in `execution-plans/items/<TAG>.md` + `$0` dry-run first. Full cluster rules: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
-  3. **Stanford AI API Gateway third:** `https://aiapi-prod.stanford.edu/v1/chat/completions` (existing relay models only, `$50/mo` PTA, `$7/item` cap; no direct AI Studio Gemini prepay key) only when subscriptions and Colab cannot cover the model/task.
-  4. **OpenRouter fourth:** paid hosted API fallback only when the first three routes cannot serve the model, behind a full price estimate and the `$7/item` ceiling (log deferred paid runs in [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the same commit).
-- **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** For suspects, one independent session writes a failing test on unpatched code and fixes the bug in the same session (skip redundant 3rd `-check` sessions once a test proves the defect). On **routine 12-commit cadence passes** (`W49.proc-arch-review`), **alternate** model families (Claude one pass, Codex the next) and rely on failing-test-first as the mechanical refute check — no cross-family ping-pong on routine passes. Keep full **two-family pairing** (cross-family refute-check + independent second-eyes hunt) at **major milestones / pre-RC gates** (`1.0 RC`, `1.1 RC`, `W50.rc-reverify`) and for `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** write every pending bug candidate directly into `verification/SUSPECTS.md` (tracked by Agent Manager) or queue a concrete refute item in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (`check-tracker-sync.sh` enforces this).
+- ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** not the gateway by default; prefer, in order, whenever a
+  route serves the task cleanly: (1) **subscriptions** (`$0`: `claude -p`, Codex CLI, Gemini CLI) for benchmarks,
+  experiments, truth/label drafting and model sweeps, within limits and resets, raw replies and pages kept local, bulk
+  page reading on CLI/batch runners rather than subagents; (2) **the owner's Google Colab** (`(cluster: colab)`,
+  `colab_cli_run.py`) for open-weight and GPU work, Sherlock `PREP_ONLY` (`no-sherlock.sh`), every cluster job after a
+  size-and-necessity review in `execution-plans/items/<TAG>.md` and a `$0` dry-run; (3) **the Stanford gateway**
+  (existing relay models only, `$50/mo` PTA, no AI Studio Gemini key); (4) **OpenRouter**, behind a full price estimate,
+  deferred paid runs logged in [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the
+  same commit. The `$7/item` ceiling binds (3) and (4). Supersedes the 2026-10-21 "Plan routes wait for the gateway"
+  rule. Full wording: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-10)";
+  cluster rules: its 2026-12-03 section.
+- **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** one
+  independent session writes a failing test on unpatched code and fixes the suspect in the same session (no 3rd `-check`
+  session once a test proves the defect). Routine 12-commit passes (`W49.proc-arch-review`) **alternate** families (Claude
+  one pass, Codex the next), failing-test-first as the refute check, no cross-family ping-pong. Full **two-family
+  pairing** (cross-family refute-check + independent second-eyes hunt) stays for pre-RC gates (`1.0 RC`, `1.1 RC`,
+  `W50.rc-reverify`) and `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** each goes straight into
+  `verification/SUSPECTS.md` (tracked by Agent Manager) or a concrete refute item in `SUITE_TODO.md` +
+  `.maintenance/AUTONOMOUS_PLAN.md`, in the same commit (`check-tracker-sync.sh` enforces it).
 - **Model ceiling (owner, 2026-12-10):** benchmark, OCR-check and experiment arms, readers and refuters use models below Opus or the equivalent top tier of each family (Claude Sonnet 5.5 or Haiku, not Fable or Opus) unless the owner explicitly authorizes one; OCR checks go through the subscriptions first (the owner's authorization). Authority: `~/Claude/CLAUDE.md`, "Compute & model routing preference".
-- **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** Whenever a losing benchmark/experiment arm beats the winner by a material margin on a secondary metric (e.g., ≥2 points on Find recall, accuracy, speed, or failure rate), do **not** simply close with "keep A". Diagnose why B won on that metric and check whether an obvious, cheap hybrid captures both. Automatically queue small (`S`, `$0` or `≤$7`), single-item hybrids or obvious improvements in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when it is larger, over `$7`, or a genuine product trade-off.
+- **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** when a losing benchmark/experiment arm beats the winner
+  by a material margin on a secondary metric (e.g. ≥2 points on Find recall, accuracy, speed or failure rate), do **not**
+  just close with "keep A": diagnose why B won there and check whether an obvious, cheap hybrid captures both. Queue
+  small (`S`, `$0` or `≤$7`) single-item hybrids or obvious improvements automatically in `SUITE_TODO.md` + the plan in
+  the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when larger, over `$7`, or a
+  genuine product trade-off.
 - **Ask before speculative compatibility layers or multi-item R&D campaigns (owner, 2026-12-02):** Get owner sign-off before building optional compatibility/mirror systems or queueing multi-item R&D/training chains (this does not block queueing a single small `S` obvious improvement/hybrid under the synthesis rule above).
 - **Archive materials access (owner, 2026-11-29).** All access short of online publication is approved, including sharing privately with students and uploading to private Colab without reconfirmation. [Standing grant](OWNER_AUTHORIZATIONS.md#archive-materials-access).
 - ✅ **Benchmark uploads are authorized (owner, 2026-10-25).** The frozen 96 owner benchmark pages and 12 public pages,
@@ -253,10 +271,8 @@ environment and what may move to the backup:
   not notarized. Create it once per machine with [`ops/setup-signing-cert.sh`](ops/setup-signing-cert.sh).
   **Back up** `~/.local/share/archive-suite-signing/`; losing the key requires a new cert and every consent again.
   **iOS and every Tart GUI-VM build stay ad-hoc** (`CODE_SIGN_IDENTITY=-`); ⛔ never provision the cert into the VM.
-  Self-signed certs have no Team ID: library validation rejects Xcode's Debug dylib. Reader/Notes use
-  **Debug-only** `com.apple.security.cs.disable-library-validation` + `com.apple.security.get-task-allow`
-  entitlements for app-hosted tests. Processor keeps strict validation with `ENABLE_DEBUG_DYLIB: NO` (Debug)
-  and `CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO` (Release); see its guide §*Releasing*.
+  Self-signed certs have no Team ID, so Reader/Notes carry Debug-only `disable-library-validation` + `get-task-allow` entitlements for app-hosted
+  tests and Processor keeps strict validation (its guide §*Releasing*).
   **⛔ Release must contain neither debug entitlement** (`release/build-suite-dmg.sh` refuses an app that does). Full rationale and incident references:
   [`REFERENCE.md`](REFERENCE.md) §"Signing record"; `SUITE_TODO_DONE.md` §*Signing + TCC consent*.
 - **Never** hand‑edit a `.pbxproj` (edit `project.yml` + regenerate). **Never** write to a real corpus during dev/test — copy to the scratchpad first (Reader's Core Directive).
@@ -330,31 +346,23 @@ fallback that still narrows the search (the line, or how far through the page it
 A box never reveals which reading is the current truth. The pattern is W46's blind sheet
 (`ArchiveProcessor/scripts/segbench/ocr_truth_bias.py`, commit 938bdccf).
 
-**Every owner sheet has notes, unasked fields and upright pages** (owner, 2026-11-05), built in before
-it is offered:
-- **Optional notes per item**, saved beside answers under `_notes` or `_notes/<id>`. Typing never triggers
-  answer shortcuts. Fold each note onto its truth row; the scoring session reads notes first, since they can
-  correct unasked fields or drop an item.
-- **List every unasked truth field and its incoming value on each item**, whether agreed or ruled by readers.
-  Include related truths: a letter lists sender, recipient and date from entity/date truth as well as item
-  fields. The header says unasked fields go in as listed; the owner can correct them in notes.
-- **Show pages/photos upright**, not merely aligned to PDF orientation. Check every image with
-  `segbench/ocr_orient.swift` (Apple Vision at four turns), turn clear wins only, inspect close calls by eye,
-  and provide a turn button that rotates boxes too. State which pages the sheet turned.
+**Every owner sheet has notes, unasked fields and upright pages** (owner, 2026-11-05), built in before it is
+offered: optional notes per item (`_notes` or `_notes/<id>`; typing never fires answer keys; folded onto the truth row
+and read first by the scoring session, since a note can correct an unasked field or drop an item); every unasked
+truth field listed with its incoming value, related truths included (a letter's sender, recipient and date), the
+header saying they go in as listed; pages and photos upright, not merely PDF-aligned (`segbench/ocr_orient.swift`,
+clear wins turned, close calls by eye, a turn button that turns boxes too, turned pages named).
 Patterns and the incidents behind these rules: [`REFERENCE.md`](REFERENCE.md) §"Owner sheet record".
 **Student packets & guides (owner, 2026-12-04):** Follow [`docs/STUDENT_HANDOFF_STANDARD.md`](docs/STUDENT_HANDOFF_STANDARD.md) (plain zero-jargon humanities prose, explicit rules/examples, unzip/backup UX, offline browser proof).
 
-**ArchiveOCRBench stays current (owner, 2026-10-15).** `ArchiveOCRBench/` is the readable record of what the
-bench has measured. A change that commits a measured OCR or segmentation result updates it in the same commit.
-That covers a new or rerun panel, a new route or model, a measured price, speed or memory figure, a segmentation
-approach scored on the locked boxes, and results such as the Mac-local and FarmShare runs. Point `build.py` at the
-result file, or put hand-entered figures in `ArchiveOCRBench/data/` with their source, extending `build.py` and the
-page where a new kind of result needs it; then run `python3 ArchiveOCRBench/build.py` and commit the built files.
-An estimate goes in only labelled as one, as Sonnet's API price is. Figures from the Vision OCR lab, a separate
-repository, go in by hand with its file and commit when an item or the owner points at them
-(`data/vision-ocr-handwriting.json` is the pattern). The published copy of the page is republished only by an
-interactive session; an unattended one says in its commit body that the published copy is now behind. How to rebuild and read it: [`ArchiveOCRBench/README.md`](ArchiveOCRBench/README.md). Every measured route goes on every chart its data supports (owner, 2026-10-21;
-the README's "Completeness rule"), kept light rather than perfect.
+**ArchiveOCRBench stays current (owner, 2026-10-15).** A change that commits a measured OCR or segmentation result
+(a panel, route or model, a price, speed or memory figure, a segmentation scored on the locked boxes, a Mac-local or
+FarmShare/cluster run) updates `ArchiveOCRBench/` in the same commit: point `build.py` at the result file or hand-enter figures
+in `ArchiveOCRBench/data/` with their source (extending `build.py` and the page for a new kind of result), run `python3 ArchiveOCRBench/build.py`, commit the built files. An
+estimate goes in labelled as one; Vision OCR lab figures go in by hand, with file and commit, when pointed at. Only an
+interactive session republishes; an unattended one says in its commit body that the published copy is behind. Every
+measured route goes on every chart its data supports (owner, 2026-10-21), kept light. How to rebuild and read it:
+[`ArchiveOCRBench/README.md`](ArchiveOCRBench/README.md); full wording: `REFERENCE.md` §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-10)".
 
 **Every result carries a measurement card (owner, 2026-10-30).** A result report in `segbench-results/` has a
 `## Measurement card`: **Truth** (who made it, its strength against the scored routes, what the owner checked, any
@@ -365,9 +373,9 @@ settings, both OCR sets), **Noise** (n, paired intervals, the rerun floor; a gap
 Opus at xhigh, after every 12 finished result items) reworks the queue on new results; why: `execution-plans/processing-review/11-measurement-audit.md`.
 
 **Both OCR sets, every time (owner, 2026-10-20).** A model tested on the 895-page public set is also run on the
-owner's 96 truth pages, with the same settings, in the same item. The 96 are the owner's own material and are what
-the bench page's first charts show, so a model scored only on the public set is missing from the comparison that
-matters most. A run that cannot do both says why in its commit body and files the missing half.
+owner's 96 truth pages, with the same settings, in the same item (the 96 are the owner's own material and lead the
+bench page's charts; a model scored only on the public set is missing from the comparison that matters most). A run
+that cannot do both says why in its commit body and files the missing half.
 
 ## Working directive — token-efficient feature-add & maintenance
 

@@ -40,6 +40,11 @@ here (EXTRA_BUDGETS). ~/Claude/CLAUDE.md was raised 12000 -> 21000 by W40.token-
 19,382 B in a week, all of it owner-written rules dated 2026-11-20 to 11-25 (secrets scan, Agent Manager approvals,
 the walkthrough's steps), and it is outside every git repository and shared by every project and Codex, so an
 unattended session does not trim it by hand. The budget stays a tripwire for growth beyond those rules.
+It was raised again 21000 -> 40000 by W40.token-fix (2026-12-10): 19,382 -> 37,353 B by then, again all
+owner-written sections dated 2026-11-26 to 12-10 (explaining decisions, connected services, student distribution,
+Chrome debugging, web styling, heartbeats, the routing preference and model ceiling, the decisions pass). Its largest
+part is the walkthrough and decisions-pass procedure (about 20 KB, lines from "## The walkthrough" on); moving it
+behind a pointer to Agent Manager's README is the trim, an owner's or Agent Manager session's change.
 
 Tests: ops/agent/tests/test_token_audit.py (a synthetic transcript folder with known figures).
 """
@@ -67,7 +72,7 @@ APP_GUIDE_TARGET = 20000  # W40.docs-startup-size's target; reported, not enforc
 FIX_GATE = "W40.token-fix-due"
 FIX_ITEM = "W40.token-fix"
 EXTRA_BUDGETS = {          # always loaded, outside the repo, so not in context-budget.sh
-    "~/Claude/CLAUDE.md": 21000,  # raised 2026-11-26, see the header
+    "~/Claude/CLAUDE.md": 40000,  # raised 2026-11-26 and 2026-12-10, see the header
     "memory/MEMORY.md": 12000,
 }
 ALWAYS = ["CLAUDE.md", "ops/autonomous/resume-prompt.txt", "ArchiveProcessor/CLAUDE.md",

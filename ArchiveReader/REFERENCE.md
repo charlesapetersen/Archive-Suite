@@ -451,6 +451,7 @@ The rules are in CLAUDE.md §Edge-case rules (authoritative). Original text, wit
 - **Unicode:** normalize (NBSP→space, dash-fold, case/diacritic-fold) for search/type-ahead/sort keys
   **only**; preserve real bytes for display + link encoding.
 - **Multiple same-facet date tags** (two Years/Months): deterministic rule + flag ambiguous.
+  Moved from CLAUDE.md (W40.token-fix, 2026-12-10), verbatim: `DocumentTags.dateAmbiguities`, shown in the Date cell (mark + tooltip naming the set-aside tag), the ⌥⌘I Inspector, and the Library health popover's Show button, whose filter-bar toggle appears only while on (W40.fix-reader-date-ambiguity, W40.fix-reader-health-counts).
 - **Facet-looking subjects** (`1984`, `Q1`, `Read`): heuristics + display-only correction; never affects writes.
 
 ## §Decisions — original wording

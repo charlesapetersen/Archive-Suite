@@ -200,7 +200,8 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   copied link groups carry full paths.
 - **Unicode:** normalize (NBSP→space, dash-fold, case/diacritic-fold) for search/type-ahead/sort keys **only**;
   preserve real bytes for display + link encoding.
-- **Multiple same-facet date tags:** deterministic rule (last wins) + flag ambiguous — `DocumentTags.dateAmbiguities`, shown in the Date cell (mark + tooltip naming the set-aside tag), the ⌥⌘I Inspector, and the Library health popover's Show button, whose filter-bar toggle appears only while on (W40.fix-reader-date-ambiguity, W40.fix-reader-health-counts).
+- **Multiple same-facet date tags:** deterministic rule (last wins) + flag ambiguous (`DocumentTags.dateAmbiguities`;
+  where it shows: REFERENCE.md §Edge-case rules).
 - **Facet-looking subjects** (`1984`, `Q1`, `Read`): heuristics + display-only correction; never affects writes.
 
 ## §Decisions (settled with the owner; the app ships these)
@@ -239,8 +240,8 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   when asked ("Also match sent-with dates", or the row's role). A role missing from a saved filter or row reads
   as `either`, what it meant when saved. A typed date field uses ArchiveCore `DateFieldEntry`, the suite's one
   date field. The Inspector's existing Date field accepts historical values such as `44 BCE`, `14 CE` and
-  `1775..1783`. Entry examples live in the field's help and appear in feedback when an entry is invalid.
-  Sent with is folded and opens when the selection has one. Date edits still save together in one undo step.
+  `1775..1783` (examples in the field's help and invalid-entry feedback; Sent with folded, open when the selection
+  has one). Date edits save together in one undo step.
 - **v1 stays sandboxed to one granted root.** Whole-Mac search is an unbuilt feature with a real cost (new code:
   walk N roots, merge, define exclusions; `FileAccessProvider` was never written) — **not** an entitlement or
   config toggle (corrected 2026-08-07, `W26.docs`; history in REFERENCE.md).
@@ -272,16 +273,9 @@ Further ideas: `POTENTIAL_FEATURES.md`; open issues: `KNOWN_ISSUES.md`; manual s
 
 ## Reference (read on demand)
 
-These sections are in [`REFERENCE.md`](REFERENCE.md), under the same headings:
-- **Status** — shipped scope (v1 + P2 pass).
-- **Verified Facts** — full facts (corpus, tag APIs, facets, page-2 header, segments, discovery, sort key); rules above.
-- **Safety Protocol — `TagWriter`** — full original text with mechanism and as-shipped notes; rules above.
-- **Architecture** — discovery, content index, reading model, windows, table, viewer, copy, Options panel.
-- **§Keyboard map** — every shortcut, by window.
-- **§Options** — the shipped Options panel and what did not ship.
-- **§Edge-case rules — original wording**, **§Decisions — original wording** (rules above are authoritative).
-- **§Decisions — history of the sandbox decision**.
-- **Implementation map (shipped)** — file-by-file map, `packages/ArchiveCore`, tests, visual-render guards.
-- **Stack & Build — detail**.
-- **Archive Suite (long-term convergence with Archive Processor)** — shipped history.
-- **Milestones**.
+In [`REFERENCE.md`](REFERENCE.md), under these headings (the rules above are authoritative): Status (shipped scope);
+Verified Facts (full facts); Safety Protocol — `TagWriter` (full text, mechanism, as-shipped notes); Architecture
+(discovery, content index, reading model, windows, table, viewer, copy, Options); §Keyboard map; §Options (shipped and
+not shipped); §Edge-case rules and §Decisions — original wording; §Decisions — history of the sandbox decision;
+Implementation map (files, `packages/ArchiveCore`, tests, render guards); Stack & Build — detail; Archive Suite
+(convergence history); Milestones.
