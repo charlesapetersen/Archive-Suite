@@ -20,6 +20,7 @@
    - **Conflicting parent** (e.g., `1968` vs. model `1969-03-14`): keep the owner's imported date as current and log the model's candidate in `evidence` + a conflict report.
    - **`Checked Date` partial dates:** leave checked partial dates untouched.
 4. **Metadata reading (free models only, `$0` paid API):** Extract structured item fields (`documentKind`, `title`, `byline`, `publication`, `publicationDate`), correspondence entities (`senders`, `recipients`, `sendingPlaces`, `recipientPlaces`), enclosure/`Sent With` cues, and Box/Folder container labels (`.archivesuite/containers.json`). **Paid API fallback is explicitly excluded (`$0` real-money cap).**
+> **Owner, 2026-12-10 — supersedes the A100 and Gemini routes below for Phase 1:** only models that run on Colab L4 or T4 cards (no A100, no Qwen3.6-27B), and no Gemini usage for metadata (use the open-weight L4 route). Phase 1 is for the owner's testing; adequate is enough.
 5. **Item-type routing on Colab (`PageKindClassifier` on Mac → best free model per kind):**
    - Run Archive Processor's Mac-side `PageKindClassifier` (`Apple Vision` signals + feature print + logistic regression, 0 compute units) and orientation check in Stage 1 so Colab receives upright images bucketed by page kind:
      - **Typewritten / Printed / routine Mixed:** `Qwen3.5-9B` on Colab **L4** (~1.6 units/hr; or `Chandra-2` / `olmOCR-2 7B` if Stage 0 shows better speed/accuracy).
