@@ -2212,10 +2212,10 @@ class TargetGatedRoutingTests(unittest.TestCase):
 
     EVIDENCE = {"pages": [{"index": i, "lines": [], "markers": [], "raised_labels": [], "rules": []} for i in range(5)]}
 
-    def test_targets_mode_routes_only_pages_with_unlinked_labels(self):
+    def test_targets_mode_routes_only_pages_with_unlinked_or_label_less_notes(self):
         routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="targets",
                                               targets={3: ["4"], 1: ["2", "3"], 2: [], 9: ["1"]})
-        self.assertEqual(routed, {1: ["unlinked_target"], 3: ["unlinked_target"]})
+        self.assertEqual(routed, {1: ["unlinked_target"], 2: ["label_less_note_block"], 3: ["unlinked_target"]})
 
     def test_targets_mode_without_targets_routes_nothing(self):
         self.assertEqual(replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="targets", targets=None), {})

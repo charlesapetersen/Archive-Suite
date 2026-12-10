@@ -113,6 +113,67 @@ final class PrintedNoteLinkDefinitionTests: XCTestCase {
         XCTAssertFalse(links.contains { [2, 3].contains($0.source) })
     }
 
+    func testAShortUnheadedPieceRestartingAtOneNeverTakesTheNextPiecesNotes() {
+        // A review with markers 1–3 and no Notes heading sits between article A and article B.
+        let book = [bodyPage(0, ["1", "2"]), notesPage(1, count: 2),
+                    bodyPage(2, ["1", "2", "3"]),
+                    bodyPage(3, ["1", "2"]), bodyPage(4, ["3", "4", "5"]), notesPage(5, count: 5)]
+        let links = NoteLinks.find(in: book)
+        XCTAssertFalse(links.contains { $0.source == 2 }, "\(links.map { [$0.source, $0.target] })")
+        XCTAssertEqual(links.filter { $0.target == 5 }.map(\.source), [3, 3, 4, 4, 4])
+    }
+
+    func testAnEarlierNotesHeadingNeverSendsAChapteredBackmatterThroughTheArticlePath() {
+        // A preface with its own short Notes, then two chapters whose numbers restart, then one backmatter
+        // whose chapter blocks restart at 1. The backmatter's restart sends the book back to the chapter path.
+        func chapter(_ index: Int, _ number: Int, _ labels: [String]) -> NoteLinks.Page {
+            page(index, [line("Chapter \(number)", y: 0.10, x: 0.40, width: 0.15, height: 0.016)]
+                    + bodyLines(from: 0.16, to: 0.90),
+                 markers: labels.enumerated().map { site($1, y: 0.25 + CGFloat($0) * 0.15) })
+        }
+        let preface = page(0, bodyLines(from: 0.10, to: 0.40) + [line("NOTES", y: 0.45, x: 0.40, width: 0.12, height: 0.014)]
+                              + [line("1. A preface note.", y: 0.50, height: 0.016), line("2. Another one.", y: 0.53, height: 0.016)],
+                           markers: [site("1", y: 0.20), site("2", y: 0.30)])
+        let back = page(9, [line("NOTES", y: 0.08, x: 0.40, width: 0.12, height: 0.014),
+                            line("Chapter 1", y: 0.14, x: 0.40, width: 0.15, height: 0.016),
+                            line("1. First chapter, note one.", y: 0.20, height: 0.016),
+                            line("2. First chapter, note two.", y: 0.23, height: 0.016),
+                            line("Chapter 2", y: 0.30, x: 0.40, width: 0.15, height: 0.016),
+                            line("1. Second chapter, note one.", y: 0.36, height: 0.016),
+                            line("2. Second chapter, note two.", y: 0.39, height: 0.016)])
+        let book = [preface, chapter(1, 1, ["1"]), bodyPage(2, ["2"]), bodyPage(3, []), bodyPage(4, []),
+                    chapter(5, 2, ["1"]), bodyPage(6, ["2"]), bodyPage(7, []), bodyPage(8, []), back]
+        for link in NoteLinks.find(in: book) where link.target == 9 {
+            let secondChapter = link.note.minY > 0.30
+            XCTAssertEqual(secondChapter, link.source >= 5, "page \(link.source) -> note at \(link.note.minY)")
+        }
+    }
+
+    // MARK: Target-gated routing for the optional marker pass
+
+    func testUnlinkedTargetsOfferOnlyPagesWhoseParsedNotesWait() {
+        // Page 0: notes 1 and 2 parsed, OCR found only marker 1. Page 1: no notes at all.
+        let footnotes = [line("1. The first note.", y: 0.85, height: 0.015), line("2. The second note.", y: 0.87, height: 0.015)]
+        let withNotes = page(0, bodyLines(from: 0.10, to: 0.82) + footnotes, markers: [site("1", y: 0.30)], rules: [0.84])
+        let plain = page(1, bodyLines(from: 0.10, to: 0.90))
+        XCTAssertEqual(NoteLinks.find(in: [withNotes, plain]).count, 1)
+        XCTAssertEqual(NoteLinks.unlinkedTargets(in: [withNotes, plain]).mapValues { $0.map(\.value).sorted() },
+                       [0: ["2"]])
+    }
+
+    func testUnlinkedTargetsBoundAMissingEndnoteByItsLinkedNeighbours() {
+        // Note 3's marker was not read; it can only lie between the pages of notes 2 and 4.
+        let book = [bodyPage(0, ["1"]), bodyPage(1, ["2"]), bodyPage(2, []), bodyPage(3, ["4"]), bodyPage(4, ["5"]),
+                    notesPage(5, count: 5)]
+        XCTAssertEqual(NoteLinks.find(in: book).count, 4)
+        XCTAssertEqual(NoteLinks.unlinkedTargets(in: book).mapValues { $0.map(\.value).sorted() },
+                       [1: ["3"], 2: ["3"], 3: ["3"]])
+    }
+
+    func testABookWithoutNotesOffersNoTargets() {
+        XCTAssertTrue(NoteLinks.unlinkedTargets(in: (0..<6).map { bodyPage($0, $0 == 2 ? ["4"] : []) }).isEmpty)
+    }
+
     func testChapterHeadingsInsideOneBackmatterKeepTheBackmatterPath() {
         // Two Notes headings with no marked body between them are one backmatter, not two articles.
         let body = (0..<8).map { bodyPage($0, $0 == 6 ? ["1", "2"] : []) }

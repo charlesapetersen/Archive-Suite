@@ -97,26 +97,101 @@ public enum PrintedNoteLinks {
 
     public static func find(in pages: [Page], unread: Set<Int> = []) -> [Link] {
         let ordered = pages.sorted { $0.index < $1.index }
-        let notes: Endnotes?
-        if unread.isEmpty {
-            notes = endnotes(in: ordered)
-        } else {
-            // W49.proc-endnote-neon-fixes (G1): an unread frontmatter/cover page before the first
-            // body/content page must not nuke the entire book; only unread pages inside or after
-            // body/backmatter trigger conservative competingNotes abstention.
-            let firstReadable = ordered.first(where: { !$0.markers.isEmpty || !$0.lines.isEmpty })?.index ?? Int.max
-            let relevantUnread = unread.filter { $0 >= firstReadable }
-            notes = relevantUnread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: relevantUnread)
-        }
-        let body = ordered.prefix { $0.index < (notes?.startsAtPage ?? Int.max) }
-        let local = body.flatMap { page in
+        let notes = bookNotes(in: ordered, unread: unread)
+        let local = footnoteBody(ordered, notes).flatMap { page in
             footnotes(in: page).compactMap { marker, note -> Link? in
-                guard notes?.unknownBackmatter != true, notes?.notesPages.contains(page.index) != true,
-                      notes?.labelsByBodyPage[page.index]?.contains(marker.label) != true else { return nil }
+                guard notes?.labelsByBodyPage[page.index]?.contains(marker.label) != true else { return nil }
                 return link(marker, page, note, page)
             }
         }
         return local + (notes?.links ?? [])
+    }
+
+    /// W52.proc-note-link-def-and-router: the note numbers each page's parsed note definitions leave unlinked,
+    /// for a marker pass (the optional local model) that should only look where a definition is waiting.
+    /// A footnote page offers the note starts it parsed; an endnote section offers each of its unlinked numbers
+    /// to the body pages between the links on either side of that number. A page with no parsed definition
+    /// offers nothing, so a book without notes is never sent to the marker pass. A page whose footnote block has
+    /// note starts but no readable label is offered with an empty set.
+    public static func unlinkedTargets(in pages: [Page], unread: Set<Int> = []) -> [Int: Set<Label>] {
+        let ordered = pages.sorted { $0.index < $1.index }
+        let notes = bookNotes(in: ordered, unread: unread)
+        let links = find(in: pages, unread: unread)
+        let byIndex = Dictionary(ordered.map { ($0.index, $0) }, uniquingKeysWith: { first, _ in first })
+        var linked: [Int: Set<Label>] = [:]
+        for link in links {
+            guard let page = byIndex[link.source],
+                  let marker = page.markers.first(where: { $0.box.applying(page.toPDF) == link.marker }) else { continue }
+            linked[link.source, default: []].insert(marker.label)
+        }
+        var targets: [Int: Set<Label>] = [:]
+        for page in footnoteBody(ordered, notes) {
+            for col in splitColumns(in: page) where col.isSingleColumn {
+                let parsed: Set<Label>
+                if !col.markers.isEmpty, let i = footnoteStart(in: col) {
+                    let above = Set(col.markers.filter { $0.box.maxY < col.lines[i].box.minY }.map(\.label))
+                    parsed = Set(localAnchors(in: col, from: i, matchingBody: above).map(\.label))
+                } else {
+                    // OCR found no marker to anchor the footnote block: its labelled note starts still count, and
+                    // a block whose labels OCR lost entirely is offered with no labels (an empty set).
+                    parsed = Set(lowerNoteStarts(in: col).map(\.label))
+                    if parsed.isEmpty, linked[page.index] == nil, labelLessNoteStarts(in: col) != nil {
+                        targets[page.index, default: []].formUnion([])
+                    }
+                }
+                let open = parsed
+                    .subtracting(notes?.labelsByBodyPage[page.index] ?? [])
+                    .subtracting(linked[page.index] ?? [])
+                if !open.isEmpty { targets[page.index, default: []].formUnion(open) }
+            }
+        }
+        // Endnotes: pages that share one section's numbers form a run; a missing number lies between the pages
+        // of the linked numbers on either side of it.
+        let sectionPages = ordered.map(\.index).filter { notes?.labelsByBodyPage[$0]?.isEmpty == false }
+        var runs: [[Int]] = []
+        for index in sectionPages {
+            if let last = runs.last?.last, notes?.labelsByBodyPage[last] == notes?.labelsByBodyPage[index] {
+                runs[runs.count - 1].append(index)
+            } else {
+                runs.append([index])
+            }
+        }
+        for run in runs {
+            guard let offered = notes?.labelsByBodyPage[run[0]] else { continue }
+            let found = run.flatMap { index in (linked[index] ?? []).compactMap { n in n.number.map { (index, $0) } } }
+            for label in offered.subtracting(run.reduce(into: Set<Label>()) { $0.formUnion(linked[$1] ?? []) }) {
+                guard let n = label.number else { continue }
+                let low = found.filter { $0.1 < n }.map(\.0).max() ?? run[0]
+                let high = found.filter { $0.1 > n }.map(\.0).min() ?? run[run.count - 1]
+                for index in run where low...max(low, high) ~= index { targets[index, default: []].insert(label) }
+            }
+        }
+        return targets
+    }
+
+    /// Labelled note starts in footnote-sized type in the lower part of a column, in increasing order.
+    private static func lowerNoteStarts(in col: Page) -> [Site] {
+        guard let height = medianHeight(col.lines.filter { $0.box.midY > 0.1 && $0.box.midY < 0.55 }) else { return [] }
+        let starts = col.lines.filter { $0.box.minY >= 0.55 && $0.box.midY <= 0.96 && $0.box.height <= height * 0.92 }
+            .compactMap { anchor($0, in: col, allowRaised: true, allowBare: false) }
+        return orderedUnique(starts) ? starts : []
+    }
+
+    private static func bookNotes(in ordered: [Page], unread: Set<Int>) -> Endnotes? {
+        guard !unread.isEmpty else { return endnotes(in: ordered) }
+        // W49.proc-endnote-neon-fixes (G1): an unread frontmatter/cover page before the first
+        // body/content page must not nuke the entire book; only unread pages inside or after
+        // body/backmatter trigger conservative competingNotes abstention.
+        let firstReadable = ordered.first(where: { !$0.markers.isEmpty || !$0.lines.isEmpty })?.index ?? Int.max
+        let relevantUnread = unread.filter { $0 >= firstReadable }
+        return relevantUnread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: relevantUnread)
+    }
+
+    /// The pages whose own footnotes may link: before any backmatter, outside per-article Notes sections.
+    private static func footnoteBody(_ ordered: [Page], _ notes: Endnotes?) -> [Page] {
+        guard notes?.unknownBackmatter != true else { return [] }
+        return ordered.prefix { $0.index < (notes?.startsAtPage ?? Int.max) }
+            .filter { notes?.notesPages.contains($0.index) != true }
     }
 
     /// The complete read's opener rule, applied to the pages that were read. Chapter scopes cannot be trusted
@@ -215,7 +290,9 @@ public enum PrintedNoteLinks {
             guard let lo = numbers.min(), let hi = numbers.max() else { return true }
             return (lo - 2)...(hi + 2) ~= n
         }
-        return !matched.isEmpty && matched.count * 2 >= plausible.count && orderedUnique(matched.map(\.0)) ? matched : []
+        let enough = matched.count * 2 >= body.count ||
+            (matched.count * 2 >= plausible.count && (matched.count >= 2 || plausible.count == 1))
+        return !matched.isEmpty && enough && orderedUnique(matched.map(\.0)) ? matched : []
     }
 
     /// W52.proc-note-link-def-and-router: footnotes whose printed numbers OCR lost altogether (a worn superscript
@@ -223,7 +300,17 @@ public enum PrintedNoteLinks {
     /// many note starts as there are body markers above it, numbered consecutively, pairs them in reading order.
     /// Any readable label in the block leaves it to the labelled path, which already refused it.
     private static func ordinalFootnotes(in page: Page) -> [(Site, Site)] {
-        guard let height = medianHeight(page.lines.filter { $0.box.midY > 0.1 && $0.box.midY < 0.55 }) else { return [] }
+        guard let (top, starts) = labelLessNoteStarts(in: page) else { return [] }
+        let body = sortMarkersInReadingOrder(page.markers.filter { $0.box.maxY < top })
+        guard body.count >= 2, body.count == starts.count, let first = body.first?.label.number,
+              body.enumerated().allSatisfy({ $0.element.label.number == first + $0.offset }) else { return [] }
+        return zip(body, starts).map { ($0, Site(label: $0.label, box: $1.box)) }
+    }
+
+    /// The top of a separated block of footnote-sized type with no readable note label, and its indented
+    /// note starts; nil when the page has no such block.
+    private static func labelLessNoteStarts(in page: Page) -> (top: CGFloat, starts: [Line])? {
+        guard let height = medianHeight(page.lines.filter { $0.box.midY > 0.1 && $0.box.midY < 0.55 }) else { return nil }
         let small = height * 0.92
         let lines = page.lines.filter { $0.box.midY < 0.94 }
         guard let start = lines.indices.dropFirst().first(where: { i in
@@ -231,19 +318,18 @@ public enum PrintedNoteLinks {
             guard line.box.minY >= 0.5, line.box.height <= small, above.box.height > small,
                   lines[i...].allSatisfy({ $0.box.height <= small }) else { return false }
             let ruled = page.rules.contains { $0 <= line.box.minY + height * 0.5 && line.box.minY - $0 < height * 2.0 }
-            return ruled || line.box.minY - above.box.maxY >= height * 0.45
-        }) else { return [] }
+            // Without a rule, a block quote or a caption could look the same: ask for clearly smaller type.
+            return ruled || (line.box.minY - above.box.maxY >= height * 0.45 &&
+                             lines[i...].allSatisfy { $0.box.height <= height * 0.85 })
+        }) else { return nil }
         let zone = Array(lines[start...])
         guard !zone.contains(where: { anchor($0, in: page, allowRaised: true, allowBare: true) != nil }),
-              !page.raisedLabels.contains(where: { $0.box.minY >= lines[start].box.minY - height }) else { return [] }
+              !page.raisedLabels.contains(where: { $0.box.minY >= lines[start].box.minY - height }) else { return nil }
         let bodyX = lines[..<start].filter { $0.text.count > 14 }.map(\.box.minX).sorted()
-        guard !bodyX.isEmpty else { return [] }
+        guard !bodyX.isEmpty else { return nil }
         let margin = bodyX[bodyX.count / 2]
         let starts = zone.filter { $0.box.minX >= margin + 0.02 }
-        let body = sortMarkersInReadingOrder(page.markers.filter { $0.box.maxY < lines[start].box.minY })
-        guard body.count >= 2, body.count == starts.count, let first = body.first?.label.number,
-              body.enumerated().allSatisfy({ $0.element.label.number == first + $0.offset }) else { return [] }
-        return zip(body, starts).map { ($0, Site(label: $0.label, box: $1.box)) }
+        return starts.isEmpty ? nil : (lines[start].box.minY, starts)
     }
 
     private static func localAnchors(in page: Page, from index: Int, matchingBody: Set<Label>? = nil) -> [Site] {
@@ -601,7 +687,9 @@ public enum PrintedNoteLinks {
         for (ci, c) in columns.enumerated() {
             for j in c.col.lines.indices {
                 let line = c.col.lines[j]
-                guard (0.05...0.92).contains(line.box.minY), isOpenerHeading(line.text), isolated(j, in: c.col.lines),
+                // A contents line ("Notes 245") is not a heading: the heading itself carries no page number.
+                guard (0.05...0.92).contains(line.box.minY), isOpenerHeading(line.text),
+                      stripFolioFromHeading(line.text) == titleKey(line.text), isolated(j, in: c.col.lines),
                       !(line.box.minY < 0.12 && headerCounts[stripFolioFromHeading(line.text), default: 0] >= 3)
                 else { continue }
                 openers.append((ci, j))
@@ -640,6 +728,12 @@ public enum PrintedNoteLinks {
                 if found == 0 && ci > opener.column { break }
                 last = ci
             }
+            // One piece numbers its notes once. Notes that start again at 1 are a chaptered backmatter.
+            let numbers = sites.compactMap(\.1.label.number)
+            if numbers.indices.dropFirst().contains(where: { i in
+                numbers[i] <= 3 && numbers[i] < numbers[i - 1] &&
+                    numbers.dropFirst(i + 1).prefix(3).contains { $0 == numbers[i] + 1 || $0 == numbers[i] + 2 }
+            }) { return nil }
             sections.append(Section(opener: opener, sites: longestIncreasingSites(sites), lastColumn: last))
         }
 
@@ -664,14 +758,16 @@ public enum PrintedNoteLinks {
             // heading inside one backmatter.
             if k > 0, bodyStart == openerColumn, markers.count < 2 { return nil }
             // Keep the body after the last restart of the numbering (a piece whose own heading was not read): a
-            // drop of four or more that the next markers continue from, after which at least two numbers already
+            // drop of four or more (or back to 1 or 2 from a short piece) that the next markers continue from, after
+            // which at least two numbers already
             // used come round again. Its first numbers may be unread too; a 2-column page read slightly out of
             // order drops without repeating.
             var runningMax = 0
             var restart = 0
             for (i, item) in markers.enumerated() {
                 guard let n = item.1.label.number else { continue }
-                if i > restart, n + 4 <= runningMax, markers.dropFirst(i + 1).prefix(3).contains(where: {
+                if i > restart, n + 4 <= runningMax || (n <= 2 && n + 2 <= runningMax),
+                   markers.dropFirst(i + 1).prefix(3).contains(where: {
                     ($0.1.label.number ?? 0) > n && ($0.1.label.number ?? 0) <= n + 3
                 }), Set(markers[restart..<i].map(\.1.label)).intersection(markers[i...].map(\.1.label)).count >= 2 {
                     restart = i
@@ -1515,9 +1611,9 @@ public enum PrintedNoteLinks {
         }
         guard allowRaised, let raised = raisedLabel(for: line, in: page) else { return nil }
         // A raised number over a line that starts with a different bare number is the same disagreement.
-        if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})\s+[\p{L}"'“‘(\[]/#), let label = Label(match.1),
-           label != raised.label {
-            return resolved(label)
+        if preferring != nil, let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})\s+[\p{L}"'“‘(\[]/#),
+           let label = Label(match.1), label != raised.label, let settled = resolved(label) {
+            return settled
         }
         return Site(label: raised.label, box: line.box.union(raised.box))
     }

@@ -38,6 +38,8 @@ struct ReportOut: Codable {
     let find_ms: Double
     let coordinate_space: String
     let links: [LinkOut]
+    /// Page index -> note labels its parsed definitions leave unlinked (W52 target-gated routing).
+    let unlinked_targets: [String: [String]]
 }
 
 @main
@@ -91,7 +93,9 @@ struct NoteLinkVLMReplay {
             page_count: pages.count,
             find_ms: (ms * 100).rounded() / 100,
             coordinate_space: legacy == nil ? "pdf_points" : "scan_normalized",
-            links: found.map { LinkOut($0, normalized: legacy != nil) }
+            links: found.map { LinkOut($0, normalized: legacy != nil) },
+            unlinked_targets: Dictionary(uniqueKeysWithValues: PrintedNoteLinks.unlinkedTargets(in: pages, unread: book.unread)
+                .map { (String($0.key), $0.value.map(\.value).sorted()) })
         )
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted]

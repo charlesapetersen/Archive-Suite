@@ -73,7 +73,7 @@ def resolve_pdf(work_key: str, want: str) -> Path:
 def gate(key: str, v2_evidence: dict) -> dict:
     """Keep VLM pages only where the baseline matcher reported unlinked parsed targets."""
     matches = json.loads((CACHE / "replay" / f"{key}_baseline" / "matches.json").read_text())
-    targets = {int(k) for k, v in matches.get("unlinked_targets", {}).items() if v}
+    targets = {int(k) for k in matches.get("unlinked_targets", {})}
     baseline = json.loads((EVAL / f"scratch/v2_{key}/baseline/evidence.json").read_text())
     by_index = {p["index"]: p for p in v2_evidence["pages"]}
     pages = [by_index[p["index"]] if p["index"] in targets else p for p in baseline["pages"]]

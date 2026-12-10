@@ -1617,8 +1617,9 @@ def route_stage1_pages(
         routed = {i: ["opt_in_all_pages"] for i in indices}
     elif mode == "targets":
         present = set(indices)
-        routed = {int(i): ["unlinked_target"] for i, labels in sorted((targets or {}).items(), key=lambda kv: int(kv[0]))
-                  if labels and int(i) in present}
+        # A page key with an empty label list is a footnote block whose labels OCR lost: still a target.
+        routed = {int(i): ["unlinked_target" if labels else "label_less_note_block"]
+                  for i, labels in sorted((targets or {}).items(), key=lambda kv: int(kv[0])) if int(i) in present}
     else:
         raise ValueError(f"Unknown route mode {mode!r}")
     if max_pages is not None:
