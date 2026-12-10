@@ -1248,9 +1248,14 @@ if (glmRepeat) {
   const {repeat} = glmRepeat;
   const note = get("seg-repeat");
   note.hidden = false;
-  note.textContent = `GLM scored ${pct(glmRepeat.nocheck)} on exact grouping in the first run and ${pct(repeat.nocheck)} on the repeat. ` +
-    `Checks per 100 photos went from ${number(glmRepeat.checks, 1)} to ${number(repeat.checks, 1)}, and simulated accuracy after checking ` +
-    `went from ${pct(glmRepeat.after)} to ${pct(repeat.after)}. Unflagged errors went from ${glmRepeat.unflagged} to ${repeat.unflagged}. ` +
+  note.textContent = (repeat.runs
+    ? `GLM scored ${pct(glmRepeat.nocheck)} on exact grouping in the first run and ${repeat.runs.slice(1).map(v => pct(v)).join(", ")} on ${repeat.runs.length - 1} matched repeats: ` +
+      `a mean of ${pct(repeat.mean)} over the ${repeat.runs.length} runs and a spread of ${number(repeat.spread, 1)} points. ` +
+      `On the repeats' average, checks per 100 photos went from ${number(glmRepeat.checks, 1)} to ${number(repeat.checks, 1)}, simulated accuracy after checking ` +
+      `from ${pct(glmRepeat.after)} to ${pct(repeat.after)}, and unflagged errors from ${glmRepeat.unflagged} to ${repeat.unflagged}. `
+    : `GLM scored ${pct(glmRepeat.nocheck)} on exact grouping in the first run and ${pct(repeat.nocheck)} on the repeat. ` +
+      `Checks per 100 photos went from ${number(glmRepeat.checks, 1)} to ${number(repeat.checks, 1)}, and simulated accuracy after checking ` +
+      `went from ${pct(glmRepeat.after)} to ${pct(repeat.after)}. Unflagged errors went from ${glmRepeat.unflagged} to ${repeat.unflagged}. `) +
     'The charts show the first run.';
 }
 if (sortingWithoutCosts.length) {

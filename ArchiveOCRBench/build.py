@@ -438,6 +438,19 @@ def segmentation(op):
                     "after": round(100 * after["exact_a"] / after["pages"], 1),
                     "unflagged": sum(box["unflagged_errors"][1] for box in glm_repeat["by_box"].values()),
                 }
+                # W46.p22-glm-settings-figure: every matched run; the repeat figures become the repeats' means.
+                repeats_path = RESULTS / "seg-glm-c3-repeats.json"
+                if repeats_path.exists():
+                    reps = json.loads(repeats_path.read_text())
+                    later = [r for k, r in reps["runs"].items() if k != "first"]
+                    row["repeat"] = {
+                        "nocheck": round(sum(r["pct"] for r in later) / len(later), 1),
+                        "checks": round(sum(100 * r["checks"] / r["photos"] for r in later) / len(later), 1),
+                        "after": round(sum(r["after_check_pct"] for r in later) / len(later), 1),
+                        "unflagged": round(sum(r["unflagged"] for r in later) / len(later), 1),
+                        "runs": [round(r["pct"], 1) for r in reps["runs"].values()],
+                        "mean": round(reps["mean_pct"], 1), "spread": round(reps["spread_points"], 1),
+                    }
         if chatgpt and c[0] in ("ChatGPT only", "Claude and ChatGPT together"):
             row.update(name=f"{c[0]} ({chatgpt['model']}, prompt c3)", source=chatgpt["result"])
         # W46.seg-text-tier-app: the app's text-only Gemini 3.8 tier, its level and figures Gemini 3.7 Flash's (gateway).

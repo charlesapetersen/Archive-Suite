@@ -62,6 +62,19 @@ MOVES = [("D1, a Gemini key on a 16 GB Mac", "gemini3.8-flash-text (87.7%, $1.68
           "seg-qwen3.5-2b-8bit")]
 RERUN_FLOOR = {"seg-qwen3.5-2b-8bit": 3.2, "seg-qwen3.5-2b-bf16-cluster": 3.2, "seg-qwen3.5-4b-cluster": 3.2,
                "qwen3.5-27b-teacher": 3.2}
+# The cloud rerun floor (W46.p22-glm-settings-figure): the spread, highest less lowest, of GLM-5.3 Flash's pooled pages
+# exact over its matched runs of the same 123 frozen windows (seg-glm-c3-repeats.md). GLM is the only cloud route with
+# repeats scored, so every cloud row carries its spread until its own is measured.
+CLOUD = ("gemini3.8-flash", "gemini3.8-flash-text", "claude-sonnet5.5", "chatgpt-gpt6.2-sol", "mix-claude-chatgpt",
+         "glm5.3-flash", GATEWAY)
+GLM_REPEATS = RESULTS / "seg-glm-c3-repeats.json"
+
+
+def rerun_floors():
+    if not GLM_REPEATS.exists():
+        return dict(RERUN_FLOOR)
+    spread = round(json.loads(GLM_REPEATS.read_text())["spread_points"], 1)
+    return RERUN_FLOOR | {k: spread for k in CLOUD}
 
 
 def table_routes():
@@ -216,9 +229,10 @@ def main():
         if abs(exact[tid]["pct"] - want[tid]) > 0.05:
             raise SystemExit(f"{tid}: {n} of {pages} pages exact ({exact[tid]['pct']}%) against the table's {want[tid]}")
     ids = sorted(flags, key=lambda k: -exact[k]["exact_pages"])
+    floors = rerun_floors()
     pairs = []
     for a, b in itertools.combinations(ids, 2):
-        p = bootstrap(flags[a], flags[b], docs, max(RERUN_FLOOR.get(a, 0), RERUN_FLOOR.get(b, 0)))
+        p = bootstrap(flags[a], flags[b], docs, max(floors.get(a, 0), floors.get(b, 0)))
         if not p["tie"]:   # the differing pairs: what the owner never re-judged could move
             w = a if p["delta"] > 0 else b
             s11, neutral = seg11(a, b, flags, labels, cols, w)
@@ -232,7 +246,7 @@ def main():
            "rule": "a tie when the paired 95% percentile interval of a minus b, resampling truth documents, holds 0",
            "rule_floor": "tie_floor: a tie unless the interval clears 0 and its near end clears the larger recorded "
                          "rerun floor of the two routes (W46.p16-seg-tie-floor; reported only, owner 2026-11-18)",
-           "rerun_floor": RERUN_FLOOR,
+           "rerun_floor": floors,
            "pairs": pairs}
     options = json.loads((RESULTS / "options.json").read_text())
     if refit := options.get("c3_refit", {}).get("chatgpt"):
@@ -270,7 +284,10 @@ def render(out) -> str:
          "3.2 points (SEG-10; the 2B on Stanton 75.3, 76.1 and 78.6%, seg-window-modality.md; seg-kit-gate.md "
          "§Reading). The column *with the floor* calls a pair different only when its interval clears 0 and its near "
          "end also clears the larger recorded floor of its two routes (" + ", ".join(
-             f"{k} {v}" for k, v in out["rerun_floor"].items()) + " points; cloud routes used 0 in that analysis).", "",
+             f"{k} {v}" for k, v in out["rerun_floor"].items()) + " points" + (
+             "; every cloud route carries GLM-5.3 Flash's spread over its matched c3 runs, the only cloud route with "
+             "repeats scored ([GLM repeats](seg-glm-c3-repeats.md), W46.p22-glm-settings-figure)" if any(
+                 k in out["rerun_floor"] for k in CLOUD) else "; cloud routes used 0 in that analysis") + ").", "",
          "| route | exact pages | pages exact | rerun floor |", "|---|---:|---:|---:|"]
     for k, v in sorted(r.items(), key=lambda kv: -kv[1]["exact_pages"]):
         fl = out["rerun_floor"].get(k)
@@ -303,8 +320,8 @@ def render(out) -> str:
           f"unseparated (p {', '.join(f'{p['sign_p']:.3f}' for p in sorted(unsep, key=lambda p: p['sign_p']))}), so "
           "the two methods agree on the ties only. It counts documents, so a long document weighs no more than a "
           "one-page letter, while pages exact, the figure the settings show, weighs each document by its pages.", "",
-          f"With the floor, {len(moved)} of the {len(diff)} differing pairs become ties: each has the 2B, the 4B or the "
-          f"teacher on a side and a near end inside {max(out['rerun_floor'].values())} points. {len(still)} still "
+          f"With the floor, {len(moved)} of the {len(diff)} differing pairs become ties: each has a near end inside "
+          f"the larger floor of its two routes (at most {max(out['rerun_floor'].values())} points). {len(still)} still "
           f"differ: {'; '.join(still)}.", ""]
     edge = [f"{p['a']} against {p['b']}" for p in out["pairs"] if p["tie"] and (p["lo"] == 0 or p["hi"] == 0)
             and p["docs_only_a"] + p["docs_only_b"]]
