@@ -391,7 +391,7 @@ class ColabTransport:
             "    if expected != name.split()[1].split('-')[0] or int(ram) < 22000:\n"
             "        raise RuntimeError('Allocated GPU differs from the reserved hardware')\n"
             "print('W49_REMOTE_OK', flush=True)\n"
-        ), deadline, limit=25)
+        ), deadline, limit=90)  # A cold kernel took over 25 s to answer its first exec (2026-12-10).
 
     def check_rate(self, route, deadline):
         usage = self.usage(timeout=self._seconds(deadline, 25))
