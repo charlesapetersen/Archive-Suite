@@ -65,7 +65,9 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         print("[s044] estimate before names: \(before)")
         XCTAssertTrue(before.contains("$0.0213"), "OCR uses the entered $2/$10 gateway prices")
         XCTAssertFalse(before.contains("Names:"), "unranked Names adds no estimate row")
-        XCTAssertTrue(before.contains("$0.0310"))
+        // One metadata call per document prices tags, date, names and item fields (W49.proc-metadata-unified-apply):
+        // $0.0213 OCR + $0.0038 Tagging + $0.0009 Dating.
+        XCTAssertTrue(before.contains("$0.0260"))
         shot("s044-before-names")
         app.showSettingsWindow()
         XCTAssertTrue(app.showSettingsPanel("Processing"))
@@ -104,12 +106,8 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         app.settingsWindow.typeKey("w", modifierFlags: .command)
         let after = estimateText()
         print("[s044] estimate after names: \(after)")
-        let names = try XCTUnwrap(after.firstIndex(of: "Names:"))
-        XCTAssertEqual(after.dropFirst(names + 1).first, "$0.0017",
-                       "one estimated document × 157/299 × (1,134 input at $2 and 100 output at $10 per million)")
-        XCTAssertTrue(after.contains("$0.0327"), "the standard total includes the names call")
-        XCTAssertEqual(after.filter { !["Names:", "$0.0017", "$0.0327"].contains($0) },
-                       before.filter { $0 != "$0.0310" }, "ranking Names changes just its row and the total")
+        XCTAssertFalse(after.contains("Names:"), "the one metadata call reads the names; no separate names row")
+        XCTAssertEqual(after, before, "ranking Names leaves the estimate as it was")
         shot("s044-after-names")
         let start = app.descendants(matching: .any)["ap.ocr.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10) && start.isEnabled, "real Start is enabled")
@@ -123,22 +121,24 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         shot("s044-final-review")
         complete.click()
         let deadline = Date().addingTimeInterval(30)
-        var entities = 0
+        var senders: [String] = []
         repeat {
-            entities = entitySidecars(output)
-            if entities > 0 { break }
+            senders = quotedSenders(output)
+            if !senders.isEmpty { break }
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         } while Date() < deadline
         let allCalls = try gatewayCalls()
         XCTAssertEqual(Array(allCalls.prefix(initialCalls.count)), initialCalls, "the stand-in stayed up through this run")
         let calls = Array(allCalls.dropFirst(initialCalls.count))
         let kinds = Dictionary(grouping: calls, by: { $0["kind"] ?? "missing" }).mapValues(\.count)
-        print("[s044] calls: \(kinds); sidecars with entities: \(entities)")
-        XCTAssertEqual(kinds["ocr"], 1); XCTAssertEqual(kinds["tagging"], 1)
-        XCTAssertEqual(kinds["names"], 1, "one real gateway names request for the letter")
-        XCTAssertEqual(entities, 1, "the names reply reached a sidecar")
-        XCTAssertTrue(calls.filter { $0["kind"] == "names" }.allSatisfy { $0["model"] == "s044-priced" })
-        print("[s044] CONFIRMED: collection interview → real Start → one names request; estimate includes Names")
+        print("[s044] calls: \(kinds); quoted senders in the catalogue: \(senders)")
+        XCTAssertEqual(kinds["ocr"], 1)
+        XCTAssertEqual(kinds["metadata"], 1, "one metadata request for the letter")
+        XCTAssertNil(kinds["tagging"]); XCTAssertNil(kinds["names"], "no separate names request")
+        XCTAssertEqual(senders, ["Ada Lovelace"], "the one call's names reached the catalogue record")
+        // The measured route sends the one call, with the page image, to its measured model (DateRoute.gatewayModel).
+        XCTAssertTrue(calls.filter { $0["kind"] == "metadata" }.allSatisfy { $0["model"] == "gemini-3.7-flash" })
+        print("[s044] CONFIRMED: collection interview → real Start → one metadata request carries the names; estimate unchanged")
     }
 
     // S-048 regression (W49.proc-fix-s048; the repro was W49.proc-s048-verify, then W49.proc-s048-check on Claude): the
@@ -319,13 +319,22 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         return texts
     }
 
-    private func entitySidecars(_ output: URL) -> Int {
+    /// The senders a names read wrote into each filed PDF's `.archivesuite.json` catalogue companion: values whose
+    /// evidence is an entity quote (a sender copied from the tags alone carries no evidence).
+    private func quotedSenders(_ output: URL) -> [String] {
         let files = FileManager.default.enumerator(at: output, includingPropertiesForKeys: nil)
-        return (files?.allObjects as? [URL] ?? []).filter { url in
-            guard url.pathExtension == "json", let data = try? Data(contentsOf: url),
-                  let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
-            return json["entities"] != nil
-        }.count
+        return (files?.allObjects as? [URL] ?? []).filter { $0.lastPathComponent.hasSuffix(".archivesuite.json") }
+            .flatMap { url -> [String] in
+                guard let data = try? Data(contentsOf: url),
+                      let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                      let documents = json["documents"] as? [[String: Any]] else { return [] }
+                return documents.flatMap { document -> [String] in
+                    let senders = (document["fields"] as? [String: Any])?["senders"] as? [String: Any]
+                    let evidence = senders?["evidence"] as? [[String: Any]] ?? []
+                    return evidence.filter { $0["source"] as? String == "entity-quote" }
+                        .flatMap { $0["observedValue"] as? [String] ?? [] }
+                }
+            }
     }
 
     private func shot(_ name: String) {

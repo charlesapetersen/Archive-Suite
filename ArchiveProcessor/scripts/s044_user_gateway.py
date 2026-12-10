@@ -44,7 +44,19 @@ class Handler(BaseHTTPRequestHandler):
             parts.extend([content] if isinstance(content, str) else
                          [part.get('text', '') for part in content if isinstance(part, dict)])
         prompt = '\n'.join(parts)
-        if 'You are extracting correspondence metadata' in prompt:
+        # The one metadata call (W49.proc-metadata-unified-apply) carries tags, date, names and item fields,
+        # so it is matched before the older tagging marker its prompt also contains.
+        if 'You are cataloguing one document' in prompt:
+            kind, reply = 'metadata', json.dumps({
+                'kind': 'letter', 'title': None, 'byline': [], 'publication': None, 'publication_date': None,
+                'sender': [{'name': 'Ada Lovelace', 'quote': 'Ada Lovelace'}], 'recipient': [],
+                'sending_place': [], 'recipient_place': [],
+                'date': {'year': 1918, 'month': 3, 'day': 12, 'lo': 1918, 'hi': 1918, 'date_uncertain': False,
+                         'source': 'self', 'quote': '12 March 1918'},
+                'subject_tags': ['Letters', 'Mathematics'],
+                'enclosure': {'announces': False, 'announces_quote': None, 'sent_with_previous': False,
+                              'sent_with_quote': None, 'confidence': 0}})
+        elif 'You are extracting correspondence metadata' in prompt:
             kind, reply = 'names', json.dumps({'sender': [{'name': 'Ada Lovelace', 'quote': 'Ada Lovelace'}],
                                                'recipient': [], 'sending_place': []})
         elif 'subject_tags' in prompt:
