@@ -421,6 +421,10 @@ class ColabTransport:
         if "W49_REMOTE_OK" not in output.splitlines():
             self._record_remote_failure(output)
             raise RollingError("Colab did not confirm the checkpoint")
+        if "W49_PAGE_FAILED" in output:
+            # The batch went on, but the reader's reasons are what show a setup fault behind page failures.
+            self._record_remote_failure("\n".join(line for line in output.splitlines()
+                                                  if line.startswith("W49_PAGE_FAILED")))
 
     def _record_remote_failure(self, output):
         # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.

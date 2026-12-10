@@ -94,6 +94,10 @@ class Reader:
         if hashlib.sha256(image).hexdigest() != sha:
             raise ValueError("Uploaded JPEG failed SHA-256 verification")
         reply, meta = self.reader.read(image, timeout=300)
+        if meta.get("error"):
+            # Readers' error strings are exception reprs and HTTP replies, not page text. The Mac keeps them privately.
+            detail = " ".join(str(meta["error"]).split())[:300]
+            print(f"W49_PAGE_FAILED {meta['status']}: {detail}", flush=True)
         if meta["status"] != "ok" or not reply or not reply.get("parsed"):
             return failure(sha, str(meta["status"]) if meta["status"] != "ok" else "unparsed")
         for status in ("error", "timeout", "repetition"):
@@ -120,8 +124,9 @@ class Reader:
                         row = job.result()
                     except (ValueError, KeyError, BadZipFile):
                         raise  # Hash or upload integrity: the pack itself is wrong, so stop the batch.
-                    except Exception:
+                    except Exception as error:
                         # A bad page must not end the runtime's batch. The Mac decides whether to retry or escalate.
+                        print(f"W49_PAGE_FAILED exception: {type(error).__name__}", flush=True)
                         row = failure(jobs[job], "exception")
                     if row.get("failed") in {"error", "exception"}:
                         held.append(row)

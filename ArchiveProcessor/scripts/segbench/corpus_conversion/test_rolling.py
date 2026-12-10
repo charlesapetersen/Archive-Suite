@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -353,19 +354,28 @@ class RollingTest(unittest.TestCase):
                 if source == pages[1]["image"]:
                     raise RuntimeError("Injected worker error")
                 if source == pages[2]["image"]:
-                    return None, {"status": "loop"}
+                    return None, {"status": "failed", "error": "ImportError('doclayout')"}
                 return {"parsed": {"text": "Scratch text"}}, {"status": "ok"}
 
         worker = rolling_remote.Reader.__new__(rolling_remote.Reader)
         worker.route = "routine"
         worker.model = "Offline model"
         worker.reader = FakeReader()
-        with patch.object(rolling_remote, "RUNTIME_ROOT", folder):
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder), patch("sys.stdout", new=io.StringIO()) as out:
             worker.process([item["sha256"] for item in pages], "w49-results-0.jsonl")
         saved = {row["sha256"]: row for row in map(json.loads, (folder / "w49-results-0.jsonl").read_bytes().splitlines())}
         self.assertEqual(saved[pages[1]["sha256"]], {"sha256": pages[1]["sha256"], "failed": "exception"})
-        self.assertEqual(saved[pages[2]["sha256"]], {"sha256": pages[2]["sha256"], "failed": "loop"})
+        self.assertEqual(saved[pages[2]["sha256"]], {"sha256": pages[2]["sha256"], "failed": "failed"})
+        self.assertIn("W49_PAGE_FAILED failed: ImportError('doclayout')", out.getvalue())
+        self.assertIn("W49_PAGE_FAILED exception: RuntimeError", out.getvalue())
+        self.assertNotIn("Injected", out.getvalue())
         self.assertEqual(saved[pages[3]["sha256"]]["text"], "Scratch text")
+
+    def test_page_failure_reasons_are_kept_after_a_confirmed_batch(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        transport._call = lambda *args, **kwargs: "W49_PAGE_FAILED failed: ImportError('x')\nW49_REMOTE_OK\n"
+        transport.execute("as-w49-owned", "pass", time.monotonic() + 100)
+        self.assertIn("ImportError('x')", (transport.state / "remote-errors.log").read_text())
 
     def test_remote_worker_stops_on_an_integrity_error(self):
         folder = Path(self.scratch.name)
