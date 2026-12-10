@@ -34,6 +34,8 @@ final class ImproveOCRSupport: @unchecked Sendable {
 
     /// Also holds the receipts the Reader has seen (`ImproveOCRReceiptInbox`).
     let defaults: UserDefaults
+    /// The archives Reader holds granted now, which the folder may never be in (S-158).
+    let archive: ImproveOCRArchive
     private let lock = NSLock()
     /// The folder whose security scope this process holds, released when another replaces it.
     private var scoped: URL?
@@ -42,8 +44,9 @@ final class ImproveOCRSupport: @unchecked Sendable {
     /// an off-screen run cannot answer a folder panel. Never a bookmark, never the person's defaults.
     private var testFolder: URL?
 
-    init(defaults: UserDefaults) {
+    init(defaults: UserDefaults, archive: ImproveOCRArchive = .shared) {
         self.defaults = defaults
+        self.archive = archive
 #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-ARUITestRootPath"), let i = args.firstIndex(of: "-ARUITestImproveOCRSupport"), i + 1 < args.count {
@@ -79,6 +82,7 @@ final class ImproveOCRSupport: @unchecked Sendable {
     /// has none, and saves a security-scoped bookmark and the identity.
     @discardableResult
     func connect(_ folder: URL) throws -> URL {
+        try checkOutsideArchives(folder)
         let id: UUID
         do {
             guard let made = try ImproveOCRSupportIdentity.identity(of: folder, create: true) else {
@@ -101,6 +105,7 @@ final class ImproveOCRSupport: @unchecked Sendable {
     func resolve() throws -> URL {
         try lock.withLock {
             if let testFolder {
+                try checkOutsideArchives(testFolder)
                 do {
                     guard try ImproveOCRSupportIdentity.identity(of: testFolder, create: true) != nil else {
                         throw Problem.unavailable("it has no store record")
@@ -122,6 +127,7 @@ final class ImproveOCRSupport: @unchecked Sendable {
                 scoped?.stopAccessingSecurityScopedResource()
                 scoped = url.startAccessingSecurityScopedResource() ? url : nil
             }
+            try checkOutsideArchives(url)
             let id: UUID?
             do { id = try ImproveOCRSupportIdentity.identity(of: url, create: false) }
             catch { throw Problem.unavailable(Self.describe(error)) }
@@ -133,6 +139,12 @@ final class ImproveOCRSupport: @unchecked Sendable {
             }
             return url
         }
+    }
+
+    /// A folder inside an archive Reader holds granted is refused before any store record is written, even when the
+    /// archive has lost its marker, which is all the shared suitability check can see.
+    private func checkOutsideArchives(_ folder: URL) throws {
+        if archive.isInsideArchive(folder) { throw Problem.unavailable("it is inside an archive") }
     }
 
     func disconnect() {
@@ -180,6 +192,7 @@ final class ImproveOCRArchive: @unchecked Sendable {
 
     private let lock = NSLock()
     private var _root: URL?
+    private var _grants: [ObjectIdentifier: URL] = [:]
 
     init(rootURL: URL? = nil) { _root = rootURL }
 
@@ -187,6 +200,38 @@ final class ImproveOCRArchive: @unchecked Sendable {
     var rootURL: URL? {
         get { lock.withLock { _root } }
         set { lock.withLock { _root = newValue } }
+    }
+
+    /// Records the folder `owner` (a `RootFolderStore`, primary or additional) holds granted now; nil drops it.
+    func setGrant(_ url: URL?, for owner: ObjectIdentifier) {
+        lock.withLock { _grants[owner] = url }
+    }
+
+    /// Every archive folder Reader holds granted now, with the MAIN or JPEG sibling of a tree granted alone. The
+    /// support folder is never one of these or inside one, whether or not the archive still has its marker (S-158).
+    var protectedFolders: [URL] {
+        let granted = lock.withLock { [_root].compactMap { $0 } + Array(_grants.values) }
+        return granted.flatMap { root -> [URL] in
+            let layout = ReaderArchiveLayout(grantedRoot: root)
+            guard layout.needsCommonParentGrant else { return [root, layout.jpegRoot] }
+            let parent = root.deletingLastPathComponent()
+            return [root, parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true),
+                    parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)]
+        }
+    }
+
+    /// Whether `folder`, as spelled or as resolved, is one of `protectedFolders` or inside one. Case-folded:
+    /// refusing one folder too many is safe.
+    func isInsideArchive(_ folder: URL) -> Bool {
+        func spellings(_ url: URL) -> Set<String> {
+            Set([url.standardizedFileURL.path, CorpusWalker.discoveredPathPrefix(for: url)].compactMap { $0?.lowercased() })
+        }
+        let candidates = spellings(folder)
+        return protectedFolders.contains { protected in
+            spellings(protected).contains { root in
+                candidates.contains { $0 == root || ReaderArchiveLayout.isContained(path: $0, underRootPath: root) }
+            }
+        }
     }
 
     /// The archive `file` belongs to, read now: a marker can appear after the folder was chosen.

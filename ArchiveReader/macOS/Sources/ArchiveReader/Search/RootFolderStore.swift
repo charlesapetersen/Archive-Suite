@@ -8,8 +8,14 @@ import ArchiveCore
 /// planned switch (see `CLAUDE.md` §Stack & Build — access is meant to sit behind this abstraction).
 @MainActor
 final class RootFolderStore: ObservableObject {
-    /// Mirrored to `ImproveOCRArchive`, which keys the OCR Poor flag records by this root (W44.reocr-reader).
-    @Published private(set) var root: URL? { didSet { if isPrimary { ImproveOCRArchive.shared.rootURL = root } } }
+    /// Mirrored to `ImproveOCRArchive`, which keys the OCR Poor flag records by the primary root (W44.reocr-reader)
+    /// and keeps the Improve OCR folder out of every granted root (S-158).
+    @Published private(set) var root: URL? {
+        didSet {
+            if isPrimary { ImproveOCRArchive.shared.rootURL = root }
+            ImproveOCRArchive.shared.setGrant(root, for: ObjectIdentifier(self))
+        }
+    }
 
     /// The prefix every path a discovery pass reports under `root` is spelled with — computed once
     /// here, at adoption, and `nil` exactly when there is no root.
@@ -91,6 +97,8 @@ final class RootFolderStore: ObservableObject {
 #endif
         resolveSaved()
     }
+
+    deinit { ImproveOCRArchive.shared.setGrant(nil, for: ObjectIdentifier(self)) }
 
     /// Why a chosen folder could not be adopted. Returned so the caller can *say so* — until
     /// `W26.symroot-fu1` both failures were an `NSLog` and nothing else, i.e. a pick that left the

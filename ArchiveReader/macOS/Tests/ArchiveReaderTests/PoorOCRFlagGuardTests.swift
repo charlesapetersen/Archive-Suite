@@ -56,6 +56,70 @@ final class PoorOCRFlagGuardTests: XCTestCase {
         try ImproveOCRFlagStore(support: support).peek(key(url))
     }
 
+    /// S-158: a folder inside the granted archive is refused as the support folder even after the archive's marker
+    /// is removed, before any store record is written. A marked archive and an outside folder are the controls.
+    func testSupportFolderInsideAMarkerlessGrantIsRefusedBeforeAnyWrite() throws {
+        let child = root.appendingPathComponent("Box 1", isDirectory: true)
+        let store = child.appendingPathComponent(ImproveOCRSupportIdentity.file)
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(child))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+
+        try FileManager.default.removeItem(at: root.appendingPathComponent(RootMarker.filename))
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(child)) {
+            XCTAssertTrue("\($0)".contains("inside an archive"), "\($0)")
+        }
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(root))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent(ImproveOCRSupportIdentity.file).path))
+        XCTAssertFalse(ImproveOCRSupport.shared.isConnected)
+
+        XCTAssertEqual(try ImproveOCRSupport.shared.connect(support).standardizedFileURL, support.standardizedFileURL)
+    }
+
+    /// S-158, an additional archive: its granted folder protects a child after its marker goes, and a connected
+    /// folder that a later grant covers stops resolving. Released when the grant is.
+    @MainActor
+    func testAnAdditionalMarkerlessGrantKeepsTheSupportFolderOut() throws {
+        let second = dir.appendingPathComponent("Second", isDirectory: true)
+        let child = second.appendingPathComponent("Box 2", isDirectory: true)
+        try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+        let grant = RootFolderStore(defaults: fixtureDefaults(), bookmarkKey: "S158-additional-\(UUID().uuidString)")
+        XCTAssertNil(grant.setRoot(second))
+        try? FileManager.default.removeItem(at: second.appendingPathComponent(RootMarker.filename))
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(child))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: child.appendingPathComponent(ImproveOCRSupportIdentity.file).path))
+
+        grant.clear()
+        let inside = second.appendingPathComponent("Box 3", isDirectory: true)
+        try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+        try ImproveOCRSupport.shared.connect(inside)
+        XCTAssertNil(grant.setRoot(second))
+        try? FileManager.default.removeItem(at: second.appendingPathComponent(RootMarker.filename))
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.resolve()) {
+            XCTAssertEqual($0 as? ImproveOCRSupport.Problem, .unavailable("it is inside an archive"))
+        }
+
+        // Reached through a link, or in the JPEG tree beside a MAIN folder granted alone: still the archive.
+        let link = dir.appendingPathComponent("Link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: child)
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(link))
+        grant.clear()
+        let main = dir.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
+        let jpegs = dir.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName + "/Box", isDirectory: true)
+        try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
+        XCTAssertNil(grant.setRoot(main))
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(jpegs))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: jpegs.appendingPathComponent(ImproveOCRSupportIdentity.file).path))
+        grant.clear()
+
+        // A marked folder outside every grant is still refused by the shared marker check.
+        let marked = dir.appendingPathComponent("Marked/Inside", isDirectory: true)
+        try FileManager.default.createDirectory(at: marked, withIntermediateDirectories: true)
+        _ = try RootMarker.ensure(at: marked.deletingLastPathComponent(), kind: .reader, name: "Marked")
+        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(marked))
+    }
+
     func testRequestedValueFollowsTheDelta() {
         XCTAssertEqual(PoorOCRFlagGuard.requested(add: ["ocr poor"], remove: []), true)
         XCTAssertEqual(PoorOCRFlagGuard.requested(add: [], remove: ["OCR Poor"]), false)
