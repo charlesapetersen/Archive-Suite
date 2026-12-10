@@ -138,6 +138,8 @@ actor ZoteroClient {
         case localAPIOff
         case itemNotFound
         case unexpectedResponse
+        /// The host and port in Notes' Settings cannot form an address, so nothing was sent (S-174).
+        case invalidAddress
 
         var errorDescription: String? {
             switch self {
@@ -156,6 +158,10 @@ actor ZoteroClient {
                 "Zotero has no item with this link's key. The item may have been deleted, or be in another library."
             case .unexpectedResponse:
                 "Zotero answered in a form Notes cannot read. Notes needs Zotero 7 or later."
+            case .invalidAddress:
+                "The Zotero host in Notes' Settings (⌘,) is not a valid address. Enter a name such as "
+                    + "“localhost” or an address such as “127.0.0.1” (an IPv6 address in brackets, the port in "
+                    + "its own field), or clear the field to use the default, then open Archive Notes again."
             }
         }
 
@@ -164,7 +170,7 @@ actor ZoteroClient {
         var worthTryingBBT: Bool {
             switch self {
             case .localAPIOff, .itemNotFound, .unexpectedResponse: true
-            case .off, .unavailable, .timedOut: false
+            case .off, .unavailable, .timedOut, .invalidAddress: false
             }
         }
     }
@@ -237,7 +243,7 @@ actor ZoteroClient {
     /// `api.ready` costs Better BibTeX nothing. Any well-formed JSON-RPC reply (even -32601, an older BBT
     /// without the method) proves BBT is present.
     private func probeBBT() async -> Bool {
-        var req = request(path: "/better-bibtex/json-rpc", timeout: probeTimeout)
+        guard var req = try? request(path: "/better-bibtex/json-rpc", timeout: probeTimeout) else { return false }
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: [String: Any] = ["jsonrpc": "2.0", "method": "api.ready", "params": [] as [Any], "id": 1]
@@ -525,7 +531,7 @@ actor ZoteroClient {
     private func fetchCitationViaLocalAPI(_ ref: ZoteroRef, styleID: String) async throws -> String {
         guard ZoteroSelectLink.isValidKey(ref.itemKey) else { throw ClientError.itemNotFound }
         let path = localAPIItemPath(ref)
-        var req = request(path: path, timeout: config.timeout)
+        var req = try request(path: path, timeout: config.timeout)
         var url = URLComponents(url: req.url!, resolvingAgainstBaseURL: false)!
         url.queryItems = [.init(name: "include", value: "bib"), .init(name: "style", value: styleID),
                           .init(name: "linkwrap", value: "0")]
@@ -545,7 +551,9 @@ actor ZoteroClient {
 
     // MARK: - Helpers
 
-    private func baseURL(path: String) -> URL {
+    /// A Settings host that cannot form a URL (a space, a slash, a bare IPv6 address) throws instead of
+    /// trapping, before anything reaches the transport (S-174).
+    private func baseURL(path: String) throws -> URL {
         var components = URLComponents()
         components.scheme = "http"
         components.host = config.host
@@ -557,11 +565,12 @@ actor ZoteroClient {
         } else {
             components.path = path
         }
-        return components.url!
+        guard let url = components.url else { throw ClientError.invalidAddress }
+        return url
     }
 
-    private func request(path: String, timeout: TimeInterval) -> URLRequest {
-        var req = URLRequest(url: baseURL(path: path))
+    private func request(path: String, timeout: TimeInterval) throws -> URLRequest {
+        var req = URLRequest(url: try baseURL(path: path))
         req.timeoutInterval = timeout
         return req
     }
@@ -596,7 +605,7 @@ actor ZoteroClient {
     }
 
     private func jsonRPC(_ body: [String: Any]) async throws -> [String: Any] {
-        var req = request(path: "/better-bibtex/json-rpc", timeout: config.timeout)
+        var req = try request(path: "/better-bibtex/json-rpc", timeout: config.timeout)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
