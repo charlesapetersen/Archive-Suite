@@ -7,6 +7,16 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (2026-12-10) — macOS cache cleanup could interrupt the Reader unit suite and park the engine
+
+- With about 7 GB really free (a Time Machine backup held a local snapshot, so purgeable space could not be
+  reclaimed), macOS's cache cleaner terminated the hidden Reader test host mid-suite. Two `LedgerUndoHistoryTests`
+  cases showed "Test crashed with signal kill." while every test that ran passed, and four gate-fix sessions could
+  find no code to change, so the engine parked. The gate now runs the Reader step through
+  `ops/autonomous/app-unit-tests.sh`, which retries the complete suite once when the Xcode result and the macOS log
+  both identify that interruption, as the Notes step has since 2026-12-08.
+  (accepted: fixed by the health gate's cache-kill retry)
+
 ## FIXED (W50.rc2-reader-s151-verify, 2026-12-09) — Indexing could put back an older item-field correction
 
 - A correction saved while the search index was extracting files could be replaced in the Item fields column and in

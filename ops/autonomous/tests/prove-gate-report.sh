@@ -235,8 +235,17 @@ echo
 echo "== Reader no-root deep-link coverage is active =="
 reader_step="$(grep -E '^[[:space:]]*step[[:space:]]+reader[[:space:]]' "$GATE")"
 [ -n "$reader_step" ] || { echo "FATAL: could not find the executable reader step in $GATE"; exit 1; }
+# Since 2026-12-10 the step runs app-unit-tests.sh, which owns the xcodebuild arguments (section 6
+# below asserts them exactly); inspect the step line together with that script's Reader case.
+reader_case="$(grep -E '^[[:space:]]*reader\)' "$HERE/../app-unit-tests.sh")"
 case "$reader_step" in
   *'-only-testing:ArchiveReaderTests'*) ok "Reader gate selects ArchiveReaderTests" ;;
+  *'app-unit-tests.sh" reader'*)
+    case "$reader_case" in
+      *'target=ArchiveReaderTests;'*) ok "Reader gate selects ArchiveReaderTests (through app-unit-tests.sh)" ;;
+      *) no "app-unit-tests.sh's reader case no longer selects ArchiveReaderTests (got: $reader_case)" ;;
+    esac
+    reader_step="$reader_step $(cat "$HERE/../app-unit-tests.sh")" ;;
   *) no "Reader gate no longer selects ArchiveReaderTests (got: $reader_step)" ;;
 esac
 case "$reader_step" in
@@ -328,56 +337,76 @@ else
   no "harness(es) run by NOTHING and not on the exclusion list:$unwatched — wire each as a \`step\` in health-gate.sh, or add it to the '$MARK' line WITH its reason in the prose above that line. An unrun test reads as coverage and asserts nothing."
 fi
 
-# --- 6. Only a confirmed macOS cache-cleanup interruption retries the Notes suite ---
-notes_fixture="$T/Notes fixture"
-mkdir -p "$notes_fixture/ops/autonomous" "$notes_fixture/ArchiveNotes/macOS" "$T/notes-bin" "$T/Notes.xcresult"
-cp "$HERE/../notes-unit-tests.sh" "$notes_fixture/ops/autonomous/" || exit 1
+# --- 6. Only a confirmed macOS cache-cleanup interruption retries an app-hosted unit suite ---
+unit_fixture="$T/Unit fixture"
+mkdir -p "$unit_fixture/ops/autonomous" "$unit_fixture/ArchiveNotes/macOS" "$unit_fixture/ArchiveReader/macOS" \
+  "$T/unit-bin" "$T/Unit.xcresult"
+cp "$HERE/../app-unit-tests.sh" "$unit_fixture/ops/autonomous/" || exit 1
 # The fake commands do no builds and take no live lock.
-: > "$notes_fixture/ops/autonomous/heavy-enter.sh"
-cat > "$T/notes-bin/xcodegen" <<'EOS'
+: > "$unit_fixture/ops/autonomous/heavy-enter.sh"
+cat > "$T/unit-bin/xcodegen" <<'EOS'
 #!/bin/bash
 exit 0
 EOS
-cat > "$T/notes-bin/xcodebuild" <<'EOS'
+cat > "$T/unit-bin/xcodebuild" <<'EOS'
 #!/bin/bash
-if [ -s "$NOTES_CALLS" ]; then rc="$NOTES_SECOND_RC"; else rc="$NOTES_FIRST_RC"; fi
-printf '%s\n' "$*" >> "$NOTES_CALLS"
-[ -z "$NOTES_RESULT" ] || printf 'Test session results, code coverage, and logs:\n\t%s\n' "$NOTES_RESULT"
+if [ -s "$UNIT_CALLS" ]; then rc="$UNIT_SECOND_RC"; else rc="$UNIT_FIRST_RC"; fi
+printf '%s\n' "$*" >> "$UNIT_CALLS"
+[ -z "$UNIT_RESULT" ] || printf 'Test session results, code coverage, and logs:\n\t%s\n' "$UNIT_RESULT"
 exit "$rc"
 EOS
-cat > "$T/notes-bin/xcrun" <<'EOS'
+cat > "$T/unit-bin/xcrun" <<'EOS'
 #!/bin/bash
-[ "$*" = "xcresulttool get test-results summary --path $NOTES_RESULT" ] || exit 1
-printf '%s\n' "$NOTES_SUMMARY"
+[ "$*" = "xcresulttool get test-results summary --path $UNIT_RESULT" ] || exit 1
+printf '%s\n' "$UNIT_SUMMARY"
 EOS
-cat > "$T/notes-bin/log" <<'EOS'
+cat > "$T/unit-bin/log" <<'EOS'
 #!/bin/bash
-printf '%s\n' "$NOTES_EVENT"
+printf '%s\n' "$UNIT_EVENT"
 EOS
-chmod +x "$T/notes-bin/"*
+chmod +x "$T/unit-bin/"*
 
-killed='{"failedTests":1,"testFailures":[{"targetName":"ArchiveNotesTests","failureText":"Test crashed with signal kill."}]}'
-mixed='{"failedTests":2,"testFailures":[{"targetName":"ArchiveNotesTests","failureText":"Test crashed with signal kill."},{"targetName":"ArchiveNotesTests","failureText":"Expectation failed."}]}'
-cache_event='CacheDeleteAppContainerCaches requesting termination assertion for com.archivenotes.app'
-notes_case() {
-  local name="$1" first="$2" second="$3" summary="$4" event="$5" expected_rc="$6" expected_runs="$7" rc=0
-  : > "$T/notes-calls"
-  PATH="$T/notes-bin:$PATH" NOTES_CALLS="$T/notes-calls" NOTES_RESULT="${8-$T/Notes.xcresult}" \
-    NOTES_FIRST_RC="$first" NOTES_SECOND_RC="$second" NOTES_SUMMARY="$summary" NOTES_EVENT="$event" \
-    bash "$notes_fixture/ops/autonomous/notes-unit-tests.sh" > "$T/notes-output" 2>&1 || rc=$?
-  if [ "$rc" -eq "$expected_rc" ] && [ "$(wc -l < "$T/notes-calls")" -eq "$expected_runs" ] &&
-    ! grep -qvFx 'test -scheme ArchiveNotesUnit -destination platform=macOS -only-testing:ArchiveNotesTests -derivedDataPath ./build/gate-DD' "$T/notes-calls"; then
-    ok "$name"
+unit_case() {
+  local app="$1" name="$2" first="$3" second="$4" summary="$5" event="$6" expected_rc="$7" expected_runs="$8" rc=0 args
+  case "$app" in
+    reader) args='test -scheme ArchiveReader -destination platform=macOS -only-testing:ArchiveReaderTests -derivedDataPath ./build/gate-DD' ;;
+    notes)  args='test -scheme ArchiveNotesUnit -destination platform=macOS -only-testing:ArchiveNotesTests -derivedDataPath ./build/gate-DD' ;;
+  esac
+  : > "$T/unit-calls"
+  PATH="$T/unit-bin:$PATH" UNIT_CALLS="$T/unit-calls" UNIT_RESULT="${9-$T/Unit.xcresult}" \
+    UNIT_FIRST_RC="$first" UNIT_SECOND_RC="$second" UNIT_SUMMARY="$summary" UNIT_EVENT="$event" \
+    bash "$unit_fixture/ops/autonomous/app-unit-tests.sh" "$app" > "$T/unit-output" 2>&1 || rc=$?
+  if [ "$rc" -eq "$expected_rc" ] && [ "$(wc -l < "$T/unit-calls")" -eq "$expected_runs" ] &&
+    ! grep -qvFx "$args" "$T/unit-calls"; then
+    ok "$app: $name"
   else
-    no "$name (rc=$rc; calls: $(cat "$T/notes-calls"); output: $(cat "$T/notes-output"))"
+    no "$app: $name (rc=$rc; calls: $(cat "$T/unit-calls"); output: $(cat "$T/unit-output"))"
   fi
 }
-notes_case 'a green Notes run needs one attempt' 0 0 '' '' 0 1
-notes_case 'the confirmed cache kill reruns the full Notes suite' 65 0 "$killed" "$cache_event" 0 2
-notes_case 'the second Notes result is authoritative' 65 65 "$killed" "$cache_event" 65 2
-notes_case 'an unexplained SIGKILL stays red' 65 0 "$killed" '' 65 1
-notes_case 'a separate Notes assertion failure stays red' 65 0 "$mixed" "$cache_event" 65 1
-notes_case 'a Notes build error without a test result stays red' 65 0 "$killed" "$cache_event" 65 1 ''
+for app in notes reader; do
+  case "$app" in
+    notes)  tgt=ArchiveNotesTests;  other=ArchiveReaderTests; bundle=com.archivenotes.app;  other_bundle=com.archivereader.app ;;
+    reader) tgt=ArchiveReaderTests; other=ArchiveNotesTests;  bundle=com.archivereader.app; other_bundle=com.archivenotes.app ;;
+  esac
+  killed="{\"failedTests\":1,\"testFailures\":[{\"targetName\":\"$tgt\",\"failureText\":\"Test crashed with signal kill.\"}]}"
+  mixed="{\"failedTests\":2,\"testFailures\":[{\"targetName\":\"$tgt\",\"failureText\":\"Test crashed with signal kill.\"},{\"targetName\":\"$tgt\",\"failureText\":\"Expectation failed.\"}]}"
+  wrong_target="{\"failedTests\":1,\"testFailures\":[{\"targetName\":\"$other\",\"failureText\":\"Test crashed with signal kill.\"}]}"
+  cache_event="CacheDeleteAppContainerCaches requesting termination assertion for $bundle"
+  other_event="CacheDeleteAppContainerCaches requesting termination assertion for $other_bundle"
+  unit_case "$app" 'a green run needs one attempt' 0 0 '' '' 0 1
+  unit_case "$app" 'the confirmed cache kill reruns the full suite' 65 0 "$killed" "$cache_event" 0 2
+  unit_case "$app" 'the second result is authoritative' 65 65 "$killed" "$cache_event" 65 2
+  unit_case "$app" 'an unexplained SIGKILL stays red' 65 0 "$killed" '' 65 1
+  unit_case "$app" "another app's cache kill stays red" 65 0 "$killed" "$other_event" 65 1
+  unit_case "$app" "a kill in another app's target stays red" 65 0 "$wrong_target" "$cache_event" 65 1
+  unit_case "$app" 'a separate assertion failure stays red' 65 0 "$mixed" "$cache_event" 65 1
+  unit_case "$app" 'a build error without a test result stays red' 65 0 "$killed" "$cache_event" 65 1 ''
+done
+: > "$T/unit-calls"; rc=0
+PATH="$T/unit-bin:$PATH" UNIT_CALLS="$T/unit-calls" bash "$unit_fixture/ops/autonomous/app-unit-tests.sh" processor \
+  > "$T/unit-output" 2>&1 || rc=$?
+if [ "$rc" -eq 2 ] && [ ! -s "$T/unit-calls" ]; then ok 'an unknown app is refused without a test run'
+else no "an unknown app is refused without a test run (rc=$rc; calls: $(cat "$T/unit-calls"))"; fi
 
 echo
 echo "=================== $PASS passed, $FAIL failed ==================="
