@@ -392,7 +392,7 @@ extension NavigationModel {
         hasAdditionalArchives ? combinedContainerCatalog : containerCatalog
     }
 
-    var presentationContainerRows: [String: ContainerRow] { presentationContainerCatalog.rows }
+    var presentationContainerRows: [UTF8Key: ContainerRow] { presentationContainerCatalog.rows }
 
     func workspaceContainerRowsChanged() {
         guard hasAdditionalArchives else { combinedContainerCatalog = .empty; return }

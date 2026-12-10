@@ -184,7 +184,7 @@ final class AdvancedSearchTests: XCTestCase {
 
     func testContextRulesAndGroups() {
         let a = file("/c/a.pdf", ["Unread"]), b = file("/c/b.pdf", ["Read"])
-        let ctx = RuleContext(needsAttention: [UTF8Key("/c/a.pdf")], flagged: ["/c/b.pdf"])
+        let ctx = RuleContext(needsAttention: [UTF8Key("/c/a.pdf")], flagged: [UTF8Key("/c/b.pdf")])
         XCTAssertTrue(search(.all, rule(.needsAttention)).matches(a, ctx))
         XCTAssertFalse(search(.all, rule(.needsAttention)).matches(b, ctx))
         XCTAssertTrue(search(.all, rule(.flagged, .isNot)).matches(a, ctx))

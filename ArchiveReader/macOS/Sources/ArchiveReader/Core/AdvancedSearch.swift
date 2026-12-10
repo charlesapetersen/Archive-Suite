@@ -215,10 +215,10 @@ struct RuleContext: Sendable {
     var textHits: [UUID: Set<UTF8Key>] = [:]
     var catalogueHits: [UUID: [UTF8Key: [UUID: Data]]] = [:]
     var needsAttention: Set<UTF8Key> = []   // by bytes (S-242)
-    var flagged: Set<String> = []
-    /// The listed files' containers, by path, from the catalog built for the open root. nil while there is none
+    var flagged: Set<UTF8Key> = []   // by bytes (S-243)
+    /// The listed files' containers, by path's bytes, from the catalog built for the open root. nil while there is none
     /// (not built yet, or built for another root): a container rule is then skipped like a pending text rule.
-    var containers: [String: ContainerRow]? = nil
+    var containers: [UTF8Key: ContainerRow]? = nil
 }
 
 struct AdvancedSearch: Codable, Equatable, Sendable {
@@ -406,11 +406,11 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
                 guard let flag = file.catalogueFlag else { return false }
                 return flag == positive
             }
-            return context.flagged.contains(file.path) == positive
+            return context.flagged.contains(UTF8Key(file.path)) == positive
         case .container:
             guard let containers = context.containers else { return nil }
             let key = prepared ? rule.text : ContainerFacet.key(rule.text)
-            return (containers[file.path]?.facetKeys[rule.containerFacet] == key) == positive
+            return (containers[UTF8Key(file.path)]?.facetKeys[rule.containerFacet] == key) == positive
         case .group: return evaluate(rule.children, rule.combine, file, context, document: document, prepared: prepared)
         }
     }

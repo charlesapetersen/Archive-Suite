@@ -3098,4 +3098,13 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** As S-242 was for format status: with both Unicode spellings of `Café.pdf` listed, flagging one row shows both as flagged (and lists both under a Flagged rule), and one row can show the other's Container cell or be filtered by it. Nothing traps.
 - **Would confirm it:** With the S-152 fixture, flag only one spelling and give each a different Container cell; read each row's flag, its Container cell and the Flagged rule's matches. Confirmed if both rows show the same values.
 - **Would clear it:** Each row shows its own flag and cell.
-- **Status:** `open` (queued: `W50.rc2-reader-s243-verify`).
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s243-verify`). Confirmed on unpatched code with the S-152 fixture: flagging the real `Café.pdf` flagged the twin too, in `isFlagged` and a Flagged rule; toggling the twin then unflagged both; and the saved flag set kept one spelling. Two spellings in one folder resolve to the same Container cell (every input compares the names as Swift strings), but `ContainerCatalog.rows` held one row for them, so the facet counts left one out. Claude Sonnet 5.5 checked the log and the unpatched source separately and confirmed it. `FlagStore.flagged`, `SortMarks.flagged`/`containers`, `RuleContext.flagged`/`containers`, the table's flag-change check and `ContainerCatalog.rows` are now keyed by `UTF8Key`. [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ByteDistinctSearchPathTests.swift). Two folders whose names differ only in spelling: S-244.
+
+### S-244 · Two byte-distinct, canonically equivalent folders can share one container context
+
+- **Raised:** 2026-12-10 · `W50.rc2-reader-s243-verify` · Claude Opus 5.5 (code reading).
+- **Where:** `ContainerCatalog.build`'s `byDirectory` and `contexts` (`[String: …]`, keyed by the joined folder path), read by `editor(forPath:)` and the detail lookup.
+- **Suspected behaviour:** On a file system that holds both spellings of a folder name (a network share; APFS will not), the files of both folders are resolved against the container file, level values and warnings of whichever folder was seen first, so one folder's files can show the other's Container cell. Nothing traps.
+- **Would confirm it:** With both spellings of a scratch folder, each with its own `.archivesuite/containers.json`, read each file's Container cell (a stand-in `ContainerLookup` can supply the second folder where the disk cannot).
+- **Would clear it:** Each folder's files show their own folder's values.
+- **Status:** `open` (queued: `W50.rc2-reader-s244-verify`).

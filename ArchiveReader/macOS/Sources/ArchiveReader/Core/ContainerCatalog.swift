@@ -179,8 +179,8 @@ struct ContainerFolderWarning: Equatable, Sendable {
 struct ContainerCatalog: Sendable {
     /// The path of the tree's root (the archive's main folder), spelled as the library spells paths.
     let rootPath: String
-    /// Every listed file with a container value, by path.
-    let rows: [String: ContainerRow]
+    /// Every listed file with a container value, by path's bytes: two spellings of one name are two rows (S-243).
+    let rows: [UTF8Key: ContainerRow]
     /// Whether a level map was found at the tree's root (`ContainerFileStore.loadLevelMap`), and its state.
     let rootLevelMap: ContainerLoad<ContainerLevelMap>
     /// Each listed file's directory below the root (top first), once per file under it: what
@@ -226,7 +226,7 @@ struct ContainerCatalog: Sendable {
 
     var isEmpty: Bool { rows.isEmpty }
 
-    static func workspace(rows: [String: ContainerRow]) -> ContainerCatalog {
+    static func workspace(rows: [UTF8Key: ContainerRow]) -> ContainerCatalog {
         ContainerCatalog(rootPath: "", rows: rows, rootLevelMap: .missing, fileDirectories: [],
                          facetLists: facetLists(rows), warnings: [], contexts: [:])
     }
@@ -252,7 +252,7 @@ struct ContainerCatalog: Sendable {
     }
 
     /// Values differing only in case or punctuation are one, shown in the spelling most files carry.
-    static func facetLists(_ rows: [String: ContainerRow]) -> [ContainerFacet: [FacetValue]] {
+    static func facetLists(_ rows: [UTF8Key: ContainerRow]) -> [ContainerFacet: [FacetValue]] {
         var lists: [ContainerFacet: [FacetValue]] = [:]
         for facet in ContainerFacet.allCases {
             let values = values(of: facet, in: rows.values)
@@ -393,7 +393,7 @@ struct ContainerCatalog: Sendable {
         let lookup = ContainerLookup(treeRoot: treeRoot)
         let rootMap = lookup.levelMap([])
         var contexts: [String: DirectoryContext] = [:]
-        var rows: [String: ContainerRow] = [:]
+        var rows: [UTF8Key: ContainerRow] = [:]
         for (key, entry) in byDirectory {
             let (scopes, names) = lookup.context(directory: entry.components)
             var context = DirectoryContext(scopes: scopes, names: names)
@@ -410,7 +410,7 @@ struct ContainerCatalog: Sendable {
                 guard !record.values.isEmpty else { continue }
                 let shown = ContainerDisplay.values(record, names: context.names)
                 guard !shown.isEmpty else { continue }
-                rows[path] = ContainerRow(shown: shown,
+                rows[UTF8Key(path)] = ContainerRow(shown: shown,
                                           disagreements: ContainerDisplay.disagreements(record, names: context.names))
             }
         }

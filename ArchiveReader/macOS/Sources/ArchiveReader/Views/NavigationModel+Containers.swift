@@ -49,7 +49,7 @@ extension NavigationModel {
         return (layout.mainRoot, prefix + "/" + ReaderArchiveLayout.mainDirectoryName)
     }
 
-    func containerRow(for path: String) -> ContainerRow? { presentationContainerRows[path] }
+    func containerRow(for path: String) -> ContainerRow? { presentationContainerRows[UTF8Key(path)] }
 
     /// Rebuild the catalog off the main thread when the listed paths changed, or always when `force` (a rescan, the
     /// level map just saved). One build at a time; a change during one runs a single further build when it lands.

@@ -130,24 +130,24 @@ final class ContainerViewTests: XCTestCase {
         let catalog = build(urls, extra: ["/elsewhere/outside.pdf"])
         XCTAssertEqual(try snapshot(), before, "building the catalog writes nothing")
 
-        let a = try XCTUnwrap(catalog.rows[path(urls["a"]!)])
+        let a = try XCTUnwrap(catalog.rows[UTF8Key(path(urls["a"]!))])
         XCTAssertEqual(a.cell, "Box 17")
         XCTAssertEqual(a.facets[.repository], repository)
         XCTAssertEqual(a.facets[.collection], "Glotzer papers")
         XCTAssertEqual(a.facets[.container], "Box 17")
         XCTAssertTrue(a.disagreements.isEmpty, "the label read and the folder name agree")
 
-        let b = try XCTUnwrap(catalog.rows[path(urls["b"]!)])
+        let b = try XCTUnwrap(catalog.rows[UTF8Key(path(urls["b"]!))])
         XCTAssertEqual(b.cell, "Box 17, Folder 8, Reports 1959-1960", "a value wholly in capitals shows in title case")
         XCTAssertTrue(b.toolTip.contains("Collection number: Mss 1036"))
 
-        let c = try XCTUnwrap(catalog.rows[path(urls["c"]!)])
+        let c = try XCTUnwrap(catalog.rows[UTF8Key(path(urls["c"]!))])
         XCTAssertEqual(c.cell, "Box 18", "Box 18's files have no runs: the folder name alone")
 
-        let fromm = try XCTUnwrap(catalog.rows[path(urls["fromm"]!)])
+        let fromm = try XCTUnwrap(catalog.rows[UTF8Key(path(urls["fromm"]!))])
         XCTAssertEqual(fromm.disagreements, [.container], "the file name says Box 2, the folder Box 18")
         XCTAssertTrue(fromm.cell.hasPrefix("Box 2"), "the file name is the more specific path value")
-        XCTAssertNil(catalog.rows["/elsewhere/outside.pdf"], "a file outside the tree has no container")
+        XCTAssertNil(catalog.rows[UTF8Key("/elsewhere/outside.pdf")], "a file outside the tree has no container")
 
         XCTAssertEqual(catalog.facetValues(.container).map(\.value), ["Box 17", "Box 2", "Box 18"])
         XCTAssertEqual(catalog.facetValues(.container).map(\.count), [2, 1, 1])
@@ -199,10 +199,10 @@ final class ContainerViewTests: XCTestCase {
         try writeRuns()
         let catalog = build(urls)
         XCTAssertEqual(catalog.rootLevelMap, .missing)
-        XCTAssertEqual(catalog.rows[path(urls["a"]!)]?.cell, "Box 17", "the run's label read")
-        XCTAssertNil(catalog.rows[path(urls["a"]!)]?.facets[.repository], "no map: the folder names say nothing")
-        XCTAssertNil(catalog.rows[path(urls["c"]!)], "nothing for a file with no record")
-        XCTAssertEqual(catalog.rows[path(urls["fromm"]!)]?.cell, "Box 2, Folder 4")
+        XCTAssertEqual(catalog.rows[UTF8Key(path(urls["a"]!))]?.cell, "Box 17", "the run's label read")
+        XCTAssertNil(catalog.rows[UTF8Key(path(urls["a"]!))]?.facets[.repository], "no map: the folder names say nothing")
+        XCTAssertNil(catalog.rows[UTF8Key(path(urls["c"]!))], "nothing for a file with no record")
+        XCTAssertEqual(catalog.rows[UTF8Key(path(urls["fromm"]!))]?.cell, "Box 2, Folder 4")
     }
 
     // MARK: The level map
@@ -242,10 +242,10 @@ final class ContainerViewTests: XCTestCase {
         XCTAssertEqual(after, before, "only .archivesuite/container-levels.json is new")
 
         let second = build(urls, extra: [k.path])
-        XCTAssertEqual(second.rows[k.path]?.facets[.collection], "Kristol papers",
+        XCTAssertEqual(second.rows[UTF8Key(k.path)]?.facets[.collection], "Kristol papers",
                        "the workflow folder is skipped, and the folders inside it are collections")
-        XCTAssertNil(second.rows[k.path]?.facets[.repository])
-        XCTAssertEqual(second.rows[path(urls["c"]!)]?.facets[.repository], repository)
+        XCTAssertNil(second.rows[UTF8Key(k.path)]?.facets[.repository])
+        XCTAssertEqual(second.rows[UTF8Key(path(urls["c"]!))]?.facets[.repository], repository)
 
         // Reopened, the stored map is the draft, and its stamp guards the write.
         guard case let .loaded(stored, stamp) = ContainerFileStore.loadLevelMap(root: root) else {
@@ -275,8 +275,8 @@ final class ContainerViewTests: XCTestCase {
         try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
         try Data("{ not json".utf8).write(to: inner.appendingPathComponent(ContainerLevelMap.fileName))
         let catalog = build(urls)
-        XCTAssertNil(catalog.rows[path(urls["c"]!)], "the nearest map wins even unread: no path values below it")
-        XCTAssertEqual(catalog.rows[path(urls["fromm"]!)]?.cell, "Box 2, Folder 4", "file names still count")
+        XCTAssertNil(catalog.rows[UTF8Key(path(urls["c"]!))], "the nearest map wins even unread: no path values below it")
+        XCTAssertEqual(catalog.rows[UTF8Key(path(urls["fromm"]!))]?.cell, "Box 2, Folder 4", "file names still count")
     }
 
     func testAValueFilledByAStandardNameIsAsSureAsTheValueItMatched() throws {
@@ -293,7 +293,7 @@ final class ContainerViewTests: XCTestCase {
         XCTAssertEqual(place.text, "Stanford, CA")
         XCTAssertEqual(place.status.level, .lowerConfidence, "matched by a folder name, so no surer than it")
         XCTAssertTrue(place.status.source.hasPrefix("From your standard name for the repository"))
-        XCTAssertEqual(catalog.rows[path(urls["c"]!)]?.facets[.repository], "Hoover Institution Library & Archives")
+        XCTAssertEqual(catalog.rows[UTF8Key(path(urls["c"]!))]?.facets[.repository], "Hoover Institution Library & Archives")
     }
 
     func testSavingRefusesATreeThatIsNoLongerOpen() throws {
@@ -458,7 +458,8 @@ final class ContainerViewTests: XCTestCase {
             ArchiveFile(url: URL(fileURLWithPath: "/corpus/\(name).pdf"), name: name + ".pdf", fileType: "PDF",
                         tags: DocumentTags.parse(raw: [], labelNumber: nil), contentModified: nil)
         }
-        let marks = SortMarks(containers: ["/corpus/a.pdf": "Box 2", "/corpus/b.pdf": "Box 10", "/corpus/c.pdf": "Box 2, Folder 1"])
+        let marks = SortMarks(containers: [UTF8Key("/corpus/a.pdf"): "Box 2", UTF8Key("/corpus/b.pdf"): "Box 10",
+                                         UTF8Key("/corpus/c.pdf"): "Box 2, Folder 1"])
         let up = LibrarySort.sorted(files, by: [ARSortDescriptor(field: .container)], marks: marks)
         XCTAssertEqual(up.map(\.name), ["a.pdf", "c.pdf", "b.pdf", "none.pdf"], "Box 2 before Box 10, as Finder sorts")
         let down = LibrarySort.sorted(files, by: [ARSortDescriptor(field: .container, ascending: false)], marks: marks)

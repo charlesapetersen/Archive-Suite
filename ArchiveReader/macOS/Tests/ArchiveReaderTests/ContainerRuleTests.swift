@@ -39,8 +39,8 @@ final class ContainerRuleTests: XCTestCase {
     func testTheRuleMatchesAFacetsValueWithCaseAndPunctuationFolded() {
         let a = file("/c/a.pdf"), b = file("/c/b.pdf"), none = file("/c/none.pdf")
         var context = RuleContext()
-        context.containers = ["/c/a.pdf": row([.container: "BOX 17", .repository: "Hoover Institution Archives"]),
-                              "/c/b.pdf": row([.container: "Box 18"])]
+        context.containers = [UTF8Key("/c/a.pdf"): row([.container: "BOX 17", .repository: "Hoover Institution Archives"]),
+                              UTF8Key("/c/b.pdf"): row([.container: "Box 18"])]
         let box17 = AdvancedSearch(combine: .all, rules: [containerRule(.container, "box 17.")])
         XCTAssertEqual([a, b, none].map { box17.matches($0, context) }, [true, false, false])
         let notBox17 = AdvancedSearch(combine: .all, rules: [containerRule(.container, "Box 17", .isNot)])
@@ -93,12 +93,12 @@ final class ContainerRuleTests: XCTestCase {
         XCTAssertEqual(search.rules.map(\.containerFacet), [.repository, .container], "in the facets' order")
         XCTAssertEqual(search.rules.map(\.text), ["Hoover Institution Archives", "Box 17"])
 
-        let rows = ["/c/a.pdf": row([.container: "Box 17", .repository: "Hoover Institution Archives"]),
-                    "/c/b.pdf": row([.container: "Box 17"]),
-                    "/c/c.pdf": row([.container: "Box 18", .repository: "Hoover Institution Archives"])]
+        let rows = [UTF8Key("/c/a.pdf"): row([.container: "Box 17", .repository: "Hoover Institution Archives"]),
+                    UTF8Key("/c/b.pdf"): row([.container: "Box 17"]),
+                    UTF8Key("/c/c.pdf"): row([.container: "Box 18", .repository: "Hoover Institution Archives"])]
         var context = RuleContext(); context.containers = rows
         for path in ["/c/a.pdf", "/c/b.pdf", "/c/c.pdf", "/c/none.pdf"] {
-            XCTAssertEqual(search.matches(file(path), context), filter.matchesContainer(rows[path]), path)
+            XCTAssertEqual(search.matches(file(path), context), filter.matchesContainer(rows[UTF8Key(path)]), path)
         }
     }
 
@@ -106,11 +106,11 @@ final class ContainerRuleTests: XCTestCase {
 
     func testTheContainerSignatureFollowsValuesNotOrder() {
         let a = row([.container: "Box 17"]), b = row([.container: "Box 18"])
-        let one = LibraryChangeSignature.containers(["/a": a, "/b": b])
-        XCTAssertEqual(one, LibraryChangeSignature.containers(["/b": b, "/a": a]))
-        XCTAssertNotEqual(one, LibraryChangeSignature.containers(["/a": b, "/b": a]), "values swapped between files")
-        XCTAssertNotEqual(one, LibraryChangeSignature.containers(["/a": a, "/b": row([.container: "Box 19"])]))
-        XCTAssertEqual(one, LibraryChangeSignature.containers(["/a": row([.container: "BOX 17"]), "/b": b]),
+        let one = LibraryChangeSignature.containers([UTF8Key("/a"): a, UTF8Key("/b"): b])
+        XCTAssertEqual(one, LibraryChangeSignature.containers([UTF8Key("/b"): b, UTF8Key("/a"): a]))
+        XCTAssertNotEqual(one, LibraryChangeSignature.containers([UTF8Key("/a"): b, UTF8Key("/b"): a]), "values swapped between files")
+        XCTAssertNotEqual(one, LibraryChangeSignature.containers([UTF8Key("/a"): a, UTF8Key("/b"): row([.container: "Box 19"])]))
+        XCTAssertEqual(one, LibraryChangeSignature.containers([UTF8Key("/a"): row([.container: "BOX 17"]), UTF8Key("/b"): b]),
                        "a spelling that folds to the same value matches the same files")
     }
 
@@ -137,7 +137,7 @@ final class ContainerRuleTests: XCTestCase {
         // No level map yet: only the file name gives a box.
         model.refreshContainers()
         XCTAssertTrue(waitUntil { !model.containerCatalog.isEmpty })
-        XCTAssertNil(model.containerCatalog.rows[box17.appendingPathComponent("a.pdf").path])
+        XCTAssertNil(model.containerCatalog.rows[UTF8Key(box17.appendingPathComponent("a.pdf").path)])
 
         model.filter.setContainerFacet(.container, "box 17")
         model.recompute()

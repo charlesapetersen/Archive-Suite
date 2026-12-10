@@ -115,6 +115,63 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         await indexer.closeForTesting()
     }
 
+    /// S-243 (W50.rc2-reader-s243-verify): flagging one spelling flags that row alone, in the ⚑ cell, the flag
+    /// sort, a Flagged rule and the saved set.
+    func testCanonicallyEquivalentPathsKeepSeparateFlags() async throws {
+        let (scratch, _, indexer, model, real, twinPath) = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let twin = try XCTUnwrap(model.library.files.first { $0.path.utf8.elementsEqual(twinPath.utf8) })
+
+        model.flags.setFlag(true, for: real.path)
+        XCTAssertTrue(model.flags.isFlagged(real.path), "the real file is flagged")
+        XCTAssertFalse(model.flags.isFlagged(twinPath), "the twin is not")
+        model.sort = [ARSortDescriptor(field: .flag)]
+        XCTAssertEqual(model.sortMarks().flagged, [UTF8Key(real.path)], "the flag sort puts the real file alone first")
+        var rule = AdvancedSearch()
+        rule.rules = [SearchRule(field: .flagged)]
+        let context = model.ruleContext(for: rule)
+        XCTAssertTrue(rule.matches(real, context), "a Flagged rule matches the real file")
+        XCTAssertFalse(rule.matches(twin, context), "and not the twin")
+
+        // Flagging the twin as well, then unflagging the real file, leaves the twin alone flagged.
+        model.flags.toggleFlag([twinPath])
+        XCTAssertTrue(model.flags.isFlagged(twinPath))
+        model.flags.setFlag(false, for: real.path)
+        XCTAssertFalse(model.flags.isFlagged(real.path), "the real file's flag is off")
+        XCTAssertTrue(model.flags.isFlagged(twinPath), "the twin keeps its own")
+        await indexer.closeForTesting()
+    }
+
+    /// S-243: the saved flags keep each spelling's bytes.
+    func testSavedFlagsKeepEachSpelling() throws {
+        let suite = "ByteDistinctFlags-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let composed = "/scratch/Caf\u{E9}.pdf", decomposed = "/scratch/Cafe\u{301}.pdf"
+        let store = FlagStore(defaults: defaults)
+        store.toggleFlag([composed, decomposed])
+        XCTAssertEqual(store.flagged.count, 2, "both spellings are flagged")
+        store.setFlag(false, for: composed)
+        let reloaded = FlagStore(defaults: defaults)
+        XCTAssertFalse(reloaded.isFlagged(composed), "the composed spelling stays unflagged after a relaunch")
+        XCTAssertTrue(reloaded.isFlagged(decomposed), "the decomposed one stays flagged")
+    }
+
+    /// S-243: two spellings in one folder resolve to the same Container cell (every input to it compares the
+    /// names as Swift strings), but each is its own row in the facet counts.
+    func testCanonicallyEquivalentPathsEachCountInTheContainerFacets() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ByteDistinctContainers-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let composed = root.path + "/Fromm, Box 2, Folder 4 - Caf\u{E9}.pdf"
+        let decomposed = root.path + "/Fromm, Box 2, Folder 4 - Cafe\u{301}.pdf"
+        let catalog = ContainerCatalog.build(treeRoot: root, rootPath: root.path,
+                                             filePaths: [composed, decomposed, root.path + "/Fromm, Box 2, Folder 5 - other.pdf"])
+        XCTAssertEqual(catalog.facetValues(.container).map(\.count), [3], "each spelling counts in Box 2")
+        XCTAssertEqual(catalog.rows.count, 3, "one row per byte-distinct path")
+    }
+
     /// The S-152 fixture: the real `Café.pdf` (as the file system stores it), `Other.pdf` and `Miss.pdf`,
     /// indexed, plus the other spelling's library row and index row (`twinBody`).
     private func makeFixture() async throws

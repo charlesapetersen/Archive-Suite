@@ -164,18 +164,18 @@ extension AppKitTableView {
         }
 
         /// The flagged set the table last drew.
-        private var lastFlagged: Set<String>?
+        private var lastFlagged: Set<UTF8Key>?
 
         /// Redraw the ⚑ cell of every row whose flag changed since the last call, and return those rows. Only
         /// the flag column is reloaded, so a tag cell being edited keeps its field editor.
         @discardableResult
-        func reloadFlagChanges(_ flagged: Set<String>) -> IndexSet {
+        func reloadFlagChanges(_ flagged: Set<UTF8Key>) -> IndexSet {
             defer { lastFlagged = flagged }
             guard let last = lastFlagged, last != flagged, let tableView else { return [] }
             let column = tableView.column(withIdentifier: NSUserInterfaceItemIdentifier("flag"))
             guard column >= 0 else { return [] }
             let changed = last.symmetricDifference(flagged)
-            let rowSet = IndexSet(currentSnapshotIDs.indices.filter { changed.contains(currentSnapshotIDs[$0].path) })
+            let rowSet = IndexSet(currentSnapshotIDs.indices.filter { changed.contains(UTF8Key(currentSnapshotIDs[$0].path)) })
             if !rowSet.isEmpty {
                 tableView.reloadData(forRowIndexes: rowSet, columnIndexes: IndexSet(integer: column))
             }

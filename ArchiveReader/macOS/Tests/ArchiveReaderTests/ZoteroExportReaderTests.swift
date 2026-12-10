@@ -27,7 +27,7 @@ final class ZoteroExportReaderTests: XCTestCase {
             .write(to: box.appendingPathComponent("0003.json"))
 
         let catalog = ContainerCatalog.build(treeRoot: root, rootPath: root.path, filePaths: [pdf.path])
-        let container = NavigationModel.zoteroContainer(catalog.rows[pdf.path])
+        let container = NavigationModel.zoteroContainer(catalog.rows[UTF8Key(pdf.path)])
         XCTAssertEqual(container[.repository], "Hoover Institution Archives")
         XCTAssertEqual(container[.container], "Box 17")
         XCTAssertEqual(NavigationModel.zoteroContainer(nil), [:])

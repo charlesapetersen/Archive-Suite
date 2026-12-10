@@ -739,7 +739,7 @@ extension NavigationModel {
             guard filter.matches(file) else { return false }
             if let ftsPaths, !ftsPaths.contains(UTF8Key(file.path)) { return false }
             if filter.needsAttentionOnly, statuses[UTF8Key(file.path)]?.needsAttention != true { return false }
-            if let containers, !filter.matchesContainer(containers[file.path]) { return false }
+            if let containers, !filter.matchesContainer(containers[UTF8Key(file.path)]) { return false }
             return true
         }
     }

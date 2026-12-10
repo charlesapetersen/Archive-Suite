@@ -210,11 +210,12 @@ enum SortField: String, Sendable, CaseIterable, Codable {
 /// The two sort keys the rows do not carry: which paths are flagged (`FlagStore`) and which need attention
 /// (the content index's format status). Ascending puts the marked rows first.
 struct SortMarks: Sendable {
-    var flagged: Set<String> = []
+    /// By bytes, as `FlagStore` keys flags (S-243).
+    var flagged: Set<UTF8Key> = []
     /// By bytes, as the content index keys format status (S-242).
     var needsAttention: Set<UTF8Key> = []
-    /// Each path's Container cell, for the Container sort; a path with none sorts last.
-    var containers: [String: String] = [:]
+    /// Each path's Container cell, for the Container sort, by bytes; a path with none sorts last.
+    var containers: [UTF8Key: String] = [:]
     /// Each path's Item fields cell, for that column's sort, by bytes; a path with none sorts last.
     var itemFields: [UTF8Key: String] = [:]
 }
@@ -258,9 +259,9 @@ enum LibrarySort {
             case .readState: stringColumns.append((c, files.map { $0.readState?.rawValue }))
             case .subjects:  stringColumns.append((c, ArchiveFile.subjectsSortKeys(files)))
             // 0 or 1, never `Int.max`: an unmarked row is a value, so descending puts it first.
-            case .flag:      columns[c] = files.map { ($0.isCatalogue ? $0.catalogueFlag == true : marks.flagged.contains($0.path)) ? 0 : 1 }
+            case .flag:      columns[c] = files.map { ($0.isCatalogue ? $0.catalogueFlag == true : marks.flagged.contains(UTF8Key($0.path))) ? 0 : 1 }
             case .attention: columns[c] = files.map { marks.needsAttention.contains(UTF8Key($0.path)) ? 0 : 1 }
-            case .container: stringColumns.append((c, files.map { marks.containers[$0.path] }))
+            case .container: stringColumns.append((c, files.map { marks.containers[UTF8Key($0.path)] }))
             case .itemFields: stringColumns.append((c, files.map { $0.isCatalogue ? $0.catalogueItemFieldsText : marks.itemFields[UTF8Key($0.path)] }))
             case .relevance: break
             }
@@ -320,9 +321,9 @@ enum LibrarySort {
             case .fileType:  return string(f.fileType)
             case .readState: return string(f.readState?.rawValue)
             case .subjects:  return string(f.subjectsSortKey)
-            case .flag:      return .int((f.isCatalogue ? f.catalogueFlag == true : marks.flagged.contains(f.path)) ? 0 : 1)
+            case .flag:      return .int((f.isCatalogue ? f.catalogueFlag == true : marks.flagged.contains(UTF8Key(f.path))) ? 0 : 1)
             case .attention: return .int(marks.needsAttention.contains(UTF8Key(f.path)) ? 0 : 1)
-            case .container: return string(marks.containers[f.path])
+            case .container: return string(marks.containers[UTF8Key(f.path)])
             case .itemFields: return string(f.isCatalogue ? f.catalogueItemFieldsText : marks.itemFields[UTF8Key(f.path)])
             case .relevance: return .missing
             }

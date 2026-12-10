@@ -72,7 +72,7 @@ final class LibraryRowPatchTests: XCTestCase {
             [],
         ]
         var marks = SortMarks()
-        marks.flagged = Set(rows.prefix(40).map(\.path))
+        marks.flagged = Set(rows.prefix(40).map { UTF8Key($0.path) })
         for sort in sorts {
             // With no keys `sorted` keeps its input's order, which in the app is always the library's.
             let sorted = LibrarySort.sorted(sort.isEmpty ? rows : rows.shuffled(using: &rng), by: sort, marks: marks)
