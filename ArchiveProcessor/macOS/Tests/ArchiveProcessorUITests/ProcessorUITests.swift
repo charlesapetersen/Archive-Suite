@@ -71,11 +71,20 @@ final class ProcessorUITests: XCTestCase {
         attachScreenshot("processor-intel-model-settings")
 
         openSettings("Advanced")
-        XCTAssertTrue(settings.staticTexts["The scanned-newspaper layout helper requires Apple silicon."].exists)
-        XCTAssertTrue(settings.staticTexts["The handwriting placer requires Apple silicon."].exists)
-        XCTAssertTrue(settings.staticTexts[
+        // Advanced keeps its inactive sections collapsed (4681fcbad): open the two that hold these rows.
+        let newspaper = settings.staticTexts["The scanned-newspaper layout helper requires Apple silicon."]
+        revealInSettings(newspaper)
+        XCTAssertTrue(newspaper.exists)
+        expandAdvancedSection("ap.settings.downloads.disclosure")
+        let placer = settings.staticTexts["The handwriting placer requires Apple silicon."]
+        revealInSettings(placer)
+        XCTAssertTrue(placer.exists)
+        expandAdvancedSection("ap.settings.localSegmenter.disclosure")
+        let segmenter = settings.staticTexts[
             "The segmenter download requires Apple silicon. You can connect to an existing segmenter server."
-        ].exists)
+        ]
+        revealInSettings(segmenter)
+        XCTAssertTrue(segmenter.exists)
         XCTAssertTrue(element("ap.segmentation.local.server").exists)
         XCTAssertFalse(element("ap.sheet.scanNewspaperLayoutDownload").exists)
         XCTAssertFalse(element("ap.sheet.handPlacerDownload").exists)
@@ -298,7 +307,9 @@ final class ProcessorUITests: XCTestCase {
 
     /// The Processing menu opens a mixed-Kind file, whose pages have independent choices and reader groups.
     func testImproveOCRDialogListsTheFileTheKindAndTheReaders() throws {
-        relaunch(extra: ["-APUITestSyntheticSuitePair", "-APUITestMixedKinds"])
+        // An empty store ID in the argument domain reads as no connection whatever the guest's own defaults hold: a
+        // VM exploration session (W50.rc2-vm-explore-processor) left a connected shared folder in them.
+        relaunch(extra: ["-APUITestSyntheticSuitePair", "-APUITestMixedKinds", "-ImproveOCR.supportStoreID", ""])
         XCTAssertTrue(element("ap.ocr.start").waitForExistence(timeout: 10), "the Process Files window is up with the file")
         XCTAssertTrue(app.menuBars.menuItems["Improve OCR…"].exists, "the Processing menu lists Improve OCR…")
         XCTAssertTrue(app.menuBars.menuItems["Improve OCR on Flagged Files…"].exists, "and the flagged-files entry")
@@ -323,7 +334,9 @@ final class ProcessorUITests: XCTestCase {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'ap.reocr.row.typewritten.'"))
         XCTAssertGreaterThan(rows.count, 0, "the first page's Kind still has ranked readers")
         let why = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'needs its shared folder' OR value CONTAINS 'needs its shared folder'"))
-        XCTAssertTrue(why.firstMatch.waitForExistence(timeout: 5), "Run says why it is not offered: the shared folder is not connected")
+        let blocker = element("ap.reocr.blocker")
+        XCTAssertTrue(why.firstMatch.waitForExistence(timeout: 5),
+                      "Run says why it is not offered: the shared folder is not connected; it says: \(renderedText(of: blocker))")
         XCTAssertFalse(element("ap.reocr.run").isEnabled, "Run is not offered until the folder is connected")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(dialog.waitForNonExistence(timeout: 5), "Escape closes it")
@@ -396,17 +409,22 @@ final class ProcessorUITests: XCTestCase {
 
     func testInstitutionalComputingImportOffersNeutralFolderChooser() throws {
         relaunch(extra: ["-APUITestSyntheticMultiPagePDF"])
+        // Outside cluster mode the import lives in Processing ▸ Import Institutional Compute Text… (W52.ux-processor-calm),
+        // so the Files tab keeps no permanent row for it.
         let choose = element("ap.ocr.institutionalComputeChoose")
-        XCTAssertTrue(choose.waitForExistence(timeout: 10), "a direct run with inputs offers the cluster import")
-        XCTAssertEqual(choose.label, "Use institutional computing text…")
+        XCTAssertTrue(element("ap.ocr.start").waitForExistence(timeout: 10))
+        XCTAssertFalse(choose.exists, "the inline import stays out of the Files tab outside cluster mode")
         attachScreenshot("processor-institutional-computing-import")
-        choose.click()
+        app.menuBars.menuBarItems["Processing"].firstMatch.click()
+        let command = app.menuItems["Import Institutional Compute Text…"].firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 5) && command.isEnabled, "the Processing menu offers the cluster import")
+        command.click()
         let confirm = app.buttons["Use This Folder"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the import must open the folder chooser")
         attachScreenshot("processor-institutional-computing-folder")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "Escape dismisses the folder chooser")
-        XCTAssertTrue(choose.exists, "cancelling leaves the next run without an import")
+        XCTAssertFalse(element("ap.ocr.institutionalComputeSummary").exists, "cancelling leaves the next run without an import")
     }
 
     /// W46.seg-check-context: a flagged pass with a scrolling run of pages and the central pair marked. Done waits for every gap's answer, an
@@ -697,6 +715,7 @@ final class ProcessorUITests: XCTestCase {
         let filesCost = element("ap.ocr.localAgentCost")
         XCTAssertTrue(waitUntil(10) { self.renderedText(of: filesCost).contains("Claude Code bills its API key") },
                       "Process Files cost display: \(renderedText(of: filesCost))")
+        showCostBreakdown()
         XCTAssertTrue(renderedText(of: element("ap.ocr.localAgentPacing")).contains("cost Claude Code reports"))
         openSettings("Processing")
         XCTAssertTrue(waitUntil(10) { self.renderedText(of: self.element("ap.settings.costPane"))
@@ -710,6 +729,7 @@ final class ProcessorUITests: XCTestCase {
         let filesCost = element("ap.ocr.localAgentCost")
         XCTAssertTrue(waitUntil(10) { self.renderedText(of: filesCost).contains("Included in your subscription") },
                       "the OCR Files card must state the detected subscription cost model")
+        showCostBreakdown()
         XCTAssertTrue(renderedText(of: element("ap.ocr.localAgentPacing")).contains("paces and resumes"),
                       "the OCR Files card must explain subscription-window pacing")
         // W40.fix-processor-localagent-key: the UI test saves no key, and the Local Agent needs none, so with a
@@ -876,7 +896,11 @@ final class ProcessorUITests: XCTestCase {
         let mode = element("ap.ocr.taggingMode")
         XCTAssertTrue(waitUntil { renderedText(of: mode) == "No tagging" },
                       "the main-window summary follows the preference in Settings")
-        XCTAssertTrue(waitUntil { renderedText(of: element("ap.ocr.reOCRExplanation")) == "Skip tagging entirely." })
+        // The Setup summary names the mode; its explanation line now appears only when a mode cannot run (4681fcbad).
+        XCTAssertTrue(waitUntil {
+            let line = element("ap.ocr.reOCRExplanation")
+            return !line.exists || renderedText(of: line) == "Skip tagging entirely."
+        }, "the cannot-run line clears: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
 
         let batchReason = element("ap.settings.batchModeUnavailable")
         XCTAssertTrue(batchReason.waitForExistence(timeout: 5), "Apple Vision must say batch mode is not used")
@@ -1088,7 +1112,13 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testGemmaOfferDisclosesSizeAndCanBeDismissed() {
-        relaunch(extra: ["-APUITestGemmaOffer"])
+        relaunch(extra: ["-APUITestGemmaOffer", "-readContainerLabels", "YES"])
+        // The offer is for label reading, so it shows on Live Capture only (4681fcbad), not over Process Files.
+        XCTAssertFalse(app.buttons["ap.gemma.download"].exists, "Process Files carries no Gemma banner")
+        let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+        guard let live = [main.radioButtons["Live Capture"], main.buttons["Live Capture"]].first(where: { $0.exists })
+        else { return XCTFail("Live Capture tab is missing") }
+        live.click()
 
         XCTAssertTrue(app.buttons["ap.gemma.download"].waitForExistence(timeout: 10))
         attachScreenshot("processor-gemma-offer")
@@ -1192,6 +1222,7 @@ final class ProcessorUITests: XCTestCase {
     /// Cancel and no caret in the field). Since W46.settings-layers the prompt is New Project's; Escape writes nothing.
     func testNewProjectTakesTheNameWithoutAClick() throws {
         openSettings("Processing")
+        openScopeDisclosure()
         let save = app.buttons["New project…"]
         XCTAssertTrue(save.waitForExistence(timeout: 10), "Settings must offer New project")
         save.click()
@@ -1434,10 +1465,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: settings), saved)
         openSettings("Processing")
         let answer = app.buttons["Answer again…"]
-        if !answer.exists {
-            let scopeDisclosure = app.descendants(matching: .any)["ap.settings.scopeDisclosure"].firstMatch
-            if scopeDisclosure.waitForExistence(timeout: 5) { scopeDisclosure.click() }
-        }
+        if !answer.exists { app.expandScopeDisclosure() }
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.click()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
@@ -1518,6 +1546,10 @@ final class ProcessorUITests: XCTestCase {
             let readFolders = app.buttons["Preserve Folder Tree"]
             XCTAssertTrue(readFolders.waitForExistence(timeout: 5))
             readFolders.click()
+            XCTAssertTrue(readFolders.waitForNonExistence(timeout: 5))
+            // The drop no longer opens the Advisor by itself (4681fcbad): it is in Processing ▸.
+            app.menuBars.menuBarItems["Processing"].firstMatch.click()
+            app.menuItems["Accuracy & Cost Advisor…"].firstMatch.click()
             let title = "Compare routes & trade-offs: the collection “\(folder.lastPathComponent)”"
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         }
@@ -1549,6 +1581,32 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(try Data(contentsOf: second.appendingPathComponent(settingsPath)).isEmpty)
     }
 
+    /// Scrolls Settings down until `element` is in the accessibility tree; a Form leaves rows below the fold out.
+    private func revealInSettings(_ element: XCUIElement) {
+        let pane = app.settingsWindow.scrollViews.firstMatch
+        for _ in 0..<25 where !(element.exists && element.isHittable) { pane.scroll(byDeltaX: 0, deltaY: -200) }
+    }
+
+    private func expandAdvancedSection(_ id: String) {
+        let button = app.settingsWindow.descendants(matching: .any)[id].firstMatch
+        revealInSettings(button)
+        XCTAssertTrue(button.exists, "Advanced has \(id)")
+        if "\(button.value ?? "")" != "expanded" { button.click() }
+        XCTAssertTrue(waitUntil { "\(button.value ?? "")" == "expanded" }, "\(id) opens")
+    }
+
+    /// Cost Estimate keeps two lines; its notes are behind Show breakdown (4681fcbad).
+    private func showCostBreakdown() {
+        let toggle = element("ap.ocr.costBreakdownToggle")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Cost Estimate offers its breakdown")
+        if toggle.label == "Show breakdown" { toggle.click() }
+    }
+
+    /// Scope is collapsed until a collection is customized (4681fcbad); its rows hold the collection's questions.
+    private func openScopeDisclosure() {
+        if !app.buttons["New project…"].exists { app.expandScopeDisclosure() }
+    }
+
     private func chooseCollection(_ folder: URL) {
         app.typeKey("o", modifierFlags: [.command, .shift])
         app.selectPathInOpenPanel(folder, button: "Select Output Folder")
@@ -1562,6 +1620,7 @@ final class ProcessorUITests: XCTestCase {
     /// W46.settings-interviews: Settings' collection section opens the collection interview, and Skip saves nothing.
     func testCollectionInterviewOpensFromSettings() throws {
         openSettings("Processing")
+        openScopeDisclosure()
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10), "a collection with no answers must offer the interview")
         answer.click()
@@ -1588,6 +1647,7 @@ final class ProcessorUITests: XCTestCase {
     /// W46.settings-interviews: a new project is asked about its material as soon as it is named.
     func testNewProjectAsksAboutItsMaterial() throws {
         openSettings("Processing")
+        openScopeDisclosure()
         let newProject = app.buttons["New project…"]
         XCTAssertTrue(newProject.waitForExistence(timeout: 10), "Settings must offer New project")
         newProject.click()
@@ -1972,8 +2032,11 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.click()
         XCTAssertTrue(app.staticTexts["Listening (Wi-Fi / USB)"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Drive off — check Settings › Capture"].exists)
+        // A client ID without a saved sign-in is not a configured relay, so no Drive status takes room (f903bbdd1,
+        // progressive disclosure), and wired capture listens without waiting on Drive.
+        XCTAssertFalse(app.staticTexts["Drive off — check Settings › Capture"].exists)
         XCTAssertFalse(app.staticTexts["Drive starting…"].exists)
+        XCTAssertFalse(app.staticTexts["Watching Drive"].exists)
         attachScreenshot("live-wired-start-drive-unavailable")
         app.buttons["Stop"].click()
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -2002,7 +2065,10 @@ final class ProcessorUITests: XCTestCase {
             let staged = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '(1)' AND enabled == true"),
                                                    object: finish)
             XCTAssertEqual(XCTWaiter.wait(for: [staged], timeout: 30), .completed)
-            XCTAssertTrue(app.staticTexts["Drive starting…"].exists)
+            // The fixture's receiver has failed, and a failed Drive watcher is no longer "starting" (77d1cab2c,
+            // CaptureSession.relayReceiverDidFail); with no saved sign-in no Drive row takes room (f903bbdd1).
+            XCTAssertFalse(app.staticTexts["Drive starting…"].exists, "a failed watcher is not shown as starting")
+            XCTAssertFalse(app.staticTexts["Watching Drive"].exists)
             let originals = try Set(files(in: backup, endingIn: ["jpg", "jpeg"]).map { try Data(contentsOf: $0) })
             XCTAssertEqual(originals.count, 2, "both distinct wired originals are in the scratch backup")
             finish.click()
@@ -2048,13 +2114,14 @@ final class ProcessorUITests: XCTestCase {
         let cancelled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: wait)
         XCTAssertEqual(XCTWaiter.wait(for: [cancelled], timeout: 5), .completed)
         let notice = element("live.finish-notice")
-        XCTAssertTrue(notice.label.contains("Finish cancelled"), notice.label)
+        // The notice's words are in its value on macOS 27.2 (the label is empty), so read whichever carries them.
+        XCTAssertTrue(renderedText(of: notice).contains("Finish cancelled"), renderedText(of: notice))
 
         let finish = element("live.finish")
         finish.click()
         XCTAssertTrue(wait.waitForExistence(timeout: 5), "retry still waits until the receiver works")
         XCTAssertTrue(notice.waitForExistence(timeout: 15), "a stalled Cloud check must time out")
-        XCTAssertTrue(notice.label.contains("timed out waiting for photos"), notice.label)
+        XCTAssertTrue(waitUntil { self.renderedText(of: notice).contains("timed out waiting for photos") }, renderedText(of: notice))
         XCTAssertFalse(wait.exists)
         XCTAssertFalse(finalize.exists, "timeout must never bypass the Cloud queue check")
         XCTAssertTrue(clear.isEnabled && finish.isEnabled)
@@ -2079,7 +2146,7 @@ final class ProcessorUITests: XCTestCase {
             "FILERELAY_RELAYROOT": relayRoot.path,
             "FILERELAY_TESTOUT": relayOut.path,
             "FILERELAY_TESTDONE": done.path
-        ])
+        ], expectsWindow: false)   // a FileRelay test launch is windowless (ProcessorAppDelegate.launchesWindowlessTest)
 
         let deadline = Date().addingTimeInterval(30)
         while !FileManager.default.fileExists(atPath: done.path), Date() < deadline {
@@ -2097,7 +2164,8 @@ final class ProcessorUITests: XCTestCase {
         }, "the real relay receiver must quarantine both files for an empty group ID")
     }
 
-    private func relaunch(extra: [String] = [], environment: [String: String] = [:], outputFolder: URL? = nil) {
+    private func relaunch(extra: [String] = [], environment: [String: String] = [:], outputFolder: URL? = nil,
+                          expectsWindow: Bool = true) {
         app.terminate()
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode",
@@ -2107,6 +2175,7 @@ final class ProcessorUITests: XCTestCase {
         app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = scratchRoot.appendingPathComponent("state").path
         environment.forEach { app.launchEnvironment[$0.key] = $0.value }
         app.launch()
+        guard expectsWindow else { return }
         app.activate()
         guard app.windows.firstMatch.waitForExistence(timeout: 10) else {
             // The gate recognizes this marker as a VM/keychain-launch infrastructure failure, keeps this

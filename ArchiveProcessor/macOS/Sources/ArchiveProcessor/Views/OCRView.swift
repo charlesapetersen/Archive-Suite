@@ -612,7 +612,9 @@ struct OCRView: View {
         }
         .onAppear {
             refreshKeyAvailability()
-            if !KeychainHelper.isHeadlessTestMode { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+            // Read under a headless test launch too: KeychainHelper answers from the test's stand-in keys there, and
+            // the routes carry the local segmenter's missing-model reason and the OpenRouter key's presence.
+            segmentationRoutes = SegmentationRoutes.currentPreselecting()
             // W41.app-openrouter-unmeasured: with an OpenRouter key, read its prices and listing before an estimate
             // that picks an OpenRouter model shows, so the estimate and price ceiling match the listing.
             if !KeychainHelper.isHeadlessTestMode, selectedProvider == .openrouter || segmentationRoutes.hasOpenRouterKey {
@@ -783,7 +785,7 @@ struct OCRView: View {
             // scene-phase transition at all.)
             guard phase == .active else { return }
             refreshKeyAvailability()
-            if !KeychainHelper.isHeadlessTestMode { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+            segmentationRoutes = SegmentationRoutes.currentPreselecting()
             if let path = UserDefaults.standard.string(forKey: DefaultsKeys.outputDirectory), FileManager.default.fileExists(atPath: path) {
                 outputDirectory = URL(fileURLWithPath: path)
             }

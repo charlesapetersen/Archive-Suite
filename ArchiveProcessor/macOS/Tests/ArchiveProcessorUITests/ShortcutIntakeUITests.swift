@@ -31,7 +31,9 @@ final class ShortcutIntakeUITests: XCTestCase {
         XCTAssertTrue(liveStart.waitForNonExistence(timeout: 10), "The shortcut should return to Process Files")
         XCTAssertTrue(window.staticTexts[files[0].lastPathComponent].waitForExistence(timeout: 10),
                       "The shortcut's file must reach the newly mounted Process Files list")
-        expectDialog(containing: "Queued for Process Files")
+        // Process Files stays mounted behind Live Capture (ContentView keeps OCRView with isActive), so the
+        // shortcut is admitted at once rather than queued for a view that has not mounted.
+        expectDialog(containing: "Added 1 file")
 
         sendShortcut()
         expectDialog(containing: "refused the selection")

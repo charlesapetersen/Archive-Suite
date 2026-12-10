@@ -138,7 +138,13 @@ final class MoneyJourneyUITests: XCTestCase {
 
         XCTAssertTrue(recovery.waitForNonExistence(timeout: 5))
         XCTAssertTrue(start.isEnabled)
-        XCTAssertTrue(text(containing: "Apple Vision transcribes locally with no API key or network request.").exists)
+        XCTAssertTrue(renderedText(element("ap.ocr.appleVisionCost")).hasPrefix("Free"))
+        // Cost Estimate keeps two lines; the reading note is behind Show breakdown (4681fcbad).
+        let breakdown = element("ap.ocr.costBreakdownToggle")
+        revealInCostPanel(breakdown)
+        breakdown.click()
+        XCTAssertTrue(text(containing: "Apple Vision transcribes locally with no API key or network request.").waitForExistence(timeout: 5))
+        breakdown.click()
         XCTAssertTrue(try requestRecords().isEmpty)
         assertStartControlsVisible(in: main, controls: [start])
         XCTAssertTrue(start.isHittable)
@@ -352,8 +358,12 @@ final class MoneyJourneyUITests: XCTestCase {
         let row = element("ap.ocr.pageKind")
         XCTAssertTrue(row.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(row.title.contains("→ \(name)"), row.title)
+        // On Apple Vision the batch's page readers are in Cost Estimate's breakdown (4681fcbad).
+        let breakdown = element("ap.ocr.costBreakdownToggle")
+        revealInCostPanel(breakdown)
+        breakdown.click()
         let readers = element("ap.ocr.pageKindBatch")
-        XCTAssertTrue(readers.exists)
+        XCTAssertTrue(readers.waitForExistence(timeout: 5))
         revealInCostPanel(readers)
         XCTAssertTrue(text(containing: "2 by \(name)").exists, "the caption counts the pages it reads")
         shot("kind-split-mac-file-list")
@@ -456,15 +466,12 @@ final class MoneyJourneyUITests: XCTestCase {
 
         let settings = app.showSettingsWindow()
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        let setup = settings.buttons["Answer the setup questions…"]
-        reveal(setup, in: settings.scrollViews.firstMatch)
-        setup.click()
-        let sheet = settings.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
-        let ledger = text(containing: "Process Files and Live Capture count requests as they are sent.")
-        XCTAssertTrue(ledger.waitForExistence(timeout: 10))
-        reveal(ledger, in: sheet.scrollViews.firstMatch)
-        XCTAssertTrue(text(containing: "list-price estimate").exists)
+        // The month's total is under the Spending limit on Processing since the setup questions became Quick Start
+        // (4681fcbad). Requests counted at list price mark the total "about".
+        let spent = element("ap.settings.monthSpent")
+        XCTAssertTrue(spent.waitForExistence(timeout: 10), "a monthly limit shows what this month has spent")
+        reveal(spent, in: settings.scrollViews.firstMatch)
+        XCTAssertTrue(renderedText(spent).hasPrefix("Spent this month: about $"), renderedText(spent))
         shot("monthly-paid-request-ledger")
     }
 

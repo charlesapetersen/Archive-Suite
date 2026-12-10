@@ -560,11 +560,14 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "settings-collection-scope-dd-mm")
 
         // Expand Scope disclosure to switch back to General defaults.
-        let scopeDisclosure = settings.descendants(matching: .any)["ap.settings.scopeDisclosure"].firstMatch
-        for _ in 0..<15 where !scopeDisclosure.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 300) }
-        let scope = settings.descendants(matching: .any)["ap.settings.scope"].firstMatch
-        if !scope.exists { scopeDisclosure.click() }
-        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        // Inside the Scope disclosure every control carries the disclosure's identifier (measured in the macOS 27.2
+        // VM), so the Editing picker is the pop-up there that names a scope.
+        let scope = settings.popUpButtons.matching(NSPredicate(
+            format: "identifier == 'ap.settings.scopeDisclosure' AND (value BEGINSWITH 'Collection: ' OR value == 'General defaults')"
+        )).firstMatch
+        if !scope.exists { app.expandScopeDisclosure() }
+        XCTAssertTrue(scope.waitForExistence(timeout: 5), settings.debugDescription)
+        bringIntoView(scope, in: settings)
         scope.click()
         app.menuItems["General defaults"].firstMatch.click()
         let monthFirst = settings.radioButtons["MM/DD (US)"].firstMatch
@@ -573,7 +576,8 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "settings-general-scope-mm-dd")
 
         // Back on the collection, Reset returns it to the inherited value.
-        for _ in 0..<15 where !scope.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 300) }
+        if !scope.exists { app.expandScopeDisclosure() }
+        bringIntoView(scope, in: settings)
         scope.click()
         app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Collection: ")).firstMatch.click()
         for _ in 0..<15 where !reset.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -150) }
@@ -676,7 +680,14 @@ final class SettingsTabsUITests: XCTestCase {
         }
         let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
         let cloudPreset = settings.buttons["ap.settings.preset.cloud"].firstMatch
-        let cloudItem = app.menuItems.matching(NSPredicate(format: "title CONTAINS %@", " · ")).firstMatch
+        // With no key every cloud model is in the picker's "More cloud models…" submenu (S-220): open it and take
+        // one exact reader there, not the first middle-dot row anywhere in the menus.
+        let moreCloud = reader.menuItems["More cloud models…"].firstMatch
+        let cloudItem = reader.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Gemini · ")).firstMatch
+        func openCloudModels() {
+            XCTAssertTrue(moreCloud.waitForExistence(timeout: 5), "the picker has its cloud submenu")
+            moreCloud.hover()
+        }
         let cliItem = app.menuItems.matching(NSPredicate(format: "title ENDSWITH %@", "on its own sign-in")).firstMatch
 
         setKeep(true)
@@ -691,11 +702,13 @@ final class SettingsTabsUITests: XCTestCase {
         reader.click()
         XCTAssertTrue(app.menuItems["Apple Vision (on this Mac)"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.menuItems["Apple Vision (on this Mac)"].firstMatch.isEnabled, "a reader on this Mac stays offered")
-        XCTAssertTrue(cloudItem.exists && !cloudItem.isEnabled, "a cloud reader is grayed out: \(cloudItem.debugDescription)")
-        XCTAssertFalse(cloudItem.label.contains("add key in Accounts"), "grayed-out models show their names without repeated setup instructions")
         XCTAssertTrue(cliItem.exists && !cliItem.isEnabled, "the subscription CLI is grayed out")
+        openCloudModels()
+        XCTAssertTrue(cloudItem.waitForExistence(timeout: 5) && !cloudItem.isEnabled, "a cloud reader is grayed out: \(cloudItem.debugDescription)")
+        XCTAssertFalse(cloudItem.label.contains("add key in Accounts"), "grayed-out models show their names without repeated setup instructions")
         shoot(settings, "settings-keep-pages-on-mac-grayed")
-        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])   // the submenu
+        app.typeKey(.escape, modifierFlags: [])   // the picker
         XCTAssertTrue(text(of: reader).contains("Apple Vision"), "a grayed reader cannot be chosen: \(text(of: reader))")
 
         setKeep(false)
@@ -703,7 +716,10 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(banner.exists)
         revealReader(reader, in: settings)
         reader.click()
-        XCTAssertTrue(cloudItem.waitForExistence(timeout: 5) && cloudItem.isEnabled, "a cloud reader can be chosen again")
+        openCloudModels()
+        XCTAssertTrue(cloudItem.waitForExistence(timeout: 5) && cloudItem.isEnabled,
+                      "a cloud reader can be chosen again: \(cloudItem.debugDescription)")
+        app.typeKey(.escape, modifierFlags: [])
         app.typeKey(.escape, modifierFlags: [])
         setKeep(true)   // the built-in default, for the next test in this guest
     }
@@ -912,6 +928,16 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         LayoutGuard.waitUntilSettled(settings)
         shoot(settings, "w52-calm-settings-advanced")
+    }
+
+    /// Scrolls the Settings pane toward `element` until it can be clicked: Scope sits above the date rows, which are
+    /// below the first screen, so a fixed direction overshoots one or the other.
+    private func bringIntoView(_ element: XCUIElement, in settings: XCUIElement) {
+        let pane = settings.scrollViews.firstMatch
+        for _ in 0..<20 where !element.isHittable {
+            pane.scroll(byDeltaX: 0, deltaY: element.frame.midY < pane.frame.midY ? 150 : -150)
+        }
+        XCTAssertTrue(element.isHittable, "\(element.identifier) should scroll into view")
     }
 
     private func revealReader(_ reader: XCUIElement, in settings: XCUIElement) {

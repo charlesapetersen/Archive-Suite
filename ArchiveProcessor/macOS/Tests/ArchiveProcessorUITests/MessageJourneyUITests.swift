@@ -329,7 +329,12 @@ final class MessageJourneyUITests: XCTestCase {
             XCTAssertTrue(preserve.waitForExistence(timeout: 5))
             shot("\(slug)-intake")
             preserve.click()
+            XCTAssertTrue(preserve.waitForNonExistence(timeout: 5))
+            // A collection's first drop no longer opens the Advisor by itself (4681fcbad): it is in Processing ▸.
             let save = element("ap.advisor.save")
+            XCTAssertFalse(save.exists, "the folder drop does not pop the Advisor")
+            app.menuBars.menuBarItems["Processing"].firstMatch.click()
+            app.menuItems["Accuracy & Cost Advisor…"].firstMatch.click()
             XCTAssertTrue(save.waitForExistence(timeout: 10))
             XCTAssertTrue(save.isEnabled)
             XCTAssertTrue(element("ap.advisor.apply").isEnabled)
