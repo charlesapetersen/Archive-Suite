@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 RUNTIME_ROOT = Path("/content")
 VLLM = "vllm==0.31.0"
@@ -64,6 +64,15 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
     raise RuntimeError("Local OCR engine startup failed")
 
 
+def failure(sha: str, reason: str) -> dict:
+    """A failed page carries only its hash and a short status, never page text."""
+    reason = re.sub(r"[^a-z-]", "", reason.lower())[:24] or "unknown"
+    return {"sha256": sha, "failed": reason}
+
+
+ERROR_STREAK = 3
+
+
 class Reader:
     def __init__(self, route: str, model: str):
         self.route, self.model = route, model
@@ -86,13 +95,13 @@ class Reader:
             raise ValueError("Uploaded JPEG failed SHA-256 verification")
         reply, meta = self.reader.read(image, timeout=300)
         if meta["status"] != "ok" or not reply or not reply.get("parsed"):
-            return None
-        if any(status in {"error", "timeout", "repetition"} and count
-               for status, count in meta.get("region_status", {}).items()):
-            return None
+            return failure(sha, str(meta["status"]) if meta["status"] != "ok" else "unparsed")
+        for status in ("error", "timeout", "repetition"):
+            if meta.get("region_status", {}).get(status):
+                return failure(sha, "region-" + status)
         text = reply["parsed"].get("text")
         if not isinstance(text, str) or not text.strip():
-            return None
+            return failure(sha, "blank")
         return {"sha256": sha, "text": text, "model": self.model,
                 "route": self.route, "cluster": "Google Colab"}
 
@@ -101,20 +110,32 @@ class Reader:
             raise ValueError("Unexpected checkpoint filename")
         with ZipFile(RUNTIME_ROOT / "w49-images.zip") as bundle, (
             RUNTIME_ROOT / filename
-        ).open("xb") as results, ThreadPoolExecutor(max_workers=12) as executor:
-            jobs = [executor.submit(self._read, bundle, sha) for sha in keys]
-            failed = 0
-            for job in as_completed(jobs):
-                try:
-                    row = job.result()
-                except Exception:
-                    failed += 1
-                    continue
-                if row is None:
-                    failed += 1
-                    continue
-                results.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
+        ).open("xb") as results:
+            executor = ThreadPoolExecutor(max_workers=12)
+            try:
+                jobs = {executor.submit(self._read, bundle, sha): sha for sha in keys}
+                held = []  # 'error' means no answer. A run of them is a dead server, not a set of bad pages.
+                for job in as_completed(jobs):
+                    try:
+                        row = job.result()
+                    except (ValueError, KeyError, BadZipFile):
+                        raise  # Hash or upload integrity: the pack itself is wrong, so stop the batch.
+                    except Exception:
+                        # A bad page must not end the runtime's batch. The Mac decides whether to retry or escalate.
+                        row = failure(jobs[job], "exception")
+                    if row.get("failed") in {"error", "exception"}:
+                        held.append(row)
+                        if len(held) >= ERROR_STREAK:
+                            raise RuntimeError("The OCR server stopped answering")
+                        continue
+                    for line in (*held, row):
+                        results.write(json.dumps(line, ensure_ascii=False).encode() + b"\n")
+                    held = []
+                    results.flush()
+                    os.fsync(results.fileno())
+                for line in held:
+                    results.write(json.dumps(line, ensure_ascii=False).encode() + b"\n")
                 results.flush()
                 os.fsync(results.fileno())
-        if failed:
-            raise RuntimeError(f"{failed} pages did not produce a full transcript")
+            finally:
+                executor.shutdown(wait=True, cancel_futures=True)

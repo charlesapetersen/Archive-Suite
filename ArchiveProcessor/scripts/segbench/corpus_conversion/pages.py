@@ -162,7 +162,7 @@ def classify(manifest_file, state, tool, *, limit=None):
 
 def recheck_unknown(manifest, state, tool, *, limit=None):
     """Retry old unknown calls before downstream work binds to their image hashes."""
-    for name in ("usage.jsonl", "transcripts.jsonl"):
+    for name in ("usage.jsonl", "transcripts.jsonl", "failures.jsonl"):
         journal = state / name
         if journal.exists() and journal.stat().st_size:
             raise ValueError("classification cannot change after Colab or OCR work starts")

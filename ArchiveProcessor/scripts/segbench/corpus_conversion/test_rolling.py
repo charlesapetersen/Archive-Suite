@@ -59,6 +59,25 @@ class Runtime(rolling.LocalTransport):
         return self.usage()
 
 
+class FailingRuntime(Runtime):
+    """Report scripted page failures the way the remote worker does: hash and status only."""
+
+    def __init__(self, failures):
+        super().__init__()
+        self.failures = {key: list(reasons) for key, reasons in failures.items()}
+
+    def process(self, runtime, route, archive, keys, accept):
+        with ZipFile(archive) as bundle:
+            for sha in keys:
+                bundle.read(sha + ".jpg")
+                reasons = self.failures.get((sha, route))
+                if reasons:
+                    accept({"sha256": sha, "failed": reasons.pop(0)})
+                else:
+                    accept({"sha256": sha, "text": "Page text", "route": route,
+                            "cluster": self.cluster, "model": self.model(route)})
+
+
 class RollingTest(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -304,9 +323,9 @@ class RollingTest(unittest.TestCase):
         self.assertEqual(calls[0], ("new", "-s", "as-w49-owned", "--gpu", "A100", "--high-mem"))
         self.assertEqual([item[0] for item in calls], ["new", "usage", "exec"])
 
-    def test_remote_worker_keeps_successes_when_a_page_fails(self):
+    def test_remote_worker_reports_a_failed_page_and_keeps_reading(self):
         folder = Path(self.scratch.name)
-        pages = [page(i) for i in range(3)]
+        pages = [page(i) for i in range(4)]
         with ZipFile(folder / "w49-images.zip", "w") as bundle:
             for item in pages:
                 bundle.writestr(item["sha256"] + ".jpg", item["image"])
@@ -315,17 +334,109 @@ class RollingTest(unittest.TestCase):
             def read(self, source, timeout):
                 if source == pages[1]["image"]:
                     raise RuntimeError("Injected worker error")
+                if source == pages[2]["image"]:
+                    return None, {"status": "loop"}
                 return {"parsed": {"text": "Scratch text"}}, {"status": "ok"}
 
         worker = rolling_remote.Reader.__new__(rolling_remote.Reader)
         worker.route = "routine"
         worker.model = "Offline model"
         worker.reader = FakeReader()
-        with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaisesRegex(RuntimeError, "1 pages"):
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder):
             worker.process([item["sha256"] for item in pages], "w49-results-0.jsonl")
-        saved = [json.loads(line) for line in (folder / "w49-results-0.jsonl").read_bytes().splitlines()]
-        self.assertEqual({row["sha256"] for row in saved}, {pages[0]["sha256"], pages[2]["sha256"]})
+        saved = {row["sha256"]: row for row in map(json.loads, (folder / "w49-results-0.jsonl").read_bytes().splitlines())}
+        self.assertEqual(saved[pages[1]["sha256"]], {"sha256": pages[1]["sha256"], "failed": "exception"})
+        self.assertEqual(saved[pages[2]["sha256"]], {"sha256": pages[2]["sha256"], "failed": "loop"})
+        self.assertEqual(saved[pages[3]["sha256"]]["text"], "Scratch text")
 
+    def test_remote_worker_stops_on_an_integrity_error(self):
+        folder = Path(self.scratch.name)
+        item = page(1)
+        with ZipFile(folder / "w49-images.zip", "w") as bundle:
+            bundle.writestr(item["sha256"] + ".jpg", b"altered")
+        worker = rolling_remote.Reader.__new__(rolling_remote.Reader)
+        worker.reader = None
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaisesRegex(ValueError, "SHA-256"):
+            worker.process([item["sha256"]], "w49-results-0.jsonl")
+
+    def test_remote_worker_stops_when_the_server_stops_answering(self):
+        folder = Path(self.scratch.name)
+        pages = [page(i) for i in range(5)]
+        with ZipFile(folder / "w49-images.zip", "w") as bundle:
+            for item in pages[:4]:
+                bundle.writestr(item["sha256"] + ".jpg", item["image"])
+
+        class DeadServer:
+            def read(self, source, timeout):
+                return None, {"status": "error"}
+
+        worker = rolling_remote.Reader.__new__(rolling_remote.Reader)
+        worker.route, worker.model, worker.reader = "routine", "Offline model", DeadServer()
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder), \
+                self.assertRaisesRegex(RuntimeError, "stopped answering"):
+            worker.process([item["sha256"] for item in pages[:4]], "w49-results-0.jsonl")
+        # No page is charged a failed attempt for the server's outage.
+        self.assertEqual((folder / "w49-results-0.jsonl").read_bytes(), b"")
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaises(KeyError):
+            worker.process([pages[4]["sha256"]], "w49-results-1.jsonl")
+
+    def test_failed_routine_page_escalates_to_hard_in_the_same_run(self):
+        pages = [page(i) for i in range(3)]
+        runtime = FailingRuntime({(pages[1]["sha256"], "routine"): ["loop"]})
+        result = rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(result[pages[1]["sha256"]]["route"], "hard")
+        self.assertEqual({result[p["sha256"]]["route"] for p in (pages[0], pages[2])}, {"routine"})
+        self.assertEqual([event[2] for event in runtime.history if event[0] == "start"], ["routine", "hard"])
+        failures = [json.loads(line) for line in (self.state / "failures.jsonl").read_bytes().splitlines()]
+        self.assertEqual(failures, [{"sha256": pages[1]["sha256"], "route": "routine", "model": "Local scratch OCR",
+                                     "cluster": runtime.cluster, "failed": "loop"}])
+        self.assertNotIn("text", failures[0])
+        # The resumed run accepts the escalated transcript and starts nothing.
+        self.assertEqual(rolling.run_pages(pages, self.state, runtime), result)
+        self.assertEqual(len(runtime.history), 4)
+
+    def test_transient_failure_retries_the_same_route_once(self):
+        pages = [page(1)]
+        sha = pages[0]["sha256"]
+        runtime = FailingRuntime({(sha, "routine"): ["error"]})
+        with self.assertRaisesRegex(rolling.RollingError, r"1 pages have no transcript yet \(error 1\)"):
+            rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(rolling.run_pages(pages, self.state, runtime)[sha]["route"], "routine")
+        runtime = FailingRuntime({(sha, "routine"): ["error", "exception"]})
+        other = Path(self.scratch.name) / "other"
+        with self.assertRaises(rolling.RollingError):
+            rolling.run_pages(pages, other, runtime)
+        self.assertEqual(rolling.run_pages(pages, other, runtime)[sha]["route"], "hard")
+
+    def test_page_the_hard_route_cannot_read_is_reported_and_not_resubmitted(self):
+        pages = [page(1, kind="handwritten"), page(2)]
+        runtime = FailingRuntime({(pages[0]["sha256"], "hard"): ["blank"]})
+        with self.assertRaisesRegex(rolling.RollingError, r"1 pages have no transcript yet \(blank 1\)"):
+            rolling.run_pages(pages, self.state, runtime)
+        starts = len(runtime.history)
+        with self.assertRaisesRegex(rolling.RollingError, "blank 1"):
+            rolling.run_pages(pages, self.state, runtime)
+        self.assertEqual(len(runtime.history), starts)
+        transcripts = (self.state / "transcripts.jsonl").read_bytes().splitlines()
+        self.assertEqual([json.loads(row)["sha256"] for row in transcripts], [pages[1]["sha256"]])
+
+    def test_another_readers_failures_do_not_escalate_a_page(self):
+        pages = [page(1)]
+        rolling.private_state(self.state)
+        self.state.mkdir(mode=0o700, exist_ok=True)
+        fd = os.open(self.state / "failures.jsonl", os.O_WRONLY | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(json.dumps({"sha256": pages[0]["sha256"], "route": "routine", "model": "Other model",
+                                     "cluster": "Google Colab", "failed": "loop"}).encode() + b"\n")
+        self.assertEqual(rolling.run_pages(pages, self.state, Runtime())[pages[0]["sha256"]]["route"], "routine")
+
+    def test_failed_remote_exec_saves_its_output(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        failed = subprocess.CompletedProcess([], 1, stdout="setup line\nRuntimeError: injected\n", stderr="")
+        with patch.object(rolling.subprocess, "run", return_value=failed), \
+                self.assertRaisesRegex(rolling.RollingError, "exec failed"):
+            transport._call("exec", "-s", "as-w49-owned", input="print(1)")
+        self.assertIn("RuntimeError: injected", (transport.state / "remote-errors.log").read_text())
 
 if __name__ == "__main__":
     unittest.main()

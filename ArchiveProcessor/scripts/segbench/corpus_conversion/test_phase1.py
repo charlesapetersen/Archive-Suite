@@ -207,6 +207,31 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual(metrics["sampleCounts"], {"routine": 2, "metadata-l4": 4})
             self.assertAlmostEqual(metrics["projectedTotalCU"], 21.75)
 
+    def test_pilot_projection_charges_escalated_pages_to_the_hard_route(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with rolling.private_file(state / "usage.jsonl") as ledger:
+                for index, route in enumerate(("routine", "hard", "metadata-cpu")):
+                    session = f"as-w49-{index:016x}"
+                    rolling.append_row(ledger, {"session": session, "route": route, "count": 10})
+                    rolling.append_row(ledger, {"session": session, "charge": 1,
+                                                "elapsedSeconds": 100, "variableSeconds": 100})
+            colab = rolling.ColabTransport.cluster
+            with rolling.private_file(state / "failures.jsonl") as failures:
+                rolling.append_row(failures, {"sha256": "e" * 64, "route": "routine", "failed": "loop",
+                                              "model": rolling.ROUTES["routine"].model, "cluster": colab})
+                rolling.append_row(failures, {"sha256": "f" * 64, "route": "routine", "failed": "error",
+                                              "model": rolling.ROUTES["routine"].model, "cluster": colab})
+            transcripts = {str(i): {"route": "routine", "cluster": colab} for i in range(9)}
+            transcripts["e" * 64] = {"route": "hard", "cluster": colab}
+            fields = {str(i): {"route": rolling.RUNTIME_ROUTES["metadata-cpu"].model} for i in range(10)}
+            metrics = measured_projection(state, {"routes": {"routine": 100, "hard": 0}}, 10, "metadata-cpu",
+                                          transcripts, fields)
+        # One of ten routine pages escalated, so ten of the 100 also need a hard read; a single transient
+        # failure is a retry, not an escalation.
+        self.assertEqual(metrics["escalations"], {"routine": 1})
+        self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 91 / 9 + 9 + 1, places=3)
+
     def test_pilot_projection_counts_runtime_setup_once_per_future_batch(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()

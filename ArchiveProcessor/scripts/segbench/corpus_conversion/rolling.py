@@ -28,6 +28,14 @@ MAX_BYTES = 950_000_000
 MAX_PAGES = 5000
 ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 400, "broadsheet": 1000}
 MAX_JPEG = 32_000_000
+# A page its route cannot read moves to the stronger hard route, like the institutional bulk run's escalation.
+# Transient failures get a second try on the same route first. The hard route has no further fallback.
+ESCALATE = {"routine": "hard", "broadsheet": "hard"}
+# `partial` is the layout reader's "some regions got no answer, a rerun reads the page again".
+TRANSIENT_FAILURES = {"error", "exception", "partial", "region-error", "region-timeout"}
+TRANSIENT_ATTEMPTS = 2
+FAILURE = re.compile(r"[a-z-]{1,24}")
+FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
 CHUNK_BYTES = 16 * 1024 * 1024
 DOWNLOAD_PAGES = 32
 STOP_SECONDS = 90
@@ -176,6 +184,17 @@ def verified_row(row: dict, route: str, transport) -> bool:
     )
 
 
+def exhausted(reasons) -> bool:
+    return any(reason not in TRANSIENT_FAILURES for reason in reasons) or len(reasons) >= TRANSIENT_ATTEMPTS
+
+
+def effective_route(route: str, failures: dict) -> str:
+    """Follow the escalation ladder past each route that has already failed this page."""
+    while route in ESCALATE and exhausted(failures.get(route, ())):
+        route = ESCALATE[route]
+    return route
+
+
 def image_bytes(page: dict) -> bytes:
     image = page["image"]
     if callable(image):
@@ -300,6 +319,11 @@ class ColabTransport:
         except (OSError, subprocess.TimeoutExpired):
             raise RollingError(f"Colab {args[0]} was unavailable or exceeded its time limit") from None
         if result.returncode:
+            if args[0] == "exec":
+                try:
+                    self._record_remote_failure(result.stdout + result.stderr)
+                except OSError:
+                    pass  # The exec failure below matters more than its diagnostic copy.
             # The CLI wraps its error text, so compare with whitespace collapsed.
             if args[0] == "new" and "Service Unavailable" in " ".join((result.stdout + result.stderr).split()):
                 raise CapacityUnavailable("Colab had no capacity for the requested runtime")
@@ -395,7 +419,8 @@ class ColabTransport:
         # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.
         tail = "\n".join(output.splitlines()[-80:])
         stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-        fd = os.open(self.state / "remote-errors.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        fd = os.open(self.state / "remote-errors.log",
+                     os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "a", encoding="utf-8") as log:
             log.write(f"--- {stamp}\n{tail}\n")
 
@@ -620,6 +645,7 @@ def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX
     with (
         locked(state / "ocr.lock"),
         private_file(state / "transcripts.jsonl") as journal,
+        private_file(state / "failures.jsonl") as failure_log,
         private_file(state / "usage.jsonl") as ledger,
         tempfile.TemporaryDirectory(prefix="pack-", dir=state) as scratch,
     ):
@@ -631,23 +657,53 @@ def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX
             if sha in existing and existing[sha] != row:
                 raise RollingError("OCR journal has conflicting results for one input")
             existing[sha] = row
+        failures = {}
+        for row in read_rows(failure_log):
+            sha, route, reason = row.get("sha256"), row.get("route"), row.get("failed")
+            if (set(row) != FAILURE_FIELDS or not isinstance(sha, str) or not SHA256.fullmatch(sha)
+                    or route not in ROUTES or not isinstance(reason, str) or not FAILURE.fullmatch(reason)):
+                raise RollingError("Invalid row in the OCR failure journal")
+            # Only this reader's own failures count. A scratch run never escalates a Colab page, or the reverse.
+            if row["model"] == transport.model(route) and row["cluster"] == transport.cluster:
+                failures.setdefault(sha, {}).setdefault(route, []).append(reason)
+
+        def current(sha):
+            return effective_route(by_sha[sha][0], failures.get(sha, {}))
+
+        def unreadable(sha):
+            route = current(sha)
+            return route not in ESCALATE and exhausted(failures.get(sha, {}).get(route, ()))
+
         if recover_reservation(ledger, transport) > cap:
             raise RollingError("The previous Colab use exceeds the Phase 1 allowance")
-        for sha, (route, _) in by_sha.items():
-            if sha in existing and not verified_row(existing[sha], route, transport):
+        for sha in by_sha:
+            if sha in existing and not verified_row(existing[sha], current(sha), transport):
                 raise RollingError("Saved transcript provenance does not match the requested route")
 
         archive = Path(scratch) / "images.zip"
-        for route in ROUTES:
-            missing = ((page, image_bytes(page)) for sha, (candidate, page) in by_sha.items()
-                       if sha not in existing and candidate == route)
+        # Hard runs last so pages escalated from the other routes join its batch in the same run.
+        for route in ("routine", "broadsheet", "hard"):
+            missing = ((page, image_bytes(page)) for sha, (_, page) in by_sha.items()
+                       if sha not in existing and current(sha) == route and not unreadable(sha))
             batch_limit = min(max_pages, ROUTE_BATCH_PAGES[route])
             for keys in packs(missing, archive, max_pages=batch_limit, max_bytes=max_bytes):
                 key_set = set(keys)
+                failed_now = set()
 
                 def accept(row):
                     sha = row.get("sha256")
-                    if not isinstance(sha, str) or sha not in key_set or not verified_row(row, route, transport):
+                    if not isinstance(sha, str) or sha not in key_set:
+                        raise RollingError("Colab returned an unexpected or incomplete transcript")
+                    if set(row) == {"sha256", "failed"}:
+                        reason = row["failed"]
+                        if not isinstance(reason, str) or not FAILURE.fullmatch(reason) or sha in existing or sha in failed_now:
+                            raise RollingError("Colab returned an invalid page failure")
+                        append_row(failure_log, {"sha256": sha, "route": route, "model": transport.model(route),
+                                                 "cluster": transport.cluster, "failed": reason})
+                        failures.setdefault(sha, {}).setdefault(route, []).append(reason)
+                        failed_now.add(sha)
+                        return
+                    if not verified_row(row, route, transport):
                         raise RollingError("Colab returned an unexpected or incomplete transcript")
                     if sha in existing:
                         if existing[sha] != row:
@@ -658,6 +714,15 @@ def run_pages(pages, state, transport, *, cap=CAP, max_pages=2500, max_bytes=MAX
 
                 with reserved_session(ledger, transport, route, len(keys), cap) as runtime:
                     transport.process(runtime, route, archive, keys, accept)
-                if key_set.difference(existing):
+                if key_set.difference(existing, failed_now):
                     raise RollingError("Some batch pages are incomplete. Completed pages were checkpointed")
+        unread = [sha for sha in by_sha if sha not in existing]
+        if unread:
+            reasons = {}
+            for sha in unread:
+                for reason in failures.get(sha, {}).get(current(sha), ["pending"]):
+                    reasons[reason] = reasons.get(reason, 0) + 1
+            summary = ", ".join(f"{reason} {count}" for reason, count in sorted(reasons.items()))
+            raise RollingError(f"{len(unread)} pages have no transcript yet ({summary}). "
+                               "Completed pages and failures were checkpointed")
         return {sha: existing[sha] for sha in by_sha}

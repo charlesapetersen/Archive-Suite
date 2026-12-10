@@ -184,6 +184,24 @@ def pilot_scope(manifest, state, target_files, *, vision=None):
     return {**manifest, "entries": sorted(chosen, key=lambda row: row["relativePath"])}
 
 
+def escalations(state, transcripts):
+    """Per base route: (pages escalated past it, pages it attempted) in the pilot's Colab failure journal."""
+    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "failures.jsonl") as handle:
+        rows = list(rolling.read_rows(handle))
+    failed = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        if row.get("cluster") == rolling.ColabTransport.cluster:
+            failed[row["route"]][row["sha256"]].append(row["failed"])
+    result = {}
+    for route in rolling.ESCALATE:
+        moved = sum(rolling.exhausted(reasons) for reasons in failed[route].values())
+        read = sum(1 for row in transcripts.values()
+                   if row.get("route") == route and row.get("cluster") == rolling.ColabTransport.cluster)
+        if moved:
+            result[route] = (moved, moved + read)
+    return result
+
+
 def measured_projection(state, summary, total_items, metadata_route, transcripts, model_fields):
     with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "usage.jsonl") as handle:
         ledger = list(rolling.read_rows(handle))
@@ -218,6 +236,11 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
         for row in model_fields.values()
     )
     needed = {**summary["routes"], metadata_route: total_items}
+    # Pages a route could not read also cost a hard read in the full run. Charge the pilot's escalation share.
+    escalated = escalations(state, transcripts)
+    for route, (moved, attempted) in escalated.items():
+        needed[rolling.ESCALATE[route]] = needed.get(rolling.ESCALATE[route], 0) + math.ceil(
+            needed.get(route, 0) * moved / attempted)
     for route, count in needed.items():
         timing = totals[route]
         samples = measured_rows[route]
@@ -231,6 +254,7 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
         projected_hours += seconds / 3600
     return {"pilotChargedCU": round(charge, 3), "projectedTotalCU": round(projected_cu, 3),
             "projectedRemainingHours": round(projected_hours, 2), "sampleCounts": dict(measured_rows),
+            "escalations": {route: moved for route, (moved, _) in escalated.items()},
             "withinCap": projected_cu <= rolling.CAP}
 
 
