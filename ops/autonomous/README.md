@@ -1590,7 +1590,11 @@ and the Agent Manager file them).
    tested route, by ABBYY text or by convenience; noise read as a result; unequal comparisons or one OCR set only;
    a verdict that sets a default, a route or closes work on too little; stale or cyclic dependencies (`deps`).
 3. Follow the [independent reviewer rule](../../AGENTS.md#independent-verification) for every finding. Record the
-   reviewer's model and which findings stood, changed or were withdrawn.
+   reviewer's model and which findings stood, changed or were withdrawn. The refuter must be another model family
+   (owner, 2026-12-02). When Codex and Gemini are both at their weekly limit, send the claims with verbatim evidence
+   excerpts (code, aggregates and plan text only) to a non-Claude model on the Stanford gateway with
+   `ops/agent/measure-review-refute.py PACKET.md` (GPT 5.6 Luna by default; about a cent a pass; pass 22) rather
+   than wait days for a reset; the packet and reply stay in the bench cache.
 4. Write `execution-plans/processing-review/measure-reviews/<date>.md` (findings, severity, fix, what stands).
 5. Rework the queue with `plan-edit.sh` only (`add`, `depend`, `undepend`, `block` for an owner sheet) and keep
    `SUITE_TODO.md` in step: re-measure or rebuild a truth a conclusion depends on, add scoring conditions, re-rank,

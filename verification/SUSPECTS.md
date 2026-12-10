@@ -3053,3 +3053,13 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** Prepare a list export of two scratch segments, re-tag one on disk, then publish the same draft to a scratch folder. Confirmed if the published companion carries the old tags and no refusal is raised.
 - **Would clear it:** Publishing refuses with a clear message, or the published companion carries the current tags.
 - **Status:** `open`.
+
+### S-239 · The app's page-quad correction refused a Vision quad found at confidence 0.99
+
+- **Raised:** 2026-12-09 · `W46.measure-review` pass 22 · from `newspaper-quad-fallback.md` (W52.newspaper-quad-fallback-noquad, bench replay of the app's rule).
+- **Where:** the Processor's newspaper photograph route: Vision document segmentation finds the page quad (confidence ≥ 0.5) and the app's correction accepts it when the corrected page is at most 2× the page; on clipping n033 of `W46.layout-photo-newspapers` the detector reported the quad at 0.99, the bench's reproduction of the rule marks it `found`, yet the app's plan dump shows the correction refused it and read the page whole (`ArchiveProcessor/segbench-results/newspaper-quad-fallback.md`, the clipping table and its §Scope "cause not traced").
+- **Suspected behaviour:** a near-full-frame quad passes the confidence gate but is refused by the correction step (a size, aspect or edge-margin check the bench's reproduction does not model), so a photographed clipping that fills the frame loses the quad plan that the same rule grants to 18 of 19 of its neighbours.
+- **Would confirm it:** run the app's quad step (the plan dump the bench compared against) on the cached n033 quad JSON kept for `W46.newspaper-recheck-human` and on a synthetic near-full-frame quad; confirmed if the correction refuses a quad whose corrected size is within 2× the page.
+- **Would clear it:** the refusal is a documented rule (for example a minimum margin) that the bench's reproduction omitted; then the bench rule is corrected instead.
+- **Status:** `open`.
+
