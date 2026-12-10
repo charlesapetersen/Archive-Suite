@@ -51,7 +51,9 @@ class Reader:
         requests = json.loads((ROOT / "w49-metadata-input.json").read_bytes())
         if not isinstance(requests, list) or len(requests) > 12:
             raise ValueError("Invalid metadata slice")
-        with (ROOT / "w49-metadata-results.jsonl").open("wb") as results, ThreadPoolExecutor(max_workers=4) as pool:
+        # The L4 server runs 8 sequences (rolling_remote.start_server). Four at a time let a 12-item slice of long
+        # prompts pass the 600-second exec limit (2026-12-10).
+        with (ROOT / "w49-metadata-results.jsonl").open("wb") as results, ThreadPoolExecutor(max_workers=8) as pool:
             for row in pool.map(self._read, requests):
                 results.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
                 results.flush()
