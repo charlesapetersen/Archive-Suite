@@ -10,10 +10,13 @@ import ArchiveNotesCore
 //
 // What it writes and where:
 //  * Only NEW files and folders, in the chosen folder. Nothing is ever replaced: a name already there gets
-//    " 2", " 3"… (`Data.write(.withoutOverwriting)`, `createDirectory` without intermediates), so an export
-//    cannot overwrite the user's own file, even one made between the check and the write.
+//    " 2", " 3"… (exclusive `openat`/`mkdirat`), so an export cannot overwrite the user's own file, even one
+//    made between the check and the write.
 //  * Never inside the library or a granted archive folder (`NoteExportDestination.refusal`): the library holds
-//    the notes themselves, and the archive corpus is read-only by the app's Core Directive.
+//    the notes themselves, and the archive corpus is read-only by the app's Core Directive. The checked folder is
+//    held open and every write is made relative to it (`ExportDirectory`), after checking that the chosen path
+//    still names it and that it is still outside both (S-166): a folder moved or replaced by a link into an
+//    archive after the check gets nothing.
 //  * The store is only read (`NotesModel.exportSources`). Images are read through `AssetPathResolver`, the
 //    inline-image read seam, so a reference that escapes the item's own `assets/` is never followed.
 //
@@ -489,36 +492,39 @@ enum NoteExportWriter {
 
     static func writeZoteroJSON(_ data: Data, folder: String, into destination: URL,
                                 storeRoot: URL?, archiveRoots: [URL]) throws -> URL {
-        if let why = NoteExportDestination.refusal(for: destination, storeRoot: storeRoot, archiveRoots: archiveRoots) {
-            throw ExportError.refused(why)
-        }
+        let directory = try ExportDirectory.checked(destination, storeRoot: storeRoot, archiveRoots: archiveRoots)
         let name = NoteExportComposer.fileName(for: "\(folder) Sources")
-        return try writeNew(data, base: name, ext: zoteroFileExtension, into: destination)
+        return try writeNew(data, base: name, ext: zoteroFileExtension, into: directory)
     }
+
+#if DEBUG
+    /// Test seam (S-166): runs once the destination has been checked, before anything is rendered or written.
+    static var afterDestinationCheckForTesting: (@MainActor (URL) -> Void)?
+#endif
 
     /// Write every source into `folder` as `format`. Returns what was written, in order.
     static func export(_ sources: [NoteExportSource], as format: NoteExportFormat, into folder: URL,
                        storeRoot: URL?, archiveRoots: [URL], grouping: NoteExportGrouping = .separate,
                        fileManager: FileManager = .default) throws -> [URL] {
-        if let why = NoteExportDestination.refusal(for: folder, storeRoot: storeRoot, archiveRoots: archiveRoots) {
-            throw ExportError.refused(why)
-        }
+        let directory = try ExportDirectory.checked(folder, storeRoot: storeRoot, archiveRoots: archiveRoots)
+#if DEBUG
+        afterDestinationCheckForTesting?(folder)
+#endif
         if grouping != .separate, sources.count > 1 {
-            return [try write(grouping.ordered(sources), as: format, base: "Combined Notes", into: folder,
-                              fileManager: fileManager)]
+            return [try write(grouping.ordered(sources), as: format, base: "Combined Notes", into: directory)]
         }
         return try sources.map { source in
             let base = NoteExportComposer.fileName(for: source.displayTitle)
-            return try write([source], as: format, base: base, into: folder, fileManager: fileManager)
+            return try write([source], as: format, base: base, into: directory)
         }
     }
 
     private static func write(_ sources: [NoteExportSource], as format: NoteExportFormat, base: String,
-                              into folder: URL, fileManager: FileManager) throws -> URL {
+                              into folder: ExportDirectory) throws -> URL {
         let data: Data
         switch format {
         case .markdown:
-            return try writeMarkdown(sources, base: base, into: folder, fileManager: fileManager)
+            return try writeMarkdown(sources, base: base, into: folder)
         case .pdf:
             data = try NoteExportRenderer.pdfData(sources)
         case .plainText:
@@ -532,44 +538,31 @@ enum NoteExportWriter {
         return try writeNew(data, base: base, ext: format.fileExtension, into: folder)
     }
 
-    /// A free name for `base` in `folder`: "Name.ext", then "Name 2.ext", … The caller's write is what claims it.
-    private static func candidate(_ base: String, ext: String?, attempt: Int, in folder: URL) -> URL {
+    /// A free name for `base`: "Name.ext", then "Name 2.ext", … The caller's write is what claims it.
+    private static func candidate(_ base: String, ext: String?, attempt: Int) -> String {
         let name = attempt == 1 ? base : "\(base) \(attempt)"
-        return folder.appendingPathComponent(ext.map { "\(name).\($0)" } ?? name, isDirectory: ext == nil)
+        return ext.map { "\(name).\($0)" } ?? name
     }
 
     /// Write `data` to a new file; a name already taken moves on to the next.
-    private static func writeNew(_ data: Data, base: String, ext: String, into folder: URL) throws -> URL {
+    private static func writeNew(_ data: Data, base: String, ext: String, into folder: ExportDirectory) throws -> URL {
         for attempt in 1...maxAttempts {
-            let url = candidate(base, ext: ext, attempt: attempt, in: folder)
-            do {
-                try data.write(to: url, options: .withoutOverwriting)
-                return url
-            } catch CocoaError.fileWriteFileExists {
-                continue
-            } catch let error as NSError where error.domain == NSPOSIXErrorDomain && error.code == Int(EEXIST) {
-                continue
-            }
+            let name = candidate(base, ext: ext, attempt: attempt)
+            if try folder.createFile(named: name, data: data) { return folder.url.appendingPathComponent(name) }
         }
         throw ExportError.noName(base)
     }
 
     /// A new, empty folder for `base`.
-    private static func makeNewFolder(_ base: String, in folder: URL, fileManager: FileManager) throws -> URL {
+    private static func makeNewFolder(_ base: String, in folder: ExportDirectory) throws -> ExportDirectory {
         for attempt in 1...maxAttempts {
-            let url = candidate(base, ext: nil, attempt: attempt, in: folder)
-            do {
-                try fileManager.createDirectory(at: url, withIntermediateDirectories: false)
-                return url
-            } catch CocoaError.fileWriteFileExists {
-                continue
-            }
+            if let made = try folder.makeDirectory(named: candidate(base, ext: nil, attempt: attempt)) { return made }
         }
         throw ExportError.noName(base)
     }
 
-    private static func writeMarkdown(_ sources: [NoteExportSource], base: String, into folder: URL,
-                                      fileManager: FileManager) throws -> URL {
+    private static func writeMarkdown(_ sources: [NoteExportSource], base: String,
+                                      into folder: ExportDirectory) throws -> URL {
         let combined = sources.count > 1
         var assets: [(path: String, url: URL)] = []
         let documents = sources.enumerated().map { index, source in
@@ -606,13 +599,173 @@ enum NoteExportWriter {
         guard !assets.isEmpty else {
             return try writeNew(Data(markdown.utf8), base: base, ext: "md", into: folder)
         }
-        let noteFolder = try makeNewFolder(base, in: folder, fileManager: fileManager)
+        let noteFolder = try makeNewFolder(base, in: folder)
         for asset in assets {
-            let target = noteFolder.appendingPathComponent(asset.path)
-            try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try fileManager.copyItem(at: asset.url, to: target)
+            var parts = asset.path.split(separator: "/").map(String.init)
+            let name = parts.removeLast()
+            var target = noteFolder
+            for part in parts { target = try target.subdirectory(named: part) }
+            guard try target.createFile(named: name, data: try Data(contentsOf: asset.url)) else {
+                throw CocoaError(.fileWriteFileExists)
+            }
         }
         _ = try writeNew(Data(markdown.utf8), base: base, ext: "md", into: noteFolder)
-        return noteFolder
+        return noteFolder.url
+    }
+}
+
+/// An export folder held from its check to the last write (S-166). Files and folders are made relative to its
+/// descriptor, so they land in the folder that was checked; before each one, the chosen path must still name that
+/// folder (and each folder Export made inside it), and the folder must still be outside the library and every
+/// archive where it now is. A folder moved, or replaced by a link into an archive, after the check gets nothing
+/// more, and the export stops with the reason. Each is checked again once made, and a file or folder made in the
+/// moment a folder moved is removed again.
+@MainActor
+final class ExportDirectory {
+#if DEBUG
+    /// Test seam (S-166): runs with each name just before it is made.
+    static var beforeCreateForTesting: (@MainActor (String) -> Void)?
+#endif
+
+    /// The path the user chose (or a folder Export made in it), used to name what is written.
+    let url: URL
+    private let descriptor: Int32
+    private let device: dev_t
+    private let inode: ino_t
+    private let parent: ExportDirectory?
+    private let storeRoot: URL?
+    private let archiveRoots: [URL]
+
+    static let changedRefusal = "The chosen folder moved or changed during the export, so nothing more was written. "
+        + "Choose the folder again."
+
+    private init(url: URL, descriptor: Int32, parent: ExportDirectory?, storeRoot: URL?, archiveRoots: [URL]) throws {
+        var info = stat()
+        guard fstat(descriptor, &info) == 0 else {
+            let code = errno
+            close(descriptor)
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+        self.url = url
+        self.descriptor = descriptor
+        self.device = info.st_dev
+        self.inode = info.st_ino
+        self.parent = parent
+        self.storeRoot = storeRoot
+        self.archiveRoots = archiveRoots
+    }
+
+    deinit { close(descriptor) }
+
+    /// Check the chosen folder and hold it. The path is followed, as the user's choice may be a link to a folder.
+    static func checked(_ folder: URL, storeRoot: URL?, archiveRoots: [URL]) throws -> ExportDirectory {
+        if let why = NoteExportDestination.refusal(for: folder, storeRoot: storeRoot, archiveRoots: archiveRoots) {
+            throw NoteExportWriter.ExportError.refused(why)
+        }
+        let descriptor = Darwin.open(folder.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let directory = try ExportDirectory(url: folder, descriptor: descriptor, parent: nil,
+                                            storeRoot: storeRoot, archiveRoots: archiveRoots)
+        try directory.verify()   // a change between the check and holding it
+        return directory
+    }
+
+    /// The chosen path still names this folder, and where the folder now is may still be written.
+    func verify() throws {
+        try parent?.verify()
+        var info = stat()
+        guard stat(url.path, &info) == 0, info.st_dev == device, info.st_ino == inode else {
+            throw NoteExportWriter.ExportError.refused(Self.changedRefusal)
+        }
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(descriptor, F_GETPATH, &buffer) != -1,
+              let path = buffer.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
+        else {
+            throw NoteExportWriter.ExportError.refused(Self.changedRefusal)
+        }
+        let actual = URL(fileURLWithPath: path, isDirectory: true)
+        if let why = NoteExportDestination.refusal(for: actual, storeRoot: storeRoot, archiveRoots: archiveRoots) {
+            throw NoteExportWriter.ExportError.refused(why)
+        }
+    }
+
+    /// Write `data` to a new file `name` here. False when the name is taken; nothing is ever replaced.
+    func createFile(named name: String, data: Data) throws -> Bool {
+        try aboutToCreate(name)
+        let file = openat(descriptor, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
+        if file < 0 {
+            if errno == EEXIST { return false }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        defer { close(file) }
+        var failure: Int32 = 0
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let written = Darwin.write(file, bytes.baseAddress! + offset, bytes.count - offset)
+                if written < 0 {
+                    if errno == EINTR { continue }
+                    failure = errno
+                    return
+                }
+                offset += written
+            }
+        }
+        guard failure == 0 else {
+            unlinkat(descriptor, name, 0)   // the partial file just made here
+            throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
+        }
+        try checkMade(name, flags: 0)
+        return true
+    }
+
+    /// Make a new, empty folder `name` here and hold it. Nil when the name is taken.
+    func makeDirectory(named name: String) throws -> ExportDirectory? {
+        try aboutToCreate(name)
+        guard mkdirat(descriptor, name, 0o755) == 0 else {
+            if errno == EEXIST { return nil }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        try checkMade(name, flags: AT_REMOVEDIR)
+        return try child(named: name)
+    }
+
+    /// A folder inside one Export made: made if missing, reused if this export already made it. Never a link.
+    func subdirectory(named name: String) throws -> ExportDirectory {
+        try aboutToCreate(name)
+        if mkdirat(descriptor, name, 0o755) == 0 {
+            try checkMade(name, flags: AT_REMOVEDIR)
+        } else if errno != EEXIST {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        return try child(named: name)
+    }
+
+    /// One plain name, never a path or a step up, in a folder that is still where it was checked.
+    private func aboutToCreate(_ name: String) throws {
+        guard !name.isEmpty, name != ".", name != "..", !name.contains("/") else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+#if DEBUG
+        Self.beforeCreateForTesting?(name)
+#endif
+        try verify()
+    }
+
+    /// The folder moved in the moment `name` was made: remove what was just made (a folder only while empty).
+    private func checkMade(_ name: String, flags: Int32) throws {
+        do {
+            try verify()
+        } catch {
+            unlinkat(descriptor, name, flags)
+            throw error
+        }
+    }
+
+    private func child(named name: String) throws -> ExportDirectory {
+        let descriptor = openat(self.descriptor, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return try ExportDirectory(url: url.appendingPathComponent(name, isDirectory: true), descriptor: descriptor,
+                                   parent: self, storeRoot: storeRoot, archiveRoots: archiveRoots)
     }
 }

@@ -2453,7 +2453,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteExportWriter.export`, `writeMarkdown` and `writeNew`, after `NoteExportDestination.refusal`.
 - **Suspected behaviour:** Export checks the resolved folder once and later writes through the original path. PDF rendering, batch exports and Markdown bundles can separate the check from later writes. If the destination path now resolves into a protected archive or library, exclusive file creation still publishes into that location. It only guards against overwriting an existing name.
 - **Would confirm or clear it:** Pause a scratch export after destination validation, redirect the chosen path into a marked or granted scratch root, and continue. Require refusal before creating any output there. Check the flat-file and Markdown bundle paths with a stable outside location as a control.
-- **Status:** `open` · `W50.rc2-notes-s166-verify`.
+- **Status:** `fixed` (2026-12-09, `W50.rc2-notes-s166-verify`). Confirmed on unpatched code: a chosen folder moved after the check, its path linked into a marked or granted archive, received flat and Markdown-bundle exports inside the archive. Claude Sonnet 5.5 checked the log separately and confirmed it. Export now holds the checked folder open, makes every file and folder relative to it, and before and after each one requires the chosen path to still name that folder and its real location to be outside the library and every archive. [Regression tests](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/NoteExportTests.swift).
 
 ### S-167 · Reload Library can silently hide folders in a parent cycle
 

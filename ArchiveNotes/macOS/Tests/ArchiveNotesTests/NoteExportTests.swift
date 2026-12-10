@@ -3,6 +3,7 @@ import AppKit
 import PDFKit
 @testable import ArchiveNotes
 import ArchiveNotesCore
+import ArchiveCore
 
 /// W49.notes-export-print — File ▸ Export… and Print…. Every write goes to a scratch folder under the test host's
 /// temporary directory; the "library" here is a scratch store made by the test.
@@ -286,6 +287,138 @@ struct NoteExportTests {
                                                  as: .markdown, into: scratch.out, storeRoot: scratch.store, archiveRoots: [])
         #expect(folder.map(\.lastPathComponent) == ["Pictured 2"], "an existing folder is not written into")
         #expect(scratch.names(scratch.out.appendingPathComponent("Pictured")).isEmpty)
+    }
+
+    /// S-166: the folder is checked once, before rendering. A chosen folder that moves away after that check, its
+    /// path now leading into a marked or granted archive, gets nothing: no flat file, no Markdown folder, and
+    /// nothing in the moved folder either. A folder that stays put, or a link to one, is written as before.
+    @Test func aDestinationRedirectedAfterItsCheckGetsNothing() throws {
+        let scratch = try Scratch()
+        let marked = scratch.root.appendingPathComponent("Marked Archive", isDirectory: true)
+        let markedBox = marked.appendingPathComponent("Box 1", isDirectory: true)
+        try FileManager.default.createDirectory(at: markedBox, withIntermediateDirectories: true)
+        _ = try RootMarker.ensure(at: marked, kind: .reader, name: "marked")
+        let granted = scratch.root.appendingPathComponent("Granted Archive", isDirectory: true)
+        let grantedBox = granted.appendingPathComponent("Box 2", isDirectory: true)
+        try FileManager.default.createDirectory(at: grantedBox, withIntermediateDirectories: true)
+        defer { NoteExportWriter.afterDestinationCheckForTesting = nil }
+
+        let flat = [try source(item("Flat", leading: "one"), in: scratch), try source(item("Flat", leading: "two"), in: scratch)]
+        let bundle = [try source(item("Pictured", leading: "![x](assets/red.png)"), in: scratch, assets: ["red.png": Self.png])]
+        var attempt = 0
+        for (format, sources) in [(NoteExportFormat.plainText, flat), (.markdown, bundle)] {
+            for (target, roots) in [(markedBox, [URL]()), (grantedBox, [granted])] {
+                attempt += 1
+                let chosen = scratch.root.appendingPathComponent("Chosen \(attempt)", isDirectory: true)
+                let moved = scratch.root.appendingPathComponent("Moved \(attempt)", isDirectory: true)
+                try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+                NoteExportWriter.afterDestinationCheckForTesting = { folder in
+                    #expect(folder == chosen)
+                    do {
+                        try FileManager.default.moveItem(at: chosen, to: moved)
+                        try FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: target)
+                    } catch {
+                        Issue.record("could not redirect the chosen folder: \(error)")
+                    }
+                }
+                #expect(throws: NoteExportWriter.ExportError.self, "\(format) into \(target.lastPathComponent)") {
+                    try NoteExportWriter.export(sources, as: format, into: chosen, storeRoot: scratch.store,
+                                                archiveRoots: roots)
+                }
+                #expect(scratch.names(target).isEmpty, "nothing is written into the archive")
+                #expect(scratch.names(moved).isEmpty, "nor into the folder that moved away")
+            }
+        }
+
+        // The chosen folder itself moved into the archive, a link left at its old path: the path still names the
+        // same folder, but where it now is may not be written.
+        for (format, sources) in [(NoteExportFormat.plainText, flat), (.markdown, bundle)] {
+            attempt += 1
+            let chosen = scratch.root.appendingPathComponent("Chosen \(attempt)", isDirectory: true)
+            let inArchive = markedBox.appendingPathComponent("Chosen \(attempt)", isDirectory: true)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+            NoteExportWriter.afterDestinationCheckForTesting = { _ in
+                do {
+                    try FileManager.default.moveItem(at: chosen, to: inArchive)
+                    try FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: inArchive)
+                } catch {
+                    Issue.record("could not move the chosen folder: \(error)")
+                }
+            }
+            #expect(throws: NoteExportWriter.ExportError.self, "\(format) into a folder moved into the archive") {
+                try NoteExportWriter.export(sources, as: format, into: chosen, storeRoot: scratch.store, archiveRoots: [])
+            }
+            #expect(scratch.names(inArchive).isEmpty, "nothing is written into the moved folder")
+        }
+
+        // Controls: an unchanged folder, and a link to one, still get both kinds of export.
+        NoteExportWriter.afterDestinationCheckForTesting = nil
+        let stays = scratch.root.appendingPathComponent("Stays", isDirectory: true)
+        try FileManager.default.createDirectory(at: stays, withIntermediateDirectories: false)
+        let link = scratch.root.appendingPathComponent("Link to Stays")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: stays)
+        let flatOut = try NoteExportWriter.export(flat, as: .plainText, into: stays, storeRoot: scratch.store,
+                                                  archiveRoots: [granted])
+        #expect(flatOut.map(\.lastPathComponent) == ["Flat.txt", "Flat 2.txt"])
+        let bundleOut = try NoteExportWriter.export(bundle, as: .markdown, into: link, storeRoot: scratch.store,
+                                                    archiveRoots: [granted])
+        #expect(bundleOut.map(\.lastPathComponent) == ["Pictured"])
+        #expect(scratch.names(stays.appendingPathComponent("Pictured")) == ["Pictured.md", "assets"])
+        #expect(try Data(contentsOf: stays.appendingPathComponent("Pictured/assets/red.png")) == Self.png)
+        #expect(scratch.names(stays) == ["Flat 2.txt", "Flat.txt", "Pictured"])
+    }
+
+    /// S-166: every write is checked, not just the first. A redirect into an archive just before the second file
+    /// of a batch, before an image inside a Markdown folder, or before Zotero JSON stops the export there.
+    @Test func aDestinationRedirectedMidExportGetsNothingMore() throws {
+        let scratch = try Scratch()
+        let archive = scratch.root.appendingPathComponent("Archive", isDirectory: true)
+        let box = archive.appendingPathComponent("Box 1", isDirectory: true)
+        try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
+        _ = try RootMarker.ensure(at: archive, kind: .reader, name: "archive")
+        defer { ExportDirectory.beforeCreateForTesting = nil }
+        var attempt = 0
+        /// A fresh chosen folder that is moved away, and its path linked into the archive, just before `name`.
+        func chosen(redirectingBefore name: String) throws -> (chosen: URL, moved: URL) {
+            attempt += 1
+            let chosen = scratch.root.appendingPathComponent("Chosen \(attempt)", isDirectory: true)
+            let moved = scratch.root.appendingPathComponent("Moved \(attempt)", isDirectory: true)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+            var done = false
+            ExportDirectory.beforeCreateForTesting = { about in
+                guard about == name, !done else { return }
+                done = true
+                do {
+                    try FileManager.default.moveItem(at: chosen, to: moved)
+                    try FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: box)
+                } catch {
+                    Issue.record("could not redirect the chosen folder: \(error)")
+                }
+            }
+            return (chosen, moved)
+        }
+
+        let flat = [try source(item("Flat", leading: "one"), in: scratch), try source(item("Flat", leading: "two"), in: scratch)]
+        let second = try chosen(redirectingBefore: "Flat 2.txt")
+        #expect(throws: NoteExportWriter.ExportError.self) {
+            try NoteExportWriter.export(flat, as: .plainText, into: second.chosen, storeRoot: scratch.store, archiveRoots: [])
+        }
+        #expect(scratch.names(second.moved) == ["Flat.txt"], "the first file was written before the move")
+
+        let bundle = [try source(item("Pictured", leading: "![x](assets/red.png)"), in: scratch, assets: ["red.png": Self.png])]
+        let image = try chosen(redirectingBefore: "red.png")
+        #expect(throws: NoteExportWriter.ExportError.self) {
+            try NoteExportWriter.export(bundle, as: .markdown, into: image.chosen, storeRoot: scratch.store, archiveRoots: [])
+        }
+        #expect(scratch.names(image.moved.appendingPathComponent("Pictured/assets")).isEmpty)
+
+        let zotero = try chosen(redirectingBefore: "Box Sources.json")
+        #expect(throws: NoteExportWriter.ExportError.self) {
+            try NoteExportWriter.writeZoteroJSON(Data("[]".utf8), folder: "Box", into: zotero.chosen,
+                                                 storeRoot: scratch.store, archiveRoots: [])
+        }
+        #expect(scratch.names(zotero.moved).isEmpty)
+        #expect(scratch.names(box).isEmpty, "nothing is ever written into the archive")
     }
 
     @Test func refusesTheLibraryAndArchiveFolders() throws {
