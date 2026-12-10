@@ -495,22 +495,36 @@ final class ContentIndexer: ObservableObject {
         // read them again after its own writes (S-151).
         userFieldEdits.bump()
         guard let idx = await openForQuery() else { return false }
+#if DEBUG
+        let afterRead = userFieldsReadForTesting
+        defer { userFieldSyncsFinishedForTesting += 1 }
+#else
+        let afterRead: (@Sendable () -> Void)? = nil
+#endif
         return await Task.detached(priority: .userInitiated) {
-            await Self.resyncUserFields(files, idx)
+            await Self.resyncUserFields(files, idx, afterRead: afterRead)
         }.value
     }
+#if DEBUG
+    /// Runs inside a correction sync between its read of the corrections and its store (S-236 tests).
+    var userFieldsReadForTesting: (@Sendable () -> Void)?
+    /// Correction syncs that reached the index and returned.
+    private(set) var userFieldSyncsFinishedForTesting = 0
+#endif
 
     /// Reads the corrections beside `files` and stores those that differ from the index. True when a row changed.
     ///
     /// With `edits` (a pass), the read is repeated while a sync started during it: that sync can store a newer
     /// correction between this read and this write, which would then put back the value read here.
     private nonisolated static func resyncUserFields(_ files: [ArchiveFile], _ idx: ContentIndex,
-                                                     edits: EditCount? = nil) async -> Bool {
+                                                     edits: EditCount? = nil,
+                                                     afterRead: (@Sendable () -> Void)? = nil) async -> Bool {
         guard !files.isEmpty else { return false }
         var changed = false
         while true {
             let before = edits?.count
             let current = userFields(of: files)
+            afterRead?()
             let changes = userFieldChanges(stored: await idx.storedUserFields(), current: current, among: files)
             if ((try? await idx.setUserFields(changes)) ?? 0) > 0 { changed = true }
             guard let edits, edits.count != before else { return changed }

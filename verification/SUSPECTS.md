@@ -3034,7 +3034,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Each sync reads the corrections from disk and then stores them through separate database calls. Two saves in quick succession start two overlapping syncs. The first can read the older value and store it after the second has stored the newer one, so the Item fields column and search show the older correction until the next change or pass. The primary archive's lane is serialized and is not affected.
 - **Would confirm it:** In a scratch two-archive workspace, hold the first sync between its disk read and its store, save a second correction, and let the second sync finish before releasing the first. Confirmed if the secondary archive's column or search keeps the first value. Keep a primary-archive control.
 - **Would clear it:** The final column and search show the second correction.
-- **Status:** `open` · `W50.rc2-reader-s236-verify`.
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s236-verify`). Confirmed on unpatched code in a scratch two-archive workspace in 2 of 2 iterations: the secondary archive kept the earlier correction in its column and in search, and the primary control kept the later one. Claude Sonnet 5.5 checked it separately and confirmed it. Each workspace archive now runs one correction sync at a time and queues the next (`NavigationModel.syncWorkspaceItemFields`). [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/WorkspaceItemFieldSyncOrderTests.swift).
 
 ### S-237 · Two byte-distinct, canonically equivalent paths can share one search preview line
 

@@ -234,13 +234,7 @@ extension NavigationModel {
             }.store(in: &entry.subscriptions)
         entry.library.$userItemFieldsRevision.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self, weak entry] _ in
-                guard let self, let entry else { return }
-                Task {
-                    if await entry.indexer.syncUserFields(self.indexableWorkspaceRows(entry)) {
-                        self.refreshFullTextSearchIfActive()
-                        self.refreshFormatStatuses()
-                    }
-                }
+                if let self, let entry { self.syncWorkspaceItemFields(entry) }
             }.store(in: &entry.subscriptions)
         entry.library.$jpegPartnerIndex.receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.publishLinkTarget() }.store(in: &entry.subscriptions)
@@ -272,6 +266,28 @@ extension NavigationModel {
         let root = resolvedLibraryRoot(url, store: entry.store)
         entry.library.start(scope: root.url, markerGUID: root.markerGUID,
                             catalogueInstance: root.catalogueInstance, itemTypeColours: root.itemTypeColours)
+    }
+
+    /// `syncItemFieldsToIndex` for a workspace archive: one correction sync at a time, the next queued. Two
+    /// overlapping syncs let the earlier one store what it read after the later one stored a newer
+    /// correction, so the column and search kept the older value (S-236).
+    func syncWorkspaceItemFields(_ entry: ReaderWorkspaceRoot) {
+        guard !entry.itemFieldSyncRunning else { entry.itemFieldSyncQueued = true; return }
+        entry.itemFieldSyncRunning = true
+        let rows = indexableWorkspaceRows(entry)
+        Task { [weak self] in
+            let changed = await entry.indexer.syncUserFields(rows)
+            entry.itemFieldSyncRunning = false
+            guard let self else { return }
+            if changed {
+                self.refreshFullTextSearchIfActive()
+                self.refreshFormatStatuses()
+            }
+            if entry.itemFieldSyncQueued {
+                entry.itemFieldSyncQueued = false
+                if self.additionalRoots.contains(where: { $0 === entry }) { self.syncWorkspaceItemFields(entry) }
+            }
+        }
     }
 
     private func indexableWorkspaceRows(_ entry: ReaderWorkspaceRoot) -> [ArchiveFile] {

@@ -16,6 +16,9 @@ final class ReaderWorkspaceRoot {
     var observedPhase: LibraryPhase?
     var containerCatalog = ContainerCatalog.empty
     var containerBuild: Task<Void, Never>?
+    /// `NavigationModel.syncWorkspaceItemFields`: a correction sync is running, and another was asked for.
+    var itemFieldSyncRunning = false
+    var itemFieldSyncQueued = false
 
     init(id: UUID, defaults: UserDefaults, cacheDirectory: URL) {
         self.id = id
