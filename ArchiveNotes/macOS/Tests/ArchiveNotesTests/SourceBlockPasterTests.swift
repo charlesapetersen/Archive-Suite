@@ -277,6 +277,95 @@ final class SourceBlockPasterTests: XCTestCase {
         XCTAssertEqual(entries[0].anchor.display, "Valid")
     }
 
+    // MARK: - Page provenance agreement (W50.rc2-notes-s175-verify, S-175)
+
+    /// The durable link is what Preview and Reveal open, so its page is the source's page. A rich entry whose
+    /// JSON `page` disagrees with it used to persist that JSON page (and its thumbnail) beside the link's.
+    /// Such an entry now falls back to the text codec: the page and display come from the link and the
+    /// payload's thumbnail, which belongs to the contradicted page, is dropped (the paste renders the
+    /// link's own page instead).
+    func testPayloadPageDisagreeingWithLinkUsesTheLinkPage() {
+        let link = scanLink("Letters/Moore.pdf", page: 5)
+        let payload = ArchiveLinkPayload(entries: [
+            .init(link: link, display: "Moore \u{2014} p. 41", page: 41, thumbPNGBase64: pngBase64Stub)
+        ])
+
+        let entries = SourceBlockPaster.entriesFromPayload(payload)
+        XCTAssertEqual(entries.count, 1)
+        let e = entries[0]
+        XCTAssertEqual(e.kind, .readerPage)
+        XCTAssertEqual(e.anchor.link, link)
+        XCTAssertEqual(e.anchor.page, 5, "the saved page must be the page the link opens")
+        XCTAssertEqual(e.anchor.display, "Moore \u{2014} p. 5")
+        XCTAssertNil(e.thumbnailData, "a thumbnail for the contradicted page must not be filed")
+
+        // The saved block carries one page, the link's.
+        let saved = BlockParser.serialize(leadingText: nil, blocks: [
+            Block(kind: e.kind, source: e.anchor, markdown: "", unknownHeaderFields: [])
+        ])
+        XCTAssertTrue(saved.contains("page: 5"), saved)
+        XCTAssertFalse(saved.contains("41"), saved)
+    }
+
+    func testPayloadPageOnADocumentLinkBecomesADocumentBlock() {
+        let link = scanLink("Reports/Annual.pdf")
+        let payload = ArchiveLinkPayload(entries: [
+            .init(link: link, display: "Annual Report \u{2014} p. 9", page: 9, thumbPNGBase64: pngBase64Stub)
+        ])
+
+        let entries = SourceBlockPaster.entriesFromPayload(payload)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries[0].kind, .readerDoc)
+        XCTAssertNil(entries[0].anchor.page)
+        XCTAssertEqual(entries[0].anchor.display, "Annual")
+        XCTAssertNil(entries[0].thumbnailData)
+    }
+
+    func testPayloadMissingPageOnAPageLinkUsesTheLinkPage() {
+        let link = scanLink("Letters/Moore.pdf", page: 7)
+        let payload = ArchiveLinkPayload(entries: [
+            .init(link: link, display: "Moore", thumbPNGBase64: pngBase64Stub)
+        ])
+
+        let entries = SourceBlockPaster.entriesFromPayload(payload)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries[0].kind, .readerPage)
+        XCTAssertEqual(entries[0].anchor.page, 7)
+        XCTAssertEqual(entries[0].anchor.display, "Moore \u{2014} p. 7")
+        XCTAssertNil(entries[0].thumbnailData)
+    }
+
+    /// Agreeing page and document links keep the rich display and thumbnail, through the isolated pasteboard.
+    @MainActor
+    func testReadPasteboardAgreeingPageKeepsRichEntryAndThumbnail() throws {
+        let pb = NSPasteboard(name: .init("test-s175-\(UUID().uuidString)"))
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        let link = scanLink("Letters/Moore.pdf", page: 41)
+        let payload = ArchiveLinkPayload(entries: [
+            .init(link: link, display: "Gordon E. Moore Oral History \u{2014} p. 41", page: 41,
+                  thumbPNGBase64: pngBase64Stub),
+            .init(link: scanLink("Letters/Moore.pdf", page: 2), display: "Moore \u{2014} p. 40", page: 40,
+                  thumbPNGBase64: pngBase64Stub),
+            // Reader's document copy: no page on either side, page-1 thumbnail kept.
+            .init(link: scanLink("Reports/Annual.pdf"), display: "Annual Report", thumbPNGBase64: pngBase64Stub)
+        ])
+        let item = NSPasteboardItem()
+        item.setData(try JSONEncoder().encode(payload), forType: NSPasteboard.PasteboardType(ArchiveLinkUTI.type))
+        pb.writeObjects([item])
+
+        let entries = SourceBlockPaster.readPasteboard(from: pb)
+        XCTAssertEqual(entries.count, 3)
+        XCTAssertEqual(entries[0].anchor.page, 41)
+        XCTAssertEqual(entries[0].anchor.display, "Gordon E. Moore Oral History \u{2014} p. 41")
+        XCTAssertNotNil(entries[0].thumbnailData)
+        XCTAssertEqual(entries[1].anchor.page, 2)
+        XCTAssertNil(entries[1].thumbnailData)
+        XCTAssertEqual(entries[2].kind, .readerDoc)
+        XCTAssertEqual(entries[2].anchor.display, "Annual Report")
+        XCTAssertNotNil(entries[2].thumbnailData)
+    }
+
     // MARK: - importThumbnail (asset import)
 
     @MainActor

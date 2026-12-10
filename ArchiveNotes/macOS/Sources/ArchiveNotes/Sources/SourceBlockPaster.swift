@@ -61,10 +61,17 @@ struct SourceBlockPaster {
             // filed as provenance that never resolves — the same rule `scanURLs` applies, because a
             // percent-encoded terminator reaches this path too (W3.notes-paste-url-line-split).
             guard let url = URL(string: entry.link),
-                  case .readerReveal(_, let rel, _, _) = DurableLink(url: url),
+                  case .readerReveal(_, let rel, let linkPage, _) = DurableLink(url: url),
                   !BlockParser.containsLineTerminator(rel) else { return nil }
 
-            let kind: Block.Kind = entry.page != nil ? .readerPage : .readerDoc
+            // The link is what Preview and Reveal open, so its page is the source's page. A JSON `page`
+            // that disagrees with it would file a page chip and thumbnail for a different page from the
+            // one opened, so such an entry takes the text codec's form instead: page and display from the
+            // link, and no payload thumbnail (the paste renders the link's own page) (S-175).
+            guard entry.page == linkPage else {
+                return textEntry(link: entry.link, rel: rel, page: linkPage)
+            }
+            let kind: Block.Kind = linkPage != nil ? .readerPage : .readerDoc
 
             // Size-cap base64 thumbnails (untrusted pasteboard data): reject > 5 MB
             var thumbData: Data?
@@ -112,22 +119,27 @@ struct SourceBlockPaster {
                   !BlockParser.containsLineTerminator(rel) else {
                 continue
             }
-            let basename = URL(fileURLWithPath: rel).lastPathComponent
-            let name = basename.hasSuffix(".pdf") || basename.hasSuffix(".PDF")
-                ? String(basename.dropLast(4)) : basename
-            let display = page.map { "\(name) \u{2014} p. \($0)" } ?? name
-
-            entries.append(PasteEntry(
-                kind: page != nil ? .readerPage : .readerDoc,
-                anchor: SourceAnchor(
-                    link: trimmed,
-                    display: display,
-                    page: page
-                ),
-                thumbnailData: nil
-            ))
+            entries.append(textEntry(link: trimmed, rel: rel, page: page))
         }
         return entries
+    }
+
+    /// The entry a bare link yields: page from the link, display from its file name, no thumbnail.
+    private static func textEntry(link: String, rel: String, page: Int?) -> PasteEntry {
+        let basename = URL(fileURLWithPath: rel).lastPathComponent
+        let name = basename.hasSuffix(".pdf") || basename.hasSuffix(".PDF")
+            ? String(basename.dropLast(4)) : basename
+        let display = page.map { "\(name) \u{2014} p. \($0)" } ?? name
+
+        return PasteEntry(
+            kind: page != nil ? .readerPage : .readerDoc,
+            anchor: SourceAnchor(
+                link: link,
+                display: display,
+                page: page
+            ),
+            thumbnailData: nil
+        )
     }
 
     /// Paste-only line separators. `BlockParser` deliberately does not recognize these: in a note body
