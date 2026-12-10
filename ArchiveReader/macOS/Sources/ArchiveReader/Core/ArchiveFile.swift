@@ -105,12 +105,11 @@ struct ArchiveFile: Identifiable, Sendable {
     var catalogueFlag: Bool? { catalogueFileFields?.flagged?.readerValue }
     var canEditFileFacets: Bool { !isCatalogue || canCreateCompanion || catalogueFileFields != nil }
     var canEditDocumentFacets: Bool { !isCatalogue || canCreateCompanion || ReaderCatalogueFacets.document(catalogueFacts) != nil }
-    var subjectDisplay: [String] { isCatalogue ? subjects : tags.topicalTags }
-
-    /// The File tags column's sort key: `subjectDisplay` joined, or nil when there are none (so those rows
-    /// sort last, like other missing facets). Worked out on a row's first File tags sort and kept with the
-    /// row (W50.rc2-reader-s215-verify): deriving `topicalTags` for every row on every sort took a warm
-    /// sort at 116k rows to 443 ms. Not at construction, because the warm-start publish builds every row
+    /// The File tags column's sort key: the chips the cell shows (`subjects`) joined, or nil when there are
+    /// none (so rows showing "Add tags…" sort last, like other missing facets). Not `topicalTags`, which keeps
+    /// the quality and Finder-label tokens the cell hides (S-241). Worked out on a row's first File tags
+    /// sort and kept with the row (W50.rc2-reader-s215-verify): deriving the key for every row on every
+    /// sort took a warm sort at 116k rows to 443 ms. Not at construction, because the warm-start publish builds every row
     /// on the main thread and would pay for it on every launch.
     var subjectsSortKey: String? { Self.subjectsSortKeys([self])[0] }
 
@@ -121,7 +120,7 @@ struct ArchiveFile: Identifiable, Sendable {
         var keys = sortKeyLock.withLock { files.map { $0.fields.subjectsSortKey } }
         var missing: [Int] = []
         for i in keys.indices where keys[i] == nil {
-            var key = files[i].subjectDisplay.joined(separator: ", ")
+            var key = files[i].subjects.joined(separator: ", ")
             key.makeContiguousUTF8()   // hashed by its UTF-8 bytes in `CollationRanks`
             keys[i] = .some(key.isEmpty ? nil : key)
             missing.append(i)

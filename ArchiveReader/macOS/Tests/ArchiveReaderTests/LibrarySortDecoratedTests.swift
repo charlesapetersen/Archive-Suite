@@ -89,11 +89,45 @@ final class LibrarySortDecoratedTests: XCTestCase {
                     row([]), row(["Budget", " ", "Date Uncertain", "Memo 10"]),
                     row(["Budget", "1952"], catalogue: true)]
         for f in rows {
-            let text = f.subjectDisplay.joined(separator: ", ")
+            let text = f.subjects.joined(separator: ", ")
             XCTAssertEqual(f.subjectsSortKey, text.isEmpty ? nil : text, "\(f.tags.raw)")
         }
         XCTAssertEqual(rows[0].subjectsSortKey, "Budget, Treasury")
         XCTAssertNil(rows[2].subjectsSortKey, "no topical tags: sorts last")
+    }
+
+    /// S-241: the File tags sort reads the chips the cell shows (`file.subjects`), so a row showing
+    /// "Add tags…" sorts last. Rows are the GUI fixture's tags (`scripts/make-gui-fixture.sh`).
+    func testFileTagsKeyIsTheChipsTheCellShows() {
+        func row(_ name: String, _ raw: [String], label: Int? = nil) -> ArchiveFile {
+            ArchiveFile(url: URL(fileURLWithPath: "/corpus/\(name).pdf"), name: "\(name).pdf", fileType: "PDF",
+                        tags: DocumentTags.parse(raw: raw, labelNumber: label), contentModified: nil)
+        }
+        let rows = [
+            row("00001", ["1980", "03 March", "Jerry Brown", "P9", "Read"]),
+            row("00002", ["1975", "Economics", "P8", "Unread"]),
+            row("00003", ["842", "Medieval Records", "P7", "Read"]),
+            row("00004", ["1970s", "DP chapters", "P10", "Unread"]),
+            row("00005", ["1981", "06 June", "Day 15", "Jerry Brown", "Economics", "Read"]),
+            row("00006", ["1983", "1984", "Orwell Reference", "Unread"]),
+            row("00007", ["Box", "Red", "Read"], label: 6),
+            row("00008", ["Folder", "Purple", "Read"], label: 3),
+            row("00009", ["1979", "Budget Policy"]),
+            row("00010", ["1975", "Education Policy", "P8", "Unread"]),
+            row("IMG_NOTEXT", ["1990", "OCR Failed", "Unread"]),
+            row("IMG_PHOTO", ["Folder", "Purple", "Read"], label: 3),
+            row("demoted", ["1950", "Budget", "1951", "Q2", "Q1"]),
+        ]
+        for f in rows {
+            let chips = f.subjects.joined(separator: ", ")
+            XCTAssertEqual(f.subjectsSortKey, chips.isEmpty ? nil : chips, "\(f.name) \(f.tags.raw)")
+        }
+        let up = LibrarySort.sorted(rows, by: [ARSortDescriptor(field: .subjects, ascending: true)])
+        XCTAssertEqual(Set(up.suffix(3).map(\.name)), ["00007.pdf", "00008.pdf", "IMG_PHOTO.pdf"],
+                       "rows with no chips sort last")
+        XCTAssertEqual(up.first?.name, "00006.pdf", "the demoted 1983 is a chip")
+        let down = LibrarySort.sorted(rows, by: [ARSortDescriptor(field: .subjects, ascending: false)])
+        XCTAssertEqual(Set(down.suffix(3).map(\.name)), ["00007.pdf", "00008.pdf", "IMG_PHOTO.pdf"])
     }
 
     func testDefaultSortAfterASingleTagEditAndARename() {
@@ -164,7 +198,7 @@ final class LibrarySortDecoratedTests: XCTestCase {
             return r == .orderedAscending ? .orderedDescending : .orderedAscending
         }
         func subjects(_ f: ArchiveFile) -> String? {
-            let s = f.tags.topicalTags.joined(separator: ", "); return s.isEmpty ? nil : s
+            let s = f.subjects.joined(separator: ", "); return s.isEmpty ? nil : s
         }
         return files.sorted { a, b in
             for d in descriptors {
