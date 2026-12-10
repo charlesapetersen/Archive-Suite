@@ -66,10 +66,14 @@ every target book. Earlier diagnostic figures for this case: 54/54 and 83/88 exa
 0 wrong. A result short of the bars goes to the owner with the figures; withholding the feature is his call
 (owner, 2026-11-18).
 
+## Next after this item (owner, 2026-12-10)
+
+- `W52.note-link-footnotes` — same-page and 2-up footnotes, at the end of the current 1.0 queue after this item,
+  including the measured stronger-reader gain on footnote numbers (Claude relabel: 0/41 → 41/41 and 18/54 → 50/54
+  numbers on two diagnostic books).
+
 ## Behind 2.0 (filed 2026-12-10, each blocked on `W50.v2-release`)
 
-- `W52.note-link-footnotes` — same-page and 2-up footnotes, including the measured stronger-reader gain on
-  footnote numbers (Claude relabel: 0/41 → 41/41 and 18/54 → 50/54 numbers on two diagnostic books).
 - `W52.note-link-endnote-layouts` — two-column Notes sections and per-essay or per-chapter Notes in edited
   volumes.
 - `W52.note-link-symbols` — symbol and dagger markers, including dense tabular daggers (needs retraining).
