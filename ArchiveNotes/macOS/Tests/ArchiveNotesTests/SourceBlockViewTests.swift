@@ -4,6 +4,7 @@ import PDFKit
 import Combine
 @testable import ArchiveNotes
 import ArchiveNotesCore
+import ArchiveCore
 
 // MARK: - ThumbnailImageCache
 
@@ -94,6 +95,54 @@ struct NotesPDFPaneControllerTests {
         #expect(NotesPDFPaneController.clampedPageIndex(oneBased: 5, pageCount: 6) == 4)
         #expect(NotesPDFPaneController.clampedPageIndex(oneBased: 99, pageCount: 6) == 5)
         #expect(NotesPDFPaneController.clampedPageIndex(oneBased: 3, pageCount: 0) == 0)
+    }
+
+    /// S-172: the preview subtracted one from the link's page before clamping, so `Int.min` trapped on a
+    /// readable PDF with pages. Drives the preview's own open and page conversion on a scratch PDF.
+    @MainActor @Test("an out-of-range link page opens a scratch PDF on its first page without trapping")
+    func outOfRangePageOpensScratchPDF() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("S172-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appendingPathComponent("scratch.pdf")
+        try #require(makeMultiPageDoc(pages: 4).write(to: fileURL))
+
+        guard case .show(let doc) = PreviewCloudFile.opening(fileURL) else {
+            Issue.record("the scratch PDF did not open")
+            return
+        }
+        #expect(doc.pageCount == 4)
+
+        func previewIndex(_ page: Int?) -> Int {
+            NotesPDFPaneController.clampedPageIndex(oneBased: page, pageCount: doc.pageCount)
+        }
+        #expect(previewIndex(Int.min) == 0)
+        #expect(previewIndex(Int.min + 1) == 0)
+        #expect(previewIndex(Int.max) == 3)
+        // Controls: valid first and last pages, and a document link with no page.
+        #expect(previewIndex(1) == 0)
+        #expect(previewIndex(4) == 3)
+        #expect(previewIndex(nil) == 0)
+
+        let view = PDFView(frame: NSRect(x: 0, y: 0, width: 400, height: 500))
+        view.document = doc
+        let controller = NotesPDFPaneController(initialPageIndex: previewIndex(Int.min), pageCount: doc.pageCount)
+        controller.pdfView = view
+        controller.documentDidLoad(doc)
+        #expect(controller.currentPageIndex == 0)
+        #expect(view.currentPage === doc.page(at: 0))
+
+        // The link a source block carries still never reaches the preview with that page.
+        let root = UUID().uuidString
+        let atMin = URL(string: "archivereader://reveal?root=\(root)&rel=a.pdf&jpeg=&page=\(Int.min)")!
+        #expect(DurableLink(url: atMin) == nil)
+        let docLink = URL(string: "archivereader://reveal?root=\(root)&rel=a.pdf&jpeg=")!
+        guard case .readerReveal(_, _, let page, _) = DurableLink(url: docLink) else {
+            Issue.record("a document link did not parse")
+            return
+        }
+        #expect(page == nil)
     }
 
     @MainActor @Test("multi-page merged PDF loads at linked page, steps, jumps back, and keeps page on zoom/fit")

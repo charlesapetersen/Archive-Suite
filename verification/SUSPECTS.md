@@ -2501,7 +2501,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `SourceBlockPaster.scanURLs` / `entriesFromPayload`, `ReaderPreviewPopover.showPDF`, and `NotesPDFPaneController.clampedPageIndex`.
 - **Suspected behaviour:** The durable-link parser accepts a signed integer and the paste routes accept it as provenance. Preview subtracts one before clamping. At the minimum representable integer that subtraction traps on a readable PDF with pages. The earlier source-only Reader note creation path already requires positive page values.
 - **Would confirm or clear it:** Drive the normal Notes preview page conversion with an out-of-range boundary value and a scratch PDF, and require safe validation before subtraction. Keep document links and valid first and last pages as controls.
-- **Status:** `open` · `W50.rc2-notes-s172-verify`.
+- **Status:** `fixed` (2026-12-10, `W50.rc2-notes-s172-verify`). On unpatched `fcd957d93`, the [preview regression](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/SourceBlockViewTests.swift) opened a four-page scratch PDF through the preview's own open and trapped (`SIGTRAP`, arithmetic overflow) in `clampedPageIndex` at `Int.min`. Claude Sonnet 5.5 confirmed it separately from the crash report and a standalone compile of the unpatched body. Since `S-203`, `DurableLink` rejects pages below 1, so a link cannot reach the preview with that value; the function itself now treats a page below 1 as the first page before subtracting. Valid first and last pages, `Int.max` and document links keep their pages.
 
 ### S-173 · A dismissed PDF preview can reopen after background work
 

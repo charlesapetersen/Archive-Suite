@@ -26,9 +26,11 @@ final class NotesPDFPaneController: ObservableObject {
     }
 
     /// Maps a 1-based durable-link page number onto a safe 0-based page index for `pageCount`.
+    /// A page below 1 is the first page, checked before the subtraction so `Int.min` cannot
+    /// overflow it (S-172).
     static func clampedPageIndex(oneBased page: Int?, pageCount: Int) -> Int {
-        guard pageCount > 0 else { return 0 }
-        return max(0, min(pageCount - 1, (page ?? 1) - 1))
+        guard pageCount > 0, let page, page >= 1 else { return 0 }
+        return min(pageCount - 1, page - 1)
     }
 
     var clampedInitialPageIndex: Int {
