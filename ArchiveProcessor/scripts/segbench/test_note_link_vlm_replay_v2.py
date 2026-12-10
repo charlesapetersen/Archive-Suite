@@ -2207,5 +2207,27 @@ class TierA1PruningAndConfigurableTilingTests(unittest.TestCase):
         self.assertEqual(pooled_missed_pages_tot, 29)
 
 
+class TargetGatedRoutingTests(unittest.TestCase):
+    """W52.proc-note-link-def-and-router: Stage-1 routes only pages with unlinked parsed targets."""
+
+    EVIDENCE = {"pages": [{"index": i, "lines": [], "markers": [], "raised_labels": [], "rules": []} for i in range(5)]}
+
+    def test_targets_mode_routes_only_pages_with_unlinked_labels(self):
+        routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="targets",
+                                              targets={3: ["4"], 1: ["2", "3"], 2: [], 9: ["1"]})
+        self.assertEqual(routed, {1: ["unlinked_target"], 3: ["unlinked_target"]})
+
+    def test_targets_mode_without_targets_routes_nothing(self):
+        self.assertEqual(replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="targets", targets=None), {})
+
+    def test_all_mode_is_the_opt_in_whole_book_pass_and_respects_the_cap(self):
+        routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="all", max_pages=2)
+        self.assertEqual(routed, {0: ["opt_in_all_pages"], 1: ["opt_in_all_pages"]})
+
+    def test_unknown_mode_is_refused(self):
+        with self.assertRaises(ValueError):
+            replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="loose")
+
+
 if __name__ == "__main__":
     unittest.main()

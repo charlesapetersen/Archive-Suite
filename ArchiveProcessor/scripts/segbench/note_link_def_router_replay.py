@@ -7,7 +7,12 @@ with zero VLM inference. Scoring is `note_link_exact_replay.score(strict_box=Tru
 readback, exactly as the sealed run. These 8 books were inspected for tuning, so every number this script
 prints on them is DIAGNOSTIC; final figures come from fresh untouched books.
 
-Usage: note_link_def_router_replay.py [--books KEY,...] [--arms baseline,v2] [--out report.json]
+Usage: note_link_def_router_replay.py [--books KEY,...] [--arms baseline,v2,gated] [--out report.json]
+
+The `gated` arm simulates target-gated Stage-1 routing with zero inference: the VLM's merged markers are kept
+only on pages whose parsed note definitions the baseline matcher left unlinked (`unlinked_targets` from the
+baseline replay), and the routing cost is the cached tiles of those pages. A gated page the heuristic router
+never sent to the VLM has no cached output, so it is counted (`gated_uncached`) and left at baseline.
 Only aggregate counts are printed; evidence, PDFs and references stay in the private cache.
 """
 from __future__ import annotations
@@ -31,7 +36,7 @@ PANEL = PRIOR / "sealed-fresh-ref/sealed_fresh_panel_refs.json"
 EVAL = PRIOR / "sealed-fresh-eval"
 ZOTERO_DB = Path.home() / "Zotero/zotero.sqlite"
 ZOTERO_STORAGE = Path.home() / "Zotero/storage"
-ARMS = {"baseline": "baseline", "v2": "v2_single_pass"}
+ARMS = {"baseline": "baseline", "v2": "v2_single_pass", "gated": "v2_single_pass"}
 ANON = {"TGBQ8R69": "fresh-sym-1", "U8TZZ53U": "fresh-sym-2", "EN2ZHR25": "fresh-sym-3",
         "FA43793C": "fresh-bm-1", "QFD5SPQE": "fresh-bm-2", "CRK75EWT": "fresh-bm-3",
         "3RWFMFUU": "fresh-2up-1", "BQ3FE564": "fresh-ctrl-1"}
@@ -65,6 +70,25 @@ def resolve_pdf(work_key: str, want: str) -> Path:
     raise FileNotFoundError(f"{work_key}: no PDF with sha {want[:12]}")
 
 
+def gate(key: str, v2_evidence: dict) -> dict:
+    """Keep VLM pages only where the baseline matcher reported unlinked parsed targets."""
+    matches = json.loads((CACHE / "replay" / f"{key}_baseline" / "matches.json").read_text())
+    targets = {int(k) for k, v in matches.get("unlinked_targets", {}).items() if v}
+    baseline = json.loads((EVAL / f"scratch/v2_{key}/baseline/evidence.json").read_text())
+    by_index = {p["index"]: p for p in v2_evidence["pages"]}
+    pages = [by_index[p["index"]] if p["index"] in targets else p for p in baseline["pages"]]
+    report = json.loads((EVAL / "reports" / f"{key}_v2_report.json").read_text())
+    routed = set(report["routing"]["routed_page_indices"])
+    tiles = report["tile_receipts"]
+    kept = [t for t in tiles if t["page_index"] in targets]
+    return {"evidence": {"pages": pages, "unread": baseline["unread"]},
+            "pages_total": len(baseline["pages"]), "heuristic_pages": len(routed), "heuristic_tiles": len(tiles),
+            "heuristic_infer_s": round(sum(t["elapsed_s"] for t in tiles), 1),
+            "gated_pages": len(targets), "gated_cached": len(targets & routed),
+            "gated_uncached": len(targets - routed), "gated_tiles": len(kept),
+            "gated_infer_s": round(sum(t["elapsed_s"] for t in kept), 1)}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--books", default="")
@@ -94,6 +118,9 @@ def main(argv=None) -> int:
         exact_sets = {}
         for arm in arms:
             evidence = json.loads((EVAL / f"scratch/v2_{key}/{ARMS[arm]}/evidence.json").read_text())
+            if arm == "gated":
+                gated = gate(key, evidence)
+                evidence = gated.pop("evidence")
             scratch = CACHE / "replay" / f"{key}_{arm}"
             if scratch.exists():
                 shutil.rmtree(scratch)
@@ -107,6 +134,8 @@ def main(argv=None) -> int:
                                                  "whole_book_emitted", "label_recalled", "center_recalled",
                                                  "source_miss", "wrong_note", "wrong_scan", "source_oversized")}
             row[arm]["control_fp"] = ctrl_fp
+            if arm == "gated":
+                row[arm]["routing"] = gated
             if row["book"] in before and arm in before[row["book"]]:
                 row[arm]["lost_vs_compare"] = len(set(before[row["book"]][arm]["exact_refs"]) - set(rep["exact"]))
             if args.details:
@@ -121,6 +150,8 @@ def main(argv=None) -> int:
                      f"ctrlFP={a['control_fp']} lost={a.get('lost_vs_compare', '-')} ctr={a['center_recalled']} "
                      f"links={a['whole_book_emitted']}")
         print(line, flush=True)
+        if "gated" in arms:
+            print(f"{'':13s} routing {json.dumps(row['gated']['routing'])}", flush=True)
     total = {arm: {k: sum(r[arm][k] for r in rows) for k in ("exact", "wrong", "duplicates", "scored_emitted",
                                                               "control_fp", "whole_book_emitted")}
              | {"lost_vs_compare": sum(r[arm].get("lost_vs_compare", 0) for r in rows)}

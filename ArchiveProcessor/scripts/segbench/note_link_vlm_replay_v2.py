@@ -1592,6 +1592,40 @@ def prune_routed_page_tiles(
     return pruned_by_page, prune_stats
 
 
+ROUTE_MODES = ("targets", "heuristic", "all")
+
+
+def route_stage1_pages(
+    evidence: dict[str, Any],
+    baseline_links: list[dict[str, Any]],
+    *,
+    mode: str = "targets",
+    targets: dict[int, list[str]] | None = None,
+    max_pages: int | None = None,
+) -> dict[int, list[str]]:
+    """Stage-1 page routing (W52.proc-note-link-def-and-router).
+
+    `targets` (default): only pages whose parsed note definitions the baseline matcher left unlinked
+    (`PrintedNoteLinks.unlinkedTargets`, emitted by the replay driver as `unlinked_targets`), so a book with
+    no parsed notes sends nothing to the VLM. `all`: the opt-in whole-book pass. `heuristic`: the earlier
+    cue router, kept to reproduce the sealed W52.proc-note-link-vlm-localize runs.
+    """
+    if mode == "heuristic":
+        return common.select_stage1_pages(evidence, baseline_links, max_pages=max_pages)
+    indices = sorted(int(p["index"]) for p in evidence.get("pages", []))
+    if mode == "all":
+        routed = {i: ["opt_in_all_pages"] for i in indices}
+    elif mode == "targets":
+        present = set(indices)
+        routed = {int(i): ["unlinked_target"] for i, labels in sorted((targets or {}).items(), key=lambda kv: int(kv[0]))
+                  if labels and int(i) in present}
+    else:
+        raise ValueError(f"Unknown route mode {mode!r}")
+    if max_pages is not None:
+        routed = dict(list(routed.items())[:max_pages])
+    return routed
+
+
 def run_truth_free_vlm_stage(
     evidence: dict[str, Any],
     baseline_links: list[dict[str, Any]],
@@ -1605,6 +1639,8 @@ def run_truth_free_vlm_stage(
     strip_crop_fn: Callable[..., list[dict[str, Any]]],
     vlm_runner: Any,
     max_pages: int | None = None,
+    route_mode: str = "heuristic",
+    route_targets: dict[int, list[str]] | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
@@ -1634,7 +1670,8 @@ def run_truth_free_vlm_stage(
 
     # Step 3: Truth-free Stage-1 Page Routing
     t_route0 = time.monotonic()
-    routed_pages = common.select_stage1_pages(evidence, baseline_links, max_pages=max_pages)
+    routed_pages = route_stage1_pages(evidence, baseline_links, mode=route_mode, targets=route_targets,
+                                      max_pages=max_pages)
     routing_s = round(time.monotonic() - t_route0, 4)
 
     reason_hist: Counter[str] = Counter()
@@ -2047,6 +2084,7 @@ def run_truth_free_vlm_stage(
             "routed_pages_count": len(routed_pages),
             "routed_page_fraction": round(len(routed_pages) / total_pages, 6) if total_pages else 0.0,
             "max_pages": max_pages,
+            "route_mode": route_mode,
             "trigger_reason_histogram": dict(sorted(reason_hist.items())),
             "routed_page_indices": sorted(routed_pages.keys()),
             "routed_page_reasons": {str(k): list(v) for k, v in sorted(routed_pages.items())},
@@ -2285,6 +2323,7 @@ def run_whole_book_v2(
     layout: str | None = None,
     vision_strips_counts: dict[str, Any] | None = None,
     max_pages: int | None = None,
+    route_mode: str = "heuristic",
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_tile_px: int | None = None,
     dpi: float = DEFAULT_DPI,
@@ -2370,6 +2409,13 @@ def run_whole_book_v2(
     )
     baseline_replay_s = round(time.monotonic() - t_base0, 4)
     baseline_links = list(baseline_report.get("links", []))
+    route_targets: dict[int, list[str]] = {}
+    baseline_matches = scratch_p / "baseline" / "matches.json"
+    if route_mode == "targets":
+        raw_targets = json.loads(baseline_matches.read_text(encoding="utf-8")).get("unlinked_targets")
+        if raw_targets is None:
+            raise ValueError("Target routing needs a replay binary that emits unlinked_targets")
+        route_targets = {int(k): list(v) for k, v in raw_targets.items()}
 
     # Runner instantiation (lazy load inside truth-free VLM stage only if tiles > 0).
     owns_runner = vlm_runner is None
@@ -2393,6 +2439,8 @@ def run_whole_book_v2(
             strip_crop_fn=eff_crop,
             vlm_runner=runner,
             max_pages=max_pages,
+            route_mode=route_mode,
+            route_targets=route_targets,
             max_tokens=max_tokens,
             max_tile_px=max_tile_px,
             dpi=dpi,
@@ -3489,6 +3537,7 @@ def cmd_book(args: argparse.Namespace) -> int:
         layout=args.layout or spec.get("layout"),
         vision_strips_counts=vs_counts,
         max_pages=args.max_pages,
+        route_mode=args.route_mode,
         max_tokens=args.max_tokens,
         max_tile_px=args.max_tile_px,
         prune_tiles=args.prune_tiles,
@@ -3550,6 +3599,7 @@ def cmd_panel(args: argparse.Namespace) -> int:
                 layout=spec.get("layout"),
                 vision_strips_counts=vs_counts,
                 max_pages=args.max_pages,
+                route_mode=args.route_mode,
                 max_tokens=args.max_tokens,
                 max_tile_px=args.max_tile_px,
                 prune_tiles=args.prune_tiles,
@@ -3615,6 +3665,9 @@ def _add_common_vlm_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", required=True, help="Path to converted MLX model dir (with adapter_manifest.json)")
     parser.add_argument("--scratch", required=True, help="Scratch directory for crops, capture, and exact replay")
     parser.add_argument("--max-pages", type=int, default=None, help="Optional Stage-1 max routed pages cap")
+    parser.add_argument("--route-mode", choices=ROUTE_MODES, default="targets",
+                        help="Stage-1 routing: pages with unlinked parsed targets (default), every page (opt-in), "
+                             "or the earlier heuristic cues (reproduces the sealed W52 runs)")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument("--max-tile-px", type=int, default=None, help="Optional 2D tile pixel cap override")
     parser.add_argument(

@@ -62,6 +62,10 @@ PDFTOPPM_BIN = shutil.which("pdftoppm") or "/Users/cp1/.local/bin/pdftoppm"
 
 DEFAULT_AGY_MODEL = "gemini-4-neon-medium"
 DEFAULT_CODEX_MODEL = "gpt-6.2-astra"
+CLAUDE_BIN = shutil.which("claude") or "/opt/homebrew/bin/claude"
+# Model ceiling (owner, 2026-12-10): reference drafters stay below Opus.
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
+CLAUDE_CHECK_MODEL = "claude-haiku-4-5-20251001"
 DEFAULT_DPI = 300
 DEFAULT_DHASH_THRESHOLD = 6
 
@@ -1262,6 +1266,60 @@ def run_annotator_agy(
     }
 
 
+def run_annotator_claude(
+    ruler_png: Path,
+    full_page_size: tuple[int, int],
+    band_bounds: tuple[int, int, int, int],
+    *,
+    page_index: int,
+    note_mode: str = "auto",
+    target_page_hint: dict[int, Path] | None = None,
+    target_page_sizes: dict[int, tuple[int, int]] | None = None,
+    model: str = DEFAULT_CLAUDE_MODEL,
+    claude_bin: str = CLAUDE_BIN,
+    timeout_s: int = 300,
+    retries: int = 2,
+) -> dict[str, Any]:
+    """Run a Claude pixel annotator via `claude -p` on the owner's subscription ($0; API keys stripped).
+
+    W52.proc-note-link-def-and-router (owner, 2026-12-10): the fresh-book reference drafter outside the
+    Gemini and GPT teacher families. It sees only the page rulers it is given, never a teacher reference or a
+    matcher/VLM output, and may only read files.
+    """
+    rpath = ruler_png.resolve()
+    prompt = build_page_annotation_prompt(
+        rpath, full_page_size, band_bounds, page_index=page_index, note_mode=note_mode,
+        target_page_hint=target_page_hint, use_read_file=True,
+    )
+    add_dirs = {str(rpath.parent)} | {str(Path(tp).resolve().parent) for tp in (target_page_hint or {}).values()}
+    cmd = [claude_bin, "-p", "--model", model, "--output-format", "text", "--allowedTools", "Read",
+           "--disallowedTools", "Bash,Edit,Write,WebFetch,WebSearch"]
+    for d in sorted(add_dirs):
+        cmd.extend(["--add-dir", d])
+    env = _subscription_env()
+    t0 = time.monotonic()
+    last_err = ""
+    for attempt in range(max(1, int(retries) + 1)):
+        try:
+            proc = subprocess.run(cmd, input=prompt, cwd=str(rpath.parent), env=env, capture_output=True,
+                                  text=True, timeout=timeout_s)
+            raw = (proc.stdout or "").strip()
+            if proc.returncode != 0 or not raw:
+                last_err = f"claude exit={proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}"
+            else:
+                refs, ok, err = parse_annotation_reply(raw, full_page_size, target_page_sizes=target_page_sizes)
+                if ok:
+                    return {"teacher": "claude", "model": model, "ok": True, "items": refs, "raw_text": raw,
+                            "error": None, "latency_s": round(time.monotonic() - t0, 3)}
+                last_err = str(err)
+        except Exception as exc:  # noqa: BLE001 - recorded, retried, then reported as a failed band
+            last_err = f"exception:{exc}"
+        if attempt < retries:
+            time.sleep(2 * (attempt + 1))
+    return {"teacher": "claude", "model": model, "ok": False, "items": [], "raw_text": "", "error": last_err,
+            "latency_s": round(time.monotonic() - t0, 3)}
+
+
 def run_annotator_codex(
     ruler_png: Path,
     full_page_size: tuple[int, int],
@@ -1622,13 +1680,14 @@ def annotate_book_pages(
     agy_runner: Callable[..., dict[str, Any]] | None = None,
     codex_runner: Callable[..., dict[str, Any]] | None = None,
     pdf_geometries: Sequence[dict[str, Any]] | None = None,
+    cache_names: tuple[str, str] = ("agy", "codex"),
 ) -> dict[str, Any]:
     """Render scored pages (+ optional destination pages) at 300 DPI and run dual-model pixel annotation."""
     out_dir.mkdir(parents=True, exist_ok=True)
     pages_dir = out_dir / "pages"
     rulers_dir = out_dir / "rulers"
-    cache_agy_dir = out_dir / "teacher_cache" / "agy"
-    cache_codex_dir = out_dir / "teacher_cache" / "codex"
+    cache_agy_dir = out_dir / "teacher_cache" / cache_names[0]
+    cache_codex_dir = out_dir / "teacher_cache" / cache_names[1]
     for d in (pages_dir, rulers_dir, cache_agy_dir, cache_codex_dir):
         d.mkdir(parents=True, exist_ok=True)
 
@@ -2192,6 +2251,20 @@ def _cmd_sample_pages(args: argparse.Namespace) -> int:
     return 0
 
 
+def _annotator_slots(annotators: str) -> dict[str, Any]:
+    """`agy+codex` (the teacher-convention pair) or `claude` (W52.proc-note-link-def-and-router: Claude Sonnet
+    drafts, Claude Haiku is the second reading; a disagreement is never accepted, it goes to adjudication)."""
+    if annotators == "agy+codex":
+        return {}
+    if annotators == "claude":
+        return {
+            "agy_runner": lambda *a, **k: run_annotator_claude(*a, **(k | {"model": DEFAULT_CLAUDE_MODEL})),
+            "codex_runner": lambda *a, **k: run_annotator_claude(*a, **(k | {"model": CLAUDE_CHECK_MODEL})),
+            "cache_names": ("claude-sonnet", "claude-haiku"),
+        }
+    raise ValueError(f"Unknown annotators {annotators!r}")
+
+
 def _cmd_annotate_pages(args: argparse.Namespace) -> int:
     pages_arg = [int(p.strip()) for p in args.pages.split(",") if p.strip()]
     target_map: dict[int, list[int]] | None = None
@@ -2211,6 +2284,7 @@ def _cmd_annotate_pages(args: argparse.Namespace) -> int:
         workers=int(args.workers),
         agy_model=args.agy_model,
         codex_model=args.codex_model,
+        **_annotator_slots(args.annotators),
     )
     print(json.dumps({
         "work_key": draft["work_key"],
@@ -2302,6 +2376,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ann.add_argument("--workers", type=int, default=4)
     p_ann.add_argument("--agy-model", default=DEFAULT_AGY_MODEL)
     p_ann.add_argument("--codex-model", default=DEFAULT_CODEX_MODEL)
+    p_ann.add_argument("--annotators", choices=("agy+codex", "claude"), default="agy+codex",
+                       help="Reading pair: the Gemini+GPT teacher-convention pair, or Claude Sonnet+Haiku")
     p_ann.set_defaults(func=_cmd_annotate_pages)
 
     p_aud = sub.add_parser("render-audit-sheets", help="Render 100%-coverage visual audit sheets (red glyph + green note).")
