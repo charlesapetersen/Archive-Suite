@@ -67,7 +67,23 @@ Apple Vision on a 300-DPI crop of the lower page (the same reader, more pixels p
 the lost note numbers: note starts that begin with their reference label go 0/41 → 0/41 on `fresh-sym-2`
 and 18/54 → 13/54 on `fresh-2up-1`. Replacing the zone lines also broke the label-less pairing on
 `fresh-sym-2` (7 → 0 exact) and added one wrong link on `fresh-2up-1`. A cropped Vision re-read is
-therefore not the fix; a stronger reader is the next test (`note_link_zone_reread.py`).
+therefore not the fix (`note_link_zone_reread.py`).
+
+A stronger reader does recover them. Claude Sonnet 5.5, through `claude -p` on the subscription ($0, Read
+tool only; the Processor's Local Agent route), was asked for the printed number and first-line box of every
+footnote beginning in the same crops. Each number it returned relabels the Vision line at that place when
+Vision's text has no readable label; Vision's geometry is kept (`note_link_zone_llm.py`, replies cached).
+
+| Book (scored pages) | Note starts read with their label: Vision → Claude | VLM exact links: Vision lines → Claude-relabelled | Wrong | Lost |
+|---|---:|---:|---:|---:|
+| `fresh-sym-2` (20 crops) | 0/41 → **41/41** | 7 → **27** of 41 | 0 → 0 | 0 |
+| `fresh-2up-1` (24 crops) | 18/54 → **50/54** | 12 → **21** of 54 | 0 → 1 | 0 |
+
+A first version that relabelled the line with the largest overlap put three labels one line off (three
+wrong links); relabelling the line whose top is nearest the reader's line, within half a line, leaves one.
+The reader is not deterministic: a second run of the same 44 crops gave 47/54 rather than 50/54 on
+`fresh-2up-1` (the cached replies are the second run). These are diagnostic books, so the gain is an
+upper bound until the fresh-book check.
 
 ## Measurement card
 
