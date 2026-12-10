@@ -117,15 +117,18 @@ final class ReaderRootChooser {
     /// The in-context variant: the preview popover already knows which root the link names, so the
     /// pick can be granted *and* the link re-resolved in one step.
     ///
+    /// - Parameter onPicked: called once the folder is chosen and confirmed, before the grant and any walk.
     /// - Returns: the resolution to show, or `nil` if the user cancelled the panel — in which case
     ///   the popover has nothing new to say and should not replace what it was showing.
     func chooseRootAndResolve(
         rootGUID: UUID,
         relativePath: String,
-        progress: (@MainActor @Sendable (Int) -> Void)? = nil
+        progress: (@MainActor @Sendable (Int) -> Void)? = nil,
+        onPicked: (@MainActor () -> Void)? = nil
     ) async -> LinkResolution? {
         guard let url = pickFolder() else { return nil }
         guard await confirmCloudDrive([url]) else { return nil }
+        onPicked?()
         return await resolver.grantAndResolve(
             url: url, rootGUID: rootGUID, relativePath: relativePath, progress: progress
         )

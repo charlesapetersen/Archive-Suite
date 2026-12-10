@@ -12,6 +12,12 @@ import ArchiveNotesCore
 final class ReaderPreviewPopover {
 
     private var popover: NSPopover?
+    /// Watches the popover on screen for AppKit closing it — a click elsewhere closes a `.transient`
+    /// popover without a word to this class (S-173).
+    private var closeObserver: NSObjectProtocol?
+    /// True while the in-context folder picker is up. The panel takes the transient popover down on its
+    /// way up, and that close is the panel's, not the user's: the picker's answer still comes back here.
+    private var pickerOpen = false
     private let resolver: ReaderLinkResolver
     private let chooser: ReaderRootChooser
 
@@ -38,9 +44,26 @@ final class ReaderPreviewPopover {
     static let noAccessMessage = "Archive Notes has not been given access to this archive folder.\n"
         + "Granting it in Reader is not enough \u{2014} choose the same folder here."
 
+    /// How a built popover goes on screen. A seam so a unit test can drive the whole flow with nothing
+    /// drawn (the unit host shows no windows); the app always takes the default.
+    var showPopover: (NSPopover, NSView) -> Void = { pop, anchor in
+        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+    }
+
+    /// The basename search behind a missing exact path. A seam so a test can hold it open.
+    var searchMissing: (UUID, String, (@MainActor @Sendable (Int) -> Void)?) async -> LinkResolution
+
+    /// The popover on screen now, if any (read by tests).
+    var currentPopover: NSPopover? { popover }
+    /// The background work the popover is waiting on, if any (read by tests).
+    var inFlightTask: Task<Void, Never>? { searchTask }
+
     init(resolver: ReaderLinkResolver, chooser: ReaderRootChooser) {
         self.resolver = resolver
         self.chooser = chooser
+        self.searchMissing = { guid, rel, progress in
+            await resolver.resolve(rootGUID: guid, relativePath: rel, progress: progress)
+        }
     }
 
     /// Show a preview popover for the given source anchor, anchored to `view`.
@@ -69,21 +92,19 @@ final class ReaderPreviewPopover {
             showSearching("Original file not found at its recorded path.\nSearching the archive\u{2026}",
                           relativeTo: view)
             searchTask = Task { [weak self] in
-                guard let self else { return }
-                let resolution = await self.resolver.resolve(
-                    rootGUID: guid,
-                    relativePath: rel,
-                    progress: { [weak self] scanned in
-                        self?.searchModel.advance(to: scanned, generation: search)
-                    }
-                )
+                // Dismissed before the task first ran: searching would re-enter the scope just given back.
+                guard let self, !Task.isCancelled else { return }
+                let resolution = await self.searchMissing(guid, rel) { [weak self] scanned in
+                    self?.searchModel.advance(to: scanned, generation: search)
+                }
                 // A cancelled search's answer is stale by construction — the popover was
                 // dismissed or replaced, so it must not reopen one.
                 guard !Task.isCancelled else { return }
                 // The chip went away while we searched: take the "searching" popover with
                 // it rather than leaving it up forever.
                 guard let target = self.anchorView, target === view, target.window != nil else {
-                    self.closePopover()
+                    // The preview is over, so its scope goes back too.
+                    self.dismiss()
                     return
                 }
                 self.present(resolution, page: page, relativeTo: target)
@@ -94,6 +115,7 @@ final class ReaderPreviewPopover {
     func dismiss() {
         searchTask?.cancel()
         searchTask = nil
+        pickerOpen = false
         closePopover()
         // The preview is what held the Reader root open, so the preview is what gives it back
         // (W26.notesabsence-fu3). `show` calls `dismiss` first, so a second preview of the SAME
@@ -185,6 +207,7 @@ final class ReaderPreviewPopover {
             // closes rather than a blank screen for however long a basename walk takes. Truthful in
             // the fast case too — it is opening either way.
             self.showSearching("Opening the archive\u{2026}", relativeTo: view)
+            self.pickerOpen = true
             self.searchTask = Task { [weak self] in
                 guard let self else { return }
                 let outcome = await self.chooser.chooseRootAndResolve(
@@ -192,11 +215,22 @@ final class ReaderPreviewPopover {
                     relativePath: link.relativePath,
                     progress: { [weak self] scanned in
                         self?.searchModel.advance(to: scanned, generation: search)
+                    },
+                    onPicked: { [weak self] in
+                        guard let self else { return }
+                        self.pickerOpen = false
+                        // The panel took the spinner down; put it back so the walk can be watched and
+                        // dismissed. From here a close is the user's again and cancels it.
+                        if self.popover == nil, view.window != nil {
+                            self.showSearching("Opening the archive\u{2026}", relativeTo: view)
+                        }
                     }
                 )
+                self.pickerOpen = false
                 guard !Task.isCancelled else { return }
                 guard let target = self.anchorView, target === view, target.window != nil else {
-                    self.closePopover()
+                    // The preview is over, so its scope goes back too.
+                    self.dismiss()
                     return
                 }
                 // A cancelled panel is not silence: the user is still looking at "Opening the
@@ -224,7 +258,8 @@ final class ReaderPreviewPopover {
                 }.value
                 guard let self, !Task.isCancelled else { return }
                 guard let target = self.anchorView, target === view, target.window != nil else {
-                    self.closePopover()
+                    // The preview is over, so its scope goes back too.
+                    self.dismiss()
                     return
                 }
                 if downloaded {
@@ -237,21 +272,52 @@ final class ReaderPreviewPopover {
     }
 
     private func showSearching(_ headline: String, relativeTo anchor: NSView) {
-        closePopover()
         let content = PreviewSearchingView(headline: headline, model: searchModel)
         let pop = NSPopover()
         pop.contentSize = NSSize(width: 300, height: 120)
         pop.behavior = .transient
         pop.contentViewController = NSHostingController(rootView: content)
-        pop.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
-        popover = pop
+        adopt(pop, relativeTo: anchor)
     }
 
     /// Close the current popover WITHOUT cancelling the search — used when swapping the
     /// "searching" popover for its result.
+    ///
+    /// Stops watching it first, so a close this class makes is never mistaken for the user's.
     private func closePopover() {
-        popover?.performClose(nil)
+        let closing = popover
         popover = nil
+        stopObservingClose()
+        closing?.performClose(nil)
+    }
+
+    /// Put a built popover on screen and watch for AppKit closing it.
+    private func adopt(_ pop: NSPopover, relativeTo anchor: NSView) {
+        closePopover()
+        showPopover(pop, anchor)
+        popover = pop
+        let closed = ObjectIdentifier(pop)
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSPopover.didCloseNotification, object: pop, queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.popoverClosedElsewhere(closed) }
+        }
+    }
+
+    private func stopObservingClose() {
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = nil
+    }
+
+    /// AppKit closed the popover on screen — a click outside it (S-173). The user has dismissed the
+    /// preview, so its work is cancelled and its scope given back, exactly as `dismiss` does; only the
+    /// folder picker's own close leaves the work running, since the picker's answer is still wanted.
+    private func popoverClosedElsewhere(_ closed: ObjectIdentifier) {
+        guard let current = popover, ObjectIdentifier(current) == closed else { return }
+        popover = nil
+        stopObservingClose()
+        guard !pickerOpen else { return }
+        dismiss()
     }
 
     /// The message for a source PDF that is a cloud placeholder (W49.notes-s007-fix).
@@ -281,8 +347,7 @@ final class ReaderPreviewPopover {
         pop.contentSize = NSSize(width: 400, height: 500)
         pop.behavior = .transient
         pop.contentViewController = NSHostingController(rootView: content)
-        pop.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY)
-        popover = pop
+        adopt(pop, relativeTo: anchorView)
     }
 
     private func showMessage(
@@ -305,8 +370,7 @@ final class ReaderPreviewPopover {
         let host = NSHostingController(rootView: content)
         host.sizingOptions = [.preferredContentSize]
         pop.contentViewController = host
-        pop.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .maxY)
-        popover = pop
+        adopt(pop, relativeTo: anchorView)
     }
 }
 
