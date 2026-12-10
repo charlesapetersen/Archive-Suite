@@ -222,7 +222,37 @@ enum ReadQualityFlagTestDriver {
               await D.check(imported("Qwen/Qwen3.6-27B-FP8", inRegions: true), route: gemini, imageURL: page) == nil)
         var regions = result(far)
         regions.newspaperLayout = NewspaperLayoutRecord(regions: 3, requests: 3, coverage: 0.9, filled: true, fallback: nil)
-        check("5 nor a newspaper page read in regions", await D.check(regions, route: lightOn, imageURL: page) == nil)
+        check("5 nor a newspaper page read in regions with no region comparison",
+              await D.check(regions, route: lightOn, imageURL: page) == nil)
+        // W49.proc-read-flag-newspaper-app: a page read in regions is compared with Vision on the same images, one cut.
+        func inRegions(_ t: String, vision: String, comparedWith compared: String? = nil) -> OCRResult {
+            var r = result(t)
+            r.newspaperLayout = NewspaperLayoutRecord(regions: 3, requests: 4, coverage: 0.9, filled: true, fallback: nil,
+                                                      visionCheck: .init(visionText: vision, readerText: compared ?? t))
+            return r
+        }
+        let regionFlag = await D.check(inRegions(text(differingIn: 50), vision: base), route: nil, imageURL: page)
+        check("5 a region reading far from Vision's crops is flagged at the one newspaper cut, whatever its route",
+              regionFlag?.reader == "newspaper regions" && regionFlag?.measuredOn == nil && regionFlag?.measuredCatch == nil
+                  && abs((regionFlag?.disagreement ?? 0) - 0.5) < 0.02)
+        check("5 one under the cut is not",
+              await D.check(inRegions(text(differingIn: 40), vision: base), route: route(.openai, "gpt-5-nano"), imageURL: page) == nil)
+        check("5 nor one whose text a later reader replaced",
+              await D.check(inRegions(far, vision: base, comparedWith: base), route: lightOn, imageURL: page) == nil)
+        check("5 Vision reading none of the crops counts as total disagreement",
+              await D.check(inRegions(base, vision: " \n"), route: lightOn, imageURL: page)?.disagreement == 1)
+        check("5 the region check fires only at or above 0.45", D.assessRegions(disagreement: 0.45) != nil
+              && D.assessRegions(disagreement: 0.4499) == nil && D.newspaperRegionCut == 0.45)
+        let replaced = NewspaperLayoutRecord.combining(
+            NewspaperLayoutRecord(regions: 2, requests: 2, coverage: 0.9, filled: false, fallback: nil),
+            after: inRegions(far, vision: base).newspaperLayout)
+        check("5 a second reader's layout never inherits the first reader's comparison", replaced?.visionCheck == nil)
+        func newspaperReader(_ provider: LLMProvider, _ model: LLMModel) -> NewspaperPageReader? {
+            (try? PageReaders.reader(provider: provider, model: model, apiKey: "k", thinkingLevel: nil)) as? NewspaperPageReader
+        }
+        check("5 every reader but Apple Vision compares its regions with Vision's",
+              newspaperReader(.gemini, LLMModel.geminiModels[0])?.checksReading == true
+                  && newspaperReader(.appleVision, LLMModel.appleVisionModels[0])?.checksReading == false)
         var whole = result(far)   // every page the layout stage passes whole carries a record with no regions
         whole.newspaperLayout = NewspaperLayoutRecord(regions: 0, requests: 1, coverage: nil, filled: false, fallback: nil)
         check("5 but a page read whole is checked", await D.check(whole, route: lightOn, imageURL: page) != nil)

@@ -16,6 +16,9 @@ enum NewspaperBatch {
         let fills: Int
         let coverage: Double?
         let fallback: String?
+        /// Vision's reading of the same region images, joined in the order sent, for the read-poorly flag
+        /// (W49.proc-read-flag-newspaper-app): read here because the images are gone when the replies arrive.
+        var visionText: String? = nil
 
         var filled: Bool { fills > 0 }
         var isExpanded: Bool { regions + fills > 0 }
@@ -54,7 +57,8 @@ enum NewspaperBatch {
                     BatchOCRRequest(imageURL: $0.0, customID: $0.1, previousImageURL: previous)
                 }
                 pages.append(Page(fileIndex: index, requestIDs: ids, regions: plan.regionImages,
-                                  fills: plan.fillCount, coverage: plan.coverage, fallback: nil))
+                                  fills: plan.fillCount, coverage: plan.coverage, fallback: nil,
+                                  visionText: await ReadQualityDisagreement.regionVisionText(plan.images)))
             } else {
                 let id = "file-\(index)"
                 requests.append(BatchOCRRequest(imageURL: url, customID: id, previousImageURL: previous))
@@ -154,8 +158,12 @@ enum NewspaperBatch {
                 continue
             }
             let readings = ordered.map { PageReading(text: $0.text, seconds: 0, detail: $0) }
-            results[key] = NewspaperPageReader.combine(readings, regions: page.regions,
-                                                      coverage: page.coverage, filled: page.filled).detail
+            var combined = NewspaperPageReader.combine(readings, regions: page.regions,
+                                                       coverage: page.coverage, filled: page.filled).detail
+            if let vision = page.visionText, let text = combined.text {
+                combined.newspaperLayout?.visionCheck = .init(visionText: vision, readerText: text)
+            }
+            results[key] = combined
         }
         return results
     }

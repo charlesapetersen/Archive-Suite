@@ -84701,6 +84701,16 @@
     "fa_rate": 0.05343283582089552
    },
    {
+    "reader": "PaddleOCR-VL 1.6, Mac partition",
+    "set": "15 L9 scans, the app's plan images",
+    "signal": "against Vision on the same plan images (cut 0.45, not refitted)",
+    "auc": null,
+    "poor": 5,
+    "good": 10,
+    "hit_rate": 0.4,
+    "fa_rate": 0.0
+   },
+   {
     "reader": "12 whole-page readers, pooled",
     "set": "15 L9 scans, whole-page answers",
     "signal": "against Vision's whole page (refitted)",

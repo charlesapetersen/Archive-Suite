@@ -180,6 +180,13 @@ enum NewspaperLayoutTestDriver {
                                                          atomically: true, encoding: .utf8)
     }
 
+    private final class SeenImages: @unchecked Sendable {
+        private let lock = NSLock()
+        private var list: [String] = []
+        var names: [String] { lock.withLock { list } }
+        func add(_ name: String) { lock.withLock { list.append(name) } }
+    }
+
     private actor Fake: PageReader {
         nonisolated let route = "fake"
         var calls: [PageReaderInput] = []
@@ -352,6 +359,23 @@ enum NewspaperLayoutTestDriver {
             check("returned layout consumes its accumulated costs once",
                   completeSpend.unreported(layouts: [read.detail.newspaperLayout!], baseSources: nil) == 0)
             check("rotation copy preserves layout provenance", read.detail.with(classification: read.detail.classification, rotationDegrees: 90).newspaperLayout == read.detail.newspaperLayout)
+            // W49.proc-read-flag-newspaper-app: Vision reads the same plan images, in order, while they still exist.
+            check("a reader not set to check takes no Vision pass", read.detail.newspaperLayout?.visionCheck == nil)
+            let seen = SeenImages()
+            ReadQualityDisagreement.visionOverride = { url, _ in
+                seen.add(url.lastPathComponent)
+                return .text(url.lastPathComponent)
+            }
+            defer { ReadQualityDisagreement.visionOverride = nil }
+            let checked = try await NewspaperPageReader(client: Fake(), checksReading: true).readRegions(input, plan: plan)
+            check("a checking reader compares Vision on the plan's images in the order sent",
+                  seen.names == ["right-first.png", "left-second.png", "outside.png"]
+                      && checked.detail.newspaperLayout?.visionCheck?.disagreement == 0
+                      && checked.detail.newspaperLayout?.visionCheck?.compared(checked.detail.text ?? "") == true)
+            ReadQualityDisagreement.visionOverride = { _, _ in .failed }
+            let unchecked = try await NewspaperPageReader(client: Fake(), checksReading: true).readRegions(input, plan: plan)
+            check("a failed Vision pass on a region leaves no comparison", unchecked.detail.newspaperLayout?.visionCheck == nil)
+            ReadQualityDisagreement.visionOverride = nil
             let failing = Fake(failAt: 2)
             let fallback = try await NewspaperPageReader(client: failing).readRegions(input, plan: plan)
             let failCount = await failing.count()
@@ -409,6 +433,17 @@ enum NewspaperLayoutTestDriver {
             parts[ids[1]] = OCRResult(text: "repeat", classification: nil, errorMessage: nil, errorCode: nil)
             let batchText = NewspaperBatch.aggregate(manifest: manifest, parts: parts)["file-0"]?.text
             check("out-of-order batch replies assemble in native order with real repeated text", batchText == "repeat\n\nrepeat\n\noutside")
+            // W49.proc-read-flag-newspaper-app: Vision's reading of the region images rides the durable manifest.
+            check("a batch page without Vision's reading has no comparison",
+                  NewspaperBatch.aggregate(manifest: manifest, parts: parts)["file-0"]?.newspaperLayout?.visionCheck == nil)
+            var seenPage = manifest.pages[0]
+            seenPage.visionText = "repeat\n\nrepeat outside"
+            let savedManifest = try JSONDecoder().decode(NewspaperBatch.Manifest.self,
+                                                         from: JSONEncoder().encode(NewspaperBatch.Manifest(pages: [seenPage])))
+            let compared = NewspaperBatch.aggregate(manifest: savedManifest, parts: parts)["file-0"]
+            check("a batch page compares its replies with Vision's reading saved before submission",
+                  savedManifest.pages[0].visionText == seenPage.visionText && compared?.newspaperLayout?.visionCheck?.disagreement == 0
+                      && compared?.newspaperLayout?.visionCheck?.compared(compared?.text ?? "") == true)
             check("manifest rejects unknown ids and wrong file associations", NewspaperBatch.valid(manifest, parts: parts, files: 1)
                   && !NewspaperBatch.valid(manifest, parts: ["file-1-region-0-of-3": parts[ids[0]]!], files: 1))
             check("ids are strictly anchored", NewspaperBatch.originalIndex(ids[0]) == nil

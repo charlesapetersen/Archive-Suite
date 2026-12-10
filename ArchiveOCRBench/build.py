@@ -103,6 +103,7 @@ PRINTED_PILOT = RESULTS / "bench-corpus/printed-panel-results.json"
 SELECTIVE_RETRY = RESULTS / "ocr-selective-retry.json"
 POSTREAD_NEWS = RESULTS / "post-read-flag-newspaper.json"  # W49.proc-read-flag-newspaper: post_read_flag_newspaper.py
 POSTREAD_NEWS_WHOLE = RESULTS / "post-read-flag-newspaper-whole.json"  # W49.proc-read-flag-newspaper-whole
+POSTREAD_NEWS_APP = RESULTS / "post-read-flag-newspaper-app.json"  # W49.proc-read-flag-newspaper-app: the app's plan images
 LAYOUT_ORDER = RESULTS / "layout-order.json"  # W46.layout-order: layout_order.py run, ordering with detection fixed
 LAYOUT_ORDER_MARKS = RESULTS / "layout-order-marks.json"  # W46.layout-order-marks: the 96 and the marks core
 MARKS_DETECT = RESULTS / "marks-detect.json"  # W46.marks-detect: marks_detect.py report, trained marks detectors
@@ -1315,6 +1316,13 @@ def postread():
                          "set": "15 L9 scans, region answers", "signal": label + " (refitted)", "auc": e["auc"],
                          "poor": e["in_sample"]["poor"], "hit_rate": e["crossval"]["hit_rate"],
                          "fa_rate": e["crossval"]["fa_rate"]})
+    # W49.proc-read-flag-newspaper-app: the shipped region cut, unchanged, on the app's own masked plan images
+    if POSTREAD_NEWS_APP.exists():
+        n = json.loads(POSTREAD_NEWS_APP.read_text())
+        rows.append({"reader": "PaddleOCR-VL 1.6, Mac partition", "set": "15 L9 scans, the app's plan images",
+                     "signal": f"against Vision on the same plan images (cut {n['cut']}, not refitted)", "auc": None,
+                     "poor": n["poor"], "good": n["good"], "hit_rate": n["caught"] / n["poor"] if n["poor"] else None,
+                     "fa_rate": n["false_alarm_rate"]})
     # W49.proc-read-flag-newspaper-whole: newspaper scans read whole, every whole-page reader pooled
     if POSTREAD_NEWS_WHOLE.exists():
         n = json.loads(POSTREAD_NEWS_WHOLE.read_text())

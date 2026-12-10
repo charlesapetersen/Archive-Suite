@@ -1080,12 +1080,15 @@ the status explains that the change applies to the working list and the PDF stil
   The official Qwen3.6 27B FP8 import also has no cut. Vision compares against the corrected image when
   the app turns a page. A failed Vision pass leaves the page unflagged (accepted: owner, 2026-11-19,
   call 22, W49.proc-read-flag-wiring, with the FP8 cut removed under call 24 on 2026-11-20).
-- The plain-photo check skips region-ordered newspaper replies, including region-ordered cluster imports, so
-  all 393 region answers on L9 were ineligible. The comparison using Vision on the same crops catches 20/58
-  strict-poor answers and flags 5/335 good answers at the candidate 0.45 threshold. The 15 scans (14 from one
-  collection) were used to select the method and threshold. The rate for photographs is unknown, and the
-  app's masked crops still need checking (`segbench-results/post-read-flag-newspaper.md`)
-  (queued: W49.proc-read-flag-newspaper-app).
+- A newspaper page read in regions is compared with Vision reading the same plan images (W49.proc-read-flag-
+  newspaper-app), one cut of 0.45 for every reader but Apple Vision, the Local Agent included. It was chosen on the 15
+  L9 scans (14 from one collection; pooled, 20/58 strict-poor caught, 5/335 good flagged); on the app's own masked plan
+  images it flagged 0 of 10 good PaddleOCR-VL partition readings and caught 2 of 5 poor
+  (`segbench-results/post-read-flag-newspaper-app.md`). The rate on photographed newspapers is unknown, and the run
+  summary does not say what the cut was measured on (accepted: owner, 2026-12-09, ship on the scan calibration with
+  the evidence kept out of the app; W46.newspaper-recheck-human re-scores it on checked photographs).
+- Region-ordered cluster imports are still never flagged: their crops were cut elsewhere and are not on this Mac
+  (accepted: the comparison needs the images the reader read).
 - A successful whole-page retry that still carries region counts from the earlier attempt is skipped by the
   plain-photo check (queued: W49.proc-read-flag-newspaper-whole-app).
 - On the L9 scans, replaying the four applicable reader thresholds from `dbb10584` against whole-page Vision
@@ -1095,8 +1098,10 @@ the status explains that the change applies to the working list and the PDF stil
   was selected on these scans. The app's images and the designated whole-page Qwen3.6 27B reader still need
   matched checks. The rate for photographs is unknown (`segbench-results/post-read-flag-newspaper-whole.md`)
   (queued: W49.proc-read-flag-newspaper-whole-app).
-- Each checked page costs one extra Apple Vision reading on this Mac (time not measured; no money) (accepted: the
-  check needs Vision's text, and Vision is free and local).
+- Each checked page costs one extra Apple Vision reading on this Mac (no money). On a newspaper read in regions
+  Vision reads every plan image, about 0.06 s an image, a median 4.4 s a page (at most 6.0 s) on the 15 L9 plans;
+  a batch run spends it while it finds the regions, before submission, and keeps Vision's text in the saved batch
+  until the replies arrive (accepted: the check needs Vision's text, and Vision is free and local).
 
 ## ⚠️ LIMITATION (W41.app-openrouter-any, 2026-11-18): what the makers' models through OpenRouter do not yet do
 

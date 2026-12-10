@@ -1,0 +1,191 @@
+{
+ "item": "W49.proc-read-flag-newspaper-app",
+ "cut": 0.45,
+ "poor_below": 0.7,
+ "ceiling": 0.05,
+ "pages": 15,
+ "scored": 15,
+ "skipped": [],
+ "arms": {
+  "partition-shipped": 0,
+  "partition": 15
+ },
+ "good": 10,
+ "poor": 5,
+ "false_alarms": 0,
+ "caught": 2,
+ "false_alarm_rate": 0.0,
+ "within_ceiling": true,
+ "vision_nes_mean": 0.8155569823596773,
+ "time": {
+  "startup_seconds": 0.1380795000004582,
+  "median_page_seconds": 4.415181374992244,
+  "max_page_seconds": 5.981275708996691,
+  "seconds_per_image": 0.06128812783693739,
+  "images_median": 71,
+  "images_max": 106
+ },
+ "rows": [
+  {
+   "page": "newsbench__mss3413200223-28",
+   "arm": "partition",
+   "images": 73,
+   "nes": 0.8988042002053728,
+   "poor": false,
+   "risk": 0.024721103703214786,
+   "flagged": false,
+   "vision_nes": 0.887088256650604
+  },
+  {
+   "page": "newsbench__mss3413201283-24",
+   "arm": "partition",
+   "images": 56,
+   "nes": 0.6708911206759127,
+   "poor": true,
+   "risk": 0.09061852107809265,
+   "flagged": false,
+   "vision_nes": 0.6795791487326638
+  },
+  {
+   "page": "newsbench__mss3413201309-4",
+   "arm": "partition",
+   "images": 72,
+   "nes": 0.6774193548387097,
+   "poor": true,
+   "risk": 0.16813459801264674,
+   "flagged": false,
+   "vision_nes": 0.6111048668090368
+  },
+  {
+   "page": "newsbench__mss3413201315-4",
+   "arm": "partition",
+   "images": 51,
+   "nes": 0.9093449441122953,
+   "poor": false,
+   "risk": 0.08023575112182701,
+   "flagged": false,
+   "vision_nes": 0.8571614244866129
+  },
+  {
+   "page": "newsbench__mss3413201322-4",
+   "arm": "partition",
+   "images": 47,
+   "nes": 0.9321537449937235,
+   "poor": false,
+   "risk": 0.05915779399449694,
+   "flagged": false,
+   "vision_nes": 0.9051347958634706
+  },
+  {
+   "page": "newsbench__mss3413201323-27",
+   "arm": "partition",
+   "images": 71,
+   "nes": 0.6389525818582041,
+   "poor": true,
+   "risk": 0.3511418875538843,
+   "flagged": false,
+   "vision_nes": 0.6602473033412259
+  },
+  {
+   "page": "newsbench__mss3413201417-17",
+   "arm": "partition",
+   "images": 58,
+   "nes": 0.9555225134951676,
+   "poor": false,
+   "risk": 0.04250268283958247,
+   "flagged": false,
+   "vision_nes": 0.9348353104696642
+  },
+  {
+   "page": "newsbench__mss3413201417-20",
+   "arm": "partition",
+   "images": 71,
+   "nes": 0.9480646118624666,
+   "poor": false,
+   "risk": 0.042937123169681346,
+   "flagged": false,
+   "vision_nes": 0.9351337601221011
+  },
+  {
+   "page": "newsbench__mss3413201417-25",
+   "arm": "partition",
+   "images": 98,
+   "nes": 0.883813470139437,
+   "poor": false,
+   "risk": 0.04534096139935562,
+   "flagged": false,
+   "vision_nes": 0.8890313671335569
+  },
+  {
+   "page": "newsbench__mss3413201417-29",
+   "arm": "partition",
+   "images": 100,
+   "nes": 0.8755595026642984,
+   "poor": false,
+   "risk": 0.04953604568165593,
+   "flagged": false,
+   "vision_nes": 0.8565896980461811
+  },
+  {
+   "page": "newsbench__mss3413201573-36",
+   "arm": "partition",
+   "images": 81,
+   "nes": 0.48244297719087637,
+   "poor": true,
+   "risk": 0.5009603841536615,
+   "flagged": true,
+   "vision_nes": 0.8197109067017083
+  },
+  {
+   "page": "newsbench__mss3413201628-41",
+   "arm": "partition",
+   "images": 106,
+   "nes": 0.7952770342121668,
+   "poor": false,
+   "risk": 0.08021075126192845,
+   "flagged": false,
+   "vision_nes": 0.7763191668805691
+  },
+  {
+   "page": "newsbench__mss3413201819-6",
+   "arm": "partition",
+   "images": 73,
+   "nes": 0.2681109695127929,
+   "poor": true,
+   "risk": 0.7206156259190275,
+   "flagged": true,
+   "vision_nes": 0.6009824648675538
+  },
+  {
+   "page": "newsbench__mss3413201879-7",
+   "arm": "partition",
+   "images": 48,
+   "nes": 0.9606512890094979,
+   "poor": false,
+   "risk": 0.04909683552899635,
+   "flagged": false,
+   "vision_nes": 0.9391451831750339
+  },
+  {
+   "page": "newsbench__mss425490669-55",
+   "arm": "partition",
+   "images": 38,
+   "nes": 0.9121508242029415,
+   "poor": false,
+   "risk": 0.05121161581477485,
+   "flagged": false,
+   "vision_nes": 0.881291082115177
+  }
+ ],
+ "photographs": {
+  "first_four": 4,
+  "kept": 0,
+  "provisional": {
+   "scored": 19,
+   "good": 14,
+   "false_alarms": 0,
+   "poor": 5,
+   "caught": 2
+  }
+ }
+}

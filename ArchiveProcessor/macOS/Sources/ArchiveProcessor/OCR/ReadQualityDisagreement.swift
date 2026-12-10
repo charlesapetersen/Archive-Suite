@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import VisionOCRKit
 
@@ -9,8 +10,8 @@ import VisionOCRKit
 /// at 70 NES or above, on the sets named in `measuredOn`. The bench counts hits and false alarms on answered
 /// readings and requires a held-out poor answer caught to recommend a cut.
 ///
-/// The check skips failed or blank reader replies, region-ordered newspaper text, and failed Vision passes.
-/// A completed Vision pass with no text counts as total disagreement, as in the fit.
+/// The check skips failed or blank reader replies and failed Vision passes. A completed Vision pass with no text counts
+/// as total disagreement, as in the fit. A newspaper page read in regions has its own comparison and cut (below).
 enum ReadQualityDisagreement {
     /// The route a page was read by, as far as a rule needs it.
     struct Route: Equatable, Sendable {
@@ -129,8 +130,13 @@ enum ReadQualityDisagreement {
     /// not cover (see the type's note), a page already flagged, or a reading close enough to Vision's. Vision reads the
     /// image with the settings every cut was fitted with (`VisionOCRSettings.default`), whatever the run's own are.
     static func check(_ result: OCRResult, route: Route?, imageURL: URL) async -> ReadQualityFlag? {
-        guard !Task.isCancelled, result.errorMessage == nil, result.readPoorly == nil,
-              (result.newspaperLayout?.regions ?? 0) == 0, let rule = rule(for: result, primary: route),
+        guard !Task.isCancelled, result.errorMessage == nil, result.readPoorly == nil else { return nil }
+        if (result.newspaperLayout?.regions ?? 0) > 0 {
+            guard result.imported == nil, let text = result.text, !normalized(text).isEmpty,
+                  let check = result.newspaperLayout?.visionCheck, check.compared(text) else { return nil }
+            return assessRegions(disagreement: check.disagreement)
+        }
+        guard let rule = rule(for: result, primary: route),
               let text = result.text, !normalized(text).isEmpty else { return nil }
         switch await visionReading(imageURL, rotationDegrees: result.rotationDegrees) {
         case .text(let vision): return assess(readerText: text, visionText: vision, rule: rule)
@@ -148,6 +154,54 @@ enum ReadQualityDisagreement {
         if VerticalScript.marks(read) { return .failed }
         if let text = read.text, !text.isEmpty { return .text(text) }
         return read.errorCode == "vision_no_text" ? .nothing : .failed
+    }
+
+    // MARK: Newspaper pages read in regions (W49.proc-read-flag-newspaper-app; owner, 2026-12-09)
+
+    /// A newspaper page read in regions comes out region by region, so it is compared with Vision reading the same
+    /// images the plan handed the reader (regions, then outside crops), joined in that order: one cut for every reader
+    /// but Vision, pooled over 27 region readers on 15 scanned newspapers (`segbench-results/post-read-flag-newspaper.md`).
+    /// The evidence stays in the measurement card, not the run summary (owner, 2026-12-09).
+    static let newspaperRegionCut = 0.45
+
+    /// What the region comparison found, kept on the page's layout record until the flag is decided. It holds a digest
+    /// of the text it was compared with, so a page whose text a later reader replaced is never flagged by it.
+    struct RegionVisionCheck: Codable, Equatable, Sendable {
+        let disagreement: Double
+        let textDigest: String
+
+        init(visionText: String, readerText: String) {
+            disagreement = normalized(visionText).isEmpty ? 1 : 1 - similarity(visionText, readerText)
+            textDigest = Self.digest(readerText)
+        }
+
+        func compared(_ text: String) -> Bool { textDigest == Self.digest(text) }
+
+        private static func digest(_ text: String) -> String {
+            SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
+    }
+
+    /// Vision's reading of a plan's images in the order sent, joined as `NewspaperPageReader.combine` joins the
+    /// reader's: "" when it read nothing on any of them, nil when one failed or the read was cancelled (no check).
+    static func regionVisionText(_ images: [URL]) async -> String? {
+        let started = ContinuousClock.now
+        var texts: [String] = []
+        for image in images {
+            guard !Task.isCancelled else { return nil }
+            switch await visionReading(image, rotationDegrees: 0) {
+            case .text(let text): texts.append(text)
+            case .nothing: continue
+            case .failed: return nil
+            }
+        }
+        NSLog("[OCR] read-poorly check: Vision read \(images.count) newspaper region images in \(started.duration(to: .now))")
+        return texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    static func assessRegions(disagreement d: Double) -> ReadQualityFlag? {
+        guard d >= newspaperRegionCut else { return nil }
+        return ReadQualityFlag(visionConfidence: nil, disagreement: d, reader: "newspaper regions")
     }
 
     // MARK: The comparison

@@ -52,6 +52,9 @@ struct NewspaperPageReader: PageReader {
     @TaskLocal static var scanDetector: NewspaperDetector = .ppDocLayoutV3
     let client: any PageReader<OCRResult>
     var estimatedPrice: (@Sendable (PageReaderInput) -> Double)? = nil
+    /// Compare a page read in regions with Vision reading the same images, for the read-poorly flag
+    /// (W49.proc-read-flag-newspaper-app): every reader but Apple Vision.
+    var checksReading = false
     var route: String { client.route }
 
     static let queue = VisionQueue(name: "ArchiveProcessor.NewspaperLayout", width: 1)
@@ -120,6 +123,10 @@ struct NewspaperPageReader: PageReader {
             }
             var combined = Self.combine(readings, regions: plan.regionImages, coverage: plan.coverage, filled: plan.hasFill)
             combined.detail.newspaperLayout?.spendIDs = [spendID]
+            // The plan's images are removed when this reading returns, so Vision reads them now.
+            if checksReading, let text = combined.detail.text, let vision = await ReadQualityDisagreement.regionVisionText(plan.images) {
+                combined.detail.newspaperLayout?.visionCheck = .init(visionText: vision, readerText: text)
+            }
             return combined
     }
 
@@ -217,6 +224,8 @@ struct NewspaperLayoutRecord: Codable, Equatable, Sendable {
     var standardFallbackCost: Double? = nil
     /// Matches this result to the runtime cost accumulator, so successful results are counted only once.
     var spendIDs: [UUID]? = nil
+    /// Vision's reading of the same region images compared with this reading's text (`ReadQualityDisagreement`).
+    var visionCheck: ReadQualityDisagreement.RegionVisionCheck? = nil
 
     /// The first route may have bought several successful regions before it failed. A second reader replaces
     /// its text, never its incurred request count or estimate. Its own one-page charge is counted separately.
@@ -228,7 +237,7 @@ struct NewspaperLayoutRecord: Codable, Equatable, Sendable {
         return Self(regions: current.regions, requests: current.requests + previous.requests,
                     coverage: current.coverage, filled: current.filled, fallback: current.fallback,
                     estimatedExtraCost: current.estimatedExtraCost, standardFallbackCost: current.standardFallbackCost,
-                    spendIDs: (previous.spendIDs ?? []) + (current.spendIDs ?? []))
+                    spendIDs: (previous.spendIDs ?? []) + (current.spendIDs ?? []), visionCheck: current.visionCheck)
     }
 
     var summary: String {

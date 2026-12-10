@@ -33,7 +33,8 @@ enum PageReaders {
                     sendPreviousImage: page.previousImageURL != nil, contextCharCount: page.previousText?.count ?? 0)
             }
         }
-        return NewspaperPageReader(client: client, estimatedPrice: price)
+        return NewspaperPageReader(client: client, estimatedPrice: price,
+                                   checksReading: provider != .appleVision || gateway != nil || localAgent != nil)
     }
 
     private static func rawReader(
