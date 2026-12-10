@@ -235,6 +235,53 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
+    /// S-157: a chosen folder moved or replaced before publication is refused, so success never
+    /// names a path the pair is not at. An unchanged folder gets exactly one PDF and companion.
+    func testMovedOrReplacedDestinationIsRefusedBeforePublication() throws {
+        try withScratch { root, destination in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            let rows = try [source("1.pdf", bytes: bytes, in: root), source("2.pdf", bytes: bytes, in: root)]
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+            let manager = FileManager.default
+            let chosen = destination.appendingPathComponent("Chosen", isDirectory: true)
+            let moved = destination.appendingPathComponent("Moved", isDirectory: true)
+            try manager.createDirectory(at: chosen, withIntermediateDirectories: false)
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: chosen, name: "Combined") {
+                try manager.moveItem(at: chosen, to: moved)
+            }) {
+                guard case SegmentPDFExport.Failure.destinationChanged = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: moved.path), [])
+            XCTAssertFalse(manager.fileExists(atPath: chosen.path))
+
+            try manager.createDirectory(at: chosen, withIntermediateDirectories: false)
+            let replaced = destination.appendingPathComponent("Replaced", isDirectory: true)
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: chosen, name: "Combined") {
+                try manager.moveItem(at: chosen, to: replaced)
+                try manager.createDirectory(at: chosen, withIntermediateDirectories: false)
+            }) {
+                guard case SegmentPDFExport.Failure.destinationChanged = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: replaced.path), [])
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: chosen.path), [])
+
+            let output = try SegmentExportDestination.publish(draft, parent: chosen, name: "Combined")
+            let folder = chosen.appendingPathComponent("Combined", isDirectory: true)
+            XCTAssertEqual(output.standardizedFileURL, folder.appendingPathComponent("Combined.pdf").standardizedFileURL)
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: chosen.path), ["Combined"])
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: folder.path).sorted(),
+                           ["Combined.pdf", CatalogueRecord.companionFilename(forPDFFilename: "Combined.pdf")].sorted())
+            XCTAssertEqual(try Data(contentsOf: output), draft.pdf)
+
+            // A chosen path that is a link to a folder is the folder the panel opened, not a change.
+            let link = destination.appendingPathComponent("Link", isDirectory: true)
+            try manager.createSymbolicLink(at: link, withDestinationURL: replaced)
+            let linked = try SegmentExportDestination.publish(draft, parent: link, name: "Linked")
+            XCTAssertEqual(try Data(contentsOf: linked), draft.pdf)
+            XCTAssertEqual(try manager.contentsOfDirectory(atPath: replaced.path), ["Linked"])
+        }
+    }
+
     /// A partial-book export drops generated note and navigation links to omitted pages,
     /// and still refuses any other link to a missing page.
     func testPartialExportStripsOutOfRangePrintedLinksOnly() throws {

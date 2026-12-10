@@ -129,7 +129,14 @@ enum SegmentExportDestination {
         let directory = open(parent.path, expectedParent == nil ? directoryFlags : directoryFlags | O_NOFOLLOW)
         guard directory >= 0 else { throw Failure.destinationUnavailable }
         defer { close(directory) }
-        try checkParent(parent, openDirectory: directory, expected: expectedParent)
+        // The ordinary route pins the folder it opened, so a chosen folder moved or replaced
+        // before publication is refused rather than reported at its old path (S-157). Its path
+        // may be a link to the folder, as the open followed it.
+        var opened = stat()
+        guard fstat(directory, &opened) == 0 else { throw Failure.destinationUnavailable }
+        let identity = expectedParent ?? DirectoryID(opened)
+        let followsLink = expectedParent == nil
+        try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
         try checkAncestors(directory, protection: draft.protection)
         var existing = stat()
         guard fstatat(directory, name, &existing, AT_SYMLINK_NOFOLLOW) != 0 else { throw Failure.destinationExists }
@@ -156,7 +163,7 @@ enum SegmentExportDestination {
         try write(draft.companion, as: companionName, in: stage, created: &stagedCompanion)
         guard fsync(stage) == 0 || errno == EINVAL else { throw Failure.destinationUnavailable }
         try beforePublish()
-        try checkParent(parent, openDirectory: directory, expected: expectedParent)
+        try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
         try checkAncestors(directory, protection: draft.protection)
         guard stagingMatches(stage, named: staging, in: directory) else { throw Failure.destinationUnavailable }
         try Task.checkCancellation()
@@ -165,7 +172,23 @@ enum SegmentExportDestination {
         }
         published = true
         if expectedParent != nil, fsync(directory) != 0, errno != EINVAL { throw Failure.destinationUnavailable }
-        return parent.appendingPathComponent(name, isDirectory: true).appendingPathComponent(pdfName)
+        var publishedParent = parent
+        do {
+            try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
+        } catch {
+            // Moved after the rename: the pair is complete, so name where it now is.
+            guard let moved = currentPath(of: directory) else { throw error }
+            publishedParent = moved
+        }
+        return publishedParent.appendingPathComponent(name, isDirectory: true).appendingPathComponent(pdfName)
+    }
+
+    private static func currentPath(of directory: Int32) -> URL? {
+        var bytes = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(directory, F_GETPATH, &bytes) == 0,
+              let path = bytes.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
+        else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// Publish a single metadata export under a new name in a user-granted directory.
@@ -225,11 +248,12 @@ enum SegmentExportDestination {
         }
     }
 
-    private static func checkParent(_ parent: URL, openDirectory: Int32, expected: DirectoryID?) throws {
-        guard let expected else { return }
+    private static func checkParent(_ parent: URL, openDirectory: Int32, expected: DirectoryID,
+                                    followingLink: Bool = false) throws {
         var info = stat()
         guard fstat(openDirectory, &info) == 0, DirectoryID(info) == expected,
-              lstat(parent.path, &info) == 0, DirectoryID(info) == expected else { throw Failure.destinationChanged }
+              (followingLink ? stat(parent.path, &info) : lstat(parent.path, &info)) == 0,
+              DirectoryID(info) == expected else { throw Failure.destinationChanged }
     }
 
     private static func verify(_ name: String, in directory: Int32, expecting fingerprint: PreservationCopy.Fingerprint) throws -> stat {
