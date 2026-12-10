@@ -107,7 +107,8 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   Repeat this work if the signed Processor changes.
 - [ ] Set `LIBUSB_RELINK_KIT` to the verified ZIP’s absolute path and package the same signed
   apps. Leave the signing variables set for this command. Run once at a time on a Mac available
-  for Finder’s DMG layout step. Keep the final stapled bytes.
+  for Finder’s DMG layout step. Keep the final stapled bytes. The script writes the verified kit
+  beside the DMG as `/tmp/libusb Relink Kit.zip`; it is a release asset, not part of the DMG.
 
   ```bash
   export LIBUSB_RELINK_KIT
@@ -123,8 +124,9 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   record. `release/retain-dsyms.sh` refuses a build whose dSYMs do not match the apps, and testers’
   crash files can be symbolicated only against these exact files.
 - [ ] Retain Apple’s accepted submission ID, review its notary log, and mount the image read-only.
-  Confirm `libusb Notice.txt` and `libusb Relink Kit.zip` sit beside the apps. Compare the mounted
-  ZIP byte-for-byte with the staged copy. Confirm **Agent Tools** includes the extension, command,
+  Confirm it shows only the three apps, the Applications shortcut and **Agent Tools** (no libusb
+  files; the notice is inside the Processor). Compare `/tmp/libusb Relink Kit.zip` byte-for-byte
+  with the verified kit. Confirm **Agent Tools** includes the extension, command,
   Skill and notices. Verify the command with `codesign --verify --all-architectures --strict` and
   run `archivesuite --help` from a clean installation. Install the extension in a supported
   local client, grant only the scratch sample, and run a read-only search that returns a page
@@ -188,8 +190,8 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 - [ ] Copy the finished DMG, signed APK, `libusb Relink Kit.zip` and
   [sample ZIP](../docs/sample-mini-archive.zip) into a fresh, private artifact directory. The sample
   ZIP includes credits. Windows and Linux users can read the notes and sample. The Mac apps
-  require an Apple silicon Mac. The DMG checksum covers Agent Tools and the enclosed notices and
-  relink kit. Add any separately distributed asset to the same explicit list before hashing.
+  require an Apple silicon Mac. The DMG checksum covers Agent Tools; the relink kit has its own
+  line. Upload the kit to the same release page as the DMG and name it in the release notes. Add any separately distributed asset to the same explicit list before hashing.
 - [ ] From the checkout root, with `STAGE` set to that directory and `VERSION` set for this build,
   make and immediately verify `SHA256SUMS.txt` once all files have reached their final names and bytes.
 

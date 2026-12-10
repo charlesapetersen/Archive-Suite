@@ -123,7 +123,7 @@ tell application "Finder"
     set position of item "ArchiveReader.app" of container window to {270, 190}
     set position of item "ArchiveNotes.app" of container window to {410, 190}
     set position of item "Applications" of container window to {645, 190}
-    set position of item "Agent Tools" of container window to {185, 395}
+    set position of item "Agent Tools" of container window to {380, 395}
     update without registering applications
     delay 1
     close

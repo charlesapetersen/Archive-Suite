@@ -2,8 +2,8 @@
 // make-dmg-background.swift — render the Archive Suite DMG window background.
 // Usage: swift make-dmg-background.swift [--notarized] [out.png]   (default: ./dmg-background.png)
 // Runs on the dev Mac only (uses AppKit). Matches the 760x520 Finder window layout in
-// build-suite-dmg.sh: three apps + arrow + Applications in Row 1, divider + Optional Tools &
-// Licensing (Agent Tools, libusb Notice.txt, libusb Relink Kit.zip) in Row 2.
+// build-suite-dmg.sh: three apps + arrow + Applications in Row 1, divider + Optional Tools
+// (Agent Tools, centred) in Row 2. The libusb relink kit is a release asset, not on the DMG.
 import AppKit
 
 let W: CGFloat = 760, H: CGFloat = 520   // matches the Finder window content size in build-suite-dmg.sh
@@ -50,11 +50,11 @@ arrow.line(to: NSPoint(x: x0, y: midY + shaftH/2))
 arrow.close()
 arrow.fill()
 
-// Subtle hairline divider + calm label separating Row 1 (apps) from Row 2 (extras & licensing).
+// Subtle hairline divider + calm label separating Row 1 (apps) from Row 2 (Agent Tools).
 let dividerY = H - 294
 NSColor(calibratedWhite: 0.25, alpha: 0.14).setFill()
 NSRect(x: 64, y: dividerY, width: W - 128, height: 1).fill()
-draw("Optional Tools & Open-Source Licensing", cx: W/2, yTop: 306, size: 12, weight: .medium, white: 0.36)
+draw("Optional Tools", cx: W/2, yTop: 306, size: 12, weight: .medium, white: 0.36)
 
 // Footer: macOS 15+ Gatekeeper note for unsigned/self-signed builds (omitted for notarized Developer ID DMGs).
 if !notarized {

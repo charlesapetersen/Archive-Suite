@@ -1,6 +1,9 @@
 #!/bin/bash
 # build-suite-dmg.sh — build all three Archive Suite apps (Release), stamp consistent versions + git SHA,
 # verify signatures and entitlements, and package them and the signed Agent Tools into one DMG.
+# The DMG holds only the three apps, the Applications shortcut and Agent Tools (owner, 2026-12-09,
+# W50.beta-dmg-kit-off-dmg). The verified libusb relink kit is written BESIDE it as a release asset,
+# /tmp/libusb Relink Kit.zip; the libusb notice stays inside the signed Processor bundle.
 #
 # Usage:  release/build-suite-dmg.sh <version> [--no-build | --audit-only]
 #   <version>    e.g. 1.0.0  → produces /tmp/ArchiveSuite-1.0.0.dmg, volume "Archive Suite 1.0.0"
@@ -13,9 +16,11 @@
 #   TEAM_ID          Optional DEVELOPMENT_TEAM when signing with a Developer ID certificate
 #   NOTARY_PROFILE   Keychain profile for `xcrun notarytool submit --wait` + `xcrun stapler staple`
 #                    (requires a Developer ID Application SIGN_IDENTITY)
-#   LIBUSB_RELINK_KIT  Release-matched ZIP required for DMG packaging (see libusb-relink.md).
+#   LIBUSB_RELINK_KIT  Release-matched ZIP required for DMG packaging (see libusb-relink.md). It is
+#                     verified against the signed Processor and copied beside the DMG, not into it.
 #                     Audit-only verifies the ZIP when supplied and otherwise checks signing and notices.
 #   MCPB_COMMAND, MCPB_SIGN_CERT, MCPB_SIGN_KEY, MCPB_SIGN_INTERMEDIATE   see build-agent-tools.sh
+#   DMG_OUT_DIR      Folder for the DMG and the kit beside it (default /tmp; the layout regression uses scratch)
 #   DSYM_DIR         Where the apps' matching dSYMs are kept for symbolicating testers' crash files
 #                    (default ~/Library/Developer/ArchiveSuite/dSYMs/<version>-<build>-<sha>; retain-dsyms.sh)
 #
@@ -38,7 +43,9 @@ esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"        # repo root
 REL="Release"
-DMG="/tmp/ArchiveSuite-${VER}.dmg"
+OUT_DIR="${DMG_OUT_DIR:-/tmp}"
+DMG="$OUT_DIR/ArchiveSuite-${VER}.dmg"
+RW_DMG="$OUT_DIR/ArchiveSuite-rw.dmg"
 VOL="Archive Suite ${VER}"
 GIT_SHA="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)}"
@@ -47,8 +54,11 @@ TEAM_ID="${TEAM_ID:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 DSYM_DIR="${DSYM_DIR:-$HOME/Library/Developer/ArchiveSuite/dSYMs/${VER}-${BUILD_NUMBER}-${GIT_SHA}}"
 LIBUSB_RELINK_KIT="${LIBUSB_RELINK_KIT:-}"
-LIBUSB_NOTICE_NAME="libusb Notice.txt"
-LIBUSB_KIT_NAME="libusb Relink Kit.zip"
+LIBUSB_KIT_NAME="libusb Relink Kit.zip"   # the name the Processor's signed NOTICE.txt gives it
+KIT_OUT="$(dirname "$DMG")/$LIBUSB_KIT_NAME"
+# The visible top-level entries of the packaged DMG, exactly. Hidden entries (.background, and the
+# .DS_Store/.fseventsd/.Trashes/HFS+ journal files a volume carries) are not shown to the user.
+DMG_ENTRIES=("Agent Tools" Applications ArchiveNotes.app ArchiveProcessor.app ArchiveReader.app)
 
 if [ "$AUDIT_ONLY" != 1 ] && [ -z "$LIBUSB_RELINK_KIT" ]; then
   echo "✗ DMG packaging requires LIBUSB_RELINK_KIT. See release/libusb-relink.md." >&2
@@ -160,27 +170,29 @@ for a in "${APPS[@]}"; do
 done
 "$ROOT/release/retain-dsyms.sh" "$DSYM_DIR" "${built_apps[@]}" || { echo "✗ dSYM retention failed" >&2; exit 1; }
 
-verify_libusb_packaging() {
-  local dir="$1"
-  cmp -s "$LIBUSB_NOTICE" "$dir/$LIBUSB_NOTICE_NAME" || return 1
-  if [ -n "$LIBUSB_RELINK_KIT" ]; then
-    cmp -s "$LIBUSB_RELINK_KIT" "$dir/$LIBUSB_KIT_NAME" || return 1
+# verify_dmg_contents MOUNT: the mounted DMG shows exactly DMG_ENTRIES (so no libusb notice or kit), and the packaged Processor carries the same signed libusb notice the audit checked.
+verify_dmg_contents() {
+  local dir="$1" entry got="" expected
+  while IFS= read -r -d '' entry; do
+    entry="${entry##*/}"
+    case "$entry" in .*) continue ;; esac
+    got+="$entry"$'\n'
+  done < <(find "$dir" -mindepth 1 -maxdepth 1 -print0)
+  expected="$(printf '%s\n' "${DMG_ENTRIES[@]}" | LC_ALL=C sort)"
+  if [ "$(printf '%s' "$got" | LC_ALL=C sort)" != "$expected" ]; then
+    echo "✗ packaged DMG entries differ from the release layout:" >&2
+    printf '%s' "$got" | sed 's/^/    /' >&2
+    return 1
   fi
-}
-
-stage_libusb_packaging() {
-  local dir="$1"
-  cp "$LIBUSB_NOTICE" "$dir/$LIBUSB_NOTICE_NAME" || return 1
-  if [ -n "$LIBUSB_RELINK_KIT" ]; then
-    cp "$LIBUSB_RELINK_KIT" "$dir/$LIBUSB_KIT_NAME" || return 1
-  fi
-  verify_libusb_packaging "$dir"
+  [ -f "$dir/.background/dmg-background.png" ] || { echo "✗ packaged DMG is missing its background" >&2; return 1; }
+  cmp -s "$LIBUSB_NOTICE" "$dir/ArchiveProcessor.app/Contents/Resources/ThirdParty/libusb/NOTICE.txt" \
+    || { echo "✗ packaged Processor's libusb notice differs from the audited one" >&2; return 1; }
 }
 
 if [ "$AUDIT_ONLY" = 1 ]; then
+  [ -s "$LIBUSB_NOTICE" ] || { echo "✗ signed Processor is missing its libusb notice" >&2; exit 1; }
   AUDIT_STAGE="$(mktemp -d)" || exit 1
   trap 'rm -rf "$AUDIT_STAGE"' EXIT
-  stage_libusb_packaging "$AUDIT_STAGE" || { echo "✗ libusb DMG staging inputs failed verification" >&2; exit 1; }
   if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$AUDIT_STAGE/Agent Tools"; then
     echo "✗ Agent Tools build or signing failed" >&2
     exit 1
@@ -201,7 +213,7 @@ if [ "$AUDIT_ONLY" = 1 ]; then
   if [ ! -d "$AUDIT_STAGE/Agent Tools/Notices" ] || [ -z "$(ls -A "$AUDIT_STAGE/Agent Tools/Notices" 2>/dev/null)" ]; then
     echo "✗ Agent Tools missing third-party Notices"; exit 1
   fi
-  echo "✓ Signed Release app, libusb DMG staging inputs + Agent Tools audit passed"
+  echo "✓ Signed Release app, libusb notice + Agent Tools audit passed"
   if [ -z "$LIBUSB_RELINK_KIT" ]; then
     echo "  DMG packaging awaits a release-matched libusb relink kit and clean-machine relink check."
   fi
@@ -222,7 +234,6 @@ for a in "${APPS[@]}"; do
   echo "  ⤷ staging $appname (signed & verified)"
   cp -R "$ROOT/$projdir/build/rel/Build/Products/$REL/$appname" "$STAGE/" || exit 1
 done
-stage_libusb_packaging "$STAGE" || { echo "✗ libusb DMG staging inputs failed verification" >&2; exit 1; }
 ln -s /Applications "$STAGE/Applications"
 if [ -n "$NOTARY_PROFILE" ]; then
   swift "$ROOT/release/make-dmg-background.swift" --notarized "$STAGE/.background/dmg-background.png" >/dev/null \
@@ -232,10 +243,10 @@ else
 fi
 
 # ---- create writable DMG, style it in Finder, then compress --------------
-rm -f "$DMG" /tmp/ArchiveSuite-rw.dmg
-hdiutil create -volname "$VOL" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov /tmp/ArchiveSuite-rw.dmg >/dev/null || { echo "✗ hdiutil create failed"; exit 1; }
+rm -f "$DMG" "$RW_DMG" "$KIT_OUT"   # never leave an older kit beside a new DMG
+hdiutil create -volname "$VOL" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$RW_DMG" >/dev/null || { echo "✗ hdiutil create failed"; exit 1; }
 
-DEV="$(hdiutil attach -readwrite -noverify -noautoopen /tmp/ArchiveSuite-rw.dmg | egrep '^/dev/' | head -1 | awk '{print $1}')"
+DEV="$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" | egrep '^/dev/' | head -1 | awk '{print $1}')"
 MNT="/Volumes/$VOL"
 sleep 1
 
@@ -256,9 +267,7 @@ tell application "Finder"
     set position of item "ArchiveReader.app" of container window to {270, 190}
     set position of item "ArchiveNotes.app" of container window to {410, 190}
     set position of item "Applications" of container window to {645, 190}
-    set position of item "Agent Tools" of container window to {185, 395}
-    set position of item "$LIBUSB_NOTICE_NAME" of container window to {380, 395}
-    set position of item "$LIBUSB_KIT_NAME" of container window to {575, 395}
+    set position of item "Agent Tools" of container window to {380, 395}
     update without registering applications
     delay 1
     close
@@ -269,21 +278,25 @@ EOF
 
 sync; sleep 1
 hdiutil detach "$DEV" >/dev/null 2>&1 || hdiutil detach "$MNT" -force >/dev/null 2>&1
-hdiutil convert /tmp/ArchiveSuite-rw.dmg -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null || { echo "✗ hdiutil convert failed"; exit 1; }
-rm -f /tmp/ArchiveSuite-rw.dmg
+hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null || { echo "✗ hdiutil convert failed"; exit 1; }
+rm -f "$RW_DMG"
 rm -rf "$STAGE_PARENT"
 
 CHECK_MOUNT="$(mktemp -d)" || exit 1
 if ! hdiutil attach "$DMG" -readonly -nobrowse -noautoopen -mountpoint "$CHECK_MOUNT" >/dev/null; then
   rmdir "$CHECK_MOUNT"
-  echo "✗ could not inspect packaged libusb notice and relink kit" >&2
+  echo "✗ could not inspect the packaged DMG" >&2
   exit 1
 fi
-libusb_ok=0
-verify_libusb_packaging "$CHECK_MOUNT" && libusb_ok=1
+contents_ok=0
+verify_dmg_contents "$CHECK_MOUNT" && contents_ok=1
 hdiutil detach "$CHECK_MOUNT" >/dev/null || exit 1
 rmdir "$CHECK_MOUNT" 2>/dev/null || true
-[ "$libusb_ok" = 1 ] || { echo "✗ packaged libusb notice or relink kit failed verification" >&2; exit 1; }
+[ "$contents_ok" = 1 ] || { echo "✗ packaged DMG failed verification" >&2; exit 1; }
+
+# The relink kit is a release asset beside the DMG (upload it to the same release page).
+cp "$LIBUSB_RELINK_KIT" "$KIT_OUT" && cmp -s "$LIBUSB_RELINK_KIT" "$KIT_OUT" \
+  || { echo "✗ could not write the verified relink kit beside the DMG: $KIT_OUT" >&2; exit 1; }
 
 # ---- optional Developer ID DMG signing & notarization --------------------
 if [ "$IS_DEV_ID" = 1 ]; then
@@ -300,6 +313,7 @@ if [ "$IS_DEV_ID" = 1 ]; then
 fi
 
 echo "✓ Built: $DMG"
+echo "  libusb relink kit (release asset, same page as the DMG): $KIT_OUT"
 echo "  dSYMs: $DSYM_DIR (keep with the release record)"
 hdiutil imageinfo "$DMG" >/dev/null 2>&1 && echo "  (image verified)"
 ls -lh "$DMG" | awk '{print "  size:", $5}'

@@ -1,8 +1,9 @@
 # Relink Archive Processor with libusb
 
 Archive Processor statically links libusb 1.0.30 under LGPL-2.1-or-later. The signed app carries the upstream
-license in `Contents/Resources/ThirdParty/libusb/COPYING`. A distributed DMG includes `libusb Notice.txt` and
-`libusb Relink Kit.zip` alongside the applications. You may modify and relink for your own use and reverse
+license and notice in `Contents/Resources/ThirdParty/libusb/` (`COPYING`, `NOTICE.txt`). Each release offers
+`libusb Relink Kit.zip` on the same release page as the DMG; the DMG itself holds only the apps and Agent Tools
+(owner, 2026-12-09). You may modify and relink for your own use and reverse
 engineer the combined work to debug your modifications under the applicable licenses.
 
 ## Build a modified app from the kit
@@ -46,5 +47,7 @@ signed app's executable, and `inputs_sha256` from the inputs ZIP. Record `toolch
 `modified_processor_sha256` and `clean_machine_result` from the clean-machine run.
 
 Set `LIBUSB_RELINK_KIT` to the kit ZIP and package with `release/build-suite-dmg.sh <version> --no-build`.
-The script verifies the kit and recorded relink against the signed Processor already built and puts the kit
-on the same DMG as the application. Include the kit location in the release notes.
+The script verifies the kit and recorded relink against the signed Processor already built, checks that the
+packaged DMG holds only the three apps, the Applications shortcut and Agent Tools, and writes the verified kit
+beside the DMG as `/tmp/libusb Relink Kit.zip`. Upload that file to the same release page as the DMG and name it
+in the release notes.

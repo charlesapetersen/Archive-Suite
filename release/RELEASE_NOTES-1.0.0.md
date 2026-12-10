@@ -26,9 +26,8 @@ the approved build. [Quick Start](../docs/QUICK_START.md) ·
 Try the sample or working copies before adopting an existing archive. Review recognized text
 against the page, especially for handwriting and complicated layouts. Some optional on-device
 tools require newer macOS versions. Read the notices inside each Mac app for bundled third-party
-software. The disk image includes **libusb Notice.txt** and the release-matched
-**libusb Relink Kit.zip** beside the apps. The release also includes a separate copy of that kit
-and a SHA-256 checksum list for the downloads. [Relink instructions](libusb-relink.md)
+software. The release-matched **libusb Relink Kit.zip** is attached to this release page beside
+the disk image, with a SHA-256 checksum list for the downloads. [Relink instructions](libusb-relink.md)
 
 Choose **Help ▸ Report a Bug / Send Feedback…** if you get stuck. You can also save a troubleshooting
 file with **Help ▸ Export Logs…**. Review anything you attach for private material.

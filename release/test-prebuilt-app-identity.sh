@@ -49,7 +49,12 @@ cat > "$root/release/build-agent-tools.sh" <<'SH'
 echo "STAGING reached for $1"
 exit 97  # Controlled stop before any DMG output is touched.
 SH
-chmod +x "$bin/"* "$root/release/build-agent-tools.sh"
+# The scratch apps have no dSYMs; dSYM retention has its own regression (test-retain-dsyms.sh).
+cat > "$root/release/retain-dsyms.sh" <<'SH'
+#!/bin/bash
+exit 0
+SH
+chmod +x "$bin/"* "$root/release/build-agent-tools.sh" "$root/release/retain-dsyms.sh"
 
 # Stand in for the Mach-O/linkage audit. Match the kit to the Processor on disk,
 # including the executable digest, just as the real kit audit does.
