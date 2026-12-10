@@ -2445,7 +2445,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `StoreFolderChooser.createNewLibrary` / `placeCheck` and `RootFolderStore.openFirstLibrary` / `resolveSaved`.
 - **Suspected behaviour:** New Library checks the proposed parent before its archive question or switch confirmation. After the confirmation it creates the package through the original path with no parent identity check. If the chosen parent moves into a protected archive and its old path now resolves there, creation can write an empty package into that archive. The first-open or next-launch recheck happens after directory creation.
 - **Would confirm or clear it:** Use the New Library confirmation seam to redirect an outside scratch parent into a marked or granted scratch archive before confirming. Require refusal before any package is created in the archive and verify ordinary creation still works.
-- **Status:** `open` · `W50.rc2-notes-s165-verify`.
+- **Status:** `fixed` (2026-12-09, `W50.rc2-notes-s165-verify`). Confirmed on unpatched code: a chosen folder moved during the switch confirmation, its old path linked into a marked archive, got the empty package inside the archive and was remembered as the next library. Claude Sonnet 5.5 checked the log separately and confirmed it. New Library… now pins the checked parent (canonical path and dev/inode) and rechecks it and the archive containment just before and just after making the package, refusing with nothing left behind if either changed. [Regression test](../ArchiveNotes/macOS/Tests/ArchiveNotesTests/StoreFolderChooserTests.swift).
 
 ### S-166 · Notes export can write through a destination that changed after approval
 

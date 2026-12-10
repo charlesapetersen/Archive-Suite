@@ -307,6 +307,83 @@ final class StoreFolderChooserTests: XCTestCase {
         XCTAssertNil(defaults.data(forKey: "notesStoreRootBookmark"))
     }
 
+    /// S-165: the place is checked before the confirmation, and the library is made after it. A chosen folder
+    /// that moves away during the confirmation, its old path now leading into a marked or granted archive, is
+    /// refused before anything is made there. A folder that stays put still gets its library.
+    func testNewLibraryWhoseParentIsRedirectedIntoAnArchiveDuringConfirmationMakesNothing() throws {
+        let current = try folder("Current.archivenotes")
+        let marked = try folder("marked archive")
+        _ = try RootMarker.ensure(at: marked, kind: .reader, name: "marked")
+        let markedBox = try folder("marked archive/Box 1")
+        let granted = try folder("granted archive")
+        let grantedBox = try folder("granted archive/Box 2")
+
+        for (target, roots) in [(markedBox, [URL]()), (grantedBox, [granted])] {
+            try remember(current)   // each case switches away from an open library, so the question is asked
+            let currentBookmark = defaults.data(forKey: "notesStoreRootBookmark")
+            let outside = try folder("outside")
+            let picked = outside.appendingPathComponent("Notes.archivenotes", isDirectory: true)
+            let chooser = chooser(launchStore())
+            var reported: StoreFolderChooser.Outcome?
+            chooser.pickNewLibrary = { picked }
+            chooser.report = { reported = $0 }
+            chooser.quit = { self.terminate() }
+            chooser.confirm = { _, _ in
+                // While the question is up, the chosen folder moves and its old path now leads into the archive.
+                let moved = self.scratch.appendingPathComponent("outside moved \(UUID().uuidString)")
+                do {
+                    try FileManager.default.moveItem(at: outside, to: moved)
+                    try FileManager.default.createSymbolicLink(at: outside, withDestinationURL: target)
+                } catch {
+                    XCTFail("could not redirect the chosen folder: \(error)")
+                }
+                return true
+            }
+            let outcome = chooser.newLibrary(readerRoots: roots)
+            XCTAssertEqual(outcome, .refused(picked, .placeChanged), "refused, not made in \(target.lastPathComponent)")
+            XCTAssertEqual(reported, outcome)
+            XCTAssertFalse(FileManager.default.fileExists(
+                atPath: target.appendingPathComponent("Notes.archivenotes").path), "nothing is made in the archive")
+            XCTAssertEqual(defaults.data(forKey: "notesStoreRootBookmark"), currentBookmark)
+            try FileManager.default.removeItem(at: outside)
+        }
+
+        // Control: a folder that stays where it was gets its library, and the switch goes ahead.
+        try remember(current)
+        let stays = try folder("stays")
+        let picked = stays.appendingPathComponent("Notes.archivenotes", isDirectory: true)
+        let chooser = chooser(launchStore())
+        chooser.pickNewLibrary = { picked }
+        chooser.confirm = { _, _ in true }
+        chooser.quit = { self.terminate() }
+        XCTAssertEqual(chooser.newLibrary(readerRoots: [granted]), .switching(picked))
+        XCTAssertEqual(path(launchStore().root), path(picked))
+
+        // A folder that stays put but is marked as an archive's top while the question is up is refused too.
+        try remember(current)
+        let becomes = try folder("becomes archive")
+        let inside = try folder("becomes archive/Box 3").appendingPathComponent("Notes.archivenotes", isDirectory: true)
+        let marking = self.chooser(launchStore())
+        marking.pickNewLibrary = { inside }
+        marking.report = { _ in }
+        marking.confirm = { _, _ in
+            do { _ = try RootMarker.ensure(at: becomes, kind: .reader, name: "becomes") } catch {
+                XCTFail("could not mark the archive: \(error)")
+            }
+            return true
+        }
+        XCTAssertEqual(marking.newLibrary(), .refused(inside, .insideAnotherRoot))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: inside.path))
+
+        // Control for a first library (nothing open, so no question): still made and opened.
+        defaults.removeObject(forKey: "notesStoreRootBookmark")
+        let first = try folder("first").appendingPathComponent("Notes.archivenotes", isDirectory: true)
+        let firstChooser = self.chooser(launchStore())
+        firstChooser.pickNewLibrary = { first }
+        XCTAssertEqual(firstChooser.newLibrary(readerRoots: [granted]), .openedFirstLibrary(first))
+        XCTAssertNotNil(try RootMarker.read(at: first))
+    }
+
     // MARK: "Is it inside an archive?" (owner, call 24)
 
     /// `stat` sees a parent's marker; a parent that cannot be looked at at all is "cannot look", and only then

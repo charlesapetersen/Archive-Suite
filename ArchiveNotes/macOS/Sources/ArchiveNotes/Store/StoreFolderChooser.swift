@@ -52,6 +52,8 @@ final class StoreFolderChooser {
         case alreadyExists
         /// macOS would not let Notes remember the library.
         case cannotRemember
+        /// New Library…'s chosen folder moved or changed after it was checked (S-165).
+        case placeChanged
 
         var message: String {
             switch self {
@@ -76,6 +78,9 @@ final class StoreFolderChooser {
                 "Something with that name is already there. Choose another name."
             case .cannotRemember:
                 "macOS wouldn't let Archive Notes remember it, so the library was not changed."
+            case .placeChanged:
+                "The folder you chose moved or changed before the library was made, so nothing was made. "
+                    + "Choose the place again."
             }
         }
     }
@@ -140,6 +145,47 @@ final class StoreFolderChooser {
             if folded.hasPrefix(root.hasSuffix("/") ? root : root + "/") { return .insideAnotherRoot }
         }
         return enclosingMarker(of: path) == .marker ? .insideAnotherRoot : nil
+    }
+
+    /// The folder New Library… will make the package in, as `placeCheck` saw it: its canonical path and the
+    /// directory there (S-165). `stat(2)` only, which the sandbox allows on an ungranted parent.
+    struct ParentPin: Equatable, Sendable {
+        let path: String
+        let device: dev_t
+        let inode: ino_t
+    }
+
+    nonisolated static func pinParent(of picked: URL) -> ParentPin? {
+        let parent = picked.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+        var info = stat()
+        guard stat(parent, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
+        return ParentPin(path: parent, device: info.st_dev, inode: info.st_ino)
+    }
+
+    /// Make the new library's folder, but only in the parent that was checked: the confirmation and the
+    /// archive question come between the check and this, and a folder moved meanwhile can leave its old path
+    /// leading into an archive (S-165). Checked again just before, and once more after (a move in between
+    /// would otherwise go unseen), so a package made elsewhere is removed again while it is still empty.
+    nonisolated static func makeLibraryFolder(at picked: URL, in pin: ParentPin, readerRoots: [URL]) -> Refusal? {
+        func stillPlaced() -> Refusal? {
+            guard pinParent(of: picked) == pin else { return .placeChanged }
+            return placeCheck(picked, readerRoots: readerRoots)
+        }
+        if let refusal = stillPlaced() { return refusal }
+        do {
+            try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: false)
+        } catch {
+            NotesLog.store.error("Could not create library folder: \(error.localizedDescription, privacy: .public)")
+            return .unreadable
+        }
+        if let refusal = stillPlaced() {
+            // Only while empty; it was made a moment ago. By path, as the sandbox grants the package's path and
+            // perhaps not its parent, so a second move in the microseconds since can leave it where it went.
+            rmdir(picked.path)
+            NotesLog.store.error("New library's place changed as it was made (\(String(describing: refusal), privacy: .public))")
+            return refusal
+        }
+        return nil
     }
 
     /// Classify a library. Reads only: nothing is written until the next launch adopts it, and that launch
@@ -272,6 +318,9 @@ final class StoreFolderChooser {
         if let refusal = Self.placeCheck(picked, readerRoots: readerRoots) {
             return finish(.refused(picked, refusal))
         }
+        // The parent as checked; the package is made only there (S-165). One that cannot be looked at is
+        // still asked about first, and is refused only if the answer would make something there.
+        let parent = Self.pinParent(of: picked)
         switch askIfInsideArchive(picked) {
         case .notInArchive: break
         case .chooseArchive: return finish(.chooseArchiveFirst(picked))
@@ -280,11 +329,9 @@ final class StoreFolderChooser {
         let isFirstLibrary = rootStore.root == nil
         // The Save panel is enough when there is no open library to switch away from.
         guard isFirstLibrary || confirm(picked, .empty) else { return .cancelled }
-        do {
-            try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: false)
-        } catch {
-            NotesLog.store.error("Could not create library folder: \(error.localizedDescription, privacy: .public)")
-            return finish(.refused(picked, .unreadable))
+        guard let parent else { return finish(.refused(picked, .unreadable)) }
+        if let refusal = Self.makeLibraryFolder(at: picked, in: parent, readerRoots: readerRoots) {
+            return finish(.refused(picked, refusal))
         }
         let outcome: Outcome
         if isFirstLibrary {
