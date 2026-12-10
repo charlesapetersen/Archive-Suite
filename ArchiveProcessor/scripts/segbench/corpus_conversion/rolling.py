@@ -291,6 +291,13 @@ class LocalTransport:
                         "cluster": self.cluster, "model": self.model(route)})
 
 
+# CLI 0.8.0 surfaced the raw 503; 0.8.1 prints its own text for 502-504 and for a 412 usage or capacity limit.
+# The converter only asks after the account shows no active runtime, so a 412 is a limit to wait out too.
+CAPACITY_REFUSAL = re.compile(
+    r"Service Unavailable|Backend returned HTTP 50[234] while allocating|Allocation refused \(precondition failed\)"
+)
+
+
 class ColabTransport:
     """Stream a bounded pack into one named runtime. Private data only passes through VM-local storage."""
 
@@ -319,13 +326,13 @@ class ColabTransport:
         except (OSError, subprocess.TimeoutExpired):
             raise RollingError(f"Colab {args[0]} was unavailable or exceeded its time limit") from None
         if result.returncode:
-            if args[0] == "exec":
+            if args[0] in {"exec", "new"}:
                 try:
                     self._record_remote_failure(result.stdout + result.stderr)
                 except OSError:
                     pass  # The exec failure below matters more than its diagnostic copy.
             # The CLI wraps its error text, so compare with whitespace collapsed.
-            if args[0] == "new" and "Service Unavailable" in " ".join((result.stdout + result.stderr).split()):
+            if args[0] == "new" and CAPACITY_REFUSAL.search(" ".join((result.stdout + result.stderr).split())):
                 raise CapacityUnavailable("Colab had no capacity for the requested runtime")
             raise RollingError(f"Colab {args[0]} failed (exit {result.returncode})")
         return result.stdout

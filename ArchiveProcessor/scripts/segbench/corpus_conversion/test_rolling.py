@@ -170,6 +170,24 @@ class RollingTest(unittest.TestCase):
                 transport._call("exec", "-s", "as-w49-owned")
         self.assertNotIsInstance(other.exception, rolling.CapacityUnavailable)
 
+    def test_cli_0_8_1_capacity_messages_are_refusals(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        for text in (
+            "[colab] Backend returned HTTP 503 while allocating L4 GPU. If this is a newly entitled or\n"
+            "first-time Colab account, open https://colab.research.google.com/ once ...",
+            "[colab] Allocation refused (precondition failed). This can mean too many active\nsessions, ...",
+        ):
+            refused = subprocess.CompletedProcess([], 1, "", text)
+            with patch.object(rolling.subprocess, "run", return_value=refused), \
+                    self.assertRaises(rolling.CapacityUnavailable):
+                transport._call("new", "-s", "as-w49-owned", "--gpu", "L4")
+        rejected = subprocess.CompletedProcess([], 1, "", "[colab] Backend rejected accelerator 'L4'.")
+        with patch.object(rolling.subprocess, "run", return_value=rejected), \
+                self.assertRaises(rolling.RollingError) as other:
+            transport._call("new", "-s", "as-w49-owned", "--gpu", "L4")
+        self.assertNotIsInstance(other.exception, rolling.CapacityUnavailable)
+        self.assertIn("Backend rejected accelerator", (transport.state / "remote-errors.log").read_text())
+
     def test_stop_on_sigterm(self):
         def read(*args):
             os.kill(os.getpid(), signal.SIGTERM)
