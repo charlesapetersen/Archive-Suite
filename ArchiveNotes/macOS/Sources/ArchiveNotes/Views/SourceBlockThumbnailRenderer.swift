@@ -38,6 +38,8 @@ final class SourceBlockThumbnailRenderer {
             }
         }
 
+        // The folder must still be the archive the link names, not one moved into its path (S-170).
+        guard !ReaderRootStore.holdsOtherIdentity(rootURL, guid: rootGUID) else { return nil }
         let fileURL = rootURL.appendingPathComponent(relativePath)
         let canonicalRoot = ReaderRootContainment.canonical(rootURL)
         guard ReaderRootContainment.isContained(fileURL, inCanonicalRoot: canonicalRoot),

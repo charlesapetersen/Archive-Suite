@@ -59,7 +59,7 @@ final class SourceArchiveInfo {
             guard let link = anchor.link, let url = URL(string: link),
                   case .readerReveal(let root, let path, let page, _) = DurableLink(url: url), !path.isEmpty,
                   let rootURL = rootStore.knownRoot(for: root) else { continue }
-            groups[rootURL, default: []].append(ExportRead(index: index, link: link,
+            groups[rootURL, default: []].append(ExportRead(index: index, link: link, root: root,
                                                            selection: .init(relativePath: path, page: page)))
         }
         let reads = groups, count = anchors.count
@@ -70,8 +70,11 @@ final class SourceArchiveInfo {
                 let scoped = root.startAccessingSecurityScopedResource()
                 defer { if scoped { root.stopAccessingSecurityScopedResource() } }
                 let canonicalRoot = ReaderRootContainment.canonical(root)
+                // Only links whose archive is still the one at this folder (S-170).
+                let held = Set(links.map(\.root)).filter { !ReaderRootStore.holdsOtherIdentity(root, guid: $0) }
                 CorpusWalker.withDatalessMaterializationDisabled {
                     let available = links.compactMap { link -> (ExportRead, URL)? in
+                        guard held.contains(link.root) else { return nil }
                         let file = root.appendingPathComponent(link.selection.relativePath)
                         var isDirectory: ObjCBool = false
                         guard ReaderRootContainment.isContained(file, inCanonicalRoot: canonicalRoot),
@@ -96,6 +99,7 @@ final class SourceArchiveInfo {
     private struct ExportRead: Sendable {
         let index: Int
         let link: String
+        let root: UUID
         let selection: CatalogueSourceFacts.Selection
     }
 
@@ -120,7 +124,8 @@ final class SourceArchiveInfo {
         guard ReaderRootContainment.isContained(fileURL, inCanonicalRoot: ReaderRootContainment.canonical(rootURL))
         else { return nil }
         return await Task.detached(priority: .utility) { () -> T? in
-            guard FileManager.default.fileExists(atPath: fileURL.standardizedFileURL.path) else { return nil }
+            guard !ReaderRootStore.holdsOtherIdentity(rootURL, guid: rootGUID),
+                  FileManager.default.fileExists(atPath: fileURL.standardizedFileURL.path) else { return nil }
             return body(fileURL, ContainerLookup(treeRoot: ContainerLookup.treeRoot(forGrantedRoot: rootURL)))
         }.value
     }

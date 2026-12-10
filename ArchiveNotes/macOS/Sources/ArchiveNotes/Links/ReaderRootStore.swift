@@ -209,6 +209,18 @@ final class ReaderRootStore: ObservableObject {
         knownRoots[guid]
     }
 
+    /// Whether a folder at `root` now carries an identity other than `guid` (S-170). A granted folder is kept
+    /// by its URL for the session, so an archive moved into that path would otherwise answer the original's
+    /// links. Call inside a live scope, before reading a source. A folder that is simply gone is not
+    /// "other": it keeps reporting an incomplete search (S-014). A folder there with no readable marker, or
+    /// another archive's, is refused like an unknown GUID, and the grant itself is left in place.
+    nonisolated static func holdsOtherIdentity(_ root: URL, guid: UUID) -> Bool {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory) else { return false }
+        guard isDirectory.boolValue, let marker = try? RootMarker.read(at: root) else { return true }
+        return marker.guid != guid || marker.kind != .reader
+    }
+
     /// Every granted root that opens now, with its guid (`root(for:)` for each, so each scope is started and kept):
     /// where Notes records a tag rename and reads the other apps' (W40.tag-rename-suite). A read; writes nothing.
     func reachableRoots() -> [(guid: UUID, url: URL)] {
@@ -244,11 +256,15 @@ final class ReaderRootStore: ObservableObject {
     /// handing its URL back would only produce failures further downstream. The next launch retries.
     func root(for guid: UUID) -> URL? {
         if let scope = activeScopes[guid] {
-            return scope.url
+            return Self.holdsOtherIdentity(scope.url, guid: guid) ? nil : scope.url
         }
         guard let url = knownRoots[guid] else { return nil }
         guard startScope(url) else {
             knownRoots.removeValue(forKey: guid)
+            return nil
+        }
+        guard !Self.holdsOtherIdentity(url, guid: guid) else {
+            stopScope(url)
             return nil
         }
         activeScopes[guid] = Scope(url: url, started: true)
