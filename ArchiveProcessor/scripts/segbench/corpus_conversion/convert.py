@@ -213,6 +213,11 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
         # A start that failed did no work, so its time is not a batch's setup. Its charge still counts.
         if elapsed is None or row.get("unassigned") or row.get("variableSeconds") == 0:
             continue
+        # A session on hardware the route no longer uses (the A100 hard route before 2026-12-10) says nothing
+        # about the current route's speed. Its charge still counts.
+        current = rolling.RUNTIME_ROUTES.get(pending["route"])
+        if current is None or pending.get("rate_ceiling", current.max_units_per_hour) > current.max_units_per_hour:
+            continue
         variable = row.get("variableSeconds")
         if variable is None:
             variable = elapsed

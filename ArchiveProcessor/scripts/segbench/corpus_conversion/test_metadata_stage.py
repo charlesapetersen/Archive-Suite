@@ -95,12 +95,23 @@ class StageTests(unittest.TestCase):
             self.assertEqual(result, run_metadata(requests, scratch, replay))
             self.assertEqual(replay.started, [])
 
+    def test_a_request_with_no_reply_stays_missing_for_a_later_run(self):
+        with TemporaryDirectory() as scratch:
+            run = FakeColab("dead")
+            requests = [request(0)]
+            with self.assertRaisesRegex(rolling.RollingError, "1 metadata requests got no reply"):
+                run_metadata(requests, scratch, run)
+            self.assertEqual(run.slices, 2)
+            self.assertFalse((Path(scratch) / "metadata.jsonl").read_bytes())
+            result = run_metadata(requests, scratch, FakeColab())
+            self.assertEqual(result[requests[0].id]["result"]["title"]["value"], "Synthetic report")
+
     def test_dead_server_and_unknown_failure_stop(self):
         for fail, message in (("dead", "stopped answering"), ("timeout", "interrupted")):
             with TemporaryDirectory() as scratch:
                 run = FakeColab(fail)
                 with self.assertRaisesRegex(rolling.RollingError, message):
-                    run_metadata([request(1)], scratch, run)
+                    run_metadata([request(n) for n in range(3)], scratch, run)
                 self.assertEqual(run.started, ["metadata-l4"])
                 self.assertEqual(run.started, run.stopped)
                 self.assertFalse((Path(scratch) / "metadata.jsonl").read_bytes())

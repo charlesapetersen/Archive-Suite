@@ -91,8 +91,7 @@ def _checked_results(handle, wire_by_id):
 def _harvest(result_path, batch, requirements, already, handle, route):
     expected = {row["id"]: row["requestSHA256"] for row in batch}
     returned = set()
-    invalid = []
-    unanswered = 0
+    invalid, unanswered = [], []
     with result_path.open("r+b") as replies:
         for row in rolling.read_rows(replies):
             key = row.get("id")
@@ -101,7 +100,10 @@ def _harvest(result_path, batch, requirements, already, handle, route):
                 raise rolling.RollingError("Unexpected metadata result identity")
             returned.add(key)
             raw = row.get("text")
-            unanswered += row.get("status") == "request-failed"
+            if row.get("status") == "request-failed":
+                # No answer is not a bad answer: it stays missing so a later run asks again.
+                unanswered.append(key)
+                continue
             if row.get("status") != "ok" or not isinstance(raw, str) or len(raw) > MAX_REPLY_BYTES:
                 invalid.append(key)
                 continue
@@ -116,9 +118,7 @@ def _harvest(result_path, batch, requirements, already, handle, route):
                       "route": route, "model": row["model"]}
             rolling.append_row(handle, record)
             already[key] = record
-    if returned and unanswered == len(returned):
-        raise rolling.RollingError("The metadata server stopped answering")
-    return len(returned) == len(expected), invalid
+    return len(returned) == len(expected), invalid, unanswered
 
 
 def _run_route(state, transport, route, cap, keys, requirements, wires, complete, handle):
@@ -154,7 +154,7 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
             # One retry in the same runtime for a reply that would not parse. Owner, 2026-12-10: adequate is
             # enough, so an item that still fails is filed with its existing tags and no model fields.
             for attempt in range(2):
-                failed = []
+                failed, unanswered = [], []
                 for rows in _slice_rows(prepared(todo)):
                     transport.check_rate(route, deadline - 45)
                     upload, download = temp / "input.json", temp / "output.jsonl"
@@ -175,14 +175,20 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                             pass
                         raise
                     transport.download(session, "w49-metadata-results.jsonl", download, deadline)
-                    all_returned, invalid = _harvest(download, rows, requirements, complete, handle, route)
+                    all_returned, invalid, no_reply = _harvest(download, rows, requirements, complete, handle, route)
                     download.unlink()
                     if not all_returned:
                         raise rolling.RollingError("The metadata slice did not yield complete replies")
+                    if attempt == 0 and len(rows) >= 3 and len(no_reply) == len(rows):
+                        raise rolling.RollingError("The metadata server stopped answering")
                     failed.extend(invalid)
-                todo = failed
+                    unanswered.extend(no_reply)
+                todo = failed + unanswered
                 if not todo:
                     break
+            if unanswered:
+                raise rolling.RollingError(f"{len(unanswered)} metadata requests got no reply. "
+                                           "Completed replies were checkpointed")
             for key in todo:
                 record = {"id": key, "requestSHA256": wires[key], "result": {}, "route": route,
                           "model": metadata_remote.QWEN, "unread": True}
