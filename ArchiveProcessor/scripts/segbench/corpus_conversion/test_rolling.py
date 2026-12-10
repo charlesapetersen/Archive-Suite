@@ -254,6 +254,20 @@ class RollingTest(unittest.TestCase):
             transport.stop("as-w49-owned")
         self.assertEqual(calls, [("stop", "-s", "as-w49-owned"), ("usage",)] * 2)
 
+    def test_cli_teardown_settles_a_runtime_already_released(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        calls = []
+
+        def call(*args, **kwargs):
+            calls.append(args)
+            if args[0] == "stop":
+                raise rolling.RollingError("Colab stop failed (exit 1)")
+            return "Current balance: 25.00 compute units\nUsage rate: 0.00/hr\nActive assignments: 0\n"
+
+        transport._call = call
+        self.assertEqual(transport.stop("as-w49-gone"), rolling.Usage(25.0, 0.0, 0))
+        self.assertEqual(calls, [("stop", "-s", "as-w49-gone"), ("usage",)])
+
     def test_download_imports_complete_lines_before_torn_remote_row(self):
         transport = rolling.ColabTransport(self.state, colab="offline")
         accepted = []

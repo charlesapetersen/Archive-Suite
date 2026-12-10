@@ -371,7 +371,10 @@ class ColabTransport:
         cleanup_deadline = time.monotonic() + STOP_SECONDS
         for _ in range(2):
             try:
-                self._call("stop", "-s", session, timeout=self._seconds(cleanup_deadline, 20), input="")
+                try:
+                    self._call("stop", "-s", session, timeout=self._seconds(cleanup_deadline, 20), input="")
+                except RollingError:
+                    pass  # A runtime already released (watchdog, idle timeout) fails `stop`; the meter decides.
                 usage = self.usage(timeout=self._seconds(cleanup_deadline, 25))
                 if usage.assignments == 0 and usage.rate == 0:
                     return usage
