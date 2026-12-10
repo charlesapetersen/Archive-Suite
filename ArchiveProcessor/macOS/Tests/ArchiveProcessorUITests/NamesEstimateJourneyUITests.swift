@@ -302,6 +302,13 @@ final class NamesEstimateJourneyUITests: XCTestCase {
 
     private func estimateText() -> [String] {
         XCTAssertTrue(app.staticTexts["Cost Estimate"].waitForExistence(timeout: 10))
+        // Cost Estimate keeps two lines; its rows and the pricing note are behind Show breakdown (4681fcbad).
+        let breakdown = app.descendants(matching: .any)["ap.ocr.costBreakdownToggle"].firstMatch
+        if breakdown.waitForExistence(timeout: 5), breakdown.label == "Show breakdown" {
+            breakdown.click()
+            _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Estimates based on user-provided pricing' OR value BEGINSWITH 'Estimates based on user-provided pricing'"))
+                .firstMatch.waitForExistence(timeout: 5)
+        }
         let all = app.staticTexts.allElementsBoundByIndex.map { ($0.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? $0.label }
         guard let start = all.firstIndex(of: "Cost Estimate"),
               let end = all[start...].firstIndex(where: { $0.hasPrefix("Estimates based on user-provided pricing") }) else {

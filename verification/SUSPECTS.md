@@ -3063,3 +3063,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would clear it:** the refusal is a documented rule (for example a minimum margin) that the bench's reproduction omitted; then the bench rule is corrected instead.
 - **Status:** `open`.
 
+
+### S-240 · A one-photo run warns that its printed note links may be wrong because PDF page 1 could not be read
+
+- **Raised:** 2026-12-10 · `W50.rc2-uitest-drift-processor` · Claude Opus 5.5, an off-screen VM run (macOS 27.2) of `NamesEstimateJourneyUITests.testRepeatedAddListsThePhotoOnce` (`PROCESSOR_JOURNEY=namesestimate`).
+- **Where:** the printed note-link pass after a Process Files run (`PDFNoteLinkWriter`, reported through `noteLinkWarnings` in `OCR/OCRProcessor+Pipeline.swift`). The input is one synthetic PNG letter read by the guest-loopback stand-in gateway; the output is `check-photo.pdf` (image page + text page).
+- **Suspected behaviour:** the run ends `Done. 1 succeeded, 0 failed. ⚠️ Printed note links may be incomplete or go to the wrong note in 1 output PDF (check-photo.png: PDF page 1 could not be read). Re-run it to try again.` A freshly written photo PDF, with no printed notes at all, should give no link warning; this one tells the user to re-run a good output.
+- **Would confirm it:** on unpatched code, process one scratch PNG to a scratch folder (the journey's stand-in gateway, or Apple Vision) and read the status line and log; confirmed if the note-link warning names page 1 of the new PDF.
+- **Would clear it:** the warning does not appear on a plain photo output (the VM run was a stale or fixture-only path), or page 1 is genuinely unreadable for a documented reason the warning should keep.
+- **Status:** `open`.
