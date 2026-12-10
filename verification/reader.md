@@ -10,8 +10,8 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b1`, 2026-10-12.
   behind R-05 and R-45.
 - **Sources and code read at:** `caefe33a`.
 - **RC2 triage:** [2026-12-07 review of the 25 unproven rows](evidence/core/W50.rc2-reverify-journeys-ledgers.md#unproven-row-triage).
-- **Count:** `unproven 25 · works 21 · broken 1 · fixed-pending-recheck 0 · dropped 1` (2026-12-07:
-  R-12 passed the RC2 re-check. R-13 still exceeds the warm File tags sort budget.)
+- **Count:** `unproven 25 · works 22 · broken 0 · fixed-pending-recheck 0 · dropped 1` (2026-12-10:
+  R-13's warm File tags sort met its budget after `W50.rc2-reader-s215-verify`. 2026-12-07: R-12 passed the RC2 re-check.)
   Earlier: Updated by `W40.g1-reader-2-ledger`, 2026-11-06, from the owner's Reader session 2 ([`sessions/reader-2-returned.md`](sessions/reader-2-returned.md)) and what it left on disk ([`evidence/reader/W40.g1-reader-2-ledger-on-disk.md`](evidence/reader/W40.g1-reader-2-ledger-on-disk.md)).
 
 **Initial runtime evidence.** The W40.a3 full VM suite
@@ -307,8 +307,9 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
   (no frame rate measured; the unit host draws nothing).
   The [RC2 scale and VM re-check](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale)
   passed the edit, selection, viewer-switch and header tests. Warm File tags sorts took 458.4 and 462.1 ms
-  median against a 400 ms budget at 115,999 rows.
-- **Status:** `broken` — `W50.rc2-reader-s215-verify` (S2 warm File tags sort at scale).
+  median against a 400 ms budget at 115,999 rows. After `W50.rc2-reader-s215-verify` it took 97.4 and 104.7 ms in two runs
+  ([evidence](evidence/reader/W50.rc2-reader-s215-verify.md)).
+- **Status:** `works`. Scrolling's frame rate is still unmeasured, since the unit host draws nothing.
 - **History:**
   - 2026-10-12 W40.b1 — row written, `unproven`.
   - 2026-10-15 W40.d7 — `unproven` → `broken`: every tag edit stalls the main thread ~1.6 s and a sort change 1–5.5 s at 116k rows; filed `W40.fix-reader-list-recompute-at-size` (S2).
@@ -321,6 +322,9 @@ bundles are `ArchiveReaderTests` (unit, app-hosted), `ArchiveReaderUITests` (XCU
     The optimized watcher and edit chain at scale still needs its RC re-run. [RC verification](evidence/core/W50.rc-reverify.md)
   - 2026-12-07 W50.rc2-reverify-journeys-ledgers — the optimized edit and navigation chain passed. The warm
     File tags sort missed its budget in two runs. Filed [S-215](SUSPECTS.md#s-215--reader-file-tags-sort-exceeds-its-at-size-budget).
+  - 2026-12-10 W50.rc2-reader-s215-verify — `broken` → `works`. Reproduced at 443.4 ms on unpatched code; each
+    row now keeps its File tags sort key, and the warm sort took 97.4 and 104.7 ms in two runs, with every other budget met.
+    [Evidence](evidence/reader/W50.rc2-reader-s215-verify.md).
 - **Notes:** the headers read "Type" and "Read". There are also flag (⚑) and warning (⚠︎) columns that no
   guide lists.
 

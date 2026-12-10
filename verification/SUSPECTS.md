@@ -2851,7 +2851,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveReader/macOS/Sources/ArchiveReader/Core/LibraryFilter.swift` (`LibrarySort.sorted`, `subjectsKey`).
 - **Reproduced behaviour:** The optimized table path at 115,999 rows took 458.4 ms and 462.1 ms median across two warm File tags sorts, exceeding the 400 ms budget. The other tested warm column sorts passed. The timed test exercises the list's main-thread sort and does not measure drawn scrolling.
 - **Regression:** Re-run `ReaderAtSizeTests.testListAtOneHundredFiftyThousandFiles` with the 150k scratch fixture and optimization enabled. Preserve localized ordering, missing values and tie order while meeting the existing warm-sort budget. If a change reaches the table presentation, also check the File tags header in the VM.
-- **Status:** `open` · `W50.rc2-reader-s215-verify`. [RC2 scale evidence](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale).
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s215-verify`). Reproduced on unpatched code at `456667608`: 443.4 ms warm median, against 60.1 ms for the File name sort, which uses the same ranking. The sort re-derived every row's `topicalTags` each time. Each row now keeps its File tags key after its first File tags sort, with the same ordering, and the warm sort took 97.4 and 104.7 ms in two runs. A separate Claude Opus 5.5 review found no defects. [Evidence](evidence/reader/W50.rc2-reader-s215-verify.md) · [RC2 scale evidence](evidence/core/W50.rc2-reverify-journeys-ledgers.md#r-13--navigation-table-at-scale).
 
 ### S-216 · iPhone cable uploads may stay offline after returning to the app
 
@@ -3072,3 +3072,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** on unpatched code, process one scratch PNG to a scratch folder (the journey's stand-in gateway, or Apple Vision) and read the status line and log; confirmed if the note-link warning names page 1 of the new PDF.
 - **Would clear it:** the warning does not appear on a plain photo output (the VM run was a stale or fixture-only path), or page 1 is genuinely unreadable for a documented reason the warning should keep.
 - **Status:** `open`.
+
+### S-241 · The File tags sort orders rows by tokens the column does not show
+
+- **Raised:** 2026-12-10 · `W50.rc2-reader-s215-verify` · Claude Opus 5.5, off-screen VM run (macOS 27.2) of `NavigationUITests.testFileTagsHeaderSortsBothWays` on the GUI fixture, identical on the patched and unpatched sort.
+- **Where:** `ArchiveReader/macOS/Sources/ArchiveReader/Core/ArchiveFile.swift` (`subjectsSortKey`, from `subjectDisplay` → `DocumentTags.topicalTags`) against the cell's `file.subjects` (`AppKitTableView+Coordinator.swift`, the tags cell).
+- **Observed behaviour:** sorting by File tags put the three rows that show “Add tags…” between tagged rows in both directions, not last, and put OCR Failed before Medieval Records and DP chapters after both. `topicalTags` drops the date, read-state and item-type tokens but keeps the quality token (`P8`, `Q1`), which `subjects` drops. Possibly other tokens differ too, so the sort reads text the column does not show. [Screens](evidence/reader/W50.rc2-reader-s215-verify.md#the-file-tags-column-in-the-vm).
+- **Would confirm it:** on unpatched code, build rows from the fixture's tags (`ArchiveReader/scripts/make-gui-fixture.sh`) and compare each row's sort key with the cell's chips. Confirmed if a sort key contains a token the cell hides, or if a row with no chips gets a non-nil key.
+- **Would clear it:** every key equals the cell's chips joined, and the observed order follows from them (for example, the guest's tags differ from the script's).
+- **Status:** `open` · `W50.rc2-reader-s241-verify`.
