@@ -524,7 +524,7 @@ actor ContentIndex {
         /// Marked KWIC snippet (see `SearchSnippet`) per path, for the top `snippetLimit` matches only.
         /// Absent for deeper matches and for those the time budget did not reach; the list fills those in
         /// with `snippets(_:for:)` as their rows come into view.
-        let snippets: [String: String]
+        let snippets: [UTF8Key: String]
         /// Query branches for approximate hits, reused by deferred snippet extraction.
         var approximateBranches: [ApproximateBranch] = []
     }
@@ -572,7 +572,7 @@ actor ContentIndex {
     /// and the rest are for the caller to ask for again.
     func snippets(_ query: String, for paths: [String], budget: TimeInterval = SearchSnippet.timeBudget,
                   bodyOnly: Bool = false, approximateBranches: [ApproximateBranch] = [], historicalSpelling: Bool = false)
-        -> (snippets: [String: String], attempted: Int) {
+        -> (snippets: [UTF8Key: String], attempted: Int) {
         snippets(match: Self.scopeToBody(snippetMatchExpression(query), bodyOnly),
                  stopTerms: approximateBranches.isEmpty
                     ? stopWordSnippetTerms(query, historicalSpelling: historicalSpelling) : nil, for: paths,
@@ -653,7 +653,7 @@ actor ContentIndex {
 
     private func snippets(match: String, stopTerms: [SearchSnippet.Term]?, for paths: [String],
                           budget: TimeInterval, approximateBranches: [ApproximateBranch], historicalSpelling: Bool)
-        -> (snippets: [String: String], attempted: Int) {
+        -> (snippets: [UTF8Key: String], attempted: Int) {
         guard !paths.isEmpty,
               let stmt = prepare("SELECT rowid FROM files WHERE path = ?;") else { return ([:], 0) }
         var hits: [(rowid: Int64, path: String)] = []
@@ -668,7 +668,7 @@ actor ContentIndex {
         guard filled.attempted < hits.count else { return (filled.snippets, paths.count) }
         // Stopped early: everything in `paths` before the first unattempted hit counts as looked at.
         let nextPath = hits[filled.attempted].path
-        return (filled.snippets, paths.firstIndex(of: nextPath) ?? paths.count)
+        return (filled.snippets, paths.firstIndex { $0.utf8.elementsEqual(nextPath.utf8) } ?? paths.count)
     }
 
     /// KWIC `snippet()` of the body or corrected item fields, keyed by path. MATCH plus `rowid = ?`
@@ -680,7 +680,7 @@ actor ContentIndex {
     private func snippetMap(match: String, stopTerms: [SearchSnippet.Term]?, hits: [(rowid: Int64, path: String)],
                             budget: TimeInterval, approximateBranches: [ApproximateBranch] = [],
                             historicalSpelling: Bool)
-        -> (snippets: [String: String], attempted: Int) {
+        -> (snippets: [UTF8Key: String], attempted: Int) {
         guard !match.isEmpty || !approximateBranches.isEmpty, !hits.isEmpty else { return ([:], hits.count) }
         if let terms = stopTerms {
             return scannedSnippetMap(terms: terms, hits: hits, budget: budget)
@@ -728,7 +728,7 @@ actor ContentIndex {
             return fullHighlight ? SearchExcerpt.excerpt(fromFullHighlight: marked) : marked
         }
         let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, budget) * 1e9)
-        var out: [String: String] = [:]
+        var out: [UTF8Key: String] = [:]
         var attempted = 0
         for hit in hits {
             guard DispatchTime.now().uptimeNanoseconds < deadline else { break }
@@ -743,7 +743,7 @@ actor ContentIndex {
                 let document = snippet(column: Self.documentFieldsColumn, rowid: hit.rowid, expression: expression)
                 if document.contains(SearchSnippet.openMark) { snip = document }
             }
-            if !snip.isEmpty { out[hit.path] = snip }
+            if !snip.isEmpty { out[UTF8Key(hit.path)] = snip }
         }
         return (out, attempted)
     }
@@ -752,11 +752,11 @@ actor ContentIndex {
     /// (`SearchSnippet.fragment`), because `snippet()` on such a query costs up to a second on one long
     /// OCR body (W40.fix-reader-fts-snippets). Same budget, same `attempted` count.
     private func scannedSnippetMap(terms: [SearchSnippet.Term], hits: [(rowid: Int64, path: String)],
-                                   budget: TimeInterval) -> (snippets: [String: String], attempted: Int) {
+                                   budget: TimeInterval) -> (snippets: [UTF8Key: String], attempted: Int) {
         guard let stmt = prepare("SELECT body FROM fts WHERE rowid = ?;") else { return ([:], hits.count) }
         defer { sqlite3_finalize(stmt) }
         let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, budget) * 1e9)
-        var out: [String: String] = [:]
+        var out: [UTF8Key: String] = [:]
         var attempted = 0
         for hit in hits {
             guard DispatchTime.now().uptimeNanoseconds < deadline else { break }
@@ -765,7 +765,7 @@ actor ContentIndex {
             sqlite3_bind_int64(stmt, 1, hit.rowid)
             guard sqlite3_step(stmt) == SQLITE_ROW, let c = sqlite3_column_text(stmt, 0) else { continue }
             let body = String(decoding: UnsafeBufferPointer(start: c, count: Int(sqlite3_column_bytes(stmt, 0))), as: UTF8.self)
-            if let snip = SearchSnippet.fragment(in: body, terms: terms) { out[hit.path] = snip }
+            if let snip = SearchSnippet.fragment(in: body, terms: terms) { out[UTF8Key(hit.path)] = snip }
         }
         return (out, attempted)
     }

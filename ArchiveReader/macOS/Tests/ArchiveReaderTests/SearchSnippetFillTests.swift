@@ -53,7 +53,7 @@ final class SearchSnippetFillTests: XCTestCase {
             XCTAssertEqual(segments.filter { $0.isMatch }.map { $0.text }, ["snippetterm"])
         }
         XCTAssertGreaterThan(model.snippetFillGeneration, 0, "the table is told to redraw")
-        XCTAssertEqual(model.takeFilledSnippetPaths(), Set(paths), "the table reloads exactly the filled rows")
+        XCTAssertEqual(model.takeFilledSnippetPaths(), Set(paths.map(UTF8Key.init)), "the table reloads exactly the filled rows")
         XCTAssertTrue(model.takeFilledSnippetPaths().isEmpty)
         await indexer.closeForTesting()
     }

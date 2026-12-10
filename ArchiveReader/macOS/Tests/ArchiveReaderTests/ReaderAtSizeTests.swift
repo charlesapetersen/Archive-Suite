@@ -151,11 +151,11 @@ final class ReaderAtSizeTests: XCTestCase {
     /// unreached paths asked for again. Returns the previews among those rows after the fill, the batch
     /// count and the slowest batch, which is how long one fill call holds the index actor.
     private func fillSnippets(_ ranked: ContentIndex.RankedSearch, rows: Int,
-                              fill: ([String]) async -> (snippets: [String: String], attempted: Int)) async
+                              fill: ([String]) async -> (snippets: [UTF8Key: String], attempted: Int)) async
         -> (previews: Int, batches: Int, slowest: Double, total: Double) {
         let shown = Array(ranked.paths.prefix(rows))
         var snippets = ranked.snippets
-        var pending = shown.filter { snippets[$0] == nil }
+        var pending = shown.filter { snippets[UTF8Key($0)] == nil }
         var batches = 0, slowest = 0.0, total = 0.0
         while !pending.isEmpty {
             let batch = Array(pending.prefix(NavigationModel.snippetFillBatch))
@@ -165,7 +165,7 @@ final class ReaderAtSizeTests: XCTestCase {
             guard filled.attempted > 0 else { break }
             pending.removeFirst(filled.attempted)
         }
-        return (shown.filter { snippets[$0] != nil }.count, batches, slowest, total)
+        return (shown.filter { snippets[UTF8Key($0)] != nil }.count, batches, slowest, total)
     }
 
     /// Every row's index row, extracted the way `ContentIndexer.extractRow` does, in parallel.

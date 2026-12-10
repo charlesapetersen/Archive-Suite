@@ -279,7 +279,7 @@ struct AppKitTableView: NSViewRepresentable {
             let filled = model.takeFilledSnippetPaths()
             let ids = coordinator.currentSnapshotIDs
             var rowSet = Self.loadedRows(of: tableView).filteredIndexSet {
-                $0 < ids.count && filled.contains(ids[$0].path)
+                $0 < ids.count && filled.contains(UTF8Key(ids[$0].path))
             }
             if let editID = coordinator.editingItemID, let editIdx = coordinator.rowByID[editID] {
                 rowSet.remove(editIdx)

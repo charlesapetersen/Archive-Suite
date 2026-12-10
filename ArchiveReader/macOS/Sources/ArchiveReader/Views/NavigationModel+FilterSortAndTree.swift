@@ -258,7 +258,7 @@ extension NavigationModel {
     func searchSnippet(for path: String) -> [SearchSnippet.Segment]? {
         guard !fullTextQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let hits = ftsPaths else { return nil }
-        guard let raw = ftsSnippets[path], !raw.isEmpty else {
+        guard let raw = ftsSnippets[UTF8Key(path)], !raw.isEmpty else {
             if hits.contains(UTF8Key(path)) { requestSnippet(for: path) }
             return nil
         }
@@ -267,7 +267,7 @@ extension NavigationModel {
     }
 
     /// The paths filled since the last call, for the table to reload the rows among them it shows.
-    func takeFilledSnippetPaths() -> Set<String> {
+    func takeFilledSnippetPaths() -> Set<UTF8Key> {
         defer { filledSnippetPaths = [] }
         return filledSnippetPaths
     }
@@ -280,7 +280,7 @@ extension NavigationModel {
         ftsGeneration += 1
         ftsPaths = Set(paths.map(UTF8Key.init))
         ftsRank = Self.rankMap(paths)
-        ftsSnippets = snippets
+        ftsSnippets = Dictionary(uniqueKeysWithValues: snippets.map { (UTF8Key($0.key), $0.value) })
         snippetFill = SnippetFill(resultGeneration: ftsGeneration, query: query)
     }
 
@@ -290,11 +290,11 @@ extension NavigationModel {
     func requestSnippet(for path: String) {
         // Only for the result on screen: between a new query and its result the old hits are still shown.
         guard snippetFill.resultGeneration == ftsGeneration, !snippetFill.query.isEmpty,
-              snippetFill.queued.insert(path).inserted else { return }
+              snippetFill.queued.insert(UTF8Key(path)).inserted else { return }
         snippetFill.pending.append(path)
         if snippetFill.pending.count > Self.snippetFillQueueLimit {
             let dropped = snippetFill.pending.prefix(snippetFill.pending.count - Self.snippetFillQueueLimit)
-            snippetFill.queued.subtract(dropped)
+            snippetFill.queued.subtract(dropped.map(UTF8Key.init))
             snippetFill.pending.removeFirst(dropped.count)
         }
         guard !snippetFill.running else { return }

@@ -44,7 +44,7 @@ final class ContentIndexTests: XCTestCase {
             for (query, source) in queries {
                 let result = await index.searchRanked(query)
                 XCTAssertEqual(result.paths, [path])
-                let excerpt = try XCTUnwrap(result.snippets[path])
+                let excerpt = try XCTUnwrap(result.snippets[UTF8Key(path)])
                 let matched = SearchSnippet.segments(from: excerpt).filter(\.isMatch).map(\.text)
                 XCTAssertEqual(matched.map { Array($0.utf8) }, [Array(source.utf8)])
             }
@@ -55,7 +55,7 @@ final class ContentIndexTests: XCTestCase {
                                body: "記錄。\(longCJK)。附錄")
         let longResult = await index.searchRanked(longCJK)
         XCTAssertEqual(longResult.paths, ["/phrase.pdf"])
-        let markedLong = try XCTUnwrap(longResult.snippets["/phrase.pdf"])
+        let markedLong = try XCTUnwrap(longResult.snippets[UTF8Key("/phrase.pdf")])
         XCTAssertEqual(SearchSnippet.segments(from: markedLong).filter(\.isMatch).map(\.text), [longCJK])
 
         let historical = "/letter.pdf"
@@ -66,14 +66,14 @@ final class ContentIndexTests: XCTestCase {
         let result = await index.searchRanked("schrieb Mueller", snippetLimit: 0, historicalSpelling: true)
         XCTAssertEqual(result.paths, [historical])
         let filled = await index.snippets("schrieb Mueller", for: result.paths, historicalSpelling: true)
-        let excerpt = try XCTUnwrap(filled.snippets[historical])
+        let excerpt = try XCTUnwrap(filled.snippets[UTF8Key(historical)])
         let runs = SearchSnippet.segments(from: excerpt)
         XCTAssertEqual(runs.filter(\.isMatch).map(\.text), ["ſchrieb", "Mu\u{308}ller"])
         XCTAssertEqual(Array(runs.map(\.text).joined().utf8), Array(original.utf8))
 
         let phrase = await index.searchRanked(expression: "body : (\"Mueller und justice\")", historicalSpelling: true)
         XCTAssertEqual(phrase.paths, [historical])
-        XCTAssertTrue(phrase.snippets[historical]?.contains("\u{2}Mu\u{308}ller vnd ivstice\u{3}") == true)
+        XCTAssertTrue(phrase.snippets[UTF8Key(historical)]?.contains("\u{2}Mu\u{308}ller vnd ivstice\u{3}") == true)
         try await index.deletePaths([historical])
         let deleted = await index.search("Mueller", historicalSpelling: true)
         XCTAssertTrue(deleted.isEmpty)
@@ -97,10 +97,10 @@ final class ContentIndexTests: XCTestCase {
         XCTAssertEqual(historical.paths, ["/a.pdf"])
 
         let literalStopWord = await index.searchRanked("as")
-        let literal = try XCTUnwrap(literalStopWord.snippets["/a.pdf"])
+        let literal = try XCTUnwrap(literalStopWord.snippets[UTF8Key("/a.pdf")])
         XCTAssertEqual(SearchSnippet.segments(from: literal).filter(\.isMatch).map(\.text), ["as"])
         let foldedStopWord = await index.searchRanked("as", historicalSpelling: true)
-        let folded = try XCTUnwrap(foldedStopWord.snippets["/a.pdf"])
+        let folded = try XCTUnwrap(foldedStopWord.snippets[UTF8Key("/a.pdf")])
         XCTAssertEqual(SearchSnippet.segments(from: folded).filter(\.isMatch).map(\.text), ["aſ", "as"])
 
         try await index.upsert(path: "/nul.pdf", mtime: 1, name: "Page", classification: nil,
@@ -327,7 +327,7 @@ final class ContentIndexTests: XCTestCase {
         XCTAssertEqual(plain, ["/body.pdf"])
         let ranked = await idx.searchRanked("riesm")
         XCTAssertEqual(ranked.paths, ["/body.pdf"], "the prefix term is limited to the OCR text too")
-        XCTAssertNotNil(ranked.snippets["/body.pdf"])
+        XCTAssertNotNil(ranked.snippets[UTF8Key("/body.pdf")])
         XCTAssertEqual(idx.ocrTextMatchExpression("cold war"), "{body fields document_fields} : (\"cold\" \"war\"*)")
         XCTAssertEqual(idx.ocrTextMatchExpression("  "), "")
         let anyText = await idx.search(expression: "\"riesman\"")
@@ -420,7 +420,7 @@ final class ContentIndexTests: XCTestCase {
         let plain = await idx.search("budget")
         XCTAssertEqual(ranked.paths, ["/a.pdf"])                     // same as search()
         XCTAssertEqual(ranked.paths, plain)
-        let snip = try XCTUnwrap(ranked.snippets["/a.pdf"])
+        let snip = try XCTUnwrap(ranked.snippets[UTF8Key("/a.pdf")])
         // The matched term is wrapped for the UI to emphasise; the surrounding OCR text is present.
         XCTAssertTrue(snip.contains("\(SearchSnippet.openMark)budget\(SearchSnippet.closeMark)"),
                       "matched term should be marked; got: \(snip.debugDescription)")
@@ -444,7 +444,7 @@ final class ContentIndexTests: XCTestCase {
 
         let typo = await index.searchRanked("Califronia university", allowApproximate: true)
         XCTAssertEqual(typo.paths, ["/body.pdf"])
-        XCTAssertTrue(typo.snippets["/body.pdf"]?.contains(SearchSnippet.openMark + "California"
+        XCTAssertTrue(typo.snippets[UTF8Key("/body.pdf")]?.contains(SearchSnippet.openMark + "California"
                                                           + SearchSnippet.closeMark) == true)
         let ocr = await index.searchRanked("modern policies", snippetLimit: 0, allowApproximate: true)
         XCTAssertEqual(ocr.paths, ["/body.pdf"])
@@ -452,14 +452,14 @@ final class ContentIndexTests: XCTestCase {
         let filled = await index.snippets("modern policies", for: ocr.paths,
                                           approximateBranches: ocr.approximateBranches)
         XCTAssertEqual(filled.attempted, 1)
-        XCTAssertTrue(filled.snippets["/body.pdf"]?.contains(SearchSnippet.openMark + "rnodern"
+        XCTAssertTrue(filled.snippets[UTF8Key("/body.pdf")]?.contains(SearchSnippet.openMark + "rnodern"
                                                             + SearchSnippet.closeMark) == true)
 
         try await index.upsert(path: "/budget.pdf", mtime: 1, name: "memo", classification: nil,
                                body: "The budget had a rnodern restriction. Budgets budgets budgets.")
         let ambiguous = await index.searchRanked("budget modern", allowApproximate: true)
         XCTAssertEqual(ambiguous.paths, ["/budget.pdf"])
-        let excerpt = try XCTUnwrap(ambiguous.snippets["/budget.pdf"])
+        let excerpt = try XCTUnwrap(ambiguous.snippets[UTF8Key("/budget.pdf")])
         XCTAssertTrue(excerpt.contains(SearchSnippet.openMark + "rnodern" + SearchSnippet.closeMark))
         XCTAssertFalse(excerpt.localizedCaseInsensitiveContains(SearchSnippet.openMark + "budgets"
                                                                  + SearchSnippet.closeMark))
@@ -496,7 +496,7 @@ final class ContentIndexTests: XCTestCase {
             try await index.upsert(path: path, mtime: 1, name: "report", classification: nil, body: "memo \(spelling)")
             let result = await index.searchRanked("memo " + typo, allowApproximate: true)
             XCTAssertEqual(result.paths, [path], typo)
-            let terms = SearchSnippet.segments(from: result.snippets[path] ?? "")
+            let terms = SearchSnippet.segments(from: result.snippets[UTF8Key(path)] ?? "")
             XCTAssertEqual(terms.filter(\.isMatch).map(\.text), [spelling], typo)
         }
         await index.close()
@@ -522,7 +522,7 @@ final class ContentIndexTests: XCTestCase {
                              body: "", pageCount: 3, hasText: false, readable: true)
         let ranked = await idx.searchRanked(expression: "\"budget\"")
         XCTAssertEqual(ranked.paths, ["/scan.pdf"])          // matches on the name column
-        XCTAssertNil(ranked.snippets["/scan.pdf"])           // empty body → no KWIC preview
+        XCTAssertNil(ranked.snippets[UTF8Key("/scan.pdf")])           // empty body → no KWIC preview
         let ocrBox = await idx.searchRanked("budget")
         XCTAssertTrue(ocrBox.paths.isEmpty)
         await idx.close()
@@ -543,7 +543,7 @@ final class ContentIndexTests: XCTestCase {
         XCTAssertEqual(ranked.snippets.count, 10)             // snippets bounded to the top 10
         // Every path that HAS a snippet is one of the returned matches, and its snippet marks the term.
         for (path, snip) in ranked.snippets {
-            XCTAssertTrue(ranked.paths.contains(path))
+            XCTAssertTrue(ranked.paths.contains(path.string))
             XCTAssertTrue(snip.contains(SearchSnippet.openMark))
         }
         await idx.close()
@@ -571,7 +571,7 @@ final class ContentIndexTests: XCTestCase {
                              body: "The Bureau reviewed a budget.")          // no "of"
         let ranked = await idx.searchRanked("Bureau of the Budget")
         XCTAssertEqual(ranked.paths, ["/a.pdf"])
-        let snip = try XCTUnwrap(ranked.snippets["/a.pdf"])
+        let snip = try XCTUnwrap(ranked.snippets[UTF8Key("/a.pdf")])
         let marked = SearchSnippet.segments(from: snip).filter { $0.isMatch }.map { $0.text }
         XCTAssertEqual(marked, ["Bureau", "Budget"], "got: \(snip.debugDescription)")
         await idx.close()
@@ -610,7 +610,7 @@ final class ContentIndexTests: XCTestCase {
         let asked = ranked.paths + ["/commonterm-empty.pdf", "/not-indexed.pdf"]
         let filled = await idx.snippets("commonterm", for: asked)
         XCTAssertEqual(filled.attempted, asked.count)
-        XCTAssertEqual(Set(filled.snippets.keys), Set((0..<5).map { "/f\($0).pdf" }))
+        XCTAssertEqual(Set(filled.snippets.keys), Set((0..<5).map { UTF8Key("/f\($0).pdf") }))
         for snip in filled.snippets.values {
             XCTAssertTrue(SearchSnippet.hasMatch(SearchSnippet.segments(from: snip)), snip)
         }
@@ -619,7 +619,7 @@ final class ContentIndexTests: XCTestCase {
                              body: "Notes on the meeting of the Board, held at the Treasury.")
         let stop = await idx.snippets("of the", for: ["/memo.pdf"])
         XCTAssertEqual(stop.attempted, 1)
-        let marked = try XCTUnwrap(stop.snippets["/memo.pdf"])
+        let marked = try XCTUnwrap(stop.snippets[UTF8Key("/memo.pdf")])
         XCTAssertEqual(SearchSnippet.segments(from: marked).filter { $0.isMatch }.map { $0.text },
                        ["the", "of", "the", "the"], marked.debugDescription)
 

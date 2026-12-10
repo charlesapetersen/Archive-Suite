@@ -24,8 +24,12 @@ final class ByteDistinctSearchPathTests: XCTestCase {
             try (url as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
         }
         let database = scratch.appendingPathComponent("content.sqlite3")
+        let twinBody = "a single sharedterm here, and a twinonlyword, in the other spelling"
+        let twinName = TwinName()   // set once the twin's spelling is known
         let indexer = ContentIndexer(url: database, extractPDFForTesting: { url in
-            let body = url.lastPathComponent.hasPrefix("Miss") ? "nothing relevant here"
+            // An index pass may read the twin too (the file system opens it as the real file): by its own bytes.
+            let body = twinName.matches(url.lastPathComponent) ? twinBody
+                : url.lastPathComponent.hasPrefix("Miss") ? "nothing relevant here"
                 : url.lastPathComponent.hasPrefix("Other") ? "one sharedterm mention"
                 : "sharedterm sharedterm sharedterm in the cafe file"
             return ExtractedContent(fullBody: body, strippedBody: body, classification: nil, pageCount: 2)
@@ -48,9 +52,10 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         let twin = ArchiveFile(url: twinURL, name: Self.otherSpelling(real.name), fileType: real.fileType,
                                tags: real.tags, contentModified: real.contentModified)
         XCTAssertEqual(Array(twin.path.utf8), Array(twinPath.utf8), "precondition: the row keeps its own bytes")
+        twinName.set(twin.name)
         model.library.replaceFilesForTesting(model.library.files + [twin])
         try insertIndexRow(database: database, copying: real.path, twinName: twin.name,
-                           body: "a single sharedterm here, and a twinonlyword, in the other spelling")
+                           body: twinBody)
 
         model.fullTextQuery = "sharedterm"
         model.runFullTextSearch()
@@ -68,6 +73,31 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         XCTAssertNotEqual(model.ftsRank?[UTF8Key(real.path)], model.ftsRank?[UTF8Key(twinPath)],
                           "the two spellings rank separately")
 
+        // S-237 (W50.rc2-reader-s237-verify): each spelling's preview line comes from its own body.
+        let realPreview = model.searchSnippet(for: real.path).map(Self.text)
+        let twinPreview = model.searchSnippet(for: twinPath).map(Self.text)
+        XCTAssertTrue(realPreview?.contains("in the cafe file") == true,
+                      "the real file shows its own preview: \(realPreview ?? "none")")
+        XCTAssertTrue(twinPreview?.contains("in the other spelling") == true,
+                      "the twin shows its own preview: \(twinPreview ?? "none")")
+
+        // The same when the search leaves the previews out and the rows fill them in: each spelling is
+        // queued and filled on its own.
+        model.ftsSnippetLimit = 0
+        model.runFullTextSearch()
+        let unfilledDeadline = Date().addingTimeInterval(10)
+        while Date() < unfilledDeadline, !model.ftsSnippets.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNil(model.searchSnippet(for: real.path), "precondition: the search gave no previews")
+        XCTAssertNil(model.searchSnippet(for: twinPath))
+        let fillDeadline = Date().addingTimeInterval(10)
+        while Date() < fillDeadline, model.searchSnippet(for: real.path) == nil || model.searchSnippet(for: twinPath) == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(model.searchSnippet(for: real.path).map(Self.text)?.contains("in the cafe file") == true)
+        XCTAssertTrue(model.searchSnippet(for: twinPath).map(Self.text)?.contains("in the other spelling") == true)
+        XCTAssertEqual(model.takeFilledSnippetPaths(), [UTF8Key(real.path), UTF8Key(twinPath)],
+                       "the table reloads both spellings' rows")
+
         // Membership is per spelling too: a word only the twin holds lists the twin alone.
         model.fullTextQuery = "twinonlyword"
         model.runFullTextSearch()
@@ -79,6 +109,17 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         await indexer.closeForTesting()
     }
 
+    /// The twin's file name, compared by its bytes, for the extractor (which runs off the main actor).
+    final class TwinName: @unchecked Sendable {
+        private let lock = NSLock()
+        private var bytes: [UInt8]?
+        func set(_ name: String) { lock.withLock { bytes = Array(name.utf8) } }
+        func matches(_ name: String) -> Bool { lock.withLock { bytes == Array(name.utf8) } }
+    }
+
+    /// A preview line's plain text.
+    static func text(_ segments: [SearchSnippet.Segment]) -> String { segments.map(\.text).joined() }
+
     /// `string` with its composed characters decomposed, or, if it has none, its decomposed ones composed:
     /// the same Swift `String`, different bytes.
     static func otherSpelling(_ string: String) -> String {
@@ -86,7 +127,8 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         return Array(decomposed.utf8) != Array(string.utf8) ? decomposed : string.precomposedStringWithCanonicalMapping
     }
 
-    /// Adds an index row in the other spelling beside the row for `path`, through a second connection (WAL).
+    /// Adds an index row in the other spelling beside the row for `path`, through a second connection (WAL):
+    /// a `files` row (what the preview fill looks paths up by) and an `fts` row with the same rowid.
     private func insertIndexRow(database: URL, copying path: String, twinName: String, body: String) throws {
         var connection: OpaquePointer?
         XCTAssertEqual(sqlite3_open_v2(database.path, &connection, SQLITE_OPEN_READWRITE, nil), SQLITE_OK)
@@ -105,13 +147,26 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         let original = try XCTUnwrap(stored.first { Array($0.utf8).suffix(fileName.utf8.count)
                                          .elementsEqual(fileName.utf8) }, "the real file is indexed: \(stored)")
         let storedTwin = Self.otherSpelling(original)
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        var file: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(db, """
+            INSERT INTO files(rowid, path, mtime, inode, size, page_count, has_text, readable, header_fields,
+                              user_fields, is_catalogue)
+                SELECT (SELECT max(m) + 1 FROM (SELECT max(rowid) AS m FROM fts UNION ALL SELECT max(rowid) FROM files)),
+                       ?, mtime, inode, size, page_count, has_text, readable, header_fields, user_fields, is_catalogue
+                FROM files WHERE path = ?;
+            """, -1, &file, nil), SQLITE_OK, String(cString: sqlite3_errmsg(db)))
+        sqlite3_bind_text(file, 1, storedTwin, -1, transient)
+        sqlite3_bind_text(file, 2, original, -1, transient)
+        XCTAssertEqual(sqlite3_step(file), SQLITE_DONE, String(cString: sqlite3_errmsg(db)))
+        sqlite3_finalize(file)
+        XCTAssertEqual(sqlite3_changes(db), 1, "the twin has its own files row")
         var insert: OpaquePointer?
         XCTAssertEqual(sqlite3_prepare_v2(db, """
             INSERT INTO fts(rowid, body, classification, name, fields, processing_header, document_fields, path)
-                VALUES((SELECT max(rowid) + 1 FROM fts), ?, NULL, ?, '', '', '', ?);
+                VALUES((SELECT rowid FROM files WHERE path = ?3), ?1, NULL, ?2, '', '', '', ?3);
             """, -1, &insert, nil), SQLITE_OK, String(cString: sqlite3_errmsg(db)))
         defer { sqlite3_finalize(insert) }
-        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
         sqlite3_bind_text(insert, 1, body, -1, transient)
         sqlite3_bind_text(insert, 2, twinName, -1, transient)
         sqlite3_bind_text(insert, 3, storedTwin, -1, transient)

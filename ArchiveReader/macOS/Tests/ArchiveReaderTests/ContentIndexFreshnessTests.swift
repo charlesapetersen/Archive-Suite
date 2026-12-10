@@ -236,7 +236,7 @@ final class ContentIndexFreshnessTests: XCTestCase {
         XCTAssertEqual(probe.count, 1, "An unchanged file needs no extraction after the whole root moves.")
         let ranked = await driver.searchRanked("archival")
         XCTAssertEqual(ranked.paths, [movedFile.path])
-        XCTAssertNotNil(ranked.snippets[movedFile.path])
+        XCTAssertNotNil(ranked.snippets[UTF8Key(movedFile.path)])
         let oldStatus = await driver.formatStatuses(for: [file.path])
         XCTAssertTrue(oldStatus.isEmpty)
 

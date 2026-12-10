@@ -3043,7 +3043,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** After S-152, the two spellings of `Café.pdf` are listed separately, but Swift `String` keys treat them as one. The second row can show the first row's keyword-in-context preview, and its own fill request is skipped as already queued. Nothing traps: the maps are built by subscript and the workspace merge keeps the first entry.
 - **Would confirm it:** With the S-152 fixture (two spellings, different bodies), run a query both match and read each row's `searchSnippet(for:)`. Confirmed if both rows show the same preview text.
 - **Would clear it:** Each row shows the preview from its own body.
-- **Status:** `open`.
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s237-verify`). Confirmed on unpatched code with the S-152 fixture: the real `Café.pdf` row showed the twin's preview ("a single sharedterm here, … in the other spelling"). Claude Sonnet 5.5 checked the log and the unpatched source separately and confirmed it. The previews (`RankedSearch.snippets`, `ContentIndex.snippets`, `ftsSnippets`), the fill queue (`SnippetFill.queued`), the filled set the table reloads and the workspace merge are now keyed by `UTF8Key`. Each spelling shows its own preview, whether the search gives it or the row fills it in. [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/ByteDistinctSearchPathTests.swift). The same collision in classifications, format status and item fields: S-242.
 
 ### S-238 · Combined Segment Export does not check its sources again when Save is pressed
 
@@ -3081,3 +3081,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** on unpatched code, build rows from the fixture's tags (`ArchiveReader/scripts/make-gui-fixture.sh`) and compare each row's sort key with the cell's chips. Confirmed if a sort key contains a token the cell hides, or if a row with no chips gets a non-nil key.
 - **Would clear it:** every key equals the cell's chips joined, and the observed order follows from them (for example, the guest's tags differ from the script's).
 - **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s241-verify`). Confirmed on unpatched code by a unit test on the fixture's tags. The key kept the quality token (`P9`) and the Finder-label colour token (`Red`, `Purple`), and it put demoted tokens in a different order. Claude Sonnet 5.5 read the code separately and confirmed it. The sort now joins the cell's chips (`ArchiveFile.subjects`), so the rows showing "Add tags…" sort last. [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/LibrarySortDecoratedTests.swift).
+
+### S-242 · Two byte-distinct, canonically equivalent paths can share one classification, format status and item-field set
+
+- **Raised:** 2026-12-10 · `W50.rc2-reader-s237-verify` · Claude Opus 5.5 adversarial review (code reading).
+- **Where:** `ContentIndex.itemFields(for:)`, `classifications(for:)` and `formatFlags(for:)` and their `ContentIndexer` wrappers (`formatStatuses`) (String-keyed maps, `wanted = Set(paths)`), merged through `NavigationModel.workspaceIndexValues` and read by `ArchiveFile.path`.
+- **Suspected behaviour:** As S-237 was for previews: with both Unicode spellings of `Café.pdf` listed, Swift `String` keys treat them as one, so one row can show the other's classification, PDF format status or item fields (title, sender, corrections) in its columns and Inspector. Nothing traps.
+- **Would confirm it:** With the S-152 fixture (two spellings, different index rows), give each a different classification and item fields and read each row's values. Confirmed if both rows show the same values.
+- **Would clear it:** Each row shows its own values.
+- **Status:** `open` (queued: `W50.rc2-reader-s242-verify`).

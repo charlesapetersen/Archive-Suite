@@ -15,7 +15,7 @@ extension NavigationModel {
             guard !Task.isCancelled else { break }
             results.append(await query(root.indexer, root.library.usesCatalogue, perRootLimit))
         }
-        var snippets: [String: String] = [:]
+        var snippets: [UTF8Key: String] = [:]
         for result in results { snippets.merge(result.snippets) { first, _ in first } }
         // Only keep iterators with more hits. An empty or small root adds no work to the long tail.
         var remaining = results.map { $0.paths[...] }
@@ -33,8 +33,8 @@ extension NavigationModel {
                                         approximateBranches: results.flatMap(\.approximateBranches))
     }
 
-    func workspaceIndexValues<Value>(for paths: [String],
-                                     _ query: @MainActor (ContentIndexer, [String]) async -> [String: Value]) async -> [String: Value] {
+    func workspaceIndexValues<Key: Hashable, Value>(for paths: [String],
+                                     _ query: @MainActor (ContentIndexer, [String]) async -> [Key: Value]) async -> [Key: Value] {
         guard hasAdditionalArchives else { return await query(indexer, paths) }
         let prefixes = workspaceRoots.compactMap { item in
             item.store.discoveredPathPrefix.map { (ObjectIdentifier(item.store), LibraryIndexPath($0)) }
@@ -43,7 +43,7 @@ extension NavigationModel {
             let row = LibraryIndexPath(path)
             return prefixes.first(where: { row.isContained(in: $0.1) })?.0
         }
-        var result: [String: Value] = [:]
+        var result: [Key: Value] = [:]
         for item in workspaceRoots {
             guard let group = groups[ObjectIdentifier(item.store)], !Task.isCancelled else { continue }
             result.merge(await query(item.indexer, group)) { first, _ in first }
@@ -53,7 +53,7 @@ extension NavigationModel {
 
     func workspaceSnippets(_ query: String, for paths: [String],
                            approximateBranches: [ContentIndex.ApproximateBranch],
-                           historicalSpelling: Bool) async -> (snippets: [String: String], attempted: Int) {
+                           historicalSpelling: Bool) async -> (snippets: [UTF8Key: String], attempted: Int) {
         guard hasAdditionalArchives else {
             return await indexer.snippets(query, for: paths, bodyOnly: library.usesCatalogue,
                                           approximateBranches: approximateBranches, historicalSpelling: historicalSpelling)

@@ -187,7 +187,7 @@ final class NavigationModel: ObservableObject {
     /// Marked keyword-in-context OCR excerpt (see `SearchSnippet`) per matching path, for the
     /// top-ranked hits of the active full-text query. Empty when no query is active. The list reads it
     /// via `searchSnippet(for:)` to render a preview line under matching rows.
-    @Published var ftsSnippets: [String: String] = [:]
+    @Published var ftsSnippets: [UTF8Key: String] = [:]
     /// The hits `searchRanked` gave no snippet (past its cap or its time budget) are filled in as their
     /// rows are drawn (W40.fix-reader-fts-snippets): `searchSnippet(for:)` queues the path, and one task at a
     /// time asks the index for a batch, newest request first so the rows on screen come before rows already
@@ -198,14 +198,14 @@ final class NavigationModel: ObservableObject {
         var historicalSpelling = false
         var approximateBranches: [ContentIndex.ApproximateBranch] = []
         var pending: [String] = []
-        var queued: Set<String> = []  // in `pending`, or already asked for: never asked twice
+        var queued: Set<UTF8Key> = []  // in `pending`, or already asked for: never asked twice
         var running = false
     }
     var snippetFill = SnippetFill()
     /// Bumped after each filled batch, so the table reloads those of `filledSnippetPaths` it shows.
     var snippetFillGeneration = 0
     /// Paths given a snippet since the table last took them (`takeFilledSnippetPaths`).
-    var filledSnippetPaths: Set<String> = []
+    var filledSnippetPaths: Set<UTF8Key> = []
     /// Rows asked for in one call to the index; the index's own time budget bounds the call as well.
     nonisolated static let snippetFillBatch = 40
     /// The most rows waiting at once, about ten screens. A fast scroll past more drops the oldest; they are

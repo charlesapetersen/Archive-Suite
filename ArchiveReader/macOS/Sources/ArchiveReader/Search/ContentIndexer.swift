@@ -667,7 +667,7 @@ final class ContentIndexer: ObservableObject {
     /// The snippets `searchRanked` left out, for the hits the list is showing (see `ContentIndex.snippets`).
     func snippets(_ query: String, for paths: [String], bodyOnly: Bool = false,
                   approximateBranches: [ContentIndex.ApproximateBranch] = [],
-                  historicalSpelling: Bool = false) async -> (snippets: [String: String], attempted: Int) {
+                  historicalSpelling: Bool = false) async -> (snippets: [UTF8Key: String], attempted: Int) {
         guard let index = await openForQuery() else { return ([:], 0) }
         return await index.snippets(query, for: paths, bodyOnly: bodyOnly, approximateBranches: approximateBranches,
                                     historicalSpelling: historicalSpelling)

@@ -157,9 +157,9 @@ final class ItemFieldsFollowTests: XCTestCase {
         ])
         let ranked = await index.searchRanked("1958")
         XCTAssertEqual(Set(ranked.paths), ["/a.pdf", "/b.pdf"])
-        let a = try XCTUnwrap(ranked.snippets["/a.pdf"])
+        let a = try XCTUnwrap(ranked.snippets[UTF8Key("/a.pdf")])
         XCTAssertTrue(a.contains(SearchSnippet.openMark + "1958"), "the correction is shown, marked: \(a)")
-        let b = try XCTUnwrap(ranked.snippets["/b.pdf"])
+        let b = try XCTUnwrap(ranked.snippets[UTF8Key("/b.pdf")])
         XCTAssertTrue(b.contains("meeting"), "a hit in the text keeps the text's snippet: \(b)")
         await index.close()
     }

@@ -317,7 +317,7 @@ final class AdvancedSearchTests: XCTestCase {
         XCTAssertEqual(files.filter { s.matches($0, ctx) }.map(\.path), ["/a.pdf"])
         let ranked = await idx.searchRanked(expression: s.rankingExpression!)
         XCTAssertEqual(Set(ranked.paths), ["/a.pdf", "/b.pdf"])
-        XCTAssertNotNil(ranked.snippets["/a.pdf"])
+        XCTAssertNotNil(ranked.snippets[UTF8Key("/a.pdf")])
         await idx.close()
     }
 }
