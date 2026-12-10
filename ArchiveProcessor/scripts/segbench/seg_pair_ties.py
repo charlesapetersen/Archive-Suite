@@ -271,8 +271,9 @@ def render(out) -> str:
          f"its gap is under the practical floor of {SR.SEG_TIE_FLOOR} points of pages exact; the interval is shown and "
          f"makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, {floor_ties} of "
          f"{len(out['pairs'])} pairs tie). The interval column records the former rule.", "",
-         "The table uses GLM's original c3 run. The [matched GLM repeat](seg-glm-c3-rerun.md) reports the "
-         "observed rerun change and retests the two cost ties.", "",
+         "The table uses GLM's original c3 run, as the settings table does. [Every matched GLM run](seg-glm-c3-repeats.md) "
+         "gives its mean and spread; the mean would move two of the four GLM solver picks, so the settings figure waits "
+         "on the owner (W46.p22-glm-settings-figure-owner-ok).", "",
          f"Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no "
          f"checking, on the two test boxes' {out['pages']} common-support document pages ({out['documents']} truth "
          "documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared "
@@ -321,8 +322,8 @@ def render(out) -> str:
           "the two methods agree on the ties only. It counts documents, so a long document weighs no more than a "
           "one-page letter, while pages exact, the figure the settings show, weighs each document by its pages.", "",
           f"With the floor, {len(moved)} of the {len(diff)} differing pairs become ties: each has a near end inside "
-          f"the larger floor of its two routes (at most {max(out['rerun_floor'].values())} points). {len(still)} still "
-          f"differ: {'; '.join(still)}.", ""]
+          f"the larger floor of its two routes (at most {max(out['rerun_floor'].values())} points). " + (
+          f"{len(still)} still differ: {'; '.join(still)}." if still else "None still differs."), ""]
     edge = [f"{p['a']} against {p['b']}" for p in out["pairs"] if p["tie"] and (p["lo"] == 0 or p["hi"] == 0)
             and p["docs_only_a"] + p["docs_only_b"]]
     if edge:
@@ -370,8 +371,9 @@ def render(out) -> str:
               "(Gemini 3.7's offsets move pages exact 2.5 points on g1, 5.2 on g2: seg-g2-offsets.md), which pairing on "
               "the same windows takes out of the comparison, nor a rerun: a fixed window does not give a fixed answer. "
               "Byte-identical vLLM reruns of the self-hosted students moved a box 1.4-3.2 points (SEG-10), and the "
-              "'with the floor' column carries the historical 3.2 for every pair with a student and 0 for cloud routes. "
-              "The matched GLM repeat reports cloud rerun movement separately.",
+              "'with the floor' column carries the historical 3.2 for every pair with a student and, for every cloud "
+              f"route, the {out['rerun_floor'].get('glm5.3-flash', 0)}-point spread of GLM-5.3 Flash's matched c3 runs "
+              "(seg-glm-c3-repeats.md), the only cloud route with repeats scored.",
         scope="Pages exact with no checking only. Not a forecast for other material; per-box intervals are not formed "
               "(two boxes); checking cost and after-checking figures are compared as before.")
     return "\n".join(L) + "\n"

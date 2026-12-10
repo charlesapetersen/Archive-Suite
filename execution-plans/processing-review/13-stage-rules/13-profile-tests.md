@@ -112,11 +112,12 @@ Claude alone (88.9%, 10.2 checks) by 3.4 points, beyond the practical floor. Wit
 keys and no Gemini key, GLM-5.3 Flash (88.0% on c3, $1.17 per 1,000 pages) ties ChatGPT and Claude under the
 2-point floor and wins on cost. Anthropic and OpenRouter keys alone give the same pick.
 
-The GLM figures in D1 and D4 are from the first c3 run. One matched repeat scored 83.4% of
-pages exact, putting GLM 4.31 points behind Gemini text and 5.54 behind Claude. Both gaps
-exceed the same two-point floor. If ranked on the repeat, the Gemini and OpenRouter key
-profile would pick Gemini text and the Anthropic and OpenRouter key profile would pick Claude.
-[Matched GLM repeat](../../../ArchiveProcessor/segbench-results/seg-glm-c3-rerun.md).
+The GLM figures in C, D1 and D4 are from the first c3 run. Four matched runs of the same windows scored 88.0,
+83.4, 88.6 and 80.9% of pages exact (mean 85.2%, spread 7.7 points). On the mean, a scratch re-solve keeps GLM in C
+and C-8 (2.46 over the 2B) and moves two picks: D1 with an OpenRouter key to Gemini text (GLM 2.46 behind) and D4's
+keys to ChatGPT GPT-6.2 Sol (GLM 3.38 behind; Claude and ChatGPT tie). The Anthropic and OpenRouter key case would
+pick Claude. The owner accepted the GLM picks on 2026-11-24, so the change waits on his answer
+(`W46.p22-glm-settings-figure-owner-ok`). [Every matched GLM run](../../../ArchiveProcessor/segbench-results/seg-glm-c3-repeats.md).
 
 **D5. A Claude plan and a Gemini key, preference "cheapest within a point".** Reading: `claude-sonnet5.5` on the
 plan, at no money (W41.app-claude-plan-reading). Segmentation: `claude-sonnet5.5`

@@ -1,0 +1,228 @@
+{
+ "tag": "W46.p22-glm-settings-figure",
+ "date": "2026-12-10",
+ "pages": 325,
+ "documents": 142,
+ "level": 0.9,
+ "tie_floor_points": 2.0,
+ "runs": {
+  "first": {
+   "pct": 88.0,
+   "after_check_pct": 98.46,
+   "checks": 85,
+   "photos": 363,
+   "unflagged": 1,
+   "by_box": {
+    "Stanton": {
+     "exact": 210,
+     "pages": 243,
+     "checks": 72
+    },
+    "RG165": {
+     "exact": 76,
+     "pages": 82,
+     "checks": 13
+    }
+   },
+   "calls": {
+    "logged": 126,
+    "windows": 123,
+    "unparsed_attempts": 3,
+    "failed_windows": 0,
+    "cost_usd": 0.4301
+   }
+  },
+  "repeat 1": {
+   "pct": 83.38,
+   "after_check_pct": 97.23,
+   "checks": 88,
+   "photos": 363,
+   "unflagged": 3,
+   "by_box": {
+    "Stanton": {
+     "exact": 195,
+     "pages": 243,
+     "checks": 69
+    },
+    "RG165": {
+     "exact": 76,
+     "pages": 82,
+     "checks": 19
+    }
+   },
+   "calls": {
+    "logged": 123,
+    "windows": 123,
+    "unparsed_attempts": 0,
+    "failed_windows": 0,
+    "cost_usd": 0.4277
+   }
+  },
+  "repeat 2": {
+   "pct": 88.62,
+   "after_check_pct": 95.69,
+   "checks": 83,
+   "photos": 363,
+   "unflagged": 3,
+   "by_box": {
+    "Stanton": {
+     "exact": 206,
+     "pages": 243,
+     "checks": 64
+    },
+    "RG165": {
+     "exact": 82,
+     "pages": 82,
+     "checks": 19
+    }
+   },
+   "calls": {
+    "logged": 123,
+    "windows": 123,
+    "unparsed_attempts": 0,
+    "failed_windows": 0,
+    "cost_usd": 0.4275
+   }
+  },
+  "repeat 3": {
+   "pct": 80.92,
+   "after_check_pct": 97.23,
+   "checks": 89,
+   "photos": 363,
+   "unflagged": 3,
+   "by_box": {
+    "Stanton": {
+     "exact": 187,
+     "pages": 243,
+     "checks": 68
+    },
+    "RG165": {
+     "exact": 76,
+     "pages": 82,
+     "checks": 21
+    }
+   },
+   "calls": {
+    "logged": 123,
+    "windows": 123,
+    "unparsed_attempts": 0,
+    "failed_windows": 0,
+    "cost_usd": 0.1264
+   }
+  }
+ },
+ "mean_pct": 85.23,
+ "sd_points": 3.7,
+ "spread_points": 7.7,
+ "box_spread_points": {
+  "Stanton": 9.47,
+  "RG165": 7.32
+ },
+ "mean_after_check_pct": 97.15,
+ "reference_pct": {
+  "gemini3.8-flash": 87.38,
+  "gemini3.8-flash-text": 87.69,
+  "claude-sonnet5.5": 88.92,
+  "chatgpt-gpt6.2-sol": 88.62,
+  "mix-claude-chatgpt": 92.31,
+  "seg-qwen3.5-2b-8bit": 82.77,
+  "gemini3.7-flash-gateway": 88.92,
+  "seg-qwen3.5-2b-bf16-cluster": 79.38,
+  "seg-qwen3.5-4b-cluster": 82.77,
+  "qwen3.5-27b-teacher": 81.23
+ },
+ "gaps": {
+  "chatgpt-gpt6.2-sol": {
+   "first": {
+    "delta": -0.62,
+    "lo": -2.0,
+    "hi": 0.0,
+    "tie": true
+   },
+   "mean": {
+    "delta": -3.38,
+    "lo": -8.02,
+    "hi": 0.68,
+    "tie": false
+   }
+  },
+  "claude-sonnet5.5": {
+   "first": {
+    "delta": -0.92,
+    "lo": -7.38,
+    "hi": 4.57,
+    "tie": true
+   },
+   "mean": {
+    "delta": -3.69,
+    "lo": -9.64,
+    "hi": 1.86,
+    "tie": false
+   }
+  },
+  "gemini3.8-flash-text": {
+   "first": {
+    "delta": 0.31,
+    "lo": -5.26,
+    "hi": 5.57,
+    "tie": true
+   },
+   "mean": {
+    "delta": -2.46,
+    "lo": -7.96,
+    "hi": 2.72,
+    "tie": false
+   }
+  },
+  "seg-qwen3.5-2b-8bit": {
+   "first": {
+    "delta": 5.23,
+    "lo": -1.75,
+    "hi": 12.17,
+    "tie": false
+   },
+   "mean": {
+    "delta": 2.46,
+    "lo": -4.23,
+    "hi": 9.21,
+    "tie": false
+   }
+  }
+ },
+ "profiles": [
+  {
+   "profile": "C, an OpenRouter key on a 16 GB Mac",
+   "against": [
+    "seg-qwen3.5-2b-8bit"
+   ],
+   "changed_against": []
+  },
+  {
+   "profile": "C-8, an OpenRouter key on an 8 GB Mac (the 2B out)",
+   "against": [],
+   "changed_against": []
+  },
+  {
+   "profile": "D1-openrouter, Gemini and OpenRouter keys on a 16 GB Mac",
+   "against": [
+    "gemini3.8-flash-text",
+    "seg-qwen3.5-2b-8bit"
+   ],
+   "changed_against": [
+    "gemini3.8-flash-text"
+   ]
+  },
+  {
+   "profile": "D4-keys, Anthropic, OpenAI and OpenRouter keys",
+   "against": [
+    "claude-sonnet5.5",
+    "chatgpt-gpt6.2-sol",
+    "seg-qwen3.5-2b-8bit"
+   ],
+   "changed_against": [
+    "claude-sonnet5.5",
+    "chatgpt-gpt6.2-sol"
+   ]
+  }
+ ]
+}

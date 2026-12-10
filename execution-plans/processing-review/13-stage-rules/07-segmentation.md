@@ -460,6 +460,14 @@ the 2.0-point floor (section 3, Tie rule); the lines W47.wh-seg-c3-settings move
 - **Keys for Anthropic, OpenAI and OpenRouter, no Gemini key.** `glm5.3-flash` (88.0%, $1.17 per 1,000 pages)
   ties ChatGPT (88.6%) and Claude (88.9%) under the 2-point floor and has the lowest API price. The same pick
   applies with the Anthropic and OpenRouter keys alone.
+- **GLM's figure and the repeat rule (W46.p22-glm-settings-figure, held for the owner).** The GLM figures above are
+  its first c3 run. Four matched runs of the same 123 windows on the pinned route scored 88.0, 83.4, 88.6 and 80.9%
+  (mean 85.2%, spread 7.7 points; seg-glm-c3-repeats.md). The rule the item would apply: a cloud route with matched
+  repeats carries the mean of its matched runs as its figure, taken page by page so its pairs use the same documents,
+  and the spread of those runs is the cloud rerun floor. The floor is applied in seg-pair-ties.md's reported-only
+  column. The figure is not: on the mean, D1 with an OpenRouter key would pick Gemini text and D4's keys ChatGPT
+  GPT-6.2 Sol (the Anthropic and OpenRouter keys, Claude), changing picks the owner accepted on 2026-11-24, so it
+  waits on `W46.p22-glm-settings-figure-owner-ok`.
 - **Cluster.** `seg-qwen3.5-2b-bf16-cluster`: 79.4% against the 4B's 82.8% and the teacher's 81.2%, ties, and the 2B is
   fastest (0.5 s a window); on Sasha it leads the teacher by 21.7 points on gap accuracy (44 gaps against 6, p 3.24e-08,
   seg-kit-gate-sherlock.md).

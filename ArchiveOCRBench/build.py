@@ -447,7 +447,7 @@ def segmentation(op):
                         "nocheck": round(sum(r["pct"] for r in later) / len(later), 1),
                         "checks": round(sum(100 * r["checks"] / r["photos"] for r in later) / len(later), 1),
                         "after": round(sum(r["after_check_pct"] for r in later) / len(later), 1),
-                        "unflagged": round(sum(r["unflagged"] for r in later) / len(later), 1),
+                        "unflagged": int(u) if (u := round(sum(r["unflagged"] for r in later) / len(later), 1)) % 1 == 0 else u,
                         "runs": [round(r["pct"], 1) for r in reps["runs"].values()],
                         "mean": round(reps["mean_pct"], 1), "spread": round(reps["spread_points"], 1),
                     }
