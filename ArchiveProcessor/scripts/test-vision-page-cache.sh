@@ -15,13 +15,16 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+core="$(bash "$PWD/scripts/archivecore-cache.sh" "$(cd .. && pwd)" -O)"
 swiftc -parse-as-library \
+    -I "$core" -L "$core" -lArchiveCore \
     "$PWD/macOS/Sources/ArchiveProcessor/Models/DefaultsKeys.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/VisionQueue.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/PageVisionCache.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/ImageEncoding.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/VisionClient.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/ReadQualityFlag.swift" \
+    "$PWD/macOS/Sources/ArchiveProcessor/OCR/VerticalScript.swift" \
     "$PWD/macOS/Sources/ArchiveProcessor/OCR/RotationDetector.swift" \
     "$PWD/scripts/vision-page-cache-headless.swift" \
     -o "$work/vision-page-cache-headless"

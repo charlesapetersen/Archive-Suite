@@ -166,8 +166,14 @@ struct VisionClient: Sendable {
         try handler.perform([request])
         // Vision's boxes are in the frame of the image as `orientation` turns it upright; record that frame's size.
         let sideways = [.left, .leftMirrored, .right, .rightMirrored].contains(orientation)
-        return PageVisionSnapshot(observations: request.results ?? [], width: sideways ? image.height : image.width,
-                                  height: sideways ? image.width : image.height)
+        var snapshot = PageVisionSnapshot(observations: request.results ?? [], width: sideways ? image.height : image.width,
+                                          height: sideways ? image.width : image.height)
+        // W50.rc-proc-vertical-cjk-warning: a page read to almost nothing is asked whether it is set in vertical columns.
+        let kept = snapshot.lines.reduce(0) { $0 + $1.text.filter { !$0.isWhitespace }.count }
+        if VerticalScript.needsCheck(keptCharacters: kept) {
+            snapshot.verticalColumns = VerticalScript.looksVertical(image, orientation: orientation)
+        }
+        return snapshot
     }
 
     private static func result(_ snapshot: PageVisionSnapshot, settings: VisionOCRSettings) -> OCRResult {
@@ -178,15 +184,19 @@ struct VisionClient: Sendable {
         }
         let lines = kept.map(\.text)
         guard !lines.isEmpty else {
+            // W50.rc-proc-vertical-cjk-warning: say why, and which reader can, when the page is vertical columns.
             return OCRResult(text: nil, classification: nil,
-                             errorMessage: "Apple Vision found no text meeting the confidence threshold.",
+                             errorMessage: snapshot.verticalColumns
+                                ? VerticalScript.message : "Apple Vision found no text meeting the confidence threshold.",
                              errorCode: "vision_no_text")
         }
         // Vision has no document-classification channel. The normal call path concurrently derives any
         // selected local rotation correction and replaces this neutral orientation before output is written.
         // W46.post-read-quality-flag: Vision's own confidence says whether this reading probably went wrong.
         let confidence = ReadQualityFlag.applies(to: settings) ? ReadQualityFlag.weightedConfidence(kept) : nil
-        let flag = confidence.flatMap { $0 < ReadQualityFlag.flagBelow ? ReadQualityFlag(visionConfidence: $0) : nil }
+        var flag = confidence.flatMap { $0 < ReadQualityFlag.flagBelow ? ReadQualityFlag(visionConfidence: $0) : nil }
+        // W50.rc-proc-vertical-cjk-warning: the few characters of a vertical page are kept, and the page is flagged.
+        if snapshot.verticalColumns { flag = ReadQualityFlag(visionConfidence: confidence, verticalScript: true) }
         var result = OCRResult(text: lines.joined(separator: "\n"), classification: nil,
                                rotationDegrees: 0, errorMessage: nil, errorCode: nil, readPoorly: flag)
         if settings == .default { result.visionLineConfidence = confidence }

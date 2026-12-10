@@ -1670,6 +1670,7 @@ struct OCRView: View {
                     if showStatus {
                         runProgress
                         if processor.didCompleteRun {
+                            verticalScriptWarning
                             flaggedOCRWarning
                         }
                     }
@@ -1692,6 +1693,19 @@ struct OCRView: View {
         }
         .font(.caption)
         .foregroundStyle(.primary)
+    }
+
+    /// W50.rc-proc-vertical-cjk-warning: files Apple Vision could not read because they are set in vertical columns,
+    /// with the readers measured on vertical print. Nothing shows when there are none.
+    @ViewBuilder private var verticalScriptWarning: some View {
+        let displayedSources = Set(droppedFiles)
+        let count = FlaggedOCRPage.verticalScriptFiles(in: processor.jobs.filter { displayedSources.contains($0.sourceURL) })
+        if count > 0 {
+            Text(VerticalScript.summary(files: count))
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("ap.ocr.verticalScript")
+        }
     }
 
     @ViewBuilder private var flaggedOCRWarning: some View {

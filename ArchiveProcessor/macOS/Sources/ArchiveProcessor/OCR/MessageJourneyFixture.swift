@@ -62,6 +62,19 @@ enum MessageJourneyFixture {
                   let height = size[kCGImagePropertyPixelHeight as String] as? Int else { return nil }
             flagged = width > height
             label = flagged ? "the wide page" : "the tall page"
+        case "vertical-ocr":
+            // W50.rc-proc-vertical-cjk-warning: the two shapes `VisionClient` gives a vertical page — nothing read (the
+            // message in place of Vision's no-text error) or a few characters kept and flagged — and a plain reading.
+            label = image.deletingPathExtension().lastPathComponent
+            if label.hasPrefix("vertical-none") {
+                return OCRResult(text: nil, classification: nil, errorMessage: VerticalScript.message,
+                                 errorCode: "vision_no_text")
+            }
+            if label.hasPrefix("vertical-few") {
+                return OCRResult(text: "明治", classification: nil, errorMessage: nil, errorCode: nil,
+                                 readPoorly: ReadQualityFlag(visionConfidence: 0.9, verticalScript: true))
+            }
+            flagged = false
         default: return nil
         }
         let flag = flagged ? ReadQualityFlag.assess([("text", 0.9)]) : nil

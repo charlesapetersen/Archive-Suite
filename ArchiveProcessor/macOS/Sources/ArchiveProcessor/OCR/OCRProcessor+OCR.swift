@@ -550,13 +550,18 @@ extension OCRProcessor {
                 recordImagePage(assembly.anyPlaceholder ? .placeholder : .embedded, forSource: pdfURL)
                 recordNoteLinks(assembly.noteLinks, forSource: pdfURL)
                 let combinedText = pageResults.compactMap { $0.text }.joined(separator: "\n\n")
+                // W50.rc-proc-vertical-cjk-warning: a PDF with a vertical page Vision read nothing of says so: as its
+                // message when no page had text, else as its flag.
+                let verticalPage = pageResults.contains { $0.errorMessage == VerticalScript.message }
                 jobs[index].result = OCRResult(
                     text: combinedText.isEmpty ? nil : combinedText,
                     classification: pageResults.first?.classification,
-                    errorMessage: combinedText.isEmpty ? "No text returned by model." : nil,
+                    errorMessage: combinedText.isEmpty
+                        ? (verticalPage ? VerticalScript.message : "No text returned by model.") : nil,
                     errorCode: nil,
                     // W46.post-read-quality-flag: the PDF read poorly if any of its pages did; the most concerning page's.
-                    readPoorly: ReadQualityFlag.worst(pageResults.compactMap(\.readPoorly))
+                    readPoorly: ReadQualityFlag.worst(pageResults.compactMap(\.readPoorly)
+                        + (verticalPage ? [ReadQualityFlag(visionConfidence: nil, verticalScript: true)] : []))
                 )
                 jobs[index].result?.flaggedPDFPages = FlaggedOCRPage.numbers(in: pageResults)
                 jobs[index].classification = pageResults.first?.classification

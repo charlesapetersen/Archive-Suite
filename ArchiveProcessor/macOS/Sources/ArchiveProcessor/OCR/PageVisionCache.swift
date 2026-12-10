@@ -35,6 +35,9 @@ struct PageVisionSnapshot: Sendable, Equatable {
     let width: Int
     let height: Int
     let lines: [Line]
+    /// W50.rc-proc-vertical-cjk-warning: the transcription pass read almost nothing and the page looks like vertical
+    /// columns (`VerticalScript`). Only the Vision reader's pass sets it.
+    var verticalColumns = false
 
     /// Every observation with its top candidate, in Vision's order. `characterBoxes` also records each line's first and
     /// last character boxes (one extra lookup per line; only rotation reads them).

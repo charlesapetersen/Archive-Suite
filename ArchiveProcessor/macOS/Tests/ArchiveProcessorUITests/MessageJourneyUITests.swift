@@ -548,6 +548,29 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
     }
 
+    /// W50.rc-proc-vertical-cjk-warning: a run with two vertical pages Apple Vision could not read — one it read
+    /// nothing of, one it kept two characters of — says so once in the run summary, naming the readers measured on
+    /// vertical print, and on the row of the page whose few characters were kept. A plain page adds nothing.
+    func testCompletedRunSaysWhichFilesLookLikeVerticalScript() throws {
+        try prepare()
+        try makePhoto("in/clear.jpg")
+        try makePhoto("in/vertical-none.jpg")
+        try makePhoto("in/vertical-few.jpg")
+        launch("vertical-ocr", extra: visionArguments)
+        start()
+        XCTAssertTrue(text("Done. ").waitForExistence(timeout: 35), app.debugDescription)
+
+        let warning = element("ap.ocr.verticalScript")
+        XCTAssertTrue(warning.waitForExistence(timeout: 10), app.debugDescription)
+        let label = [warning.label, warning.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(label.contains("2 files look like vertical Japanese or Chinese, which Apple Vision cannot read"), label)
+        XCTAssertTrue(label.contains("Claude Sonnet 5.5") && label.contains("Qwen3-VL 8B"), label)
+        XCTAssertTrue(label.contains("Settings ▸ Processing ▸ Reader"), label)
+        reveal(warning, in: app.scrollViews.firstMatch)
+        XCTAssertTrue(text("Looks like vertical Japanese or Chinese").exists, app.debugDescription)
+        shot("processor-vertical-script-summary")
+    }
+
     func testCompletedPDFRunNamesAndShowsTheFlaggedSourcePage() throws {
         try prepare()
         try makePhoto("tall.jpg", width: 260, height: 450)

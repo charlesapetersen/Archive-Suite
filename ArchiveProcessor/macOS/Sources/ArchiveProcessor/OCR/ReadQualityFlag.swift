@@ -1,37 +1,5 @@
 import Foundation
 
-/// A review target in the completed run. The job ID links to the reading even when filenames repeat.
-struct FlaggedOCRPage: Identifiable {
-    let jobID: OCRJob.ID
-    let sourceURL: URL
-    let number: Int?
-
-    var id: String { "\(jobID)-\(number ?? 0)" }
-
-    func name(qualified: Bool = false) -> String {
-        let file = qualified ? sourceURL.path : sourceURL.lastPathComponent
-        return number.map { "\(file), page \($0)" } ?? file
-    }
-
-    static func numbers(in results: [OCRResult]) -> [Int]? {
-        let numbers = results.enumerated().compactMap { index, result in
-            result.errorMessage == nil && result.readPoorly != nil ? index + 1 : nil
-        }
-        return numbers.isEmpty ? nil : numbers
-    }
-
-    static func pages(in jobs: [OCRJob]) -> [Self] {
-        jobs.flatMap { job -> [Self] in
-            guard job.status == .succeeded, let result = job.result,
-                  result.readPoorly != nil, result.errorMessage == nil else { return [] }
-            if let numbers = result.flaggedPDFPages {
-                return numbers.map { Self(jobID: job.id, sourceURL: job.sourceURL, number: $0) }
-            }
-            return [Self(jobID: job.id, sourceURL: job.sourceURL, number: nil)]
-        }
-    }
-}
-
 /// W46.post-read-quality-flag — "this page probably read poorly", said after processing. Two signals, each fitted
 /// for at most 5% false alarms among readings at 70 NES or above (`ArchiveProcessor/segbench-results/post-read-flag.md`):
 ///
@@ -55,9 +23,14 @@ struct ReadQualityFlag: Codable, Equatable, Sendable {
     var reader: String? = nil
     var measuredOn: String? = nil
     var measuredCatch: String? = nil
+    /// W50.rc-proc-vertical-cjk-warning: Apple Vision read almost nothing of a page that looks like vertical columns
+    /// (`VerticalScript`). The run summary names readers that can read it.
+    var verticalScript: Bool? = nil
 
-    /// How far past its signal's cut this flag is: what picks the one a multi-page PDF keeps.
+    /// How far past its signal's cut this flag is: what picks the one a multi-page PDF keeps. A vertical page's comes
+    /// first, since its reading is almost empty.
     var concern: Double {
+        if verticalScript == true { return 2 }
         if let visionConfidence { return Self.flagBelow - visionConfidence }
         return disagreement ?? 0
     }
