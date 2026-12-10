@@ -531,6 +531,24 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertGreaterThanOrEqual(rowCount, 5, "Table should still have rows after header-click sort")
     }
 
+    /// W50.rc2-reader-s215-verify: the File tags sort key is now kept with each row; sorting by the column
+    /// both ways still keeps every row and draws the tags.
+    func testFileTagsHeaderSortsBothWays() throws {
+        waitForRows(minimum: 5, timeout: 10)
+        app.activate()
+        let before = rowCount
+        let header = table.staticTexts["File tags"].exists ? table.staticTexts["File tags"] : table.buttons["File tags"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "File tags column header should be reachable")
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()   // ascending
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertEqual(rowCount, before, "sorting by File tags keeps every row")
+        captureScreenshot("file-tags-sort-ascending")
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()   // descending
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertEqual(rowCount, before, "reversing the File tags sort keeps every row")
+        captureScreenshot("file-tags-sort-descending")
+    }
+
     // MARK: - Name filter reduces rows
 
     /// W40.fix-reader-filter-undo-levels: multiple edits remain independently undoable while the

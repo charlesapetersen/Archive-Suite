@@ -35,7 +35,8 @@ struct ArchiveFile: Identifiable, Sendable {
     /// copies whole arrays of rows: the library's `files`, the presentation's filtered and sorted lists,
     /// the table's rows. Inline, each copy retained a dozen references per row and allocated about 300
     /// bytes per row, 75 ms and tens of megabytes at 116k rows; shared, a copy is one pointer per row.
-    /// Every field is a `let`, so sharing cannot be seen from outside.
+    /// Every field is a `let`, so sharing cannot be seen from outside; the one `var` caches a value worked
+    /// out from them.
     private final class Fields: Sendable {
         let url: URL
         let path: String
@@ -53,6 +54,9 @@ struct ArchiveFile: Identifiable, Sendable {
         let canCreateCompanion: Bool
         let catalogueFacts: ItemFacts?
         let catalogueDocuments: [ItemFacts]
+        /// The File tags sort key once a sort has asked for it: `.some(nil)` when the row has no tags to
+        /// show. Read and written only under `ArchiveFile.sortKeyLock`.
+        nonisolated(unsafe) var subjectsSortKey: String?? = nil
 
         init(url: URL, path: String, name: String, fileType: String, tags: DocumentTags,
              contentModified: Date?, contentIdentity: ContentIdentity?, isDataless: Bool,
@@ -102,6 +106,32 @@ struct ArchiveFile: Identifiable, Sendable {
     var canEditFileFacets: Bool { !isCatalogue || canCreateCompanion || catalogueFileFields != nil }
     var canEditDocumentFacets: Bool { !isCatalogue || canCreateCompanion || ReaderCatalogueFacets.document(catalogueFacts) != nil }
     var subjectDisplay: [String] { isCatalogue ? subjects : tags.topicalTags }
+
+    /// The File tags column's sort key: `subjectDisplay` joined, or nil when there are none (so those rows
+    /// sort last, like other missing facets). Worked out on a row's first File tags sort and kept with the
+    /// row (W50.rc2-reader-s215-verify): deriving `topicalTags` for every row on every sort took a warm
+    /// sort at 116k rows to 443 ms. Not at construction, because the warm-start publish builds every row
+    /// on the main thread and would pay for it on every launch.
+    var subjectsSortKey: String? { Self.subjectsSortKeys([self])[0] }
+
+    /// Every row's `subjectsSortKey`. The lock is held only to read and store the cache, never while keys
+    /// are worked out, so a first sort of 116k rows off the main thread does not hold up the main thread's
+    /// `LibrarySort.before`. Two callers may work out the same key; it is the same value either way.
+    static func subjectsSortKeys(_ files: [ArchiveFile]) -> [String?] {
+        var keys = sortKeyLock.withLock { files.map { $0.fields.subjectsSortKey } }
+        var missing: [Int] = []
+        for i in keys.indices where keys[i] == nil {
+            var key = files[i].subjectDisplay.joined(separator: ", ")
+            key.makeContiguousUTF8()   // hashed by its UTF-8 bytes in `CollationRanks`
+            keys[i] = .some(key.isEmpty ? nil : key)
+            missing.append(i)
+        }
+        if !missing.isEmpty {
+            sortKeyLock.withLock { for i in missing { files[i].fields.subjectsSortKey = keys[i] } }
+        }
+        return keys.map { $0! }
+    }
+    private static let sortKeyLock = NSLock()
 
     var catalogueFieldLabels: [(field: CheckableField, value: String)] {
         let order = IndexedItemFields.columnOrder + CheckableField.nameFields

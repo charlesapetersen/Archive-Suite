@@ -78,6 +78,24 @@ final class LibrarySortDecoratedTests: XCTestCase {
                        "no marks: every row ties and the path decides")
     }
 
+    /// The File tags key is stored per row (W50.rc2-reader-s215-verify); it must stay the column's text.
+    func testStoredFileTagsKeyIsTheColumnText() {
+        func row(_ raw: [String], catalogue: Bool = false) -> ArchiveFile {
+            ArchiveFile(url: URL(fileURLWithPath: "/corpus/a.pdf"), name: "a.pdf", fileType: "PDF",
+                        tags: DocumentTags.parse(raw: raw, labelNumber: nil), contentModified: nil,
+                        isCatalogue: catalogue)
+        }
+        let rows = [row(["Unread", "1950", "Budget", "Treasury"]), row(["Q2", "Budget"]), row(["Read", "1951"]),
+                    row([]), row(["Budget", " ", "Date Uncertain", "Memo 10"]),
+                    row(["Budget", "1952"], catalogue: true)]
+        for f in rows {
+            let text = f.subjectDisplay.joined(separator: ", ")
+            XCTAssertEqual(f.subjectsSortKey, text.isEmpty ? nil : text, "\(f.tags.raw)")
+        }
+        XCTAssertEqual(rows[0].subjectsSortKey, "Budget, Treasury")
+        XCTAssertNil(rows[2].subjectsSortKey, "no topical tags: sorts last")
+    }
+
     func testDefaultSortAfterASingleTagEditAndARename() {
         var files = randomFiles(500, seed: 99)
         XCTAssertEqual(LibrarySort.sorted(files, by: LibrarySort.default).map(\.url.path),

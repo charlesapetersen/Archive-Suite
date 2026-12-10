@@ -255,7 +255,7 @@ enum LibrarySort {
             case .name:      stringColumns.append((c, files.map { $0.name }))
             case .fileType:  stringColumns.append((c, files.map { $0.fileType }))
             case .readState: stringColumns.append((c, files.map { $0.readState?.rawValue }))
-            case .subjects:  stringColumns.append((c, files.map { subjectsKey($0) }))
+            case .subjects:  stringColumns.append((c, ArchiveFile.subjectsSortKeys(files)))
             // 0 or 1, never `Int.max`: an unmarked row is a value, so descending puts it first.
             case .flag:      columns[c] = files.map { ($0.isCatalogue ? $0.catalogueFlag == true : marks.flagged.contains($0.path)) ? 0 : 1 }
             case .attention: columns[c] = files.map { marks.needsAttention.contains($0.path) ? 0 : 1 }
@@ -318,7 +318,7 @@ enum LibrarySort {
             case .name:      return string(f.name)
             case .fileType:  return string(f.fileType)
             case .readState: return string(f.readState?.rawValue)
-            case .subjects:  return string(subjectsKey(f))
+            case .subjects:  return string(f.subjectsSortKey)
             case .flag:      return .int((f.isCatalogue ? f.catalogueFlag == true : marks.flagged.contains(f.path)) ? 0 : 1)
             case .attention: return .int(marks.needsAttention.contains(f.path) ? 0 : 1)
             case .container: return string(marks.containers[f.path])
@@ -345,11 +345,4 @@ enum LibrarySort {
 
     /// The `localizedStandardCompare` order of every string the list has sorted, kept across sorts.
     static let collation = CollationRanks()
-
-    /// Sort key for the File-tags column: the topical tags joined, or nil when there are none
-    /// (so files with no topical tags sort last, like other missing facets).
-    private static func subjectsKey(_ f: ArchiveFile) -> String? {
-        let s = f.subjectDisplay.joined(separator: ", ")
-        return s.isEmpty ? nil : s
-    }
 }
