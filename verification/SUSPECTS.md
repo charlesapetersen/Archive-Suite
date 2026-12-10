@@ -3052,7 +3052,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** After S-156 the companion reflects the Finder tags and bytes as they were when the sheet prepared the export. A tag or byte change made while the sheet is open, before Save, is still published as the old facts without a warning.
 - **Would confirm it:** Prepare a list export of two scratch segments, re-tag one on disk, then publish the same draft to a scratch folder. Confirmed if the published companion carries the old tags and no refusal is raised.
 - **Would clear it:** Publishing refuses with a clear message, or the published companion carries the current tags.
-- **Status:** `open`.
+- **Status:** `fixed` (2026-12-10, `W50.rc2-reader-s238-verify`). Confirmed on unpatched code: drafts prepared before a re-tag, a re-colour and a byte rewrite of a scratch segment were each published with no refusal, so their companions carried the tags and SHA-256 read at preparation. Claude Sonnet 5.5 checked the log and the unpatched source separately and confirmed it. The list export now records each source's file identity, size, SHA-256, Finder tags and label, item-field corrections and (adopted roots) catalogue page revisions, and `SegmentExportDestination.publish` checks them again before staging and just before publishing (`SegmentPDFExport.verifySources`, as Manual Review's `verifyReviewSources` does). A change refuses with "“<file>” changed after this export was prepared. Nothing was saved. Prepare the export again." [Test](../ArchiveReader/macOS/Tests/ArchiveReaderTests/SegmentPDFExportTests.swift).
 
 ### S-239 · The app's page-quad correction refused a Vision quad found at confidence 0.99
 

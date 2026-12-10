@@ -61,6 +61,7 @@ enum SegmentPDFExport {
         case destinationExists
         case destinationUnavailable
         case destinationChanged
+        case sourceChanged(String)
 
         var errorDescription: String? {
             switch self {
@@ -80,6 +81,8 @@ enum SegmentPDFExport {
             case .destinationExists: "An item already has that name in the chosen folder. Choose a new name or folder."
             case .destinationUnavailable: "Reader could not write to the chosen folder. Check access and available space."
             case .destinationChanged: "The chosen export folder or its saved files changed. Confirm the destination again."
+            case .sourceChanged(let path):
+                "“\(path)” changed after this export was prepared. Nothing was saved. Prepare the export again."
             }
         }
     }
@@ -101,6 +104,22 @@ enum SegmentPDFExport {
         let record: CatalogueRecord?
         let followsPrevious: Bool
         let corrections: [CheckableField: String]
+        let device: dev_t
+        let inode: ino_t
+        let finderTags: (names: [String], label: Int?)?
+    }
+
+    /// What Save checks again before publishing a list export (S-238): the facts the draft was built from.
+    private struct SourceCheck: Sendable {
+        let row: ArchiveFile
+        let path: String
+        let device: dev_t
+        let inode: ino_t
+        let size: Int
+        let sha256: String
+        let finderTags: (names: [String], label: Int?)?
+        let corrections: [CheckableField: String]
+        let pageRevisions: [ItemFacts.SelectionRevision]?
     }
 
     enum DocumentKey: Hashable {
@@ -155,7 +174,8 @@ enum SegmentPDFExport {
                 return path
             }
             guard Set(paths.map { Data($0.utf8) }).count == paths.count else { throw Failure.selection }
-            let snapshot = try adopted ? catalogueSnapshot(root: root, paths: paths) : nil
+            let rootID = UUID()
+            let snapshot = try adopted ? catalogueSnapshot(root: root, paths: paths, rootID: rootID) : nil
             let adjacent = adopted ? [] : adjacentSegments(ordered, within: library)
             let corrections = adopted ? [:] : ContentIndexer.userFields(of: ordered)
             var remaining = budget
@@ -172,8 +192,78 @@ enum SegmentPDFExport {
                                 followsPrevious: adjacent.contains(row.path), corrections: corrections[row.path] ?? [:],
                                 budget: &remaining, limit: budget)
             }
+            let checks = sources.map { source in
+                SourceCheck(row: source.row, path: source.path, device: source.device, inode: source.inode,
+                            size: source.bytes.count, sha256: source.sha256, finderTags: source.finderTags,
+                            corrections: source.corrections,
+                            pageRevisions: snapshot.map { snapshot in
+                                (0..<source.pdf.pageCount).map {
+                                    snapshot.facts(at: source.path, physicalPageIndex: $0).revision
+                                }
+                            })
+            }
             return try assemble(sources, snapshot: snapshot, rootName: root.lastPathComponent,
-                                protectedFolders: protectedFolders + [root])
+                                protectedFolders: protectedFolders + [root]) {
+                try verifySources(checks, root: root, rootPrefix: prefix, rootID: rootID, adopted: adopted)
+            }
+        }
+    }
+
+    /// Checks again, at Save, that each source still has the bytes, Finder tags, item-field corrections and
+    /// catalogue revisions the draft was built from (S-238), as Manual Review's `verifyReviewSources` does.
+    /// A change since preparation refuses the export rather than publishing the old facts.
+    private static func verifySources(_ checks: [SourceCheck], root: URL, rootPrefix: String, rootID: UUID,
+                                      adopted: Bool) throws {
+        let scoped = root.startAccessingSecurityScopedResource()
+        defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+        try CorpusWalker.withDatalessMaterializationDisabled {
+            for check in checks {
+                try Task.checkCancellation()
+                let changed = Failure.sourceChanged(check.path)
+                let canonical = check.row.url.resolvingSymlinksInPath()
+                guard let canonicalPath = ReaderCatalogueScan.relativePath(of: canonical, under: rootPrefix),
+                      canonicalPath.utf8.elementsEqual(check.path.utf8) else { throw changed }
+                let descriptor = Darwin.open(canonical.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+                guard descriptor >= 0 else { throw changed }
+                let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+                defer { try? handle.close() }
+                var before = stat()
+                guard fstat(descriptor, &before) == 0, before.st_mode & S_IFMT == S_IFREG,
+                      before.st_flags & UInt32(SF_DATALESS) == 0, before.st_dev == check.device,
+                      before.st_ino == check.inode, before.st_size == check.size else { throw changed }
+                var digest = SHA256()
+                var read = 0
+                while read < check.size {
+                    try Task.checkCancellation()
+                    guard let bytes = try handle.read(upToCount: min(1 << 20, check.size - read)),
+                          !bytes.isEmpty else { throw changed }
+                    read += bytes.count
+                    digest.update(data: bytes)
+                }
+                var after = stat()
+                guard fstat(descriptor, &after) == 0, after.st_size == before.st_size,
+                      after.st_mtimespec.tv_sec == before.st_mtimespec.tv_sec,
+                      after.st_mtimespec.tv_nsec == before.st_mtimespec.tv_nsec,
+                      Data(digest.finalize()).base64EncodedString() == check.sha256 else { throw changed }
+                if let tags = check.finderTags {
+                    guard case .success(let names, let label) = TagReading.read(canonical),
+                          names == tags.names, label == tags.label else { throw changed }
+                }
+            }
+            let legacy = checks.filter { $0.finderTags != nil }
+            let corrections = legacy.isEmpty ? [:] : ContentIndexer.userFields(of: legacy.map(\.row))
+            for check in legacy where (corrections[check.row.path] ?? [:]) != check.corrections {
+                throw Failure.sourceChanged(check.path)
+            }
+            let catalogued = checks.filter { $0.pageRevisions != nil }
+            guard adopted, !catalogued.isEmpty else { return }
+            let snapshot = try catalogueSnapshot(root: root, paths: catalogued.map(\.path), rootID: rootID)
+            for check in catalogued {
+                for (index, revision) in (check.pageRevisions ?? []).enumerated()
+                where snapshot.facts(at: check.path, physicalPageIndex: index).revision != revision {
+                    throw Failure.sourceChanged(check.path)
+                }
+            }
         }
     }
 
@@ -257,6 +347,7 @@ enum SegmentPDFExport {
             throw Failure.catalogue(path)
         }
         var row = row
+        var finderTags: (names: [String], label: Int?)?
         if record == nil {
             // A legacy segment's subjects and dates are its Finder tags, which change without touching the
             // bytes checked above: read them from disk now, never from the row discovery listed (S-156).
@@ -267,15 +358,18 @@ enum SegmentPDFExport {
                   current.st_ino == before.st_ino else { throw unavailable }
             let tags = DocumentTags.parse(raw: names, labelNumber: label)
             guard tags.itemType == nil else { throw Failure.selection }
+            finderTags = (names, label)
             row = ArchiveFile(url: row.url, name: row.name, fileType: row.fileType, tags: tags,
                               contentModified: row.contentModified, contentIdentity: row.contentIdentity)
         }
         return Source(row: row, path: path, pdf: pdf, bytes: data, sha256: sha256.base64EncodedString(),
-                      record: record, followsPrevious: followsPrevious, corrections: corrections)
+                      record: record, followsPrevious: followsPrevious, corrections: corrections,
+                      device: before.st_dev, inode: before.st_ino, finderTags: finderTags)
     }
 
     private static func assemble(_ sources: [Source], snapshot: CatalogueReader.Snapshot?, rootName: String,
-                                 protectedFolders: [URL]) throws -> Draft {
+                                 protectedFolders: [URL],
+                                 sourceVerification: @escaping @Sendable () throws -> Void) throws -> Draft {
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
         var pages: [Page] = []
         var documents: [DocumentKey: LogicalDocument] = [:]
@@ -384,7 +478,8 @@ enum SegmentPDFExport {
         return Draft(ranges: preview(pages, documents: documents, order: documentOrder), pageCount: pages.count, documentCount: records.count,
                      pdf: made.pdf, companion: companion,
                      protection: SegmentExportDestination.Protection(folders: protectedFolders),
-                     warnings: strippedPrintedLinkWarning(made.strippedPrintedLinks).map { [$0] } ?? [])
+                     warnings: strippedPrintedLinkWarning(made.strippedPrintedLinks).map { [$0] } ?? [],
+                     sourceVerification: sourceVerification)
     }
 }
 

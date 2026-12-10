@@ -108,10 +108,16 @@ enum SegmentExportDestination {
         return verified
     }
 
+    /// The list export's route. Its sources are checked again before anything is written and just before
+    /// the pair is published (S-238), so a change made while the sheet was open is refused.
     @discardableResult
     static func publish(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,
                         beforePublish: () throws -> Void = {}) throws -> URL {
-        try publish(draft, parent: parent, name: name, expectedParent: nil, beforePublish: beforePublish)
+        try draft.verifySources()
+        return try publish(draft, parent: parent, name: name, expectedParent: nil) {
+            try beforePublish()
+            try draft.verifySources()
+        }
     }
 
     private static func publish(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,

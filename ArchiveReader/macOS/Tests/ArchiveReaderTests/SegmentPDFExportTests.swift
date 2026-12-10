@@ -515,6 +515,124 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
+    /// S-238 (W50.rc2-reader-s238-verify): a source re-tagged or rewritten while the sheet is open, before
+    /// Save, must not be published as the facts the sheet prepared.
+    func testPublishRefusesSegmentsChangedAfterPreparation() throws {
+        try withScratch { root, destination in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            var rows: [ArchiveFile] = []
+            for name in ["1.pdf", "2.pdf"] {
+                let url = root.appendingPathComponent(name)
+                try bytes.write(to: url, options: .withoutOverwriting)
+                try (url as NSURL).setResourceValue(["1965", "Labor"], forKey: .tagNamesKey)
+                rows.append(ArchiveFile(url: url, name: name, fileType: "PDF",
+                                        tags: try XCTUnwrap(TagReading.readTags(url)), contentModified: nil))
+            }
+            func prepare() throws -> SegmentPDFExport.Draft {
+                try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+            }
+            func assertRefused(_ draft: SegmentPDFExport.Draft, _ name: String, _ changed: String,
+                               line: UInt = #line) {
+                XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: destination, name: name),
+                                     line: line) { error in
+                    XCTAssertTrue(error.localizedDescription.contains(changed),
+                                  "the refusal names the changed segment: \(error.localizedDescription)", line: line)
+                }
+                XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path), [],
+                               "nothing is published", line: line)
+            }
+
+            // Re-tagged in Finder after the sheet prepared the export.
+            let retagged = try prepare()
+            try (rows[1].url as NSURL).setResourceValue(["1972", "Strikes"], forKey: .tagNamesKey)
+            assertRefused(retagged, "Retagged", "2.pdf")
+
+            // Re-colored: the label is part of the tags the companion records.
+            let recolored = try prepare()
+            try (rows[0].url as NSURL).setResourceValue(2, forKey: .labelNumberKey)
+            assertRefused(recolored, "Recolored", "1.pdf")
+
+            // Rewritten in place with other bytes.
+            let rewritten = try prepare()
+            let other = TestPDFBuilder.textPDFData(pages: ["Hello again"], pairs: false)
+            let handle = try FileHandle(forWritingTo: rows[0].url)
+            try handle.truncate(atOffset: 0)
+            try handle.write(contentsOf: other)
+            try handle.close()
+            assertRefused(rewritten, "Rewritten", "1.pdf")
+
+            // One byte changed in place: same size, same file.
+            let flipped = try prepare()
+            let flip = try FileHandle(forUpdating: rows[1].url)
+            try flip.seek(toOffset: 20)
+            let byte = try XCTUnwrap(flip.readData(ofLength: 1).first)
+            try flip.seek(toOffset: 20)
+            try flip.write(contentsOf: Data([byte ^ 0x20]))
+            try flip.close()
+            XCTAssertEqual(try Data(contentsOf: rows[1].url).count, bytes.count, "precondition: the size is unchanged")
+            assertRefused(flipped, "Flipped", "2.pdf")
+            try bytes.write(to: rows[1].url)
+
+            // Re-tagged after the pair was staged, just before it would be published.
+            let staged = try prepare()
+            XCTAssertThrowsError(try SegmentExportDestination.publish(staged, parent: destination, name: "Staged") {
+                try (rows[1].url as NSURL).setResourceValue(["1972", "Strikes", "Late"], forKey: .tagNamesKey)
+            }) { XCTAssertTrue($0.localizedDescription.contains("2.pdf"), $0.localizedDescription) }
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path), [],
+                           "the staged pair is removed")
+            try (rows[1].url as NSURL).setResourceValue(["1972", "Strikes"], forKey: .tagNamesKey)
+
+            // An item-field correction saved for a segment: the companion records corrections too.
+            let corrected = try prepare()
+            let companions = root.appendingPathComponent(".archivesuite", isDirectory: true)
+            try FileManager.default.createDirectory(at: companions, withIntermediateDirectories: false)
+            let correctionsURL = companions.appendingPathComponent(UserItemFields.fileName)
+            try JSONEncoder().encode(UserItemFields(files: ["2.pdf": [.title: "Corrected title"]])).write(to: correctionsURL)
+            assertRefused(corrected, "Corrected", "2.pdf")
+            try FileManager.default.removeItem(at: correctionsURL)
+
+            // Unchanged since preparation: published with the current facts.
+            let current = try prepare()
+            let output = try SegmentExportDestination.publish(current, parent: destination, name: "Current")
+            let companionURL = output.deletingLastPathComponent()
+                .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: output.lastPathComponent))
+            let companion = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: companionURL)) as? [String: Any])
+            let pages = try XCTUnwrap(companion["pages"] as? [[String: Any]])
+            let origins = pages.compactMap { $0["segmentSource"] as? [String: Any] }
+            XCTAssertEqual(origins.map { $0["finderTags"] as? [String] }, [["1965", "Labor"], ["1972", "Strikes"]])
+            XCTAssertEqual(try Data(contentsOf: rows[0].url), other)
+            XCTAssertEqual(try Data(contentsOf: rows[1].url), bytes)
+        }
+    }
+
+    /// S-238 for an adopted root: a catalogue record edited after preparation refuses the export.
+    func testPublishRefusesCatalogueRecordChangedAfterPreparation() throws {
+        try withScratch { root, destination in
+            let firstID = UUID(), secondID = UUID()
+            let first = try catalogued("1.pdf", at: root, fileID: firstID, documentID: UUID(), ownerID: firstID,
+                                       title: "Letter", role: "page", rotation: 0)
+            let second = try catalogued("2.pdf", at: root, fileID: secondID, documentID: UUID(), ownerID: secondID,
+                                        title: "Reply", role: "page", rotation: 0)
+            let rows = [first, second]
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: true, protectedFolders: [root])
+            let companionURL = second.url.appendingPathExtension("archivesuite.json")
+            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: companionURL)) as? [String: Any])
+            var documents = try XCTUnwrap(record["documents"] as? [[String: Any]])
+            documents[0]["fields"] = ["title": ["state": "value", "origin": "user", "value": "Edited reply",
+                                                "fieldRevision": UUID().uuidString]]
+            record["documents"] = documents
+            record["revision"] = UUID().uuidString
+            try JSONSerialization.data(withJSONObject: record).write(to: companionURL, options: .atomic)
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: destination, name: "Pair")) {
+                XCTAssertTrue($0.localizedDescription.contains("2.pdf"), $0.localizedDescription)
+            }
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path), [])
+            let current = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: true, protectedFolders: [root])
+            XCTAssertEqual(current.ranges.map(\.document), ["Letter", "Edited reply"])
+            XCTAssertNoThrow(try SegmentExportDestination.publish(current, parent: destination, name: "Pair"))
+        }
+    }
+
     private func twoPagesWithLink(_ link: String) -> Data {
         func stream(_ contents: String) -> String {
             "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"
