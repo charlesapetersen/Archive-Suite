@@ -192,7 +192,8 @@ struct ContainerCatalog: Sendable {
     /// Every folder's warnings (`ContainerInference.warnings`), folders in path order and each folder's warnings in
     /// its own order: the Library health list (W49.reader-ct-warnings-all), gathered here off the main thread.
     let warnings: [ContainerFolderWarning]
-    private let contexts: [String: DirectoryContext]
+    /// By the directory's bytes below the root: two spellings of one folder name are two folders (S-244).
+    private let contexts: [UTF8Key: DirectoryContext]
 
     struct DirectoryContext: Sendable {
         let scopes: [ContainerScope]
@@ -283,8 +284,8 @@ struct ContainerCatalog: Sendable {
     /// The file's container in full, each value with its state (`FieldStatusPolicy.container`), and every
     /// disagreement with its candidates. Nil for a file outside the tree or with no value.
     func detail(forPath path: String) -> ContainerDetail? {
-        guard let (dir, name) = Self.split(path, under: rootPath), let context = contexts[dir.joined(separator: "/")]
-        else { return nil }
+        guard let (dir, name) = Self.split(path, under: rootPath),
+              let context = contexts[UTF8Key(dir.joined(separator: "/"))] else { return nil }
         let record = ContainerResolver.resolve(fileName: name, scopes: context.scopes,
                                                fileFields: ContainerPatterns.fields(ofFileName: name))
         let shown = ContainerDisplay.values(record, names: context.names)
@@ -324,8 +325,8 @@ struct ContainerCatalog: Sendable {
     /// written, and the warnings of its folder (W47.ct-reader-edit). Nil for a file outside the tree. Worked out from
     /// the container file as last read; the edit itself is worked out again on the file as it is on disk.
     func editor(forPath path: String) -> ContainerEditorInfo? {
-        guard let (dir, name) = Self.split(path, under: rootPath), let context = contexts[dir.joined(separator: "/")]
-        else { return nil }
+        guard let (dir, name) = Self.split(path, under: rootPath),
+              let context = contexts[UTF8Key(dir.joined(separator: "/"))] else { return nil }
         let file = context.scopes.first?.file ?? ContainerFile()
         let record = ContainerResolver.resolve(fileName: name, scopes: context.scopes,
                                                fileFields: ContainerPatterns.fields(ofFileName: name))
@@ -379,20 +380,21 @@ struct ContainerCatalog: Sendable {
     /// Reads the container files, level maps and standard names under `treeRoot` for the directories `filePaths`
     /// sit in, and resolves each file. `rootPath` is `treeRoot`'s path as the library spells paths; a path not
     /// under it is left out. Reads only; call it off the main thread.
-    static func build(treeRoot: URL, rootPath: String, filePaths: [String]) -> ContainerCatalog {
-        var byDirectory: [String: (components: [String], files: [(name: String, path: String)])] = [:]
+    static func build(treeRoot: URL, rootPath: String, filePaths: [String],
+                      lookup: ContainerLookup? = nil) -> ContainerCatalog {
+        var byDirectory: [UTF8Key: (components: [String], files: [(name: String, path: String)])] = [:]
         var fileDirectories: [[String]] = []
         for path in filePaths {
             guard let (dir, name) = split(path, under: rootPath) else { continue }
-            byDirectory[dir.joined(separator: "/"), default: (dir, [])].files.append((name, path))
+            byDirectory[UTF8Key(dir.joined(separator: "/")), default: (dir, [])].files.append((name, path))
             fileDirectories.append(dir)
         }
 
         // Every directory on the way up is read once, whichever file asks first (`ContainerLookup`, shared with
         // Notes and the Zotero export).
-        let lookup = ContainerLookup(treeRoot: treeRoot)
+        let lookup = lookup ?? ContainerLookup(treeRoot: treeRoot)
         let rootMap = lookup.levelMap([])
-        var contexts: [String: DirectoryContext] = [:]
+        var contexts: [UTF8Key: DirectoryContext] = [:]
         var rows: [UTF8Key: ContainerRow] = [:]
         for (key, entry) in byDirectory {
             let (scopes, names) = lookup.context(directory: entry.components)
@@ -415,11 +417,16 @@ struct ContainerCatalog: Sendable {
             }
         }
         let warnings = contexts.filter { !$0.value.warnings.isEmpty }
-            .sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
+            .sorted { a, b in
+                // Two spellings of one name compare the same: their bytes decide, so the order holds.
+                let order = a.key.string.localizedStandardCompare(b.key.string)
+                return order == .orderedSame ? Array(a.key.string.utf8).lexicographicallyPrecedes(b.key.string.utf8)
+                    : order == .orderedAscending
+            }
             .flatMap { key, context -> [ContainerFolderWarning] in
                 let directoryPath = Self.directoryPath(byDirectory[key]?.components ?? [], under: rootPath)
                 return context.warnings.map {
-                    ContainerFolderWarning(folder: key, row: ContainerWarningRow($0, directoryPath: directoryPath))
+                    ContainerFolderWarning(folder: key.string, row: ContainerWarningRow($0, directoryPath: directoryPath))
                 }
             }
         return ContainerCatalog(rootPath: rootPath, rows: rows, rootLevelMap: rootMap, fileDirectories: fileDirectories,

@@ -172,6 +172,40 @@ final class ByteDistinctSearchPathTests: XCTestCase {
         XCTAssertEqual(catalog.rows.count, 3, "one row per byte-distinct path")
     }
 
+    /// S-244: two spellings of one folder name, each with its own container file, are two folders: each file shows
+    /// its own folder's values, and each folder keeps its own editor state and warnings. APFS cannot hold both
+    /// spellings, so the lookup reads the second from a stand-in folder.
+    func testCanonicallyEquivalentFoldersKeepTheirOwnContainerValues() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ByteDistinctFolders-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let composed = "Caf\u{E9}", decomposed = "Cafe\u{301}"
+        XCTAssertEqual(composed, decomposed, "precondition: Swift treats the two spellings as one string")
+        let real = root.appendingPathComponent(composed, isDirectory: true)
+        let standIn = root.appendingPathComponent("stand-in", isDirectory: true)
+        for (dir, box) in [(real, "Box 51"), (standIn, "Box 52")] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try ContainerFileStore.write(ContainerFile(directory: ContainerFieldSet([
+                .container: ContainerValue(box, source: .user)])), directory: dir, expecting: nil)
+        }
+        let lookup = ContainerLookup(treeRoot: root) { components in
+            let mapped = components.first.map { Array($0.utf8) == Array(decomposed.utf8) } == true
+                ? ["stand-in"] + components.dropFirst() : components
+            return mapped.reduce(root) { $0.appendingPathComponent($1, isDirectory: true) }
+        }
+        // The decomposed folder sorts first, as a network share may list it: its context must not serve the other.
+        let paths = [root.path + "/" + decomposed + "/a.pdf", root.path + "/" + composed + "/a.pdf"]
+        XCTAssertNotEqual(Array(paths[0].utf8), Array(paths[1].utf8), "precondition: their bytes differ")
+        let catalog = ContainerCatalog.build(treeRoot: root, rootPath: root.path, filePaths: paths, lookup: lookup)
+        XCTAssertEqual(catalog.rows[UTF8Key(paths[0])]?.cell, "Box 52", "the decomposed folder's file shows its own box")
+        XCTAssertEqual(catalog.rows[UTF8Key(paths[1])]?.cell, "Box 51", "the composed folder's file shows its own box")
+        XCTAssertEqual(catalog.detail(forPath: paths[0])?.rows.first { $0.field == .container }?.text, "Box 52")
+        XCTAssertEqual(catalog.detail(forPath: paths[1])?.rows.first { $0.field == .container }?.text, "Box 51")
+        XCTAssertEqual(catalog.editor(forPath: paths[0])?.written[.container], "Box 52")
+        XCTAssertEqual(catalog.editor(forPath: paths[1])?.written[.container], "Box 51")
+        XCTAssertEqual(catalog.facetValues(.container).map(\.value).sorted(), ["Box 51", "Box 52"])
+    }
+
     /// The S-152 fixture: the real `Café.pdf` (as the file system stores it), `Other.pdf` and `Miss.pdf`,
     /// indexed, plus the other spelling's library row and index row (`twinBody`).
     private func makeFixture() async throws

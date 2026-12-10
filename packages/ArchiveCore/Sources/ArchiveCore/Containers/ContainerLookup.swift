@@ -11,11 +11,27 @@ public final class ContainerLookup {
     /// The archive's main folder: where the level map at the top sits and paths below it start.
     public let treeRoot: URL
 
-    private var files: [String: ContainerFile?] = [:]
-    private var maps: [String: ContainerLoad<ContainerLevelMap>] = [:]
-    private var namesAt: [String: ContainerLoad<ContainerNames>] = [:]
+    /// Keyed by the directory's bytes: two spellings of one folder name are two folders (S-244), though Swift
+    /// compares them as one string.
+    private var files: [[UInt8]: ContainerFile?] = [:]
+    private var maps: [[UInt8]: ContainerLoad<ContainerLevelMap>] = [:]
+    private var namesAt: [[UInt8]: ContainerLoad<ContainerNames>] = [:]
 
-    public init(treeRoot: URL) { self.treeRoot = treeRoot }
+    private static func key(_ components: [String]) -> [UInt8] { Array(components.joined(separator: "/").utf8) }
+
+    /// Where a directory below the root is read from; the tree's own folders unless a test stands in another
+    /// (two byte-distinct spellings of one folder name, which APFS cannot hold side by side: S-244).
+    private let directoryURL: (([String]) -> URL)?
+
+    public init(treeRoot: URL) {
+        self.treeRoot = treeRoot
+        directoryURL = nil
+    }
+
+    public init(treeRoot: URL, directoryURL: @escaping ([String]) -> URL) {
+        self.treeRoot = treeRoot
+        self.directoryURL = directoryURL
+    }
 
     /// The tree a granted Reader root holds: its `Archival Photos` folder when it has one, else the root itself
     /// (the Reader's `ReaderArchiveLayout.mainRoot`).
@@ -38,11 +54,12 @@ public final class ContainerLookup {
     }
 
     public func url(_ components: [String]) -> URL {
-        components.reduce(treeRoot) { $0.appendingPathComponent($1, isDirectory: true) }
+        if let directoryURL { return directoryURL(components) }
+        return components.reduce(treeRoot) { $0.appendingPathComponent($1, isDirectory: true) }
     }
 
     public func containerFile(_ components: [String]) -> ContainerFile? {
-        let key = components.joined(separator: "/")
+        let key = Self.key(components)
         if let cached = files[key] { return cached }
         let file = ContainerFileStore.load(directory: url(components)).document
         files[key] = file
@@ -50,7 +67,7 @@ public final class ContainerLookup {
     }
 
     public func levelMap(_ components: [String]) -> ContainerLoad<ContainerLevelMap> {
-        let key = components.joined(separator: "/")
+        let key = Self.key(components)
         if let cached = maps[key] { return cached }
         let map = ContainerFileStore.loadLevelMap(root: url(components))
         maps[key] = map
@@ -58,7 +75,7 @@ public final class ContainerLookup {
     }
 
     public func names(_ components: [String]) -> ContainerLoad<ContainerNames> {
-        let key = components.joined(separator: "/")
+        let key = Self.key(components)
         if let cached = namesAt[key] { return cached }
         let found = ContainerFileStore.loadNames(root: url(components))
         namesAt[key] = found
