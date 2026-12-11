@@ -54,7 +54,7 @@ def _serve(args, url, log_path, offset):
     return False
 
 
-def start_server(model: str, *, layout: bool = False, text_only: bool = False) -> str:
+def start_server(model: str, *, layout: bool = False, text_only: bool = False, profile: str | None = None) -> str:
     """Start the same local vLLM interface used by the institutional compute kit, once per runtime."""
     url = "http://127.0.0.1:8000"
     if SERVING:
@@ -84,6 +84,11 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
             profiles = SMALL_CARD_PROFILES
         else:
             profiles = (("bf16-24", ["--max-num-seqs", "24", "--gpu-memory-utilization", "0.92"]),)
+    if profile is not None:
+        # The full run uses only the profile its probe measured; a slower fallback would void the projection.
+        profiles = tuple(option for option in profiles if option[0] == profile)
+        if not profiles:
+            raise RuntimeError("The measured serving profile is not available on this card")
     log_path = RUNTIME_ROOT / "w49-engine.log"
     with log_path.open("ab") as log:
         subprocess.run(install, stdout=log, stderr=log, check=True, timeout=600)
@@ -95,7 +100,7 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
                            kvTokens=tokens)
             print("W49_SERVING " + json.dumps(SERVING, sort_keys=True), flush=True)
             return url
-        print(f"W49_SERVING_FAILED {name}", flush=True)
+        NOTES.append(f"W49_SERVING_FAILED {name}")
         # The engine core is a child process; let it give the card back before the next profile loads.
         for _ in range(24):
             used = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
@@ -105,7 +110,7 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
             time.sleep(5)
     # The Mac keeps this tail in its private state, so a failed start can be diagnosed without a rerun.
     tail = log_path.read_text(errors="replace").splitlines()[-40:]
-    print("\n".join(tail), flush=True)
+    NOTES.append("\n".join(tail))
     raise RuntimeError("Local OCR engine startup failed")
 
 
@@ -165,7 +170,7 @@ ERROR_STREAK = 3
 
 
 class Reader:
-    def __init__(self, route: str, model: str):
+    def __init__(self, route: str, model: str, profile: str | None = None):
         self.route, self.model = route, model
         layout = route == "broadsheet"
         sys.path.insert(0, str(Path(__file__).resolve().parent / "institutional"))
@@ -175,7 +180,7 @@ class Reader:
             self.reader = news_layout.LayoutReader(news_layout.build_pipeline(url, model))
         else:
             from institutional.cluster_ocr import BULK_MAX_TOKENS, Server
-            url = start_server(model)
+            url = start_server(model, profile=profile)
             self.reader = Server(url, model, BULK_MAX_TOKENS, thinking_off=True, guard=True)
 
     def _read(self, bundle, sha: str) -> dict | None:

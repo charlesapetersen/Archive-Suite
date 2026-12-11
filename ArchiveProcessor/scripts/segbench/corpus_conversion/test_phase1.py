@@ -103,6 +103,32 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual(need(["1952"], "folder"), ("folder", False))
         self.assertEqual(need([], "box"), ("box", True))
 
+    def test_probe_projection_uses_read_pages_a_margin_and_the_deadlines(self):
+        import probe
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with rolling.private_file(state / "usage.jsonl") as ledger:
+                rolling.append_row(ledger, {"session": "as-w49-" + "0" * 16, "route": "probe-l4", "count": 1})
+                rolling.append_row(ledger, {"session": "as-w49-" + "0" * 16, "charge": 2.0, "elapsedSeconds": 1})
+            measures = {"upload": {"seconds": 0, "pages": 1, "bytes": 1_000}, "setupSeconds": 600, "overheadSeconds": 0,
+                        "routine": {"pages": 10, "ok": 5, "seconds": 10}, "hard": {"pages": 2, "ok": 2, "seconds": 4},
+                        "metadata": {"items": 4, "seconds": 8}, "metadataStatus": {"ok": 4},
+                        "agreement": {"routine": {"compared": 5}, "hard": {"compared": 2}}}
+            journal = {"a" * 64: {"route": "routine", "cluster": rolling.ColabTransport.cluster}}
+            result = probe.probe_projection(state, {"routes": {"routine": 3601, "hard": 0, "broadsheet": 1}}, 100,
+                                            measures, journal)
+        # Two seconds a read page (failed attempts are not reads); 3,600 routine pages are two 2,500-page
+        # runtimes, then one hard and one metadata runtime, each paying the probe's setup.
+        self.assertEqual(result["routes"]["routine"]["count"], 3600)
+        self.assertEqual(result["routes"]["routine"]["runtimes"], 2)
+        self.assertEqual(result["routes"]["routine"]["secondsPerUnit"], 2.0)
+        self.assertEqual(result["routes"]["hard"]["count"], 1)
+        seconds = 4 * 600 + 3600 * 2 + 1 * 2 + 100 * 2
+        expected = 2.0 + probe.MARGIN * (seconds * 3.0 / 3600 + 4 * 0.02)
+        self.assertAlmostEqual(result["projectedTotalCU"], round(expected, 3), places=3)
+        self.assertTrue(result["deadlinesFit"])
+        self.assertEqual(result["withinCap"], result["reserveFits"] and result["projectedTotalCU"] <= rolling.CAP)
+
     def test_projected_bill_and_clock_use_the_l4_metadata_route(self):
         projection = estimate({"routes": {"routine": 1800, "hard": 500, "broadsheet": 500},
                                "classifiedPages": 2800, "inventoryPages": 2800}, 1200)

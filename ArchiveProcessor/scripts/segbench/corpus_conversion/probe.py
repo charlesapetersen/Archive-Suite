@@ -90,8 +90,17 @@ def score_truth(replies, out_dir, label, serving):
     return summary, rr
 
 
-def probe_projection(state, summary, model_items, probe, journal):
-    """The Phase 1 bill from here at the probe's rates, plus everything the ledger has already charged."""
+MARGIN = 1.10  # The probe is one runtime and about 50 pages a route; the full run also retries transient failures.
+
+
+def probe_projection(state, summary, model_items, probe, journal, *, transport=None):
+    """The Phase 1 bill from here at the probe's rates, plus everything the ledger has already charged.
+
+    Rates divide by pages that were read, not attempts. Each future runtime pays the probe's setup and start/stop
+    overhead and settle()'s 0.02. withinCap also needs every batch to fit its runtime deadline and the largest
+    reservation to fit under the cap after the rest of the work, as reserved_session requires.
+    """
+    transport = transport or rolling.ColabTransport
     with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "usage.jsonl") as handle:
         ledger = list(rolling.read_rows(handle))
     sessions = {row["session"] for row in ledger if "route" in row}
@@ -104,26 +113,43 @@ def probe_projection(state, summary, model_items, probe, journal):
     page_bytes = probe["upload"]["bytes"] / probe["upload"]["pages"]
     upload_per_page = probe["upload"]["seconds"] / probe["upload"]["pages"]
     per_runtime = probe["setupSeconds"] + probe["overheadSeconds"]
-    seconds, detail = 0.0, {}
+    projected, detail, fits, largest_reserve = 0.0, {}, True, 0.0
+
+    def plan(route, count, per_unit, batch_size):
+        nonlocal projected, fits, largest_reserve
+        runtimes = math.ceil(count / batch_size)
+        seconds = runtimes * per_runtime + count * per_unit
+        cost = seconds * CHARGE_PER_SECOND + 0.02 * runtimes
+        batch = min(batch_size, count)
+        deadline_ok = per_runtime + batch * per_unit <= rolling.RUNTIME_ROUTES[route].duration(batch) - 45 if count else True
+        fits = fits and deadline_ok
+        if count:
+            settings = rolling.RUNTIME_ROUTES[route]
+            largest_reserve = max(largest_reserve, settings.max_units_per_hour
+                                  * (settings.duration(batch) + rolling.STOP_SECONDS) / 3600 + 0.05)
+        projected += cost
+        return {"count": count, "runtimes": runtimes, "secondsPerUnit": round(per_unit, 2),
+                "CU": round(cost, 2), "deadlineOK": deadline_ok}
+
     for route in ("routine", "hard"):
         remaining = max(0, needed.get(route, 0) - done[route])
-        per_page = probe[route]["seconds"] / probe[route]["pages"] + upload_per_page
+        read = probe[route].get("ok", probe["agreement"][route].get("compared", 0))
+        if not read:
+            raise ValueError(f"the probe read no {route} page")
+        per_page = probe[route]["seconds"] / read + upload_per_page
         batch = min(rolling.ROUTE_BATCH_PAGES[route], int(rolling.MAX_BYTES // (page_bytes + rolling.ENTRY_ALLOWANCE)))
-        runtimes = math.ceil(remaining / batch)
-        cost = runtimes * per_runtime + remaining * per_page
-        detail[route] = {"pages": remaining, "runtimes": runtimes, "secondsPerPage": round(per_page, 2),
-                         "CU": round(cost * CHARGE_PER_SECOND, 2)}
-        seconds += cost
-    per_item = probe["metadata"]["seconds"] / probe["metadata"]["items"]
-    runtimes = math.ceil(model_items / metadata_stage.BATCH_ITEMS)
-    cost = runtimes * per_runtime + model_items * per_item
-    detail["metadata-l4"] = {"items": model_items, "runtimes": runtimes, "secondsPerItem": round(per_item, 2),
-                             "CU": round(cost * CHARGE_PER_SECOND, 2)}
-    seconds += cost
-    total = charged + seconds * CHARGE_PER_SECOND
-    return {"chargedCU": round(charged, 3), "projectedTotalCU": round(total, 3),
-            "projectedRemainingHours": round(seconds / 3600, 2), "routes": detail,
-            "withinCap": total <= rolling.CAP, "rates": "probe"}
+        detail[route] = plan(route, remaining, per_page, batch)
+    answered = probe["metadataStatus"].get("ok", 0)
+    if not answered:
+        raise ValueError("the probe got no usable metadata reply")
+    detail["metadata-l4"] = plan("metadata-l4", model_items, probe["metadata"]["seconds"] / answered,
+                                 metadata_stage.BATCH_ITEMS)
+    total = charged + MARGIN * projected
+    reserve_fits = total - max((row["CU"] for row in detail.values()), default=0) + largest_reserve <= rolling.CAP
+    return {"chargedCU": round(charged, 3), "projectedTotalCU": round(total, 3), "margin": MARGIN,
+            "projectedRemainingHours": round(projected / CHARGE_PER_SECOND / 3600, 2), "routes": detail,
+            "deadlinesFit": fits, "largestReserveCU": round(largest_reserve, 2), "reserveFits": reserve_fits,
+            "withinCap": total <= rolling.CAP and fits and reserve_fits, "rates": "probe"}
 
 
 def _download_rows(transport, session, name, temp, deadline):
@@ -200,7 +226,8 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
                                       f"{keys[offset:offset + rolling.DOWNLOAD_PAGES]!r}, {name!r})",
                                       deadline - 45, limit=1500)
                     probe_rows.extend(_download_rows(transport, session, name, temp, deadline))
-                measures[route] = {"pages": len(keys), "seconds": time.monotonic() - clock}
+                measures[route] = {"pages": len(keys), "seconds": time.monotonic() - clock,
+                                   "ok": sum(1 for row in probe_rows if row.get("route") == route and "text" in row)}
             clock = time.monotonic()
             transport.execute(session, (
                 "import json, zipfile\nfrom pathlib import Path\nimport cluster_ocr\n"

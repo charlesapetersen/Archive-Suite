@@ -136,7 +136,9 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                 "import sys\nsys.path.insert(0, '/content')\nimport metadata_remote\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
-            transport.start_reader(session, f"metadata_remote.Reader({route!r})", "w49_metadata", deadline)
+            profile = getattr(transport, "profile", None)
+            transport.start_reader(session, f"metadata_remote.Reader({route!r}, profile={profile!r})", "w49_metadata",
+                                   deadline)
             transport.execute(session, "w49_metadata.ready()\nprint('W49_REMOTE_OK', flush=True)\n", deadline)
             readiness = temp / "ready.json"
             transport.download(session, "w49-metadata-ready.json", readiness, deadline)

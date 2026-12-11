@@ -329,6 +329,8 @@ class ColabTransport:
             sys.path.pop(0)
         self.state = private_state(state)
         self.cli = [colab or find_colab_bin(), "--config", str(self.state / "sessions.json")]
+        # Set by the full run to the serving profile its probe measured (rolling_remote.SMALL_CARD_PROFILES).
+        self.profile = None
 
     def model(self, route):
         return RUNTIME_ROUTES[route].model
@@ -469,6 +471,10 @@ class ColabTransport:
             misses = 0
             lines = output.splitlines()
             if any(line.startswith("W49_JOB_FAILED") for line in lines):
+                try:
+                    self._record_remote_failure(output)  # The traceback is the only record of why.
+                except OSError:
+                    pass
                 raise RollingError("The remote job failed")
             if "W49_JOB_DONE" in lines:
                 return output
@@ -554,8 +560,8 @@ class ColabTransport:
                 "import rolling_remote\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
-            self.start_reader(session, f"rolling_remote.Reader({route!r}, {self.model(route)!r})", "w49_reader",
-                              deadline)
+            self.start_reader(session, f"rolling_remote.Reader({route!r}, {self.model(route)!r}, "
+                              f"profile={self.profile!r})", "w49_reader", deadline)
             runtime.begin_work()
             for offset in range(0, len(keys), DOWNLOAD_PAGES):
                 self.check_rate(route, deadline - 45)

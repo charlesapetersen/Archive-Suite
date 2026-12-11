@@ -468,6 +468,8 @@ def main():
                         raise ValueError("the local Vision plan changed since the live pilot")
                 output, *_ = preflight_output(manifest, state, args.output)
                 transport = rolling.ColabTransport(state)
+                # A probe-based projection holds only for the serving profile the probe measured.
+                transport.profile = receipt.get("probe", {}).get("serving", {}).get("profile")
                 transcripts = transcribe(manifest, state, transport, cap=args.cap, vision=vision)
                 results = read_metadata(manifest, state, transport, transcripts, cap=args.cap)
                 result = assemble(manifest, state, output, args.tool, transcripts, results)

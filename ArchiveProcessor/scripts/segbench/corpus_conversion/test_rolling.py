@@ -420,9 +420,11 @@ class RollingTest(unittest.TestCase):
         self.assertIn("W49_JOB_DONE", output)
         self.assertIn("JOB.start(lambda: w49_reader.process", sent[0])
         self.assertEqual(len(sent), 4)
-        transport.execute = lambda *args, **kwargs: "W49_JOB_FAILED KeyError\nW49_REMOTE_OK"
+        transport.state = rolling.private_state(self.state)
+        transport.execute = lambda *args, **kwargs: "Traceback: KeyError\nW49_JOB_FAILED KeyError\nW49_REMOTE_OK"
         with self.assertRaisesRegex(rolling.RollingError, "remote job failed"):
             transport.run_job("as-w49-owned", "None", time.monotonic() + 600, limit=600)
+        self.assertIn("Traceback: KeyError", (self.state / "remote-errors.log").read_text())
 
     def test_page_failure_reasons_are_kept_after_a_confirmed_batch(self):
         transport = rolling.ColabTransport(self.state, colab="offline")

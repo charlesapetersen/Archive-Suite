@@ -13,13 +13,13 @@ SLICE_ITEMS = 64  # metadata_stage.SLICE_ITEMS; this file runs alone on the runt
 
 
 class Reader:
-    def __init__(self, route):
+    def __init__(self, route, profile=None):
         # Owner, 2026-12-10: no Gemini; metadata reads on the private L4 vLLM service only.
         if route != "metadata-l4":
             raise ValueError("Unrecognized metadata runtime")
         from rolling_remote import start_server
         self.route = route
-        self.url = start_server(QWEN)
+        self.url = start_server(QWEN, profile=profile)
         self.model = QWEN
 
     def ready(self):
