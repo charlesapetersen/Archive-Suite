@@ -360,6 +360,17 @@ fun CaptureScreen(vm: CaptureViewModel) {
         )
     }
 
+    // S-225 — a missed shot blocks until acknowledged, as iOS's "Photo not captured" alert does; the status
+    // line would be overwritten by the next settled upload before the operator turns the page.
+    vm.captureError?.let { message ->
+        AlertDialog(
+            onDismissRequest = {},   // only OK: a tap beside it must not wave a missed page away
+            title = { Text("Photo not captured") },
+            text = { Text("$message Retake it before moving the document.") },
+            confirmButton = { TextButton(onClick = { vm.dismissCaptureError() }) { Text("OK") } }
+        )
+    }
+
     // Confirm before clearing (deletes photos from the phone — destructive).
     if (showClearConfirm) {
         AlertDialog(
@@ -399,7 +410,7 @@ private fun takePicture(
     val request = vm.beginCapture(type) ?: return
     val file = request.file
     fun reportFailure(exception: Throwable) {
-        vm.completeCapture(request, "Capture failed — please retake. (${exception.message ?: "camera error"})")
+        vm.completeCapture(request, "The camera didn't take a photo (${exception.message ?: "camera error"}).")
     }
     // TEST SEAM (DEBUG-ONLY — stripped from release by the BuildConfig.DEBUG guard). For a deterministic,
     // headless phone↔Mac E2E: if the harness has pushed an inject image to files/test_inject.jpg
@@ -413,7 +424,7 @@ private fun takePicture(
                 inject.inputStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
             }.isSuccess
             runCatching { inject.delete() }   // consume: each shutter tap needs a fresh push
-            vm.completeCapture(request, if (copied) null else "Test inject failed — please retake.")
+            vm.completeCapture(request, if (copied) null else "Test inject failed.")
             return
         }
     }

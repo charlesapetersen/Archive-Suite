@@ -98,6 +98,19 @@ class CaptureScreenTest {
     }
 
     @Test
+    fun `S-225 a missed shot blocks with Photo not captured until OK`() {
+        val vm = show()
+        vm.completeCapture(vm.beginCapture(GroupType.DOCUMENT)!!, "The camera didn't take a photo (camera error).")
+        compose.onNodeWithText("Photo not captured").assertIsDisplayed()
+        compose.onNodeWithText("The camera didn't take a photo (camera error). Retake it before moving the document.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithText("Photo not captured").assertDoesNotExist()
+        assertNull(vm.captureError)
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
     fun `S-224 a failing session save says new photos are waiting, not only to keep the app open`() {
         val vm = show()
         assertTrue(app.filesDir.setWritable(false))

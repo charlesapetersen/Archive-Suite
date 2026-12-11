@@ -113,7 +113,7 @@ class CaptureTagSheetRestoreTest {
         failed.file.writeText("partial capture")
         model.completeCapture(failed, "Capture failed — please retake.")
         assertFalse(failed.file.exists())
-        assertEquals("Capture failed — please retake.", model.statusMessage)
+        assertEquals("Capture failed — please retake.", model.captureError)   // S-225: a blocking dialog
         assertFalse(model.canEndDocumentSegment)
 
         successful.file.writeText("first page")

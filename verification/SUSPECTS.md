@@ -2935,7 +2935,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** When CameraX fails a shot, Android shows "Capture failed — please retake" on the status line. Pages stream constantly, so the next completed upload replaces the line within seconds and the operator can turn the page without noticing that a photograph of an irreplaceable document was never taken. iOS stops the operator with an alert for the same event.
 - **Would confirm it:** On the unpatched emulator, inject a capture error with an upload in flight and watch the status line; confirmed if the error text is gone before the operator could act on it, with no other indication.
 - **Would clear it:** Android blocks on a missed capture the way iOS does (a dialog or a persistent error state that the operator dismisses), and a normal shot still clears the status.
-- **Status:** `open` · `W49.comp-s225-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s225-verify`). Confirmed on unpatched code (Robolectric, Cloud pairing): the failure text was replaced by an empty status line as soon as the in-flight upload settled. Android now holds a failed shot in `captureError` and shows a blocking "Photo not captured" dialog that only OK dismisses, as iOS does.
 
 ### S-226 · A page missing at relaunch stays in the Cloud segment roster, so the Mac waits for it forever
 

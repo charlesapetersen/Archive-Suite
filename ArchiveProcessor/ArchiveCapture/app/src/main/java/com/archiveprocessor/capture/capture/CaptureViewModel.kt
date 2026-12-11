@@ -89,6 +89,14 @@ class CaptureViewModel internal constructor(
     var sessionNotSaved by mutableStateOf(false)
         private set
 
+    /** S-225 — a shot the camera failed to take. Held until the operator dismisses it: the status line is
+     *  rewritten by the next settled upload within seconds, and a missed archival page must not slip past
+     *  unseen. The screen shows it as a blocking "Photo not captured" dialog, as iOS does. */
+    var captureError by mutableStateOf<String?>(null)
+        private set
+
+    fun dismissCaptureError() { captureError = null }
+
     /** Thumbnail selection for the tap → X → delete flow (one item at a time). */
     var selectedItemId by mutableStateOf<Long?>(null)
         private set
@@ -555,7 +563,7 @@ class CaptureViewModel internal constructor(
         if (request.type == GroupType.DOCUMENT) pendingDocumentCaptures--
         if (error != null) {
             runCatching { file.delete() }
-            reportCaptureError(error)
+            captureError = error
         } else if (request.type == GroupType.DOCUMENT) {
             addDocumentPhoto(file)
         } else {
