@@ -53,6 +53,10 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
     // Test injection points (production defaults).
     var deleteSourceAfterReceipt = true
     var persistProcessedSet = true
+    /// Test-only: a save of the processed set fails when this returns true for the set being saved (S-183).
+    var testFailPersist: (([String: Entry]) -> Bool)?
+    /// Test-only: stop a reclassified photo after its processed-set save, before old copies are retired (S-183).
+    var testStopAfterProcessedSave = false
 
     struct Entry: Codable { var fp: String; var tombstoned: Bool }
 
@@ -195,6 +199,14 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
                 store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k); continue
             }
             if let e = processed[k], e.fp == fp {            // durable + unchanged → no re-ingest/re-OCR
+                // S-183: the chain's tombstones were saved with this entry; finish retiring the old copies
+                // in case the app stopped before it did (a no-op when they are already gone).
+                var settled = true
+                for prior in chain where prior != group {
+                    let done = await MainActor.run { s?.removePhotoIfSafe(groupId: prior, seq: seq) ?? false }
+                    settled = settled && done
+                }
+                guard settled else { continue }              // old copy's removal unsaved: retry later
                 ensureReceipt(group: group, seq: seq, fp: fp, report: &report)
                 if deleteSourceAfterReceipt { store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k) }
                 report.skippedUnchanged.append(k); continue
@@ -211,31 +223,30 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
             }
             guard url != nil else { report.ingestFailedLeftForRetry.append(k); continue }   // invariant hinge
 
+            // A3/A4 + S-183: the new entry and every tombstone of its reclassify chain are saved in ONE write,
+            // before any old copy is retired, the receipt is written or the source is deleted. A failed save
+            // restores the earlier values and leaves the source, so the retry re-ingests and saves both again.
+            let priors = chain.filter { $0 != group }
+            var previous: [String: Entry?] = [k: processed[k]]
             processed[k] = Entry(fp: fp, tombstoned: false)
+            for prior in priors {
+                let tk = key(prior, seq)
+                if !previous.keys.contains(tk) { previous[tk] = processed[tk] }
+                processed[tk] = Entry(fp: "", tombstoned: true)
+            }
             if persistProcessedSet && !persistProcessed() {    // persist BEFORE deleting the source
-                processed.removeValue(forKey: k)               // revert — not durable, leave source for retry
+                for (pk, entry) in previous { processed[pk] = entry }
                 report.ingestFailedLeftForRetry.append(k); continue
             }
             report.ingested.append(k)
-
-            if !chain.isEmpty {                                // A3/A4 reclassify chain
-                var tombKeys: [String] = []
-                for prior in chain where prior != group {
-                    await MainActor.run { s?.removePhotoIfSafe(groupId: prior, seq: seq) }
-                    let tk = key(prior, seq)
-                    processed[tk] = Entry(fp: "", tombstoned: true)
-                    tombKeys.append(tk)
-                    report.tombstoned.append(tk)
-                }
-                if persistProcessedSet && !persistProcessed() {  // A4: tombstones durable before their objects are dropped
-                    for tk in tombKeys {
-                        processed.removeValue(forKey: tk)           // revert tombstones
-                        report.tombstoned.removeAll { $0 == tk }
-                    }
-                    // Don't delete source — next scan will re-ingest + re-tombstone
-                    continue
-                }
+            if testStopAfterProcessedSave { continue }         // test-only: the app stops here
+            var settled = true
+            for prior in priors {
+                let done = await MainActor.run { s?.removePhotoIfSafe(groupId: prior, seq: seq) ?? false }
+                settled = settled && done
+                report.tombstoned.append(key(prior, seq))
             }
+            guard settled else { continue }  // no receipt until every old copy's removal is saved; the shortcut retries
             writeReceipt(group: group, seq: seq, fp: fp, report: &report)   // == HTTP "200"
             if deleteSourceAfterReceipt { store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k) }
         }
@@ -370,6 +381,7 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
     @discardableResult
     private func persistProcessed() -> Bool {
+        if testFailPersist?(processed) == true { return false }
         var entries: [PersistedEntry] = []
         for (k, v) in processed {
             let parts = k.split(separator: "\u{1}", maxSplits: 1)
@@ -381,8 +393,8 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
         let tmp = processedURL.deletingLastPathComponent().appendingPathComponent(".relay-processed.\(UUID().uuidString).part")
         do {
             try data.write(to: tmp, options: .atomic)
-            try? FileManager.default.removeItem(at: processedURL)
-            try FileManager.default.moveItem(at: tmp, to: processedURL)
+            // rename(2) replaces the saved set atomically: a failure keeps the earlier set and its tombstones.
+            guard Darwin.rename(tmp.path, processedURL.path) == 0 else { throw POSIXError(.EIO) }
             return true
         } catch { try? FileManager.default.removeItem(at: tmp); return false }
     }

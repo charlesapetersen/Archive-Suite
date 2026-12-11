@@ -356,6 +356,58 @@ enum FileRelayTestDriver {
             rec("reclassify-chain(A3)", afterReclass && noResurrect && chainOK, "afterReclass=\(afterReclass) noResurrect=\(noResurrect) seq5=\(seq5Groups)")
         }
 
+        // ── Case 6b (S-183): a failed tombstone save must not let a retry acknowledge the reclassification ──
+        do {
+            let d = caseDir("c6b"); let r = makeRcv(d)
+            writePhoto(d, "c6bg0", 7, "document"); _ = await r.scanOnce()        // the old identity, already processed
+            let old = "c6bg0\u{1}7", delayed = "c6bgx\u{1}7"
+            r.testFailPersist = { $0[old]?.tombstoned == true || $0[delayed]?.tombstoned == true }
+            writePhoto(d, "c6bg1", 7, "box", replaces: "c6bgx,c6bg0")
+            let failed = await r.scanOnce()
+            let unacknowledged = failed.receiptsWritten.isEmpty && has(d, RelayObjectFormat.sidecarName(group: "c6bg1", seq: 7))
+            r.testFailPersist = nil
+            let retry = await makeRcv(d).scanOnce()                          // relaunch, then the phone's retry
+            let rcv = makeRcv(d)
+            writePhoto(d, "c6bgx", 7, "document"); writePhoto(d, "c6bg0", 7, "document", quality: "Q2")
+            _ = await rcv.scanOnce()                                         // delayed and changed old-group objects
+            let seq7 = session.photos.filter { $0.seq == 7 }.map(\.groupId).sorted()
+            rec("reclassify-tombstone-save-failure(S-183)",
+                unacknowledged && retry.receiptsWritten == ["c6bg1\u{1}7"] && seq7 == ["c6bg1"],
+                "unacked=\(unacknowledged) retryReceipts=\(retry.receiptsWritten) seq7=\(seq7)")
+        }
+
+        // ── Case 6c (S-183): a stop after the save is finished by the retry before it acknowledges ──
+        do {
+            let d = caseDir("c6c"); let r = makeRcv(d)
+            writePhoto(d, "c6cg0", 8, "document"); _ = await r.scanOnce()
+            r.testStopAfterProcessedSave = true
+            writePhoto(d, "c6cg1", 8, "box", replaces: "c6cg0")
+            let stopped = await r.scanOnce()
+            let heldBack = stopped.receiptsWritten.isEmpty && photoCount("c6cg0") == 1
+            let retry = await makeRcv(d).scanOnce()                          // relaunch, then the phone's retry
+            let seq8 = session.photos.filter { $0.seq == 8 }.map(\.groupId)
+            rec("reclassify-resumes-retirement-after-stop(S-183)",
+                heldBack && retry.receiptsWritten == ["c6cg1\u{1}8"] && seq8 == ["c6cg1"],
+                "heldBack=\(heldBack) retryReceipts=\(retry.receiptsWritten) seq8=\(seq8)")
+        }
+
+        // ── Case 6d (S-183): an unsaved retirement holds the receipt until the roster is saved ──
+        do {
+            let d = caseDir("c6d"); let r = makeRcv(d)
+            writePhoto(d, "c6dg0", 9, "document"); _ = await r.scanOnce()
+            let oldName = session.photos.first { $0.groupId == "c6dg0" }?.url.lastPathComponent ?? "?"
+            session.manifestWriteOverride = { data, _ in String(decoding: data, as: UTF8.self).contains(oldName) }
+            writePhoto(d, "c6dg1", 9, "box", replaces: "c6dg0")
+            let failed = await r.scanOnce()
+            session.manifestWriteOverride = nil
+            let held = failed.receiptsWritten.isEmpty && session.photoRosterNeedsSave
+            let retry = await r.scanOnce()
+            rec("reclassify-holds-receipt-until-roster-saved(S-183)",
+                held && retry.receiptsWritten == ["c6dg1\u{1}9"] && !session.photoRosterNeedsSave
+                    && session.photos.filter { $0.seq == 9 }.map(\.groupId) == ["c6dg1"],
+                "held=\(held) retryReceipts=\(retry.receiptsWritten)")
+        }
+
         // ── Case 7: segment-complete deferral until all seqs processed (A5/D6) ──
         do {
             let d = caseDir("c7"); let r = makeRcv(d)

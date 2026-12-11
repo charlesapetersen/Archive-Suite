@@ -1237,11 +1237,19 @@ final class CaptureSession: ObservableObject {
     /// an already-uploaded photo into a new group (`X-Replaces`), so the old copy isn't orphaned on the
     /// Mac. Skipped in live mode once that group has been finalized/staged (removing a staged segment's
     /// source would corrupt staging); a no-op if not present.
-    func removePhotoIfSafe(groupId: String, seq: Int) {
-        if processingMode == .live && liveProcessor.isFinalized(groupId) { return }
-        guard let idx = photos.firstIndex(where: { $0.groupId == groupId && $0.seq == seq }) else { return }
-        guard retirePhoto(at: idx) else { return }
-        writeManifest()
+    /// Returns whether the old copy is settled (S-183): retired with the roster saved, absent with nothing left
+    /// to save, kept on purpose in a finalized live group, or kept after a refused Trash move (reported in the
+    /// status line, as Remove Photo does). Only an unsaved roster returns false, since a relaunch would restore
+    /// the old copy; the relay then holds its receipt and a retry saves the roster.
+    @discardableResult
+    func removePhotoIfSafe(groupId: String, seq: Int) -> Bool {
+        if processingMode == .live && liveProcessor.isFinalized(groupId) { return true }
+        guard let idx = photos.firstIndex(where: { $0.groupId == groupId && $0.seq == seq }) else {
+            return !photoRosterNeedsSave || writeManifest()
+        }
+        guard retirePhoto(at: idx) else { return true }
+        photoRosterNeedsSave = true
+        return writeManifest()
     }
 
     private func retirePhoto(at index: Int) -> Bool {
