@@ -71,6 +71,7 @@ enum OCRCascadeTestDriver {
         defer {
             NetworkSession.testTransport = nil; OCRCascade.keyOverride = nil
             OCRCascade.visionWordsOverride = nil; OCRRefusalFallback.routesOverride = nil
+            OCRCascade.escalationReadOverride = nil
         }
 
         // The cheap first reader: Qwen3.6 27B on OpenRouter. The escalation route: Claude.
@@ -299,6 +300,34 @@ enum OCRCascadeTestDriver {
         r = await ocr(cascade: withCheck)
         check("a disagreement whose escalation fails keeps the first reading", r.text?.contains("QWEN-TEXT") == true
               && r.errorCode == nil && r.secondReader == nil)
+        // S-247 (W49.proc-s247-verify): a newspaper page read in regions keeps its own layout record, Vision check
+        // and all, when the escalation's regions fail and it falls back to a whole-page reply with no text. Only the
+        // escalation's requests, cost and spend IDs are added to it.
+        let regionText = "REGION ONE\n\nREGION TWO"
+        let firstSpend = UUID(), escalationSpend = UUID()
+        let regionRecord = NewspaperLayoutRecord(
+            regions: 3, requests: 4, coverage: 0.9, filled: true, fallback: nil, estimatedExtraCost: 0.01,
+            spendIDs: [firstSpend], visionCheck: .init(visionText: "REGION ONE REGION TWO", readerText: regionText))
+        let regionFirst = OCRResult(text: regionText, classification: nil, errorMessage: nil, errorCode: nil,
+                                    newspaperLayout: regionRecord)
+        OCRCascade.escalationReadOverride = { _ in
+            OCRResult(text: nil, classification: nil, errorMessage: "no text", errorCode: nil, newspaperLayout:
+                NewspaperLayoutRecord(regions: 0, requests: 3, coverage: nil, filled: false,
+                                      fallback: "a region could not be read", estimatedExtraCost: 0.02,
+                                      spendIDs: [escalationSpend]))
+        }
+        r = await OCRCascade.resolve(regionFirst, cascade: withCheck, provider: .openrouter, model: qwen,
+                                     refusalFallback: true, imageURL: image, previousText: nil, previousImageURL: nil,
+                                     customPrompt: nil, imageScale: 1, visionSettings: .default)
+        OCRCascade.escalationReadOverride = nil
+        let kept = r.newspaperLayout
+        check("a disagreement whose escalation read whole with no text keeps the first reader's region record",
+              r.text == regionText && r.secondReader == nil && kept?.regions == 3 && kept?.fallback == nil
+              && kept?.coverage == 0.9 && kept?.filled == true && kept?.visionCheck == regionRecord.visionCheck
+              && kept?.visionCheck?.compared(regionText) == true)
+        check("it adds the escalation's requests, cost and spend IDs to that record",
+              kept?.requests == 7 && abs((kept?.estimatedExtraCost ?? 0) - 0.03) < 1e-9
+              && Set(kept?.spendIDs ?? []) == [firstSpend, escalationSpend])
         OCRCascade.visionWordsOverride = nil
 
         // 8. A Stop: nothing more is bought.

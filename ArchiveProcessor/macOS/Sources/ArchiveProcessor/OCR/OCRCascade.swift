@@ -90,6 +90,8 @@ struct OCRCascade: Codable, Equatable, Sendable {
     /// Test seams (headless tests have no Keychain, and Vision reads nothing off a blank fixture). nil in production.
     nonisolated(unsafe) static var keyOverride: (@Sendable (LLMProvider) -> String?)?
     nonisolated(unsafe) static var visionWordsOverride: (@Sendable (URL) -> Int?)?
+    /// The escalation route's reading, for a reply no HTTP stub can shape (a newspaper page's layout record).
+    nonisolated(unsafe) static var escalationReadOverride: (@Sendable (OCRRefusalFallback.Route) async throws -> OCRResult)?
 
     var isOn: Bool { escalationModel != nil }
 
@@ -223,6 +225,8 @@ struct OCRCascade: Codable, Equatable, Sendable {
         let firstLabel = firstReaderLabel ?? "\(model.provider.rawValue) · \(model.displayName)"
         let targetLabel = "\(target.provider.rawValue) · \(target.displayName)"
         var incurredLayout = first.newspaperLayout
+        // The escalation's own record when it came back with no text: what it spent, never what the page keeps.
+        var escalationLayout: NewspaperLayoutRecord?
         var why: String
         // The escalation's code for `OCRResult.readingCodes`: "" when it threw or had no key.
         var whyCode = ""
@@ -232,9 +236,11 @@ struct OCRCascade: Codable, Equatable, Sendable {
         } else if let key = key(for: target.provider), !key.isEmpty {
             let route = OCRRefusalFallback.Route(provider: target.provider, model: target, apiKey: key, localAgent: nil)
             do {
-                let read = try await OCRRefusalFallback.read(
-                    route, imageURL: imageURL, previousText: previousText, previousImageURL: previousImageURL,
-                    customPrompt: customPrompt, imageScale: imageScale, costScale: costScale)
+                let read = if let escalationReadOverride { try await escalationReadOverride(route) } else {
+                    try await OCRRefusalFallback.read(
+                        route, imageURL: imageURL, previousText: previousText, previousImageURL: previousImageURL,
+                        customPrompt: customPrompt, imageScale: imageScale, costScale: costScale)
+                }
                 if read.text != nil {
                     let reader = SecondReader(
                         provider: route.provenanceProvider, model: route.provenanceModel, firstCode: firstCode,
@@ -249,6 +255,7 @@ struct OCRCascade: Codable, Equatable, Sendable {
                     return escalated
                 }
                 incurredLayout = NewspaperLayoutRecord.combining(read.newspaperLayout, after: incurredLayout)
+                escalationLayout = read.newspaperLayout
                 why = "\(targetLabel): \(read.errorMessage ?? "no text")"
                 whyCode = read.errorCode ?? ""
             } catch is ProcessFilesMonthlySpend.ReadingDeclined {
@@ -267,10 +274,13 @@ struct OCRCascade: Codable, Equatable, Sendable {
         }
         NSLog("[OCR] \(imageURL.lastPathComponent): escalation (\(trigger.rawValue)) failed — \(why)")
 
-        // A disagreement still has the first reader's text: keep it rather than fail a page that was read.
+        // A disagreement still has the first reader's text: keep it rather than fail a page that was read. Its layout
+        // record stays the first reader's, whose regions and Vision check describe that text, with only the
+        // escalation's requests, cost and spend IDs added (S-247, W49.proc-s247-verify): the escalation's own record
+        // (a whole-page fallback, regions 0, no check) would cost the page its region comparison.
         if trigger == .disagreement {
             var first = first
-            first.newspaperLayout = incurredLayout
+            first.newspaperLayout = NewspaperLayoutRecord.combining(first.newspaperLayout, after: escalationLayout)
             return first
         }
         if refused {
