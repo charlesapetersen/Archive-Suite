@@ -133,11 +133,14 @@ class ScopeTest(unittest.TestCase):
         projection = estimate({"routes": {"routine": 1800, "hard": 500, "broadsheet": 500},
                                "classifiedPages": 2800, "inventoryPages": 2800}, 1200)
         self.assertTrue(projection["complete"])
-        # Each route's pages at its provisional rate, all on an L4: 1 + 0.5 OCR hours with the 500 broadsheet
-        # pages read whole on the hard route (1,000 pages an hour), and 1.2 metadata hours.
-        self.assertAlmostEqual(projection["ocrHours"], 2.0)
-        self.assertAlmostEqual(projection["ocrCU"], 2.0 * rolling.ROUTES["routine"].units_per_hour, places=1)
-        self.assertAlmostEqual(projection["l4MetadataTotalHours"], 3.2)
+        # Each route's pages at its rate, all on an L4, with the 500 broadsheet pages read whole on the hard
+        # route, and the 1,200 items at the metadata route's rate.
+        routes = rolling.RUNTIME_ROUTES
+        ocr_hours = 1800 / routes["routine"].pages_per_hour + 1000 / routes["hard"].pages_per_hour
+        self.assertAlmostEqual(projection["ocrHours"], round(ocr_hours, 2))
+        self.assertAlmostEqual(projection["ocrCU"], ocr_hours * rolling.ROUTES["routine"].units_per_hour, places=1)
+        self.assertAlmostEqual(projection["l4MetadataTotalHours"],
+                               round(ocr_hours + 1200 / routes["metadata-l4"].pages_per_hour, 2), places=1)
         self.assertNotIn("cpuMetadataTotalCU", projection)
 
     def test_vision_fallback_saves_only_the_projected_eligible_routine_reads(self):

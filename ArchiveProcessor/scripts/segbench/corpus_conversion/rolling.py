@@ -23,7 +23,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 HERE = Path(__file__).resolve().parent
 SHA256 = re.compile(r"[0-9a-f]{64}")
-CAP = 50.0
+# Owner, 2026-12-10 (W49.colab-corpus-convert-cap2-ok): the Phase 1 cap is raised from 50 to 90 Colab units for
+# the whole Unread + P10 set, model metadata included.
+CAP = 90.0
 MAX_BYTES = 950_000_000
 MAX_PAGES = 5000
 ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 1000, "broadsheet": 1000}
@@ -88,14 +90,16 @@ class Route:
 # Each ceiling leaves about 10% for meter rounding. Owner, 2026-12-10: only models that run on an L4 or T4, and
 # no Gemini, so the hard route reads with Qwen3.5-9B on an L4 (bench handwriting 91.1 against the 27B's 92.8)
 # and metadata uses the open-weight L4 route. Handwritten pages are slower to read, so the hard rate is lower.
+# Page rates are the 2026-12-10 probe's on the fp8 profile, rounded down (routine 3.28 s a page with upload, hard
+# 6.21 s, metadata 4.01 s an item), so a full pack's deadline holds; duration() still pads them by 25%.
 ROUTES = {
-    "routine": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1800),
-    "hard": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
+    "routine": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
+    "hard": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 550),
     "broadsheet": Route("L4", "zai-org/GLM-OCR", 2.73, 3.0, 500),
 }
 RUNTIME_ROUTES = {
     **ROUTES,
-    "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
+    "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 800),
     # One runtime that measures the serving settings (probe.py). Padded for the slow fallback profile.
     "probe-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 400),
 }
