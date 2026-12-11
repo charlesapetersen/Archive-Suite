@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import Foundation
+import os
 import VisionOCRKit
 
 /// Key-free, no-network contract for W46.post-read-quality-flag: the weighted confidence and its cut, the flag riding
@@ -253,6 +254,17 @@ enum ReadQualityFlagTestDriver {
         check("5 every reader but Apple Vision compares its regions with Vision's",
               newspaperReader(.gemini, LLMModel.geminiModels[0])?.checksReading == true
                   && newspaperReader(.appleVision, LLMModel.appleVisionModels[0])?.checksReading == false)
+        // W49.proc-s248-verify: Live Capture and Improve OCR never show the flag, so their readings take no Vision pass.
+        let visionCalls = OSAllocatedUnfairLock(initialState: 0)
+        D.visionOverride = { _, _ in visionCalls.withLock { $0 += 1 }; return .text(base) }
+        let (offReader, offWhole, offRegions) = await D.$enabled.withValue(false) {
+            (newspaperReader(.gemini, LLMModel.geminiModels[0])?.checksReading,
+             await D.check(result(far), route: lightOn, imageURL: page),
+             await D.check(inRegions(text(differingIn: 50), vision: base), route: nil, imageURL: page))
+        }
+        check("5 a route that never shows the flag builds no region comparison and runs no Vision check",
+              offReader == false && offWhole == nil && offRegions == nil && visionCalls.withLock { $0 } == 0)
+        D.visionOverride = { _, _ in .text(base) }
         var whole = result(far)   // every page the layout stage passes whole carries a record with no regions
         whole.newspaperLayout = NewspaperLayoutRecord(regions: 0, requests: 1, coverage: nil, filled: false, fallback: nil)
         check("5 but a page read whole is checked", await D.check(whole, route: lightOn, imageURL: page) != nil)

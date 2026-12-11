@@ -35,7 +35,8 @@ enum PageReaders {
             }
         }
         return NewspaperPageReader(client: client, estimatedPrice: price,
-                                   checksReading: provider != .appleVision || gateway != nil || localAgent != nil)
+                                   checksReading: ReadQualityDisagreement.enabled
+                                       && (provider != .appleVision || gateway != nil || localAgent != nil))
     }
 
     private static func rawReader(

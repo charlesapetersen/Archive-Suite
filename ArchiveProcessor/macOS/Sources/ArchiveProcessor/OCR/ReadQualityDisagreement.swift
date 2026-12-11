@@ -118,6 +118,11 @@ enum ReadQualityDisagreement {
         case failed
     }
 
+    /// Whether the reading under way can show the flag (W49.proc-s248-verify): `performOCRCall` sets it off for Live
+    /// Capture and Improve OCR, which never read `readPoorly`, so neither pays a Vision pass, whole page or region by
+    /// region (`PageReaders.reader`), for a flag it drops. Nested readers (cascade, refusal, a local fallback) inherit it.
+    @TaskLocal static var enabled = true
+
     /// Test seam: Vision's reading of an image (headless tests draw no real page). nil in production.
     nonisolated(unsafe) static var visionOverride: (@Sendable (URL, Int) -> VisionReading)?
 
@@ -132,7 +137,7 @@ enum ReadQualityDisagreement {
     /// not cover (see the type's note), a page already flagged, or a reading close enough to Vision's. Vision reads the
     /// image with the settings every cut was fitted with (`VisionOCRSettings.default`), whatever the run's own are.
     static func check(_ result: OCRResult, route: Route?, imageURL: URL) async -> ReadQualityFlag? {
-        guard !Task.isCancelled, result.errorMessage == nil, result.readPoorly == nil else { return nil }
+        guard enabled, !Task.isCancelled, result.errorMessage == nil, result.readPoorly == nil else { return nil }
         if readWholeAsNewspaper(result) {
             guard result.imported == nil, let text = result.text, !normalized(text).isEmpty,
                   route?.provider != .appleVision || route?.gateway == true || result.secondReader != nil,

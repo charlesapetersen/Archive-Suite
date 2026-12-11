@@ -472,7 +472,9 @@ struct ReOCRJob {
                 apiKey: apiKey, previousText: nil, previousImageURL: nil, customPrompt: customPrompt, imageScale: 1,
                 gatewayConfig: nil, localAgent: nil, rotationMode: .off, standardImageMB: standardImageMB,
                 visionSettings: visionSettings, cascade: .off, refusalFallback: false,
-                scanDetector: NewspaperPageReader.scanDetector)
+                scanDetector: NewspaperPageReader.scanDetector,
+                // Improve OCR never shows the read-poorly flag (W49.proc-s248-verify).
+                checksReading: false)
         }
     }
 

@@ -3143,7 +3143,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Before this delta the region guard returned before any Vision work on a region-read page. Now every region-read newspaper page on these routes runs Vision over the whole plan (a median 4.4 s a page, up to 6.0 s, more with S-246's extra requests) and then drops the result: in Live Capture it is pure delay on the OCR task before the tag card. Reach is limited because most photographed clippings are read whole (the kind gate), so this is class 2 time, not a wrong output.
 - **Would confirm it:** time `NewspaperPageReader(client: Fake(), checksReading: true).readRegions` against `checksReading: false` on one L9 plan in `NewspaperLayoutTestDriver`, and confirm that the Live Capture and Improve OCR result handling never reads `readPoorly`.
 - **Would clear it:** either route shows or records the flag somewhere, or these call sites build the reader with `checksReading` off.
-- **Status:** `open` — `W49.proc-s248-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.proc-s248-verify`). Live Capture and Improve OCR now read with `performOCRCall(checksReading: false)`, so neither takes a read-poorly Vision pass for a flag it never shows; Process Files and batch are unchanged.
 
 
 ### S-249 · The page-kind pin fails on newspapers: 16 of 32 truth pages called right, pinned 30

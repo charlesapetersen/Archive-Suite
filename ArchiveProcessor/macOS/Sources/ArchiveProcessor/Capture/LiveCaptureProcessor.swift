@@ -2432,7 +2432,9 @@ final class LiveCaptureProcessor: ObservableObject {
                         apiKey: apiKey, previousText: nil, previousImageURL: nil,
                         customPrompt: customPrompt, imageScale: imageScale, gatewayConfig: gateway,
                         localAgent: localAgent, rotationMode: rotationMode, standardImageMB: standardImageMB,
-                        visionSettings: visionSettings, cascade: cascade, refusalRoutes: refusalRoutes, scanDetector: scanDetector)
+                        visionSettings: visionSettings, cascade: cascade, refusalRoutes: refusalRoutes, scanDetector: scanDetector,
+                        // Nothing in Live Capture shows the read-poorly flag (W49.proc-s248-verify).
+                        checksReading: false)
                     return await OCRProcessor.applyingVisionTextClassification(
                         to: ocrResult, previousText: nil, customPrompt: customPrompt,
                         configuration: provider == .appleVision ? visionTextLLM : nil)

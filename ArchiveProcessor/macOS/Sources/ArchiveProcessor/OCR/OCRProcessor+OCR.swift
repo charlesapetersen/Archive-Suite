@@ -2122,7 +2122,8 @@ extension OCRProcessor {
     /// Single-image OCR + concurrent rotation detection, merged into one result. Live Capture, Process
     /// Files, resumes, retries, and Tools diagnostics pass immutable run values explicitly — and since
     /// W16.cfg6 `rotationMode` and `standardImageMB` are **required**, so the compiler, not a code
-    /// review, is what guarantees no call site silently falls back to a process-global.
+    /// review, is what guarantees no call site silently falls back to a process-global. `checksReading` off skips the
+    /// read-poorly check's Vision passes for a route that never shows the flag (`ReadQualityDisagreement.enabled`).
     nonisolated static func performOCRCall(
         imageURL: URL,
         provider: LLMProvider,
@@ -2146,29 +2147,32 @@ extension OCRProcessor {
         imported: InstitutionalComputeImport? = nil,
         newspaperSpend: NewspaperReadingSpend? = nil,
         scanDetector: NewspaperDetector = .ppDocLayoutV3,
-        postCorrection: OCRPostCorrection? = nil
+        postCorrection: OCRPostCorrection? = nil,
+        checksReading: Bool = true
     ) async -> OCRResult {
-        await PaidRequests.$imageScale.withValue(imageScale) {
-            await NewspaperPageReader.$spend.withValue(newspaperSpend) {
-                await NewspaperPageReader.$scanDetector.withValue(scanDetector) {
-                    var reading = await performOCRCallUntracked(
-                        imageURL: imageURL, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey,
-                        previousText: previousText, previousImageURL: previousImageURL, customPrompt: customPrompt,
-                        imageScale: imageScale, gatewayConfig: gatewayConfig, localAgent: localAgent,
-                        rotationMode: fixedOrientation ? .off : rotationMode, standardImageMB: standardImageMB, visionSettings: visionSettings,
-                        cascade: cascade, refusalFallback: refusalFallback, refusalRoutes: refusalRoutes,
-                        readers: readers, imported: imported)
-                    if fixedOrientation {
-                        reading = reading.with(classification: reading.classification, rotationDegrees: 0)
-                        reading.rotationUnsure = nil
+        await ReadQualityDisagreement.$enabled.withValue(checksReading) {
+            await PaidRequests.$imageScale.withValue(imageScale) {
+                await NewspaperPageReader.$spend.withValue(newspaperSpend) {
+                    await NewspaperPageReader.$scanDetector.withValue(scanDetector) {
+                        var reading = await performOCRCallUntracked(
+                            imageURL: imageURL, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey,
+                            previousText: previousText, previousImageURL: previousImageURL, customPrompt: customPrompt,
+                            imageScale: imageScale, gatewayConfig: gatewayConfig, localAgent: localAgent,
+                            rotationMode: fixedOrientation ? .off : rotationMode, standardImageMB: standardImageMB, visionSettings: visionSettings,
+                            cascade: cascade, refusalFallback: refusalFallback, refusalRoutes: refusalRoutes,
+                            readers: readers, imported: imported)
+                        if fixedOrientation {
+                            reading = reading.with(classification: reading.classification, rotationDegrees: 0)
+                            reading.rotationUnsure = nil
+                        }
+                        guard let postCorrection, gatewayConfig == nil, localAgent == nil,
+                              customPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false else {
+                            return reading
+                        }
+                        let scale = targetDimensionScale(forFileAt: imageURL, sizeFraction: imageScale,
+                                                         standardImageMB: standardImageMB)
+                        return await postCorrection.apply(to: reading, imageURL: imageURL, scale: scale, spend: newspaperSpend)
                     }
-                    guard let postCorrection, gatewayConfig == nil, localAgent == nil,
-                          customPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false else {
-                        return reading
-                    }
-                    let scale = targetDimensionScale(forFileAt: imageURL, sizeFraction: imageScale,
-                                                     standardImageMB: standardImageMB)
-                    return await postCorrection.apply(to: reading, imageURL: imageURL, scale: scale, spend: newspaperSpend)
                 }
             }
         }
