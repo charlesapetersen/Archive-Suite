@@ -293,6 +293,18 @@ enum NewspaperLayoutTestDriver {
                       && (try? PageReaders.reader(provider: .appleVision, model: LLMModel.appleVisionModels[0], apiKey: "",
                                                   thinkingLevel: nil)) is NewspaperPageReader
                       && NewspaperPageReader.wholePageReaderIDs == ["qwen/qwen3.6-27b"])
+            // W49.proc-s252-verify: the whole reader classifies every page (`NewspaperWholeReader.read` → `pageKind`)
+            // only to mark it for the read-poorly flag, so Live Capture and Improve OCR, which never show the flag,
+            // get the bare client.
+            func readsWhole(_ id: String) -> Bool? {
+                guard let model = OpenRouterRoute.catalog.first(where: { $0.model.id == id })?.model,
+                      let reader = try? PageReaders.reader(provider: .openrouter, model: model, apiKey: "test",
+                                                           thinkingLevel: nil) else { return nil }
+                return reader is NewspaperWholeReader
+            }
+            let flagOff = ReadQualityDisagreement.$enabled.withValue(false) { readsWhole("qwen/qwen3.6-27b") }
+            check("large reader: with the read-poorly check off, Qwen3.6 27B gets no page-kind classification",
+                  readsWhole("qwen/qwen3.6-27b") == true && flagOff == false)
             // W47.wh-yolo-scans: the scanned-newspaper detector is the run's choice, off by default, scans only.
             let yes = [SettingsKey.scanNewspapersDocLayoutYOLO.rawValue: ResolvedSetting(value: .bool(true))]
             let no = [SettingsKey.scanNewspapersDocLayoutYOLO.rawValue: ResolvedSetting(value: .bool(false))]

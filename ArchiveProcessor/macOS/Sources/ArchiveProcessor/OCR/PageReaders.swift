@@ -24,7 +24,9 @@ enum PageReaders {
         // A reader measured to tie the detector on newspapers reads them whole (W47.wh-whole-page-large).
         let whole = localAgent == nil && NewspaperPageReader.readsWhole(modelID: gateway?.modelID ?? model.id)
         guard newspaperLayout else { return client }
-        if whole { return NewspaperWholeReader(client: client) }
+        // Its page-kind classification only marks the page for the read-poorly flag, so a route that never shows
+        // the flag (Live Capture, Improve OCR) skips it (W49.proc-s252-verify).
+        if whole { return ReadQualityDisagreement.enabled ? NewspaperWholeReader(client: client) : client }
         let price: (@Sendable (PageReaderInput) -> Double)?
         if provider == .appleVision || localAgent != nil || gateway?.isLocalModel == true {
             price = nil
