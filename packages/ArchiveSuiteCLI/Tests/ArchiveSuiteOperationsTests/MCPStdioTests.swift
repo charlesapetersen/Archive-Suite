@@ -864,6 +864,97 @@ struct MCPStdioTests {
         try client.finish()
     }
 
+    // S-144: a cancelled request still owns the reply slot and its lease until its own handler replies.
+    @Test func cancelledInFlightRequestCannotTakeTheNextRequestsReply() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let second = fixture.dir.appendingPathComponent("Second Archive")
+        try fixture.makeDirectory(second)
+        _ = try fixture.writePDF("Cancel.pdf", text: "cancelled flight text")
+        let ids = try home.configure([fixture.archiveGrant(), ["kind": "archive", "mode": "legacy", "path": second.path]])
+        let first = ids[0], other = ids[1]
+        let client = try MCPClient.connect(home)
+        var firstLock: FileHandle? = try home.holdScopeLock(first)
+        var otherLock: FileHandle? = try home.holdScopeLock(other)
+        let cancelled = try client.beginRequest("tools/call", ["name": "archive_search",
+                                                               "arguments": ["scope": first, "query": "cancelled"]])
+        Thread.sleep(forTimeInterval: 0.3)
+        try client.cancel(cancelled)
+        let next = try client.beginRequest("tools/call", ["name": "archive_search", "arguments": ["scope": other]])
+        Thread.sleep(forTimeInterval: 0.3)
+        firstLock = nil
+        Thread.sleep(forTimeInterval: 0.3)
+        otherLock = nil
+        _ = (firstLock, otherLock)
+        let reply = try client.receive(skipping: cancelled)
+        #expect(reply.object["id"] as? String == next)
+        #expect((try reply.toolJSON()["rows"] as? [[String: Any]])?.isEmpty == true)
+        #expect(try !home.isScopeLocked(first) && !home.isScopeLocked(other))
+        _ = try client.request("ping", [:]).result()
+        try client.finish()
+    }
+
+    @Test func cancellationAfterAnInFlightPrepareStillReleasesItsLease() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        _ = try fixture.writePDF("Cancel.pdf", text: "cancelled lease text")
+        let scope = try #require(try home.configure([fixture.archiveGrant()]).first)
+        let client = try MCPClient.connect(home)
+        var lock: FileHandle? = try home.holdScopeLock(scope)
+        let cancelled = try client.beginRequest("tools/call", ["name": "archive_search",
+                                                               "arguments": ["scope": scope, "query": "lease"]])
+        Thread.sleep(forTimeInterval: 0.3)
+        try client.cancel(cancelled)
+        Thread.sleep(forTimeInterval: 0.2)
+        lock = nil
+        _ = lock
+        // Let the server's lock poll win before probing, then give its reply time to publish.
+        Thread.sleep(forTimeInterval: 0.5)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while try home.isScopeLocked(scope), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.05) }
+        #expect(try !home.isScopeLocked(scope))
+        let reply = try client.receive(skipping: cancelled, request: client.beginRequest("ping", [:]))
+        _ = try reply.result()
+        try client.finish()
+    }
+
+    @Test func cancellationDuringPublicationKeepsTheLeaseAndTheSlot() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        _ = try fixture.writePDF("Noise.pdf", text: "publication noise", size: .init(width: 600, height: 600),
+                                 image: noiseImage(edge: 768))
+        let scope = try #require(try home.configure([fixture.archiveGrant()]).first)
+        let client = try MCPClient.connect(home)
+        let ref = try firstRef(client.call("archive_search", ["scope": scope, "query": "noise"]).toolJSON())
+        // The image reply exceeds the pipe buffer, so publication stalls until the client reads.
+        let render = try client.beginRequest("tools/call", ["name": "render_page", "arguments": [
+            "scope": scope, "ref": ref, "pageIndex": 0, "maxPixels": 1024,
+        ]])
+        try client.waitForOutput()
+        try client.cancel(render)
+        let ping = try client.beginRequest("ping", [:])
+        Thread.sleep(forTimeInterval: 0.5)
+        #expect(try home.isScopeLocked(scope), "Cancellation released the lease of a reply still being written.")
+        let image = try client.receive()
+        #expect(image.object["id"] as? String == render)
+        #expect(try image.blocks().only?["type"] as? String == "image")
+        let pong = try client.receive()
+        #expect(pong.object["id"] as? String == ping)
+        _ = try pong.result()
+        #expect(try !home.isScopeLocked(scope))
+        try client.finish()
+    }
+
+    private func noiseImage(edge: Int) throws -> CGImage {
+        var generator = SystemRandomNumberGenerator()
+        let bytes = (0..<(edge * edge * 4)).map { _ in UInt8.random(in: 0...255, using: &generator) }
+        let provider = try #require(CGDataProvider(data: Data(bytes) as CFData))
+        return try #require(CGImage(width: edge, height: edge, bitsPerComponent: 8, bitsPerPixel: 32,
+                                    bytesPerRow: edge * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                    provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+    }
+
     private func firstRef(_ result: [String: Any]) throws -> String {
         try #require((result["rows"] as? [[String: Any]])?.first?["ref"] as? String,
                      "Expected a search match in \(result)")
@@ -903,6 +994,20 @@ private struct ScratchMCPHome {
         try #require(fd >= 0)
         defer { close(fd) }
         try #require(flock(fd, LOCK_EX | LOCK_NB) == -1 && errno == EWOULDBLOCK)
+    }
+
+    func holdScopeLock(_ scope: String) throws -> FileHandle {
+        try service.storage.acquireScopeLock(try #require(UUID(uuidString: scope)))
+    }
+
+    func isScopeLocked(_ scope: String) throws -> Bool {
+        let path = url.appendingPathComponent("Library/Application Support/ArchiveSuiteCLI/lock-\(scope)").path
+        let fd = open(path, O_RDONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        try #require(fd >= 0)
+        defer { close(fd) }
+        if flock(fd, LOCK_EX | LOCK_NB) == 0 { return false }
+        try #require(errno == EWOULDBLOCK)
+        return true
     }
 }
 
@@ -981,6 +1086,20 @@ private final class MCPClient {
 
     func send(_ bytes: Data) throws {
         try input.fileHandleForWriting.write(contentsOf: bytes)
+    }
+
+    func cancel(_ id: String) throws {
+        try send(JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0", "method": "notifications/cancelled", "params": ["requestId": id, "reason": "fixture"],
+        ]) + Data([10]))
+    }
+
+    /// The server may still answer a cancelled request whose reply was already under way. Nothing else may come first.
+    func receive(skipping cancelled: String, request: String? = nil) throws -> Reply {
+        var reply = try receive()
+        if reply.object["id"] as? String == cancelled { reply = try receive() }
+        if let request { #expect(reply.object["id"] as? String == request) }
+        return reply
     }
 
     func waitForOutput() throws {

@@ -2271,7 +2271,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `MCPStdio.handle` / `waitForReply` / `send`, and the tool handlers in `ArchiveMCP.run`.
 - **Suspected behaviour:** Cancellation cancels a reply-waiting task and clears the active ID and retained response. The SDK tool handler runs separately. A normal cancellation can release an in-progress publication's lease or admit the next request before the earlier handler finishes. Reply publication checks only whether some request is active. The existing cancellation smoke targets an unknown ID and does not cover the race.
 - **Would confirm or clear it:** Pause a scratch MCP request in flight, cancel it through the client, and check that its reply and lease cannot affect the next request. Include an in-progress response publication and keep the unknown-ID and normal sequential controls.
-- **Status:** `open` · `W50.rc2-core-s144-verify`.
+- **Status:** `fixed` (2026-12-11, `W50.rc2-core-s144-verify`). On unpatched `aa3a796ca`, three [scratch MCP regressions](../packages/ArchiveSuiteCLI/Tests/ArchiveSuiteOperationsTests/MCPStdioTests.swift) failed: with a request held in flight by its scope lock and then cancelled, the next request was admitted and its reply was lost to the cancelled one's late reply; the cancelled request's lease stayed held after it finished; and a cancel during a stalled image publication released the lease mid-write and let the next reply interleave into the stream (malformed JSON). Cancellation now only marks the active request; a reply publishes, releases its lease and admits the next request only when its ID is the active one, and a cancelled reply that has not started is suppressed. The unknown-ID and sequential controls still pass.
 
 ### S-145 · An inline tag edit can land on a replacement file
 
@@ -3237,3 +3237,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** `swift test --package-path packages/ArchiveSuiteCLI --filter CitationAuditTests` fails on a clean checkout of `origin/main`: the test throws `ReadFailure.invalidRequest` from an unguarded `try`, so a citation link or find-in-document request the feature promises to answer is refused, or the test's expectation is out of date. The other three tests in that suite pass.
 - **Would confirm or clear it:** Find which call throws. Confirm when a valid scoped `resolveLink` or `archiveFindInDoc` request is refused; clear it when the test asks for something the shipped behaviour rightly rejects, and correct the test.
 - **Status:** `open` · `W50.rc2-core-s258-verify`.
+
+### S-259 · An MCP rejection can be written into the middle of a stalled reply
+
+- **Raised:** 2026-12-11 · Tier-2 review of `W50.rc2-core-s144-verify` (Opus subagent, by reading) at `aa3a796ca`.
+- **Where:** `MCPStdio.handle` and `MCPStdio.pump` call `reject` (and so `write`) directly, outside the one-request reply slot.
+- **Suspected behaviour:** `StdioTransport.send` writes non-blocking output and sleeps on `EAGAIN`, so a large reply can pause mid-message while the client is slow to read. A malformed, oversized or out-of-order frame that arrives meanwhile has its rejection written at once, into the middle of that reply, and the client receives malformed JSON. `W50.rc2-core-s144-verify` closed the same interleaving for a reply admitted after a cancellation, not for rejections.
+- **Would confirm or clear it:** With the client not reading, stall a `render_page` image reply (as `cancellationDuringPublicationKeepsTheLeaseAndTheSlot` does), send an invalid frame, then read: confirmed if either line fails to parse; cleared if every line is whole JSON.
+- **Status:** `open` · `W50.rc2-core-s259-verify`.

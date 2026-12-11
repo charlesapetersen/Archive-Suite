@@ -7,6 +7,7 @@ import System
 
 /// The SDK handles JSON-RPC and stdio delivery. Filter stdin before its unbounded line buffer,
 /// and keep at most one request in flight so a prepared read stays locked through publication.
+/// The slot and its lease belong to one request ID until that request's own reply is sent (S-144).
 actor MCPStdio: Transport {
     let logger: Logger
     private let stdio: StdioTransport
@@ -19,6 +20,7 @@ actor MCPStdio: Transport {
     private var sentReply: CheckedContinuation<Void, Never>?
     private var prepared: ReadService.PreparedRead?
     private var imageResponse = false
+    private var cancelled = false
     private var initialized = false
     private var stopped = false
 
@@ -65,13 +67,17 @@ actor MCPStdio: Transport {
     }
 
     func send(_ data: Data) async throws {
-        guard activeID != nil else { return }
-        let limit = imageResponse ? Wire.imageWireLimit : Wire.textLimit
+        let reply = try? JSONDecoder().decode(SDKReply.self, from: data)
+        // Only the active request's own reply may publish, release its lease or admit the next request.
+        guard let activeID, reply?.id == activeID else { return }
         defer { finishReply() }
+        // Cancellation is advisory: suppress a reply not yet started, but finish one already being written.
+        guard !cancelled else { return }
+        let limit = imageResponse ? Wire.imageWireLimit : Wire.textLimit
         do {
             if data.count >= limit {
                 try await reject(activeID, code: -32603, failure: .tooLarge)
-            } else if prepared == nil, (try? JSONDecoder().decode(SDKReply.self, from: data))?.error?.code == -32603 {
+            } else if prepared == nil, reply?.error?.code == -32603 {
                 // Typed SDK decoding errors can include inputs in their diagnostic text.
                 try await reject(activeID, code: -32602, failure: .invalidRequest)
             } else {
@@ -84,6 +90,7 @@ actor MCPStdio: Transport {
     }
 
     private struct SDKReply: Decodable {
+        let id: ID?
         let error: Failure?
 
         struct Failure: Decodable { let code: Int }
@@ -92,6 +99,7 @@ actor MCPStdio: Transport {
     private func finishReply() {
         prepared = nil
         imageResponse = false
+        cancelled = false
         activeID = nil
         let reply = sentReply
         sentReply = nil
@@ -190,10 +198,9 @@ actor MCPStdio: Transport {
         }
         guard let id = frame.id else {
             if frame.method == Self.cancelledMethod {
+                // The SDK handler keeps running, so its reply still releases the lease and the slot.
                 if let target = Self.cancelledRequestID(from: frame.params), target == activeID {
-                    activeTask?.cancel()
-                    activeTask = nil
-                    finishReply()
+                    cancelled = true
                 }
                 return
             }
