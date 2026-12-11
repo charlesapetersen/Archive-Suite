@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 QWEN = "Qwen/Qwen3.5-9B"
 ROOT = Path("/content")
+SLICE_ITEMS = 64  # metadata_stage.SLICE_ITEMS; this file runs alone on the runtime.
 
 
 class Reader:
@@ -38,7 +39,7 @@ class Reader:
         try:
             query = urllib.request.Request(self.url + "/v1/chat/completions", json.dumps(options).encode(),
                                            {"Content-Type": "application/json"})
-            with urllib.request.urlopen(query, timeout=180) as reply:
+            with urllib.request.urlopen(query, timeout=600) as reply:
                 choice = json.load(reply)["choices"][0]
             finish, text = choice["finish_reason"], choice["message"]["content"]
         except Exception:
@@ -48,12 +49,14 @@ class Reader:
         return {**result, "status": "ok", "text": text}
 
     def read_chunk(self):
+        from rolling_remote import SERVING
         requests = json.loads((ROOT / "w49-metadata-input.json").read_bytes())
-        if not isinstance(requests, list) or len(requests) > 12:
+        if not isinstance(requests, list) or len(requests) > SLICE_ITEMS:
             raise ValueError("Invalid metadata slice")
-        # The L4 server runs 8 sequences (rolling_remote.start_server). Four at a time let a 12-item slice of long
-        # prompts pass the 600-second exec limit (2026-12-10).
-        with (ROOT / "w49-metadata-results.jsonl").open("wb") as results, ThreadPoolExecutor(max_workers=8) as pool:
+        # As many requests as the server runs sequences (rolling_remote.start_server). Fewer let a slice of long
+        # prompts pass the exec limit (four at a time on 8 sequences, 2026-12-10); more queue past the timeout.
+        workers = SERVING.get("seqs", 8)
+        with (ROOT / "w49-metadata-results.jsonl").open("wb") as results, ThreadPoolExecutor(max_workers=workers) as pool:
             for row in pool.map(self._read, requests):
                 results.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
                 results.flush()

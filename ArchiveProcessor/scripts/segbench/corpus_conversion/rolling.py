@@ -38,7 +38,7 @@ TRANSIENT_ATTEMPTS = 2
 FAILURE = re.compile(r"[a-z-]{1,24}")
 FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
 CHUNK_BYTES = 16 * 1024 * 1024
-DOWNLOAD_PAGES = 32
+DOWNLOAD_PAGES = 96
 STOP_SECONDS = 90
 ENTRY_ALLOWANCE = 256
 MAX_TRANSCRIPT = 200_000
@@ -96,7 +96,22 @@ ROUTES = {
 RUNTIME_ROUTES = {
     **ROUTES,
     "metadata-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 1000),
+    # One runtime that measures the serving settings (probe.py). Padded for the slow fallback profile.
+    "probe-l4": Route("L4", "Qwen/Qwen3.5-9B", 2.73, 3.0, 400),
 }
+
+
+# Phase 1 reads its 16 broadsheet pages whole on the hard route rather than start a GLM-OCR layout runtime whose
+# pilot failure was never diagnosed (W49.colab-corpus-convert-approach-review, lever 5; adequate is enough).
+PHASE1_FOLD = {"broadsheet": "hard"}
+
+
+def fold_routes(counts: dict) -> dict:
+    folded = {}
+    for route, count in counts.items():
+        route = PHASE1_FOLD.get(route, route)
+        folded[route] = folded.get(route, 0) + count
+    return folded
 
 
 def route_for(page: dict) -> str:
@@ -104,10 +119,10 @@ def route_for(page: dict) -> str:
         route = page["route"]
         if route not in ROUTES:
             raise RollingError("Unknown OCR route")
-        return route
+        return PHASE1_FOLD.get(route, route)
     kind = (page.get("kind") or "").lower()
     if kind in {"broadsheet", "newspaper", "newspapers"}:
-        return "broadsheet"
+        return PHASE1_FOLD.get("broadsheet", "broadsheet")
     if kind in {"handwritten", "unknown", ""} or (
         kind == "mixed" and float(page.get("confidence") or 0) < 0.80
     ):
@@ -421,10 +436,12 @@ class ColabTransport:
         if "W49_REMOTE_OK" not in output.splitlines():
             self._record_remote_failure(output)
             raise RollingError("Colab did not confirm the checkpoint")
-        if "W49_PAGE_FAILED" in output:
-            # The batch went on, but the reader's reasons are what show a setup fault behind page failures.
-            self._record_remote_failure("\n".join(line for line in output.splitlines()
-                                                  if line.startswith("W49_PAGE_FAILED")))
+        kept = [line for line in output.splitlines() if line.startswith(("W49_PAGE_FAILED", "W49_SERVING"))]
+        if kept:
+            # The batch went on, but the reader's reasons are what show a setup fault behind page failures,
+            # and the serving profile that started is what the measured speed belongs to.
+            self._record_remote_failure("\n".join(kept))
+        return output
 
     def _record_remote_failure(self, output):
         # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.
@@ -443,41 +460,56 @@ class ColabTransport:
         self._call("download", "-s", session, f"content/{remote}", str(target),
                    timeout=self._seconds(deadline, 45), input="")
 
+    def upload_support(self, session, temp, deadline):
+        support = temp / "support.zip"
+        with ZipFile(support, "w", compression=ZIP_STORED) as bundle:
+            for source, entry in (
+                (HERE / "rolling_remote.py", "rolling_remote.py"),
+                (HERE / "metadata_remote.py", "metadata_remote.py"),
+                (HERE.parent / "ocr_panel.py", "ocr_panel.py"),
+                (HERE.parent / "ocr_truth.py", "ocr_truth.py"),
+                (HERE.parent / "corpus_survey.py", "corpus_survey.py"),
+                (HERE.parent / "institutional-compute" / "cluster_ocr.py", "institutional/cluster_ocr.py"),
+                (HERE.parent / "institutional-compute" / "news_layout.py", "institutional/news_layout.py"),
+            ):
+                bundle.write(source, entry)
+        self.upload(session, support, "w49-support.zip", deadline)
+        support.unlink()
+
+    def upload_parts(self, session, archive, temp, deadline, prefix="w49-part"):
+        """Send a file in CHUNK_BYTES parts and return the code that joins them at /content/<prefix>.joined."""
+        # The Jupyter Contents API accepts small parts reliably. Never create another copy of the whole pack.
+        chunk = temp / "part"
+        count = 0
+        with archive.open("rb") as source:
+            while block := source.read(CHUNK_BYTES):
+                chunk.write_bytes(block)
+                self.upload(session, chunk, f"{prefix}-{count}", deadline)
+                count += 1
+        chunk.unlink()
+        return count
+
+    @staticmethod
+    def join_code(count, target, prefix="w49-part"):
+        return (
+            "import shutil\nfrom pathlib import Path\n"
+            f"with Path({target!r}).open('wb') as out:\n"
+            f"    for index in range({count}):\n"
+            f"        part = Path(f'/content/{prefix}-{{index}}')\n"
+            "        with part.open('rb') as src: shutil.copyfileobj(src, out)\n"
+            "        part.unlink()\n"
+        )
+
     def process(self, runtime, route, archive, keys, accept):
         session, deadline = runtime.session, runtime.deadline
         with tempfile.TemporaryDirectory(prefix="transfer-", dir=archive.parent) as temp:
             temp = Path(temp)
-            support = temp / "support.zip"
-            with ZipFile(support, "w", compression=ZIP_STORED) as bundle:
-                for source, entry in (
-                    (HERE / "rolling_remote.py", "rolling_remote.py"),
-                    (HERE.parent / "ocr_panel.py", "ocr_panel.py"),
-                    (HERE.parent / "ocr_truth.py", "ocr_truth.py"),
-                    (HERE.parent / "corpus_survey.py", "corpus_survey.py"),
-                    (HERE.parent / "institutional-compute" / "cluster_ocr.py", "institutional/cluster_ocr.py"),
-                    (HERE.parent / "institutional-compute" / "news_layout.py", "institutional/news_layout.py"),
-                ):
-                    bundle.write(source, entry)
-            self.upload(session, support, "w49-support.zip", deadline)
-
-            # The Jupyter Contents API accepts small parts reliably. Never create another copy of the whole pack.
-            chunk = temp / "part"
-            count = 0
+            self.upload_support(session, temp, deadline)
             runtime.begin_work()
-            with archive.open("rb") as source:
-                while block := source.read(CHUNK_BYTES):
-                    chunk.write_bytes(block)
-                    self.upload(session, chunk, f"w49-part-{count}", deadline)
-                    count += 1
-            chunk.unlink()
+            count = self.upload_parts(session, archive, temp, deadline)
             runtime.end_work()
-            self.execute(session, (
-                "import sys, shutil, zipfile\nfrom pathlib import Path\n"
-                "with Path('/content/w49-images.zip').open('wb') as out:\n"
-                f"    for index in range({count}):\n"
-                "        part = Path(f'/content/w49-part-{index}')\n"
-                "        with part.open('rb') as src: shutil.copyfileobj(src, out)\n"
-                "        part.unlink()\n"
+            self.execute(session, self.join_code(count, "/content/w49-images.zip") + (
+                "import sys, zipfile\n"
                 "with zipfile.ZipFile('/content/w49-support.zip') as support: support.extractall('/content/w49-code')\n"
                 "sys.path.insert(0, '/content/w49-code')\n"
                 "import rolling_remote\n"
@@ -492,7 +524,7 @@ class ColabTransport:
                     self.execute(session, (
                         f"w49_reader.process({keys[offset:offset + DOWNLOAD_PAGES]!r}, {name!r})\n"
                         "print('W49_REMOTE_OK', flush=True)\n"
-                    ), deadline - 45, limit=600)
+                    ), deadline - 45, limit=1500)
                 except BaseException:
                     # The remote journal contains complete rows even after a partial failure. Import them before stop.
                     try:

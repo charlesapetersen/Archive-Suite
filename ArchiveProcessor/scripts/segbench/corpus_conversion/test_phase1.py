@@ -11,7 +11,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from assemble import preflight_output
-from convert import estimate, estimate_vision_fallback, measured_projection, pilot_scope, transcribe
+from convert import estimate, estimate_vision_fallback, measured_projection, model_need, pilot_scope, transcribe
 from pages import (
     CLASSIFY_TIMEOUT, classify_batch, load_vision_fallback, native, page_calls, prepare_vision_fallback, recheck_unknown,
 )
@@ -93,14 +93,25 @@ class ScopeTest(unittest.TestCase):
                     private_destination(destination, source)
             self.assertEqual(private_destination(root / "state", source), root / "state")
 
+    def test_phase1_sends_only_items_that_need_a_date_or_label_to_the_model(self):
+        def need(tags, item="document"):
+            return model_need({"tags": tags, "colour": None, "itemType": item})
+        self.assertIsNone(need(["1952"]))
+        self.assertIsNone(need(["1952", "March"]))
+        self.assertEqual(need([]), (None, True))
+        self.assertEqual(need(["1950s"]), (None, False))
+        self.assertEqual(need(["1952"], "folder"), ("folder", False))
+        self.assertEqual(need([], "box"), ("box", True))
+
     def test_projected_bill_and_clock_use_the_l4_metadata_route(self):
         projection = estimate({"routes": {"routine": 1800, "hard": 500, "broadsheet": 500},
                                "classifiedPages": 2800, "inventoryPages": 2800}, 1200)
         self.assertTrue(projection["complete"])
-        # Each route's pages at its provisional rate, all on an L4: 1 + 0.5 + 1 OCR hours, 1.2 metadata hours.
-        self.assertAlmostEqual(projection["ocrHours"], 2.5)
-        self.assertAlmostEqual(projection["ocrCU"], 2.5 * rolling.ROUTES["routine"].units_per_hour, places=1)
-        self.assertAlmostEqual(projection["l4MetadataTotalHours"], 3.7)
+        # Each route's pages at its provisional rate, all on an L4: 1 + 0.5 OCR hours with the 500 broadsheet
+        # pages read whole on the hard route (1,000 pages an hour), and 1.2 metadata hours.
+        self.assertAlmostEqual(projection["ocrHours"], 2.0)
+        self.assertAlmostEqual(projection["ocrCU"], 2.0 * rolling.ROUTES["routine"].units_per_hour, places=1)
+        self.assertAlmostEqual(projection["l4MetadataTotalHours"], 3.2)
         self.assertNotIn("cpuMetadataTotalCU", projection)
 
     def test_vision_fallback_saves_only_the_projected_eligible_routine_reads(self):
@@ -206,6 +217,7 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual(metrics["sampleCounts"], {"routine": 2, "metadata-l4": 4})
             self.assertAlmostEqual(metrics["projectedTotalCU"], 21.75)
 
+    @patch.dict(rolling.PHASE1_FOLD, clear=True)
     def test_pilot_projection_charges_escalated_pages_to_the_hard_route(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
@@ -232,6 +244,7 @@ class ScopeTest(unittest.TestCase):
         # Both failed pages took broadsheet time too, so the route has 11 timing samples, not 9.
         self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 89 / 11 + 9 + 1, places=3)
 
+    @patch.dict(rolling.PHASE1_FOLD, clear=True)
     def test_pilot_projection_times_a_route_whose_every_page_escalated(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()

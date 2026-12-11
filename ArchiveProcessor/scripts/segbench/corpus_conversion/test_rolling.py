@@ -85,6 +85,12 @@ class RollingTest(unittest.TestCase):
         self.addCleanup(self.scratch.cleanup)
         self.state = Path(self.scratch.name) / "private"
 
+    def test_phase1_reads_broadsheets_whole_on_the_hard_route(self):
+        self.assertEqual(rolling.route_for({"kind": "newspapers"}), "hard")
+        self.assertEqual(rolling.route_for({"route": "broadsheet", "sha256": "a" * 64}), "hard")
+        self.assertEqual(rolling.fold_routes({"routine": 5, "hard": 2, "broadsheet": 1}), {"routine": 5, "hard": 3})
+
+    @patch.dict(rolling.PHASE1_FOLD, clear=True)
     def test_routing(self):
         self.assertEqual(rolling.route_for({"kind": "newspapers"}), "broadsheet")
         self.assertEqual(rolling.route_for({"kind": "handwritten"}), "hard")
@@ -408,6 +414,7 @@ class RollingTest(unittest.TestCase):
         with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaises(KeyError):
             worker.process([pages[4]["sha256"]], "w49-results-1.jsonl")
 
+    @patch.dict(rolling.PHASE1_FOLD, clear=True)
     def test_failed_broadsheet_page_escalates_to_hard_in_the_same_run(self):
         pages = [page(0, kind="broadsheet"), page(1, kind="broadsheet"), page(2)]
         runtime = FailingRuntime({(pages[1]["sha256"], "broadsheet"): ["loop"]})
@@ -440,7 +447,7 @@ class RollingTest(unittest.TestCase):
         self.assertEqual(rolling.ROUTES["hard"].gpu, "L4")
         self.assertEqual(rolling.ROUTES["hard"].model, rolling.ROUTES["routine"].model)
         self.assertEqual({route.gpu for route in rolling.RUNTIME_ROUTES.values()}, {"L4"})
-        self.assertEqual(set(rolling.RUNTIME_ROUTES), {"routine", "hard", "broadsheet", "metadata-l4"})
+        self.assertEqual(set(rolling.RUNTIME_ROUTES), {"routine", "hard", "broadsheet", "metadata-l4", "probe-l4"})
 
     def test_transient_failure_retries_the_same_route_once(self):
         pages = [page(1)]

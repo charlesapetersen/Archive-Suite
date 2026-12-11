@@ -17,49 +17,92 @@ VLLM = "vllm==0.31.0"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+# Serving profiles for a card under 40 GB, fastest first. The pilot's bf16 weights left the L4 room for only 8
+# sequences in eager mode, about 360 pages an hour, where the same model read 3,899 an hour batched on a larger
+# card (W49.colab-corpus-convert-approach-review, lever 1). fp8 weights free about 9 GB for the batch and CUDA
+# graphs. If that profile will not start, the measured bf16 settings (58,088 cache tokens) are the fallback.
+SMALL_CARD_PROFILES = (
+    ("fp8-weights-32", ["--quantization", "fp8", "--max-num-seqs", "32", "--gpu-memory-utilization", "0.92"]),
+    ("bf16-eager-8", ["--max-num-seqs", "8", "--gpu-memory-utilization", "0.95", "--enforce-eager"]),
+)
+SERVING = {}
+KV_TOKENS = re.compile(r"GPU KV cache size: ([0-9,]+) tokens")
+
+
+def _serve(args, url, log_path, offset):
+    with log_path.open("ab") as log:
+        server = subprocess.Popen(args, stdout=log, stderr=log)
+    deadline = time.monotonic() + 900  # CUDA graph capture adds a few minutes to the start.
+    while server.poll() is None and time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url + "/health", timeout=10) as reply:
+                if reply.status == 200:
+                    text = log_path.read_bytes()[offset:].decode(errors="replace")
+                    found = KV_TOKENS.findall(text)
+                    return int(found[-1].replace(",", "")) if found else None
+        except OSError:
+            time.sleep(5)
+    if server.poll() is None:
+        server.terminate()
+        try:
+            server.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+    return False
+
+
 def start_server(model: str, *, layout: bool = False, text_only: bool = False) -> str:
-    """Start the same local vLLM interface used by the institutional compute kit."""
+    """Start the same local vLLM interface used by the institutional compute kit, once per runtime."""
+    url = "http://127.0.0.1:8000"
+    if SERVING:
+        if SERVING["model"] != model:
+            raise RuntimeError("A different model already serves this runtime")
+        return url
     os.environ.update(HF_HOME="/content/hf", XDG_CACHE_HOME="/content/cache",
                       VLLM_WORKER_MULTIPROC_METHOD="spawn")
     install = [sys.executable, "-m", "pip", "install", "-q", VLLM, "pillow"]
     if layout:
         from institutional import news_layout
         install.extend([f"newspaper-ocr=={news_layout.NPO_VERSION}", "doclayout-yolo"])
-    url = "http://127.0.0.1:8000"
     args = [
         sys.executable, "-m", "vllm.entrypoints.openai.api_server",
         "--model", model, "--host", "127.0.0.1", "--port", "8000", "--max-model-len", "16384",
         "--limit-mm-per-prompt", '{"image":0}' if text_only else '{"image":1}',
     ]
     if layout:
-        args.extend(["--max-num-seqs", "24", "--gpu-memory-utilization", "0.80",
-                     "--speculative-config", '{"method":"mtp","num_speculative_tokens":1}'])
+        profiles = (("layout-24", ["--max-num-seqs", "24", "--gpu-memory-utilization", "0.80",
+                                   "--speculative-config", '{"method":"mtp","num_speculative_tokens":1}']),)
     else:
         # An fp8 KV cache, as the institutional kit's Qwen presets that the bench scored use (models.sh).
         args.extend(["--kv-cache-dtype", "fp8"])
         memory = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
                                          text=True).split()[0]
         if int(memory) < 40000:
-            # On a 24 GB L4, Qwen3.5-9B's 17.7 GiB of weights left 0.45 GiB of KV cache at 0.92 and 24 sequences,
-            # short of one 16,384-token request. These settings were measured to start with 58,088 cache tokens.
-            args.extend(["--max-num-seqs", "8", "--gpu-memory-utilization", "0.95", "--enforce-eager"])
+            profiles = SMALL_CARD_PROFILES
         else:
-            args.extend(["--max-num-seqs", "24", "--gpu-memory-utilization", "0.92"])
-    with (RUNTIME_ROOT / "w49-engine.log").open("ab") as log:
+            profiles = (("bf16-24", ["--max-num-seqs", "24", "--gpu-memory-utilization", "0.92"]),)
+    log_path = RUNTIME_ROOT / "w49-engine.log"
+    with log_path.open("ab") as log:
         subprocess.run(install, stdout=log, stderr=log, check=True, timeout=600)
-        server = subprocess.Popen(args, stdout=log, stderr=log)
-    deadline = time.monotonic() + 600
-    while server.poll() is None and time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(url + "/health", timeout=10) as reply:
-                if reply.status == 200:
-                    return url
-        except OSError:
+    for name, extra in profiles:
+        offset = log_path.stat().st_size
+        tokens = _serve([*args, *extra], url, log_path, offset)
+        if tokens is not False:
+            SERVING.update(model=model, profile=name, seqs=int(extra[extra.index("--max-num-seqs") + 1]),
+                           kvTokens=tokens)
+            print("W49_SERVING " + json.dumps(SERVING, sort_keys=True), flush=True)
+            return url
+        print(f"W49_SERVING_FAILED {name}", flush=True)
+        # The engine core is a child process; let it give the card back before the next profile loads.
+        for _ in range(24):
+            used = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                                           text=True).split()[0]
+            if int(used) < 1024:
+                break
             time.sleep(5)
-    if server.poll() is None:
-        server.terminate()
     # The Mac keeps this tail in its private state, so a failed start can be diagnosed without a rerun.
-    tail = (RUNTIME_ROOT / "w49-engine.log").read_text(errors="replace").splitlines()[-40:]
+    tail = log_path.read_text(errors="replace").splitlines()[-40:]
     print("\n".join(tail), flush=True)
     raise RuntimeError("Local OCR engine startup failed")
 
@@ -115,7 +158,8 @@ class Reader:
         with ZipFile(RUNTIME_ROOT / "w49-images.zip") as bundle, (
             RUNTIME_ROOT / filename
         ).open("xb") as results:
-            executor = ThreadPoolExecutor(max_workers=12)
+            # Half again the server's sequences keeps its batch full while replies are parsed and written.
+            executor = ThreadPoolExecutor(max_workers=max(12, SERVING.get("seqs", 8) * 3 // 2))
             try:
                 jobs = {executor.submit(self._read, bundle, sha): sha for sha in keys}
                 held = []  # 'error' means no answer. A run of them is a dead server, not a set of bad pages.

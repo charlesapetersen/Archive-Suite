@@ -14,7 +14,7 @@ import rolling
 
 
 BATCH_ITEMS = 500
-SLICE_ITEMS = 12
+SLICE_ITEMS = 64  # metadata_remote.SLICE_ITEMS
 MAX_SLICE_BYTES = 16 * 1024 * 1024
 MAX_REPLY_BYTES = 300_000
 
@@ -166,7 +166,7 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                         "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
                     )
                     try:
-                        transport.execute(session, code, deadline - 45, limit=600)
+                        transport.execute(session, code, deadline - 45, limit=1500)
                     except rolling.RollingError:
                         try:
                             transport.download(session, "w49-metadata-results.jsonl", download, deadline)

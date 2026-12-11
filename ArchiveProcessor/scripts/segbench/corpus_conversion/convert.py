@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import tempfile
 
 from assemble import assemble, preflight_output
@@ -35,7 +36,7 @@ def estimate(summary, files):
     if not completed:
         return {"classifiedPages": 0, "complete": False}
     scale = summary["inventoryPages"] / completed
-    for name, observed in summary["routes"].items():
+    for name, observed in rolling.fold_routes(summary["routes"]).items():
         count = round(observed * scale)
         route = rolling.ROUTES[name]
         hours += count / route.pages_per_hour
@@ -93,37 +94,63 @@ def transcribe(manifest, state, transport, *, cap, vision):
     return {**cloud, **local}
 
 
-def read_metadata(manifest, state, transport, transcripts, *, cap):
+DECADE = re.compile(r"[0-9]{3}0s")
+
+
+def model_need(row):
+    """(container kind, needs a date) for an item Phase 1 sends to the model, or None to file it from its tags.
+
+    Owner, 2026-12-10: model metadata only for items that need a date or label. A Box or Folder label needs its
+    label read; an undated item, one whose tags conflict and a decade-only date need a date. An item that already
+    carries a year keeps its tags and gets no model fields in Phase 1 (Phase 2 reads everything).
+    """
+    tags = metadata.merge(row["tags"], row["colour"])
+    date = tags["documentFields"].get("documentDate")
+    needs_date = not date or bool(tags.get("conflicts"))
+    kind = row["itemType"] if row["itemType"] in {"box", "folder"} else None
+    decade = bool(date) and DECADE.fullmatch(str((date.get("value") or {}).get("date", ""))) is not None
+    return (kind, needs_date) if kind or needs_date or decade else None
+
+
+def metadata_context(manifest, state, transcripts, results):
+    """Yield (row, text, neighbours, need) for each item the model reads; file the rest in `results` from tags."""
     groups = defaultdict(list)
     for entry in manifest["entries"]:
         groups[str(Path(entry["relativePath"]).parent)].append(entry)
-    def context():
-        for group in groups.values():
-            text = [document_text(row, state, transcripts) for row in group]
-            for index, row in enumerate(group):
-                neighbours = tuple((name, text[other]) for name, other in
-                                   (("P1", index - 1), ("N1", index + 1)) if 0 <= other < len(group))
-                yield row, text[index], neighbours
+    for group in groups.values():
+        needs = [model_need(row) for row in group]
+        text = [document_text(row, state, transcripts) for row in group] if any(needs) else None
+        for index, row in enumerate(group):
+            if needs[index] is None:
+                results[row["relativePath"]] = {"fields": {}, "route": None, "tagsOnly": True}
+                continue
+            neighbours = tuple((name, text[other]) for name, other in
+                               (("P1", index - 1), ("N1", index + 1)) if 0 <= other < len(group))
+            yield row, text[index], neighbours, needs[index]
 
+
+def metadata_requests(manifest, state, batch, temp):
+    requests = []
+    for row, text, neighbours, (kind, needs_date) in batch:
+        context_key = json.dumps([row["sha256"], row["relativePath"], text, neighbours], ensure_ascii=True)
+        opaque = hashlib.sha256(context_key.encode()).hexdigest()
+        image = None
+        if kind or needs_date:
+            image = Path(temp) / (opaque + ".jpg")
+            upload = next(upload_rows({**manifest, "entries": [row]}, state))
+            image.write_bytes(upload["image"]())
+        requests.append(Request(opaque, text, neighbours, kind, image, needs_date))
+    return requests
+
+
+def read_metadata(manifest, state, transport, transcripts, *, cap):
     results = {}
-    pending = context()
-    while batch := list(islice(pending, 500)):
+    pending = metadata_context(manifest, state, transcripts, results)
+    while batch := list(islice(pending, BATCH_ITEMS)):
         with tempfile.TemporaryDirectory(dir=state) as temp:
-            requests = []
-            for row, text, neighbours in batch:
-                tags = metadata.merge(row["tags"], row["colour"])
-                needs_date = not tags["documentFields"].get("documentDate") or bool(tags.get("conflicts"))
-                kind = row["itemType"] if row["itemType"] in {"box", "folder"} else None
-                context_key = json.dumps([row["sha256"], row["relativePath"], text, neighbours], ensure_ascii=True)
-                opaque = hashlib.sha256(context_key.encode()).hexdigest()
-                image = None
-                if kind or needs_date:
-                    image = Path(temp) / (opaque + ".jpg")
-                    upload = next(upload_rows({**manifest, "entries": [row]}, state))
-                    image.write_bytes(upload["image"]())
-                requests.append(Request(opaque, text, neighbours, kind, image, needs_date))
+            requests = metadata_requests(manifest, state, batch, temp)
             batch_results = run_metadata(requests, state, transport, cap=cap)
-            for (row, _, _), request in zip(batch, requests, strict=True):
+            for (row, *_), request in zip(batch, requests, strict=True):
                 record = batch_results[request.id]
                 results[row["relativePath"]] = {"fields": record["result"], "route": record["model"],
                                                 **({"unread": True} if record.get("unread") else {})}
@@ -241,7 +268,7 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
             measured_rows[route] += 1
     selected_model = rolling.RUNTIME_ROUTES[metadata_route].model
     measured_rows[metadata_route] = sum(row["route"] == selected_model for row in model_fields.values())
-    needed = {**summary["routes"], metadata_route: total_items}
+    needed = {**rolling.fold_routes(summary["routes"]), metadata_route: total_items}
     # Pages a route could not read also cost a hard read in the full run. Charge the pilot's escalation share.
     escalated = escalations(state, transcripts)
     for route, (moved, attempted) in escalated.items():
@@ -288,7 +315,8 @@ def cloud_pilot(manifest, state, args, summary, *, vision=None, vision_digest=No
                       scratch=True, page_state=state)
     if output["verified"] != len(scope["entries"]):
         raise ValueError("live pilot catalogue is incomplete")
-    metrics = measured_projection(state, summary, len(manifest["entries"]), "metadata-l4", transcripts, model_fields)
+    model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
+    metrics = measured_projection(state, summary, model_items, "metadata-l4", transcripts, model_fields)
     # Owner, 2026-12-10: pages the last reader could not read are recorded, not escalated.
     metrics["unreadablePages"] = sum(1 for row in transcripts.values() if row.get("unreadable"))
     metrics["unreadMetadataItems"] = sum(1 for row in model_fields.values() if row.get("unread"))
@@ -296,6 +324,45 @@ def cloud_pilot(manifest, state, args, summary, *, vision=None, vision_digest=No
                "inventorySHA256": hashlib.sha256((state / "corpus-manifest.json").read_bytes()).hexdigest()}
     atomic_json(state / "live-pilot-receipt.json", receipt)
     return receipt
+
+
+class _NoNewReads(rolling.ColabTransport):
+    """The probe re-reads only pilot pages that already have a reading; it never opens a runtime to fill one."""
+
+    def reserve(self, route, page_count):
+        raise rolling.RollingError("a pilot page has no reading yet; rerun cloud-pilot before probing")
+
+
+def probe_serving(manifest, state, summary, args):
+    import probe
+
+    scope = pilot_scope(manifest, state, 100)
+    transcripts = transcribe(scope, state, _NoNewReads(state), cap=args.cap, vision={})
+    transport = rolling.ColabTransport(state)
+    with tempfile.TemporaryDirectory(dir=state) as temp:
+        tags_only = {}
+        requests = metadata_requests(scope, state, list(metadata_context(scope, state, transcripts, tags_only)), temp)
+        measures, replies = probe.run_probe(scope, state, transport, transcripts, requests, cap=args.cap)
+    serving = measures.get("serving", {})
+    label = f"qwen3.5-9b-colab-l4-{serving.get('profile', 'unknown')}-{args.label_date}"
+    truth, _ = probe.score_truth(replies, args.bench_out / label, label, serving)
+    truth["throughput"] = {"pages": measures["truth"]["pages"], "wall_s": round(measures["truth"]["seconds"], 1),
+                           "pages_per_hour_per_gpu": round(3600 * measures["truth"]["pages"] / measures["truth"]["seconds"], 1)}
+    atomic_json(args.bench_out / label / "summary.json", truth)
+    measures["truthNES96"] = truth["accuracy_96"]
+    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:
+        journal = {row["sha256"]: row for row in rolling.read_rows(handle)}
+    model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
+    projection = probe.probe_projection(state, summary, model_items, measures, journal)
+    receipt_path = state / "live-pilot-receipt.json"
+    receipt = load(receipt_path)
+    receipt.setdefault("pilotMetrics", receipt["metrics"])
+    receipt["metrics"] = {**projection, "unreadablePages": receipt["pilotMetrics"].get("unreadablePages"),
+                          "unreadMetadataItems": receipt["pilotMetrics"].get("unreadMetadataItems")}
+    receipt["probe"] = {"serving": serving, "label": label}
+    atomic_json(state / f"probe-receipt-{args.label_date}.json", {"measures": measures, "projection": projection})
+    atomic_json(receipt_path, receipt)
+    return {"measures": measures, "projection": projection}
 
 
 def main():
@@ -318,6 +385,10 @@ def main():
     pilot.add_argument("--scratch-summary", type=Path, required=True)
     pilot.add_argument("--vision-fallback", action="store_true")
     pilot.add_argument("output", type=Path)
+    serving = sub.add_parser("probe")
+    serving.add_argument("--cap", type=float, default=rolling.CAP)
+    serving.add_argument("--label-date", required=True)
+    serving.add_argument("--bench-out", type=Path, required=True)
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
     full.add_argument("output", type=Path)
@@ -363,6 +434,8 @@ def main():
             projection = estimate(summary, len(manifest["entries"]))
             if not projection["complete"]:
                 raise ValueError("complete Stage 1 classification before launching Colab")
+            elif args.command == "probe":
+                result = probe_serving(manifest, state, summary, args)
             elif args.command == "cloud-pilot":
                 vision, vision_digest = {}, None
                 if args.vision_fallback:
