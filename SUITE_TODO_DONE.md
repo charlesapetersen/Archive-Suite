@@ -22237,3 +22237,9 @@ No migration written: nothing to migrate.
   Strict NES against the shipped crops, L9 (15 pages) / clippings (15 plan pages of 19; 4 fall back to whole): Vision text where the crops sit +0.2 [-0.0, +0.7] / +1.0 [-0.0, +3.0], a tie, so the predeclared test is **not met**; Vision text after its nearest region +1.0 [+0.5, +1.5] / +1.0 [-0.1, +2.6]; merged into the nearest region and re-read +1.3 [+0.1, +2.4] / +3.2 [+0.1, +7.0]; dropping the lines +1.4 [+0.7, +2.3] on L9 but +1.3 missed words per 100. The order cost is placement, not the reader. Under the synthesis rule the cheap hybrid is filed as `W52.newspaper-outside-near` (blocked on W40.h4, behind the freeze), merged recorded there as the alternative. ArchiveOCRBench's newspaper-partition note carries the figures (published copy behind until an interactive session republishes).
   Bench cache: kept `newspaper-outside-lines/{l9,clippings}/*/outside.json`, `reads/` and the lists (340 KB + JSON, enough to rescore); the merged crop images and the compiled tool went to the Trash (rebuildable with `newspaper_outside_lines.sh`).
   <!-- /W46.p22-newspaper-outside-lines -->
+
+### W49.proc-arch-review · 2026-12-10 · delta through `72f7c0b2a`
+
+Reviewed `a315ac36d..72f7c0b2a`, the routine cadence pass after the 8 December pass: 14 macOS Processor source commits plus ProcessorCore and one shared ArchiveCore change (Claude Fable 5.1, one Opus 5.5 companion reader; Codex was out of credits and Gemini's weekly window at 0%, so Codex re-reads this delta on its next turn). Filed S-245–S-248 for failing-test-first verification. Record: `old/W49.proc-arch-review-20261210-72f7c0b2a.md`.
+No migration written: nothing to migrate.
+<!-- /W49.proc-arch-review-20261210-72f7c0b2a -->
