@@ -291,7 +291,6 @@ class CaptureViewModel internal constructor(
                 !(it.type == GroupType.DOCUMENT && it.groupId == currentGroupId) }.toList().forEach { i ->
                 runCatching { i.file.delete() }; items.remove(i)
             }
-            if (rosterWithdrawn) persist()
             if (items.isNotEmpty()) statusMessage = "Restored ${items.size} photo(s) from last session"
             // S-253: name what is gone, with iOS's count and wording (CaptureQueue.restore's `missing`).
             val lost = r.missing.count { it.state != UploadState.UPLOADED || it.needsResend }
@@ -306,6 +305,8 @@ class CaptureViewModel internal constructor(
             if (tagGroup != null && items.any { it.groupId == tagGroup && it.type == GroupType.DOCUMENT }) {
                 pendingTagGroupId = tagGroup
             }
+            // S-254: save after the sheet target is restored (iOS's order), or the amended roster's save drops it.
+            if (rosterWithdrawn) persist()
         }
         // Self-heal orphans: capture files on disk not tracked by the restored session (session.json can
         // lag/corrupt across a crash) would otherwise never be shown, uploaded, or cleaned up. Re-adopt

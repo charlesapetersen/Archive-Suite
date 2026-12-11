@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.io.File
 
-/** S-253: a relaunch whose saved session lists a page that is gone from the phone. Scratch app storage. */
+/** S-253 and S-254: a relaunch whose saved session lists a page that is gone from the phone. Scratch app storage. */
 @RunWith(RobolectricTestRunner::class)
 class CaptureRestoreMissingTest {
     private val app = RuntimeEnvironment.getApplication()
@@ -70,5 +70,13 @@ class CaptureRestoreMissingTest {
         val vm = relaunch(emptyList())
         waitUntil("restored") { vm.items.isNotEmpty() }
         assertNull(vm.restoreWarning)
+    }
+
+    @Test fun rosterSaveAtRelaunchKeepsTheTagSheetGroup() {
+        val vm = relaunch(listOf(page(2, "gdoc", UploadState.PENDING, onDisk = false)))
+        assertEquals("gheld", vm.pendingTagGroupId)
+        // The save that carries the amended roster is the only one queued during init.
+        waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "1,3" }
+        assertEquals("gheld", store.load()?.pendingTagGroupId)
     }
 }

@@ -3201,7 +3201,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** the app is killed with the tag sheet open on a group; on relaunch a missing page forces a roster withdrawal (S-226) and the queued save snapshots `pendingTagGroupId` as null. Killed again before another save, the next relaunch does not reopen the sheet. Nothing is lost: the group still shows through `needsReview` or as the current segment, and the operator finds Review or End segment again. S4.
 - **Would confirm it:** a unit test restoring a manifest with a pending tag group and a missing page of an ended segment; confirmed if the manifest saved during `init` has no `pendingTag` entry.
 - **Would clear it:** a later save in `init` or `resumeUploads()` always runs before the operator can be interrupted.
-- **Status:** `open` · `W49.comp-s254-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s254-verify`). Confirmed on unpatched code by `CaptureRestoreMissingTest.rosterSaveAtRelaunchKeepsTheTagSheetGroup`: the amended roster's save had no `pendingTag`. The save now follows the tag-sheet restore, as on iOS.
 
 ### S-255 · A page reclassified off a staged segment stays in that segment and the operator is not told
 

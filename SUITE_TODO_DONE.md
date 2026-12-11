@@ -22349,3 +22349,8 @@ No migration written: nothing to migrate.
   Fix: the view model counts restored pages that are gone and never confirmed by the Mac (iOS `CaptureQueue.restore`'s `missing` rule: not uploaded, or a resend pending) and sets `restoreWarning` with iOS's exact wording ("N photo(s) from the last session is/are no longer on this phone and never reached the Mac. Retake it/them if the document is still at hand."); `CaptureScreen` shows it as a "Photos missing" dialog with OK, like iOS's alert. No migration written: nothing to migrate.
   Tests: Android `assembleDebug` + 153 unit tests pass (three new: singular, plural, none). Bench cache: none used.
   <!-- /W49.comp-s253-verify -->
+- [x] **W49.comp-s254-verify — Restore the Android tag sheet's group before the relaunch roster save [S]** · §Archive Processor — pipeline simplification, unification & architecture (owner, 2026-11-24) (lane: processor) (uses: build) — SHIPPED 2026-12-10 ([S-254](verification/SUSPECTS.md)).
+  Confirmed on unpatched code: `CaptureRestoreMissingTest.rosterSaveAtRelaunchKeepsTheTagSheetGroup` saved a session with the tag sheet open on `gheld` and a lost page of ended segment `gdoc`; after relaunch the view model held `gheld`, but the save carrying the amended roster (`1,3`) had no `pendingTag` (expected `gheld`, was null), so a second kill would not reopen the sheet.
+  Fix: `CaptureViewModel` init queues the roster save after the tag-sheet target is restored, iOS's order (`CaptureQueue.restore` sets `pendingTagGroupId` before `persist()`). No migration written: nothing to migrate.
+  Tests: Android `assembleDebug` + 154 unit tests pass (one new). Bench cache: none used.
+  <!-- /W49.comp-s254-verify -->
