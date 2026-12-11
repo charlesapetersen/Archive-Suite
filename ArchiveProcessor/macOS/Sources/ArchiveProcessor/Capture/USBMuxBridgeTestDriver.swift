@@ -618,7 +618,8 @@ extension USBMuxBridgeTestDriver {
                 do {
                     try await exercise()
                     try await exerciseWiFiFinish(root: root)
-                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\n"
+                    try await exercisePhoneSessionComplete()
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\n"
                 } catch {
                     report = "FAILED: \(error)\n"
                 }
@@ -802,6 +803,36 @@ extension USBMuxBridgeTestDriver {
                       "S-123 Wi-Fi Finish: held=\(heldBeforePage), open until zero=\(keptOpenUntilZero), "
                       + "card after zero=\(cardAfterZero), late page warning=\(lateNotice), backup matches=\(backedUp), "
                       + "staged both=\(stagedBoth), filed both=\(filedBoth), filed first=\(filedText.contains(firstText))")
+        }
+
+        /// S-222: `POST /session/complete` and the relay's session-complete marker (`completeRelaySession`) hold an open
+        /// group while a direct Wi-Fi heartbeat still reports a page pending, as Finish does, and the phone retries.
+        private static func exercisePhoneSessionComplete() async throws {
+            let session = CaptureSession()
+            let server = try await listen(session)
+            defer { server.stop() }
+            let sender = UUID()
+            let group = "wifi-session-complete"
+            let photo = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": group, "X-Seq": "1", "X-Type": "document"], body: try makeJPEG())
+            try check(try await direct(port: session.listenPort, request: photo) == 200, "S-222 page 1 acknowledged")
+            let pending = request("POST", "/phone/status", token: session.lanToken, headers: status(sender, revision: 1, pending: 1))
+            try check(try await direct(port: session.listenPort, request: pending) == 200
+                        && session.phonePendingActive && session.relayPhonePendingCount == 0 && session.aoaPhonePendingCount == 0,
+                      "S-222 only a Wi-Fi heartbeat holds a page")
+            let complete = request("POST", "/session/complete", token: session.lanToken)
+            // The scratch backup restores the earlier cable test's open card, so only this group's card is asked about.
+            let lanStatus = try await direct(port: session.listenPort, request: complete)
+            let lanHeld = lanStatus == 500 && !session.completedDocGroups.contains(group) && session.pendingTagGroup?.id != group
+            let relayHeld = !session.completeRelaySession() && !session.completedDocGroups.contains(group)
+            try check(lanHeld && relayHeld,
+                      "S-222 a phone's session-complete waits for Wi-Fi's pending page: LAN held=\(lanHeld) (\(lanStatus)), relay held=\(relayHeld)")
+            let zero = request("POST", "/phone/status", token: session.lanToken, headers: status(sender, revision: 2, pending: 0))
+            try check(try await direct(port: session.listenPort, request: zero) == 200 && !session.phonePendingActive,
+                      "S-222 the phone drains")
+            try check(try await direct(port: session.listenPort, request: complete) == 200
+                        && session.completedDocGroups.contains(group),
+                      "S-222 the retried session-complete closes the drained group")
         }
 
         private static func listen(_ session: CaptureSession) async throws -> CaptureServer {

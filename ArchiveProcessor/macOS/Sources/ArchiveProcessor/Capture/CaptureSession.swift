@@ -243,7 +243,7 @@ final class CaptureSession: ObservableObject {
     /// A relay marker can request the headless Finish button before it is safe to complete the groups.
     /// In production the marker only surfaces cards, once the relay has drained.
     func completeRelaySession() -> Bool {
-        if relayPhonePendingCount > 0 {
+        if phonePendingActive {
             startHeadlessFinalizeIfRequested()
             return false
         }
@@ -1561,9 +1561,11 @@ final class CaptureSession: ObservableObject {
 
     /// Finish (`POST /session/complete`): surface the tag card for any document segment still open — e.g.
     /// the last segment if the operator finished without tapping End segment — so nothing is stranded.
+    /// Refused while any transport still reports pages pending (`phonePendingActive`: Wi-Fi heartbeats, relay holds and
+    /// the cable ledger), the rule Finish waits on, so the phone retries (W49.proc-s222-verify).
     @discardableResult
     func completeAllOpenDocGroups() -> Bool {
-        guard clearPhase != "committed", relayPhonePendingCount == 0, aoaPhonePendingCount == 0 else { return false }
+        guard clearPhase != "committed", !phonePendingActive else { return false }
         var newlyCompleted: [String] = []
         for g in groups where g.type == .document && !resolvedGroupIds.contains(g.id)
             && !filedGroupIds.contains(g.id) {
