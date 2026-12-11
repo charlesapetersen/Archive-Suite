@@ -64,6 +64,10 @@ audit passed in Light and Dark, by launch argument and by setting, with none of 
 
 - Archive Capture keeps reporting a pending handoff after the final photo receipt. It reports zero after the Mac acknowledges End segment on Wi-Fi or cable, or after Drive accepts the Cloud completion marker. [Verification record](../verification/SUSPECTS.md#s-189--iphone-can-report-a-drained-queue-before-the-final-segment-reaches-the-mac) (accepted: fixed by W50.rc2-comp-s189-verify)
 
+## FIXED (2026-12-10) — A page lost before a relaunch could hold its Cloud segment forever
+
+- Archive Capture now takes an unconfirmed page whose photo is gone when the app relaunches out of its ended segment's saved page list, as deleting it would, so the Mac applies the segment's tags to the pages that did arrive instead of waiting until Finish forces the group closed. [Verification record](../verification/SUSPECTS.md#s-226--a-page-missing-at-relaunch-stays-in-the-cloud-segment-roster-so-the-mac-waits-for-it-forever) (accepted: fixed by W49.comp-s226-verify)
+
 ## FIXED (2026-12-07) — Removing a queued page could strand Cloud segment tags
 
 - Archive Capture updates the saved page list when an operator deletes an unconfirmed page or moves a page to another group after End Segment. The retained pages keep the segment’s date and quality when the Mac opens its tag card. [Verification record](../verification/SUSPECTS.md#s-190--removing-a-queued-page-can-strand-cloud-segment-tags) (accepted: fixed by W50.rc2-comp-s190-verify)

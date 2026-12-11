@@ -409,6 +409,33 @@ enum FileRelayTestDriver {
                 "held=\(held) drained=\(drained), deferred: \(first.segmentsDeferred), retry: \(retry.segmentsDeferred)")
         }
 
+        // S-226: the marker comes from the iOS queue restored after an unconfirmed page's photo went missing.
+        if let path = env["FILERELAY_S190_FIXTURES"] {
+            let group = "g1"
+            let dir = caseDir("s226-missing")
+            let scratch = CaptureSession(backupRootOverride: dir.appendingPathComponent("backup"))
+            scratch.beginStageSessionForTest()
+            let store = LocalDirectoryStore(dir: dir)
+            let marker = RelayObjectFormat.segmentName(group: group)
+            let receiver = FileRelayReceiver(
+                session: scratch, token: "S190", epoch: epoch, store: store,
+                processedURL: dir.appendingPathComponent("processed.json")
+            )
+            receiver.prepareForTest()
+            writePhoto(dir, group, 1, "document", fixtureToken: "S190")
+            _ = await receiver.scanOnce()   // the surviving page arrives before End segment
+            let fixture = URL(fileURLWithPath: path).appendingPathComponent("s226-missing").appendingPathComponent(marker)
+            let copied = (try? fm.copyItem(at: fixture, to: dir.appendingPathComponent(marker))) != nil
+            let first = await receiver.scanOnce()
+            let retry = await receiver.scanOnce()
+            let page = scratch.photos.first
+            let applied = first.segmentsApplied == [group] && scratch.pendingTagGroup?.id == group
+                && scratch.photos.count == 1 && page?.quality == "Q2" && page?.year == 1968 && page?.month == 3
+                && !has(dir, marker)
+            rec("S-226 missing at relaunch: surviving page gets its segment tags", copied && applied,
+                "copied=\(copied), deferred: \(first.segmentsDeferred), retry: \(retry.segmentsDeferred)")
+        }
+
         // ── Case 8: traversal + epoch guards (A2 publish, A10 filename==body, wrong-epoch ignored) ──
         do {
             let d = caseDir("c8"); let r = makeRcv(d)

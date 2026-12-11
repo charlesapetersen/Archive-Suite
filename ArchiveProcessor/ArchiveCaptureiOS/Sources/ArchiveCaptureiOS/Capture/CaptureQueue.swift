@@ -253,7 +253,8 @@ struct CaptureQueue {
         return true
     }
 
-    /// Amend the saved roster on an explicit edit. Received pages pruned from the queue still belong to it.
+    /// Amend the saved roster on an explicit edit or a photo lost before a relaunch. Received pages pruned from the
+    /// queue still belong to it.
     private mutating func withdrawFromEndedSegment(_ page: CapturedItem) {
         guard let tags = endedSegments[page.groupId], let seqs = tags.seqs?.split(separator: ",") else { return }
         let withdrawnSeq = Substring(String(page.seq))
@@ -539,6 +540,9 @@ struct CaptureQueue {
         for e in snap.endedSegments ?? [] {
             endedSegments[e.group] = SegTags(quality: e.quality, year: e.year, month: e.month, seqs: e.seqs)
         }
+        // S-226: a page the Mac never received whose photo is gone can never arrive, so it leaves its roster as a
+        // delete would; otherwise the Mac waits for it until Finish forces the group closed.
+        for page in missing where page.state != .uploaded { withdrawFromEndedSegment(page) }
         let keep: (CapturedItem) -> Bool = { [currentGroupId] in
             !($0.state == .uploaded && !($0.type == .document && $0.groupId == currentGroupId))
         }

@@ -298,6 +298,64 @@ test("S-190: withdrawal keeps other expected pages and discards a fully withdraw
     check(queue.reportableHeartbeatCount == 0, "a fully withdrawn segment releases the hold")
 }
 
+test("S-226: a page whose photo is gone at relaunch leaves the saved roster") {
+    var queue = makeQueue()
+    let received = queue.addDocument(fileURL: url("received"))
+    let lost = queue.addDocument(fileURL: url("lost"))
+    let group = received.groupId
+    queue.setState(received.id, .uploaded)
+    queue.pendingTagGroupId = group
+    _ = queue.endSegment(quality: "Q2", year: 1968, month: 3)
+    _ = queue.removeConfirmed(received)
+    check(queue.endedSegments[group]?.seqs == "1,2", "the roster names both pages before the relaunch")
+
+    var restored = makeQueue()
+    var missing: [CapturedItem] = []
+    try withScratchStore { store, _ in
+        check(store.save(queue.snapshot()), "the roster is saved")
+        missing = restored.restore(try XCTUnwrap(store.load()), fileExists: { $0.id != lost.id }).missing
+    }
+    check(missing.map(\.id) == [lost.id], "the lost page is reported")
+    let tags = try XCTUnwrap(restored.readySegment(group))
+    // Feed the phone's post-restore marker to the Processor's offline receiver test.
+    if let path = ProcessInfo.processInfo.environment["FILERELAY_S190_FIXTURES"] {
+        let folder = URL(fileURLWithPath: path).appendingPathComponent("s226-missing")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try RelayObjectFormat.encodeSegment(
+            token: "S190", epoch: "EP1", group: group, quality: tags.quality,
+            year: tags.year.map(String.init), month: tags.month.map(String.init), seqs: tags.seqs
+        ).write(to: folder.appendingPathComponent(RelayObjectFormat.segmentName(group: group)))
+    }
+    check(tags == .init(quality: "Q2", year: 1968, month: 3, seqs: "1"),
+          "the Mac is not asked to wait for a page that can never arrive: \(tags)")
+    check(restored.snapshot().endedSegments?.first?.seqs == "1", "the amended roster is what the next save writes")
+}
+
+test("S-226: a lost page the Mac already received, or a lost last page, keeps the rules of delete") {
+    var queue = makeQueue()
+    let received = queue.addDocument(fileURL: url("received"))
+    let stale = queue.addDocument(fileURL: url("stale"))
+    queue.setState(received.id, .uploaded)
+    queue.setState(stale.id, .uploaded)
+    queue.pendingTagGroupId = received.groupId
+    _ = queue.endSegment(quality: nil, year: 1970, month: nil)
+    var snap = queue.snapshot()
+    // A resend pending on a received page: the Mac holds it, so it stays in the roster.
+    snap.items = snap.items.map { var item = $0; if item.id == stale.id { item.needsResend = true }; return item }
+    var restored = makeQueue()
+    _ = restored.restore(snap, fileExists: { $0.id != stale.id })
+    check(restored.endedSegments[received.groupId]?.seqs == "1,2", "a received page stays: \(String(describing: restored.endedSegments[received.groupId]))")
+
+    var only = makeQueue()
+    let page = only.addDocument(fileURL: url("only"))
+    only.pendingTagGroupId = page.groupId
+    _ = only.endSegment(quality: "Q1", year: nil, month: nil)
+    var emptied = makeQueue()
+    _ = emptied.restore(only.snapshot(), fileExists: { _ in false })
+    check(emptied.endedSegments.isEmpty, "a segment whose every page is lost has no completion marker")
+    check(emptied.reportableHeartbeatCount == 0, "and holds nothing")
+}
+
 test("removeConfirmed keeps the open segment's pages and checks identity and state") {
     var q = makeQueue()
     let a = q.addDocument(fileURL: url("a"))

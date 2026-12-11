@@ -2944,7 +2944,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** If an unconfirmed page's JPEG is gone when the phone relaunches, its seq remains in the saved End-segment roster. The phone still sends the segment signal, but over Drive the Mac defers the segment until that seq arrives, which it never does. The tag card for the group only appears when Finish force-completes it, and the phone's segment tags may never be applied.
 - **Would confirm it:** On unpatched code, end a segment with one page still pending, remove that page's JPEG from the scratch session folder, relaunch, and scan the relay store with the FileRelay driver. Confirmed if the segment stays deferred after every surviving page has arrived.
 - **Would clear it:** Restore withdraws missing pages from the roster (as delete does) or the Mac accepts a roster whose missing seqs are known lost, and an intact roster still waits for its pages.
-- **Status:** `open` · `W49.comp-s226-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s226-verify`). Confirmed on unpatched code: the iOS queue's post-restore marker still listed the lost seq, and the real `FileRelayReceiver` deferred the segment after the surviving page arrived (`FileRelayTestDriver` case `S-226 missing at relaunch`); Android never amended the saved roster. Restore on both companions now withdraws an unconfirmed page whose photo is gone, as delete does; the S-190 intact-roster control stays green.
 
 ### S-227 · The Mac says "N more photo(s)" when the phone is only retrying an End-segment signal
 

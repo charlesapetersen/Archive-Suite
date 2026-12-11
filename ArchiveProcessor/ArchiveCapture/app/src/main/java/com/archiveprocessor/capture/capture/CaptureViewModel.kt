@@ -270,6 +270,12 @@ class CaptureViewModel internal constructor(
             // Restore segments ended-but-not-yet-acked so their completion signal is re-sent below (each
             // still gated on all its pages being uploaded), even across an app kill.
             r.endedSegments.forEach { endedSegments[it.group] = SegTags(it.quality, it.year, it.month, it.seqs) }
+            // S-226: a page the Mac never received whose photo is gone can never arrive, so it leaves its roster
+            // as a delete would; otherwise the Mac waits for it until Finish forces the group closed. The send
+            // waits for the amended roster to be saved, like any other roster edit (saved after the prune below).
+            val rosters = endedSegments.toMap()
+            r.missing.filter { it.state != UploadState.UPLOADED }.forEach(::withdrawFromEndedSegment)
+            val rosterWithdrawn = endedSegments != rosters
             // Items confirmed on the Mac before a crash are durably safe there — drop them so the phone
             // shows only what still needs sending. EXCEPT document pages still in the current (un-ended)
             // segment: those streamed as shot but aren't tagged yet (tags apply at End segment), so keep
@@ -278,6 +284,7 @@ class CaptureViewModel internal constructor(
                 !(it.type == GroupType.DOCUMENT && it.groupId == currentGroupId) }.toList().forEach { i ->
                 runCatching { i.file.delete() }; items.remove(i)
             }
+            if (rosterWithdrawn) persist()
             if (items.isNotEmpty()) statusMessage = "Restored ${items.size} photo(s) from last session"
             // Restore the sheet target independently of the active capture group. Review can open the
             // sheet for a held recovery group while the current document is still open for new shots.
@@ -830,7 +837,8 @@ class CaptureViewModel internal constructor(
 
     // ---- Grouping / finalize ----
 
-    /** Amend the saved roster on an explicit edit. Received pages pruned from [items] still belong to it. */
+    /** Amend the saved roster on an explicit edit or a photo lost before a relaunch. Received pages pruned
+     *  from [items] still belong to it. */
     private fun withdrawFromEndedSegment(page: CapturedItem) {
         val tags = endedSegments[page.groupId] ?: return
         val seqs = tags.seqs?.split(',') ?: return

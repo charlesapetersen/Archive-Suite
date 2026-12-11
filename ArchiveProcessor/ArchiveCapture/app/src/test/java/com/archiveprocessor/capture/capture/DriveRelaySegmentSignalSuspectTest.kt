@@ -51,6 +51,41 @@ class DriveRelaySegmentSignalSuspectTest {
         error("Timed out waiting for $what")
     }
 
+    /** S-226: an unconfirmed page whose photo is gone at relaunch can never reach the Mac, so it leaves the
+     *  roster as a delete would. A received page with a resend pending stays: the Mac holds it. */
+    @Test fun pageMissingAtRelaunchLeavesTheSavedCloudSegmentRoster() {
+        val drive = DriveRelayTransportTest.MockDrive().apply {
+            injectFolder(token)
+            injectFile(RelayObjectFormat.EPOCH_MARKER_NAME, token,
+                RelayObjectFormat.canonicalJson(mapOf("kind" to "epoch", "token" to token, "epoch" to "EP1")))
+        }
+        CaptureViewModel.driveClientForTest = DriveClient(drive) { "fake" }
+        val dir = File(app.filesDir, "capture").apply { mkdirs() }
+        fun page(seq: Int, state: UploadState, needsResend: Boolean = false) = CapturedItem(
+            seq.toLong(), File(dir, "img_$seq.jpg"), "gdoc", seq, GroupType.DOCUMENT, quality = "Q2", year = 1968,
+            month = 3, state = state, needsResend = needsResend
+        )
+        // Page 1 was received and pruned; pages 2 (never sent) and 3 (received, resend pending) lost their JPEGs.
+        assertTrue(store.save(listOf(page(2, UploadState.PENDING), page(3, UploadState.UPLOADED, needsResend = true)),
+            seq = 3, nextId = 4, currentGroupId = "gnext", pendingTagGroupId = null,
+            endedSegments = listOf(SessionStore.EndedSeg("gdoc", "Q2", 1968, 3, "1,2,3"))))
+
+        val restored = CaptureViewModel(app).also { models.add(it) }
+        waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "1,3" }
+        pair(restored)
+        waitUntil("Cloud completion marker") { drive.hasName(name) }
+        assertEquals("1,3", JSONObject(drive.media(name).single().toString(Charsets.UTF_8)).getString("seqs"))
+    }
+
+    @Test fun segmentWhosePagesAreAllMissingAtRelaunchIsDropped() {
+        val dir = File(app.filesDir, "capture").apply { mkdirs() }
+        val lost = CapturedItem(1L, File(dir, "img_1.jpg"), "gdoc", 1, GroupType.DOCUMENT, state = UploadState.FAILED)
+        assertTrue(store.save(listOf(lost), seq = 1, nextId = 2, currentGroupId = "gnext", pendingTagGroupId = null,
+            endedSegments = listOf(SessionStore.EndedSeg("gdoc", "Q1", null, null, "1"))))
+        CaptureViewModel(app).also { models.add(it) }
+        waitUntil("the empty segment leaves the saved session") { store.load()?.endedSegments?.isEmpty() == true }
+    }
+
     @Test fun deletedPageLeavesTheSavedCloudSegmentRoster() = checkEditedRoster(reclassify = false)
 
     @Test fun reassignedPageLeavesTheSavedCloudSegmentRoster() = checkEditedRoster(reclassify = true)

@@ -47,7 +47,9 @@ class SessionStore internal constructor(
                         val seqs: String? = null)
 
     data class Restored(val items: List<CapturedItem>, val seq: Int, val nextId: Long, val groupId: String?,
-                        val pendingTagGroupId: String?, val endedSegments: List<EndedSeg>)
+                        val pendingTagGroupId: String?, val endedSegments: List<EndedSeg>,
+                        /** Listed but their image file is gone: nothing to send, so left out of [items]. */
+                        val missing: List<CapturedItem> = emptyList())
 
     internal data class Loaded(val snapshot: Restored?, val unreadable: Boolean = false)
 
@@ -134,11 +136,12 @@ class SessionStore internal constructor(
             while (json.more()) require(json.next() in " \t\r\n")
             val arr = root.getJSONArray("items")
             val items = ArrayList<CapturedItem>(arr.length())
+            val missing = ArrayList<CapturedItem>()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val f = File(o.getString("path"))
-                if (!f.exists()) continue   // image file gone — skip (nothing to send)
-                items.add(
+                // Image file gone: nothing to send, but reported so its seq can leave an ended segment's roster.
+                (if (f.exists()) items else missing).add(
                     CapturedItem(
                         id = o.getLong("id"),
                         file = f,
@@ -173,7 +176,7 @@ class SessionStore internal constructor(
             Loaded(Restored(items, root.optInt("seq", items.size), nextId,
                 if (root.has("group")) root.getString("group") else null,
                 if (root.has("pendingTag")) root.getString("pendingTag") else null,
-                ended))
+                ended, missing))
         } catch (_: NoSuchFileException) {
             Loaded(null)
         } catch (_: Exception) {
