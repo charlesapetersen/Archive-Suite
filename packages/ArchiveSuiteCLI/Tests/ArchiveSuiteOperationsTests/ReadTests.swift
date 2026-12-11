@@ -255,6 +255,56 @@ struct ReadTests {
         #expect(throws: ReadFailure.notFound) { try fixture.result(request) }
     }
 
+    /// S-143: a grant added after a replacement snapshots its scopes still belongs to the predecessor policy,
+    /// so the replacement must wait for that scope's in-flight result before revoking it.
+    @Test func aReplacementFencesAScopeAddedAfterItsSnapshot() async throws {
+        let fixture = try Fixture()
+        _ = try fixture.writePDF("A.pdf", text: "firstscopeonly")
+        let second = fixture.dir.appendingPathComponent("SecondArchive")
+        try fixture.makeDirectory(second)
+        try FileManager.default.moveItem(at: try fixture.writePDF("B.pdf", text: "addedafterthesnapshot"),
+                                         to: second.appendingPathComponent("B.pdf"))
+        let secondGrant: [String: Any] = ["kind": "archive", "mode": "legacy", "path": second.path]
+        _ = try fixture.configure([fixture.archiveGrant()])
+        let service = fixture.service
+        let replacement = try JSONSerialization.data(withJSONObject: [fixture.archiveGrant()])
+        let snapshotted = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let writerFinished = DispatchSemaphore(value: 0)
+        let writer = Task.detached {
+            defer { writerFinished.signal() }
+            try ReadService.$afterScopeSnapshot.withValue({
+                snapshotted.signal()
+                _ = resume.wait(timeout: .now() + 4)
+            }) {
+                try service.replaceConfiguration(replacement)
+            }
+        }
+        let paused = await waitForSignal(snapshotted, seconds: 2)
+        try #require(paused)
+        let scopeB = try #require(fixture.configure([fixture.archiveGrant(), secondGrant]).last)
+        let request: ReadRequest = .archiveSearch(scope: scopeB, query: "addedafterthesnapshot", tag: nil,
+                                                  date: nil, container: nil, page: .init())
+        let delivering = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        let reader = Task.detached {
+            try service.publish(request) { _ in
+                delivering.signal()
+                guard release.wait(timeout: .now() + 4) == .success else { throw ReadFailure.unavailable }
+            }
+        }
+        let deliveryStarted = await waitForSignal(delivering, seconds: 2)
+        #expect(deliveryStarted)
+        resume.signal()
+        let replacedTooEarly = await waitForSignal(writerFinished, seconds: 0.3)
+        #expect(!replacedTooEarly)
+        release.signal()
+        try await reader.value
+        try await writer.value
+        #expect(try !fixture.cacheContains("addedafterthesnapshot"))
+        #expect(throws: ReadFailure.notFound) { try fixture.result(request) }
+    }
+
     @Test func utf8AndSerializedBudgetResumeExactly() throws {
         let key = SymmetricKey(size: .bits256)
         let encoder = PageEncoder(format: .json, key: key, binding: "original-request")

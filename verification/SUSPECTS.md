@@ -2263,7 +2263,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ReadService.replaceConfiguration` / `prepare` and `Storage.acquireAllLocks`.
 - **Suspected behaviour:** Configuration replacement snapshots scope IDs under one lock acquisition and reloads policy under a later acquisition. A grant added between those steps and omitted from the replacement belongs to neither lock list. Replacement can save the revocation and retire its cache without waiting for that scope's in-flight operation.
 - **Would confirm or clear it:** Use a deterministic lock-scheduling regression with scratch grants. Require replacement to fence all operations from its actual predecessor policy, including when the initial scope list changed. Keep the existing single-revocation test as a control.
-- **Status:** `open` · `W50.rc2-core-s143-verify`.
+- **Status:** `fixed` (2026-12-11, `W50.rc2-core-s143-verify`). On unpatched `90ae53280`, a [deterministic regression](../packages/ArchiveSuiteCLI/Tests/ArchiveSuiteOperationsTests/ReadTests.swift) paused a replacement after its scope snapshot, added a second grant, held a read on it, and saw the replacement revoke that scope without waiting. Replacement now reloads the policy under its locks and, if the predecessor has a grant it has not locked, adds that scope and locks again (at most eight tries). The single-revocation test still passes as the control.
 
 ### S-144 · MCP cancellation releases the reply slot while the operation is still active
 
@@ -3229,3 +3229,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** in `FileRelayTestDriver`, note a Wi-Fi move on one `CaptureSession`, leave the old object in the relay folder, then scan it with a fresh session and receiver over the same folder; confirmed if the old group regains the page.
 - **Would clear it:** the phone cannot leave an old-group relay object unacknowledged while it sends the replacement over Wi-Fi, or the Mac's roster restore already drops it.
 - **Status:** `open` · `W50.rc2-proc-s257-verify`.
+
+### S-258 · The CLI citation-audit regression fails on main with an invalid request
+
+- **Raised:** 2026-12-11 · found by `W50.rc2-core-s143-verify` running the whole `ArchiveSuiteCLI` package at `90ae53280`.
+- **Where:** `CitationAuditTests.pdfFindAndResolveUsePhysicalPagesAndScope` (shipped with `W52.mcp-citation-audit`), through `ReadService` link resolution or find-in-document.
+- **Suspected behaviour:** `swift test --package-path packages/ArchiveSuiteCLI --filter CitationAuditTests` fails on a clean checkout of `origin/main`: the test throws `ReadFailure.invalidRequest` from an unguarded `try`, so a citation link or find-in-document request the feature promises to answer is refused, or the test's expectation is out of date. The other three tests in that suite pass.
+- **Would confirm or clear it:** Find which call throws. Confirm when a valid scoped `resolveLink` or `archiveFindInDoc` request is refused; clear it when the test asks for something the shipped behaviour rightly rejects, and correct the test.
+- **Status:** `open` · `W50.rc2-core-s258-verify`.

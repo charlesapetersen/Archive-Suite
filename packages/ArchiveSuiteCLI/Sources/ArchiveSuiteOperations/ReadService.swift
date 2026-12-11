@@ -18,6 +18,9 @@ public struct ReadService: Sendable {
 
     package var hasDesktopSelection: Bool { desktop != nil }
 
+    /// Test seam: runs between a replacement's scope snapshot and its lock acquisition.
+    @TaskLocal static var afterScopeSnapshot: (@Sendable () -> Void)?
+
     public func showConfiguration() throws -> Data {
         try storage.withLock {
             let grants = try storage.load()?.grants ?? []
@@ -28,21 +31,34 @@ public struct ReadService: Sendable {
     public func replaceConfiguration(_ data: Data) throws {
         guard data.count <= Wire.requestLimit else { throw ReadFailure.tooLarge }
         guard let inputs = try? GrantInput.decode(data) else { throw ReadFailure.invalidRequest }
-        let currentScopes = try storage.withLock { (try storage.load()?.grants ?? []).map(\.id) }
-        let locks = try storage.acquireAllLocks(scopes: currentScopes)
-        try withExtendedLifetime(locks) {
-            let current = try storage.load() ?? .empty
-            let replacement = try current.replacing(with: inputs, storage: storage)
-            let extraScopes = Set(replacement.grants.map(\.id)).subtracting(currentScopes)
-            var allLocks = locks
-            for scope in extraScopes.sorted(by: { $0.uuidString < $1.uuidString }) {
-                allLocks.append(try storage.acquireScopeLock(scope))
+        var lockedScopes = Set(try storage.withLock { (try storage.load()?.grants ?? []).map(\.id) })
+        Self.afterScopeSnapshot?()
+        // The policy can gain grants between the snapshot and the scope locks (S-143). Replace only once every
+        // grant of the policy actually being replaced is fenced; otherwise lock the larger set and look again.
+        for _ in 0..<8 {
+            let locks = try storage.acquireAllLocks(scopes: Array(lockedScopes))
+            let replaced = try withExtendedLifetime(locks) { () throws -> Bool in
+                let current = try storage.load() ?? .empty
+                let predecessorScopes = Set(current.grants.map(\.id))
+                guard predecessorScopes.isSubset(of: lockedScopes) else {
+                    lockedScopes.formUnion(predecessorScopes)
+                    return false
+                }
+                let replacement = try current.replacing(with: inputs, storage: storage)
+                let extraScopes = Set(replacement.grants.map(\.id)).subtracting(lockedScopes)
+                var allLocks = locks
+                for scope in extraScopes.sorted(by: { $0.uuidString < $1.uuidString }) {
+                    allLocks.append(try storage.acquireScopeLock(scope))
+                }
+                try withExtendedLifetime(allLocks) {
+                    try storage.retireAll()
+                    try storage.save(replacement)
+                }
+                return true
             }
-            try withExtendedLifetime(allLocks) {
-                try storage.retireAll()
-                try storage.save(replacement)
-            }
+            if replaced { return }
         }
+        throw ReadFailure.unavailable
     }
 }
 
