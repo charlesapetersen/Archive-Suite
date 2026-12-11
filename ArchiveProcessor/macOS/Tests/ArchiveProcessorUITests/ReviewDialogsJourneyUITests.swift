@@ -2002,6 +2002,139 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
     }
 
+    /// S-186 (W50.rc2-proc-s186-verify): the three modal reviews a run waits on (Confirm Box & Folder Labels, Review
+    /// Collection Names with a name that disables Confirm, Manual Tagging) can each stop the run from the review itself.
+    /// The stop leaves the app open with nothing filed and Resume Run on screen, and the resumed run completes through
+    /// its reviews on the six readings already saved.
+    func testStopFromEachReviewSheet() throws {
+        var unreachable: [String] = []
+        let automatic = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ]
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+
+        var name = "s186-labels"
+        var out = try launch(name, automatic, collectionID: true, classificationCycle: true)
+        clickStart()
+        XCTAssertTrue(labels.waitForExistence(timeout: 120))
+        if try stopRun(from: labels, name, out: out) { try finishAfterResume(name, out: out) } else {
+            unreachable.append("Confirm Box & Folder Labels")
+        }
+
+        name = "s186-collection"
+        out = try launch(name, automatic, collectionID: true, classificationCycle: true)
+        clickStart()
+        XCTAssertTrue(labels.waitForExistence(timeout: 120))
+        labels.buttons["Confirm"].click()
+        XCTAssertTrue(complete.waitForExistence(timeout: 120))
+        complete.click()
+        XCTAssertTrue(names.waitForExistence(timeout: 60))
+        let field = names.textFields.firstMatch
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertFalse(organize.isEnabled, "an empty collection name disables Confirm")
+        if try stopRun(from: names, name, out: out) { try finishAfterResume(name, out: out) } else {
+            unreachable.append("Review Collection Names")
+        }
+
+        name = "s186-manual"
+        out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ])
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 90).typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(manual.waitForExistence(timeout: 60))
+        if try stopRun(from: manual, name, out: out) { try finishAfterResume(name, out: out) } else {
+            unreachable.append("Manual Tagging")
+        }
+
+        XCTAssertEqual(unreachable, [], "S-186: Stop cannot be reached from these reviews")
+    }
+
+    /// Tries ⌘. (Processing ▸ Stop Processing) first, as a user would, then the review's own Stop button. Returns
+    /// whether the review closed; when it did, the run stopped with the app open, nothing filed and Resume Run shown.
+    private func stopRun(from sheet: XCUIElement, _ name: String, out: URL) throws -> Bool {
+        let confirmStop = app.buttons["Stop Run"]
+        func closed(_ how: String) -> Bool {
+            if confirmStop.waitForExistence(timeout: 3) {
+                shot("s186-\(name)-confirm-\(how)")
+                confirmStop.click()
+            }
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: sheet)
+            let stopped = XCTWaiter.wait(for: [gone], timeout: 5) == .completed
+            print("[s186] \(name): \(how) \(stopped ? "stopped the run" : "left the review up")")
+            return stopped
+        }
+        shot("s186-\(name)-review")
+        app.typeKey(".", modifierFlags: .command)
+        var stopped = closed("⌘.")
+        if !stopped {
+            let button = sheet.buttons["ap.review.stop"]
+            if button.exists {
+                button.click()
+                stopped = closed("the Stop button")
+            } else {
+                print("[s186] \(name): the review has no Stop button")
+            }
+        }
+        guard stopped else { shot("s186-\(name)-unreachable"); return false }
+        XCTAssertEqual(app.state, .runningForeground, "Stop leaves the app open")
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 20), "Stop keeps the run's recovery record")
+        XCTAssertTrue(filedPDFs(in: out).isEmpty, "a run stopped in review files nothing")
+        XCTAssertEqual(try ocrCallCount(name), 6)
+        shot("s186-\(name)-stopped")
+        return true
+    }
+
+    /// Resume Run, then answer every review it opens until the run is done.
+    private func finishAfterResume(_ name: String, out: URL) throws {
+        app.descendants(matching: .any)["ap.ocr.resumeRun"].click()
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let pages = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
+        var seen: [String] = []
+        let deadline = Date().addingTimeInterval(240)
+        while !done.exists && Date() < deadline {
+            if pages.exists {
+                seen.append("pages"); app.typeKey(.return, modifierFlags: [])
+            } else if labels.exists {
+                seen.append("labels"); labels.buttons["Confirm"].click()
+            } else if names.exists {
+                seen.append("names")
+                let organize = names.buttons["Confirm and Organize"]
+                if !organize.isEnabled {
+                    let field = names.textFields.firstMatch
+                    field.click()
+                    field.typeText("Stopped Papers")
+                }
+                organize.click()
+            } else if manual.exists {
+                let finish = manual.buttons["Finish"]
+                if finish.exists { seen.append("manual"); finish.click() } else { manual.buttons["Next"].click() }
+            } else if complete.exists {
+                seen.append("complete"); complete.click()
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.7))
+        }
+        print("[s186] \(name): resumed through \(seen); \(text(of: done))")
+        XCTAssertTrue(text(of: done).hasPrefix("Done. 6 succeeded, 0 failed."), "the resumed run completes")
+        XCTAssertEqual(filedPDFs(in: out).filter { catalogueRecord(for: $0) != nil }.count, 6)
+        XCTAssertEqual(try ocrCallCount(name), 6, "Resume uses the six readings saved before the stop")
+        shot("s186-\(name)-done")
+    }
+
     private func filedPDFs(in root: URL) -> [URL] {
         let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
         return (files?.allObjects.compactMap { $0 as? URL } ?? [])
