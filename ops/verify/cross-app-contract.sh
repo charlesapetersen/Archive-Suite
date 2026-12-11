@@ -36,8 +36,11 @@ unsafe "$FOLDER" && { echo "CONTRACT_FOLDER may not contain quotes, \$, a backti
 log() { printf '[d11] %s\n' "$*"; }
 
 # --- stage ---------------------------------------------------------------------------------------------------
-if [ -d "$STAGE" ]; then   # never rm -r a bench folder
-  mv "$STAGE" "$HOME/.Trash/w40d11-processor-output-$(date +%s)" || { log "could not clear the old stage"; exit 1; }
+# The stage is this script's own output, rebuilt below on every run, so the old one is deleted rather than left in
+# the Trash (owner, 2026-12-10: rebuildable things are deleted directly). The guard keeps the delete to that path.
+if [ -d "$STAGE" ]; then
+  case "$STAGE" in "$REHEARSAL"/processor-output) ;; *) log "refusing to clear $STAGE"; exit 1 ;; esac
+  rm -rf "$STAGE" || { log "could not clear the old stage"; exit 1; }
 fi
 mkdir -p "$STAGE/Archival Photos/$FOLDER" || exit 1
 while IFS= read -r -d '' f; do

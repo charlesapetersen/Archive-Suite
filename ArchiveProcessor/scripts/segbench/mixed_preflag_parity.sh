@@ -19,7 +19,7 @@ src="${MIXED_PREFLAG_SOURCE:-$HOME/.local/state/archive-autonomous/model-files/a
 [ -f "$CACHE/kind-atrium/k144.npz" ] || { echo "No kind_atrium.py run at $CACHE/kind-atrium"; exit 1; }
 PY="$(scripts/segbench/torch-env.sh)"
 work=$(mktemp -d)
-trap 'mv "$work" "$HOME/.Trash/mixed-preflag-parity-$$" 2>/dev/null || true' EXIT
+trap 'rm -rf "$work"' EXIT   # mktemp scratch: deleted, not Trashed (owner, 2026-12-10)
 "$PY" - "$CACHE/kind-classifier/labels.tsv" "$work/pages.tsv" "${MIXED_PREFLAG_PAGES:-}" <<'PY'
 import csv, sys
 from pathlib import Path
