@@ -86,6 +86,8 @@ def score_truth(replies, out_dir, label, serving):
                        "max_tokens": cluster_ocr.BULK_MAX_TOKENS, "guard": True,
                        "note": "W49.colab-corpus-convert probe: the Phase 1 converter's reader and settings"},
                "accuracy_96": aggregate(accuracy), "agreement_3": aggregate([r for r in rr if r["page"] in ocr_panel.AGREEMENT]),
+               # ArchiveOCRBench's FarmShare table reads the clippings score beside the 96 (farmshare_truth96.py).
+               "clippings": aggregate([r for r in accuracy if (r["clippings"] or "no") != "no"]),
                "all_99": aggregate(rr)}
     return summary, rr
 

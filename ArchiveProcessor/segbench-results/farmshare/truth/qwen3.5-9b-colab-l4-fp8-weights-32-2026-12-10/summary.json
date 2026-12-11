@@ -1,0 +1,84 @@
+{
+ "accuracy_96": {
+  "add": 0.02826478234784348,
+  "chrf": 0.9386057369796234,
+  "cost": 0,
+  "failed": 0.02083333333333337,
+  "miss": 0.04169722018532098,
+  "n": 96,
+  "nes": 0.9247737408868711,
+  "nes_answered": 0.9444497779270173,
+  "ok": 94,
+  "word_f1": 0.9463429926355641,
+  "word_f1_answered": 0.9664779499256825,
+  "words": 30002
+ },
+ "agreement_3": {
+  "add": 0.26127527216174184,
+  "chrf": 0.6418119979295324,
+  "cost": 0,
+  "failed": 0.0,
+  "miss": 0.13063763608087092,
+  "n": 3,
+  "nes": 0.7365739319256822,
+  "nes_answered": 0.7365739319256822,
+  "ok": 3,
+  "word_f1": 0.7984808029757432,
+  "word_f1_answered": 0.7984808029757432,
+  "words": 643
+ },
+ "all_99": {
+  "add": 0.0331538587045195,
+  "chrf": 0.9296119873114387,
+  "cost": 0,
+  "failed": 0.02020202020202022,
+  "miss": 0.04356338717572198,
+  "n": 99,
+  "nes": 0.9190707163728957,
+  "nes_answered": 0.9380206280506874,
+  "ok": 97,
+  "word_f1": 0.9418623202216301,
+  "word_f1_answered": 0.9612821618756844,
+  "words": 30645
+ },
+ "cluster": "Google Colab L4",
+ "env": {
+  "FS_PRESET": "colab-l4-fp8-weights-32",
+  "guard": true,
+  "max_tokens": 6144,
+  "model": "Qwen/Qwen3.5-9B",
+  "note": "W49.colab-corpus-convert probe: the Phase 1 converter's reader and settings",
+  "serving": {
+   "kvTokens": 325445,
+   "model": "Qwen/Qwen3.5-9B",
+   "profile": "fp8-weights-32",
+   "seqs": 32
+  },
+  "vllm": "0.31.0"
+ },
+ "label": "qwen3.5-9b-colab-l4-fp8-weights-32-2026-12-10",
+ "layout": false,
+ "throughput": {
+  "gpus": 1,
+  "mean_completion_tokens": 467.0103092783505,
+  "mean_prompt_tokens": 4129.865979381443,
+  "ok": 97,
+  "pages": 99,
+  "pages_per_hour_per_gpu": 835.7,
+  "wall_s": 426.5
+ },
+ "clippings": {
+  "n": 13,
+  "ok": 12,
+  "failed": 0.07692307692307687,
+  "nes_answered": 0.931935159452446,
+  "nes": 0.8602478394945655,
+  "word_f1_answered": 0.9586645913811367,
+  "word_f1": 0.8849211612748954,
+  "chrf": 0.8932061495006363,
+  "miss": 0.118390422347855,
+  "add": 0.02943132690389092,
+  "cost": 0,
+  "words": 6014.0
+ }
+}
