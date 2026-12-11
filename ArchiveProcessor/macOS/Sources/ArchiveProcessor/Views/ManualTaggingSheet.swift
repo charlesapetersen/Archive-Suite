@@ -85,6 +85,7 @@ struct ManualTaggingSheet: View {
                 Spacer()
                 ReviewUndoButtons(history: history, usesKeyboardShortcuts: false)
                     .disabled(!currentDatesValid)
+                ReviewStopButton(processor: processor)
                 Button(isLast ? "Finish" : "Next") {
                     history.finishFieldEdit()
                     processor.advanceManualSegment()

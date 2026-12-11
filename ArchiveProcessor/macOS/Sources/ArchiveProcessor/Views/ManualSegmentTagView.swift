@@ -18,6 +18,32 @@ func confirmDiscardRun(_ message: String, discard: () -> Void) {
     if alert.runModal() == .alertSecondButtonReturn { discard() }
 }
 
+/// S-186: Stop from a review sheet the run waits on (Confirm Box & Folder Labels, Review Collection Names, Manual
+/// Tagging). Processing ▸ Stop Processing stands down while a sheet is up (`SheetGuard`), so the sheet carries its own
+/// Stop, on the same ⌘. (the sheet's window takes the key before the menu). It asks first, then `cancel()`, which
+/// releases the waiting review and keeps the run's recovery record: Resume Run carries on from the saved readings.
+/// `cancel()` rather than `requestStop()`: the run is parked on the review, and a Stop that waited for pages would
+/// leave it parked there.
+struct ReviewStopButton: View {
+    let processor: OCRProcessor
+
+    var body: some View {
+        Button("Stop") {
+            let alert = NSAlert()
+            alert.messageText = "Stop this run?"
+            alert.informativeText = "Changes you have not confirmed in this review are lost. "
+                + "The pages already read are kept, and Resume Run carries on from them."
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "Keep Working")   // first button = default (Return)
+            alert.addButton(withTitle: "Stop Run")
+            if alert.runModal() == .alertSecondButtonReturn { processor.cancel() }
+        }
+        .controlSize(.large)
+        .keyboardShortcut(".", modifiers: .command)
+        .accessibilityIdentifier("ap.review.stop")
+    }
+}
+
 /// Progressive manual segmentation + tagging (the approach Manual, with tagging human or autoDate). The user walks the
 /// photos in order, reviews box/folder identifications, marks where each document segment ends, and
 /// tags it — as a segment is tagged its pages drop out of the viewer. Box/folder photos stay as

@@ -83,6 +83,7 @@ struct CollectionReviewSheet: View {
                 }
                 Spacer()
                 ReviewUndoButtons(history: history, usesKeyboardShortcuts: focusedName == nil)
+                ReviewStopButton(processor: processor)
                 Button("Confirm and Organize") {
                     processor.confirmCollectionReview()
                 }
