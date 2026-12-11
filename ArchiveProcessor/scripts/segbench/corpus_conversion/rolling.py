@@ -24,8 +24,9 @@ from zipfile import ZIP_STORED, ZipFile
 HERE = Path(__file__).resolve().parent
 SHA256 = re.compile(r"[0-9a-f]{64}")
 # Owner, 2026-12-10 (W49.colab-corpus-convert-cap2-ok): the Phase 1 cap is raised from 50 to 90 Colab units for
-# the whole Unread + P10 set, model metadata included.
-CAP = 90.0
+# the whole Unread + P10 set, model metadata included. Owner, 2026-12-11 (W49.colab-corpus-convert-cap3-ok): raised
+# again to 110, with the ledger's full-reserve accounting kept.
+CAP = 110.0
 MAX_BYTES = 950_000_000
 MAX_PAGES = 5000
 ROUTE_BATCH_PAGES = {"routine": 2500, "hard": 1000, "broadsheet": 1000}
