@@ -120,6 +120,26 @@ class CaptureDeleteRaceTest {
         assertArrayEquals(jpeg, page.file.readBytes())
     }
 
+    /** S-228: the upload lands while the delete is waiting, then the gallery copy fails. The Mac has the page,
+     *  so the refused delete retires it as any confirmed page, as iOS `performDelete` does. */
+    @Test fun failedGalleryCopyRetiresAPageTheMacConfirmedMeanwhile() {
+        pair()
+        val page = queuePage(UploadState.FAILED, GroupType.BOX)
+        acknowledge(page)
+        pauseGalleryCopy(fail = true)
+        vm.deleteItem(page.id)
+        vm.retryFailed()
+        waitFor("upload acknowledgement") { vm.items.single().state == UploadState.UPLOADED }
+        vm.confirmDelete(retireToGallery = true)
+        awaitGalleryCopy()
+
+        finishCopy.countDown()
+
+        waitFor("the confirmed page to leave the phone") { vm.items.isEmpty() }
+        assertFalse("the confirmed page's JPEG stayed on the phone", page.file.exists())
+        assertEquals("Couldn't save a copy to your gallery. The Mac already has this photo.", vm.statusMessage)
+    }
+
     @Test fun permanentDeleteStillRemovesThePhoto() {
         val page = queuePage(UploadState.PENDING)
         vm.deleteItem(page.id)

@@ -8,6 +8,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - The check misses vertical pages whose columns sit close enough to read as rows, sparse pages of a few columns, and covers that mix vertical and horizontal text (3 of 5 vertical OmniDocBench pages Vision read almost nothing of); those keep the plain `no text` message. A floor of 1.8 page widths would catch two of them with no false alarm on this set, but only 12 near-empty horizontal CJK readings were checked. (queued: W52.proc-vertical-cjk-floor)
 - A page stored a quarter turn off, with no orientation tag, in a script Vision cannot read at any turn (Hebrew, Arabic, Kurrent, Chinese read under the English default) has a vertical page's geometry and is called vertical Japanese or Chinese: 19 of 66 near-empty sideways readings in the sideways pass. Each was already a failed page, so only the stated reason is wrong; a sideways page in a script Vision reads (Latin, Greek) is cleared by the turned read. (queued: W52.proc-vertical-cjk-floor)
 
+## FIXED (2026-12-10) — An Android page the Mac already had could stay on the phone after a failed gallery save
+
+- If a page's upload finished while the operator was confirming "save to gallery, then delete" and the gallery copy failed, the page and its photo stayed on the phone until the next launch. The phone now removes it as it does any page the Mac has confirmed, and says the Mac already has the photo. [Verification record](../verification/SUSPECTS.md#s-228--an-uploaded-page-can-linger-on-android-after-a-failed-delete) (accepted: fixed by W49.comp-s228-verify)
+
 ## FIXED (2026-12-09) — Five Processor labels were below 4.5:1 contrast in Light mode
 
 The macOS 27.2 audit measured the Process Files "Reader:" and "Tagging:" labels at 3.90:1, the paused queue

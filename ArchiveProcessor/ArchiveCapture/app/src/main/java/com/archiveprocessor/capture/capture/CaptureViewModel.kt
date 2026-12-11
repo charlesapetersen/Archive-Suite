@@ -735,9 +735,18 @@ class CaptureViewModel internal constructor(
             if (isClearing) return@launch   // Clear took the whole session while we were joining
             when (outcome) {
                 DeleteOutcome.KEPT_RETIRE_FAILED -> {
-                    statusMessage = "Couldn't save a copy to your gallery — the photo was kept. " +
-                        "Try \"Save to phone\", then delete again."
-                    requeueAfterKeptDelete(id)
+                    if (requeueAfterKeptDelete(id)) {
+                        statusMessage = "Couldn't save a copy to your gallery — the photo was kept. " +
+                            "Try \"Save to phone\", then delete again."
+                    } else {
+                        // S-228: the upload landed before the cancel did, so the page leaves the phone as any
+                        // confirmed page does (iOS performDelete).
+                        val kept = items.firstOrNull { it.id == id }
+                        kept?.let(::removeConfirmed)
+                        statusMessage = "Couldn't save a copy to your gallery. The Mac already has this photo." +
+                            if (kept?.type == GroupType.DOCUMENT && kept.groupId == currentGroupId)
+                                " It leaves the phone when you end the segment." else ""
+                    }
                 }
                 DeleteOutcome.RETIRED_TO_GALLERY -> {
                     removeDeleted(id, target.file)
@@ -769,16 +778,18 @@ class CaptureViewModel internal constructor(
     /** A delete that ended up KEEPING the photo still cancelled its upload to get there — put it back in
      *  the queue, or the page would sit in UPLOADING forever (auto-retry only re-sends PENDING/FAILED).
      *  [prepareDeferredResend] rather than a bare state flip, so a page carrying a stale metadata marker
-     *  re-sends its CURRENT fields exactly once instead of twice. */
-    private fun requeueAfterKeptDelete(id: Long) {
+     *  re-sends its CURRENT fields exactly once instead of twice. False when the page is gone or the Mac
+     *  already confirmed it, so there is nothing to re-send. */
+    private fun requeueAfterKeptDelete(id: Long): Boolean {
         val i = items.indexOfFirst { it.id == id }
-        if (i < 0) return
+        if (i < 0) return false
         // If the upload actually landed before the cancel did, the Mac already has it — don't re-send.
-        if (!requiresDeleteConfirmation(items[i])) return
+        if (!requiresDeleteConfirmation(items[i])) return false
         val restored = items[i].prepareDeferredResend()
         items[i] = restored
         persist()
         enqueueUpload(restored)
+        return true
     }
 
     /** A photo confirmed received by the Mac is durably safe there, so remove it from the phone

@@ -2962,7 +2962,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** A page's upload finishes just before the operator confirms "save to gallery, then delete", and the gallery copy fails. The page is on the Mac, but its thumbnail and JPEG stay on the phone until the next launch; nothing retries the retirement.
 - **Would confirm it:** On the unpatched emulator, confirm the delete of a page whose upload lands first and make the gallery save fail; confirmed if the page remains listed with its JPEG on disk after the delete is refused.
 - **Would clear it:** The refused delete falls through to ordinary retirement when the page is already confirmed, as on iOS.
-- **Status:** `open` · `W49.comp-s228-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s228-verify`). Confirmed on unpatched code by `CaptureDeleteRaceTest.failedGalleryCopyRetiresAPageTheMacConfirmedMeanwhile` (Robolectric, the real delete and upload coroutines against an in-process Drive relay, rather than the emulator): the upload's receipt landed while the delete waited, the gallery copy failed, and the page and its JPEG stayed. A refused delete of a page the Mac has confirmed now retires it through `removeConfirmed`, as iOS `performDelete` does, and says the Mac already has it.
 
 ### S-229 · Android can resend held segment signals in a different order from the one the segments ended in
 
