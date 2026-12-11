@@ -889,8 +889,10 @@ final class CaptureViewModel: ObservableObject {
                         if let saved { resumeSavedWork(saved) }
                     }
                 case .clear:
-                    await Task.detached { store.clear() }.value
-                    sessionNotSaved = false
+                    // False only when the folder refused the delete: the warning stays, and the retry saves
+                    // the cleared session over the old file (S-224).
+                    let cleared = await Task.detached { store.clear() }.value
+                    sessionNotSaved = !cleared
                 }
             }
         }

@@ -43,7 +43,7 @@ class SessionStoreTest {
         items.onEach { it.file.writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte())) }
 
     private fun store(publish: ((File, ByteArray) -> Boolean)? = null) =
-        if (publish == null) SessionStore(scratch) else SessionStore(scratch, publish)
+        if (publish == null) SessionStore(scratch) else SessionStore(scratch, publish = publish)
 
     private fun save(
         store: SessionStore,
@@ -203,6 +203,34 @@ class SessionStoreTest {
         assertFalse(s.manifestIsStale())
         val evidence = scratch.listFiles().orEmpty().single { it.name.startsWith("session.unreadable-") }
         assertArrayEquals(damaged, evidence.readBytes())
+    }
+
+    @Test fun `S-224 clear on a folder that refuses the set-aside reports that nothing was cleared`() {
+        manifest.writeText("{\"items\":")
+        marker.createNewFile()
+        val s = store()
+        assertTrue(s.loadSession().unreadable)
+        assertTrue(scratch.setWritable(false))
+        try {
+            assertFalse("a manifest that is still there was not cleared", s.clear())
+            assertTrue(manifest.exists())
+            // W23.m8: the leftover manifest keeps its stale flag, so the next launch still holds photos.
+            assertTrue(marker.exists())
+        } finally { scratch.setWritable(true) }
+    }
+
+    @Test fun `S-224 clear discards an unreadable manifest even when it cannot be set aside`() {
+        val damaged = "{\"items\":".toByteArray()
+        manifest.writeBytes(damaged)
+        val s = SessionStore(scratch, setAside = { _, _ -> false })
+        assertTrue(s.loadSession().unreadable)
+
+        assertTrue(s.clear())
+
+        assertFalse(manifest.exists())
+        assertFalse(s.manifestIsStale())
+        // Clear discarded that session, so a fresh one saves without waiting on the set-aside again.
+        assertTrue(save(s, withFilesOnDisk(listOf(page(1)))))
     }
 
     @Test fun `trailing damaged data does not restore a valid prefix as the whole manifest`() {

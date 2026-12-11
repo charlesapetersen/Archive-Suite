@@ -17,8 +17,11 @@ import java.util.UUID
  *  phone crash/kill never loses photos or their grouping/tags. Rewritten (temp→rename) on change. */
 class SessionStore internal constructor(
     private val dir: File,
+    /** How an unreadable manifest is moved aside as evidence: true when moved or already gone. Injectable so
+     *  a test can refuse the move while the folder still accepts other writes. */
+    private val setAside: (File, File) -> Boolean = ::moveAside,
     /** How a finished snapshot reaches disk. Injectable so a test can fail a publish the way a full or
-     *  read-only filesystem does, without needing one. */
+     *  read-only filesystem does, without needing one. Last, so a trailing lambda still means this. */
     private val publish: (File, ByteArray) -> Boolean = { f, bytes -> ManifestFileWriter.replace(f, bytes) }
 ) {
     constructor(context: Context) : this(context.filesDir)
@@ -186,22 +189,35 @@ class SessionStore internal constructor(
     private fun preserveUnreadableManifest(): Boolean {
         if (!unreadableManifest) return true
         val evidence = File(dir, "session.unreadable-${UUID.randomUUID()}.json")
-        try {
-            Files.move(file.toPath(), evidence.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        } catch (_: NoSuchFileException) {
-            // The active manifest is already gone.
-        } catch (_: Exception) {
-            return false
-        }
+        if (!setAside(file, evidence)) return false
         unreadableManifest = false
         return true
     }
 
-    fun clear() {
-        if (unreadableManifest && (!markPublishInProgress() || !preserveUnreadableManifest())) return
-        file.delete()
+    /** Discard the session. The operator chose Clear, and Clear deletes the photos the session lists, so an
+     *  unreadable manifest is set aside if it can be and deleted if it can't (S-224: returning early used to
+     *  leave every later save failing on the same move, with Clear unable to recover).
+     *
+     *  @return true when no session file is left; false means the folder refused the delete and the caller
+     *  must keep saying the session is not saved. */
+    fun clear(): Boolean {
+        if (unreadableManifest && markPublishInProgress()) preserveUnreadableManifest()
+        unreadableManifest = false
+        val gone = file.delete() || !file.exists()
         // A session that no longer exists has nothing to be stale about; leaving the flag would make the
-        // next launch quarantine a fresh session's own photos.
-        staleMarker.delete()
+        // next launch quarantine a fresh session's own photos. Kept while a manifest is still there.
+        if (gone) staleMarker.delete()
+        return gone
+    }
+
+    private companion object {
+        fun moveAside(from: File, to: File): Boolean = try {
+            Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            true
+        } catch (_: NoSuchFileException) {
+            true   // The active manifest is already gone.
+        } catch (_: Exception) {
+            false
+        }
     }
 }

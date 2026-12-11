@@ -3,6 +3,7 @@ package com.archiveprocessor.capture.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -93,6 +95,25 @@ class CaptureScreenTest {
         compose.onNodeWithText("Clear").assertDoesNotExist()
         compose.onNodeWithText("Retry").assertDoesNotExist()
         compose.onNodeWithText("Save to phone").assertDoesNotExist()
+    }
+
+    @Test
+    fun `S-224 a failing session save says new photos are waiting, not only to keep the app open`() {
+        val vm = show()
+        assertTrue(app.filesDir.setWritable(false))
+        try {
+            vm.addDocumentPhoto(jpeg("img_0009.jpg", Color.rgb(222, 205, 170)))
+            // The writer reports on the main looper from its own thread; idle that looper in real time.
+            val deadline = System.nanoTime() + 10_000_000_000L
+            while (!vm.sessionNotSaved && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10)
+            }
+            assertTrue(vm.sessionNotSaved)
+            compose.onNodeWithText(SESSION_NOT_SAVED_BANNER).assertIsDisplayed()
+        } finally {
+            app.filesDir.setWritable(true)
+            vm.viewModelScope.cancel()
+        }
     }
 
     @Test

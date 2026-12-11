@@ -557,6 +557,26 @@ test("the session file stores file names only, never an absolute path") {
     }
 }
 
+test("S-224: a clear the folder refuses says so and keeps the stale flag with the old file") {
+    try withScratchStore { store, photos in
+        var q = makeQueue()
+        _ = q.addDocument(fileURL: photos.appendingPathComponent("img_A.jpg"))
+        let root = photos.deletingLastPathComponent()
+        let file = root.appendingPathComponent("capture-session.json")
+        let marker = root.appendingPathComponent("capture-session.stale")
+        check(store.save(q.snapshot()), "saved")
+        FileManager.default.createFile(atPath: marker.path, contents: nil)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path) }
+        check(!store.clear(), "a file that is still there was not cleared")
+        check(FileManager.default.fileExists(atPath: file.path), "the old file is still there")
+        check(store.manifestIsStale(), "the stale flag stays with it")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+        check(store.clear(), "a writable folder clears")
+        check(!FileManager.default.fileExists(atPath: file.path) && !store.manifestIsStale(), "file and flag gone")
+    }
+}
+
 test("a photo saved under one container path restores under the new one (reinstall)") {
     try withScratchStore { oldStore, oldPhotos in
         var q = makeQueue()

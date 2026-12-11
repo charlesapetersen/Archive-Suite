@@ -112,10 +112,15 @@ struct SessionStore {
     func load() -> Snapshot? { loadSession().snapshot }
 
     /// Remove the session and its stale flag: a session that no longer exists has nothing to be stale about, and a
-    /// flag left behind would make the next launch hold a fresh session's own photos.
-    func clear() {
+    /// flag left behind would make the next launch hold a fresh session's own photos. True when no session file is
+    /// left; false means the folder refused the delete, so the flag stays with the old file and the caller keeps
+    /// saying the session is not saved until a later save lands (S-224).
+    @discardableResult
+    func clear() -> Bool {
         try? FileManager.default.removeItem(at: url)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return false }
         try? FileManager.default.removeItem(at: staleMarker)
+        return true
     }
 
     /// The default write: a temporary file in the same directory, synced to storage, then renamed over the old

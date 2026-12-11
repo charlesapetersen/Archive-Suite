@@ -215,7 +215,9 @@ class CaptureViewModel internal constructor(
                         // gated until this barrier completes, so no older save can resurrect the session.
                         operation.sessionJobs.forEach { it.cancelAndJoin() }
                         operation.files.forEach { runCatching { it.delete() } }
-                        store.clear()   // drops the staleness flag with the manifest (W23.m8)
+                        // Drops the staleness flag with the manifest (W23.m8). False only when the folder
+                        // refused the delete; the warning then stays and the retry saves over it (S-224).
+                        val cleared = store.clear()
                         withContext(Dispatchers.Main) {
                             inFlightUploads.clear()
                             uploadJobs.clear()
@@ -223,8 +225,8 @@ class CaptureViewModel internal constructor(
                             isClearing = false
                             statusMessage = ""
                             // Nothing is left to have failed to save — a warning about the cleared session
-                            // would only be about state that no longer exists.
-                            sessionNotSaved = false
+                            // would only be about state that no longer exists, unless its file is still there.
+                            sessionNotSaved = !cleared
                             sendStatusReport()   // ordered zero after any pre-Clear heartbeat
                         }
                     }

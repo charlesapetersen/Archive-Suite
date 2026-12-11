@@ -127,8 +127,9 @@ struct CaptureScreen: View {
                 // W23.m8's port (W40.i-fix-ios-session-durability): the session snapshot didn't reach phone storage.
                 // Its own line, because the status line is overwritten by the next capture and this lasts until a
                 // later save lands: until then, an app kill costs the grouping and tags of everything shot since.
+                // Save-before-send also holds new photos and segment signals until then, so it says so (S-224).
                 if vm.sessionNotSaved {
-                    Text("⚠︎ Session not saved to this phone — if the app closes now, recent grouping and tags are lost. Photos are safe; keep the app open.")
+                    Text("⚠︎ Session not saved to this phone, so new photos wait here instead of sending to the Mac. Retrying — free up storage if the phone is full. Photos are kept; keep the app open, or recent grouping and tags are lost.")
                         .font(.caption2).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
                 }
 

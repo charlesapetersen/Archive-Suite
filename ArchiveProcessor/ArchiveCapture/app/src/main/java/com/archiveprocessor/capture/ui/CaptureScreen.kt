@@ -225,8 +225,7 @@ fun CaptureScreen(vm: CaptureViewModel) {
             // because the status line is overwritten by the next capture and this condition outlives it:
             // until a later save lands, an app kill costs the classification of everything shot since.
             if (vm.sessionNotSaved) {
-                Text("⚠︎ Session not saved to this phone — if the app closes now, recent grouping and tags " +
-                     "are lost. Photos are safe; keep the app open.",
+                Text(SESSION_NOT_SAVED_BANNER,
                      color = Color(0xFFFF9500), style = MaterialTheme.typography.bodySmall,
                      modifier = Modifier.fillMaxWidth())
             }
@@ -533,3 +532,10 @@ private fun decodeThumb(path: String, target: Int = 200): ImageBitmap? = try {
 } catch (e: Exception) {
     null
 }
+
+/** S-224 — save-before-send holds new photos and segment signals until a save lands, so the warning says so,
+ *  not only "keep the app open". Matches the iOS banner. */
+internal const val SESSION_NOT_SAVED_BANNER =
+    "⚠︎ Session not saved to this phone, so new photos wait here instead of sending to the Mac. " +
+        "Retrying — free up storage if the phone is full. Photos are kept; keep the app open, or recent " +
+        "grouping and tags are lost."
