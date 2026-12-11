@@ -565,13 +565,15 @@ class ColabTransport:
             runtime.begin_work()
             count = self.upload_parts(session, archive, temp, deadline)
             runtime.end_work()
-            self.execute(session, self.join_code(count, "/content/w49-images.zip") + (
-                "import sys, zipfile\n"
-                "with zipfile.ZipFile('/content/w49-support.zip') as support: support.extractall('/content/w49-code')\n"
-                "sys.path.insert(0, '/content/w49-code')\n"
-                "import rolling_remote\n"
-                "print('W49_REMOTE_OK', flush=True)\n"
-            ), deadline)
+            # Joining the parts is a polled job too: as one plain exec it hung after the work was done on the first
+            # full-run batch (2026-12-10 23:25, 30 minutes on a join of seconds). The prelude only unpacks the support
+            # code, so a retried start repeats nothing else.
+            self.run_job(session, f"exec({self.join_code(count, '/content/w49-images.zip')!r}, {{}})", deadline,
+                         limit=600, prelude=(
+                             "import sys, zipfile\n"
+                             "with zipfile.ZipFile('/content/w49-support.zip') as support: "
+                             "support.extractall('/content/w49-code')\n"
+                             "if '/content/w49-code' not in sys.path: sys.path.insert(0, '/content/w49-code')\n"))
             self.start_reader(session, f"rolling_remote.Reader({route!r}, {self.model(route)!r}, "
                               f"profile={self.profile!r})", "w49_reader", deadline)
             runtime.begin_work()

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -435,6 +436,42 @@ class RollingTest(unittest.TestCase):
         with self.assertRaisesRegex(rolling.RollingError, "remote job failed"):
             transport.run_job("as-w49-owned", "None", time.monotonic() + 600, limit=600)
         self.assertIn("Traceback: KeyError", (self.state / "remote-errors.log").read_text())
+
+    def test_pack_join_runs_as_a_polled_job_that_a_lost_start_reply_does_not_repeat(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        content = Path(scratch.name) / "content"
+        content.mkdir()
+        with ZipFile(content / "w49-support.zip", "w") as support:
+            support.write(Path(rolling.__file__).with_name("rolling_remote.py"), "rolling_remote.py")
+        for index, part in enumerate((b"first ", b"second")):
+            (content / f"w49-part-{index}").write_bytes(part)
+        archive = Path(scratch.name) / "pack.zip"
+        archive.write_bytes(b"x")
+        transport = rolling.ColabTransport.__new__(rolling.ColabTransport)
+        transport.profile, sent = None, []
+        sys_path = list(sys.path)
+        self.addCleanup(lambda: (sys.path.__setitem__(slice(None), sys_path), sys.modules.pop("rolling_remote", None)))
+        sys.modules.pop("rolling_remote", None)
+
+        def execute(session, code, deadline, *, limit=1800):
+            sent.append(limit)
+            code = code.replace("/content", str(content))
+            with patch("sys.stdout", new=io.StringIO()) as out:
+                exec(code, {})
+            if len(sent) == 1:
+                raise rolling.RollingError("lost reply")  # The job started; the Mac retries with the same token.
+            return out.getvalue()
+        transport.execute = execute
+        transport.upload_support = lambda *args: None
+        transport.upload_parts = lambda *args: 2
+        transport.start_reader = lambda *args: (_ for _ in ()).throw(RuntimeError("stop after the join"))
+        runtime = rolling.MeteredRuntime("as-w49-owned", time.monotonic() + 600)
+        with self.assertRaisesRegex(RuntimeError, "stop after the join"):
+            transport.process(runtime, "routine", archive, [], lambda row: None)
+        self.assertEqual((content / "w49-images.zip").read_bytes(), b"first second")
+        self.assertFalse(any(content.glob("w49-part-*")))
+        self.assertTrue(all(limit <= 120 for limit in sent))
 
     def test_page_failure_reasons_are_kept_after_a_confirmed_batch(self):
         transport = rolling.ColabTransport(self.state, colab="offline")
