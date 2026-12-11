@@ -1240,10 +1240,16 @@ final class CaptureSession: ObservableObject {
     /// Returns whether the old copy is settled (S-183): retired with the roster saved, absent with nothing left
     /// to save, kept on purpose in a finalized live group, or kept after a refused Trash move (reported in the
     /// status line, as Remove Photo does). Only an unsaved roster returns false, since a relaunch would restore
-    /// the old copy; the relay then holds its receipt and a retry saves the roster.
+    /// the old copy; the relay then holds its receipt and a retry saves the roster. A copy kept in a finalized
+    /// group is reported in the status line too (S-255), as Remove Photo reports it.
     @discardableResult
     func removePhotoIfSafe(groupId: String, seq: Int) -> Bool {
-        if processingMode == .live && liveProcessor.isFinalized(groupId) { return true }
+        if processingMode == .live && liveProcessor.isFinalized(groupId) {
+            if photos.contains(where: { $0.groupId == groupId && $0.seq == seq }) {
+                statusMessage = "A page moved on the phone also stays in a segment that is already staged or being staged. If that segment failed, retry it, then remove the page there."
+            }
+            return true
+        }
         guard let idx = photos.firstIndex(where: { $0.groupId == groupId && $0.seq == seq }) else {
             return !photoRosterNeedsSave || writeManifest()
         }

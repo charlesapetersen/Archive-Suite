@@ -620,7 +620,8 @@ extension USBMuxBridgeTestDriver {
                     try await exerciseWiFiFinish(root: root)
                     try await exercisePhoneSessionComplete()
                     try await exerciseLANReclassify()
-                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\nA Wi-Fi reclassification is acknowledged only once the old copy's removal is saved (S-250).\n"
+                    try await exerciseLANReclassifyStaged()
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\nA Wi-Fi reclassification is acknowledged only once the old copy's removal is saved (S-250).\nA page moved off an already-staged segment keeps its staged copy and the status line says so (S-255).\n"
                 } catch {
                     report = "FAILED: \(error)\n"
                 }
@@ -866,6 +867,43 @@ extension USBMuxBridgeTestDriver {
                         && !savedListsOld()
                         && session.photos.filter { $0.seq == 250 }.map(\.groupId) == [new],
                       "S-250 the phone's retry saves the retirement and is acknowledged")
+        }
+
+        /// S-255: a page moved off a Live segment that is already staged keeps its old copy there (removing a staged
+        /// segment's source would corrupt staging). The reply stays 200, and the status line says so, as Remove Photo does.
+        private static func exerciseLANReclassifyStaged() async throws {
+            let session = CaptureSession()
+            let staging = FileManager.default.temporaryDirectory
+                .appendingPathComponent("APStaging-s255-\(UUID().uuidString.prefix(8))", isDirectory: true)
+            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: staging) }
+            LiveCaptureProcessor._recoveryTestOCRStub =
+                OCRResult(text: "stub page text", classification: nil, errorMessage: nil, errorCode: nil)
+            defer { LiveCaptureProcessor._recoveryTestOCRStub = nil; LiveCaptureProcessor._recoveryTestOCRStarts = [] }
+            let model = LLMModel(id: "test-model", displayName: "Test Model", provider: .gemini, supportsThinking: false,
+                                 returnsMd: false, inputCostPer1M: 0, outputCostPer1M: 0, batchDiscount: 0)
+            session._recoveryTestBeginLive(
+                config: SessionProcessingConfig(
+                    provider: .gemini, model: model, thinkingLevel: .low, apiKey: "", taggingMode: .human,
+                    rotationMode: .off, mergeDocuments: false, outputDirectory: staging.appendingPathComponent("out"),
+                    customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [], gateway: nil, outputImageFile: false,
+                    pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1),
+                stagingDir: staging)
+            let server = try await listen(session)
+            defer { server.stop() }
+            let jpeg = try makeJPEG()
+            let old = "lan-staged-old", new = "lan-staged-new"
+            let first = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": old, "X-Seq": "255", "X-Type": "document"], body: jpeg)
+            try check(try await direct(port: session.listenPort, request: first) == 200, "S-255 the old group's page is acknowledged")
+            session.liveProcessor._testMarkFinalized(old)
+            session.statusMessage = "Idle"
+            let moved = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": new, "X-Seq": "255", "X-Type": "document", "X-Replaces": old], body: jpeg)
+            let status = try await direct(port: session.listenPort, request: moved)
+            let groups = session.photos.filter { $0.seq == 255 }.map(\.groupId).sorted()
+            try check(status == 200 && groups == [new, old] && session.statusMessage.contains("already staged"),
+                      "S-255 a kept staged copy is reported: status=\(status), groups=\(groups), message=\(session.statusMessage)")
         }
 
         private static func listen(_ session: CaptureSession) async throws -> CaptureServer {

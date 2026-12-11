@@ -4107,6 +4107,8 @@ final class LiveCaptureProcessor: ObservableObject {
     func _entityTestRetainedCatalogueTags(_ groupId: String) -> GeneratedTags? { retained[groupId]?.catalogueTags }
     /// Test-only ($0, W46.date-route-other-paths): the dating decision a finalized segment retained for regeneration.
     func _datingTestRetained(_ groupId: String) -> DateRoute.Decision? { retained[groupId]?.dating }
+    /// Test-only ($0, S-255): mark a group staged or being staged, as `finalizeSegment` does first, without staging it.
+    func _testMarkFinalized(_ groupId: String) { finalizedGroups.insert(groupId) }
 #endif
 
     /// Test-only (W3.cap-r6): THE straggler. Appends a staged segment exactly as `finalizeSegment` does, so
