@@ -3144,3 +3144,13 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** time `NewspaperPageReader(client: Fake(), checksReading: true).readRegions` against `checksReading: false` on one L9 plan in `NewspaperLayoutTestDriver`, and confirm that the Live Capture and Improve OCR result handling never reads `readPoorly`.
 - **Would clear it:** either route shows or records the flag somewhere, or these call sites build the reader with `checksReading` off.
 - **Status:** `open` — `W49.proc-s248-verify`.
+
+
+### S-249 · The page-kind pin fails on newspapers: 16 of 32 truth pages called right, pinned 30
+
+- **Raised:** 2026-12-10 · `W49.proc-read-flag-newspaper-whole-app` · Claude Opus 5.5, running `ArchiveProcessor/scripts/test-ocr-page-kind.sh` as a neighbouring contract (its unit checks all pass; the per-kind pin printed `PIN FAILED: newspaper newspapers: 16 right, pinned 30 of 32`).
+- **Where:** the per-kind pin (W42.int-s3): `scripts/segbench/page_kinds.py run` drives `OCRPageKindTestDriver` (`OCRPAGEKIND_KINDS_LIST`), which calls `PageKindClassifier.classify` and `EnginePageKind.readNewspaper`; `pin` compares with `segbench-results/page-kinds.json`. The item's diff does not touch that path (OCRResult, the newspaper reader's preparation, the read-poorly check), so the drop predates it or comes from the environment.
+- **Suspected behaviour:** the app now calls about half of the 32 newspaper truth pages something other than newspapers, so on a run with page-kind routing those pages would leave the newspaper plan; or the cached page lists or bundled classifier weights have drifted from the pin.
+- **Would confirm it:** on pristine `origin/main`, rerun `page_kinds.py run` then `pin`; confirmed if the drop reproduces, then bisect the commits since the pin was last green (`git log -- OCR/PageKind*.swift OCR/EnginePageKind*.swift VisionOCRKit`).
+- **Would clear it:** the drop does not reproduce on a fresh build, or the page lists changed (then re-pin with the reason).
+- **Status:** `open` — `W49.proc-s249-verify`.

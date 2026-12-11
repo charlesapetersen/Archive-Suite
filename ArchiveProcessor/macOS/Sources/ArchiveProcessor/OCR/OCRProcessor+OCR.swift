@@ -1471,6 +1471,8 @@ extension OCRProcessor {
                                     let spendIDs = (note?.spendIDs ?? []) + [spendID]
                                     note?.spendIDs = spendIDs
                                     whole.newspaperLayout = note
+                                    // Its regions failed, so the page was read whole: the tile check, not theirs.
+                                    whole.newspaperReadWhole = true
                                     first = whole
                                 } catch is ProcessFilesMonthlySpend.ReadingDeclined {
                                     return (entry.index, entry.url, entry.jobID, first, true)
@@ -2080,7 +2082,7 @@ extension OCRProcessor {
             // dropping rotationDegrees here would silently lose the detected rotation) and add the reason.
             if let jobIndex {
                 let result = r.result
-                let failure = OCRResult(
+                var failure = OCRResult(
                     text: result.text,
                     classification: result.classification,
                     rotationDegrees: result.rotationDegrees,
@@ -2088,6 +2090,7 @@ extension OCRProcessor {
                                 + "output folder exists and is writable, and that there is free disk space.",
                     errorCode: "pdf_write_failed", secondReader: result.secondReader, pageReader: result.pageReader, imported: result.imported,
                     newspaperLayout: result.newspaperLayout)
+                failure.newspaperReadWhole = result.newspaperReadWhole
                 jobs[jobIndex].result = failure
                 jobs[jobIndex].status = .failed
                 recordFileFailure(for: sourceURL, result: failure)

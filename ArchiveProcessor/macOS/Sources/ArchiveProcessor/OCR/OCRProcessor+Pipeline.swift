@@ -4336,6 +4336,7 @@ extension OCRProcessor {
                 return false
             }
             if let rotation {
+                let readWhole = result.newspaperReadWhole
                 result = OCRResult(text: result.text, classification: result.classification,
                                    rotationDegrees: ((rotation % 360) + 360) % 360,
                                    errorMessage: result.errorMessage, errorCode: result.errorCode,
@@ -4343,6 +4344,7 @@ extension OCRProcessor {
                                    secondReader: result.secondReader, pageReader: result.pageReader, imported: result.imported,
                                    readingCodes: result.readingCodes, newspaperLayout: result.newspaperLayout,
                                    readPoorly: result.readPoorly, imageCorrectionApplied: result.imageCorrectionApplied)
+                result.newspaperReadWhole = readWhole
             }
             result = await Self.applyingVisionTextClassification(
                 to: result, previousText: nil, customPrompt: effectiveRunConfig.customOCRPrompt,

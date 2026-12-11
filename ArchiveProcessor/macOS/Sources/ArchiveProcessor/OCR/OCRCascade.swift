@@ -241,10 +241,12 @@ struct OCRCascade: Codable, Equatable, Sendable {
                         estimatedCost: CostEstimator.secondReaderPageCost(model: target, imageScale: costScale),
                         trigger: trigger, firstReader: firstLabel, modelID: target.id)
                     NSLog("[OCR] \(imageURL.lastPathComponent): read by \(reader.summary)")
-                    return OCRResult(text: read.text, classification: read.classification,
+                    var escalated = OCRResult(text: read.text, classification: read.classification,
                                      rotationDegrees: read.rotationDegrees, errorMessage: nil, errorCode: nil,
                                      enclosure: read.enclosure, secondReader: reader, newspaperLayout: NewspaperLayoutRecord.combining(read.newspaperLayout, after: incurredLayout),
                                      readPoorly: read.readPoorly)
+                    escalated.newspaperReadWhole = read.newspaperReadWhole
+                    return escalated
                 }
                 incurredLayout = NewspaperLayoutRecord.combining(read.newspaperLayout, after: incurredLayout)
                 why = "\(targetLabel): \(read.errorMessage ?? "no text")"

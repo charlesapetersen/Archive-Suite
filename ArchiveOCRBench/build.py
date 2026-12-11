@@ -104,6 +104,7 @@ SELECTIVE_RETRY = RESULTS / "ocr-selective-retry.json"
 POSTREAD_NEWS = RESULTS / "post-read-flag-newspaper.json"  # W49.proc-read-flag-newspaper: post_read_flag_newspaper.py
 POSTREAD_NEWS_WHOLE = RESULTS / "post-read-flag-newspaper-whole.json"  # W49.proc-read-flag-newspaper-whole
 POSTREAD_NEWS_APP = RESULTS / "post-read-flag-newspaper-app.json"  # W49.proc-read-flag-newspaper-app: the app's plan images
+POSTREAD_NEWS_WHOLE_APP = RESULTS / "post-read-flag-newspaper-whole-app.json"  # W49.proc-read-flag-newspaper-whole-app
 LAYOUT_ORDER = RESULTS / "layout-order.json"  # W46.layout-order: layout_order.py run, ordering with detection fixed
 LAYOUT_ORDER_MARKS = RESULTS / "layout-order-marks.json"  # W46.layout-order-marks: the 96 and the marks core
 MARKS_DETECT = RESULTS / "marks-detect.json"  # W46.marks-detect: marks_detect.py report, trained marks detectors
@@ -1339,6 +1340,13 @@ def postread():
                          "set": "15 L9 scans, whole-page answers", "signal": label + " (refitted)", "auc": e["auc"],
                          "poor": e["in_sample"]["poor"], "hit_rate": e["crossval"]["hit_rate"],
                          "fa_rate": e["crossval"]["fa_rate"]})
+    # W49.proc-read-flag-newspaper-whole-app: the shipped whole-page cut, unchanged, on the app's own tiles
+    if POSTREAD_NEWS_WHOLE_APP.exists():
+        n = json.loads(POSTREAD_NEWS_WHOLE_APP.read_text())
+        p = n["pooled"]
+        rows.append({"reader": f"{len(n['by_system'])} whole-page readers, pooled", "set": "15 L9 scans, the app's tiles",
+                     "signal": f"against Vision on the app's 3 x 3 tiles, order-free (cut {n['cut']}, not refitted)",
+                     "auc": None, "poor": p["poor"], "good": p["good"], "hit_rate": p["hit_rate"], "fa_rate": p["fa_rate"]})
     rule["readers_shipped"] = sum(e["in_app"] for e in app_readers)
     rule["readers_qualifying"] = sum(e["ships"] for e in app_readers)
     rule["readers_fitted"] = len(app_readers)

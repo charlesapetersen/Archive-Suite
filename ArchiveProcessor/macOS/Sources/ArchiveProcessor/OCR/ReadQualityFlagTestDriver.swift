@@ -256,6 +256,103 @@ enum ReadQualityFlagTestDriver {
         var whole = result(far)   // every page the layout stage passes whole carries a record with no regions
         whole.newspaperLayout = NewspaperLayoutRecord(regions: 0, requests: 1, coverage: nil, filled: false, fallback: nil)
         check("5 but a page read whole is checked", await D.check(whole, route: lightOn, imageURL: page) != nil)
+        // W49.proc-read-flag-newspaper-whole-app: a newspaper page read whole is compared with Vision on 3 x 3 tiles, by
+        // NewsBench's bag-of-words F1, one cut. Expected figures are `ocr_scorers.newsbench(ref, hyp)['bowF1']`.
+        let bowParity: [(String, String, Double)] = [
+            ("The Daily News, 1912!", "the daily news 1912", 1.0), ("a a b", "a b b", 0.6666666666666666),
+            ("", "", 1.0), ("", "x", 0.0), ("x", "", 0.0), ("Café ÉCOLE naïve", "cafe ecole naive", 0.0),
+            ("Stra\u{DF}e \u{130}stanbul \u{FB01}ne \u{212A}elvin", "strasse istanbul fine kelvin", 0.2),
+            ("WASHINGTON, Jan. 3.\u{2014}The Senate voted 52-41 to-day on the tariff bill; Mr. Smith (R., Ohio) objected.",
+             "The Senate voted 52 41 today on the tariff bill. Mr Smith R Ohio objected WASHINGTON Jan 3", 0.918918918918919),
+            ("price $1.25 per copy -- 10c Sunday", "Price 1 25 per cop 10 c Sunday sunday", 0.6250000000000001),
+        ]
+        check("5w bag-of-words F1 matches the bench's scorer",
+              bowParity.allSatisfy { abs(D.bagOfWordsF1($0.0, $0.1) - $0.2) < 1e-12 })
+        func boxes(_ w: Int, _ h: Int, _ g: Int) -> [[Int]] {
+            D.tileBoxes(width: w, height: h, grid: g).map { [Int($0.minX), Int($0.minY), Int($0.maxX), Int($0.maxY)] }
+        }
+        check("5w the tiles are the bench's, edges rounded half to even",
+              boxes(10, 7, 2) == [[0, 0, 5, 4], [5, 0, 10, 4], [0, 4, 5, 7], [5, 4, 10, 7]]
+                  && boxes(5, 5, 2) == [[0, 0, 2, 2], [2, 0, 5, 2], [0, 2, 2, 5], [2, 2, 5, 5]]
+                  && boxes(5297, 3528, 3)[1] == [1766, 0, 3531, 1176] && boxes(5297, 3528, 3)[8] == [3531, 2352, 5297, 3528]
+                  && D.newspaperTileGrid == 3)
+        check("5w the whole-page check fires only at or above 0.20",
+              D.assessWhole(readerText: "a b c d e f g h", tileText: "a b c d e f x y")?.reader == "newspaper read whole"
+                  && D.assessWhole(readerText: "a b c d e f g h i j", tileText: "a b c d e f g h i x") == nil
+                  && D.assessWhole(readerText: "a", tileText: " \n")?.disagreement == 1 && D.newspaperWholeCut == 0.20)
+        final class Seen: @unchecked Sendable {
+            private let lock = NSLock()
+            private var list: [String] = []
+            var names: [String] { lock.withLock { list } }
+            func add(_ name: String) { lock.withLock { list.append(name) } }
+        }
+        if let news = makePage(at: root.appendingPathComponent("news.jpg")) {
+            let words = "the senate voted on the tariff bill to day and the house adjourned until monday next"
+            let seen = Seen()
+            D.visionOverride = { url, rotation in
+                seen.add("\(url.lastPathComponent)@\(rotation)")
+                return url.lastPathComponent == "tile-4.png" ? .text(words) : .nothing
+            }
+            var fellBack = result(words)
+            fellBack.newspaperLayout = NewspaperLayoutRecord(regions: 0, requests: 1, coverage: nil, filled: false,
+                                                             fallback: "the layout helper could not prepare the page")
+            check("5w a newspaper page sent whole is compared with Vision's nine tiles in order, whatever its route",
+                  await D.check(fellBack, route: nil, imageURL: news) == nil
+                      && seen.names == (0..<9).map { "tile-\($0).png@0" })
+            var marked = result(words + " " + String(repeating: "zz ", count: 10))
+            marked.newspaperReadWhole = true
+            let flag = await D.check(marked, route: route(.openai, "gpt-5-nano"), imageURL: news)
+            check("5w one marked read whole is flagged past the cut, with no measured-on sentence",
+                  flag?.reader == "newspaper read whole" && flag?.measuredOn == nil && flag?.measuredCatch == nil
+                      && abs((flag?.disagreement ?? 0) - (1 - D.bagOfWordsF1(words, marked.text!))) < 1e-12)
+            check("5w in place of the reader's own whole-page cut", await D.check(fellBack, route: lightOn, imageURL: news) == nil)
+            check("5w but not Apple Vision's own reading", await D.check(marked, route: route(.appleVision, "macos-vision"),
+                                                                       imageURL: news) == nil)
+            var importedWhole = imported("Qwen/Qwen3.6-27B-FP8")
+            importedWhole.newspaperReadWhole = true
+            check("5w nor imported text", await D.check(importedWhole, route: nil, imageURL: news) == nil)
+            D.visionOverride = { url, _ in url.lastPathComponent == "tile-7.png" ? .failed : .text(words) }
+            check("5w a failed tile leaves no check", await D.check(marked, route: nil, imageURL: news) == nil)
+            // A reading in another script keeps only its digits as words: a reader that wrote Korean over an English
+            // scan (PaddleOCR-VL on one L9 page) is the poor reading the flag is for.
+            var hangul = result("A. 보호농과 2회 창문 잡힙 1회 10회 10회")
+            hangul.newspaperReadWhole = true
+            D.visionOverride = { _, _ in .text(words) }
+            check("5w a reading in another script over a Latin page is flagged",
+                  await D.check(hangul, route: nil, imageURL: news)?.disagreement == 1)
+            D.visionOverride = { _, _ in .nothing }
+            check("5w Vision reading none of the tiles counts as total disagreement",
+                  await D.check(fellBack, route: nil, imageURL: news)?.disagreement == 1)
+            check("5w an image that cannot be cut leaves no check",
+                  await D.check(marked, route: nil, imageURL: root.appendingPathComponent("missing.jpg")) == nil)
+            // Real Vision on the tiles of a clean three-column page (the cuts in its gutters and between its lines, as
+            // a newspaper's mostly are) keeps the words Vision reads on the whole page.
+            D.visionOverride = nil
+            let columns = makeColumnsPage(at: root.appendingPathComponent("columns.png"))
+            let wholeVision = try? await VisionClient(settings: .default).ocr(imageURL: columns ?? news)
+            let tiles = await D.tileVisionText(columns ?? news, rotationDegrees: 0)
+            check("5w real Vision on the tiles keeps a clean column page's words (bag-of-words F1 over 0.9, not flagged)",
+                  columns != nil && wholeVision?.text.map { D.bagOfWordsF1(tiles ?? "", $0) > 0.9 } == true
+                      && D.assessWhole(readerText: wholeVision?.text ?? "", tileText: tiles ?? "") == nil)
+            let leftover = (try? fm.contentsOfDirectory(atPath: fm.temporaryDirectory.path))?
+                .filter { $0.hasPrefix("ap-newspaper-tiles-") } ?? []
+            check("5w the tiles are removed", leftover.isEmpty)
+            D.visionOverride = { _, _ in .text(base) }
+        } else {
+            check("5w the newspaper fixture page could be written", false)
+        }
+        var copied = result(base)
+        copied.newspaperReadWhole = true
+        let decoded = try? JSONDecoder().decode(OCRResult.self, from: JSONEncoder().encode(copied))
+        check("5w the mark survives a turn, a save and a reload",
+              copied.with(classification: .documentContinuation, rotationDegrees: 90).newspaperReadWhole == true
+                  && decoded?.newspaperReadWhole == true && result(base).newspaperReadWhole == nil)
+        let qwen27 = OpenRouterRoute.catalog.first { $0.model.id == "qwen/qwen3.6-27b" }?.model
+        check("5w the reader that reads newspapers whole asks the page's kind to mark them",
+              qwen27.map { (try? PageReaders.reader(provider: .openrouter, model: $0, apiKey: "k", thinkingLevel: nil))
+                  is NewspaperWholeReader } == true
+                  && qwen27.map { (try? PageReaders.reader(provider: .openrouter, model: $0, apiKey: "k", thinkingLevel: nil,
+                                                          newspaperLayout: false)) is NewspaperWholeReader } == false)
         check("5 nor a blank reading", await D.check(result(" \n "), route: lightOn, imageURL: page) == nil)
         D.visionOverride = { _, _ in .nothing }
         check("5 Vision finding no text counts as total disagreement",
@@ -301,13 +398,35 @@ enum ReadQualityFlagTestDriver {
         if let path = ProcessInfo.processInfo.environment["READQUALITY_PARITY"],
            let data = FileManager.default.contents(atPath: path),
            let pairs = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
+            // W49.proc-read-flag-newspaper-whole-app: a pair with "bowf1" checks the bag-of-words F1 instead
+            // (`post_read_flag_newspaper_whole_app.py parity`).
             let off = pairs.compactMap { p -> Double? in
-                guard let v = p["vision"] as? String, let r = p["reader"] as? String, let nes = p["nes"] as? Double
-                else { return 1 }
+                guard let v = p["vision"] as? String, let r = p["reader"] as? String else { return 1 }
+                if let bow = p["bowf1"] as? Double { return abs(D.bagOfWordsF1(v, r) - bow) }
+                guard let nes = p["nes"] as? Double else { return 1 }
                 return abs(D.similarity(v, r) - nes)
             }
-            check("6 the bench's NES on \(pairs.count) real readings, to 1e-6 (worst \(off.max() ?? -1))",
+            check("6 the bench's scores on \(pairs.count) real readings, to 1e-6 (worst \(off.max() ?? -1))",
                   !pairs.isEmpty && off.allSatisfy { $0 < 1e-6 })
+        }
+        // 6b. Optional (W49.proc-read-flag-newspaper-whole-app): the app's own tile check on real pages. READQUALITY_TILES
+        // names a file of image paths, one a line; READQUALITY_TILES_OUT receives Vision's joined tile text and the
+        // seconds each page took, for `post_read_flag_newspaper_whole_app.py report`. Read-only on the images.
+        if let path = ProcessInfo.processInfo.environment["READQUALITY_TILES"],
+           let out = ProcessInfo.processInfo.environment["READQUALITY_TILES_OUT"],
+           let list = try? String(contentsOfFile: path, encoding: .utf8) {
+            D.visionOverride = nil
+            var rows: [[String: Any]] = []
+            for line in list.split(separator: "\n") where !line.isEmpty {
+                let started = ContinuousClock.now
+                let text = await D.tileVisionText(URL(fileURLWithPath: String(line)), rotationDegrees: 0)
+                let took = started.duration(to: .now).components
+                rows.append(["image": String(line), "text": text ?? NSNull(),
+                             "seconds": Double(took.seconds) + Double(took.attoseconds) / 1e18])
+            }
+            let data = try? JSONSerialization.data(withJSONObject: rows, options: [.prettyPrinted, .sortedKeys])
+            check("6b the tile check read \(rows.count) pages", !rows.isEmpty
+                  && rows.allSatisfy { !($0["text"] is NSNull) } && fm.createFile(atPath: out, contents: data))
         }
 
         // 7. W49.proc-vision-language-auto: no language chosen means Vision detects it.
@@ -357,6 +476,30 @@ enum ReadQualityFlagTestDriver {
         image.unlockFocus()
         guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
               let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) else { return nil }
+        try? data.write(to: url)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Three columns of short lines, none crossing the 3 x 3 grid's cuts (`ReadQualityDisagreement.tileBoxes`).
+    private static func makeColumnsPage(at url: URL) -> URL? {
+        let size = NSSize(width: 900, height: 1200)
+        let image = NSImage(size: size)
+        image.lockFocus()
+        NSColor.white.setFill(); NSRect(origin: .zero, size: size).fill()
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 20), .foregroundColor: NSColor.black]
+        let words = ["senate", "tariff", "harbor", "council", "railway", "market", "weather", "mayor", "bridge", "school"]
+        let cuts: [CGFloat] = [400, 800]
+        for column in 0..<3 {
+            for line in 0..<34 {
+                let y = 1150 - CGFloat(line) * 33
+                guard !cuts.contains(where: { $0 > y - 8 && $0 < y + 26 }) else { continue }
+                let text = "\(words[(line + column) % 10]) \(words[(line * 3 + column) % 10]) \(line + 40 * column)"
+                (text as NSString).draw(at: NSPoint(x: 30 + CGFloat(column) * 300, y: y), withAttributes: attrs)
+            }
+        }
+        image.unlockFocus()
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let data = rep.representation(using: .png, properties: [:]) else { return nil }
         try? data.write(to: url)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }

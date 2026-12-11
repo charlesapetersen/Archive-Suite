@@ -73,7 +73,11 @@ struct NewspaperPageReader: PageReader {
         let prepared = try await Self.preparePage(page)
         guard let plan = prepared.plan else {
             if let reason = prepared.fallback { return try await whole(page, reason: reason) }
-            return try await client.read(page)
+            var read = try await client.read(page)
+            // A page the classifier calls a newspaper without the confidence to find its regions is still checked as
+            // one read whole (W49.proc-read-flag-newspaper-whole-app).
+            if checksReading, prepared.uncertainNewspaper { read.detail.newspaperReadWhole = true }
+            return read
         }
         defer { plan.removeScratch() }
         // Use the original whole-page allowance if the complete region plan cannot fit.
@@ -84,16 +88,26 @@ struct NewspaperPageReader: PageReader {
         return try await readRegions(page, plan: plan)
     }
 
-    static func preparePage(_ page: PageReaderInput) async throws -> (plan: NewspaperPagePlan?, fallback: String?) {
+    /// `uncertainNewspaper`: no plan and no fallback, because the classifier called the page a newspaper below the
+    /// confidence that sends it to the detector (`NewspaperPagePlan.usesRegions`).
+    static func preparePage(_ page: PageReaderInput) async throws
+        -> (plan: NewspaperPagePlan?, fallback: String?, uncertainNewspaper: Bool) {
         let cancelled = CancellationFlag()
         let scans = scanDetector
         return try await withTaskCancellationHandler {
             let prepared = try await Preparation.shared.prepare(page, scans: scans, cancelled: cancelled)
             switch prepared {
-            case .whole(let reason): return (nil, reason)
-            case .regions(let plan): return (plan, nil)
+            case .whole(let reason): return (nil, reason, false)
+            case .uncertainNewspaper: return (nil, nil, true)
+            case .regions(let plan): return (plan, nil, false)
             }
         } onCancel: { cancelled.cancel() }
+    }
+
+    /// The page's kind alone, under the same one-at-a-time gate as the layout stage, for a reader that reads newspapers
+    /// whole (`NewspaperWholeReader`).
+    static func pageKind(_ page: PageReaderInput) async throws -> PageKind? {
+        try await Preparation.shared.kind(page)
     }
 
     func readRegions(_ page: PageReaderInput, plan: NewspaperPagePlan) async throws -> PageReading<OCRResult> {
@@ -130,13 +144,28 @@ struct NewspaperPageReader: PageReader {
             return combined
     }
 
-    private enum Prepared: Sendable { case whole(String?), regions(NewspaperPagePlan) }
+    private enum Prepared: Sendable { case whole(String?), uncertainNewspaper, regions(NewspaperPagePlan) }
 
     /// Classification itself holds an upright page and its grey copy. Serialize it as well as detection, including
     /// across async Vision calls; an HTTP-worker-sized set of those copies can exhaust a small Mac.
     private actor Preparation {
         static let shared = Preparation()
         private var busy = false
+        func kind(_ page: PageReaderInput) async throws -> PageKind? {
+            while busy { try await Task.sleep(for: .milliseconds(50)) }
+            try Task.checkCancellation()
+            busy = true
+            defer { busy = false }
+            guard let source = CGImageSourceCreateWithURL(page.imageURL as CFURL, nil),
+                  let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = props[kCGImagePropertyPixelWidth] as? Double,
+                  let height = props[kCGImagePropertyPixelHeight] as? Double,
+                  width > 0, height > 0, width * height <= 80_000_000 else { return nil }
+            let kind = await PageKindClassifier.classify(url: page.imageURL)
+            try Task.checkCancellation()
+            return kind
+        }
+
         func prepare(_ page: PageReaderInput, scans: NewspaperDetector, cancelled: CancellationFlag) async throws -> Prepared {
             while busy { try await Task.sleep(for: .milliseconds(50)) }
             try Task.checkCancellation()
@@ -151,7 +180,7 @@ struct NewspaperPageReader: PageReader {
             }
             let kind = await PageKindClassifier.classify(url: page.imageURL)
             try Task.checkCancellation()
-            guard NewspaperPagePlan.usesRegions(kind) else { return .whole(nil) }
+            guard NewspaperPagePlan.usesRegions(kind) else { return kind?.kind == .newspapers ? .uncertainNewspaper : .whole(nil) }
             let detector = NewspaperDetector.forPage(photographed: kind?.photographed == true, scans: scans)
             guard detector.isInstalled() else {
                 return .whole("download the newspaper layout helper in Settings, Columns and reading order")
@@ -210,6 +239,22 @@ struct NewspaperPageReader: PageReader {
         private var value = false
         var isCancelled: Bool { lock.withLock { value } }
         func cancel() { lock.withLock { value = true } }
+    }
+}
+
+/// A reader that reads newspapers whole (`NewspaperPageReader.wholePageReaderIDs`) reads every page whole; this asks the
+/// page's kind first so a newspaper's reading is marked for the read-poorly flag's tile check
+/// (W49.proc-read-flag-newspaper-whole-app). The kind costs one classification a page; the reading is the client's.
+struct NewspaperWholeReader: PageReader {
+    let client: any PageReader<OCRResult>
+    var route: String { client.route }
+
+    func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
+        try Task.checkCancellation()
+        let newspaper = try await NewspaperPageReader.pageKind(page)?.kind == .newspapers
+        var read = try await client.read(page)
+        if newspaper { read.detail.newspaperReadWhole = true }
+        return read
     }
 }
 

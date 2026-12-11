@@ -444,6 +444,22 @@ enum NewspaperLayoutTestDriver {
             check("a batch page compares its replies with Vision's reading saved before submission",
                   savedManifest.pages[0].visionText == seenPage.visionText && compared?.newspaperLayout?.visionCheck?.disagreement == 0
                       && compared?.newspaperLayout?.visionCheck?.compared(compared?.text ?? "") == true)
+            // W49.proc-read-flag-newspaper-whole-app: a page sent whole as an uncertain newspaper is marked from the
+            // durable manifest; a page sent whole as anything else is not, and a fallback keeps its layout record.
+            let wholePages = NewspaperBatch.Manifest(pages: [
+                .init(fileIndex: 0, requestIDs: ["file-0"], regions: 0, fills: 0, coverage: nil, fallback: nil,
+                      newspaperReadWhole: true),
+                .init(fileIndex: 1, requestIDs: ["file-1"], regions: 0, fills: 0, coverage: nil, fallback: nil),
+                .init(fileIndex: 2, requestIDs: ["file-2"], regions: 0, fills: 0, coverage: nil, fallback: "the detector failed"),
+            ])
+            let wholeReply = OCRResult(text: "whole", classification: nil, errorMessage: nil, errorCode: nil)
+            let wholeSaved = try JSONDecoder().decode(NewspaperBatch.Manifest.self, from: JSONEncoder().encode(wholePages))
+            let wholeRead = NewspaperBatch.aggregate(manifest: wholeSaved, parts: ["file-0": wholeReply, "file-1": wholeReply, "file-2": wholeReply])
+            check("a batch page sent whole as an uncertain newspaper is checked as one read whole",
+                  wholeRead["file-0"]?.newspaperReadWhole == true && wholeRead["file-1"]?.newspaperReadWhole == nil
+                      && wholeRead["file-2"]?.newspaperLayout?.fallback == "the detector failed"
+                      && ReadQualityDisagreement.readWholeAsNewspaper(wholeRead["file-2"]!)
+                      && !ReadQualityDisagreement.readWholeAsNewspaper(wholeRead["file-1"]!))
             check("manifest rejects unknown ids and wrong file associations", NewspaperBatch.valid(manifest, parts: parts, files: 1)
                   && !NewspaperBatch.valid(manifest, parts: ["file-1-region-0-of-3": parts[ids[0]]!], files: 1))
             check("ids are strictly anchored", NewspaperBatch.originalIndex(ids[0]) == nil

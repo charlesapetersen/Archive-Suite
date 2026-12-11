@@ -23,7 +23,8 @@ enum PageReaders {
                                    gateway: gateway, localAgent: localAgent, visionSettings: visionSettings)
         // A reader measured to tie the detector on newspapers reads them whole (W47.wh-whole-page-large).
         let whole = localAgent == nil && NewspaperPageReader.readsWhole(modelID: gateway?.modelID ?? model.id)
-        guard newspaperLayout && !whole else { return client }
+        guard newspaperLayout else { return client }
+        if whole { return NewspaperWholeReader(client: client) }
         let price: (@Sendable (PageReaderInput) -> Double)?
         if provider == .appleVision || localAgent != nil || gateway?.isLocalModel == true {
             price = nil

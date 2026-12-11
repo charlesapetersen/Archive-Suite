@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import ImageIO
 import VisionOCRKit
 
 /// W47.wh-read-flag-readers (owner, 2026-11-19, call 15): the read-poorly flag for a reader other than Apple Vision.
@@ -11,7 +12,8 @@ import VisionOCRKit
 /// readings and requires a held-out poor answer caught to recommend a cut.
 ///
 /// The check skips failed or blank reader replies and failed Vision passes. A completed Vision pass with no text counts
-/// as total disagreement, as in the fit. A newspaper page read in regions has its own comparison and cut (below).
+/// as total disagreement, as in the fit. A newspaper page read in regions, and one read whole, each have their own
+/// comparison and cut (below).
 enum ReadQualityDisagreement {
     /// The route a page was read by, as far as a rule needs it.
     struct Route: Equatable, Sendable {
@@ -131,6 +133,12 @@ enum ReadQualityDisagreement {
     /// image with the settings every cut was fitted with (`VisionOCRSettings.default`), whatever the run's own are.
     static func check(_ result: OCRResult, route: Route?, imageURL: URL) async -> ReadQualityFlag? {
         guard !Task.isCancelled, result.errorMessage == nil, result.readPoorly == nil else { return nil }
+        if readWholeAsNewspaper(result) {
+            guard result.imported == nil, let text = result.text, !normalized(text).isEmpty,
+                  route?.provider != .appleVision || route?.gateway == true || result.secondReader != nil,
+                  let vision = await tileVisionText(imageURL, rotationDegrees: result.rotationDegrees) else { return nil }
+            return assessWhole(readerText: text, tileText: vision)
+        }
         if (result.newspaperLayout?.regions ?? 0) > 0 {
             guard result.imported == nil, let text = result.text, !normalized(text).isEmpty,
                   let check = result.newspaperLayout?.visionCheck, check.compared(text) else { return nil }
@@ -202,6 +210,115 @@ enum ReadQualityDisagreement {
     static func assessRegions(disagreement d: Double) -> ReadQualityFlag? {
         guard d >= newspaperRegionCut else { return nil }
         return ReadQualityFlag(visionConfidence: nil, disagreement: d, reader: "newspaper regions")
+    }
+
+    // MARK: Newspaper pages read whole (W49.proc-read-flag-newspaper-whole-app; owner, 2026-12-09)
+
+    /// Vision reads a whole newspaper page poorly (21.8 strict NES on the 15 scans), so a newspaper page read whole is
+    /// compared with Vision reading the page cut into 3 x 3 equal tiles, by NewsBench's bag-of-words F1, which ignores
+    /// order (the tiles' order is not the reading's): one cut for every reader but Vision, pooled over 12 whole-page
+    /// readers on 15 scanned newspapers (`segbench-results/post-read-flag-newspaper-whole.md`). The evidence stays in the
+    /// measurement card, not the run summary (owner, 2026-12-09).
+    static let newspaperWholeCut = 0.20
+    static let newspaperTileGrid = 3
+
+    /// A newspaper page whose text was read whole: one the layout stage sent whole (a detector missing or failing, a
+    /// region that could not be read, the spending limit), one whose kind was uncertain, or one read by a reader that
+    /// reads newspapers whole (`NewspaperPageReader.newspaperReadWhole`).
+    static func readWholeAsNewspaper(_ result: OCRResult) -> Bool {
+        if result.newspaperReadWhole == true { return true }
+        guard let layout = result.newspaperLayout else { return false }
+        return layout.regions == 0 && layout.fallback != nil
+    }
+
+    /// `post_read_flag_newspaper_whole.tiles`: the grid's pixel boxes row by row, edges at Python's `round(w * i / g)`
+    /// (half to even), so the last row and column take the remainder and the tiles cover the image once.
+    static func tileBoxes(width: Int, height: Int, grid: Int) -> [CGRect] {
+        func edges(_ n: Int) -> [Int] { (0...grid).map { Int((Double(n) * Double($0) / Double(grid)).rounded(.toNearestOrEven)) } }
+        let xs = edges(width), ys = edges(height)
+        return (0..<grid).flatMap { r in
+            (0..<grid).map { c in CGRect(x: xs[c], y: ys[r], width: xs[c + 1] - xs[c], height: ys[r + 1] - ys[r]) }
+        }
+    }
+
+    /// Vision's reading of the page's tiles (upright, at the run's turn), joined: "" when it read nothing on any of
+    /// them, nil when the image could not be cut, a tile failed or the read was cancelled (no check).
+    static func tileVisionText(_ imageURL: URL, rotationDegrees: Int) async -> String? {
+        let started = ContinuousClock.now
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ap-newspaper-tiles-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let grid = newspaperTileGrid
+        // One decoded page at a time, on the layout stage's queue: a large scan's copy is a few hundred megabytes.
+        guard !Task.isCancelled, let tiles = try? await NewspaperPageReader.queue.run({
+            try cutTiles(imageURL, rotationDegrees: rotationDegrees, grid: grid, into: directory)
+        }) else { return nil }
+        var texts: [String] = []
+        for tile in tiles {
+            guard !Task.isCancelled else { return nil }
+            switch await visionReading(tile, rotationDegrees: 0) {
+            case .text(let text): texts.append(text)
+            case .nothing: continue
+            case .failed: return nil
+            }
+        }
+        NSLog("[OCR] read-poorly check: Vision read \(tiles.count) newspaper tiles in \(started.duration(to: .now))")
+        return texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    private enum TileFailure: Error { case image }
+
+    private static func cutTiles(_ imageURL: URL, rotationDegrees: Int, grid: Int, into directory: URL) throws -> [URL] {
+        // The layout stage's size limit, checked before the page is decoded.
+        guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? Double, let height = props[kCGImagePropertyPixelHeight] as? Double,
+              width * height <= 80_000_000,
+              let oriented = ImageEncoding.orientedCGImage(url: imageURL),
+              let image = ImageEncoding.rotate(oriented, byDegreesClockwise: rotationDegrees) else { throw TileFailure.image }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return try tileBoxes(width: image.width, height: image.height, grid: grid).enumerated().map { index, box in
+            guard let crop = image.cropping(to: box) else { throw TileFailure.image }
+            let url = directory.appendingPathComponent("tile-\(index).png")
+            try NewspaperPagePlan.write(crop, to: url)
+            return url
+        }
+    }
+
+    /// The flag for a newspaper page read whole whose tiles Vision read as `tileText` ("" counts as total disagreement).
+    static func assessWhole(readerText: String, tileText: String) -> ReadQualityFlag? {
+        let d = tileText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 1 : 1 - bagOfWordsF1(tileText, readerText)
+        guard d >= newspaperWholeCut else { return nil }
+        return ReadQualityFlag(visionConfidence: nil, disagreement: d, reader: "newspaper read whole")
+    }
+
+    /// NewsBench's bag-of-words F1 (`ocr_scorers._nb_bow_f1`, from its score.py): the words are the runs of ASCII
+    /// letters and digits in the lowercased text, repeats counted. Python lowercases and matches by code point.
+    static func bagOfWordsF1(_ reference: String, _ hypothesis: String) -> Double {
+        let r = newsBenchWords(reference), h = newsBenchWords(hypothesis)
+        guard !r.isEmpty else { return h.isEmpty ? 1 : 0 }
+        var left: [String: Int] = [:]
+        for word in r { left[word, default: 0] += 1 }
+        var overlap = 0
+        for word in h where (left[word] ?? 0) > 0 {
+            left[word]! -= 1
+            overlap += 1
+        }
+        let p = h.isEmpty ? 0 : Double(overlap) / Double(h.count), recall = Double(overlap) / Double(r.count)
+        return p + recall > 0 ? 2 * p * recall / (p + recall) : 0
+    }
+
+    static func newsBenchWords(_ text: String) -> [String] {
+        var words: [String] = [], word = String.UnicodeScalarView()
+        for u in text.lowercased().unicodeScalars {
+            if (0x30...0x39).contains(u.value) || (0x61...0x7A).contains(u.value) {
+                word.append(u)
+            } else if !word.isEmpty {
+                words.append(String(word))
+                word = String.UnicodeScalarView()
+            }
+        }
+        if !word.isEmpty { words.append(String(word)) }
+        return words
     }
 
     // MARK: The comparison

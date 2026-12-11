@@ -84763,6 +84763,16 @@
     "poor": 109,
     "hit_rate": 0.9651376146788991,
     "fa_rate": 0.04339622641509434
+   },
+   {
+    "reader": "12 whole-page readers, pooled",
+    "set": "15 L9 scans, the app's tiles",
+    "signal": "against Vision on the app's 3 x 3 tiles, order-free (cut 0.2, not refitted)",
+    "auc": null,
+    "poor": 109,
+    "good": 53,
+    "hit_rate": 0.9541284403669725,
+    "fa_rate": 0.0
    }
   ],
   "app_rule": {

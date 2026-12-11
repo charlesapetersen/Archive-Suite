@@ -66,7 +66,8 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   file. Vision's own reading is flagged under its fitted confidence cut (default Vision settings only); another reader
   when it disagrees with Vision past its own cut (`post_read_flag.py` `app_readers`); an unbenched route has no rule.
   A newspaper page read in regions is compared with Vision on the same plan images, one 0.45 cut for every reader
-  but Vision (W49.proc-read-flag-newspaper-app).
+  but Vision (W49.proc-read-flag-newspaper-app); one read whole with Vision on 3 x 3 tiles by bag-of-words F1, one 0.20
+  cut (W49.proc-read-flag-newspaper-whole-app).
   Contract: `scripts/test-read-quality-flag.sh` (and section 4b of `scripts/test-local-models.sh`).
 - **A model on this Mac** always sends the stand-in bearer `local`, never a saved key; escalating its failed pages
   is off by default (pages may be meant to stay on the Mac). Its measured limits (4,096-token cap, streamed

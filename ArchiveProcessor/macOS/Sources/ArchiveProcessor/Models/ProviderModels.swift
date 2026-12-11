@@ -853,6 +853,9 @@ struct OCRResult: Codable {
     var comparativeRotationFailed: Bool? = nil
     /// The fixed newspaper layout stage, including a visible whole-page fallback reason.
     var newspaperLayout: NewspaperLayoutRecord? = nil
+    /// A newspaper page read whole with no layout record saying so: its kind was uncertain, or its reader reads
+    /// newspapers whole (W49.proc-read-flag-newspaper-whole-app). The read-poorly flag compares it with Vision's tiles.
+    var newspaperReadWhole: Bool? = nil
     /// W46.post-read-quality-flag — this page probably read poorly (`ReadQualityFlag`): Apple Vision read it with low
     /// confidence, or (W47.wh-read-flag-readers) another reader's text disagreed with Vision's past that reader's cut,
     /// set after OCR and batch collection (`ReadQualityDisagreement`). Carried by the rebuilds that keep the text and feed the run
@@ -940,6 +943,7 @@ struct OCRResult: Codable {
         copy.rotationUnsure = rotationUnsure
         copy.comparativeRotationFailed = comparativeRotationFailed
         copy.newspaperLayout = newspaperLayout
+        copy.newspaperReadWhole = newspaperReadWhole
         copy.flaggedPDFPages = flaggedPDFPages
         copy.visionLineConfidence = visionLineConfidence
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed
@@ -962,6 +966,7 @@ struct OCRResult: Codable {
         copy.noSecondReaderAvailable = noSecondReaderAvailable
         copy.rotationUnsure = rotationUnsure
         copy.comparativeRotationFailed = comparativeRotationFailed
+        copy.newspaperReadWhole = newspaperReadWhole
         copy.flaggedPDFPages = flaggedPDFPages
         copy.visionLineConfidence = visionLineConfidence
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed

@@ -1089,19 +1089,30 @@ the status explains that the change applies to the working list and the PDF stil
   the evidence kept out of the app; W46.newspaper-recheck-human re-scores it on checked photographs).
 - Region-ordered cluster imports are still never flagged: their crops were cut elsewhere and are not on this Mac
   (accepted: the comparison needs the images the reader read).
-- A successful whole-page retry that still carries region counts from the earlier attempt is skipped by the
-  plain-photo check (queued: W49.proc-read-flag-newspaper-whole-app).
-- On the L9 scans, replaying the four applicable reader thresholds from `dbb10584` against whole-page Vision
-  flags 25/32 mapped good whole answers. Another 21 good answers have no mapped rule. Six failed requests
-  contribute no warnings. Comparing with Vision on nine tiles at 0.20 catches 104/109 strict-poor and 92/92
-  content-poor answers, with 0/53 strict-good answers flagged on these scans (Wilson 0–7%). The candidate
-  was selected on these scans. The app's images and the designated whole-page Qwen3.6 27B reader still need
-  matched checks. The rate for photographs is unknown (`segbench-results/post-read-flag-newspaper-whole.md`)
-  (queued: W49.proc-read-flag-newspaper-whole-app).
+- A newspaper page read whole (sent whole by the layout stage, its kind uncertain, its regions failed in a batch,
+  or read by Qwen3.6 27B, which reads every newspaper whole) is compared with Vision on 3 x 3 tiles by bag-of-words F1
+  (W49.proc-read-flag-newspaper-whole-app), one cut of 0.20 for every reader but Apple Vision, in place of the reader's
+  own whole-page cut. It was chosen on the 15 L9 scans (14 from one collection); on the app's own tiles it flagged
+  0/53 good answers (Wilson 0-7%) and caught 104/109 strict-poor, as the bench did
+  (`segbench-results/post-read-flag-newspaper-whole-app.md`). The rate on photographed newspapers is unknown (4 of 11
+  good flagged on 19 clippings' provisional truth), and the run summary does not say what the cut was measured on
+  (accepted: owner, 2026-12-09, ship on the scan calibration with the evidence kept out of the app;
+  W46.newspaper-recheck-human re-scores it on checked photographs).
+- An order-poor whole reading that keeps its words is not flagged: the comparison ignores order (5 of the 109 poor
+  L9 answers, 85-97% of their words right) (accepted: measured, W49.proc-read-flag-newspaper-whole, the tile order
+  is not the reading's).
+- The whole-page comparison counts NewsBench's words, runs of ASCII letters and digits, so a newspaper in another
+  script (Cyrillic, Greek, Arabic, CJK) is compared on its digits and any Latin words, and a good reading of one may be
+  flagged; the same rule is what flags a reader that wrote Korean over an English scan (accepted: owner, 2026-12-09,
+  ship on the 15-scan calibration, whose scope is English scans).
+- Qwen3.6 27B's own whole readings were never checked against the tile cut: none of the L9 scans is on this Mac
+  (queued: W46.newspaper-whole-27b-tiles).
 - Each checked page costs one extra Apple Vision reading on this Mac (no money). On a newspaper read in regions
   Vision reads every plan image, about 0.06 s an image, a median 4.4 s a page (at most 6.0 s) on the 15 L9 plans;
   a batch run spends it while it finds the regions, before submission, and keeps Vision's text in the saved batch
-  until the replies arrive (accepted: the check needs Vision's text, and Vision is free and local).
+  until the replies arrive. On a newspaper read whole Vision reads nine tiles, a median 2.1 s a page (at most 2.7 s)
+  on the 15 L9 scans, and a Qwen3.6 27B page adds one page-kind classification (accepted: the check needs Vision's
+  text, and Vision is free and local).
 
 ## ⚠️ LIMITATION (W41.app-openrouter-any, 2026-11-18): what the makers' models through OpenRouter do not yet do
 

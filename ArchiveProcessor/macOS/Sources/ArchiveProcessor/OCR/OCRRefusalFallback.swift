@@ -158,10 +158,12 @@ enum OCRRefusalFallback {
                                           firstCode: refused.errorCode ?? "?", estimatedCost: cost,
                                           modelID: route.localAgent == nil ? route.model.id : nil)
                 NSLog("[OCR] Gemini refused \(imageURL.lastPathComponent); read by \(reader.summary)")
-                return OCRResult(text: result.text, classification: result.classification,
+                var second = OCRResult(text: result.text, classification: result.classification,
                                  rotationDegrees: result.rotationDegrees, errorMessage: nil, errorCode: nil,
                                  enclosure: result.enclosure, secondReader: reader, newspaperLayout: NewspaperLayoutRecord.combining(result.newspaperLayout, after: incurredLayout),
                                  readPoorly: result.readPoorly)
+                second.newspaperReadWhole = result.newspaperReadWhole
+                return second
             }
             incurredLayout = NewspaperLayoutRecord.combining(result.newspaperLayout, after: incurredLayout)
             reasons.append("\(route.label): \(result.errorMessage ?? "no text")")

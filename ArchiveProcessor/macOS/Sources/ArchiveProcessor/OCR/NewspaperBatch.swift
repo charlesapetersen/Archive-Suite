@@ -19,6 +19,9 @@ enum NewspaperBatch {
         /// Vision's reading of the same region images, joined in the order sent, for the read-poorly flag
         /// (W49.proc-read-flag-newspaper-app): read here because the images are gone when the replies arrive.
         var visionText: String? = nil
+        /// Sent whole because the classifier called it a newspaper without the confidence for the detector: its reading
+        /// is checked as a newspaper read whole (W49.proc-read-flag-newspaper-whole-app).
+        var newspaperReadWhole: Bool? = nil
 
         var filled: Bool { fills > 0 }
         var isExpanded: Bool { regions + fills > 0 }
@@ -63,7 +66,7 @@ enum NewspaperBatch {
                 let id = "file-\(index)"
                 requests.append(BatchOCRRequest(imageURL: url, customID: id, previousImageURL: previous))
                 pages.append(Page(fileIndex: index, requestIDs: [id], regions: 0, fills: 0, coverage: nil,
-                                  fallback: prepared.fallback))
+                                  fallback: prepared.fallback, newspaperReadWhole: prepared.uncertainNewspaper ? true : nil))
             }
         }
         try Task.checkCancellation()
@@ -133,6 +136,9 @@ enum NewspaperBatch {
                 if let reason = page.fallback, var whole = results[key] {
                     whole.newspaperLayout = NewspaperLayoutRecord(regions: 0, requests: 1, coverage: nil,
                                                                  filled: false, fallback: reason)
+                    results[key] = whole
+                } else if page.newspaperReadWhole == true, var whole = results[key] {
+                    whole.newspaperReadWhole = true
                     results[key] = whole
                 }
                 continue
