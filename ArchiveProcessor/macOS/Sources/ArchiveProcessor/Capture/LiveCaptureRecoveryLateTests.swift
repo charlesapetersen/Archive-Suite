@@ -68,6 +68,44 @@ extension LiveCaptureRecoveryTestDriver {
               && !fm.fileExists(atPath: filedSibling.path) && fm.removed.isEmpty)
     }
 
+    /// S-182: a failed publication during a phone retry must not cost the JPEG the Mac already acknowledged.
+    static func runIngestReplayPublicationTests(tmp: URL, check: (String, Bool) -> Void) {
+        let root = tmp.appendingPathComponent("s182-backup")
+        let first = Data("acknowledged capture bytes".utf8)
+        let retaken = Data("different capture bytes".utf8)
+        func ingest(_ session: CaptureSession, _ bytes: Data) -> URL? {
+            session.ingest(jpeg: bytes, groupId: "s182", seq: 1, type: .document,
+                           quality: nil, year: nil, month: nil, deviceName: "TestPhone")
+        }
+        let session = CaptureSession(backupRootOverride: root)
+        session.beginStageSessionForTest()
+        guard let saved = ingest(session, first) else {
+            check("S-182: the scratch capture was ingested", false)
+            return
+        }
+        session.testFailIngestPublication = true
+        let replay = ingest(session, first)
+        let relaunch = CaptureSession(backupRootOverride: root)
+        check("S-182: a failed identical replay keeps the acknowledged JPEG and its relaunch roster",
+              replay == nil && (try? Data(contentsOf: saved)) == first
+              && relaunch.photos.map(\.url) == [saved])
+        session.testFailIngestPublication = true
+        let changed = ingest(session, retaken)
+        let changedRelaunch = CaptureSession(backupRootOverride: root)
+        check("S-182: a failed replacement with new bytes keeps the earlier JPEG",
+              changed == nil && (try? Data(contentsOf: saved)) == first
+              && changedRelaunch.photos.map(\.url) == [saved])
+        let clean = ingest(session, first)
+        check("S-182: a clean identical retry still records one page",
+              clean == saved && session.photos.count == 1 && (try? Data(contentsOf: saved)) == first)
+        let replaced = ingest(session, retaken)
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: saved.deletingLastPathComponent().path))?
+            .filter { $0.hasSuffix(".part") } ?? ["?"]
+        check("S-182: a successful replacement swaps the bytes in one page with no temporary file left",
+              replaced == saved && session.photos.count == 1 && (try? Data(contentsOf: saved)) == retaken
+              && leftovers.isEmpty)
+    }
+
     static func runTableCSVTests(tmp: URL, stubModel: LLMModel, jpeg: Data,
                                  check: (String, Bool) -> Void) async {
         let fm = FileManager.default

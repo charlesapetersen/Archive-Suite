@@ -2581,7 +2581,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where** `CaptureSession.ingest` and `latestUnprocessedSession`.
 - **Suspected behaviour** An ordinary retry of a photo still in the active capture roster writes a temporary JPEG, removes the previous final JPEG, then moves the temporary file into its place. If the move fails, the catch removes the temporary file as well. A crash between unlink and move can also leave the manifest pointing at a missing final file. Recovery skips that entry and does not adopt a `.part` file. The separate replay guard for completed Process Files handoffs does not cover the active roster.
 - **Would confirm or clear it** Ingest a scratch JPEG successfully, replay identical bytes under the same key, then fail or interrupt publication after the replacement is prepared. Verify the first acknowledged JPEG and its roster entry survive restart. Check that a clean retry still records one page.
-- **Status** `open` · `W50.rc2-proc-s182-verify`.
+- **Status** `fixed` (2026-12-10, `W50.rc2-proc-s182-verify`). Confirmed on unpatched code by the recovery driver's `runIngestReplayPublicationTests`: after a successful ingest, a byte-identical replay (and a changed-bytes retake) whose publication failed left no JPEG on disk, and a relaunched session's roster dropped the page. `ingest` now publishes with `rename(2)` over the earlier file instead of unlinking it first, so a failure or crash keeps the acknowledged bytes and their roster entry until the new copy is in place.
 
 ### S-183 · Relay retry can acknowledge a reclassification before all prior groups are retired
 

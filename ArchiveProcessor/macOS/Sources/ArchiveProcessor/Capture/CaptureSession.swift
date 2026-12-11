@@ -574,6 +574,8 @@ final class CaptureSession: ObservableObject {
     /// Test-only: when set, the next `ingest` returns nil (simulating a durable-write failure) so the relay
     /// receiver's "no receipt / no delete / no processed-entry on a nil ingest" invariant can be exercised.
     var testForceIngestFailure = false
+    /// Test-only: when set, the next `ingest` fails at publication, after its temporary JPEG is written (S-182).
+    var testFailIngestPublication = false
 
     /// Called by the streaming coordinator when the first segment begins processing.
     func lockSettings() { if config != nil { settingsLocked = true } }
@@ -1150,9 +1152,16 @@ final class CaptureSession: ObservableObject {
             return finalURL
         }
         do {
+            // S-182: rename(2) replaces an earlier acknowledged JPEG atomically, so a failure or crash
+            // leaves the previous bytes and their roster entry in place until the new copy is published.
             try jpeg.write(to: tempURL, options: .atomic)
-            try? FileManager.default.removeItem(at: finalURL)
-            try FileManager.default.moveItem(at: tempURL, to: finalURL)
+            if testFailIngestPublication {   // makes the real publication step fail
+                testFailIngestPublication = false
+                try? FileManager.default.removeItem(at: tempURL)
+            }
+            guard Darwin.rename(tempURL.path, finalURL.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
         } catch {
             try? FileManager.default.removeItem(at: tempURL)
             return nil
