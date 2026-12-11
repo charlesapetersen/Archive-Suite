@@ -187,3 +187,7 @@ The 2 TB Archive Test drive now holds the working Stage 1 inventory and resumabl
 classification database. The read-only Finder rescan confirmed the inventoried scope.
 See the [item checkpoint](items/W49.colab-corpus-convert.md) for the latest page counts,
 budget projection, and Stage 0 size review.
+
+## 7. Approach review (2026-12-10)
+
+The Fable approach review (`W49.colab-corpus-convert-approach-review`) ranks eight speed-ups and cheaper designs for Phase 1 under the owner's L4/T4-only, no-Gemini, adequate-is-enough bar, with the units each saves and what each needs measured. It is in the [item checkpoint](items/W49.colab-corpus-convert.md) §"Approach review for optimizations". The convert item tries them within the 50-unit cap before any further cap question.
