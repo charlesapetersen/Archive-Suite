@@ -180,59 +180,52 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
                 "with zipfile.ZipFile('/content/w49-support.zip') as support: support.extractall('/content/w49-code')\n"
                 "sys.path.insert(0, '/content/w49-code')\n"
                 "import rolling_remote\n"
-                f"w49_reader = rolling_remote.Reader('routine', {model!r})\n"
                 "print('W49_DISK', shutil.disk_usage('/content').free, flush=True)\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
-            ), deadline, limit=3000)  # install, download, and a failed fp8 start before bf16
-            measures["setupSeconds"] = time.monotonic() - clock
+            ), deadline, limit=600)
             for line in output.splitlines():
-                if line.startswith("W49_SERVING "):
-                    measures["serving"] = json.loads(line.split(" ", 1)[1])
-                elif line.startswith("W49_SERVING_FAILED "):
-                    measures.setdefault("servingFailed", []).append(line.split(" ", 1)[1])
-                elif line.startswith("W49_DISK "):
+                if line.startswith("W49_DISK "):
                     measures["contentFreeBytes"] = int(line.split()[1])
+            # Install, download, and a failed fp8 start before bf16 if it comes to that.
+            measures["serving"] = transport.start_reader(session, f"rolling_remote.Reader('routine', {model!r})",
+                                                         "w49_reader", deadline)
+            measures["setupSeconds"] = time.monotonic() - clock
             probe_rows, index = [], 0
             for route, keys in groups.items():
                 clock = time.monotonic()
                 for offset in range(0, len(keys), rolling.DOWNLOAD_PAGES):
                     name, index = f"w49-results-{index}.jsonl", index + 1
                     transport.check_rate("probe-l4", deadline - 45)
-                    transport.execute(session, (
-                        f"w49_route = rolling_remote.Reader({route!r}, {model!r})\n"
-                        f"w49_route.process({keys[offset:offset + rolling.DOWNLOAD_PAGES]!r}, {name!r})\n"
-                        "print('W49_REMOTE_OK', flush=True)\n"
-                    ), deadline - 45, limit=1500)
+                    transport.run_job(session, f"rolling_remote.Reader({route!r}, {model!r}).process("
+                                      f"{keys[offset:offset + rolling.DOWNLOAD_PAGES]!r}, {name!r})",
+                                      deadline - 45, limit=1500)
                     probe_rows.extend(_download_rows(transport, session, name, temp, deadline))
                 measures[route] = {"pages": len(keys), "seconds": time.monotonic() - clock}
             clock = time.monotonic()
             transport.execute(session, (
                 "import json, zipfile\nfrom pathlib import Path\nimport cluster_ocr\n"
-                "w49_truth = zipfile.ZipFile('/content/w49-truth.zip')\n"
-                "w49_items = [(name[:-4], (lambda name=name: w49_truth.read(name))) for name in sorted(w49_truth.namelist())]\n"
-                "w49_replies, w49_wall = cluster_ocr.run_all(w49_reader.reader, w49_items, "
-                "max(12, rolling_remote.SERVING['seqs'] * 3 // 2))\n"
-                "Path('/content/w49-truth-replies.json').write_text(json.dumps("
-                "{key: {'reply': reply, 'meta': meta} for key, (reply, meta) in w49_replies.items()}))\n"
+                "def w49_truth_job():\n"
+                "    bundle = zipfile.ZipFile('/content/w49-truth.zip')\n"
+                "    items = [(name[:-4], (lambda name=name: bundle.read(name))) for name in sorted(bundle.namelist())]\n"
+                "    replies, _ = cluster_ocr.run_all(w49_reader.reader, items, max(12, rolling_remote.SERVING['seqs'] * 3 // 2))\n"
+                "    Path('/content/w49-truth-replies.json').write_text(json.dumps("
+                "{key: {'reply': reply, 'meta': meta} for key, (reply, meta) in replies.items()}))\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
-            ), deadline - 45, limit=1800)
+            ), deadline - 45, limit=120)
+            transport.run_job(session, "w49_truth_job()", deadline - 45, limit=1800)
             measures["truth"] = {"pages": len(jobs), "seconds": time.monotonic() - clock}
             transport.download(session, "w49-truth-replies.json", temp / "truth-replies.json", deadline)
             replies = json.loads((temp / "truth-replies.json").read_bytes())
             clock = time.monotonic()
-            transport.execute(session, (
-                "import metadata_remote\nw49_metadata = metadata_remote.Reader('metadata-l4')\n"
-                "print('W49_REMOTE_OK', flush=True)\n"
-            ), deadline - 45)
+            transport.execute(session, "import metadata_remote\nprint('W49_REMOTE_OK', flush=True)\n", deadline - 45)
+            transport.start_reader(session, "metadata_remote.Reader('metadata-l4')", "w49_metadata", deadline - 45)
             metadata_replies = []
             for rows in slices:
                 upload = temp / "input.json"
                 upload.write_bytes(b"[" + b",".join(map(metadata_stage._json_bytes, rows)) + b"]")
                 transport.upload(session, upload, "w49-metadata-input.json", deadline)
-                transport.execute(session, (
-                    "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
-                    "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
-                ), deadline - 45, limit=1500)
+                transport.run_job(session, "w49_metadata.read_chunk()", deadline - 45, limit=1500, prelude=(
+                    "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"))
                 metadata_replies.extend(_download_rows(transport, session, "w49-metadata-results.jsonl", temp, deadline))
             measures["metadata"] = {"items": len(wires), "seconds": time.monotonic() - clock}
             runtime.end_work()

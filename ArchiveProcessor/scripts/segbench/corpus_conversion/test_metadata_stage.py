@@ -37,6 +37,12 @@ class FakeColab(rolling.LocalTransport):
         if self.fail == "timeout" and "read_chunk" in code:
             raise rolling.RollingError("Sandbox simulation interrupted")
 
+    def start_reader(self, session, constructor, name, deadline):
+        return {}
+
+    def run_job(self, session, call, deadline, *, limit, prelude=""):
+        return self.execute(session, prelude + call, deadline, limit=limit)
+
     def download(self, session, name, target, deadline):
         model = metadata_remote.QWEN
         if name == "w49-metadata-ready.json":

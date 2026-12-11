@@ -346,8 +346,11 @@ def probe_serving(manifest, state, summary, args):
     serving = measures.get("serving", {})
     label = f"qwen3.5-9b-colab-l4-{serving.get('profile', 'unknown')}-{args.label_date}"
     truth, _ = probe.score_truth(replies, args.bench_out / label, label, serving)
-    truth["throughput"] = {"pages": measures["truth"]["pages"], "wall_s": round(measures["truth"]["seconds"], 1),
-                           "pages_per_hour_per_gpu": round(3600 * measures["truth"]["pages"] / measures["truth"]["seconds"], 1)}
+    cluster_ocr, _ = probe._panel()
+    # The wall time is the Mac's clock around the exec, so it includes the Colab round trip.
+    truth["throughput"] = cluster_ocr.throughput({page: (value["reply"], value["meta"]) for page, value in replies.items()},
+                                                 measures["truth"]["seconds"], 1)
+    truth["env"]["FS_PRESET"] = f"colab-l4-{serving.get('profile', 'unknown')}"
     atomic_json(args.bench_out / label / "summary.json", truth)
     measures["truthNES96"] = truth["accuracy_96"]
     with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:

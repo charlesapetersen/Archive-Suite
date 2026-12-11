@@ -367,8 +367,12 @@ class RollingTest(unittest.TestCase):
         worker.route = "routine"
         worker.model = "Offline model"
         worker.reader = FakeReader()
+        # The Mac starts the batch on a kernel thread and polls it; the poll prints the reader's notes.
         with patch.object(rolling_remote, "RUNTIME_ROOT", folder), patch("sys.stdout", new=io.StringIO()) as out:
-            worker.process([item["sha256"] for item in pages], "w49-results-0.jsonl")
+            job = rolling_remote.Job()
+            job.start(lambda: worker.process([item["sha256"] for item in pages], "w49-results-0.jsonl"))
+            job.wait(30)
+        self.assertEqual(out.getvalue().splitlines()[-2:], ["W49_JOB_DONE", "W49_REMOTE_OK"])
         saved = {row["sha256"]: row for row in map(json.loads, (folder / "w49-results-0.jsonl").read_bytes().splitlines())}
         self.assertEqual(saved[pages[1]["sha256"]], {"sha256": pages[1]["sha256"], "failed": "exception"})
         self.assertEqual(saved[pages[2]["sha256"]], {"sha256": pages[2]["sha256"], "failed": "failed"})
@@ -376,6 +380,49 @@ class RollingTest(unittest.TestCase):
         self.assertIn("W49_PAGE_FAILED exception: RuntimeError", out.getvalue())
         self.assertNotIn("Injected", out.getvalue())
         self.assertEqual(saved[pages[3]["sha256"]]["text"], "Scratch text")
+
+    def test_remote_job_reports_a_failure_and_refuses_a_second_start(self):
+        job = rolling_remote.Job()
+        gate = __import__("threading").Event()
+        job.start(gate.wait)
+        with self.assertRaisesRegex(RuntimeError, "already running"):
+            job.start(lambda: None)
+        with patch("sys.stdout", new=io.StringIO()) as out:
+            job.wait(0)
+        self.assertEqual(out.getvalue().splitlines(), ["W49_JOB_RUNNING", "W49_REMOTE_OK"])
+        gate.set()
+        job.wait(30)
+
+        def broken():
+            raise ValueError("pack member missing")
+        job.start(broken)
+        with patch("sys.stdout", new=io.StringIO()) as out:
+            job.wait(30)
+        self.assertEqual(out.getvalue().splitlines()[-2:], ["W49_JOB_FAILED ValueError", "W49_REMOTE_OK"])
+
+    def test_transport_polls_a_job_and_retries_a_lost_poll(self):
+        transport = rolling.ColabTransport.__new__(rolling.ColabTransport)
+        replies = iter([RuntimeError, "W49_JOB_RUNNING\nW49_REMOTE_OK", rolling.RollingError("lost"),
+                        "W49_PAGE_FAILED unparsed: x\nW49_JOB_DONE\nW49_REMOTE_OK"])
+        sent = []
+
+        def execute(session, code, deadline, *, limit=1800):
+            sent.append(code)
+            reply = next(replies)
+            if reply is RuntimeError:
+                return "W49_REMOTE_OK"
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        transport.execute = execute
+        output = transport.run_job("as-w49-owned", "w49_reader.process([], 'w49-results-0.jsonl')",
+                                   time.monotonic() + 600, limit=600)
+        self.assertIn("W49_JOB_DONE", output)
+        self.assertIn("JOB.start(lambda: w49_reader.process", sent[0])
+        self.assertEqual(len(sent), 4)
+        transport.execute = lambda *args, **kwargs: "W49_JOB_FAILED KeyError\nW49_REMOTE_OK"
+        with self.assertRaisesRegex(rolling.RollingError, "remote job failed"):
+            transport.run_job("as-w49-owned", "None", time.monotonic() + 600, limit=600)
 
     def test_page_failure_reasons_are_kept_after_a_confirmed_batch(self):
         transport = rolling.ColabTransport(self.state, colab="offline")

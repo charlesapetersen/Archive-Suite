@@ -406,7 +406,7 @@ class ColabTransport:
             "    if expected != name.split()[1].split('-')[0] or int(ram) < 22000:\n"
             "        raise RuntimeError('Allocated GPU differs from the reserved hardware')\n"
             "print('W49_REMOTE_OK', flush=True)\n"
-        ), deadline, limit=90)  # A cold kernel took over 25 s to answer its first exec (2026-12-10).
+        ), deadline, limit=180)  # A cold kernel took over 25 s to answer its first exec, and over 90 s once (2026-12-10).
 
     def check_rate(self, route, deadline):
         usage = self.usage(timeout=self._seconds(deadline, 25))
@@ -436,12 +436,51 @@ class ColabTransport:
         if "W49_REMOTE_OK" not in output.splitlines():
             self._record_remote_failure(output)
             raise RollingError("Colab did not confirm the checkpoint")
-        kept = [line for line in output.splitlines() if line.startswith(("W49_PAGE_FAILED", "W49_SERVING"))]
+        kept = [line for line in output.splitlines()
+                if line.startswith(("W49_PAGE_FAILED", "W49_SERVING", "W49_JOB_FAILED"))]
         if kept:
             # The batch went on, but the reader's reasons are what show a setup fault behind page failures,
             # and the serving profile that started is what the measured speed belongs to.
             self._record_remote_failure("\n".join(kept))
         return output
+
+    def run_job(self, session, call, deadline, *, limit, prelude=""):
+        """Run `call` (an expression over the kernel's globals) on a kernel thread and poll it with short execs.
+
+        See rolling_remote.Job: one long exec can hang after the work is done. A poll that fails is retried twice,
+        since each poll is a fresh connection; the job's own failure stops at once.
+        """
+        self.execute(session, prelude + "import rolling_remote\n"
+                     f"rolling_remote.JOB.start(lambda: {call})\nprint('W49_REMOTE_OK', flush=True)\n",
+                     deadline, limit=120)
+        finish = time.monotonic() + limit
+        misses = 0
+        while True:
+            if time.monotonic() > finish:
+                raise RollingError("A remote job exceeded its time limit")
+            try:
+                output = self.execute(session, "import rolling_remote\nrolling_remote.JOB.wait(45)\n",
+                                      deadline, limit=120)
+            except RollingError:
+                misses += 1
+                if misses >= 3:
+                    raise
+                continue
+            misses = 0
+            lines = output.splitlines()
+            if any(line.startswith("W49_JOB_FAILED") for line in lines):
+                raise RollingError("The remote job failed")
+            if "W49_JOB_DONE" in lines:
+                return output
+
+    def start_reader(self, session, constructor, name, deadline):
+        """Build a reader (install, model download, server start: 9-17 minutes) as a polled job; return its serving."""
+        self.run_job(session, f"globals().update({name}={constructor})", deadline, limit=3000)
+        output = self.execute(session, "import json, rolling_remote\n"
+                              "print('W49_SERVING ' + json.dumps(rolling_remote.SERVING, sort_keys=True), flush=True)\n"
+                              "print('W49_REMOTE_OK', flush=True)\n", deadline, limit=120)
+        return next((json.loads(line.split(" ", 1)[1]) for line in output.splitlines()
+                     if line.startswith("W49_SERVING ")), {})
 
     def _record_remote_failure(self, output):
         # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.
@@ -513,18 +552,17 @@ class ColabTransport:
                 "with zipfile.ZipFile('/content/w49-support.zip') as support: support.extractall('/content/w49-code')\n"
                 "sys.path.insert(0, '/content/w49-code')\n"
                 "import rolling_remote\n"
-                f"w49_reader = rolling_remote.Reader({route!r}, {self.model(route)!r})\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
+            self.start_reader(session, f"rolling_remote.Reader({route!r}, {self.model(route)!r})", "w49_reader",
+                              deadline)
             runtime.begin_work()
             for offset in range(0, len(keys), DOWNLOAD_PAGES):
                 self.check_rate(route, deadline - 45)
                 name = f"w49-results-{offset}.jsonl"
                 try:
-                    self.execute(session, (
-                        f"w49_reader.process({keys[offset:offset + DOWNLOAD_PAGES]!r}, {name!r})\n"
-                        "print('W49_REMOTE_OK', flush=True)\n"
-                    ), deadline - 45, limit=1500)
+                    self.run_job(session, f"w49_reader.process({keys[offset:offset + DOWNLOAD_PAGES]!r}, {name!r})",
+                                 deadline - 45, limit=1500)
                 except BaseException:
                     # The remote journal contains complete rows even after a partial failure. Import them before stop.
                     try:

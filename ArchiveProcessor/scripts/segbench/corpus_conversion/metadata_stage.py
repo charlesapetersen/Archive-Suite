@@ -134,9 +134,10 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                              "rolling_remote.py", deadline)
             transport.execute(session, (
                 "import sys\nsys.path.insert(0, '/content')\nimport metadata_remote\n"
-                f"w49_metadata = metadata_remote.Reader({route!r})\nw49_metadata.ready()\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
+            transport.start_reader(session, f"metadata_remote.Reader({route!r})", "w49_metadata", deadline)
+            transport.execute(session, "w49_metadata.ready()\nprint('W49_REMOTE_OK', flush=True)\n", deadline)
             readiness = temp / "ready.json"
             transport.download(session, "w49-metadata-ready.json", readiness, deadline)
             if not _model_matches(route, json.loads(readiness.read_bytes()).get("model")):
@@ -161,12 +162,10 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
                     upload.write_bytes(b"[" + b",".join(map(_json_bytes, rows)) + b"]")
                     transport.upload(session, upload, "w49-metadata-input.json", deadline)
                     # Clear the prior remote slice from the reused filename before work starts.
-                    code = (
-                        "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
-                        "w49_metadata.read_chunk()\nprint('W49_REMOTE_OK', flush=True)\n"
-                    )
+                    prelude = "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"
                     try:
-                        transport.execute(session, code, deadline - 45, limit=1500)
+                        transport.run_job(session, "w49_metadata.read_chunk()", deadline - 45, limit=1500,
+                                          prelude=prelude)
                     except rolling.RollingError:
                         try:
                             transport.download(session, "w49-metadata-results.jsonl", download, deadline)

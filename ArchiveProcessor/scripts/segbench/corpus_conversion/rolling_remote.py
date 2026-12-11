@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 import time
+import traceback
 import urllib.request
 from zipfile import BadZipFile, ZipFile
 
@@ -107,6 +109,52 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False) -
     raise RuntimeError("Local OCR engine startup failed")
 
 
+# Reader messages for the Mac. A worker thread's prints may reach no cell, so the next poll prints them.
+NOTES = []
+
+
+class Job:
+    """One job on a kernel thread, so each Mac exec is a short poll.
+
+    A long `colab exec` waits for the kernel's idle message with no limit, and a websocket that goes quiet during
+    a silent stretch can leave it waiting after the work is done: on 2026-12-10 the probe's 92 pages were all read
+    in four minutes and the exec never returned. Each poll is a fresh CLI connection.
+    """
+
+    def __init__(self):
+        self.thread, self.error = None, None
+
+    def start(self, call):
+        if self.thread is not None and self.thread.is_alive():
+            raise RuntimeError("A remote job is already running")
+        self.error = None
+
+        def run():
+            try:
+                call()
+            except BaseException as error:  # Reported by the next poll.
+                self.error = error
+
+        self.thread = threading.Thread(target=run, daemon=True)
+        self.thread.start()
+
+    def wait(self, seconds):
+        self.thread.join(seconds)
+        while NOTES:
+            print(NOTES.pop(0), flush=True)
+        if self.thread.is_alive():
+            print("W49_JOB_RUNNING", flush=True)
+        elif self.error is not None:
+            print("".join(traceback.format_exception(self.error))[-2000:], flush=True)
+            print(f"W49_JOB_FAILED {type(self.error).__name__}", flush=True)
+        else:
+            print("W49_JOB_DONE", flush=True)
+        print("W49_REMOTE_OK", flush=True)
+
+
+JOB = Job()
+
+
 def failure(sha: str, reason: str) -> dict:
     """A failed page carries only its hash and a short status, never page text."""
     reason = re.sub(r"[^a-z-]", "", reason.lower())[:24] or "unknown"
@@ -140,7 +188,7 @@ class Reader:
         if meta.get("error"):
             # Readers' error strings are exception reprs and HTTP replies, not page text. The Mac keeps them privately.
             detail = " ".join(str(meta["error"]).split())[:300]
-            print(f"W49_PAGE_FAILED {meta['status']}: {detail}", flush=True)
+            NOTES.append(f"W49_PAGE_FAILED {meta['status']}: {detail}")
         if meta["status"] != "ok" or not reply or not reply.get("parsed"):
             return failure(sha, str(meta["status"]) if meta["status"] != "ok" else "unparsed")
         for status in ("error", "timeout", "repetition"):
@@ -170,7 +218,7 @@ class Reader:
                         raise  # Hash or upload integrity: the pack itself is wrong, so stop the batch.
                     except Exception as error:
                         # A bad page must not end the runtime's batch. The Mac decides whether to retry or escalate.
-                        print(f"W49_PAGE_FAILED exception: {type(error).__name__}", flush=True)
+                        NOTES.append(f"W49_PAGE_FAILED exception: {type(error).__name__}")
                         row = failure(jobs[job], "exception")
                     if row.get("failed") in {"error", "exception"}:
                         held.append(row)
