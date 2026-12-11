@@ -945,6 +945,36 @@ struct MCPStdioTests {
         try client.finish()
     }
 
+    // S-259: a rejection waits for a stalled reply instead of being written into the middle of it.
+    @Test func rejectionDuringPublicationWaitsForTheStalledReply() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        _ = try fixture.writePDF("Noise.pdf", text: "publication noise", size: .init(width: 600, height: 600),
+                                 image: noiseImage(edge: 768))
+        let scope = try #require(try home.configure([fixture.archiveGrant()]).first)
+        let client = try MCPClient.connect(home)
+        let ref = try firstRef(client.call("archive_search", ["scope": scope, "query": "noise"]).toolJSON())
+        let render = try client.beginRequest("tools/call", ["name": "render_page", "arguments": [
+            "scope": scope, "ref": ref, "pageIndex": 0, "maxPixels": 1024,
+        ]])
+        try client.waitForOutput()
+        // A malformed and an unknown-method frame each draw a rejection while the image is stalled.
+        try client.send(Data("not json\n".utf8))
+        try client.send(Data(#"{"jsonrpc":"2.0","id":"unknown","method":"no/such"}"#.utf8) + Data([10]))
+        Thread.sleep(forTimeInterval: 0.5)
+        let image = try client.receive()
+        #expect(image.object["id"] as? String == render)
+        #expect(try image.blocks().only?["type"] as? String == "image")
+        let malformed = try client.receive()
+        #expect(malformed.object["id"] is NSNull)
+        #expect((malformed.object["error"] as? [String: Any])?["code"] as? Int == -32600)
+        let unknown = try client.receive()
+        #expect(unknown.object["id"] as? String == "unknown")
+        #expect((unknown.object["error"] as? [String: Any])?["code"] as? Int == -32601)
+        _ = try client.request("ping", [:]).result()
+        try client.finish()
+    }
+
     private func noiseImage(edge: Int) throws -> CGImage {
         var generator = SystemRandomNumberGenerator()
         let bytes = (0..<(edge * edge * 4)).map { _ in UInt8.random(in: 0...255, using: &generator) }

@@ -18,6 +18,8 @@ actor MCPStdio: Transport {
     private var activeID: ID?
     private var activeTask: Task<Void, Never>?
     private var sentReply: CheckedContinuation<Void, Never>?
+    private var writing = false
+    private var waitingWriters: [CheckedContinuation<Void, Never>] = []
     private var prepared: ReadService.PreparedRead?
     private var imageResponse = false
     private var cancelled = false
@@ -114,7 +116,19 @@ actor MCPStdio: Transport {
         try? input.fileHandleForWriting.close()
     }
 
+    /// Replies and rejections share one output: a write that suspends mid-message holds it until done (S-259).
     private func write(_ data: Data) async throws {
+        if writing {
+            await withCheckedContinuation { waitingWriters.append($0) }
+        }
+        writing = true
+        defer {
+            if waitingWriters.isEmpty {
+                writing = false
+            } else {
+                waitingWriters.removeFirst().resume()
+            }
+        }
         // A client that stops reading must not hold the cross-process policy lock indefinitely.
         let deadline = DispatchWorkItem { _exit(EXIT_FAILURE) }
         DispatchQueue.global().asyncAfter(deadline: .now() + 10, execute: deadline)
