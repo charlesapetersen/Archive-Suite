@@ -404,7 +404,9 @@ struct LiveCaptureView: View {
                                     .foregroundStyle(.primary).textSelection(.enabled)
                             }
                             let others = ips.filter { $0 != (Self.primaryIPv4() ?? ips.first) }
-                            DisclosureGroup("Having trouble connecting?", isExpanded: $showConnectionHelp) {
+                            // A button, not a `DisclosureGroup`: its triangle has no accessibility action (S-245).
+                            FormDisclosure(title: "Having trouble connecting?", identifier: "live.connectionHelp",
+                                           isExpanded: $showConnectionHelp) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     if !others.isEmpty {
                                         Text("Alternate addresses: " + others.joined(separator: ", "))
@@ -421,7 +423,6 @@ struct LiveCaptureView: View {
                                 .padding(.top, 2)
                             }
                             .font(.caption)
-                            .accessibilityIdentifier("live.connectionHelp")
                         }
                         .frame(maxWidth: .infinity)
                         .padding(6)

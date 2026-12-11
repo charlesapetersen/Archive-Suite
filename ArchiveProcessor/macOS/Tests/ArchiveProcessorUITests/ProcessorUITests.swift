@@ -540,9 +540,8 @@ final class ProcessorUITests: XCTestCase {
         redo.click()
         XCTAssertTrue(waitUntil { self.renderedText(of: self.element("ap.date.own.reads")).contains("Mar 12, 1968") })
 
-        // The disclosure is one AX element whose label is the heading (measured in the macOS 27.2 VM); its centre is the
-        // heading, a button that opens and closes it as the chevron does.
-        let heading = app.disclosureTriangles.matching(NSPredicate(format: "label BEGINSWITH 'Sent with a letter'")).firstMatch
+        // The heading is the disclosure's chevron button (S-245), which opens and closes it.
+        let heading = app.buttons["ap.date.sentWith.heading"].firstMatch
         if !heading.exists { print("[w40pdf] card tree:\n\(app.windows.firstMatch.debugDescription)") }
         XCTAssertTrue(heading.exists, "Sent with is a level below Date")
         XCTAssertFalse(element("ap.date.sentWith").exists, "Sent with is folded away when the item has none")
@@ -554,7 +553,7 @@ final class ProcessorUITests: XCTestCase {
         }
         XCTAssertTrue(sentWith.exists, "unfolding shows the Sent-with field")
         type(sentWith, "March 1958")
-        XCTAssertTrue(waitUntil { self.renderedText(of: heading).contains("Mar 1958") },
+        XCTAssertTrue(waitUntil { heading.label.contains("Mar 1958") },
                       "the folded heading names the Sent-with date")
         let subjects = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add subject…'")).firstMatch
         XCTAssertTrue(subjects.exists)

@@ -42,18 +42,17 @@ extension XCUIApplication {
     /// A tab's identifier suffix (`SettingsTab.rawValue`).
     static func settingsPanelID(_ title: String) -> String { title.lowercased() }
 
-    /// Opens Processing's Scope disclosure, collapsed until a collection is customized (4681fcbad). Its row is one
-    /// DisclosureTriangle whose label holds a Help button; a click on the row's centre or trailing end leaves it shut
-    /// and one on its leading chevron opens it (measured in the macOS 27.2 VM), so the chevron is clicked first.
+    /// Opens Processing's Scope disclosure, collapsed until a collection is customized (4681fcbad). It is a chevron
+    /// button (`FormDisclosure`, S-245) whose value reads "expanded" or "collapsed"; its Help button sits beside it.
     @discardableResult
     func expandScopeDisclosure(file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        let disclosure = settingsWindow.descendants(matching: .any)["ap.settings.scopeDisclosure"].firstMatch
+        let disclosure = settingsWindow.buttons["ap.settings.scopeDisclosure"].firstMatch
         XCTAssertTrue(disclosure.waitForExistence(timeout: 10), "Processing has the Scope section", file: file, line: line)
-        let isOpen = { "\(disclosure.value ?? 0)" == "1" }
+        let isOpen = { "\(disclosure.value ?? "")" == "expanded" }
         let pane = settingsWindow.scrollViews.firstMatch
         for _ in 0..<15 where !disclosure.isHittable { pane.scroll(byDeltaX: 0, deltaY: 300) }
-        for dx in [0.02, 0.5] where !isOpen() {
-            disclosure.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).click()
+        if !isOpen() {
+            disclosure.click()
             let deadline = Date().addingTimeInterval(3)
             while !isOpen(), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
         }

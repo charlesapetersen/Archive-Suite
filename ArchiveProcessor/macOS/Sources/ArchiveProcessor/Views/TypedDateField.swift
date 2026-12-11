@@ -132,30 +132,30 @@ struct SentWithDateSection<Proposal: View>: View {
 
     var body: some View {
         // Never folded away while its text cannot be read: that text is what keeps Save disabled.
-        DisclosureGroup(isExpanded: Binding(get: { expanded || unreadable }, set: { expanded = $0 })) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("The date of the letter this item was sent with, for an item that came enclosed with one. The Date above stays the item's own date. \(emptyMeaning)")
-                    .font(.caption2).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                proposal()
-                TypedDateField(label: "Sent with", date: date, unreadable: $unreadable,
-                               fallbackText: date.wrappedValue == nil ? sentWith : "",
-                               width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
-                Toggle("Sent-with date uncertain", isOn: $uncertain)
-                    .accessibilityIdentifier("ap.date.sentWith.uncertain")
+        let open = Binding(get: { expanded || unreadable }, set: { expanded = $0 })
+        // A button, not a `DisclosureGroup`: its triangle has no accessibility action (S-245). The heading is the
+        // button, so it opens and closes the section as the chevron did.
+        VStack(alignment: .leading, spacing: 4) {
+            DisclosureButton(title: date.wrappedValue.map { "Sent with a letter: \($0.display)" } ?? "Sent with a letter",
+                             expanded: open)
+                .font(.caption)
+                .help("The date of the letter this item was sent with, for an item that came enclosed with one")
+                .accessibilityIdentifier("ap.date.sentWith.heading")
+            if open.wrappedValue {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("The date of the letter this item was sent with, for an item that came enclosed with one. The Date above stays the item's own date. \(emptyMeaning)")
+                        .font(.caption2).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    proposal()
+                    TypedDateField(label: "Sent with", date: date, unreadable: $unreadable,
+                                   fallbackText: date.wrappedValue == nil ? sentWith : "",
+                                   width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
+                    Toggle("Sent-with date uncertain", isOn: $uncertain)
+                        .accessibilityIdentifier("ap.date.sentWith.uncertain")
+                }
+                .padding(.leading, 18)
             }
-            .padding(.top, 4)
-        } label: {
-            // The heading opens and closes it too, not only the chevron.
-            Button { expanded.toggle() } label: {
-                Text(date.wrappedValue.map { "Sent with a letter: \($0.display)" } ?? "Sent with a letter")
-                    .font(.caption)
-            }
-            .buttonStyle(.plain)
-            .help("The date of the letter this item was sent with, for an item that came enclosed with one")
-            .accessibilityIdentifier("ap.date.sentWith.heading")
         }
-        // No identifier on the group: SwiftUI stamps it on every child, hiding the field's own.
         .onAppear { expanded = startsExpanded || !sentWith.isEmpty || unreadable }
     }
 }

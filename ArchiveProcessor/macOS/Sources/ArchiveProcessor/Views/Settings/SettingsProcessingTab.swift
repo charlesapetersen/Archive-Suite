@@ -43,6 +43,8 @@ struct SettingsProcessingTab: View {
     @State private var projectToAsk: UUID?
     @State private var defaultsTick = 0
     @State private var scopeExpanded = false
+    @State private var heldExpanded = false
+    @State private var historicalDatesExpanded = false
 
     private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var segmentationPlan: SegmentationPlan {
@@ -119,20 +121,23 @@ struct SettingsProcessingTab: View {
 
     @ViewBuilder private var scopeSection: some View {
         Section {
-            DisclosureGroup(isExpanded: $scopeExpanded) {
+            // A button, not a `DisclosureGroup`: its triangle has no accessibility action (S-245). Only its header
+            // carries the search's scroll ID: a second row with the same ID in the Form drew the header twice and
+            // dropped the Editing picker (measured in the macOS 27.2 VM).
+            FormDisclosure(title: scopeSummaryTitle, identifier: "ap.settings.scopeDisclosure",
+                           help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults. API keys are never written there.",
+                           scrollID: SettingsSearchDestination.scope, isExpanded: $scopeExpanded) {
                 if let folder = scope.folder {
                     Picker("Editing", selection: $scope.scope) {
                         Text("General defaults").tag(SettingsScopeModel.Scope.general)
                         Text("Collection: \(folder.lastPathComponent)").tag(SettingsScopeModel.Scope.collection)
                     }
                     .accessibilityIdentifier("ap.settings.scope")
-                    .id(SettingsSearchDestination.scope)
                     if scope.effectiveScope == .collection { collectionRows(folder) }
                 } else {
                     Text("Choose an output folder in Process Files. Each output folder is a collection with its own settings; until then you edit your general defaults.")
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .id(SettingsSearchDestination.scope)
                 }
                 Text("Rows with a source line under them follow this choice; the others apply to every run on this Mac.")
                     .font(.caption2).foregroundStyle(.secondary)
@@ -140,11 +145,7 @@ struct SettingsProcessingTab: View {
                 if let message = scope.problem ?? scope.store.lastProblem {
                     Text(message).font(.caption).foregroundStyle(.red)
                 }
-            } label: {
-                HelpLabel(scopeSummaryTitle, help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults. API keys are never written there.")
             }
-            .accessibilityIdentifier("ap.settings.scopeDisclosure")
-            .id(SettingsSearchDestination.scope)
         }
         .sheet(isPresented: $showNewProject, onDismiss: {
             if let id = projectToAsk { projectToAsk = nil; interview = .project(id) }
@@ -189,7 +190,8 @@ struct SettingsProcessingTab: View {
                 .font(.caption).foregroundStyle(.primary)
                 .accessibilityIdentifier("ap.settings.collection.none")
         } else {
-            DisclosureGroup("\(held.count) setting\(held.count == 1 ? "" : "s") held by this collection") {
+            FormDisclosure(title: "\(held.count) setting\(held.count == 1 ? "" : "s") held by this collection",
+                           identifier: "ap.settings.collection.held", isExpanded: $heldExpanded) {
                 ForEach(held, id: \.self) { key in
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 1) {
@@ -201,7 +203,6 @@ struct SettingsProcessingTab: View {
                     }
                 }
             }
-            .accessibilityIdentifier("ap.settings.collection.held")
         }
         if scope.runCount > 0 {
             Text("\(scope.runCount) batch\(scope.runCount == 1 ? "" : "es") recorded with the settings each one used.")
@@ -382,7 +383,8 @@ struct SettingsProcessingTab: View {
                 LayeredSourceLine(key: .numericDatesDayFirst)
             }
             .id(SettingsSearchDestination.dates)
-            DisclosureGroup("Historical dates") {
+            FormDisclosure(title: "Historical dates", identifier: "ap.settings.historicalDates.disclosure",
+                           isExpanded: $historicalDatesExpanded) {
                 HistoricalDateSettings()
                     .id(scope.effectiveScope == .collection ? scope.folder : nil)
             }

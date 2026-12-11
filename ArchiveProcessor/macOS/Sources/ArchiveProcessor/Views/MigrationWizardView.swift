@@ -270,7 +270,9 @@ struct ArchiveMigrationWizardWindow: View {
                 }
 
                 // Progressive disclosure: separate originals folder
-                DisclosureGroup("Advanced: Separate originals folder", isExpanded: $showAdvancedOriginals) {
+                // A button, not a `DisclosureGroup`: its triangle has no accessibility action (S-245).
+                FormDisclosure(title: "Advanced: Separate originals folder", identifier: "migrationWizard.advancedOriginals",
+                               isExpanded: $showAdvancedOriginals) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             if let originals = model.originalsFolder {
@@ -718,7 +720,8 @@ struct ArchiveMigrationWizardWindow: View {
                         }
 
                         if !entry.unmapped.isEmpty {
-                            DisclosureGroup("Unmapped source values (\(entry.unmapped.count))", isExpanded: $showUnmappedDetails) {
+                            FormDisclosure(title: "Unmapped source values (\(entry.unmapped.count))",
+                                           identifier: "migrationWizard.unmappedDetails", isExpanded: $showUnmappedDetails) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     ForEach(Array(entry.unmapped.prefix(20).enumerated()), id: \.offset) { _, obs in
                                         HStack(alignment: .firstTextBaseline) {

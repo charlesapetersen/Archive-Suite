@@ -560,11 +560,8 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "settings-collection-scope-dd-mm")
 
         // Expand Scope disclosure to switch back to General defaults.
-        // Inside the Scope disclosure every control carries the disclosure's identifier (measured in the macOS 27.2
-        // VM), so the Editing picker is the pop-up there that names a scope.
-        let scope = settings.popUpButtons.matching(NSPredicate(
-            format: "identifier == 'ap.settings.scopeDisclosure' AND (value BEGINSWITH 'Collection: ' OR value == 'General defaults')"
-        )).firstMatch
+        // The Scope disclosure is a button (S-245), so the Editing picker keeps its own identifier.
+        let scope = settings.popUpButtons["ap.settings.scope"].firstMatch
         if !scope.exists { app.expandScopeDisclosure() }
         XCTAssertTrue(scope.waitForExistence(timeout: 5), settings.debugDescription)
         bringIntoView(scope, in: settings)
@@ -644,6 +641,32 @@ final class SettingsTabsUITests: XCTestCase {
             shoot(settings, "settings-advanced-\(id)-open")
             button.click()
             XCTAssertTrue(waitUntil { !control.exists }, "closing \(id) hides \(revealed) again")
+        }
+    }
+
+    /// S-245 (W49.proc-s245-verify): Processing's Scope and Historical dates disclosures are buttons too. On unpatched
+    /// code both were `DisclosureGroup`s, which XCUITest reads as disclosure triangles (no accessibility action, S-218).
+    func testProcessingDisclosuresAreButtonsThatOpenAndClose() throws {
+        guard let settings = launch() else { return }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let groups = [("Historical dates", "ap.settings.historicalDates.disclosure", "ap.settings.dateYearRange"),
+                      ("Scope", "ap.settings.scopeDisclosure", "ap.settings.scope")]
+        for (title, id, revealed) in groups {
+            let triangle = settings.disclosureTriangles.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertFalse(triangle.exists, "\(title) is not a disclosure triangle: \(triangle.debugDescription)")
+            let button = settings.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "\(title) is a button: \(settings.debugDescription)")
+            guard button.exists else { continue }
+            let control = settings.descendants(matching: .any)[revealed].firstMatch
+            if "\(button.value ?? "")" == "expanded" { button.click() }
+            XCTAssertTrue(waitUntil { !control.exists }, "\(revealed) is hidden while \(title) is collapsed")
+            bringIntoView(button, in: settings)
+            button.click()
+            XCTAssertTrue(control.waitForExistence(timeout: 5), "opening \(title) shows \(revealed)")
+            XCTAssertEqual("\(button.value ?? "")", "expanded")
+            shoot(settings, "settings-processing-\(id)-open")
+            button.click()
+            XCTAssertTrue(waitUntil { !control.exists }, "closing \(title) hides \(revealed) again")
         }
     }
 

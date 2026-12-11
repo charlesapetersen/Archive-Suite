@@ -104,7 +104,8 @@ struct FormDisclosure<Content: View>: View {
     }
 }
 
-private struct DisclosureButton: View {
+/// The chevron button both disclosures draw; a caller with its own heading (Sent with) uses it directly.
+struct DisclosureButton: View {
     let title: String
     @Binding var expanded: Bool
 

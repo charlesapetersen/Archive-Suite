@@ -1629,7 +1629,8 @@ struct OCRView: View {
     }
 
     private var migrationIntakeDetails: some View {
-        DisclosureGroup("Approved Migration Kit metadata and containers") {
+        // A button, not a `DisclosureGroup`: its triangle has no accessibility action (S-245).
+        SheetDisclosure("Approved Migration Kit metadata and containers") {
             ForEach(migrationPreview.groups, id: \.folder) { group in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(group.record.target).fontWeight(.medium)
