@@ -333,11 +333,18 @@ class _NoNewReads(rolling.ColabTransport):
         raise rolling.RollingError("a pilot page has no reading yet; rerun cloud-pilot before probing")
 
 
-def record_projection(manifest, state, summary, measures, label_date, label):
+def record_projection(manifest, state, summary, measures, label_date, label, *, vision_fallback=False):
     import probe
 
+    vision, vision_digest = {}, None
+    if vision_fallback:
+        # Pages the Mac already read with Apple Vision leave the cloud routes; full checks the plan is unchanged.
+        vision, cloud_routes, vision_digest = load_vision_fallback(state)
+        summary = {**summary, "routes": cloud_routes}
+
     with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:
-        journal = {row["sha256"]: row for row in rolling.read_rows(handle)}
+        # A cloud reading of a page Vision now covers does not reduce the cloud pages still to read.
+        journal = {row["sha256"]: row for row in rolling.read_rows(handle) if row["sha256"] not in vision}
     model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
     projection = probe.probe_projection(state, summary, model_items, measures, journal)
     receipt_path = state / "live-pilot-receipt.json"
@@ -346,7 +353,9 @@ def record_projection(manifest, state, summary, measures, label_date, label):
     receipt["metrics"] = {**projection, "unreadablePages": receipt["pilotMetrics"].get("unreadablePages"),
                           "unreadMetadataItems": receipt["pilotMetrics"].get("unreadMetadataItems")}
     receipt["probe"] = {"serving": measures.get("serving", {}), "label": label}
-    atomic_json(state / f"probe-receipt-{label_date}.json", {"measures": measures, "projection": projection})
+    receipt["visionSHA256"] = vision_digest
+    atomic_json(state / f"probe-receipt-{label_date}.json", {"measures": measures, "projection": projection,
+                                                            "visionSHA256": vision_digest})
     atomic_json(receipt_path, receipt)
     return {"measures": measures, "projection": projection}
 
@@ -358,7 +367,8 @@ def probe_serving(manifest, state, summary, args):
         saved = load(state / f"probe-receipt-{args.label_date}.json")
         serving = saved["measures"].get("serving", {})
         label = f"qwen3.5-9b-colab-l4-{serving.get('profile', 'unknown')}-{args.label_date}"
-        return record_projection(manifest, state, summary, saved["measures"], args.label_date, label)
+        return record_projection(manifest, state, summary, saved["measures"], args.label_date, label,
+                                 vision_fallback=args.vision_fallback)
     scope = pilot_scope(manifest, state, 100)
     transcripts = transcribe(scope, state, _NoNewReads(state), cap=args.cap, vision={})
     transport = rolling.ColabTransport(state)
@@ -380,7 +390,8 @@ def probe_serving(manifest, state, summary, args):
     measures["truthNES96"] = truth["accuracy_96"]
     # Saved before projecting, so a projection error never loses what the runtime measured.
     atomic_json(state / f"probe-receipt-{args.label_date}.json", {"measures": measures})
-    return record_projection(manifest, state, summary, measures, args.label_date, label)
+    return record_projection(manifest, state, summary, measures, args.label_date, label,
+                             vision_fallback=args.vision_fallback)
 
 
 def main():
@@ -408,6 +419,7 @@ def main():
     serving.add_argument("--label-date", required=True)
     serving.add_argument("--bench-out", type=Path, required=True)
     serving.add_argument("--reproject", action="store_true", help="recompute from the saved probe receipt; no runtime")
+    serving.add_argument("--vision-fallback", action="store_true", help="project with the prepared Apple Vision reads")
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
     full.add_argument("output", type=Path)
