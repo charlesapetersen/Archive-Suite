@@ -16,6 +16,10 @@ enum NewspaperLayoutTestDriver {
             Task { await dumpPlans(list: URL(fileURLWithPath: list), out: URL(fileURLWithPath: out)) }
             return
         }
+        if let plans = env["NEWSPAPER_REGION_VISION"], let out = env["NEWSPAPER_REGION_VISION_OUT"] {
+            Task { await regionVisionReport(plans: URL(fileURLWithPath: plans), out: URL(fileURLWithPath: out)) }
+            return
+        }
         if let list = env["SCAN_LAYOUT_DUMP"], let out = env["SCAN_LAYOUT_OUT"] {
             Task { await dumpScanLayout(list: URL(fileURLWithPath: list), out: URL(fileURLWithPath: out)) }
             return
@@ -129,6 +133,57 @@ enum NewspaperLayoutTestDriver {
             }
         }
         log.append(failures == 0 ? "ALL PASS" : "FAILURES \(failures)")
+        try? (log.joined(separator: "\n") + "\n").write(to: out.appendingPathComponent("report.txt"),
+                                                         atomically: true, encoding: .utf8)
+    }
+
+    /// W49.proc-s246-verify (S-246): the read-poorly check's Vision pass over saved plans, through the app's own path.
+    /// Each image goes through `ReadQualityDisagreement.regionVisionText` alone (cold, timed: nil means that one image
+    /// would drop the page's comparison), the page reader's vertical verdict on it is noted, and then the whole plan
+    /// goes through `regionVisionText` as `NewspaperPageReader.readRegions` sends it. The plan images are only read.
+    private static func regionVisionReport(plans: URL, out: URL) async {
+        let fm = FileManager.default
+        let dirs = ((try? fm.contentsOfDirectory(at: plans, includingPropertiesForKeys: nil)) ?? [])
+            .filter { fm.fileExists(atPath: $0.appendingPathComponent("plan.json").path) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        var log: [String] = [], pages: [[String: Any]] = []
+        var images = 0, dropping = 0, pageVertical = 0, nilPages = 0, seconds = 0.0
+        for dir in dirs {
+            guard let data = try? Data(contentsOf: dir.appendingPathComponent("plan.json")),
+                  let plan = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let names = plan["images"] as? [String], !names.isEmpty else {
+                log.append("REGIONVISION SKIP: \(dir.lastPathComponent) has no plan images (the app reads it whole)")
+                continue
+            }
+            let urls = names.map { dir.appendingPathComponent($0) }
+            var times: [Double] = [], drops: [String] = [], verticals: [String] = []
+            for url in urls {
+                let started = Date()
+                let alone = await ReadQualityDisagreement.regionVisionText([url])
+                times.append(Date().timeIntervalSince(started))
+                if alone == nil { drops.append(url.lastPathComponent) }
+                if let read = try? await PageReaders.visionReader().read(PageReaderInput(imageURL: url)).detail,
+                   VerticalScript.marks(read) { verticals.append(url.lastPathComponent) }
+            }
+            let whole = await ReadQualityDisagreement.regionVisionText(urls)
+            images += urls.count; dropping += drops.count; pageVertical += verticals.count
+            seconds += times.reduce(0, +)
+            if whole == nil { nilPages += 1 }
+            let id = dir.lastPathComponent
+            log.append("REGIONVISION \(whole == nil ? "NIL" : "KEPT"): \(id) \(urls.count) images, "
+                       + String(format: "%.3f s an image", times.reduce(0, +) / Double(urls.count))
+                       + ", dropping \(drops.count) \(drops), page-reader vertical \(verticals.count) \(verticals)")
+            pages.append(["id": id, "images": urls.count, "seconds": times, "dropping": drops,
+                          "page_reader_vertical": verticals, "kept": whole != nil])
+        }
+        log.append("pages \(dirs.count), nil \(nilPages); images \(images), dropping \(dropping), page-reader vertical "
+                   + "\(pageVertical); " + String(format: "%.3f s an image", images == 0 ? 0 : seconds / Double(images)))
+        let summary: [String: Any] = ["pages": pages, "nil_pages": nilPages, "images": images, "dropping": dropping,
+                                      "page_reader_vertical": pageVertical,
+                                      "seconds_per_image": images == 0 ? 0 : seconds / Double(images)]
+        if let json = try? JSONSerialization.data(withJSONObject: summary, options: [.sortedKeys, .prettyPrinted]) {
+            try? json.write(to: out.appendingPathComponent("report.json"))
+        }
         try? (log.joined(separator: "\n") + "\n").write(to: out.appendingPathComponent("report.txt"),
                                                          atomically: true, encoding: .utf8)
     }
