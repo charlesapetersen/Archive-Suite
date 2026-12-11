@@ -2953,7 +2953,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** With no photos left on the phone and one segment signal still being retried, the Mac reads "Waiting for the phone to send 1 more photo(s)." Holding Finish is right; the operator is told to look for a photograph that does not exist.
 - **Would confirm it:** On unpatched code, send a heartbeat whose count comes only from a pending segment signal (the protocol has no field that distinguishes it) and read the Mac's wait text.
 - **Would clear it:** The heartbeat carries, or the Mac infers, that the hold is a segment signal, and the text says so ("waiting for the phone to confirm a segment").
-- **Status:** `open` · `W49.comp-s227-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s227-verify`). Confirmed on unpatched code by the `FileRelayTestDriver` case `S-227 wait text names a pending segment signal` (a count of 1 read "1 more photo(s)"). The Mac now infers the only ambiguous count: at 1 Finish says "Waiting for the phone to send its last photo or confirm an ended segment.", above 1 "N more photos"; the hold is unchanged.
 
 ### S-228 · An uploaded page can linger on Android after a failed delete
 

@@ -64,6 +64,10 @@ audit passed in Light and Dark, by launch argument and by setting, with none of 
 
 - Archive Capture keeps reporting a pending handoff after the final photo receipt. It reports zero after the Mac acknowledges End segment on Wi-Fi or cable, or after Drive accepts the Cloud completion marker. [Verification record](../verification/SUSPECTS.md#s-189--iphone-can-report-a-drained-queue-before-the-final-segment-reaches-the-mac) (accepted: fixed by W50.rc2-comp-s189-verify)
 
+## FIXED (2026-12-10) — Finish asked for a photo when the phone was only confirming a segment
+
+- When a phone has no photos left but is still confirming an ended segment it reports one item, and Finish read "Waiting for the phone to send 1 more photo(s)." It now says "Waiting for the phone to send its last photo or confirm an ended segment." for a count of one, and "N more photos" above it, where every item is a photo. Finish still waits exactly as before. [Verification record](../verification/SUSPECTS.md#s-227--the-mac-says-n-more-photos-when-the-phone-is-only-retrying-an-end-segment-signal) (accepted: fixed by W49.comp-s227-verify)
+
 ## FIXED (2026-12-10) — A page lost before a relaunch could hold its Cloud segment forever
 
 - Archive Capture now takes an unconfirmed page whose photo is gone when the app relaunches out of its ended segment's saved page list, as deleting it would, so the Mac applies the segment's tags to the pages that did arrive instead of waiting until Finish forces the group closed. [Verification record](../verification/SUSPECTS.md#s-226--a-page-missing-at-relaunch-stays-in-the-cloud-segment-roster-so-the-mac-waits-for-it-forever) (accepted: fixed by W49.comp-s226-verify)

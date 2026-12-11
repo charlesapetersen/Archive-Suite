@@ -436,6 +436,18 @@ enum FileRelayTestDriver {
                 "copied=\(copied), deferred: \(first.segmentsDeferred), retry: \(retry.segmentsDeferred)")
         }
 
+        // S-227: a phone with no photos left reports 1 while it retries an End-segment signal.
+        do {
+            let scratch = CaptureSession(backupRootOverride: caseDir("s227-wait").appendingPathComponent("backup"))
+            scratch.updatePhonePending(1)
+            let one = CaptureSession.phoneSendWaitMessage(scratch.phonePendingCount)
+            scratch.updatePhonePending(3)
+            let three = CaptureSession.phoneSendWaitMessage(scratch.phonePendingCount)
+            let segmentNamed = one.contains("segment") && !one.contains("1 more photo")
+            rec("S-227 wait text names a pending segment signal", segmentNamed && three.contains("3 more photos"),
+                "one=\(one) three=\(three)")
+        }
+
         // ── Case 8: traversal + epoch guards (A2 publish, A10 filename==body, wrong-epoch ignored) ──
         do {
             let d = caseDir("c8"); let r = makeRcv(d)

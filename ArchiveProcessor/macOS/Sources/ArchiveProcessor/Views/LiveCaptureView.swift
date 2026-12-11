@@ -500,7 +500,7 @@ struct LiveCaptureView: View {
         if session.relayPhonePendingCount > 0 || liveProc.finishWaitingForRelayScan {
             VStack(alignment: .leading, spacing: 2) {
                 if session.relayPhonePendingCount > 0 {
-                    Text("Waiting for the phone to send \(session.relayPhonePendingCount) more photo(s).")
+                    Text(CaptureSession.phoneSendWaitMessage(session.relayPhonePendingCount))
                 } else if let message = liveProc.finishRelayScanMessage {
                     Text(message)
                 }
@@ -510,7 +510,7 @@ struct LiveCaptureView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("live.finish-relay-wait")
         } else if session.phonePendingActive {
-            Text("Waiting for the phone to send \(session.phonePendingCount) more photo(s).")
+            Text(CaptureSession.phoneSendWaitMessage(session.phonePendingCount))
         } else if session.pendingTagGroup != nil {
             Text("Save or skip the current tag card to continue Finish.")
         } else if liveProc.processingCount > 0 {

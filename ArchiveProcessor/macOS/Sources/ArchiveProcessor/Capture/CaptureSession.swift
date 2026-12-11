@@ -95,6 +95,13 @@ final class CaptureSession: ObservableObject {
     }
     var phonePendingActive: Bool { phonePendingCount > 0 }
 
+    /// What Finish says while a phone reports `pending` items still to hand off. The phones report at least 1
+    /// while an End-segment signal awaits its ack (S-227), so 1 can mean no photo at all; above 1 every count is a photo.
+    static func phoneSendWaitMessage(_ pending: Int) -> String {
+        pending == 1 ? "Waiting for the phone to send its last photo or confirm an ended segment."
+            : "Waiting for the phone to send \(pending) more photos."
+    }
+
     @discardableResult
     func updatePhonePending(_ count: Int, status: PhoneQueueStatus? = nil, viaAOA: Bool = false) -> Bool {
         var durable = true
