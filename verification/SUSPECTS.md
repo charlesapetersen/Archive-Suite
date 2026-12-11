@@ -2971,7 +2971,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Segment B ends and waits for its save; before that save lands, the operator deletes a page from the earlier segment A, which re-queues A's signal behind B. Android then sends B before A, so the Mac's tag cards appear out of order.
 - **Would confirm it:** On unpatched Android, hold the save, end B, delete a page from A, release the save, and record the order of segment markers written to the scratch relay store.
 - **Would clear it:** Held signals go out in segment-end order on both companions.
-- **Status:** `open` · `W49.comp-s229-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s229-verify`). Confirmed on unpatched code by `AoaCaptureRecoveryTest.heldSegmentSignalsSendInTheOrderTheSegmentsEnded` (Robolectric, the real queue over a synthetic USB accessory, saves refused by a read-only app folder): B ended while saves failed, deleting A's last unsent page made A's signal wait behind B's, and once a save landed the Mac received `[gB, gA]`. Android `resumeSavedWork` now walks `endedSegments` (segment-end order), as iOS already did; the Mac receives `[gA, gB]`. Over Wi-Fi and Drive the held signals are still sent concurrently once launched, as before, so their arrival order is not strictly guaranteed there.
 
 ### S-230 · Notes' inline Quality menu draws its chevron before the stars, against the list's right edge
 

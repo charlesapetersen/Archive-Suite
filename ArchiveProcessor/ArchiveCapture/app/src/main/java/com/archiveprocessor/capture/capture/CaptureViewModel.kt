@@ -335,9 +335,10 @@ class CaptureViewModel internal constructor(
         val retirements = retirementsWaitingForSave.toSet()
         retirementsWaitingForSave.clear()
         items.filter { it.id in retirements }.forEach(::removeConfirmed)
-        val segments = segmentsWaitingForSave.toList()
+        val segments = segmentsWaitingForSave.toSet()
         segmentsWaitingForSave.clear()
-        segments.forEach(::trySendSegmentComplete)
+        // Walk the ended order, not the order they began waiting (S-229): the Mac shows tag cards in arrival order.
+        endedSegments.keys.filter { it in segments }.forEach(::trySendSegmentComplete)
     }
 
     /** Re-enqueue anything not confirmed uploaded. Idempotent on the Mac (same group+seq → replace).

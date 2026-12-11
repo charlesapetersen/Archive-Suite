@@ -229,6 +229,54 @@ class AoaCaptureRecoveryTest {
         assertTrue(pages.none { it.file.exists() })
     }
 
+    /** S-229: segment B ends while saves are refused, then deleting A's last unsent page makes A's signal wait
+     *  behind B's. Once a save lands, the Mac must still receive A before B, the order the segments ended in. */
+    @Test fun heldSegmentSignalsSendInTheOrderTheSegmentsEnded() {
+        Prefs(app).saveEndpoint(MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa"))
+        val captureDir = File(app.filesDir, "capture").apply { mkdirs() }
+        fun page(id: Long, group: String, seq: Int, state: UploadState) = CapturedItem(id = id,
+            file = File(captureDir, "img_$seq.jpg").apply { writeBytes(jpeg(Color.BLACK)) }, groupId = group,
+            seq = seq, type = GroupType.DOCUMENT, state = state)
+        // A ended with page 1 received and page 2 still unsent; B is the open segment, its page already received.
+        val unsent = page(2, "gA", 2, UploadState.FAILED)
+        assertTrue(store.save(listOf(unsent, page(3, "gB", 3, UploadState.UPLOADED)), seq = 3, nextId = 4,
+            currentGroupId = "gB", pendingTagGroupId = null,
+            endedSegments = listOf(SessionStore.EndedSeg("gA", "Q1", null, null, "1,2"))))
+
+        CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
+        val vm = newModel()
+        val completions = ConcurrentLinkedQueue<String>()
+        val photoAttempts = AtomicInteger()
+        nextAttachment.set(MockAoaMac(statusFor = { request ->
+            when (request.route) {
+                "/photo" -> { photoAttempts.incrementAndGet(); 503 }   // A's page 2 never arrives
+                "/segment/complete" -> { completions.add(request.headers.getValue("x-group")); 200 }
+                else -> 200
+            }
+        }))
+        vm.setUsbForeground(true)
+        waitFor("A's unsent page to be refused") {
+            photoAttempts.get() > 0 && vm.items.single { it.id == unsent.id }.state == UploadState.FAILED
+        }
+
+        try {
+            assertTrue(app.filesDir.setWritable(false))
+            vm.finishDocumentSegment()
+            vm.applyTagsAndContinue("Q2", null, null)
+            waitFor("the failed save of B's ending") { vm.sessionNotSaved }
+            vm.deleteItem(unsent.id)
+            vm.confirmDelete(retireToGallery = false)
+            waitFor("A's unsent page to be deleted") { vm.items.none { it.id == unsent.id } }
+            assertTrue("no signal may send before its save lands", completions.isEmpty())
+        } finally {
+            app.filesDir.setWritable(true)
+        }
+
+        // The 8-second retry saves, which releases both held signals.
+        waitFor("both segment signals", step = Duration.ofMillis(100)) { completions.size >= 2 }
+        assertEquals(listOf("gA", "gB"), completions.toList().take(2))
+    }
+
     @Test fun q3ToggleResendsAnUploadedPageAfterTheCableBecomesIdle() {
         Prefs(app).saveEndpoint(MacEndpoint("", 0, AOA_TEST_TOKEN, "Scratch Mac", mode = "aoa"))
         CaptureViewModel.aoaBulkForTest = { nextAttachment.getAndSet(null) }
@@ -458,10 +506,11 @@ class AoaCaptureRecoveryTest {
         vm.viewModelScope.cancel()
     }
 
-    private fun waitFor(description: String, condition: () -> Boolean) {
+    /** [step] is how far each pass advances the main looper's clock, which runs the 8-second retry. */
+    private fun waitFor(description: String, step: Duration = Duration.ofMillis(25), condition: () -> Boolean) {
         val deadline = System.nanoTime() + Duration.ofSeconds(12).toNanos()
         do {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(25))
+            shadowOf(Looper.getMainLooper()).idleFor(step)
             if (condition()) return
             Thread.sleep(10)
         } while (System.nanoTime() < deadline)
