@@ -303,6 +303,13 @@ calls are section 1.
     match from identical PDF bytes or an embedded catalogue ID alone. Implement in W49.storage-reader.
     The owner agreed to record the decision, mark the original report and publish the project record.
 
+36. **Processor guided-session scope, 2026-11-22.** Review fresh Process Files and Live Capture,
+    including normal label reading. Remove archive adoption and old-label backfill from W40.g3's
+    prerequisites. Both stay queued for the pre-app archive. The optional search for unmarked old label
+    photos stays in the adoption tool under calls 21 and 31. Finish and verify fresh catalogue filing
+    in W49.storage-processor before preparing the guided-session pack. (Recorded 2026-12-11 from the
+    unpublished branch that first wrote it; W40.g3 itself was done on 2026-11-28.)
+
 ## 2. Settled by the figures, or decided by the session on the notes' recommendations (owner may veto)
 
 Each is a table default or a filed item, reversible without app work; the figures and files are in the note named.
