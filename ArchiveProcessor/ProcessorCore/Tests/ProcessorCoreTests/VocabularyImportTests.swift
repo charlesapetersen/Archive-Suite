@@ -44,4 +44,35 @@ final class VocabularyImportTests: XCTestCase {
         XCTAssertTrue(VocabularyImport.tags(from: #"Labor,"unfinished"#, isCSV: true).isEmpty)
         XCTAssertTrue(VocabularyImport.tags(from: #"Labor,"Trade" junk"#, isCSV: true).isEmpty)
     }
+
+    // W49.proc-s223-verify: a file that gives no tags says why, and where, instead of leaving the sheet silent.
+    func testRefusedImportSaysWhyAndWhere() {
+        guard case .refused(let open) = VocabularyImport.importing(Data(#"Labor,"unfinished"#.utf8), isCSV: true) else {
+            return XCTFail("an unclosed quote must be reported")
+        }
+        XCTAssertTrue(open.contains("line 1") && open.contains("never closed"), open)
+        guard case .refused(let after) = VocabularyImport.importing(Data("Trade\nLabor,\"Trade\" junk".utf8), isCSV: true) else {
+            return XCTFail("text after a closing quote must be reported")
+        }
+        XCTAssertTrue(after.contains("line 2") && after.contains("after a closing"), after)
+        let quotedBreak = Data("\"Social\nHistory\",Labor\n\"open".utf8)
+        guard case .refused(let later) = VocabularyImport.importing(quotedBreak, isCSV: true) else {
+            return XCTFail("an unclosed quote after a quoted line break must be reported")
+        }
+        XCTAssertTrue(later.contains("line 3"), later)
+        guard case .refused(let latin1) = VocabularyImport.importing(Data([0x43, 0x61, 0x66, 0xE9]), isCSV: true) else {
+            return XCTFail("a file that is not UTF-8 must be reported")
+        }
+        XCTAssertTrue(latin1.contains("UTF-8"), latin1)
+        guard case .refused(let empty) = VocabularyImport.importing(Data(" ,\n".utf8), isCSV: false) else {
+            return XCTFail("a file with no tags must be reported")
+        }
+        XCTAssertTrue(empty.contains("no tags"), empty)
+    }
+
+    func testWellFormedImportGivesTheSameTagsAsBefore() {
+        let csv = #""Washington, DC",Labor"#
+        XCTAssertEqual(VocabularyImport.importing(Data(csv.utf8), isCSV: true), .tags(["Washington, DC", "Labor"]))
+        XCTAssertEqual(VocabularyImport.importing(Data("Labor\nTrade".utf8), isCSV: false), .tags(["Labor", "Trade"]))
+    }
 }

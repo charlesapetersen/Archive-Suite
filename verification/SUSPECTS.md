@@ -2917,7 +2917,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Before the fix a `.csv` with an unbalanced quote imported its comma-split tokens. Now the same file yields an empty list, the editor keeps its old text, and the sheet says nothing. The historian chooses Import from CSV…, picks the file, and nothing visible happens. The unit tests pin the empty result as intended, but the sheet has no way to say why.
 - **Would confirm it:** Drive the sheet's loader with `Labor,"unfinished` and with a Latin-1 file on unpatched code. Confirmed if the editor text is unchanged and no message or hint appears.
 - **Would clear it:** The sheet reports the refusal and where it is (the field or line), or falls back to a plain-text split with a notice; a well-formed CSV still imports exactly as the S-214 tests require.
-- **Status:** `open` · `W49.proc-s223-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.proc-s223-verify`). A refused vocabulary import now says why and on which line, in a hint under the editor that clears on the next edit or import; well-formed CSVs import as the S-214 tests require.
 
 ### S-224 · Phone uploads stop while the session cannot be saved, and the banner says to wait
 

@@ -252,6 +252,9 @@ struct TagVocabularySheet: View {
     @Binding var vocabulary: String
     var onOpenTagsWindow: (() -> Void)? = nil
     var onDone: () -> Void
+    /// Why the last import left the list as it was (W49.proc-s223-verify). Shown under the editor only then, and gone
+    /// once the list is edited or a file imports.
+    @State private var importHint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -266,6 +269,12 @@ struct TagVocabularySheet: View {
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                 .onDrop(of: [.fileURL], isTargeted: nil) { providers in loadFromDrop(providers) }
                 .accessibilityIdentifier("ap.settings.vocabulary.editor")
+                .onChange(of: vocabulary) { importHint = nil }
+            if let importHint {
+                Text(importHint)
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.settings.vocabulary.importHint")
+            }
             HStack {
                 Button("Import from CSV…") { importCSV() }
                 if let onOpenTagsWindow {
@@ -299,9 +308,16 @@ struct TagVocabularySheet: View {
     }
 
     private func load(from url: URL) {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
-        let tags = VocabularyImport.tags(from: text, isCSV: url.pathExtension.lowercased() == "csv")
-        guard !tags.isEmpty else { return }
-        vocabulary = tags.joined(separator: "\n")
+        guard let data = try? Data(contentsOf: url) else {
+            importHint = "Nothing was imported: “\(url.lastPathComponent)” could not be opened."
+            return
+        }
+        switch VocabularyImport.importing(data, isCSV: url.pathExtension.lowercased() == "csv") {
+        case .tags(let tags):
+            vocabulary = tags.joined(separator: "\n")
+            importHint = nil
+        case .refused(let reason):
+            importHint = reason
+        }
     }
 }
