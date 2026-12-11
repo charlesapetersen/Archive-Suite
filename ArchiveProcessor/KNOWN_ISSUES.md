@@ -1128,8 +1128,8 @@ the status explains that the change applies to the working list and the PDF stil
   bound the rate only loosely (accepted: measured; the owner's 2026-12-09 call ships the one cut on the scan calibration).
 - Qwen3.6 27B fails 2 of the 15 L9 scans outright: the densest pages' readings pass the 8,192 output tokens every
   OpenRouter page read gets, and the app fails a reply cut off at the limit, so those pages come back as failed pages,
-  not text (W46.newspaper-whole-27b-tiles). More output room for a newspaper read whole would change app code during
-  the beta freeze (asked: W46.newspaper-27b-token-room-owner-ok).
+  not text (W46.newspaper-whole-27b-tiles). More output room for a newspaper read whole changes app code during the
+  beta freeze; the owner allowed it on 2026-12-11 (queued: W46.newspaper-27b-token-room).
 - Each checked page costs one extra Apple Vision reading on this Mac (no money). On a newspaper read in regions
   Vision reads every plan image, about 0.06 s an image, a median 4.4 s a page (at most 6.0 s) on the 15 L9 plans;
   a batch run spends it while it finds the regions, before submission, and keeps Vision's text in the saved batch
