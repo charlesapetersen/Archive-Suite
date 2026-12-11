@@ -127,12 +127,15 @@ class Job:
     """
 
     def __init__(self):
-        self.thread, self.error = None, None
+        self.thread, self.error, self.token = None, None, None
 
-    def start(self, call):
+    def start(self, call, token=None):
+        # The Mac retries a start whose reply it lost; the same token means that job is already under way.
+        if token is not None and token == self.token:
+            return
         if self.thread is not None and self.thread.is_alive():
             raise RuntimeError("A remote job is already running")
-        self.error = None
+        self.error, self.token = None, token
 
         def run():
             try:

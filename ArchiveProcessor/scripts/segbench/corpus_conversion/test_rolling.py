@@ -391,7 +391,17 @@ class RollingTest(unittest.TestCase):
             job.wait(0)
         self.assertEqual(out.getvalue().splitlines(), ["W49_JOB_RUNNING", "W49_REMOTE_OK"])
         gate.set()
-        job.wait(30)
+        with patch("sys.stdout", new=io.StringIO()):
+            job.wait(30)
+        # A retried start with the job's token is a no-op; a new token while one runs is refused.
+        gate.clear()
+        job.start(gate.wait, "token-1")
+        job.start(gate.wait, "token-1")
+        with self.assertRaisesRegex(RuntimeError, "already running"):
+            job.start(gate.wait, "token-2")
+        gate.set()
+        with patch("sys.stdout", new=io.StringIO()):
+            job.wait(30)
 
         def broken():
             raise ValueError("pack member missing")

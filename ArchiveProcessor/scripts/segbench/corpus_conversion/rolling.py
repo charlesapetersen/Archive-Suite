@@ -452,9 +452,17 @@ class ColabTransport:
         See rolling_remote.Job: one long exec can hang after the work is done. A poll that fails is retried twice,
         since each poll is a fresh connection; the job's own failure stops at once.
         """
-        self.execute(session, prelude + "import rolling_remote\n"
-                     f"rolling_remote.JOB.start(lambda: {call})\nprint('W49_REMOTE_OK', flush=True)\n",
-                     deadline, limit=120)
+        token = uuid.uuid4().hex
+        start = (prelude + "import rolling_remote\n"
+                 f"rolling_remote.JOB.start(lambda: {call}, {token!r})\nprint('W49_REMOTE_OK', flush=True)\n")
+        # A short exec can hang too (the probe's metadata start, 2026-12-10). The token makes a retry safe.
+        for attempt in range(3):
+            try:
+                self.execute(session, start, deadline, limit=120)
+                break
+            except RollingError:
+                if attempt == 2:
+                    raise
         finish = time.monotonic() + limit
         misses = 0
         while True:

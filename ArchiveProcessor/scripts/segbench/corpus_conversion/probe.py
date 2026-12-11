@@ -160,7 +160,7 @@ def _download_rows(transport, session, name, temp, deadline):
     return rows
 
 
-def run_probe(scope, state, transport, transcripts, requests, *, cap):
+def run_probe(scope, state, transport, transcripts, requests, *, cap, checkpoint=None):
     """Read the pilot pages, the truth pages and the metadata requests in one L4 runtime. Returns raw measures."""
     from pages import upload_rows
 
@@ -216,6 +216,8 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
             measures["serving"] = transport.start_reader(session, f"rolling_remote.Reader('routine', {model!r})",
                                                          "w49_reader", deadline)
             measures["setupSeconds"] = time.monotonic() - clock
+            if checkpoint:
+                checkpoint(measures)  # A later failure must not lose what this runtime already measured.
             probe_rows, index = [], 0
             for route, keys in groups.items():
                 clock = time.monotonic()
@@ -228,6 +230,8 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
                     probe_rows.extend(_download_rows(transport, session, name, temp, deadline))
                 measures[route] = {"pages": len(keys), "seconds": time.monotonic() - clock,
                                    "ok": sum(1 for row in probe_rows if row.get("route") == route and "text" in row)}
+                if checkpoint:
+                    checkpoint(measures)  # A later failure must not lose what this runtime already measured.
             clock = time.monotonic()
             transport.execute(session, (
                 "import json, zipfile\nfrom pathlib import Path\nimport cluster_ocr\n"
@@ -241,8 +245,12 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
             ), deadline - 45, limit=120)
             transport.run_job(session, "w49_truth_job()", deadline - 45, limit=1800)
             measures["truth"] = {"pages": len(jobs), "seconds": time.monotonic() - clock}
+            if checkpoint:
+                checkpoint(measures)  # A later failure must not lose what this runtime already measured.
             transport.download(session, "w49-truth-replies.json", temp / "truth-replies.json", deadline)
             replies = json.loads((temp / "truth-replies.json").read_bytes())
+            # Kept privately beside the state, so a later failure in this runtime does not cost the truth reads.
+            (temp / "truth-replies.json").replace(probe_dir / "truth-replies-latest.json")
             clock = time.monotonic()
             transport.execute(session, "import metadata_remote\nprint('W49_REMOTE_OK', flush=True)\n", deadline - 45)
             transport.start_reader(session, "metadata_remote.Reader('metadata-l4')", "w49_metadata", deadline - 45)
@@ -255,6 +263,8 @@ def run_probe(scope, state, transport, transcripts, requests, *, cap):
                     "from pathlib import Path\nPath('/content/w49-metadata-results.jsonl').unlink(missing_ok=True)\n"))
                 metadata_replies.extend(_download_rows(transport, session, "w49-metadata-results.jsonl", temp, deadline))
             measures["metadata"] = {"items": len(wires), "seconds": time.monotonic() - clock}
+            if checkpoint:
+                checkpoint(measures)  # A later failure must not lose what this runtime already measured.
             runtime.end_work()
             measures["workSeconds"] = time.monotonic() - ready
         receipt = [row for row in rolling.read_rows(ledger) if "charge" in row][-1]

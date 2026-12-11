@@ -333,16 +333,41 @@ class _NoNewReads(rolling.ColabTransport):
         raise rolling.RollingError("a pilot page has no reading yet; rerun cloud-pilot before probing")
 
 
+def record_projection(manifest, state, summary, measures, label_date, label):
+    import probe
+
+    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:
+        journal = {row["sha256"]: row for row in rolling.read_rows(handle)}
+    model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
+    projection = probe.probe_projection(state, summary, model_items, measures, journal)
+    receipt_path = state / "live-pilot-receipt.json"
+    receipt = load(receipt_path)
+    receipt.setdefault("pilotMetrics", receipt["metrics"])
+    receipt["metrics"] = {**projection, "unreadablePages": receipt["pilotMetrics"].get("unreadablePages"),
+                          "unreadMetadataItems": receipt["pilotMetrics"].get("unreadMetadataItems")}
+    receipt["probe"] = {"serving": measures.get("serving", {}), "label": label}
+    atomic_json(state / f"probe-receipt-{label_date}.json", {"measures": measures, "projection": projection})
+    atomic_json(receipt_path, receipt)
+    return {"measures": measures, "projection": projection}
+
+
 def probe_serving(manifest, state, summary, args):
     import probe
 
+    if args.reproject:
+        saved = load(state / f"probe-receipt-{args.label_date}.json")
+        serving = saved["measures"].get("serving", {})
+        label = f"qwen3.5-9b-colab-l4-{serving.get('profile', 'unknown')}-{args.label_date}"
+        return record_projection(manifest, state, summary, saved["measures"], args.label_date, label)
     scope = pilot_scope(manifest, state, 100)
     transcripts = transcribe(scope, state, _NoNewReads(state), cap=args.cap, vision={})
     transport = rolling.ColabTransport(state)
     with tempfile.TemporaryDirectory(dir=state) as temp:
         tags_only = {}
         requests = metadata_requests(scope, state, list(metadata_context(scope, state, transcripts, tags_only)), temp)
-        measures, replies = probe.run_probe(scope, state, transport, transcripts, requests, cap=args.cap)
+        partial = state / f"probe-partial-{args.label_date}.json"
+        measures, replies = probe.run_probe(scope, state, transport, transcripts, requests, cap=args.cap,
+                                            checkpoint=lambda measures: atomic_json(partial, measures))
     serving = measures.get("serving", {})
     label = f"qwen3.5-9b-colab-l4-{serving.get('profile', 'unknown')}-{args.label_date}"
     truth, _ = probe.score_truth(replies, args.bench_out / label, label, serving)
@@ -353,19 +378,9 @@ def probe_serving(manifest, state, summary, args):
     truth["env"]["FS_PRESET"] = f"colab-l4-{serving.get('profile', 'unknown')}"
     atomic_json(args.bench_out / label / "summary.json", truth)
     measures["truthNES96"] = truth["accuracy_96"]
-    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:
-        journal = {row["sha256"]: row for row in rolling.read_rows(handle)}
-    model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
-    projection = probe.probe_projection(state, summary, model_items, measures, journal)
-    receipt_path = state / "live-pilot-receipt.json"
-    receipt = load(receipt_path)
-    receipt.setdefault("pilotMetrics", receipt["metrics"])
-    receipt["metrics"] = {**projection, "unreadablePages": receipt["pilotMetrics"].get("unreadablePages"),
-                          "unreadMetadataItems": receipt["pilotMetrics"].get("unreadMetadataItems")}
-    receipt["probe"] = {"serving": serving, "label": label}
-    atomic_json(state / f"probe-receipt-{args.label_date}.json", {"measures": measures, "projection": projection})
-    atomic_json(receipt_path, receipt)
-    return {"measures": measures, "projection": projection}
+    # Saved before projecting, so a projection error never loses what the runtime measured.
+    atomic_json(state / f"probe-receipt-{args.label_date}.json", {"measures": measures})
+    return record_projection(manifest, state, summary, measures, args.label_date, label)
 
 
 def main():
@@ -392,6 +407,7 @@ def main():
     serving.add_argument("--cap", type=float, default=rolling.CAP)
     serving.add_argument("--label-date", required=True)
     serving.add_argument("--bench-out", type=Path, required=True)
+    serving.add_argument("--reproject", action="store_true", help="recompute from the saved probe receipt; no runtime")
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
     full.add_argument("output", type=Path)
