@@ -22338,3 +22338,9 @@ No migration written: nothing to migrate.
   Fix: the stdin write and close run on their own queue inside the drain group, so the timed exit wait starts at launch; a timeout or Cancel stops the child and the blocked write fails with EPIPE (F_SETNOSIGPIPE). `scripts/localagent-mechanism-test.swift`'s copy gained the same write and the no-SIGPIPE flag, and its "byte-identical" note now says what differs. Patched: the stub times out in about 2 s; `wc -c` reading the whole prompt still succeeds.
   Tier-2 adversarial review (Opus subagent): no blockers. It checked handle ownership (only the writer closes it), every `runProcess`/`runAsync` caller (none depends on the write finishing first), the ordering for a CLI that reads then exits, the Cancel path and the test's watchdog. Noted, not changed: a CLI whose grandchild keeps stdin open past the kill now leaks one writer thread (before, the whole call hung). Tests: `scripts/test-segmentation-plan.sh` ALL PASS, `scripts/test-localagent.sh` ALL PASS, `localagent-mechanism-test.swift` 14/14; clean Processor build, no new warnings. Bench cache: none used.
   <!-- /W50.rc2-proc-s184-verify -->
+
+### W49.proc-arch-review · 2026-12-10 · delta through `58fa8f5c7`
+
+Reviewed `72f7c0b2a..58fa8f5c7`, the routine cadence pass after the first 10 December pass: 14 macOS Processor source commits plus the iOS and Android companion changes (Claude Fable 5.1, two Sonnet 5.5 companion readers; Codex still out of credits and Gemini's weekly window at 0% until 2026-12-12, so the next Codex or Neon pass re-reads from `a315ac36d`). Filed S-252–S-255 for failing-test-first verification and a cross-transport note on S-251. Record: `old/W49.proc-arch-review-20261210-58fa8f5c7.md`.
+No migration written: nothing to migrate.
+<!-- /W49.proc-arch-review-20261210-58fa8f5c7 -->

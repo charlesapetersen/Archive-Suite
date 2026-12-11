@@ -3173,3 +3173,41 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would clear it:** the Mac's per-connection deadline drops a request the phone has abandoned before it can complete, or the phone cannot send the replacement while an old-group request may still land.
 - **Status:** `open` · `W50.rc2-proc-s251-verify`.
 
+- **History:**
+  - 2026-12-10 `W49.proc-arch-review` (Claude Sonnet 5.5 companion reader, by reading) — the tombstone set is per transport store (`FileRelayReceiver`'s `relay-processed.json` for the cable relay, `relay-processed-cloud.json` for Drive, none on LAN), so a page sent to its old group over one transport and replaced over another is not covered by the other store's tombstones either. The verify item should try that pairing too (a re-pairing mid-session), not only the stale LAN request.
+
+### S-252 · A reader that reads newspapers whole classifies every page on Live Capture and Improve OCR, for a flag neither shows
+
+- **Raised:** 2026-12-10 · `W49.proc-arch-review` · Claude Fable 5.1 (code reading). Class 1 gap beside the S-248 fix (`8b29934ed`): `PageReaders.reader` returns `NewspaperWholeReader` before it consults `ReadQualityDisagreement.enabled`.
+- **Where:** `PageReaders.reader` (`if whole { return NewspaperWholeReader(client: client) }`, ahead of the `checksReading` gate); `NewspaperWholeReader.read` → `NewspaperPageReader.pageKind` → `Preparation.kind` → `PageKindClassifier.classify(url:)`, which decodes the page and runs a `VNRecognizeTextRequest` plus the signal passes; reached from `LiveCaptureProcessor.ocrTask` and `ReOCRJob` through `performOCRCall(checksReading: false)`.
+- **Suspected behaviour:** with the whole-page reader selected (`qwen/qwen3.6-27b`, `NewspaperPageReader.wholePageReaderIDs`), every Live Capture photo and every Improve OCR page is decoded and classified, one at a time under `Preparation.busy`, before its LLM read, only to set `newspaperReadWhole`, which `ReadQualityDisagreement.check` then ignores because `enabled` is false. Live Capture has no pre-run classification to warm `PageVisionCache`, so it is a full Vision pass of pure delay per page before the tag card. The uncertain-newspaper mark in `NewspaperPageReader.read` honours `checksReading`; the whole reader does not. Class 2 time, never a wrong output. Also noted: in Process Files the whole reader's classification serialises every page of the run on `Preparation`, served from the cache only while the run's pages fit its 512 entries.
+- **Would confirm it:** in `NewspaperLayoutTestDriver`, read one page through `PageReaders.reader` for a whole-page model under `ReadQualityDisagreement.$enabled.withValue(false)` and show that a classification ran (count the classifier's calls, or time it against `enabled == true`); confirm by grep that nothing under `Capture/` or `ReOCR/` reads `newspaperReadWhole` or `readPoorly`.
+- **Would clear it:** `PageReaders.reader` returns the bare client for a whole-page model while `enabled` is false, or these routes already pay a classification the cache serves.
+- **Status:** `open` · `W49.proc-s252-verify`.
+
+### S-253 · Android withdraws a page missing at relaunch without telling the operator; iOS warns
+
+- **Raised:** 2026-12-10 · `W49.proc-arch-review` · Claude Sonnet 5.5 companion reader (code reading); Claude Fable 5.1 confirmed by grep that `Restored.missing` has one consumer on Android and that no Android text matches iOS's notice. Parity gap beside the S-226 fix (`ed8dac45f`).
+- **Where:** Android `CaptureViewModel` `init` (`capture/CaptureViewModel.kt:277`, `r.missing.filter { it.state != UploadState.UPLOADED }.forEach(::withdrawFromEndedSegment)`), `SessionStore.Restored.missing`; iOS `Capture/CaptureViewModel.swift:826-829` (`restoreWarning`) and `UI/CaptureScreen.swift:217-222` (its alert).
+- **Suspected behaviour:** a page shot but never confirmed, in an ended segment, whose JPEG is gone before a relaunch (a storage cleaner, a cleared cache). Before S-226 the Mac waited for it until Finish forced the segment closed, a crude but visible symptom. Now Android prunes it from the roster, the segment completes a page short, and nothing on either device says so; iOS shows "N photo(s) from the last session … no longer on this phone and never reached the Mac. Retake …" for the same case. The operator loses the chance to retake while the document is at hand. S3: the app did not lose the page, it hides that it is gone.
+- **Would confirm it:** an Android unit test (`AoaCaptureRecoveryTest` pattern) restores a session whose manifest lists an unuploaded page of an ended segment with no file on disk; confirmed if the roster shrinks and no status or dialog text names the lost page.
+- **Would clear it:** Android already surfaces `missing` somewhere this reading missed.
+- **Status:** `open` · `W49.comp-s253-verify`.
+
+### S-254 · Android saves the amended roster before it restores the tag sheet's group, so a second kill loses the sheet
+
+- **Raised:** 2026-12-10 · `W49.proc-arch-review` · Claude Sonnet 5.5 companion reader (code reading); Claude Fable 5.1 confirmed the statement order in `init`. Class 1 against iOS, where `CaptureQueue.restore` sets `pendingTagGroupId` before `persist()` (`Capture/CaptureQueue.swift:546-556`, `Capture/CaptureViewModel.swift:824`).
+- **Where:** Android `capture/CaptureViewModel.kt:287` (`if (rosterWithdrawn) persist()`) runs before `:291-293` (`pendingTagGroupId = tagGroup`).
+- **Suspected behaviour:** the app is killed with the tag sheet open on a group; on relaunch a missing page forces a roster withdrawal (S-226) and the queued save snapshots `pendingTagGroupId` as null. Killed again before another save, the next relaunch does not reopen the sheet. Nothing is lost: the group still shows through `needsReview` or as the current segment, and the operator finds Review or End segment again. S4.
+- **Would confirm it:** a unit test restoring a manifest with a pending tag group and a missing page of an ended segment; confirmed if the manifest saved during `init` has no `pendingTag` entry.
+- **Would clear it:** a later save in `init` or `resumeUploads()` always runs before the operator can be interrupted.
+- **Status:** `open` · `W49.comp-s254-verify`.
+
+### S-255 · A page reclassified off a staged segment stays in that segment and the operator is not told
+
+- **Raised:** 2026-12-10 · `W49.proc-arch-review` · Claude Sonnet 5.5 companion reader (code reading); Claude Fable 5.1 confirmed it in `removePhotoIfSafe` and the LAN handler. The behaviour predates S-250 (`822cb44da`), which now answers 200 "settled" for it. The phones' `reclassifySelected` takes any selected item (Android `capture/CaptureViewModel.kt:821`, iOS `Capture/CaptureViewModel.swift:442`); this review did not establish whether a page of a segment the Mac has staged can still be selected.
+- **Where:** `CaptureSession.removePhotoIfSafe`, first line (`if processingMode == .live && liveProcessor.isFinalized(groupId) { return true }`, no `statusMessage`), while the interactive `removePhoto` says "This segment is already staged or being staged. Retry/re-stage it before removing a page." for the same case; `CaptureServer` `POST /photo` and `FileRelayReceiver.scanOnce` take true as settled.
+- **Suspected behaviour:** the phone moves a page (a Box or Folder marker, or a new group) out of a segment the Mac has already finalized or staged in Live mode. The Mac ingests the new copy, keeps the old one in the staged segment, acks, and shows nothing; the page is then in two segments' output. S3: a duplicate, never a loss.
+- **Would confirm it:** in `USBMuxBridgeTestDriver.AOA` (S-250's loopback step), POST a photo, finalize its group in Live mode, then POST it again under a new group with `X-Replaces`; confirmed if the reply is 200, the old copy is still in the roster and `statusMessage` is unchanged. Then check on a phone whether a page of an acked segment can still be reclassified.
+- **Would clear it:** the phones never offer reclassify for a page whose segment the Mac has acked, or the Mac already shows the kept copy somewhere.
+- **Status:** `open` · `W49.proc-s255-verify`.
