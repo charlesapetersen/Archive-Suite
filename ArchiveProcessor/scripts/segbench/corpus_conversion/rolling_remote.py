@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -33,7 +34,8 @@ KV_TOKENS = re.compile(r"GPU KV cache size: ([0-9,]+) tokens")
 
 def _serve(args, url, log_path, offset):
     with log_path.open("ab") as log:
-        server = subprocess.Popen(args, stdout=log, stderr=log)
+        # Its own process group, so a failed start can stop the engine core child as well as the API server.
+        server = subprocess.Popen(args, stdout=log, stderr=log, start_new_session=True)
     deadline = time.monotonic() + 900  # CUDA graph capture adds a few minutes to the start.
     while server.poll() is None and time.monotonic() < deadline:
         try:
@@ -44,13 +46,16 @@ def _serve(args, url, log_path, offset):
                     return int(found[-1].replace(",", "")) if found else None
         except OSError:
             time.sleep(5)
-    if server.poll() is None:
-        server.terminate()
+    for signum in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(server.pid, signum)
+        except ProcessLookupError:
+            break
         try:
             server.wait(timeout=60)
+            break
         except subprocess.TimeoutExpired:
-            server.kill()
-            server.wait()
+            continue
     return False
 
 
@@ -108,6 +113,8 @@ def start_server(model: str, *, layout: bool = False, text_only: bool = False, p
             if int(used) < 1024:
                 break
             time.sleep(5)
+        else:
+            raise RuntimeError("The card was not released after a failed engine start")
     # The Mac keeps this tail in its private state, so a failed start can be diagnosed without a rerun.
     tail = log_path.read_text(errors="replace").splitlines()[-40:]
     NOTES.append("\n".join(tail))
