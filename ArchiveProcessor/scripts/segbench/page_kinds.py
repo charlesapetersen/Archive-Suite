@@ -39,7 +39,9 @@ VOCR = Path.home() / 'Claude/vision-ocr'
 NEWS_TRUTH = VOCR / 'PAGE-KIND-2026-10-12.tsv'
 MANIFEST = VOCR / 'testdocs/manifest.tsv'
 ZOTERO = Path.home() / 'Zotero/storage'
-NEWSBENCH = [Path.home() / 'Claude/Long term storage/FarmShare-20261019/ocr/images']
+# The NewsBench pages: the frozen bench corpus first (S-249: the FarmShare copy left ~/Claude with Long term storage).
+NEWSBENCH = [Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen/L9',
+             Path.home() / 'Claude/Long term storage/FarmShare-20261019/ocr/images']
 OWNER_SUPPLIED = Path.home() / '.local/state/visionocr-autonomous/owner-supplied'
 APP = APP_DIR / 'macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor'
 KINDS = ['handwritten', 'typewritten', 'printed', 'forms', 'newspapers', 'clippings', 'registers', 'mixed']
@@ -155,6 +157,13 @@ def run_app(list_path, out_path):
 def cmd_run(out=CACHE):
     if not APP.exists():
         sys.exit('ArchiveProcessor is not built')
+    # A listed file that has moved is read as nothing and scored wrong, which reads as a classifier drop (S-249).
+    gone = [f[0] for name in ('owner', 'newspaper') for f in
+            (l.rstrip('\n').split('\t') for l in open(CACHE / f'{name}.tsv', encoding='utf-8') if not l.startswith('#'))
+            if not Path(f[1]).exists()]
+    if gone:
+        sys.exit(f'{len(gone)} listed pages are not on this Mac ({" ".join(gone[:10])}); '
+                 'rerun page_kinds.py list before measuring')
     for name in ('owner', 'newspaper'):
         run_app(CACHE / f'{name}.tsv', out / f'calls-{name}.tsv')
         print(f'{name}: {sum(1 for _ in open(out / f"calls-{name}.tsv"))} pages called')
