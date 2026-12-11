@@ -117,6 +117,7 @@ LAYOUT_PHOTO = RESULTS / "layout-photo.json"  # W46.layout-photo: layout_photo.p
 LICENCE_REST = RESULTS / "licence-freed-rest.json"
 LAYOUT_PARTITION = RESULTS / "layout-partition-score.json"  # W46.layout-partition-score: the app's newspaper partition on L9
 LAYOUT_PARTITION_FIX = RESULTS / "layout-partition-fix.json"  # W46.layout-partition-fix: the fixed partition, same reads
+NEWSPAPER_OUTSIDE = RESULTS / "newspaper-outside-lines.json"  # W46.p22-newspaper-outside-lines: the outside lines, end to end
 LAYOUT_PHOTO_NEWS = RESULTS / "layout-photo-newspapers.json"  # W46.layout-photo-newspapers: the app's plans on 19 photographed clippings
 RERUN_NOISE = RESULTS / "ocr-rerun-noise.json"  # W46.ocr-rerun-noise: ocr_rerun_noise.py report, the 96 read three times
 LOOPS = PUBLIC / "loop-rerun-20261021.json"  # W46.ocr-loops: corpus/loop_rerun.py report, the capped pages read again
@@ -1592,6 +1593,10 @@ def layout_partition():
         out["vs_raw"]["fixed"] = {m: [f["comparisons"][m]["partition − raw"][x] for x in ("delta", "lo", "hi")]
                                   for m in ("nes", "bowf1")}
         out["fix_plan"] = {k: f["plan"][k] for k in ("split_lines", "fill_lines", "vision_lines", "outside_crops")}
+    if NEWSPAPER_OUTSIDE.exists():
+        o = json.loads(NEWSPAPER_OUTSIDE.read_text())["sets"]
+        out["outside"] = {st: {a: [o[st]["comparisons"]["nes"][f"{a} − shipped"][x] for x in ("delta", "lo", "hi")]
+                               for a in ("vision", "vision-near", "merged")} for st in ("l9", "clippings")}
     return out
 
 
