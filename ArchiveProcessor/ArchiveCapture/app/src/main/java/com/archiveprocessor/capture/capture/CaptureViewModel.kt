@@ -97,6 +97,13 @@ class CaptureViewModel internal constructor(
 
     fun dismissCaptureError() { captureError = null }
 
+    /** S-253 — photos the restored session lists that are gone from the phone and never reached the Mac. Shown
+     *  as a "Photos missing" dialog with iOS's wording, so the operator can retake while the document is at hand. */
+    var restoreWarning by mutableStateOf<String?>(null)
+        private set
+
+    fun dismissRestoreWarning() { restoreWarning = null }
+
     /** Thumbnail selection for the tap → X → delete flow (one item at a time). */
     var selectedItemId by mutableStateOf<Long?>(null)
         private set
@@ -286,6 +293,13 @@ class CaptureViewModel internal constructor(
             }
             if (rosterWithdrawn) persist()
             if (items.isNotEmpty()) statusMessage = "Restored ${items.size} photo(s) from last session"
+            // S-253: name what is gone, with iOS's count and wording (CaptureQueue.restore's `missing`).
+            val lost = r.missing.count { it.state != UploadState.UPLOADED || it.needsResend }
+            if (lost > 0) {
+                restoreWarning = "$lost photo${if (lost == 1) "" else "s"} from the last session " +
+                    "${if (lost == 1) "is" else "are"} no longer on this phone and never reached the Mac. " +
+                    "Retake ${if (lost == 1) "it" else "them"} if the document is still at hand."
+            }
             // Restore the sheet target independently of the active capture group. Review can open the
             // sheet for a held recovery group while the current document is still open for new shots.
             val tagGroup = r.pendingTagGroupId

@@ -371,6 +371,16 @@ fun CaptureScreen(vm: CaptureViewModel) {
         )
     }
 
+    // S-253 — photos the restored session listed that are gone from the phone, as iOS's "Photos missing" alert.
+    vm.restoreWarning?.let { message ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissRestoreWarning() },
+            title = { Text("Photos missing") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { vm.dismissRestoreWarning() }) { Text("OK") } }
+        )
+    }
+
     // Confirm before clearing (deletes photos from the phone — destructive).
     if (showClearConfirm) {
         AlertDialog(

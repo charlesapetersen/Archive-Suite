@@ -3192,7 +3192,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** a page shot but never confirmed, in an ended segment, whose JPEG is gone before a relaunch (a storage cleaner, a cleared cache). Before S-226 the Mac waited for it until Finish forced the segment closed, a crude but visible symptom. Now Android prunes it from the roster, the segment completes a page short, and nothing on either device says so; iOS shows "N photo(s) from the last session … no longer on this phone and never reached the Mac. Retake …" for the same case. The operator loses the chance to retake while the document is at hand. S3: the app did not lose the page, it hides that it is gone.
 - **Would confirm it:** an Android unit test (`AoaCaptureRecoveryTest` pattern) restores a session whose manifest lists an unuploaded page of an ended segment with no file on disk; confirmed if the roster shrinks and no status or dialog text names the lost page.
 - **Would clear it:** Android already surfaces `missing` somewhere this reading missed.
-- **Status:** `open` · `W49.comp-s253-verify`.
+- **Status:** `fixed` (2026-12-10, `W49.comp-s253-verify`). Confirmed on unpatched code by `CaptureRestoreMissingTest` (Robolectric, the real view model): the roster shrank and `restoreWarning` stayed empty. Android now shows iOS's "Photos missing" notice with the same wording and count rule.
 
 ### S-254 · Android saves the amended roster before it restores the tag sheet's group, so a second kill loses the sheet
 
