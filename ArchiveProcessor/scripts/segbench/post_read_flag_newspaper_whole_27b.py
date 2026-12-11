@@ -39,6 +39,10 @@ JOURNAL = DIR / 'journal.json'
 CUT = A.CUT
 OUT_MD = N.RESULTS / 'post-read-flag-newspaper-whole-27b.md'
 OUT_JSON = N.RESULTS / 'post-read-flag-newspaper-whole-27b.json'
+# The OpenRouter key's usage read just before and after the run (`/api/v1/key`, 2026-12-11 04:17 and 04:34): an upper
+# bound on the run's spend, since another session on the key would add to it. The app's own estimate is estimate.txt.
+SPEND = {'before': 20.894559738, 'after': 21.090510126}
+ORDER_ONLY = 0.85   # a poor reading with at least this bag-of-words F1 against the truth has its words, out of order
 
 
 def readings():
@@ -49,6 +53,13 @@ def readings():
     for k, r in j['completedResults'].items():
         out[files[int(k)]] = r
     return j, out
+
+
+def failure(message):
+    """The app's failure message as a short reason; a reply cut off at the output limit is `length`, as the API says."""
+    if not message:
+        return 'no reading'
+    return 'length: the reply was cut off at the output limit' if 'cut off' in message else message
 
 
 def report():
@@ -73,9 +84,13 @@ def report():
             risk = 1. if not v.strip() else 1 - O.newsbench(v, text)['bowF1']
             bench_risk = 1. if not bench_v.strip() else 1 - O.newsbench(bench_v, text)['bowF1']
         flag = r.get('readPoorly') or None
+        pdf = next((t for t in (DIR / 'pdf-text').glob(f'{p}*.txt')), None) if (DIR / 'pdf-text').exists() else None
         rows.append({'page': p, 'in_journal': p in got, 'ok': ok, 'scorable': ok and v is not None,
                      'chars': len(text or ''), 'nes': nes, 'bowf1': bow_truth, 'poor': nes < F.POOR,
                      'risk': risk, 'bench_risk': bench_risk,
+                     'error': None if ok else failure(r.get('error') or r.get('errorMessage')),
+                     'order_only': ok and nes < F.POOR and bow_truth >= ORDER_ONLY,
+                     'pdf_bowf1': O.newsbench(text, pdf.read_text())['bowF1'] if ok and pdf else None,
                      'read_whole_mark': bool(r.get('newspaperReadWhole')),
                      'app_flag': flag is not None and flag.get('reader') == 'newspaper read whole',
                      'app_disagreement': flag and flag.get('disagreement'),
@@ -99,6 +114,12 @@ def report():
            'read_whole_marked': len(marked), 'not_marked': [r['page'] for r in scored if not r['read_whole_mark']],
            'app_flags': sum(r['app_flag'] for r in rows), 'flag_mismatch': flag_mismatch,
            'changed_flags': sum((r['risk'] >= CUT) != (r['bench_risk'] >= CUT) for r in scored),
+           'failed': {r['page']: r['error'] for r in rows if not r['ok']},
+           'order_only_poor': [r['page'] for r in scored if r['order_only']],
+           'pdf_agreement_min': min((r['pdf_bowf1'] for r in rows if r['pdf_bowf1'] is not None), default=None),
+           'status': (DIR / 'status.txt').read_text().strip() if (DIR / 'status.txt').exists() else None,
+           'estimate': (DIR / 'estimate.txt').read_text().strip() if (DIR / 'estimate.txt').exists() else None,
+           'spend': round(SPEND['after'] - SPEND['before'], 4),
            'rows': rows}
     OUT_JSON.write_text(json.dumps(res, indent=1).replace('Infinity', 'null') + '\n')
     OUT_MD.write_text(render(res))
@@ -130,7 +151,20 @@ def render(r):
          + (f"; not marked, so not checked in the app: {', '.join(r['not_marked'])}" if r['not_marked'] else '')
          + f". The app's own run flagged {r['app_flags']} page(s); "
          + ('every in-run decision matches the recomputed one on the app\'s tiles.' if not r['flag_mismatch']
-            else f"in-run decisions differ from the recomputed ones on {', '.join(r['flag_mismatch'])}."), '',
+            else f"in-run decisions differ from the recomputed ones on {', '.join(r['flag_mismatch'])}."),
+         f"- **What the cut misses.** " + (f"The poor reading{'s' if len(r['order_only_poor']) > 1 else ''} "
+         f"{', '.join(r['order_only_poor'])} keep{' their' if len(r['order_only_poor']) > 1 else 's its'} words (bag-of-words "
+         f"F1 against the truth at least {ORDER_ONLY}) in the wrong order, which an order-free comparison cannot see, the "
+         "known limit of the tile check." if r['order_only_poor'] else 'No poor reading keeps its words out of order.'),
+         f"- **Failed pages.** {len(r['failed'])} of {r['pages']} scans gave no reading: "
+         + '; '.join(f'{k} ({v})' for k, v in r['failed'].items())
+         + ". The app reports these as failed pages (the run's marker: \"" + (r['status'] or '?') + "\"), so they get no "
+         "warning but no silent bad text either; the reading's limit is the app's 8,192 output tokens.",
+         f"- **The run.** The app's journal and its PDFs' text pages agree (bag-of-words F1 at least "
+         f"{f(r['pdf_agreement_min'])}; the PDF adds a header and line breaks). OpenRouter's key usage rose ${r['spend']:.2f} "
+         "over the run (an upper bound) against the app's pre-run estimate (`" + (r['estimate'] or '').split('\t')[2]
+         + "`). Writing the PDFs of this Debug build took 40-90 s for each long page, almost all in the text layer's "
+         "word alignment (`Recogniser.alignedReading`, by a `sample`); a Release build's time was not measured.", '',
          '## Each scan', '',
          '| page | chars | strict NES | bag-of-words F1 vs truth | risk (app tiles) | risk (bench tiles) | read-whole mark | flagged in the run |',
          '|---|---:|---:|---:|---:|---:|---|---|']
