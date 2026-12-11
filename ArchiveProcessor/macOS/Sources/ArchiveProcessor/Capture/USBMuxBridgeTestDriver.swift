@@ -619,7 +619,8 @@ extension USBMuxBridgeTestDriver {
                     try await exercise()
                     try await exerciseWiFiFinish(root: root)
                     try await exercisePhoneSessionComplete()
-                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\n"
+                    try await exerciseLANReclassify()
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\nA Wi-Fi reclassification is acknowledged only once the old copy's removal is saved (S-250).\n"
                 } catch {
                     report = "FAILED: \(error)\n"
                 }
@@ -833,6 +834,38 @@ extension USBMuxBridgeTestDriver {
             try check(try await direct(port: session.listenPort, request: complete) == 200
                         && session.completedDocGroups.contains(group),
                       "S-222 the retried session-complete closes the drained group")
+        }
+
+        /// S-250: `POST /photo` with `X-Replaces` answers 200 only once the old copy's removal is saved. A failed
+        /// roster save answers 500, and the phone's retry of the same request saves the roster.
+        private static func exerciseLANReclassify() async throws {
+            let session = CaptureSession()
+            let server = try await listen(session)
+            defer { server.stop() }
+            let jpeg = try makeJPEG()
+            let old = "lan-reclassify-old", new = "lan-reclassify-new"
+            let first = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": old, "X-Seq": "250", "X-Type": "document"], body: jpeg)
+            try check(try await direct(port: session.listenPort, request: first) == 200, "S-250 the old group's page is acknowledged")
+            guard let oldName = session.photos.first(where: { $0.groupId == old && $0.seq == 250 })?.url.lastPathComponent else {
+                throw Failure.check("S-250 the old group's page is in the roster")
+            }
+            let manifest = session.incomingFolder.appendingPathComponent("manifest.json")
+            func savedListsOld() -> Bool {
+                (try? Data(contentsOf: manifest)).map { String(decoding: $0, as: UTF8.self).contains(oldName) } ?? false
+            }
+            let moved = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": new, "X-Seq": "250", "X-Type": "box", "X-Replaces": old], body: jpeg)
+            // The new page's save keeps the old name and succeeds; the removal's save drops it and fails.
+            session.manifestWriteOverride = { data, _ in String(decoding: data, as: UTF8.self).contains(oldName) }
+            let refused = try await direct(port: session.listenPort, request: moved)
+            session.manifestWriteOverride = nil
+            try check(refused == 500 && session.photoRosterNeedsSave && savedListsOld(),
+                      "S-250 an unsaved retirement is not acknowledged: status=\(refused), saved roster lists old=\(savedListsOld())")
+            try check(try await direct(port: session.listenPort, request: moved) == 200 && !session.photoRosterNeedsSave
+                        && !savedListsOld()
+                        && session.photos.filter { $0.seq == 250 }.map(\.groupId) == [new],
+                      "S-250 the phone's retry saves the retirement and is acknowledged")
         }
 
         private static func listen(_ session: CaptureSession) async throws -> CaptureServer {
