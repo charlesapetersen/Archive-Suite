@@ -229,7 +229,30 @@ class ScopeTest(unittest.TestCase):
         # One of ten broadsheet pages escalated, so ten of the 100 also need a hard read; a single transient
         # failure is a retry, not an escalation.
         self.assertEqual(metrics["escalations"], {"broadsheet": 1})
-        self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 91 / 9 + 9 + 1, places=3)
+        # Both failed pages took broadsheet time too, so the route has 11 timing samples, not 9.
+        self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 89 / 11 + 9 + 1, places=3)
+
+    def test_pilot_projection_times_a_route_whose_every_page_escalated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with rolling.private_file(state / "usage.jsonl") as ledger:
+                for index, route in enumerate(("broadsheet", "hard", "metadata-l4")):
+                    session = f"as-w49-{index:016x}"
+                    rolling.append_row(ledger, {"session": session, "route": route, "count": 1})
+                    rolling.append_row(ledger, {"session": session, "charge": 1,
+                                                "elapsedSeconds": 100, "variableSeconds": 100})
+            colab = rolling.ColabTransport.cluster
+            with rolling.private_file(state / "failures.jsonl") as failures:
+                rolling.append_row(failures, {"sha256": "e" * 64, "route": "broadsheet", "failed": "failed",
+                                              "model": rolling.ROUTES["broadsheet"].model, "cluster": colab})
+            transcripts = {"e" * 64: {"route": "hard", "cluster": colab}}
+            fields = {"0": {"route": rolling.RUNTIME_ROUTES["metadata-l4"].model}}
+            metrics = measured_projection(state, {"routes": {"broadsheet": 2, "hard": 0}}, 1, "metadata-l4",
+                                          transcripts, fields)
+        self.assertEqual(metrics["sampleCounts"]["broadsheet"], 1)
+        self.assertEqual(metrics["escalations"], {"broadsheet": 1})
+        # One more broadsheet attempt, and both broadsheet pages need a hard read (one already done).
+        self.assertAlmostEqual(metrics["projectedTotalCU"], 3 + 1 + 1 + 1, places=3)
 
     def test_pilot_projection_counts_runtime_setup_once_per_future_batch(self):
         with tempfile.TemporaryDirectory() as directory:

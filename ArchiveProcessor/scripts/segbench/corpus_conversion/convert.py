@@ -231,6 +231,14 @@ def measured_projection(state, summary, total_items, metadata_route, transcripts
     charge = sum(row["charge"] for row in settled.values())
     projected_cu, projected_hours = charge, 0.0
     measured_rows = Counter(row["route"] for row in transcripts.values())
+    # A page a route tried and passed on also took that route's time. Without it a route whose every pilot page
+    # escalated (the one broadsheet page on 2026-12-10) has no timing samples at all.
+    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "failures.jsonl") as handle:
+        tried = {(row["route"], row["sha256"]) for row in rolling.read_rows(handle)
+                 if row.get("cluster") == rolling.ColabTransport.cluster}
+    for route, sha in tried:
+        if transcripts.get(sha, {}).get("route") != route:
+            measured_rows[route] += 1
     selected_model = rolling.RUNTIME_ROUTES[metadata_route].model
     measured_rows[metadata_route] = sum(row["route"] == selected_model for row in model_fields.values())
     needed = {**summary["routes"], metadata_route: total_items}
