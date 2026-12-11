@@ -3211,3 +3211,12 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** in `USBMuxBridgeTestDriver.AOA` (S-250's loopback step), POST a photo, finalize its group in Live mode, then POST it again under a new group with `X-Replaces`; confirmed if the reply is 200, the old copy is still in the roster and `statusMessage` is unchanged. Then check on a phone whether a page of an acked segment can still be reclassified.
 - **Would clear it:** the phones never offer reclassify for a page whose segment the Mac has acked, or the Mac already shows the kept copy somewhere.
 - **Status:** `open` · `W49.proc-s255-verify`.
+
+### S-256 · The Settings solver can pick a reader that trails other routes past the floor on the paired pages
+
+- **Raised:** 2026-12-10 · `W46.settings-table-regen-drift` (Claude Opus 5.5, by reading the solver and running `test-settings-solver.sh` on a regenerated table; not yet a failing test). S3: a worse default reading pick, never a loss.
+- **Where:** `SettingsSolver.solveReading` → `choose(mainCands, …, tie: readingTie)` (`ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/SettingsSolver.swift`): the leader is the candidate with the highest unpaired `overall` figure, and the pair matrix is consulted only to decide ties with that leader.
+- **Suspected behaviour:** with the reading fallback on, `overall` is each route's mean over its own answered pages. A route that fails a few hard pages drops them from its mean and can lead on that figure while trailing other routes past the 0.5 floor on the pages both answered. On the table regenerated after the 2026-12-06 truth rescore (W52.ocr-96-rescore-truth-fixes) with a rebuilt pair matrix, profile E (a cluster, no key) picks `qwen3.5-9b-sherlock` (95.24 answered, strict 93.24) though both 27Bs lead it on the paired answered pages: `qwen3.5-27b-farmshare` by +0.75 [+0.08, +1.52] and `qwen3.6-27b-farmshare` by +0.69 [+0.08, +1.39] (n 93, owner96/all/answered). Its reason says the routes tied with it "cost more or are slower", which they are not tied.
+- **Would confirm it:** a solver test on a small synthetic table and pair matrix where route A's unpaired answered figure leads route B's while the A−B pair is below −0.5: confirmed if A is picked.
+- **Would clear it:** the solver already refuses such a leader, or the owner calls the unpaired answered figure the intended ranking (an intended-behaviour question then).
+- **Status:** `open` · `W50.rc2-proc-s256-verify`.

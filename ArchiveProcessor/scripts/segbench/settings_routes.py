@@ -294,14 +294,14 @@ def reading_rows():
     # W47.wh-readers-lost (owner call 15, 2026-11-19): offered at Advanced with its figures, never a default or a pick.
     # Its overall figure is r1-foundation.md's, over all 96 (p081 included; no ocr-pages.csv rows, so no pair entries).
     fm = figs(None, "apple-fm-27")
-    fm["overall"] = {"value": 64.5, "n": "63/96 answered, all 96 (p081 included)", "strict": 42.4, "failures": {"cap": 33},
-                     "truth": "owner-96", "source": src(R1F, "apple-fm-27", "The owner's 96: NES % answered", 64.5)}
+    fm["overall"] = {"value": 65.1, "n": "63/96 answered, all 96 (p081 included)", "strict": 42.7, "failures": {"cap": 33},
+                     "truth": "owner-96", "source": src(R1F, "apple-fm-27", "The owner's 96: NES % answered", 65.1)}
     # W47.wh-readers-lost-clients: the app reads with it (`OnDeviceModelClient`, the bench's request and a loop stop).
     add("apple-fm-27", "macOS 27 on-device model", "mac", "apple vision|apple-fm-27", "measured", {"mac": True, "built_in": True},
         fm, cost("apple-fm-27"),
         lfl_time("apple-fm-27"),
         {"peak_gb": None, "measured_on": "runs in the OS", "source": None},
-        ["42.4 strict against Vision's 83.1, both 27.2, -40.7 (-49.0 to -32.5); 33 of 96 loop to the 4,096-token cap (r1-foundation.md)", "not in the ranking table (no ocr-pages.csv rows)", "its 100 public pages are L5-L8 of the 440, drawn where Vision is cached (P7-6); off the public tables",
+        ["42.7 strict against Vision's 83.2, both 27.2, -40.5 (-48.9 to -32.2); 33 of 96 loop to the 4,096-token cap (r1-foundation.md)", "not in the ranking table (no ocr-pages.csv rows)", "its 100 public pages are L5-L8 of the 440, drawn where Vision is cached (P7-6); off the public tables",
          "the app stops a reply that starts repeating itself and fails the page, as the bench scored a loop: empty"],
         [], None, [lower("Apple Vision scored 83.1 on the same 96 pages, against 42.4 for the on-device model, "
                         "with failures scored as zero (r1-foundation.md). Both are built into macOS at no extra cost.")])
@@ -390,7 +390,7 @@ def reading_rows():
     for rid, nm, keys, hk, dom, cav in [
         ("qwen3-vl-8b", "Qwen3-VL 8B (OpenRouter)", ["openrouter"], "qwen3-vl-8b (local panel)", "qwen3.8-flash", ["96 only: no public run of its own"]),
         ("qwen3-vl-30b-a3b", "Qwen3-VL 30B-A3B (OpenRouter)", ["openrouter"], None, "qwen3.8-flash", ["96 only: no public run of its own"]),
-        ("qwen3.5-35b-a3b", "Qwen3.5 35B-A3B (OpenRouter)", ["openrouter"], None, "qwen3.8-flash", ["96 only: no public run of its own", "the second stage of casc-5-fail"]),
+        ("qwen3.5-35b-a3b", "Qwen3.5 35B-A3B (OpenRouter)", ["openrouter"], None, "qwen3.8-flash", ["96 only: no public run of its own", "the second stage of casc-5-fail until the 2026-12-06 truth rescore (now GPT-5.4 Mini)"]),
         ("mistral-medium3.5", "Mistral Medium 3.5 (OpenRouter)", ["openrouter"], None, "mistral-large4", ["96 only: no public run of its own"]),
     ]:
         add(rid, nm, "cloud", None, "measured", {"key": keys}, figs(rid, rid, hk or rid), cost(rid),
