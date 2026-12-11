@@ -621,7 +621,8 @@ extension USBMuxBridgeTestDriver {
                     try await exercisePhoneSessionComplete()
                     try await exerciseLANReclassify()
                     try await exerciseLANReclassifyStaged()
-                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\nA Wi-Fi reclassification is acknowledged only once the old copy's removal is saved (S-250).\nA page moved off an already-staged segment keeps its staged copy and the status line says so (S-255).\n"
+                    try await exerciseLANStaleUpload()
+                    report = "ALL PASS\nAOA proof, cable receiver, restart hold, interrupted JPEG, manifest refusal, lost receipt and replay, segment marker, fallback zero and Finish gate.\nWi-Fi Finish waits for the last page and files both pages after the phone drains (S-123). An already-drained phone gets the tag card immediately.\nA phone's session-complete, over Wi-Fi or the relay marker, waits for a Wi-Fi heartbeat's pending page (S-222).\nA Wi-Fi reclassification is acknowledged only once the old copy's removal is saved (S-250).\nA page moved off an already-staged segment keeps its staged copy and the status line says so (S-255).\nA late old-group upload cannot return a reclassified page to its old group (S-251).\n"
                 } catch {
                     report = "FAILED: \(error)\n"
                 }
@@ -906,6 +907,33 @@ extension USBMuxBridgeTestDriver {
                       "S-255 a kept staged copy is reported: status=\(status), groups=\(groups), message=\(session.statusMessage)")
         }
 
+        /// S-251: an old-group upload the phone gave up on can finish after the replacing `X-Replaces` request. The late
+        /// copy is refused, so the page stays only in its new group.
+        private static func exerciseLANStaleUpload() async throws {
+            let session = CaptureSession()
+            let server = try await listen(session)
+            defer { server.stop() }
+            let jpeg = try makeJPEG()
+            let old = "lan-stale-old", new = "lan-stale-new"
+            let stale = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": old, "X-Seq": "251", "X-Type": "document"], body: jpeg)
+            let split = stale.count - jpeg.count / 2
+            let late = try AOASocket(port: session.listenPort, peer: UUID().uuidString)
+            defer { late.close() }
+            guard try late.write(stale.subdata(in: 0..<split)) == split else { throw Failure.check("short stale write") }
+            // The phone times out, the operator reclassifies, and the replacement reaches the Mac first.
+            let moved = request("POST", "/photo", token: session.lanToken,
+                                headers: ["X-Group": new, "X-Seq": "251", "X-Type": "box", "X-Replaces": old], body: jpeg)
+            try check(try await direct(port: session.listenPort, request: moved) == 200, "S-251 the replacement is acknowledged")
+            let rest = stale.subdata(in: split..<stale.count)
+            guard try late.write(rest) == rest.count else { throw Failure.check("short stale write") }
+            late.finishWriting()
+            let status = try await replyStatus(late)
+            let groups = session.photos.filter { $0.seq == 251 }.map(\.groupId)
+            try check(status == 409 && groups == [new],
+                      "S-251 the late old-group copy is refused: status=\(status), groups=\(groups)")
+        }
+
         private static func listen(_ session: CaptureSession) async throws -> CaptureServer {
             session.cableBridgeEnabled = false
             session.beginStageSessionForTest()
@@ -942,6 +970,10 @@ extension USBMuxBridgeTestDriver {
             defer { socket.close() }
             guard try socket.write(request) == request.count else { throw Failure.check("short local fallback write") }
             socket.finishWriting()
+            return try await replyStatus(socket)
+        }
+
+        private static func replyStatus(_ socket: AOASocket) async throws -> Int {
             var response = Data()
             let deadline = ContinuousClock.now.advanced(by: .seconds(4))
             while ContinuousClock.now < deadline {

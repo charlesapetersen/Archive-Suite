@@ -215,12 +215,17 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
             let ctype = CaptureGroupType(rawValue: type) ?? .document
             let s = session
-            let url = await MainActor.run { () -> URL? in
+            let ingested = await MainActor.run { () -> (stale: Bool, url: URL?) in
+                // S-251: reclassified away over Wi-Fi in this run, checked in the ingest's own turn. The relay's
+                // tombstones above cover moves the relay itself carried.
+                if s?.isStaleReclassifiedCopy(groupId: group, seq: seq, chain: chain) == true { return (true, nil) }
                 if let scan { s?.relayPhotoArriving(in: scan) }
-                return s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
-                                 year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
-                                 deviceName: meta["device"])
+                return (false, s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
+                                         year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
+                                         deviceName: meta["device"]))
             }
+            if ingested.stale { store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k); continue }
+            let url = ingested.url
             guard url != nil else { report.ingestFailedLeftForRetry.append(k); continue }   // invariant hinge
 
             // A3/A4 + S-183: the new entry and every tombstone of its reclassify chain are saved in ONE write,
@@ -239,6 +244,8 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
                 report.ingestFailedLeftForRetry.append(k); continue
             }
             report.ingested.append(k)
+            // S-251: a late Wi-Fi upload of an old copy is refused too.
+            if !priors.isEmpty { await MainActor.run { s?.noteReclassified(from: chain, to: group, seq: seq) } }
             if testStopAfterProcessedSave { continue }         // test-only: the app stops here
             var settled = true
             for prior in priors {

@@ -1233,6 +1233,24 @@ final class CaptureSession: ObservableObject {
         }
     }
 
+    /// S-251: the `(group, seq)` copies a reclassification retired, each with the group that replaced it, over Wi-Fi
+    /// or the relay. A late old-group upload (one the phone gave up on that reaches the Mac after the replacement)
+    /// is refused rather than returning the page to its old group. A request whose own chain names the replacing
+    /// group is a later move and is accepted. In memory only: a stale Wi-Fi request does not outlive the app's
+    /// connections, and the relay keeps durable tombstones for the moves it carried (a Wi-Fi move's late relay object
+    /// after a relaunch is S-257).
+    private var reclassifiedAway: [String: String] = [:]
+
+    func noteReclassified(from chain: [String], to groupId: String, seq: Int) {
+        reclassifiedAway["\(groupId)\n\(seq)"] = nil
+        for prior in chain where prior != groupId { reclassifiedAway["\(prior)\n\(seq)"] = groupId }
+    }
+
+    func isStaleReclassifiedCopy(groupId: String, seq: Int, chain: [String]) -> Bool {
+        guard let replacer = reclassifiedAway["\(groupId)\n\(seq)"] else { return false }
+        return !chain.contains(replacer)
+    }
+
     /// Remove a previously-received photo identified by (groupId, seq). Used when the phone reclassifies
     /// an already-uploaded photo into a new group (`X-Replaces`), so the old copy isn't orphaned on the
     /// Mac. Skipped in live mode once that group has been finalized/staged (removing a staged segment's

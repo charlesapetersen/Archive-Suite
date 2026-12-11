@@ -613,12 +613,20 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
             let replacesChain = rawReplaces
             let jpeg = req.body
             Task { @MainActor [weak self] in
+                // S-251: an upload of a copy a reclassification already retired arrived late (the phone gave up on
+                // it). Refuse it so the page stays in its new group; a phone that still waits on it just retries.
+                if self?.session?.isStaleReclassifiedCopy(groupId: groupId, seq: seq, chain: replacesChain) == true {
+                    self?.respond(conn, status: "409 Conflict",
+                                  json: ["ok": false, "seq": seq, "error": "superseded by a reclassification"])
+                    return
+                }
                 let url = self?.session?.ingest(jpeg: jpeg, groupId: groupId, seq: seq, type: type,
                                                 quality: quality, year: year, month: month, deviceName: device)
                 // S-250: acknowledge a reclassification only once every old copy's removal is saved, as the relay
                 // does (S-183). An unsaved roster answers 500; the phone's retry re-ingests and saves it.
                 var settled = url != nil
                 if settled {
+                    self?.session?.noteReclassified(from: replacesChain, to: groupId, seq: seq)
                     for rg in replacesChain where rg != groupId {
                         if self?.session?.removePhotoIfSafe(groupId: rg, seq: seq) != true { settled = false }
                     }

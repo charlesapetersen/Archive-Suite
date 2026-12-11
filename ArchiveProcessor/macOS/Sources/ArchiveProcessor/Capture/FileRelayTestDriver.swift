@@ -356,6 +356,25 @@ enum FileRelayTestDriver {
             rec("reclassify-chain(A3)", afterReclass && noResurrect && chainOK, "afterReclass=\(afterReclass) noResurrect=\(noResurrect) seq5=\(seq5Groups)")
         }
 
+        // ── Case 6e (S-251): a reclassification over one transport retires the old copy on the other ──
+        do {
+            let d = caseDir("c6e"); let r = makeRcv(d)
+            // Replaced over Wi-Fi (the LAN handler's calls), then the old object reaches the relay late.
+            let wifiURL = session.ingest(jpeg: Data("jpeg-c6eg1-11".utf8), groupId: "c6eg1", seq: 11, type: .box,
+                                         quality: nil, year: nil, month: nil, deviceName: "X")
+            session.noteReclassified(from: ["c6eg0"], to: "c6eg1", seq: 11)
+            writePhoto(d, "c6eg0", 11, "document"); let late = await r.scanOnce()
+            let dropped = wifiURL != nil && photoCount("c6eg0") == 0 && late.sourcesDeleted == ["c6eg0\u{1}11"]
+                && !has(d, RelayObjectFormat.sidecarName(group: "c6eg0", seq: 11))
+            // Replaced over the relay: a late Wi-Fi upload of the old copy is stale, a later move is not.
+            writePhoto(d, "c6eh0", 12, "document"); _ = await r.scanOnce()
+            writePhoto(d, "c6eh1", 12, "box", replaces: "c6eh0"); _ = await r.scanOnce()
+            let staleOverWiFi = session.isStaleReclassifiedCopy(groupId: "c6eh0", seq: 12, chain: [])
+            let laterMove = session.isStaleReclassifiedCopy(groupId: "c6eh0", seq: 12, chain: ["c6eh1"])
+            rec("reclassify-across-transports(S-251)", dropped && staleOverWiFi && !laterMove,
+                "dropped=\(dropped) late=\(late.sourcesDeleted) staleOverWiFi=\(staleOverWiFi) laterMove=\(laterMove)")
+        }
+
         // ── Case 6b (S-183): a failed tombstone save must not let a retry acknowledge the reclassification ──
         do {
             let d = caseDir("c6b"); let r = makeRcv(d)
