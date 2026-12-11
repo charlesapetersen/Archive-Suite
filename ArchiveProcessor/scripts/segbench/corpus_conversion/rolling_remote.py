@@ -204,6 +204,10 @@ class Reader:
             # Readers' error strings are exception reprs and HTTP replies, not page text. The Mac keeps them privately.
             detail = " ".join(str(meta["error"]).split())[:300]
             NOTES.append(f"W49_PAGE_FAILED {meta['status']}: {detail}")
+            if meta["status"] == "error" and "stream ran past" in detail:
+                # The reader raises this only between streamed lines, so the server was still answering: a slow
+                # page, not a dead server. Kept out of the streak below, which stopped two runs on 2026-12-11.
+                return failure(sha, "timeout")
         if meta["status"] != "ok" or not reply or not reply.get("parsed"):
             return failure(sha, str(meta["status"]) if meta["status"] != "ok" else "unparsed")
         for status in ("error", "timeout", "repetition"):

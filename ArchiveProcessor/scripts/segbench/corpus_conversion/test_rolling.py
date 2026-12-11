@@ -510,6 +510,29 @@ class RollingTest(unittest.TestCase):
         with patch.object(rolling_remote, "RUNTIME_ROOT", folder), self.assertRaises(KeyError):
             worker.process([pages[4]["sha256"]], "w49-results-1.jsonl")
 
+    def test_remote_worker_keeps_reading_past_slow_pages(self):
+        folder = Path(self.scratch.name)
+        pages = [page(i) for i in range(5)]
+        with ZipFile(folder / "w49-images.zip", "w") as bundle:
+            for item in pages:
+                bundle.writestr(item["sha256"] + ".jpg", item["image"])
+
+        class SlowServer:
+            def read(self, source, timeout):
+                if source == pages[4]["image"]:
+                    return {"parsed": {"text": "Page text"}}, {"status": "ok"}
+                return None, {"status": "error", "error": "TimeoutError('stream ran past 300 s')"}
+
+        worker = rolling_remote.Reader.__new__(rolling_remote.Reader)
+        worker.route, worker.model, worker.reader = "routine", "Offline model", SlowServer()
+        with patch.object(rolling_remote, "RUNTIME_ROOT", folder):
+            worker.process([item["sha256"] for item in pages], "w49-results-0.jsonl")
+        rows = [json.loads(line) for line in (folder / "w49-results-0.jsonl").read_text().splitlines()]
+        self.assertEqual(sorted(row.get("failed", "") for row in rows), ["", "timeout", "timeout", "timeout", "timeout"])
+        # A slow page gets one more try in a later batch before it is given up.
+        self.assertFalse(rolling.exhausted(["timeout"]))
+        self.assertTrue(rolling.exhausted(["timeout", "timeout"]))
+
     @patch.dict(rolling.PHASE1_FOLD, clear=True)
     def test_failed_broadsheet_page_escalates_to_hard_in_the_same_run(self):
         pages = [page(0, kind="broadsheet"), page(1, kind="broadsheet"), page(2)]

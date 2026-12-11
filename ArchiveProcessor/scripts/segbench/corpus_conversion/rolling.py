@@ -35,7 +35,7 @@ MAX_JPEG = 32_000_000
 # unreadable rather than escalated. Transient failures get a second try on the same route first.
 ESCALATE = {"broadsheet": "hard"}
 # `partial` is the layout reader's "some regions got no answer, a rerun reads the page again".
-TRANSIENT_FAILURES = {"error", "exception", "partial", "region-error", "region-timeout"}
+TRANSIENT_FAILURES = {"error", "exception", "partial", "region-error", "region-timeout", "timeout"}
 TRANSIENT_ATTEMPTS = 2
 FAILURE = re.compile(r"[a-z-]{1,24}")
 FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
