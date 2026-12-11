@@ -89,6 +89,7 @@ Zotero block labels in Notes.
 `resolve_link` returns `resolved` with the scoped `ref`, `container`, and any requested
 `pageIndex` or `blockIndex`. The container gives archive locations or visible Notes folders.
 `missing` covers missing or excluded targets and missing indices within a visible item.
+A malformed URL, including a Reader page below 1 (pages are 1-based), is an invalid request.
 `wrong_scope` covers scheme mismatches and a Reader root marker mismatch. Reader compares
 the supplied scope's marker. Notes looks up the note ID within the supplied library. The call
 uses local metadata and never opens applications. `archive_find_in_doc` requires a nonblank

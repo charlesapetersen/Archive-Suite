@@ -3236,7 +3236,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `CitationAuditTests.pdfFindAndResolveUsePhysicalPagesAndScope` (shipped with `W52.mcp-citation-audit`), through `ReadService` link resolution or find-in-document.
 - **Suspected behaviour:** `swift test --package-path packages/ArchiveSuiteCLI --filter CitationAuditTests` fails on a clean checkout of `origin/main`: the test throws `ReadFailure.invalidRequest` from an unguarded `try`, so a citation link or find-in-document request the feature promises to answer is refused, or the test's expectation is out of date. The other three tests in that suite pass.
 - **Would confirm or clear it:** Find which call throws. Confirm when a valid scoped `resolveLink` or `archiveFindInDoc` request is refused; clear it when the test asks for something the shipped behaviour rightly rejects, and correct the test.
-- **Status:** `open` · `W50.rc2-core-s258-verify`.
+- **Status:** `cleared` (2026-12-11, `W50.rc2-core-s258-verify`). The throwing call was the test's own `resolveLink` for a `page=0` citation, which it expected to come back `missing`. Since `W50.rc2-reader-s203-verify` (2026-12-07) `DurableLink` rejects a page below 1 (pages are 1-based), so `LinkResolution.parse` rightly refuses the URL as an invalid request; no valid scoped `resolveLink` or `archiveFindInDoc` request is refused. The test now expects `invalidRequest` for pages 0, -1 and `Int.min`, and `SPEC/agent-interface.md` says a malformed URL, a page below 1 included, is an invalid request.
 
 ### S-259 · An MCP rejection can be written into the middle of a stalled reply
 

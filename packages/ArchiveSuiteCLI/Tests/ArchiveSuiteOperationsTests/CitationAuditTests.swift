@@ -38,7 +38,7 @@ struct CitationAuditTests {
         let whole = try fixture.json(.resolveLink(scope: scopes[0], url: link(relative, nil)))
         #expect(whole["ref"] as? String == ref)
         #expect(whole["pageIndex"] == nil)
-        for missing in [link(relative, 5), link(relative, 0), link("Private/hidden.pdf", 1), link("alias.pdf", 1),
+        for missing in [link(relative, 5), link("Private/hidden.pdf", 1), link("alias.pdf", 1),
                         link("../Letters.pdf", nil), link("absent.pdf", nil)] {
             #expect(try fixture.json(.resolveLink(scope: scopes[0], url: missing))["status"] as? String == "missing")
         }
@@ -51,6 +51,12 @@ struct CitationAuditTests {
         }
         #expect(throws: ReadFailure.invalidRequest) {
             try fixture.result(.resolveLink(scope: scopes[0], url: link(relative, 1) + "&page=3"))
+        }
+        // Durable links carry 1-based pages, so a nonpositive page is a malformed link (S-203), not a missing page.
+        for page in ["0", "-1", "-9223372036854775808"] {
+            #expect(throws: ReadFailure.invalidRequest) {
+                try fixture.result(.resolveLink(scope: scopes[0], url: link(relative, nil) + "&page=" + page))
+            }
         }
         let first = try fixture.json(.archiveFindInDoc(scope: scopes[0], ref: ref, query: "meeting budget", page: .init(limit: 1)))
         let firstHit = try #require((first["rows"] as? [[String: Any]])?.first)
