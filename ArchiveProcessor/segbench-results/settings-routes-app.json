@@ -9781,19 +9781,17 @@
      },
      "figures": {
       "test-boxes": {
-       "value": 88.0,
+       "value": 85.2,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
-        "file": "seg-magazine-c3-refit.md",
-        "route": "GLM-5.3 Flash only (budget)",
-        "attribute": "pages in an exact document, no checking",
-        "value": "88.0%"
+        "file": "seg-glm-c3-repeats.md",
+        "route": "GLM-5.3 Flash",
+        "attribute": "mean of the four matched c3 runs, pages exact no checking",
+        "value": "85.23%"
        },
        "document_pages": 330,
-       "photographed_pages": 363,
-       "all_doc_lower": 86.7,
-       "conditional_upper": 88.2
+       "photographed_pages": 363
       },
       "test-boxes.checks_per_100": {
        "value": 23.4,
@@ -9869,6 +9867,7 @@
      },
      "caveats": [
       "test-box figures are prompt c3 (seg-magazine-c3-refit.md); CREST is the g1 windows",
+      "pages exact is the mean of four matched c3 runs of the same windows, 88.0, 83.4, 88.6 and 80.9% (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok; seg-glm-c3-repeats.md); checks, after checking and unflagged errors are the first run's, and the first run's all-pages bound was 86.7-88.2%",
       "Lincoln failed validation twice, no score (seg-lincoln-gateway.md)",
       "figures.json gives a $0.46 batch price that options.md does not (item 4)"
      ],
@@ -10192,15 +10191,6 @@
     },
     {
      "a": "mix-claude-chatgpt",
-     "b": "glm5.3-flash",
-     "delta": 4.31,
-     "lo": 0.0,
-     "hi": 10.06,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "mix-claude-chatgpt",
      "b": "gemini3.8-flash-text",
      "delta": 4.62,
      "lo": -0.3,
@@ -10214,6 +10204,15 @@
      "delta": 4.92,
      "lo": 0.64,
      "hi": 10.47,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "mix-claude-chatgpt",
+     "b": "glm5.3-flash",
+     "delta": 7.08,
+     "lo": 2.08,
+     "hi": 12.54,
      "documents": 142,
      "tie": false
     },
@@ -10237,15 +10236,6 @@
     },
     {
      "a": "claude-sonnet5.5",
-     "b": "glm5.3-flash",
-     "delta": 0.92,
-     "lo": -4.57,
-     "hi": 7.38,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "claude-sonnet5.5",
      "b": "gemini3.8-flash-text",
      "delta": 1.23,
      "lo": -4.79,
@@ -10264,21 +10254,21 @@
     },
     {
      "a": "claude-sonnet5.5",
+     "b": "glm5.3-flash",
+     "delta": 3.69,
+     "lo": -1.86,
+     "hi": 9.64,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "claude-sonnet5.5",
      "b": "seg-qwen3.5-2b-8bit",
      "delta": 6.15,
      "lo": -0.31,
      "hi": 13.13,
      "documents": 142,
      "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.2-sol",
-     "b": "glm5.3-flash",
-     "delta": 0.62,
-     "lo": 0.0,
-     "hi": 2.0,
-     "documents": 142,
-     "tie": true
     },
     {
      "a": "chatgpt-gpt6.2-sol",
@@ -10300,37 +10290,19 @@
     },
     {
      "a": "chatgpt-gpt6.2-sol",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 5.85,
-     "lo": -1.24,
-     "hi": 12.98,
+     "b": "glm5.3-flash",
+     "delta": 3.38,
+     "lo": -0.68,
+     "hi": 8.02,
      "documents": 142,
      "tie": false
     },
     {
-     "a": "glm5.3-flash",
-     "b": "gemini3.8-flash-text",
-     "delta": 0.31,
-     "lo": -5.26,
-     "hi": 5.57,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "glm5.3-flash",
-     "b": "gemini3.8-flash",
-     "delta": 0.62,
-     "lo": -4.5,
-     "hi": 5.4,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "glm5.3-flash",
+     "a": "chatgpt-gpt6.2-sol",
      "b": "seg-qwen3.5-2b-8bit",
-     "delta": 5.23,
-     "lo": -1.75,
-     "hi": 12.17,
+     "delta": 5.85,
+     "lo": -1.24,
+     "hi": 12.98,
      "documents": 142,
      "tie": false
     },
@@ -10345,6 +10317,15 @@
     },
     {
      "a": "gemini3.8-flash-text",
+     "b": "glm5.3-flash",
+     "delta": 2.46,
+     "lo": -2.72,
+     "hi": 7.96,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "gemini3.8-flash-text",
      "b": "seg-qwen3.5-2b-8bit",
      "delta": 4.92,
      "lo": -0.61,
@@ -10354,10 +10335,28 @@
     },
     {
      "a": "gemini3.8-flash",
+     "b": "glm5.3-flash",
+     "delta": 2.15,
+     "lo": -2.59,
+     "hi": 7.23,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "gemini3.8-flash",
      "b": "seg-qwen3.5-2b-8bit",
      "delta": 4.62,
      "lo": -0.85,
      "hi": 10.39,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "glm5.3-flash",
+     "b": "seg-qwen3.5-2b-8bit",
+     "delta": 2.46,
+     "lo": -4.23,
+     "hi": 9.21,
      "documents": 142,
      "tie": false
     }

@@ -2,7 +2,7 @@
 
 `W46.p22-glm-settings-figure` · 2026-12-10 · Stanton and RG165
 
-**The mean moves GLM's segmentation pick in 2 of the four solver profiles.** GLM's pages exact with no checking were 88.0, 83.4, 88.6, 80.9% on the same 123 frozen windows (mean 85.23%, spread 7.70 points, standard deviation 3.70). The settings table carries the first run's 88.0%. Under the owner's rule a gap ties only when it is strictly under 2.0 points.
+**The mean moves GLM's segmentation pick in 2 of the four solver profiles; the owner chose the mean (2026-12-10).** GLM's pages exact with no checking were 88.0, 83.4, 88.6, 80.9% on the same 123 frozen windows (mean 85.23%, spread 7.70 points, standard deviation 3.70). The settings table carries the mean, 85.2% (owner, 2026-12-10 walkthrough, W46.p22-glm-settings-figure-owner-ok), in place of the first run's 88.0%. Under the owner's rule a gap ties only when it is strictly under 2.0 points.
 
 ## Runs
 

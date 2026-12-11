@@ -68,6 +68,7 @@ RERUN_FLOOR = {"seg-qwen3.5-2b-8bit": 3.2, "seg-qwen3.5-2b-bf16-cluster": 3.2, "
 CLOUD = ("gemini3.8-flash", "gemini3.8-flash-text", "claude-sonnet5.5", "chatgpt-gpt6.2-sol", "mix-claude-chatgpt",
          "glm5.3-flash", GATEWAY)
 GLM_REPEATS = RESULTS / "seg-glm-c3-repeats.json"
+GLM = "glm5.3-flash"
 
 
 def rerun_floors():
@@ -75,6 +76,21 @@ def rerun_floors():
         return dict(RERUN_FLOOR)
     spread = round(json.loads(GLM_REPEATS.read_text())["spread_points"], 1)
     return RERUN_FLOOR | {k: spread for k in CLOUD}
+
+
+def exact(x) -> bool:
+    """A page counted exact for the sign test and SEG-11: a route's flag, or for a mean over runs (GLM), at least half
+    its runs. The figure and the paired interval use the fraction itself."""
+    return bool(x) and x >= 0.5
+
+
+def glm_mean_flags():
+    """GLM's per-page exact flags as the mean over its matched c3 runs (each page the share of runs that grouped it
+    exactly), the settings table's figure since the owner's call (2026-12-10, W46.p22-glm-settings-figure-owner-ok);
+    None before the repeats are scored."""
+    if not GLM_REPEATS.exists():
+        return None
+    return json.loads(GLM_REPEATS.read_text()).get("mean_flags")
 
 
 def table_routes():
@@ -164,8 +180,8 @@ def bootstrap(fa, fb, docs, floor=0.0):
     test on the documents exactly right in one route and not the other, unweighted by pages."""
     import seg_window_gateway as SWG
     from kit_gate_sherlock import paired_row
-    r = SWG.bootstrap([bool(x) for x in fa], [bool(x) for x in fb], docs, rounds=ROUNDS, seed=SEED)
-    sign = paired_row("", "", [(bool(fa[d[0]]), bool(fb[d[0]])) for d in docs])
+    r = SWG.bootstrap([float(x or 0) for x in fa], [float(x or 0) for x in fb], docs, rounds=ROUNDS, seed=SEED)
+    sign = paired_row("", "", [(exact(fa[d[0]]), exact(fb[d[0]])) for d in docs])
     return {k: round(100 * r[k], 2) for k in ("delta", "lo", "hi")} | {
         "pages": r["pages"], "documents": r["runs"], "docs_only_a": sign["only first right"],
         "docs_only_b": sign["only second right"], "sign_p": round(sign["sign test p"], 4),
@@ -198,7 +214,7 @@ def seg11(a, b, flags, labels, cols, winner):
         ia, ib = segment_ids(labels[a][n]), segment_ids(labels[b][n])
         for d in resolved_documents(col.labels):
             k = sorted(d)
-            ea, eb = bool(flags[a][k[0] + off]), bool(flags[b][k[0] + off])
+            ea, eb = exact(flags[a][k[0] + off]), exact(flags[b][k[0] + off])
             if ea == eb:
                 continue
             out["discordant"] += 1
@@ -219,16 +235,21 @@ def seg11(a, b, flags, labels, cols, winner):
 def main():
     want = table_routes()
     flags, docs, labels, cols = route_flags()
+    if (mean := glm_mean_flags()) is not None:   # W46.p22-glm-settings-figure: the mean of GLM's matched runs
+        if [x is None for x in mean] != [x is None for x in flags[GLM]]:
+            raise SystemExit("seg-glm-c3-repeats.json mean_flags do not match the common support; rerun seg_glm_c3_repeats.py")
+        flags[GLM] = mean
     if set(flags) != set(want):
         raise SystemExit(f"routes differ from the table: {sorted(set(flags) ^ set(want))}")
     pages = sum(len(d) for d in docs)
-    exact = {}
+    counts = {}
     for tid, f in flags.items():
-        n = sum(bool(x) for x in f)
-        exact[tid] = {"exact_pages": n, "pct": round(100 * n / pages, 1)}
-        if abs(exact[tid]["pct"] - want[tid]) > 0.05:
-            raise SystemExit(f"{tid}: {n} of {pages} pages exact ({exact[tid]['pct']}%) against the table's {want[tid]}")
-    ids = sorted(flags, key=lambda k: -exact[k]["exact_pages"])
+        n = round(sum(float(x or 0) for x in f), 2)
+        n = int(n) if n == int(n) else n
+        counts[tid] = {"exact_pages": n, "pct": round(100 * n / pages, 1)}
+        if abs(counts[tid]["pct"] - want[tid]) > 0.05:
+            raise SystemExit(f"{tid}: {n} of {pages} pages exact ({counts[tid]['pct']}%) against the table's {want[tid]}")
+    ids = sorted(flags, key=lambda k: -counts[k]["exact_pages"])
     floors = rerun_floors()
     pairs = []
     for a, b in itertools.combinations(ids, 2):
@@ -242,7 +263,7 @@ def main():
             p["seg11"] = s11
         pairs.append({"a": a, "b": b, **p})
     out = {"tag": TAG, "date": dt.date.today().isoformat(), "set": "test-boxes", "pages": pages,
-           "documents": len(docs), "rounds": ROUNDS, "seed": SEED, "routes": exact,
+           "documents": len(docs), "rounds": ROUNDS, "seed": SEED, "routes": counts,
            "rule": "a tie when the paired 95% percentile interval of a minus b, resampling truth documents, holds 0",
            "rule_floor": "tie_floor: a tie unless the interval clears 0 and its near end clears the larger recorded "
                          "rerun floor of the two routes (W46.p16-seg-tie-floor; reported only, owner 2026-11-18)",
@@ -271,9 +292,10 @@ def render(out) -> str:
          f"its gap is under the practical floor of {SR.SEG_TIE_FLOOR} points of pages exact; the interval is shown and "
          f"makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, {floor_ties} of "
          f"{len(out['pairs'])} pairs tie). The interval column records the former rule.", "",
-         "The table uses GLM's original c3 run, as the settings table does. [Every matched GLM run](seg-glm-c3-repeats.md) "
-         "gives its mean and spread; the mean would move two of the four GLM solver picks, so the settings figure waits "
-         "on the owner (W46.p22-glm-settings-figure-owner-ok).", "",
+         "GLM's row is the mean of its four matched c3 runs, as the settings table carries it (owner, 2026-12-10 "
+         "walkthrough, W46.p22-glm-settings-figure-owner-ok): each page counts the share of runs that grouped it "
+         "exactly, so its pairs resample the same documents. The sign test and SEG-11 count a GLM page exact when at "
+         "least half its runs had it. [Every matched GLM run](seg-glm-c3-repeats.md).", "",
          f"Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no "
          f"checking, on the two test boxes' {out['pages']} common-support document pages ({out['documents']} truth "
          "documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared "

@@ -207,7 +207,7 @@ segment figures conditional on each route's call at unsure gaps.
  "kind_rules":[],"fallback":"claude-sonnet5.5","conditions":[]},
 
 {"id":"glm5.3-flash","name":"GLM-5.3 Flash (OpenRouter)","family":"cloud","app_route":"openrouter|z-ai/glm-5.3-flash","status":"shipped","needs":{"key":["openrouter"],"plan":[],"cluster":false,"mac_gb":0,"gpus":0},
- "figures":{"test-boxes":{"value":88.0,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"seg-magazine-c3-refit.md","route":"GLM-5.3 Flash only (budget)","attribute":"pages in an exact document, no checking","value":"88.0%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":86.7,"conditional_upper":88.2},
+ "figures":{"test-boxes":{"value":85.2,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"seg-glm-c3-repeats.md","route":"GLM-5.3 Flash","attribute":"mean of the four matched c3 runs, pages exact no checking","value":"85.23%"},"document_pages":330,"photographed_pages":363},
   "test-boxes.checks_per_100":{"value":23.4,"n":363,"truth":"owner-test","source":{"file":"seg-magazine-c3-refit.md","route":"GLM-5.3 Flash only (budget)","attribute":"boundaries to check per 100 pages","value":"23.4"}},
   "test-boxes.after_checking":{"value":98.5,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"seg-magazine-c3-refit.md","route":"GLM-5.3 Flash only (budget)","attribute":"pages right after checking","value":"98.5%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":97.0,"conditional_upper":98.5},
   "test-boxes.unflagged_per_500":{"value":1.4,"n":363,"truth":"owner-test","source":{"file":"seg-magazine-c3-refit.md","route":"GLM-5.3 Flash only (budget)","attribute":"unflagged errors per 500 pages (count)","value":"1.4 (1)"}},
@@ -215,7 +215,7 @@ segment figures conditional on each route's call at unsure gaps.
  "cost":{"usd_1000_list":1.17,"usd_1000_batch":null,"price_read":"2026-10-13","source":{"file":"seg-magazine-c3-refit.md","route":"z-ai/glm-5.3-flash/minimal","attribute":"list $ / batch $","value":"$1.17 / none"}},
  "time":{"per_unit_s":5.0,"measured":false,"measured_on":"figures.json placeholder","source":{"file":"execution-plans/processing-review/settings-design/figures.json","route":"GLM-5.3 Flash only (budget)","attribute":"s_page","value":"5.0 (s_est true)"}},
  "memory":{"peak_gb":0,"measured_on":null,"source":null},
- "caveats":["test-box figures are prompt c3 (seg-magazine-c3-refit.md); CREST is the g1 windows","Lincoln failed validation twice, no score (seg-lincoln-gateway.md)","figures.json gives a $0.46 batch price that options.md does not (item 4)"],
+ "caveats":["test-box figures are prompt c3 (seg-magazine-c3-refit.md); CREST is the g1 windows","pages exact is the mean of four matched c3 runs of the same windows, 88.0, 83.4, 88.6 and 80.9% (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok; seg-glm-c3-repeats.md); checks, after checking and unflagged errors are the first run's, and the first run's all-pages bound was 86.7-88.2%","Lincoln failed validation twice, no score (seg-lincoln-gateway.md)","figures.json gives a $0.46 batch price that options.md does not (item 4)"],
  "kind_rules":["manuscripts: no figure"],"fallback":"manual","conditions":[]},
 
 {"id":"seg-qwen3.5-2b-8bit","name":"Trained Qwen3.5 2B on this Mac (no key)","family":"mac","app_route":"local|seg-qwen3.5-2b-8bit","status":"shipped","needs":{"key":[],"plan":[],"cluster":false,"mac_gb":16,"gpus":0},
@@ -443,13 +443,15 @@ the 2.0-point floor (section 3, Tie rule); the lines W47.wh-seg-c3-settings move
   (98.1%, a tie with every route).
 - **Laptop, 32 and 64 GB.** `seg-qwen3.5-2b-8bit`; the teacher as a local partner is not a row (seg-adapt-curve.md
   calls it "local on a 32 GB Mac", unmeasured there) [?]. 8 GB: `manual`.
-- **Cheap API (OpenRouter only).** `glm5.3-flash` (88.0% on c3, $1.17) against the 2B (82.8%): 5.2 points apart,
-  beyond the 2.0-point floor, so GLM on a 16 GB Mac too (+5.2 [−1.8, +12.2] paired); without the Mac's memory, GLM. Manuscripts: no GLM figure, so the sheet shows the gap.
+- **Cheap API (OpenRouter only).** `glm5.3-flash` (85.2% on c3, the mean of four matched runs; $1.17) against the 2B
+  (82.8%): 2.46 points apart, beyond the 2.0-point floor, so GLM on a 16 GB Mac too (+2.46 [−4.23, +9.21] paired);
+  without the Mac's memory, GLM. Manuscripts: no GLM figure, so the sheet shows the gap.
 - **Premium API (Gemini key).** `gemini3.8-flash-text` (87.7%, $1.68) on both 16 GB and 8 GB Macs: its 4.9-point
   lead over the 2B's 82.8 on c3 is beyond the 2.0-point floor (+4.9 [−0.6, +10.9] paired), so the free 2B does not tie
   it. The image window `gemini3.8-flash` (87.4%, $3.61; 84.6-89.8% over three offsets) stays the user's choice; it too
-  is ahead of the 2B (+4.6 [−0.9, +10.4]). With an OpenRouter key as well, `glm5.3-flash` (88.0%, $1.17) ties text
-  alone under the floor (+0.3 [−5.3, +5.6]) and wins on cost (W47.wh-seg-c3-settings; on c1 text alone won).
+  is ahead of the 2B (+4.6 [−0.9, +10.4]). With an OpenRouter key as well, text alone stays: `glm5.3-flash` (85.2%, $1.17)
+  trails it by 2.46 points (−2.46 [−7.96, +2.72]), beyond the floor (on its first run alone, 88.0%, GLM tied and won on
+  cost, W47.wh-seg-c3-settings).
   Both show Gemini 3.7's g2 figures labelled as 3.7's. Full checking gives text alone 98.5%, images 100.0%.
   Letters: no 3.8 figure; the 3.7 figure 96.0% gaps is shown on the card labelled as 3.7's and decides no pick.
 - **Plans.** Claude only: `claude-sonnet5.5` (88.9%, 10.2 checks). Both plans: `mix-claude-chatgpt` reaches
@@ -457,17 +459,17 @@ the 2.0-point floor (section 3, Tie rule); the lines W47.wh-seg-c3-settings move
   2-point floor. D5, Claude plan and a Gemini key:
   **Claude still wins on money**; its 88.9 against text alone's 87.7 ties (+1.2 [−4.8, +7.9]). Claude's w1 carries no
   article rule, which g2 states, so a like-for-like Claude arm (W46.gateway-models-ok) could move the gap either way.
-- **Keys for Anthropic, OpenAI and OpenRouter, no Gemini key.** `glm5.3-flash` (88.0%, $1.17 per 1,000 pages)
-  ties ChatGPT (88.6%) and Claude (88.9%) under the 2-point floor and has the lowest API price. The same pick
-  applies with the Anthropic and OpenRouter keys alone.
-- **GLM's figure and the repeat rule (W46.p22-glm-settings-figure, held for the owner).** The GLM figures above are
-  its first c3 run. Four matched runs of the same 123 windows on the pinned route scored 88.0, 83.4, 88.6 and 80.9%
-  (mean 85.2%, spread 7.7 points; seg-glm-c3-repeats.md). The rule the item would apply: a cloud route with matched
-  repeats carries the mean of its matched runs as its figure, taken page by page so its pairs use the same documents,
-  and the spread of those runs is the cloud rerun floor. The floor is applied in seg-pair-ties.md's reported-only
-  column. The figure is not: on the mean, D1 with an OpenRouter key would pick Gemini text and D4's keys ChatGPT
-  GPT-6.2 Sol (the Anthropic and OpenRouter keys, Claude), changing picks the owner accepted on 2026-11-24, so it
-  waits on `W46.p22-glm-settings-figure-owner-ok`.
+- **Keys for Anthropic, OpenAI and OpenRouter, no Gemini key.** `chatgpt-gpt6.2-sol` (88.6%, $15.77 per 1,000
+  pages) ties Claude (88.9%, $16.93) under the 2-point floor and costs less; `glm5.3-flash` (85.2%) trails both
+  beyond the floor (−3.38 and −3.69). With the Anthropic and OpenRouter keys alone, Claude.
+- **GLM's figure and the repeat rule (W46.p22-glm-settings-figure; owner, 2026-12-10 walkthrough).** A cloud route
+  with matched repeats carries the mean of its matched runs as its figure, taken page by page so its pairs resample the
+  same documents, and the spread of those runs is the cloud rerun floor (applied only in seg-pair-ties.md's
+  reported-only column). GLM's four matched runs of the same 123 windows on the pinned route scored 88.0, 83.4, 88.6
+  and 80.9% (mean 85.2%, spread 7.7 points; seg-glm-c3-repeats.md). The owner chose the mean
+  (`W46.p22-glm-settings-figure-owner-ok`), which moved two picks he had accepted on 2026-11-24 on the first run: D1
+  with an OpenRouter key to Gemini text and D4's keys to ChatGPT GPT-6.2 Sol. GLM's checks, after-checking and
+  unflagged figures stay the first run's.
 - **Cluster.** `seg-qwen3.5-2b-bf16-cluster`: 79.4% against the 4B's 82.8% and the teacher's 81.2%, ties, and the 2B is
   fastest (0.5 s a window); on Sasha it leads the teacher by 21.7 points on gap accuracy (44 gaps against 6, p 3.24e-08,
   seg-kit-gate-sherlock.md).

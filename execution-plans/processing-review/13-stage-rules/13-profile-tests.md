@@ -70,8 +70,9 @@ hollow with the reason "stays on the Mac"; picks as B1.
   to `qwen3.6-27b`. Handwritten: `qwen3.6-27b` (hands16 92.61); `mistral-large4`, which tied it (−0.42 [−1.45, +0.68], n 16,
   owner96/hands16/strict) at $2.69, is a bench row (no pinned OpenRouter route), and every other OpenRouter route
   without Gemini trails beyond the floor (note 04 §9 profile 2). Not pending: every OpenRouter route has a hands16 figure.
-- Segmentation: `glm5.3-flash` (88.0% on c3, $1.17) on both 16 GB and 8 GB Macs: its 5.2 points over the 2B (82.8%)
-  clear the 2-point floor (+5.2 [−1.8, +12.2] paired, 07 §3), where the interval tied them and the free 2B won on a 16 GB Mac.
+- Segmentation: `glm5.3-flash` (85.2% on c3, the mean of four matched runs; $1.17) on both 16 GB and 8 GB Macs: its
+  2.46 points over the 2B (82.8%) clear the 2-point floor (+2.46 [−4.23, +9.21] paired, 07 §3), where the interval tied
+  them and the free 2B won on a 16 GB Mac.
 - Dating: steps 1 and 4 `gemini3.7-flash-trace-neigh` only if the key reaches Gemini, else the Mac route of B1 (no
   trace row for an OpenRouter-only model; pending `W46.date-route-pipeline`).
 - Entities: `qwen3.6-27b` (sender 0.62) on correspondence, extracted always on a cloud route, shown when names rank;
@@ -83,9 +84,9 @@ hollow with the reason "stays on the Mac"; picks as B1.
 **D1. A Gemini key.** Reading `gemini3.8-flash` ($3.22, batch $1.61; 96.47) over `gemini3.1-pro` (96.85, $21.92), a
 tie, cheaper wins; handwritten `gemini3.8-flash` labelled "conditional on the truth" (OCR-1). Segmentation
 on both 16 GB and 8 GB Macs `gemini3.8-flash-text` (87.7%, $1.68): its 4.9-point lead over the free 2B's 82.8
-on c3 clears the 2-point floor (+4.9 [−0.6, +10.9], seg-pair-ties.md). With an OpenRouter key as well, `glm5.3-flash`
-(88.0% on c3, $1.17) ties text alone under the floor (+0.3) and is picked on cost (W47.wh-seg-c3-settings; on c1 text
-alone was 4.9 points ahead). Text alone is ahead
+on c3 clears the 2-point floor (+4.9 [−0.6, +10.9], seg-pair-ties.md). With an OpenRouter key as well, text alone stays: `glm5.3-flash`
+(85.2% on c3, the mean of four matched runs, $1.17) trails it by 2.46 points, beyond the floor (on its first run alone
+GLM tied and won on cost, W47.wh-seg-c3-settings). Text alone is ahead
 of `gemini3.8-flash` (87.4%, 84.6-89.8% over three window offsets, $3.61; 25.3 checks per 100 pages, 25.3-29.2; 100.0%
 after checking; prompt g2, every figure Gemini 3.7's g2 answers, W46.seg-magazine-rule-app, W46.seg-g2-offsets), which
 the user may choose, with the card showing Gemini 3.7's figures labelled as 3.7's (owner call 8). Dating step 1 `gemini3.8-flash-oneshot`, step 2 `gemini3.7-flash-image`
@@ -109,15 +110,14 @@ no plan rows (the Claude arms were dropped, owner 2026-10-30), so the Mac route 
 **D4. The ChatGPT plan only.** Reading: no measured row; the sheet says so and falls to B1. Segmentation
 `chatgpt-gpt6.2-sol` (88.6%, 67.8 checks). With both plans, `mix-claude-chatgpt` (92.3%, 10.5 checks) leads
 Claude alone (88.9%, 10.2 checks) by 3.4 points, beyond the practical floor. With Anthropic, OpenAI and OpenRouter
-keys and no Gemini key, GLM-5.3 Flash (88.0% on c3, $1.17 per 1,000 pages) ties ChatGPT and Claude under the
-2-point floor and wins on cost. Anthropic and OpenRouter keys alone give the same pick.
+keys and no Gemini key, `chatgpt-gpt6.2-sol`: it ties Claude under the 2-point floor and costs less ($15.77 against
+$16.93 per 1,000 pages), and GLM-5.3 Flash (85.2%, the mean of four matched runs) trails it by 3.38 points, beyond the
+floor. Anthropic and OpenRouter keys alone give Claude (GLM 3.69 behind).
 
-The GLM figures in C, D1 and D4 are from the first c3 run. Four matched runs of the same windows scored 88.0,
-83.4, 88.6 and 80.9% of pages exact (mean 85.2%, spread 7.7 points). On the mean, a scratch re-solve keeps GLM in C
-and C-8 (2.46 over the 2B) and moves two picks: D1 with an OpenRouter key to Gemini text (GLM 2.46 behind) and D4's
-keys to ChatGPT GPT-6.2 Sol (GLM 3.38 behind; Claude and ChatGPT tie). The Anthropic and OpenRouter key case would
-pick Claude. The owner accepted the GLM picks on 2026-11-24, so the change waits on his answer
-(`W46.p22-glm-settings-figure-owner-ok`). [Every matched GLM run](../../../ArchiveProcessor/segbench-results/seg-glm-c3-repeats.md).
+GLM's figure in C, D1 and D4 is the mean of four matched c3 runs of the same windows, 88.0, 83.4, 88.6 and 80.9% of
+pages exact (mean 85.2%, spread 7.7 points; owner, 2026-12-10 walkthrough, `W46.p22-glm-settings-figure-owner-ok`:
+carry the mean). It keeps GLM in C and C-8 and moved two picks the owner had accepted on 2026-11-24 on the first run's
+88.0%: D1 with an OpenRouter key to Gemini text and D4's keys to ChatGPT GPT-6.2 Sol. [Every matched GLM run](../../../ArchiveProcessor/segbench-results/seg-glm-c3-repeats.md).
 
 **D5. A Claude plan and a Gemini key, preference "cheapest within a point".** Reading: `claude-sonnet5.5` on the
 plan, at no money (W41.app-claude-plan-reading). Segmentation: `claude-sonnet5.5`

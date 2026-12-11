@@ -130,7 +130,9 @@ def main():
            "mean_pct": mean, "sd_points": round(statistics.stdev(pct.values()), 2),
            "spread_points": round(max(pct.values()) - min(pct.values()), 2), "box_spread_points": box_spread,
            "mean_after_check_pct": round(statistics.mean(after.values()), 2),
-           "reference_pct": ref, "gaps": gaps, "profiles": profiles}
+           "reference_pct": ref, "gaps": gaps, "profiles": profiles,
+           # The settings table's GLM figure since the owner's call (2026-12-10): seg_pair_ties pairs these page flags.
+           "mean_flags": [None if x is None else round(x, 4) for x in mean_flags]}
     OUT_JSON.write_text(json.dumps(out, indent=1) + "\n")
     md = OUT_JSON.with_suffix(".md")
     body = render(out)
@@ -153,13 +155,14 @@ def render(out) -> str:
     runs, g = out["runs"], out["gaps"]
     changed = [p for p in out["profiles"] if p["changed_against"]]
     head = ("**The mean moves GLM's segmentation pick in "
-            f"{len(changed)} of the four solver profiles.**" if changed else
+            f"{len(changed)} of the four solver profiles; the owner chose the mean (2026-12-10).**" if changed else
             "**The mean keeps every GLM solver pick the owner accepted.**")
     L = [f"# GLM-5.3 Flash c3 over {len(runs)} matched runs", "",
          f"`{out['tag']}` · {out['date']} · Stanton and RG165", "",
          head + f" GLM's pages exact with no checking were {', '.join(f'{r['pct']:.1f}' for r in runs.values())}% "
          f"on the same 123 frozen windows (mean {out['mean_pct']:.2f}%, spread {out['spread_points']:.2f} points, "
-         f"standard deviation {out['sd_points']:.2f}). The settings table carries the first run's {runs['first']['pct']:.1f}%. "
+         f"standard deviation {out['sd_points']:.2f}). The settings table carries the mean, {out['mean_pct']:.1f}% (owner, "
+         f"2026-12-10 walkthrough, W46.p22-glm-settings-figure-owner-ok), in place of the first run's {runs['first']['pct']:.1f}%. "
          f"Under the owner's rule a gap ties only when it is strictly under {out['tie_floor_points']} points.", "",
          "## Runs", "",
          "| Run | Stanton exact / 243 | RG165 exact / 82 | Pages exact, no checking | Checks per 100 photos | "

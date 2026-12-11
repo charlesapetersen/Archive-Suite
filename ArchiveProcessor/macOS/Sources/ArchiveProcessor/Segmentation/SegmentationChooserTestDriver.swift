@@ -369,18 +369,19 @@ enum SegmentationChooserTestDriver {
               !SegmentationApproach.preselect(.none, defaults: d) && d.object(forKey: key) == nil)
         eq("6 no key, nothing saved: manual", SegmentationApproach.stored(d), .manual)
         // W49.proc-pipeline-prune-ok 4 (2026-11-24): segmentation ties use the 2.0-point practical floor only.
-        // GLM ties both GPT-6.2 Sol and Claude within the 2-point floor and has the lowest API price.
+        // GLM's figure is the mean of its four matched c3 runs (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok):
+        // 85.2%, behind GPT-6.2 Sol (88.6) and Claude (88.9) beyond the 2-point floor, so GLM is no longer the pick.
         // Gemini alone picks text, which ties the image window at about half the price.
         check("6 no Gemini key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGemini, defaults: d))
-        eq("6 no Gemini key, nothing saved: GLM ties ChatGPT and Claude at the lowest cost",
-           SegmentationApproach.stored(d), .glm)
+        eq("6 no Gemini key, nothing saved: GPT-6.2 Sol (GLM's mean behind beyond the floor)",
+           SegmentationApproach.stored(d), .openai)
         d.removeObject(forKey: key)
         let noGeminiNoOpenAI = SegmentationRoutes(hasAnthropicKey: true, hasOpenRouterKey: true)
         check("6 no Gemini or OpenAI key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGeminiNoOpenAI, defaults: d))
-        eq("6 no Gemini or OpenAI key, nothing saved: GLM (ties Claude under the 2-point floor and is cheaper; never ChatGPT without key or plan)",
-           SegmentationApproach.stored(d), .glm)
+        eq("6 no Gemini or OpenAI key, nothing saved: Claude (GLM's mean behind beyond the floor; never ChatGPT without key or plan)",
+           SegmentationApproach.stored(d), .claude)
         d.removeObject(forKey: key)
         check("6 Gemini key, nothing saved: saves", SegmentationApproach.preselect(gemOnly, defaults: d))
         eq("6 Gemini key, nothing saved: gemini-text", SegmentationApproach.stored(d), .geminiText)

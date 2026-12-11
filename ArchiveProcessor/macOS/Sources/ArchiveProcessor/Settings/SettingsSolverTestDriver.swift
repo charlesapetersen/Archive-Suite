@@ -321,8 +321,9 @@ enum SettingsSolverTestDriver {
         check("C strict cites its pair", cs.pick("reading", "all")?.gap?.citation == "−0.37 [−2.16, +1.92], n 95, owner96/all/strict",
               cs.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("C handwritten: Qwen3.6 27B (Mistral Large 4 ties, dearer)", pick(c, "reading", "handwritten"), "qwen3.6-27b")
-        // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): on c3 GLM's 5.2 points over the 2B (88.0 against 82.8)
-        // clear the 2.0-point floor, so no tie, though the paired interval (+5.2 [−1.8, +12.2]) holds 0.
+        // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): the 2.0-point floor decides. GLM's figure is the mean of its
+        // four matched c3 runs (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok): 85.2 against the 2B's 82.8,
+        // +2.46 [−4.23, +9.21] paired, over the floor, so no tie, though the interval holds 0.
         eq("C segmentation on 16 GB: GLM-5.3 Flash, over the 2B by more than the 2-point floor", pick(c, "segmentation"),
            "glm5.3-flash")
         var or8 = orKey
@@ -371,12 +372,13 @@ enum SettingsSolverTestDriver {
         // 2-point floor, no tie.
         eq("D1 segmentation: Gemini text beats the Mac 2B on the paired comparison", pick(d1, "segmentation"),
            "gemini3.8-flash-text")
-        // GLM on c3 286 of 325 exact, text alone 285: +0.3 [-5.3, +5.6] paired, under the 2-point floor, so a tie and
-        // GLM wins on cost, $1.17 against $1.68 (W47.wh-seg-c3-settings; on c1 GLM had 269 and text alone won).
+        // GLM's four-run c3 mean, 277 of 325 exact, against text alone's 285: −2.46 [−7.96, +2.72] paired, over the
+        // 2-point floor, so text alone wins (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok: the mean; on the
+        // first run alone GLM tied at 286 and won on cost).
         var gemOR = mac(16)
         gemOR.keys = ["gemini", "openrouter"]
-        eq("D1 Gemini and OpenRouter keys: GLM ties text alone under the floor and is cheaper",
-           pick(solve("D1-openrouter", gemOR), "segmentation"), "glm5.3-flash")
+        eq("D1 Gemini and OpenRouter keys: Gemini text leads GLM's mean beyond the floor",
+           pick(solve("D1-openrouter", gemOR), "segmentation"), "gemini3.8-flash-text")
         var gem8 = mac(8)
         gem8.keys = ["gemini"]
         let d1s = solve("D1-8GB", gem8)
@@ -462,11 +464,12 @@ enum SettingsSolverTestDriver {
         // The c3 mix's 92.3% leads Claude's 88.9% beyond the 2-point floor.
         eq("D4 both plans: segmentation mix leads Claude alone", pick(solve("D4-both", both), "segmentation"),
            "mix-claude-chatgpt")
-        // GLM's 88.0% ties GPT-6.2 Sol's 88.6% and Claude's 88.9%, and its API price is lowest.
+        // GLM's four-run mean, 85.2%, trails GPT-6.2 Sol's 88.6% by 3.38 and Claude's 88.9% by 3.69, beyond the floor
+        // (owner, 2026-12-10, W46.p22-glm-settings-figure-owner-ok); GPT-6.2 Sol ties Claude and costs less.
         var noGemini = mac(16)
         noGemini.keys = ["anthropic", "openai", "openrouter"]
-        eq("D4 keys, no Gemini: segmentation GLM wins on price", pick(solve("D4-keys", noGemini), "segmentation"),
-           "glm5.3-flash")
+        eq("D4 keys, no Gemini: segmentation GPT-6.2 Sol, GLM's mean behind beyond the floor",
+           pick(solve("D4-keys", noGemini), "segmentation"), "chatgpt-gpt6.2-sol")
 
         // D5. A Claude plan and a Gemini key, cheapest within a point.
         var d5r = claude
@@ -489,7 +492,7 @@ enum SettingsSolverTestDriver {
         check("segmentation every ranked pair is measured", ranked.allSatisfy { a in
             ranked.allSatisfy { b in a.id == b.id || seg.pair(a.id, b.id) != nil } }, "\(ranked.count) rows")
         for (name, a, b, tie) in [("text against the 2B", text, local, false), ("g2 against the 2B", g2, local, false),
-                                  ("Claude against g2", g1, g2, true), ("ChatGPT against GLM", gpt, glm, true)] {
+                                  ("Claude against g2", g1, g2, true), ("ChatGPT against GLM", gpt, glm, false)] {
             let p = SettingsSolver.segmentationPair(seg, a, b), q = SettingsSolver.segmentationPair(seg, b, a)
             check("segmentation pair: \(name) \(tie ? "ties" : "differs")", p?.tie == tie, p?.citation ?? "not measured")
             check("segmentation pair read either way: \(name)", p != nil && q != nil && p!.tie == q!.tie
