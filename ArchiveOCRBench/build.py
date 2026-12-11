@@ -105,6 +105,7 @@ POSTREAD_NEWS = RESULTS / "post-read-flag-newspaper.json"  # W49.proc-read-flag-
 POSTREAD_NEWS_WHOLE = RESULTS / "post-read-flag-newspaper-whole.json"  # W49.proc-read-flag-newspaper-whole
 POSTREAD_NEWS_APP = RESULTS / "post-read-flag-newspaper-app.json"  # W49.proc-read-flag-newspaper-app: the app's plan images
 POSTREAD_NEWS_WHOLE_APP = RESULTS / "post-read-flag-newspaper-whole-app.json"  # W49.proc-read-flag-newspaper-whole-app
+POSTREAD_NEWS_WHOLE_27B = RESULTS / "post-read-flag-newspaper-whole-27b.json"  # W46.newspaper-whole-27b-tiles
 LAYOUT_ORDER = RESULTS / "layout-order.json"  # W46.layout-order: layout_order.py run, ordering with detection fixed
 LAYOUT_ORDER_MARKS = RESULTS / "layout-order-marks.json"  # W46.layout-order-marks: the 96 and the marks core
 MARKS_DETECT = RESULTS / "marks-detect.json"  # W46.marks-detect: marks_detect.py report, trained marks detectors
@@ -1345,6 +1346,13 @@ def postread():
         n = json.loads(POSTREAD_NEWS_WHOLE_APP.read_text())
         p = n["pooled"]
         rows.append({"reader": f"{len(n['by_system'])} whole-page readers, pooled", "set": "15 L9 scans, the app's tiles",
+                     "signal": f"against Vision on the app's 3 x 3 tiles, order-free (cut {n['cut']}, not refitted)",
+                     "auc": None, "poor": p["poor"], "good": p["good"], "hit_rate": p["hit_rate"], "fa_rate": p["fa_rate"]})
+    # W46.newspaper-whole-27b-tiles: the same cut on Qwen3.6 27B's own readings, read on the app's deployed route
+    if POSTREAD_NEWS_WHOLE_27B.exists():
+        n = json.loads(POSTREAD_NEWS_WHOLE_27B.read_text())
+        p = n["pooled"]
+        rows.append({"reader": "Qwen3.6 27B (OpenRouter chutes/fp8, the app's route)", "set": "15 L9 scans, the app's tiles",
                      "signal": f"against Vision on the app's 3 x 3 tiles, order-free (cut {n['cut']}, not refitted)",
                      "auc": None, "poor": p["poor"], "good": p["good"], "hit_rate": p["hit_rate"], "fa_rate": p["fa_rate"]})
     rule["readers_shipped"] = sum(e["in_app"] for e in app_readers)
