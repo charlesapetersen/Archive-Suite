@@ -2255,7 +2255,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `NoteStore.createEntry`, `saveEntry`, and `writeReservedAsset`. The guarded counterpart is `GuardedNotesDirectory`.
 - **Suspected behaviour:** Ordinary app saves and asset writes mutate paths derived from the entry directory. Their checks compare paths against that same directory without establishing that the underlying occurrence is still inside the selected library. Ambient filesystem permission is broader than the store's library boundary.
 - **Would confirm or clear it:** Add a defensive store regression using a stand-in directory identity outside the authorized library. Require refusal before mutation and verify an ordinary in-library save and asset write still succeed.
-- **Status:** `open` · `W50.rc2-core-s142-verify`.
+- **Status:** `fixed` (2026-12-11, `W50.rc2-core-s142-verify`). Confirmed on unpatched code by `LibraryPinnedWriteTests`: through a symbolic link standing in for a note folder, `assets/`, `items/` or `Templates/`, ordinary saves, creates and asset writes changed the outside folder. `NoteStore.pinToLibrary` now walks each folder below the library root by descriptor, refusing a link or another volume, before every ordinary write, delete and put back. Binding the write itself to the checked folder: `W50.rc3-bound-write`.
 
 ### S-143 · Replacing CLI grants can skip fencing an active scope
 

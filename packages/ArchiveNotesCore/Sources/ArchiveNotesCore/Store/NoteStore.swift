@@ -223,6 +223,7 @@ public actor NoteStore {
         edited.created = edited.modified
         let draftDir = recoveryDirectory(edited.id)
         let fm = FileManager.default
+        try pinToLibrary(draftDir.deletingLastPathComponent())
         try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)
         do {
             // Finish copying assets before publishing the recovered Markdown.
@@ -304,7 +305,7 @@ public actor NoteStore {
         copy.created = Date()
         copy.modified = copy.created
         let sourceAssets = assetsDir(id)
-        try FileManager.default.createDirectory(at: itemDir(copy.id), withIntermediateDirectories: true)
+        try pinToLibrary(itemDir(copy.id), create: true)
         if FileManager.default.fileExists(atPath: sourceAssets.path) {
             try copyRecoveryAssets(from: sourceAssets, to: assetsDir(copy.id),
                                    itemRoot: itemDir(id).resolvingSymlinksInPath())
@@ -355,8 +356,9 @@ public actor NoteStore {
     public func delete(_ id: UUID, formerFolders: [UUID] = []) throws {
         let dir = itemDir(id)
         guard FileManager.default.fileExists(atPath: dir.path) else { throw StoreError.notFound(id) }
+        try pinToLibrary(dir)
         let fm = FileManager.default
-        try fm.createDirectory(at: trashDir(), withIntermediateDirectories: true)
+        try pinToLibrary(trashDir(), create: true)
         let destination = trashedItemDir(id)
         // A second copy of the same id already in the Trash (only by hand or a sync tool: the moves are
         // atomic renames) goes on to the Finder's Trash, still recoverable there, so the move below
@@ -412,6 +414,7 @@ public actor NoteStore {
             guard coordinated.path == url.path, try markdownCandidate(for: id, in: dir).path == url.path else {
                 throw StoreError.writeFailed("Markdown file moved during save")
             }
+            try pinToLibrary(dir)
             return try write(url)
         }
     }
@@ -557,6 +560,7 @@ public actor NoteStore {
     public func putBackReportingPlacements(_ id: UUID) throws -> [UUID]? {
         let source = trashedItemDir(id)
         guard FileManager.default.fileExists(atPath: source.path) else { throw StoreError.notFound(id) }
+        try pinToLibrary(source)
         let destination = itemDir(id)
         if FileManager.default.fileExists(atPath: destination.path) {
             guard !Self.holdsNote(destination) else {
@@ -565,8 +569,7 @@ public actor NoteStore {
             try deleteEntry(id, in: destination)
         }
         let record = trashRecord(in: source)
-        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
+        try pinToLibrary(destination.deletingLastPathComponent(), create: true)
         try coordinatedMove(source, to: destination, deleting: false)
         let receiptURL = destination.appendingPathComponent(Self.trashRecordName)
         if let record {
@@ -674,9 +677,7 @@ public actor NoteStore {
     }
 
     private func createEntry(_ item: Item, in dir: URL) throws -> ItemRef {
-        let fm = FileManager.default
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        try fm.createDirectory(at: Self.entryAssetsDir(dir), withIntermediateDirectories: true)
+        try pinToLibrary(Self.entryAssetsDir(dir), create: true)
 
         let filename = Self.sanitizedTitle(item.title) + ".md"
         let fileURL = dir.appendingPathComponent(filename)
@@ -720,6 +721,7 @@ public actor NoteStore {
         guard fm.fileExists(atPath: dir.path) else {
             throw StoreError.notFound(item.id)
         }
+        try pinToLibrary(dir)
 
         let currentURL = try markdownCandidate(for: item.id, in: dir)
         _ = try Self.loadMarkdown(for: item.id, at: currentURL)
@@ -801,7 +803,7 @@ public actor NoteStore {
     public func importAsset(_ data: Data, preferredName: String, into id: UUID) throws -> String {
         let dir = assetsDir(id)
         let fm = FileManager.default
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try pinToLibrary(dir, create: true)
 
         var targetURL = dir.appendingPathComponent(preferredName)
         if fm.fileExists(atPath: targetURL.path) {
@@ -831,7 +833,7 @@ public actor NoteStore {
         }
         let dir = assetsDir(id)
         let fm = FileManager.default
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try pinToLibrary(dir, create: true)
 
         let target = dir.appendingPathComponent(name)
         // Defense in depth: the resolved parent must be exactly the assets dir (matches `saveEntry`).
