@@ -669,8 +669,8 @@ struct LocalAgentClient: Sendable {
     ///
     /// Kept behaviourally identical to `scripts/localagent-mechanism-test.swift`, the standalone $0
     /// test that exercises this exact spawn/drain/timeout logic against the committed fake CLI. The cancel hook,
-    /// the no-SIGPIPE stdin and the exit signalled by `terminationHandler` (W36.seg-opt-subscription) are not in
-    /// that copy; `SegmentationPlanTestDriver` tests them against the same fake CLI.
+    /// the exit signalled by `terminationHandler` (W36.seg-opt-subscription) are not in that copy;
+    /// `SegmentationPlanTestDriver` tests them, the no-SIGPIPE stdin and the background stdin write (S-184).
     static func runProcess(binaryPath: String, args: [String], stdinText: String,
                            timeout: TimeInterval, currentDirectory: URL? = nil,
                            canceller: ProcessCanceller? = nil, unsetEnvironment: [String] = [],
@@ -724,8 +724,15 @@ struct LocalAgentClient: Sendable {
         // A child stopped by a cancel (or one that dies before reading) closes the pipe: the write must fail with
         // EPIPE, which `try?` drops, rather than raise SIGPIPE, which would end the app.
         _ = fcntl(inHandle.fileDescriptor, F_SETNOSIGPIPE, 1)
-        if let data = stdinText.data(using: .utf8) { try? inHandle.write(contentsOf: data) }
-        try? inHandle.close()
+        // S-184: the write runs on its own queue, so a CLI that never reads a prompt larger than the pipe cannot
+        // hold off the timeout below. Stopping the child closes its read end, and the blocked write then fails.
+        let stdinData = stdinText.data(using: .utf8)
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            if let stdinData { try? inHandle.write(contentsOf: stdinData) }
+            try? inHandle.close()
+            group.leave()
+        }
 
         // Wait for exit with a hard wall-clock timeout.
         var timedOut = false

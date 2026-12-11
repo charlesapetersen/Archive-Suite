@@ -538,6 +538,29 @@ enum SegmentationPlanTestDriver {
         let big = String(repeating: "x", count: 2_000_000)
         let quick = LocalAgentClient.runProcess(binaryPath: "/usr/bin/true", args: [], stdinText: big, timeout: 10)
         check("6 an unread stdin cannot raise SIGPIPE", quick.exitCode == 0 && !quick.spawnFailed, "\(quick)")
+
+        // S-184: a child that holds stdin open without reading a prompt larger than the pipe still times out.
+        let holdPid = pidDir.appendingPathComponent("s184-hold")
+        let held = Task.detached {
+            LocalAgentClient.runProcess(binaryPath: "/bin/sh", args: ["-c", "echo $$ > \"$0\"; exec sleep 60", holdPid.path],
+                                        stdinText: big, timeout: 2)
+        }
+        // The test's own watchdog reaps the fixture after 15 s, so an unpatched wrapper returns too.
+        let watchdog = Task.detached {
+            guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+            if let text = try? String(contentsOf: holdPid, encoding: .utf8),
+               let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)) { kill(pid, SIGKILL) }
+        }
+        let heldStart = Date()
+        let heldRun = await held.value
+        let heldElapsed = Date().timeIntervalSince(heldStart)
+        watchdog.cancel()
+        check("S-184 an unread prompt larger than the pipe still times out",
+              heldRun.timedOut && heldElapsed < 12, "\(heldRun) after \(heldElapsed) s")
+        let consumed = LocalAgentClient.runProcess(binaryPath: "/usr/bin/wc", args: ["-c"], stdinText: big, timeout: 10)
+        check("S-184 a CLI that reads the whole prompt still succeeds",
+              consumed.exitCode == 0 && !consumed.timedOut
+                && consumed.stdout.trimmingCharacters(in: .whitespacesAndNewlines) == "\(big.utf8.count)", "\(consumed)")
     }
 }
 

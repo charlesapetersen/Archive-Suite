@@ -6,7 +6,8 @@ import Foundation
 //       against the committed fake CLI (scripts/localagent-fake-cli.sh); and
 //   (2) the Codable BACK-COMPAT SEMANTICS that make the PendingRun `localAgent` carrier resume-safe.
 //
-// The `runProcess` below is kept BYTE-IDENTICAL to LocalAgentClient.runProcess (OCR/LocalAgentClient.swift).
+// The `runProcess` below follows LocalAgentClient.runProcess (OCR/LocalAgentClient.swift) for spawn, stdin and drains;
+// the app's cancel hook and terminationHandler exit are not copied (SegmentationPlanTestDriver tests those).
 // If you change one, change both. Run:  swift ArchiveProcessor/scripts/localagent-mechanism-test.swift
 //
 // (The in-app LocalAgentTestDriver drives the REAL LocalAgentClient end-to-end against the same fake
@@ -55,8 +56,15 @@ func runProcess(binaryPath: String, args: [String], stdinText: String, timeout: 
     }
 
     let inHandle = inPipe.fileHandleForWriting
-    if let data = stdinText.data(using: .utf8) { try? inHandle.write(contentsOf: data) }
-    try? inHandle.close()
+    _ = fcntl(inHandle.fileDescriptor, F_SETNOSIGPIPE, 1)
+    // S-184: write on its own queue so an unread prompt cannot hold off the timeout.
+    let stdinData = stdinText.data(using: .utf8)
+    group.enter()
+    DispatchQueue.global(qos: .userInitiated).async {
+        if let stdinData { try? inHandle.write(contentsOf: stdinData) }
+        try? inHandle.close()
+        group.leave()
+    }
 
     var timedOut = false
     let exitSem = DispatchSemaphore(value: 0)
