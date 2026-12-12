@@ -407,7 +407,7 @@ class ColabTransport:
             "    try: runtime.unassign(); break\n"
             "    except Exception: time.sleep(5)\n"
         )
-        self.execute(session, (
+        code = (
             "import os, subprocess, sys\n"
             "from google.colab import runtime\n"
             "if not callable(runtime.unassign) or not os.environ.get('TBE_RUNTIME_ADDR'):\n"
@@ -422,7 +422,17 @@ class ColabTransport:
             "    if expected != name.split()[1].split('-')[0] or int(ram) < 22000:\n"
             "        raise RuntimeError('Allocated GPU differs from the reserved hardware')\n"
             "print('W49_REMOTE_OK', flush=True)\n"
-        ), deadline, limit=180)  # A cold kernel took over 25 s to answer its first exec, and over 90 s once (2026-12-10).
+        )
+        # A cold kernel took over 25 s to answer its first exec, and over 90 s once (2026-12-10). It passed 180 s four
+        # times on 2026-12-11/12, each time ending a granted runtime. A repeat is safe: the GPU check is read-only, and
+        # a second watchdog sleeps to the same deadline and releases the same runtime.
+        for attempt in range(3):
+            try:
+                self.execute(session, code, deadline, limit=180)
+                return
+            except RollingError:
+                if attempt == 2:
+                    raise
 
     def check_rate(self, route, deadline):
         usage = self.usage(timeout=self._seconds(deadline, 25))

@@ -349,6 +349,30 @@ class RollingTest(unittest.TestCase):
         self.assertEqual(calls[0], ("new", "-s", "as-w49-owned", "--gpu", "L4"))
         self.assertEqual([item[0] for item in calls], ["new", "usage", "exec"])
 
+    def test_a_cold_kernel_watchdog_exec_is_retried(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        calls = []
+
+        def call(*args, **kwargs):
+            calls.append(args[0])
+            if args[0] == "usage":
+                return "Current balance: 49.99 compute units\nUsage rate: 2.73/hr\nActive assignments: 1\n"
+            if args[0] == "exec":
+                self.assertEqual(kwargs["timeout"], 180)
+                if calls.count("exec") < 3:
+                    raise rolling.RollingError("Colab exec was unavailable or exceeded its time limit")
+                return "W49_REMOTE_OK\n"
+            return "[colab] Session READY.\n"
+
+        transport._call = call
+        transport.start("as-w49-owned", "hard", time.monotonic() + 1000)
+        self.assertEqual(calls, ["new", "usage", "exec", "exec", "exec"])
+        calls.clear()
+        with self.assertRaises(rolling.RollingError):
+            transport._call = lambda *a, **k: (calls.append(a[0]), (_ for _ in ()).throw(rolling.RollingError("x")))[1]
+            transport._watchdog("as-w49-owned", "L4", time.monotonic() + 1000)
+        self.assertEqual(calls, ["exec", "exec", "exec"])
+
     def test_remote_worker_reports_a_failed_page_and_keeps_reading(self):
         folder = Path(self.scratch.name)
         pages = [page(i) for i in range(4)]
