@@ -614,12 +614,12 @@ enum NoteExportWriter {
     }
 }
 
-/// An export folder held from its check to the last write (S-166). Files and folders are made relative to its
-/// descriptor, so they land in the folder that was checked; before each one, the chosen path must still name that
-/// folder (and each folder Export made inside it), and the folder must still be outside the library and every
-/// archive where it now is. A folder moved, or replaced by a link into an archive, after the check gets nothing
-/// more, and the export stops with the reason. Each is checked again once made, and a file or folder made in the
-/// moment a folder moved is removed again.
+/// An export folder held from its check to the last write (S-166), through ArchiveCore's `ApprovedDirectory`
+/// (W50.rc3-bound-write). Files and folders are made relative to the held folder, so they land in the folder that was
+/// checked; before each one, the chosen path must still name that folder (and each folder Export made inside it),
+/// and the folder must still be outside the library and every archive where it now is. A folder moved, or replaced
+/// by a link into an archive, after the check gets nothing more, and the export stops with the reason. Each is
+/// checked again once made, and a file or folder made in the moment a folder moved is removed again.
 @MainActor
 final class ExportDirectory {
 #if DEBUG
@@ -628,144 +628,70 @@ final class ExportDirectory {
 #endif
 
     /// The path the user chose (or a folder Export made in it), used to name what is written.
-    let url: URL
-    private let descriptor: Int32
-    private let device: dev_t
-    private let inode: ino_t
-    private let parent: ExportDirectory?
-    private let storeRoot: URL?
-    private let archiveRoots: [URL]
+    var url: URL { folder.url }
+    private let folder: ApprovedDirectory
 
     static let changedRefusal = "The chosen folder moved or changed during the export, so nothing more was written. "
         + "Choose the folder again."
 
-    private init(url: URL, descriptor: Int32, parent: ExportDirectory?, storeRoot: URL?, archiveRoots: [URL]) throws {
-        var info = stat()
-        guard fstat(descriptor, &info) == 0 else {
-            let code = errno
-            close(descriptor)
-            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
-        }
-        self.url = url
-        self.descriptor = descriptor
-        self.device = info.st_dev
-        self.inode = info.st_ino
-        self.parent = parent
-        self.storeRoot = storeRoot
-        self.archiveRoots = archiveRoots
+    private init(_ folder: ApprovedDirectory) {
+        self.folder = folder
     }
-
-    deinit { close(descriptor) }
 
     /// Check the chosen folder and hold it. The path is followed, as the user's choice may be a link to a folder.
     static func checked(_ folder: URL, storeRoot: URL?, archiveRoots: [URL]) throws -> ExportDirectory {
         if let why = NoteExportDestination.refusal(for: folder, storeRoot: storeRoot, archiveRoots: archiveRoots) {
             throw NoteExportWriter.ExportError.refused(why)
         }
-        let descriptor = Darwin.open(folder.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
-        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        let directory = try ExportDirectory(url: folder, descriptor: descriptor, parent: nil,
-                                            storeRoot: storeRoot, archiveRoots: archiveRoots)
-        try directory.verify()   // a change between the check and holding it
-        return directory
+        return ExportDirectory(try mapped {
+            try ApprovedDirectory(folder, finalLink: .follow, location: { actual in
+                if let why = NoteExportDestination.refusal(for: actual, storeRoot: storeRoot, archiveRoots: archiveRoots) {
+                    throw NoteExportWriter.ExportError.refused(why)
+                }
+            })
+        })
     }
 
     /// The chosen path still names this folder, and where the folder now is may still be written.
-    func verify() throws {
-        try parent?.verify()
-        var info = stat()
-        guard stat(url.path, &info) == 0, info.st_dev == device, info.st_ino == inode else {
-            throw NoteExportWriter.ExportError.refused(Self.changedRefusal)
-        }
-        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        guard fcntl(descriptor, F_GETPATH, &buffer) != -1,
-              let path = buffer.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
-        else {
-            throw NoteExportWriter.ExportError.refused(Self.changedRefusal)
-        }
-        let actual = URL(fileURLWithPath: path, isDirectory: true)
-        if let why = NoteExportDestination.refusal(for: actual, storeRoot: storeRoot, archiveRoots: archiveRoots) {
-            throw NoteExportWriter.ExportError.refused(why)
-        }
-    }
+    func verify() throws { try Self.mapped { try folder.verify() } }
 
     /// Write `data` to a new file `name` here. False when the name is taken; nothing is ever replaced.
     func createFile(named name: String, data: Data) throws -> Bool {
         try aboutToCreate(name)
-        let file = openat(descriptor, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
-        if file < 0 {
-            if errno == EEXIST { return false }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        defer { close(file) }
-        var failure: Int32 = 0
-        data.withUnsafeBytes { bytes in
-            var offset = 0
-            while offset < bytes.count {
-                let written = Darwin.write(file, bytes.baseAddress! + offset, bytes.count - offset)
-                if written < 0 {
-                    if errno == EINTR { continue }
-                    failure = errno
-                    return
-                }
-                offset += written
-            }
-        }
-        guard failure == 0 else {
-            unlinkat(descriptor, name, 0)   // the partial file just made here
-            throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
-        }
-        try checkMade(name, flags: 0)
-        return true
+        return try Self.mapped { try folder.createFile(named: name, data: data) }
     }
 
     /// Make a new, empty folder `name` here and hold it. Nil when the name is taken.
     func makeDirectory(named name: String) throws -> ExportDirectory? {
         try aboutToCreate(name)
-        guard mkdirat(descriptor, name, 0o755) == 0 else {
-            if errno == EEXIST { return nil }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        try checkMade(name, flags: AT_REMOVEDIR)
-        return try child(named: name)
+        return try Self.mapped { try folder.makeDirectory(named: name) }.map(ExportDirectory.init)
     }
 
     /// A folder inside one Export made: made if missing, reused if this export already made it. Never a link.
     func subdirectory(named name: String) throws -> ExportDirectory {
         try aboutToCreate(name)
-        if mkdirat(descriptor, name, 0o755) == 0 {
-            try checkMade(name, flags: AT_REMOVEDIR)
-        } else if errno != EEXIST {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        return try child(named: name)
+        return ExportDirectory(try Self.mapped { try folder.subdirectory(named: name) })
     }
 
     /// One plain name, never a path or a step up, in a folder that is still where it was checked.
     private func aboutToCreate(_ name: String) throws {
-        guard !name.isEmpty, name != ".", name != "..", !name.contains("/") else {
-            throw CocoaError(.fileWriteInvalidFileName)
-        }
+        guard ApprovedDirectory.validName(name) else { throw CocoaError(.fileWriteInvalidFileName) }
 #if DEBUG
         Self.beforeCreateForTesting?(name)
 #endif
-        try verify()
     }
 
-    /// The folder moved in the moment `name` was made: remove what was just made (a folder only while empty).
-    private func checkMade(_ name: String, flags: Int32) throws {
+    /// The primitive's refusals in Export's words. A location refusal is already an `ExportError` and passes through.
+    private static func mapped<T>(_ body: () throws -> T) throws -> T {
         do {
-            try verify()
-        } catch {
-            unlinkat(descriptor, name, flags)
-            throw error
+            return try body()
+        } catch let failure as ApprovedDirectory.Failure {
+            switch failure {
+            case .changed: throw NoteExportWriter.ExportError.refused(changedRefusal)
+            case .invalidName: throw CocoaError(.fileWriteInvalidFileName)
+            case .dataless: throw POSIXError(.EAGAIN)
+            case .system(let code): throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+            }
         }
-    }
-
-    private func child(named name: String) throws -> ExportDirectory {
-        let descriptor = openat(self.descriptor, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        return try ExportDirectory(url: url.appendingPathComponent(name, isDirectory: true), descriptor: descriptor,
-                                   parent: self, storeRoot: storeRoot, archiveRoots: archiveRoots)
     }
 }

@@ -341,20 +341,28 @@ func plantedDelete(_ url: URL) throws { try FileManager.default.removeItem(at: u
 SWIFT
 expect 1 "a delete in ArchiveCoreUI FAILS (rule 2 reads it)" "PlantedUIDelete.swift"
 
-echo "── …and rule 2 deliberately does NOT: Notes writes .md files for a living ──"
+echo "── rule 2 and rule 4 read the Notes trees too (W50.rc3-bound-write) ──"
 fresh_tree
 mkdir -p "$SCRATCH/$NOTES_SRC/Store"
-# Pins the W26.lint-fu decision as a behaviour rather than a header paragraph. If someone later adds
-# the Notes tree to SRC_DESTRUCTIVE, this case fails and points them at the audit it requires — the
-# real lint would also go RED on eleven pre-existing writes the same moment.
+# W26.lint-fu left the Notes tree out of rule 2 until its writes were audited. W50.rc3-bound-write audited them
+# (each now an allowance with its reason), so a NEW path-based write in Notes must fail like one in the Reader.
 cat > "$SCRATCH/$NOTES_SRC/Store/PlantedNotesContentWrite.swift" <<'SWIFT'
 import Foundation
 func plantedNotesContentWrite(_ text: String, _ url: URL) throws {
     try Data(text.utf8).write(to: url, options: [.atomic])
-    try FileManager.default.removeItem(at: url)
 }
 SWIFT
-expect 0 "a content write in the NOTES tree still passes (rule 2 excludes it by decision)" "lint clean"
+expect 1 "a new content write in the NOTES tree FAILS (rule 2 reads it)" "PlantedNotesContentWrite.swift"
+
+fresh_tree
+mkdir -p "$SCRATCH/$NOTES_SRC/Store"
+cat > "$SCRATCH/$NOTES_SRC/Store/PlantedNotesFolder.swift" <<'SWIFT'
+import Foundation
+func plantedNotesFolder(_ url: URL) throws {
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+}
+SWIFT
+expect 1 "a new path-based createDirectory in the NOTES tree FAILS (rule 2 now catches the spelling)" "PlantedNotesFolder.swift"
 
 echo "── the union guard: a rule list may not name a tree SRCS omits ─────────────"
 fresh_tree

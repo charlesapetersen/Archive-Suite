@@ -368,6 +368,39 @@ struct NoteExportTests {
         #expect(scratch.names(stays) == ["Flat 2.txt", "Flat.txt", "Pictured"])
     }
 
+    /// W50.rc3-bound-write's shared swap regression: at Export's first write through `ApprovedDirectory`, after every
+    /// check, the chosen folder is moved aside and its path linked into an archive. Nothing reaches either folder, for
+    /// a flat format, a Markdown folder with an image, and Zotero JSON.
+    @Test func theSharedParentSwapAtTheFirstWriteReachesNeitherFolder() throws {
+        let scratch = try Scratch()
+        let archive = scratch.root.appendingPathComponent("Archive", isDirectory: true)
+        try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
+        _ = try RootMarker.ensure(at: archive, kind: .reader, name: "archive")
+        let archiveListing = scratch.names(archive)
+        let flat = [try source(item("Flat", leading: "one"), in: scratch)]
+        let bundle = [try source(item("Pictured", leading: "![x](assets/red.png)"), in: scratch, assets: ["red.png": Self.png])]
+        let routes: [(String, (URL) throws -> Void)] = [
+            ("plain", { _ = try NoteExportWriter.export(flat, as: .plainText, into: $0, storeRoot: scratch.store, archiveRoots: []) }),
+            ("markdown", { _ = try NoteExportWriter.export(bundle, as: .markdown, into: $0, storeRoot: scratch.store, archiveRoots: []) }),
+            ("zotero", { _ = try NoteExportWriter.writeZoteroJSON(Data("[]".utf8), folder: "Box", into: $0,
+                                                                  storeRoot: scratch.store, archiveRoots: []) }),
+        ]
+        for (label, route) in routes {
+            let chosen = scratch.root.appendingPathComponent("Chosen \(label)", isDirectory: true)
+            let aside = scratch.root.appendingPathComponent("Aside \(label)", isDirectory: true)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+            let fired = ApprovedDirectory.withParentSwapForTesting(chosen: chosen, swap: {
+                try? FileManager.default.moveItem(at: chosen, to: aside)
+                try? FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: archive)
+            }) {
+                #expect(throws: (any Error).self, "\(label)") { try route(chosen) }
+            }
+            #expect(fired, "\(label)")
+            #expect(scratch.names(aside).isEmpty, "\(label): nothing in the folder moved aside")
+            #expect(scratch.names(archive) == archiveListing, "\(label): nothing in the archive")
+        }
+    }
+
     /// S-166: every write is checked, not just the first. A redirect into an archive just before the second file
     /// of a batch, before an image inside a Markdown folder, or before Zotero JSON stops the export there.
     @Test func aDestinationRedirectedMidExportGetsNothingMore() throws {

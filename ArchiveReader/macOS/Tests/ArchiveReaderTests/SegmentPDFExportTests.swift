@@ -235,6 +235,45 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
+    /// W50.rc3-bound-write's shared swap regression, for each route through `ApprovedDirectory`: the combined export,
+    /// the reviewed export and a research metadata export. At the first write, after every check, the chosen folder is
+    /// moved aside and its path linked into the archive. Nothing reaches either folder.
+    func testSharedParentSwapAtTheFirstWriteReachesNeitherFolder() throws {
+        try withScratch { root, destination in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            let rows = try [source("1.pdf", bytes: bytes, in: root), source("2.pdf", bytes: bytes, in: root)]
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+            let manager = FileManager.default
+            let archiveListing = try manager.contentsOfDirectory(atPath: root.path).sorted()
+            let routes: [(String, (URL) throws -> Void)] = [
+                ("combined", { _ = try SegmentExportDestination.publish(draft, parent: $0, name: "Combined") }),
+                ("reviewed", { chosen in
+                    let proof = try SegmentExportDestination.freeze(draft, parent: chosen, name: "Combined")
+                    _ = try SegmentExportDestination.publishReviewed(draft, proof: proof, parent: chosen)
+                }),
+                ("metadata", {
+                    _ = try SegmentExportDestination.publishMetadata(
+                        Data("A finding aid".utf8), parent: $0, baseName: "Finding Aid", extension: "csv",
+                        protection: SegmentExportDestination.Protection(folders: [root]))
+                }),
+            ]
+            for (label, route) in routes {
+                let chosen = destination.appendingPathComponent("Chosen \(label)", isDirectory: true)
+                let aside = destination.appendingPathComponent("Aside \(label)", isDirectory: true)
+                try manager.createDirectory(at: chosen, withIntermediateDirectories: false)
+                let fired = try ApprovedDirectory.withParentSwapForTesting(chosen: chosen, swap: {
+                    try? FileManager.default.moveItem(at: chosen, to: aside)
+                    try? FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: root)
+                }) {
+                    XCTAssertThrowsError(try route(chosen), label)
+                }
+                XCTAssertTrue(fired, label)
+                XCTAssertEqual(try manager.contentsOfDirectory(atPath: aside.path), [], label)
+                XCTAssertEqual(try manager.contentsOfDirectory(atPath: root.path).sorted(), archiveListing, label)
+            }
+        }
+    }
+
     /// S-157: a chosen folder moved or replaced before publication is refused, so success never
     /// names a path the pair is not at. An unchanged folder gets exactly one PDF and companion.
     func testMovedOrReplacedDestinationIsRefusedBeforePublication() throws {

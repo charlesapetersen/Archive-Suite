@@ -82,9 +82,14 @@ cd "$REPO_ROOT" || { echo "✗ cannot cd to $REPO_ROOT"; exit 1; }
 #     ArchiveCore's choke-point. Zero hits today, so this is a live tripwire, not inherited debt.
 #   * rule 3 (silent enumerator) — `W26.notesabsence` fixed the single hit Notes had; the rule is what
 #     stops it coming back. This is the coverage `W26.lint-fu` asked for by name.
-#   * rule 2 (destructive / content write) — deliberately NOT extended. Adding the tree without first
-#     auditing those eleven writes would simply turn this lint RED, and a RED lint nobody can fix in
+#   * rule 2 (destructive / content write) — deliberately NOT extended at the time. Adding the tree without
+#     first auditing those eleven writes would simply turn this lint RED, and a RED lint nobody can fix in
 #     one sitting is a lint that gets skipped.
+# W50.rc3-bound-write (2026-12-12) did that audit: rules 2 and 4 now read both Notes trees, every existing
+# write there is an allowance grouped under its reason (app-private, the library's descriptor writer, the
+# NoteStore actor's pinned path writes, the New Library exception), and rule 2 also catches createDirectory,
+# copyItem, linkItem, createSymbolicLink and setAttributes. A write to a user-approved destination goes
+# through ArchiveCore's `ApprovedDirectory`; a new path-based write anywhere in these trees fails here.
 # The Processor tree is in no list, also deliberately: its `MacOSTagger` is the suite's *fresh-write*
 # tag adapter, so rule 1 there needs its own audit before the tree can be added.
 SRC_READER="ArchiveReader/macOS/Sources/ArchiveReader"
@@ -94,7 +99,7 @@ SRC_NOTES_CORE="packages/ArchiveNotesCore/Sources/ArchiveNotesCore"
 SRC_CORE_UI="packages/ArchiveCore/Sources/ArchiveCoreUI"   # the shared controls & UI helpers; UI by design
 
 SRC_TAGWRITE=(    "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_NOTES_CORE" "$SRC_CORE_UI" )
-SRC_DESTRUCTIVE=( "$SRC_READER" "$SRC_CORE" "$SRC_CORE_UI" )
+SRC_DESTRUCTIVE=( "$SRC_READER" "$SRC_CORE" "$SRC_CORE_UI" "$SRC_NOTES" "$SRC_NOTES_CORE" )
 SRC_ENUMERATOR=(  "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_NOTES_CORE" "$SRC_CORE_UI" )
 SRC_UI_FREE=(     "$SRC_CORE" "$SRC_NOTES_CORE" )
 
@@ -287,7 +292,8 @@ ALLOW=(
   # Before each one it rechecks the held identity (device, inode, birth time), that the chosen path (or the parent's
   # entry) still names it, and the caller's location rule on its real path. Removal is only of what it just made
   # (matched by identity) or of a staged tree matched by identity, through descriptors, never following a link
-  # (`ApprovedDirectoryTests`). Its users: the catalogue export (S-201), …
+  # (`ApprovedDirectoryTests`). Its users: the catalogue export (S-201), the Reader's combined segment and research
+  # metadata exports (`SegmentExportDestination`, S-157) and Notes' Export (`ExportDirectory`, S-166).
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(descriptor, name, directory ? AT_REMOVEDIR : 0)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}let file = openat(descriptor, name, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}guard mkdirat(descriptor, name, mode) == 0 else {"
@@ -295,17 +301,100 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(descriptor, name, AT_REMOVEDIR)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(parent, child, AT_REMOVEDIR)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(parent, child, 0)"
-  # W49.reader-combine-segments: private export staging outside protected archive directories.
-  # Exclusive children and final directory, with cleanup limited to entries created by this run.
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if stagedPDF { unlinkat(stage, pdfName, 0) }"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if stagedCompanion { unlinkat(stage, companionName, 0) }"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}unlinkat(directory, staging, AT_REMOVEDIR)"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard renameatx_np(directory, staging, directory, name, UInt32(RENAME_EXCL)) == 0 else {"
-  # W52.reader-exports-and-handoff: same verified directory and no-replacement publication for metadata only.
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if staged { unlinkat(stage, name, 0) }"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if renameatx_np(stage, name, directory, output, UInt32(RENAME_EXCL)) == 0 {"
-  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}let fd = openat(stage, filename, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  # W50.rc3-bound-write — the destructive-write rule now reads the Notes trees and also catches createDirectory,
+  # copyItem, linkItem, createSymbolicLink and setAttributes. Each site below is audited; none is a user-approved
+  # destination outside the primitive except the two named exceptions (the New Library package, the Zotero file).
+  #
+  # APP-PRIVATE folders: the app's own container, Application Support, caches or a temporary directory, never a
+  # path derived from an archive or a panel's choice. The Reader's indexes, page-turn store, catalogue scan cache,
+  # pair memory and edit journal (beside the audit ledger); ArchiveCore's thumbnail cache, tag-vocabulary cache,
+  # manual-review store and private PDF scratch; Notes' UITest index reset (only the `notes-index-uitest` triple),
+  # the organization recovery record beside the index, the Unsaved Drafts vault in Application Support and the
+  # editor's temporary scratch asset store (no production caller injects its root), and the Notes index's own folder.
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ReaderCataloguePairMemory.swift${SEP}try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/CatalogueEditJournal.swift${SEP}try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Search/ReaderCatalogueScan.swift${SEP}try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Search/PageTurnStore.swift${SEP}try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Search/LibraryIndex.swift${SEP}try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Search/ContentIndex.swift${SEP}try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/PDF/CataloguePDFCopy.swift${SEP}try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Tags/TagVocabulary.swift${SEP}try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Thumbnails/PDFThumbnailer.swift${SEP}try FileManager.default.createDirectory("
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Core/NotesModel.swift${SEP}try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Core/NotesModel.swift${SEP}try? fm.removeItem(at: URL(fileURLWithPath: url.path + suffix))"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Core/NotesModel.swift${SEP}try? fm.removeItem(at: NotesIndex(url: url).organizationRecoveryURL)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Index/OrganizationStore.swift${SEP}try (Data([isPending ? 1 : 0]) + revision).write(to: recoveryURL, options: .atomic)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/EditorFlushRegistry.swift${SEP}try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/EditorFlushRegistry.swift${SEP}try Data(draft.markdown.utf8).write(to: url, options: [.atomic])"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/EditorFlushRegistry.swift${SEP}try? data.write(to: receiptURL(url), options: [.atomic])"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/EditorFlushRegistry.swift${SEP}try? FileManager.default.removeItem(at: url)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/EditorFlushRegistry.swift${SEP}try? FileManager.default.removeItem(at: receiptURL(url))"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/InlineImageAttachment.swift${SEP}try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/InlineImageAttachment.swift${SEP}try FileManager.default.createDirectory(at: assetsDir, withIntermediateDirectories: true)"
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Editor/InlineImageAttachment.swift${SEP}try data.write(to: target, options: [.atomic])"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Index/NotesIndex.swift${SEP}try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),"
+  # NOTES-LIBRARY, descriptor-bound: `GuardedNotesDirectory` and its users (`NoteStore+GuardedWrites`,
+  # `OrganizationFile`, `NoteStore+LibraryPinning`) are the Notes library's own held-descriptor writer (S-142,
+  # S-168): every mutation is relative to a directory opened without following a link, matched by device, inode
+  # and birth time, exclusive or an identity-checked RENAME_SWAP. It predates `ApprovedDirectory` and also reads,
+  # compares bytes and swaps in place, which the primitive does not; it stays the library's writer.
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+LibraryPinning.swift${SEP}if create { try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Index/OrganizationFile.swift${SEP}let fd = openat(directory.fd, OrganizationFile.appWriterStateName, O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Index/OrganizationFile.swift${SEP}defer { if !preserveTemporary { unlinkat(directory.fd, name, 0) } }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}guard mkdirat(items.fd, draftName, 0o700) == 0 else { throw items.ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}unlinkat(draft.fd, filename, 0)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}unlinkat(draft.fd, \"assets\", AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}unlinkat(items.fd, draftName, AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !preserveTemporary { unlinkat(directory.fd, temporary, 0) } }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !moved, !hasTrash { unlinkat(root.fd, \"Trash\", AT_REMOVEDIR) } }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !moved { unlinkat(directory.fd, Self.trashRecordName, 0) } }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+LibraryPinning.swift${SEP}if create, mkdirat(fd, name, 0o777) != 0, errno != EEXIST { throw Self.pinError(dir) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if create, mkdirat(fd, name, 0o700) != 0, errno != EEXIST { throw ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}let file = openat(fd, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if let source, fcopyfile(source, file, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0 {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}unlinkat(fd, name, 0)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}guard renameatx_np(fd, name, target.fd, destination, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}guard renameatx_np(fd, staged, fd, destination, UInt32(RENAME_SWAP)) == 0 else { throw ioError() }"
+  # NOTES-LIBRARY, path-based inside the `NoteStore` actor: recovered drafts, recovery replace, receipts, a new
+  # note, the xattr-preserving body save (`replaceItemAt` keeps the note's Finder tags), rename to title, the
+  # coordinated move to the library's Trash and asset imports. Each path is under the library folder, checked
+  # component by component with `pinToLibrary` (S-142) just before; the remaining window is a library folder
+  # swapped by another process mid-call (KNOWN_ISSUES, W50.rc3-bound-write).
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: draftDir)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}defer { try? fm.removeItem(at: replacementURL) }"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try ours.write(to: replacementURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(target, withItemAt: replacementURL, backupItemName: replacedName,"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: replacedURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(target, withItemAt: replacedURL, backupItemName: displacedName,"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: displacedURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.copyItem(at: source, to: destination)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.copyItem(at: resolved, to: destination)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.createDirectory(at: destination, withIntermediateDirectories: true)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? FileManager.default.removeItem(at: receiptURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? FileManager.default.moveItem(at: receiptURL, to: recoveryURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if let receipt { try receipt.write(to: receiptURL, options: .atomic) }"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}do { try FileManager.default.moveItem(at: from, to: to) }"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if receipt != nil { try? FileManager.default.removeItem(at: receiptURL) }"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try Data(text.utf8).write(to: fileURL, options: [.atomic])"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}defer { try? fm.removeItem(at: replacementURL) }"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try Data(text.utf8).write(to: replacementURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(targetURL, withItemAt: replacementURL, backupItemName: nil, options: [])"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.moveItem(at: currentURL, to: targetURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.trashItem(at: coordinatedURL, resultingItemURL: &resultURL)"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try data.write(to: targetURL, options: [.atomic])"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try data.write(to: target, options: [.atomic])"
+  # S-165, New Library…: the save panel grants the new package's path only, not its parent, so no parent can be
+  # held open. The parent is pinned by stat (device, inode, canonical path) and checked again just before and after
+  # `createDirectory`; a package made in a folder that moved is removed again, by `rmdir`, only while empty.
+  "destructive${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Store/StoreFolderChooser.swift${SEP}try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: false)"
+  "posixwrite${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Store/StoreFolderChooser.swift${SEP}rmdir(picked.path)"
+  "posixwrite${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Store/StoreFolderChooser.swift${SEP}if outcome != .switching(picked) { rmdir(picked.path) }"
+  # Not filesystem calls: a Swift closure and an enum case that are named `rename`.
+  "posixwrite${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Views/NotesBrowserView.swift${SEP}Task { @MainActor in completion(await rename(id, title)) }"
+  "posixwrite${SEP}ArchiveNotes/macOS/Sources/ArchiveNotes/Views/NotesTagRenameSheets.swift${SEP}case rename(from: String?, to: String)"
   # ── rule 3 (errorHandler:-less enumerator) ──────────────────────────────────────────────────
   # `ArchiveLibrary.swift`'s Spotlight-era fixture loader used to be allowed here. `W26.walk2`
   # deleted the call (discovery is `ArchiveCore.CorpusWalker` now, which passes an `errorHandler:`),
@@ -430,7 +519,7 @@ scan tagwrite \
 # 2) destructive / content-write APIs — nowhere, except the allowed lines above.
 scan destructive \
   "destructive / content-write API in the linted trees (or an allowed line that changed):" \
-  '\.(removeItem|moveItem|trashItem|replaceItem|replaceItemAt|createFile)\(|FileHandle[^)]*forWriting|PDFDocument[^)]*\.write\(|\.write\(to:' \
+  '\.(removeItem|moveItem|trashItem|replaceItem|replaceItemAt|copyItem|linkItem|createSymbolicLink|createDirectory|setAttributes)\(|\.createFile\(atPath|FileHandle[^)]*forWriting|PDFDocument[^)]*\.write\(|\.write\(to:' \
   "${SRC_DESTRUCTIVE[@]}"
 
 # 4) raw POSIX writes (W44.reocr-processor): the Foundation spellings above have Darwin equivalents that rule 2 never

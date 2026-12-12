@@ -316,6 +316,30 @@ struct CatalogueExportTests {
         }
     }
 
+    /// W50.rc3-bound-write's shared swap regression: the destination's parent is swapped for a link into the archive
+    /// at the first write through `ApprovedDirectory`, after every check has passed.
+    @Test func theSharedParentSwapAtTheFirstWriteReachesNeitherFolder() throws {
+        try withRoots { root, out in
+            let fm = FileManager.default
+            let aside = out.deletingLastPathComponent().appendingPathComponent("Aside")
+            let adopted = try exportable(root, identify: Self.identify)
+            let before = try snapshotOfFiles(root)
+            let listing = try fm.contentsOfDirectory(atPath: root.path).sorted()
+            let fired = try ApprovedDirectory.withParentSwapForTesting(chosen: out, swap: {
+                try? FileManager.default.moveItem(at: out, to: aside)
+                try? FileManager.default.createSymbolicLink(at: out, withDestinationURL: root)
+            }) {
+                #expect(throws: CatalogueExport.Failure.self) {
+                    try CatalogueExport.export([memberPath], from: adopted, to: out.appendingPathComponent("Export"))
+                }
+            }
+            #expect(fired)
+            #expect(try fm.contentsOfDirectory(atPath: root.path).sorted() == listing)
+            #expect(try fm.contentsOfDirectory(atPath: aside.path).isEmpty)
+            #expect(try snapshotOfFiles(root) == before)
+        }
+    }
+
     @Test func aLinkedDestinationFolderOutsideTheArchiveStillExports() throws {
         try withRoots { root, out in
             let link = out.deletingLastPathComponent().appendingPathComponent("Linked")

@@ -2,25 +2,12 @@ import ArchiveCore
 import Darwin
 import Foundation
 
-/// Publish the PDF and companion as a single new directory entry. Every staging mutation is
-/// relative to an open destination/staging descriptor; neither a source file nor an existing
-/// destination is ever opened for writing.
+/// Publish the PDF and companion as a single new directory entry. The chosen folder is held through ArchiveCore's
+/// `ApprovedDirectory` (W50.rc3-bound-write): every staging mutation is relative to it or to the staging folder made
+/// in it, and neither a source file nor an existing destination is ever opened for writing.
 enum SegmentExportDestination {
     private typealias Failure = SegmentPDFExport.Failure
-
-    fileprivate struct DirectoryID: Codable, Hashable, Sendable {
-        let device: dev_t
-        let inode: ino_t
-        let birthSeconds: Int
-        let birthNanoseconds: Int
-
-        init(_ info: stat) {
-            device = info.st_dev
-            inode = info.st_ino
-            birthSeconds = info.st_birthtimespec.tv_sec
-            birthNanoseconds = info.st_birthtimespec.tv_nsec
-        }
-    }
+    fileprivate typealias DirectoryID = ApprovedDirectory.Identity
 
     /// Persist beside the app-local review before publication. After restart, matching both
     /// fingerprints at this exact destination is sufficient to recover a successful filing.
@@ -56,9 +43,8 @@ enum SegmentExportDestination {
     static func freeze(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,
                        operationID: UUID = UUID()) throws -> PublicationProof {
         guard validName(name) else { throw Failure.invalidName }
-        return try withVerifiedParent(parent) { directory, identity in
-            try checkAncestors(directory, protection: draft.protection)
-            return PublicationProof(id: operationID, parentPath: parent.path, name: name, parentID: identity,
+        return try withVerifiedParent(parent, protection: draft.protection) { directory in
+            PublicationProof(id: operationID, parentPath: parent.path, name: name, parentID: directory.identity,
                                     pdf: PreservationCopy.Fingerprint(bytes: draft.pdf),
                                     companion: PreservationCopy.Fingerprint(bytes: draft.companion))
         }
@@ -66,8 +52,9 @@ enum SegmentExportDestination {
 
     static func reconcile(_ proof: PublicationProof, parent: URL) throws -> URL? {
         guard validName(proof.name) else { throw Failure.invalidName }
-        return try withVerifiedParent(parent) { directory, identity in
-            guard identity == proof.parentID else { throw Failure.destinationChanged }
+        return try withVerifiedParent(parent, protection: nil) { pinned in
+            guard pinned.identity == proof.parentID else { throw Failure.destinationChanged }
+            let directory = pinned.descriptor
             var info = stat()
             if fstatat(directory, proof.name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
                 guard errno == ENOENT else { throw Failure.destinationUnavailable }
@@ -131,70 +118,43 @@ enum SegmentExportDestination {
         guard !draft.protection.folders.contains(where: { path in
             parentPath.lowercased() == path || ReaderArchiveLayout.isContained(path: parentPath.lowercased(), underRootPath: path)
         }) else { throw Failure.insideArchive }
-        let directoryFlags = O_RDONLY | O_DIRECTORY | O_CLOEXEC
-        let directory = open(parent.path, expectedParent == nil ? directoryFlags : directoryFlags | O_NOFOLLOW)
-        guard directory >= 0 else { throw Failure.destinationUnavailable }
-        defer { close(directory) }
-        // The ordinary route pins the folder it opened, so a chosen folder moved or replaced
-        // before publication is refused rather than reported at its old path (S-157). Its path
-        // may be a link to the folder, as the open followed it.
-        var opened = stat()
-        guard fstat(directory, &opened) == 0 else { throw Failure.destinationUnavailable }
-        let identity = expectedParent ?? DirectoryID(opened)
-        let followsLink = expectedParent == nil
-        try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
-        try checkAncestors(directory, protection: draft.protection)
-        var existing = stat()
-        guard fstatat(directory, name, &existing, AT_SYMLINK_NOFOLLOW) != 0 else { throw Failure.destinationExists }
-        guard errno == ENOENT else { throw Failure.destinationUnavailable }
+        // The ordinary route pins the folder it opened, so a chosen folder moved or replaced before publication is
+        // refused rather than reported at its old path (S-157). Its path may be a link to the folder, as the open
+        // followed it. Every mutation below rechecks the folder and its ancestors first.
+        let protection = draft.protection
+        let directory = try mapped {
+            try ApprovedDirectory(parent, finalLink: expectedParent == nil ? .follow : .refuse, expected: expectedParent,
+                                  location: { try checkAncestors($0, protection: protection) })
+        }
+        guard try mapped({ try directory.entry(name) }) == nil else { throw Failure.destinationExists }
 
         let staging = ".archivesuite-segment-export-" + UUID().uuidString
         let pdfName = name + ".pdf"
         let companionName = CatalogueRecord.companionFilename(forPDFFilename: pdfName)
-        guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }
-        let stage = openat(directory, staging, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard stage >= 0 else { throw Failure.destinationUnavailable }
-        defer { close(stage) }
+        guard let stage = try mapped({ try directory.makeDirectory(named: staging, mode: 0o700) }) else {
+            throw Failure.destinationUnavailable
+        }
         var published = false
-        var stagedPDF = false
-        var stagedCompanion = false
-        defer {
-            if !published, stagingMatches(stage, named: staging, in: directory) {
-                if stagedPDF { unlinkat(stage, pdfName, 0) }
-                if stagedCompanion { unlinkat(stage, companionName, 0) }
-                unlinkat(directory, staging, AT_REMOVEDIR)
-            }
-        }
-        try write(draft.pdf, as: pdfName, in: stage, created: &stagedPDF)
-        try write(draft.companion, as: companionName, in: stage, created: &stagedCompanion)
-        guard fsync(stage) == 0 || errno == EINVAL else { throw Failure.destinationUnavailable }
+        var staged: [(name: String, id: DirectoryID)] = []
+        defer { if !published { discard(stage, named: staging, in: directory, files: staged) } }
+        try write(draft.pdf, as: pdfName, in: stage, staged: &staged)
+        try write(draft.companion, as: companionName, in: stage, staged: &staged)
+        guard fsync(stage.descriptor) == 0 || errno == EINVAL else { throw Failure.destinationUnavailable }
         try beforePublish()
-        try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
-        try checkAncestors(directory, protection: draft.protection)
-        guard stagingMatches(stage, named: staging, in: directory) else { throw Failure.destinationUnavailable }
         try Task.checkCancellation()
-        guard renameatx_np(directory, staging, directory, name, UInt32(RENAME_EXCL)) == 0 else {
-            throw errno == EEXIST ? Failure.destinationExists : Failure.destinationUnavailable
-        }
+        guard try mapped({ try directory.moveExclusive(staging, expected: stage.identity, to: directory, as: name) })
+        else { throw Failure.destinationExists }
         published = true
-        if expectedParent != nil, fsync(directory) != 0, errno != EINVAL { throw Failure.destinationUnavailable }
+        if expectedParent != nil, fsync(directory.descriptor) != 0, errno != EINVAL { throw Failure.destinationUnavailable }
         var publishedParent = parent
         do {
-            try checkParent(parent, openDirectory: directory, expected: identity, followingLink: followsLink)
+            try directory.verify()
         } catch {
             // Moved after the rename: the pair is complete, so name where it now is.
-            guard let moved = currentPath(of: directory) else { throw error }
+            guard let moved = directory.currentPath() else { throw Failure.destinationChanged }
             publishedParent = moved
         }
         return publishedParent.appendingPathComponent(name, isDirectory: true).appendingPathComponent(pdfName)
-    }
-
-    private static func currentPath(of directory: Int32) -> URL? {
-        var bytes = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        guard fcntl(directory, F_GETPATH, &bytes) == 0,
-              let path = bytes.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
-        else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// Publish a single metadata export under a new name in a user-granted directory.
@@ -202,64 +162,59 @@ enum SegmentExportDestination {
                                 protection: Protection, beforePublish: () throws -> Void = {}) throws -> URL {
         let name = baseName + "." + suffix
         guard validName(name) else { throw Failure.invalidName }
-        return try withVerifiedParent(parent) { directory, identity in
-            try checkAncestors(directory, protection: protection)
+        return try withVerifiedParent(parent, protection: protection) { directory in
             let staging = ".archivesuite-metadata-export-" + UUID().uuidString
-            guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }
-            let stage = openat(directory, staging, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-            guard stage >= 0 else { throw Failure.destinationUnavailable }
-            defer { close(stage) }
-            var staged = false
-            defer {
-                if stagingMatches(stage, named: staging, in: directory) {
-                    if staged { unlinkat(stage, name, 0) }
-                    unlinkat(directory, staging, AT_REMOVEDIR)
-                }
+            guard let stage = try mapped({ try directory.makeDirectory(named: staging, mode: 0o700) }) else {
+                throw Failure.destinationUnavailable
             }
-            try write(data, as: name, in: stage, created: &staged)
+            var staged: [(name: String, id: DirectoryID)] = []
+            defer { discard(stage, named: staging, in: directory, files: staged) }
+            try write(data, as: name, in: stage, staged: &staged)
             try beforePublish()
-            // A repeated export gets a new name, even when a concurrent process creates it first.
+            // A repeated export gets a new name, even when a concurrent process creates it first. Each attempt
+            // rechecks the staging folder, the chosen folder and its ancestors.
             for number in 1...9999 {
                 try Task.checkCancellation()
-                try checkParent(parent, openDirectory: directory, expected: identity)
-                try checkAncestors(directory, protection: protection)
-                guard stagingMatches(stage, named: staging, in: directory) else { throw Failure.destinationChanged }
                 let output = number == 1 ? name : "\(baseName) \(number).\(suffix)"
-                if renameatx_np(stage, name, directory, output, UInt32(RENAME_EXCL)) == 0 {
-                    staged = false
+                if try mapped({ try stage.moveExclusive(name, to: directory, as: output) }) {
+                    staged.removeAll()
                     return parent.appendingPathComponent(output)
                 }
-                guard errno == EEXIST else { throw Failure.destinationUnavailable }
             }
             throw Failure.destinationExists
         }
     }
 
-    private static func withVerifiedParent<T>(_ parent: URL, _ body: (Int32, DirectoryID) throws -> T) throws -> T {
+    private static func withVerifiedParent<T>(_ parent: URL, protection: Protection?,
+                                              _ body: (ApprovedDirectory) throws -> T) throws -> T {
         guard parent.isFileURL else { throw Failure.destinationUnavailable }
         let scoped = parent.startAccessingSecurityScopedResource()
         defer { if scoped { parent.stopAccessingSecurityScopedResource() } }
         return try CorpusWalker.withDatalessMaterializationDisabled {
-            let directory = open(parent.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-            guard directory >= 0 else { throw Failure.destinationUnavailable }
-            defer { close(directory) }
-            var info = stat()
-            guard fstat(directory, &info) == 0, info.st_flags & UInt32(SF_DATALESS) == 0 else {
-                throw Failure.destinationUnavailable
-            }
-            let identity = DirectoryID(info)
-            let result = try body(directory, identity)
-            guard lstat(parent.path, &info) == 0, DirectoryID(info) == identity else { throw Failure.destinationChanged }
+            var location: (@Sendable (URL) throws -> Void)?
+            if let protection { location = { try checkAncestors($0, protection: protection) } }
+            let directory = try mapped { try ApprovedDirectory(parent, finalLink: .refuse, location: location) }
+            let result = try body(directory)
+            try mapped { try directory.verify() }
             return result
         }
     }
 
-    private static func checkParent(_ parent: URL, openDirectory: Int32, expected: DirectoryID,
-                                    followingLink: Bool = false) throws {
-        var info = stat()
-        guard fstat(openDirectory, &info) == 0, DirectoryID(info) == expected,
-              (followingLink ? stat(parent.path, &info) : lstat(parent.path, &info)) == 0,
-              DirectoryID(info) == expected else { throw Failure.destinationChanged }
+    /// The primitive's refusals in this export's words. A location refusal is already a `Failure` and passes through.
+    private static func mapped<T>(_ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch let failure as ApprovedDirectory.Failure {
+            throw failure == .changed ? Failure.destinationChanged : Failure.destinationUnavailable
+        }
+    }
+
+    /// Removes an unpublished staging folder and the files staged in it, only while each is still what was made.
+    private static func discard(_ stage: ApprovedDirectory, named staging: String, in directory: ApprovedDirectory,
+                                files: [(name: String, id: DirectoryID)]) {
+        guard directory.holds(stage, at: staging) else { return }
+        for file in files { stage.removeEntry(file.name, expected: file.id) }
+        directory.removeEntry(staging, expected: stage.identity, directory: true)
     }
 
     private static func verify(_ name: String, in directory: Int32, expecting fingerprint: PreservationCopy.Fingerprint) throws -> stat {
@@ -291,34 +246,29 @@ enum SegmentExportDestination {
             && DirectoryID(held) == DirectoryID(entry)
     }
 
-    private static func checkAncestors(_ directory: Int32, protection: Protection) throws {
-        // An open-panel grant allows operations in the chosen directory. Inspect its ancestors
-        // with stat rather than asking the sandbox for permission to open each ancestor.
-        var bytes = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        var opened = stat()
-        guard fcntl(directory, F_GETPATH, &bytes) == 0, fstat(directory, &opened) == 0,
-              let path = bytes.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
-        else { throw Failure.destinationUnavailable }
-        var folder = URL(fileURLWithPath: path, isDirectory: true)
-        var first = true
+    /// The folder's real location and every folder above it are outside the protected folders. An open-panel grant
+    /// allows operations in the chosen directory; its ancestors are inspected with stat rather than asking the sandbox
+    /// for permission to enter each one. `ApprovedDirectory` has already matched `path` to the held folder.
+    private static func checkAncestors(_ path: URL, protection: Protection) throws {
+        var folder = URL(fileURLWithPath: path.path, isDirectory: true)
         while true {
             var info = stat()
-            guard stat(folder.path, &info) == 0, !first || DirectoryID(info) == DirectoryID(opened) else {
-                throw Failure.destinationUnavailable
-            }
+            guard stat(folder.path, &info) == 0 else { throw Failure.destinationUnavailable }
             guard !protection.identities.contains(DirectoryID(info)),
                   !protection.folders.contains(folder.path.lowercased()) else { throw Failure.insideArchive }
             if folder.path == "/" { return }
             folder.deleteLastPathComponent()
-            first = false
         }
     }
 
-    private static func write(_ data: Data, as filename: String, in stage: Int32, created: inout Bool) throws {
+    private static func write(_ data: Data, as filename: String, in stage: ApprovedDirectory,
+                              staged: inout [(name: String, id: DirectoryID)]) throws {
         try Task.checkCancellation()
-        let fd = openat(stage, filename, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw Failure.destinationUnavailable }
-        created = true
+        guard let fd = try mapped({ try stage.openNewFile(named: filename, mode: 0o600) }) else {
+            throw Failure.destinationUnavailable
+        }
+        var made = stat()
+        if fstat(fd, &made) == 0 { staged.append((filename, DirectoryID(made))) }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? handle.close() }
         let chunkSize = 1 << 20

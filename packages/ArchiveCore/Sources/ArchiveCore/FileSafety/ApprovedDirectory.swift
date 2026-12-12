@@ -110,9 +110,7 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
         self.parent = parent
         self.name = name
         finalLink = .refuse
-        // A folder inside lies under the root's real path, so the root's location rule (run by `parent.verify()`)
-        // covers it; running it again at every level would only repeat the walk.
-        location = nil
+        location = parent.location
         beforeMutation = parent.beforeMutation
         try verify()
     }
@@ -123,12 +121,16 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
 
     /// The held folder is still the one checked, it is still at the chosen path (or, inside another, still that
     /// folder's entry by this name), and its real location still passes the `location` rule.
-    public func verify() throws {
-        try parent?.verify()
+    public func verify() throws { try verify(location: true) }
+
+    /// The location rule runs once, for the folder about to be written: its real path lies under every folder above
+    /// it, so walking it covers them, and a rule that looks for markers (Notes) also sees a folder put inside.
+    private func verify(location runLocation: Bool) throws {
+        try parent?.verify(location: false)
         var held = stat()
         guard fstat(descriptor, &held) == 0, Identity(held) == identity else { throw Failure.changed }
         // The location rule first: where the folder really is gives the more specific refusal.
-        if let location {
+        if runLocation, let location {
             var there = stat()
             guard let current = currentPath(), stat(current.path, &there) == 0, Identity(there) == identity else {
                 throw Failure.changed
@@ -182,7 +184,55 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
         try Self.check(name)
         try verify()
         beforeMutation?(name)
+#if DEBUG
+        ParentSwap.fire(at: url)
+#endif
     }
+
+#if DEBUG
+    /// The shared swap regression (W50.rc3-bound-write). During `body`, the first time any `ApprovedDirectory` is about
+    /// to make an entry in `chosen` or a folder inside it, `swap` runs once: the test renames the chosen folder away and
+    /// puts another folder, or a link into a protected one, at its path. That is the window each S-142…S-201 fix closed:
+    /// the check has passed and the write is next. Every site moved onto the primitive is tested through this one seam,
+    /// and nothing may land in the replacement or the folder moved aside. Returns whether the swap ran. Concurrent tests
+    /// do not interfere, as each swap matches only its own `chosen` path.
+    @discardableResult
+    public static func withParentSwapForTesting(chosen: URL, swap: @escaping @Sendable () -> Void,
+                                                _ body: () throws -> Void) rethrows -> Bool {
+        let pending = ParentSwap(chosen: chosen, swap: swap)
+        ParentSwap.register(pending)
+        defer { ParentSwap.unregister(pending) }
+        try body()
+        return pending.didFire
+    }
+
+    private final class ParentSwap: @unchecked Sendable { // `fired` and `active` are guarded by `lock`.
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var active: [ObjectIdentifier: ParentSwap] = [:]
+        let chosen: String
+        let swap: @Sendable () -> Void
+        var fired = false
+        var didFire: Bool { Self.lock.withLock { fired } }
+
+        init(chosen: URL, swap: @escaping @Sendable () -> Void) {
+            self.chosen = chosen.standardizedFileURL.path
+            self.swap = swap
+        }
+
+        static func register(_ pending: ParentSwap) { lock.withLock { active[ObjectIdentifier(pending)] = pending } }
+        static func unregister(_ pending: ParentSwap) { lock.withLock { active[ObjectIdentifier(pending)] = nil } }
+
+        static func fire(at folder: URL) {
+            let path = folder.standardizedFileURL.path
+            let due: [ParentSwap] = lock.withLock {
+                let matching = active.values.filter { !$0.fired && (path == $0.chosen || path.hasPrefix($0.chosen + "/")) }
+                matching.forEach { $0.fired = true }
+                return matching
+            }
+            due.forEach { $0.swap() }
+        }
+    }
+#endif
 
     /// The folder moved in the moment `name` was made: remove what was just made, only while it is still that entry.
     private func confirmMade(_ name: String, made: stat, directory: Bool) throws {
@@ -230,6 +280,10 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
         do {
             try Self.writeAll(data, to: file)
             guard fsync(file) == 0 else { throw Failure.system(errno) }
+            // The folder moved while the bytes were written: remove the file rather than report it at a stale path.
+            var made = stat()
+            guard fstat(file, &made) == 0 else { throw Failure.system(errno) }
+            try confirmMade(name, made: made, directory: false)
         } catch {
             removeEntry(name, matching: file)
             throw error
