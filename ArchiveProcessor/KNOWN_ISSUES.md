@@ -2,9 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## Live Capture can leave an acknowledged page out of its roster after manifest damage
+## FIXED (2026-12-12) — Live Capture could leave an acknowledged page out of sight after manifest damage
 
-- The Android pilot corrupted the scratch Mac's saved capture roster after the phone had finished the segment and retired its local JPEG. On relaunch, the Mac opened a fresh session while the original JPEG remained intact in the previous Backup Folder. The page no longer appeared in the active capture roster. [Pilot and seed](../verification/evidence/capture/W50.rc3-capture-chaos-harness.md#manifest-damage-exposed-s-260) (queued: W50.rc3-proc-s260-verify)
+- When a session's saved capture roster is damaged after the phone has retired its copy, the Mac cannot rebuild the page's document and order, and it does not guess them. Launch now reports the session in a lasting Live Capture notice with Show in Finder, and leaves the photo and damaged roster untouched for recovery by hand. [Verification record](../verification/evidence/capture/W50.rc3-proc-s260-verify.md) (accepted: fixed by W50.rc3-proc-s260-verify)
+- A roster that is deleted, or replaced by a valid one that no longer lists the photo, is not yet reported. (queued: W50.rc3-proc-s261-verify)
 
 ## Apple Vision cannot read vertical Japanese or Chinese; the app now says so (2026-12-09)
 
