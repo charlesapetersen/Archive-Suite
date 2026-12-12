@@ -334,22 +334,30 @@ class ColabTransport:
 
     cluster = "Google Colab"
 
-    def __init__(self, state: Path, *, colab: str | None = None):
+    def __init__(self, state: Path, *, colab: str | None = None, journal_only: bool = False):
+        self.state = private_state(state)
+        self.cli = None
+        if not journal_only:
+            self.cli = [colab or self.find_cli(), "--config", str(self.state / "sessions.json")]
+        # Set by the full run to the serving profile its probe measured (rolling_remote.SMALL_CARD_PROFILES).
+        self.profile = None
+
+    @staticmethod
+    def find_cli():
         # Reuse the established CLI discovery. Its pack helpers target fixed benchmark datasets and log paths.
         sys.path.insert(0, str(HERE.parent / "colab"))
         try:
             from colab_cli_run import find_colab_bin
+            return find_colab_bin()
         finally:
             sys.path.pop(0)
-        self.state = private_state(state)
-        self.cli = [colab or find_colab_bin(), "--config", str(self.state / "sessions.json")]
-        # Set by the full run to the serving profile its probe measured (rolling_remote.SMALL_CARD_PROFILES).
-        self.profile = None
 
     def model(self, route):
         return RUNTIME_ROUTES[route].model
 
     def _call(self, *args, timeout=25, input=None):
+        if self.cli is None:
+            raise RollingError("Assembly requires completed Colab work and a settled usage ledger")
         env = dict(os.environ, COLAB_CLI_ASSIGN_RETRIES="0")
         try:
             result = subprocess.run(

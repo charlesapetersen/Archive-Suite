@@ -463,8 +463,11 @@ def main():
     serving.add_argument("--vision-fallback", action="store_true", help="project with the prepared Apple Vision reads")
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
-    full.add_argument("--no-assemble", action="store_true",
+    mode = full.add_mutually_exclusive_group()
+    mode.add_argument("--no-assemble", action="store_true",
                       help="stop after the Colab stages; assembly is local work and runs under the heavy lock")
+    mode.add_argument("--assemble-only", action="store_true",
+                      help="assemble under the heavy lock using completed journals without connecting to Colab")
     full.add_argument("output", type=Path)
     args = cli.parse_args()
     os.umask(0o077)
@@ -538,7 +541,7 @@ def main():
                     if digest != receipt["visionSHA256"]:
                         raise ValueError("the local Vision plan changed since the live pilot")
                 output, *_ = preflight_output(manifest, state, args.output)
-                transport = rolling.ColabTransport(state)
+                transport = rolling.ColabTransport(state, journal_only=args.assemble_only)
                 # A probe-based projection holds only for the serving profile the probe measured.
                 transport.profile = receipt.get("probe", {}).get("serving", {}).get("profile")
                 transcripts = transcribe(manifest, state, transport, cap=args.cap, vision=vision)

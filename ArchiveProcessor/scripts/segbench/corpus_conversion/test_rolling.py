@@ -178,6 +178,14 @@ class RollingTest(unittest.TestCase):
                 transport._call("exec", "-s", "as-w49-owned")
         self.assertNotIsInstance(other.exception, rolling.CapacityUnavailable)
 
+    def test_journal_only_ocr_refuses_missing_pages_before_reserving_or_connecting(self):
+        transport = rolling.ColabTransport(self.state, journal_only=True)
+        with patch.object(rolling.subprocess, "run") as run:
+            with self.assertRaisesRegex(rolling.RollingError, "requires completed Colab work"):
+                rolling.run_pages([page(1)], self.state, transport)
+        run.assert_not_called()
+        self.assertEqual((self.state / "usage.jsonl").read_bytes(), b"")
+
     def test_cli_0_8_1_capacity_messages_are_refusals(self):
         transport = rolling.ColabTransport(self.state, colab="offline")
         for text in (
