@@ -177,13 +177,6 @@ ALLOW=(
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}var fd = open(path, flags | O_CREAT | O_EXCL, 0o644)"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}guard written, ftruncate(descriptor, off_t(data.count)) == 0, fsync(descriptor) == 0 else {"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/ZoteroExportFile.swift${SEP}unlinkat(AT_FDCWD, path, AT_SYMLINK_NOFOLLOW_ANY)"
-  # W49.storage-export: the catalogue pair and subset export writes only into a new hidden staging folder it created
-  # beside a destination that must not exist and whose folder is not the archive or inside it (ancestors compared
-  # by device and inode, `CatalogueExport.checkDestination`). Files are created exclusively; the staging folder is
-  # removed only when publication did not happen, and published with RENAME_EXCL so nothing is ever replaced. The
-  # archive is only read, through `CatalogueReadDirectory` (`CatalogueExportTests`).
-  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}defer { if !published { try? FileManager.default.removeItem(at: staging) } }"
-  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}try data.write(to: target, options: [.withoutOverwriting])"
   # W49.suite-tester-diagnostics: Help ▸ Export Logs… writes one plain-text diagnostics log ONLY to the
   # user-chosen NSSavePanel destination (never derived from any corpus or archive URL).
   "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCoreUI/Support/AppDiagnostics.swift${SEP}try data.write(to: destination, options: .atomic)"
@@ -288,8 +281,20 @@ ALLOW=(
   # Both the copy identity and digest must match the staged name before a journal is created.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CataloguePairFiler.swift${SEP}result = fcopyfile(input, output, state, copyfile_flags_t(COPYFILE_ALL))"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CataloguePairFiler.swift${SEP}guard renameatx_np(parent, source, parent, target, UInt32(RENAME_EXCL)) == 0 else {"
-  # W49.storage-export, audited above: the exclusive copy into its staging folder and the no-replace publication.
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}return renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 ? 0 : errno"
+  # W49.storage-export, pinned by W50.rc2-core-s201-verify: the catalogue pair and subset export holds the checked
+  # destination folder open (`CatalogueExport.DestinationFolder`) and makes a new hidden staging folder in it, every
+  # staged folder and file relative to that descriptor, one component at a time, exclusive and without following a
+  # link. Before each file, before reading the copy back and on both sides of the RENAME_EXCL publication it rechecks
+  # that the folder's real location and the chosen path lie outside the archive (device and inode) and still name the
+  # held folder. Removal is descriptor-only and only of the staged or just-published folder, matched by device and
+  # inode. The archive is only read, through `CatalogueReadDirectory` (`CatalogueExportTests`).
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard mkdirat(descriptor, stagingName, 0o755) == 0 else { throw Failure.destinationUnavailable }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}unlinkat(descriptor, stagingName, AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard renameatx_np(descriptor, staging.name, descriptor, name, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard mkdirat(folder, part, 0o755) == 0 || errno == EEXIST else { throw Failure.destinationUnavailable }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}let output = openat(folder, file, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}if expected == nil { unlinkat(parent, name, 0) }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}unlinkat(parent, name, AT_REMOVEDIR)"
   # W49.reader-combine-segments: private export staging outside protected archive directories.
   # Exclusive children and final directory, with cleanup limited to entries created by this run.
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }"
@@ -301,8 +306,6 @@ ALLOW=(
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if staged { unlinkat(stage, name, 0) }"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if renameatx_np(stage, name, directory, output, UInt32(RENAME_EXCL)) == 0 {"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}let fd = openat(stage, filename, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}path.map { raw in open(raw, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644) } ?? -1"
-
   # ── rule 3 (errorHandler:-less enumerator) ──────────────────────────────────────────────────
   # `ArchiveLibrary.swift`'s Spotlight-era fixture loader used to be allowed here. `W26.walk2`
   # deleted the call (discovery is `ArchiveCore.CorpusWalker` now, which passes an `errorHandler:`),

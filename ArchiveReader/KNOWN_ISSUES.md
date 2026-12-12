@@ -7,6 +7,15 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc2-core-s201-verify, 2026-12-12) — Catalogue export could follow a moved folder into the archive
+
+- Export with Catalogue Records checked the destination folder once, then made and published its copy by path.
+  If the folder was moved into the archive or replaced by a link after the check, the export landed inside the
+  archive. It now holds the checked folder open, writes the staged copy only relative to it, and stops before each
+  file and before publishing if the folder is no longer outside the archive at the chosen path.
+  [Regression evidence](../verification/SUSPECTS.md#s-201--catalogueexportexport-validates-destination-containment-before-discovery-and-publishes-by-raw-pathname).
+  (accepted: fixed by W50.rc2-core-s201-verify)
+
 ## FIXED (2026-12-10) — macOS cache cleanup could interrupt the Reader unit suite and park the engine
 
 - With about 7 GB really free (a Time Machine backup held a local snapshot, so purgeable space could not be

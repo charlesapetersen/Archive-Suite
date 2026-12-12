@@ -251,6 +251,133 @@ struct CatalogueExportTests {
         }
     }
 
+    // S-201: the destination folder changes after it was checked. `Redirect` runs once inside the PDF identity
+    // callback, which the export reaches after its check: while the archive is scanned, or as each file is proved
+    // just before it is copied into the staged folder.
+
+    @Test func aDestinationFolderMovedIntoTheArchiveAfterTheCheckReceivesNothing() throws {
+        try withRoots { root, out in
+            let fm = FileManager.default
+            let moved = root.appendingPathComponent("Moved")
+            let redirect = Redirect { _ in
+                try FileManager.default.moveItem(at: out, to: moved)
+                try FileManager.default.createSymbolicLink(at: out, withDestinationURL: moved)
+            }
+            let adopted = try exportable(root, identify: redirect.identify)
+            let before = try snapshotOfFiles(root)
+            #expect(throws: CatalogueExport.Failure.destinationInsideArchive) {
+                try CatalogueExport.export([memberPath], from: adopted, to: out.appendingPathComponent("Export"))
+            }
+            #expect(redirect.fired)
+            #expect(try fm.contentsOfDirectory(atPath: moved.path).isEmpty)
+            #expect(try snapshotOfFiles(root) == before)
+        }
+    }
+
+    @Test func aDestinationSwappedForALinkIntoTheArchiveReceivesNothing() throws {
+        try withRoots { root, out in
+            let fm = FileManager.default
+            let aside = out.deletingLastPathComponent().appendingPathComponent("Aside")
+            let redirect = Redirect { _ in
+                try FileManager.default.moveItem(at: out, to: aside)
+                try FileManager.default.createSymbolicLink(at: out, withDestinationURL: root)
+            }
+            let adopted = try exportable(root, identify: redirect.identify)
+            let before = try snapshotOfFiles(root)
+            let listing = try fm.contentsOfDirectory(atPath: root.path).sorted()
+            #expect(throws: CatalogueExport.Failure.self) {
+                try CatalogueExport.export([memberPath], from: adopted, to: out.appendingPathComponent("Export"))
+            }
+            #expect(redirect.fired)
+            #expect(try fm.contentsOfDirectory(atPath: root.path).sorted() == listing)
+            #expect(try fm.contentsOfDirectory(atPath: aside.path).isEmpty)
+            #expect(try snapshotOfFiles(root) == before)
+        }
+    }
+
+    @Test func aMoveIntoTheArchiveWhileTheCopyIsWrittenPublishesNothing() throws {
+        try withRoots { root, out in
+            let fm = FileManager.default
+            let moved = root.appendingPathComponent("Moved")
+            // Reads 1 and 2 scan the archive; read 3 proves the first file just before it is copied.
+            let redirect = Redirect(atRead: 3) { _ in
+                try FileManager.default.moveItem(at: out, to: moved)
+                try FileManager.default.createSymbolicLink(at: out, withDestinationURL: moved)
+            }
+            let adopted = try exportable(root, identify: redirect.identify)
+            let before = try snapshotOfFiles(root)
+            #expect(throws: CatalogueExport.Failure.destinationInsideArchive) {
+                try CatalogueExport.export([memberPath], from: adopted, to: out.appendingPathComponent("Export"))
+            }
+            #expect(redirect.fired)
+            // The staged folder it had made is removed again; the folder the user moved is left as it is.
+            #expect(try fm.contentsOfDirectory(atPath: moved.path).isEmpty)
+            #expect(try snapshotOfFiles(root) == before)
+        }
+    }
+
+    @Test func aLinkedDestinationFolderOutsideTheArchiveStillExports() throws {
+        try withRoots { root, out in
+            let link = out.deletingLastPathComponent().appendingPathComponent("Linked")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: out)
+            let manifest = try CatalogueExport.export([memberPath], from: exportable(root, identify: Self.identify),
+                                                      to: link.appendingPathComponent("Export"))
+            #expect(manifest.files.map(\.path) == [memberPath, ownerPath])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: out.path) == ["Export"])
+        }
+    }
+
+    @Test func anUnchangedOutsideDestinationStillExportsAfterTheRecheck() throws {
+        try withRoots { root, out in
+            let redirect = Redirect { _ in }
+            let destination = out.appendingPathComponent("Export")
+            let manifest = try CatalogueExport.export([memberPath], from: exportable(root, identify: redirect.identify),
+                                                      to: destination)
+            #expect(redirect.fired)
+            #expect(manifest.files.map(\.path) == [memberPath, ownerPath])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: out.path) == ["Export"])
+            try CatalogueExport.verify(manifest, at: destination, against: reader(root).discover(), identify: Self.identify)
+        }
+    }
+
+    private var memberPath: String { "Part.pdf" }
+    private var ownerPath: String { "Original.pdf" }
+
+    /// A split member and its owner, read through `identify`.
+    private func exportable(_ root: URL, identify: @escaping CatalogueReader.IdentifyPDF) throws -> CatalogueReader {
+        try writePDF(owner, named: ownerPath, in: root)
+        try writePDF(member, named: memberPath, in: root)
+        try record(for: owner, owner: owner).write(to: companion(ownerPath, in: root))
+        try record(for: member, owner: owner).write(to: companion(memberPath, in: root))
+        return try CatalogueReader(grantedRoot: root, rootInstanceID: rootID, mode: .adopted, identifyPDF: identify)
+    }
+
+    /// Runs `action` once, at the `atRead`th identity read, then identifies as usual.
+    private final class Redirect: @unchecked Sendable {
+        private let lock = NSLock()
+        private var reads = 0
+        private let atRead: Int
+        private let action: @Sendable (CatalogueAssociation.Occurrence) throws -> Void
+
+        init(atRead: Int = 1, _ action: @escaping @Sendable (CatalogueAssociation.Occurrence) throws -> Void) {
+            self.atRead = atRead
+            self.action = action
+        }
+
+        var fired: Bool { lock.withLock { reads >= atRead } }
+
+        var identify: CatalogueReader.IdentifyPDF {
+            { [self] fd, occurrence in
+                let run = lock.withLock { () -> Bool in
+                    reads += 1
+                    return reads == atRead
+                }
+                if run { try action(occurrence) }
+                return try CatalogueExportTests.identify(fd, occurrence)
+            }
+        }
+    }
+
     @Test func aSharingCopyLeavesOutPersonalStateAndKeepsTheDescription() throws {
         try withRoots { root, out in
             let ownerPath = "Original.pdf"

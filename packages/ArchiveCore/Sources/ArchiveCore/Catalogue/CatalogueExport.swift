@@ -138,23 +138,23 @@ public enum CatalogueExport {
                               contents: Contents = .wholeRecords, now: Date = Date()) throws -> Manifest {
         guard !selectedPaths.isEmpty else { throw Failure.nothingSelected }
         try checkDestination(destination, archive: reader.root)
+        let folder = try DestinationFolder(destination, archive: reader.root)
         let snapshot = reader.discover(including: selectedPaths)
         let plan = try closure(of: selectedPaths, in: snapshot)
 
-        let staging = destination.deletingLastPathComponent()
-            .appendingPathComponent(".archivesuite-export-\(UUID().uuidString)", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)
-        } catch {
-            throw Failure.destinationUnavailable
-        }
+        try folder.recheck()
+        let staging = try folder.makeStaging()
         var published = false
-        defer { if !published { try? FileManager.default.removeItem(at: staging) } }
+        defer { if !published { folder.remove(staging) } }
 
         let manifest: Manifest
         do {
             manifest = try stage(plan, contents: contents, from: reader, into: staging, now: now)
-            try verify(manifest, at: staging, against: snapshot, identify: reader.identifyPDF)
+            try folder.recheck()
+            let copy = try staging.location()
+            try verify(manifest, at: copy, against: snapshot, identify: reader.identifyPDF)
+            // What was read back must be the staged folder, still where it was checked.
+            guard staging.isNamed(by: copy.path) else { throw Failure.destinationUnavailable }
         } catch let failure as Failure {
             throw failure
         } catch is CancellationError {
@@ -164,18 +164,12 @@ public enum CatalogueExport {
             throw Failure.destinationUnavailable
         }
 
-        let outcome = staging.withUnsafeFileSystemRepresentation { from in
-            destination.withUnsafeFileSystemRepresentation { to -> Int32 in
-                guard let from, let to else { return EINVAL }
-                return renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
-            }
-        }
-        guard outcome == 0 else { throw outcome == EEXIST ? Failure.destinationExists : Failure.destinationUnavailable }
+        try folder.publish(staging)
         published = true
         return manifest
     }
 
-    static func stage(_ plan: Plan, contents: Contents, from reader: CatalogueReader, into staging: URL,
+    static func stage(_ plan: Plan, contents: Contents, from reader: CatalogueReader, into staging: Staging,
                       now: Date) throws -> Manifest {
         var files: [File] = []
         for (path, role) in plan.order {
@@ -199,7 +193,7 @@ public enum CatalogueExport {
             omitted: contents == .disclosureLimited ? omittedFromSharing : [], createdAt: now, note: note,
             originName: reader.root.lastPathComponent, originRootInstanceID: reader.rootInstanceID,
             files: files, context: context)
-        try write(try manifest.encoded(), to: staging.appendingPathComponent(manifestName))
+        try staging.write(try manifest.encoded(), at: manifestName)
         return manifest
     }
 
@@ -270,11 +264,10 @@ public enum CatalogueExport {
     // MARK: - Copying
 
     static func copy(_ facts: ItemFacts.FileFacts, role: Role, contents: Contents, from reader: CatalogueReader,
-                     into staging: URL) throws -> File {
+                     into staging: Staging) throws -> File {
         let occurrence = facts.pair.occurrence
         let path = occurrence.relativePath
-        let target = staging.appendingPathComponent(path)
-        let folder = target.deletingLastPathComponent()
+        let folder = (path as NSString).deletingLastPathComponent
         do {
             return try reader.withOccurrence(occurrence) { _, parent, filename in
                 try reader.withProvenPDF(filename, in: parent, at: occurrence, expectedBase: facts) { pdf, _ in
@@ -289,9 +282,8 @@ public enum CatalogueExport {
                         exported.revision = UUID()
                         exported.json = try sharingRecord(record, revision: exported.revision)
                     }
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let pdfDigest = try copyFile(pdf, to: target, expectedSize: nil)
-                    try write(exported.json, to: folder.appendingPathComponent(companionName))
+                    let pdfDigest = try copyFile(pdf, into: staging, at: path, expectedSize: nil)
+                    try staging.write(exported.json, at: (folder as NSString).appendingPathComponent(companionName))
                     let preservation = try copyPreservation(of: record, beside: path, in: parent,
                                                             from: reader, into: staging)
                     return File(path: path, role: role, fileID: record.fileID, contentRevision: record.contentRevision,
@@ -313,7 +305,7 @@ public enum CatalogueExport {
 
     /// The `Preservation/<document>/<file>/` map and originals beside the PDF, verified as they are copied.
     static func copyPreservation(of record: CatalogueRecord, beside path: String, in parent: CatalogueReadDirectory.Entry,
-                                 from reader: CatalogueReader, into staging: URL) throws -> [String] {
+                                 from reader: CatalogueReader, into staging: Staging) throws -> [String] {
         guard let digest = record.preservationManifestSHA256 else { return [] }
         let base = (path as NSString).deletingLastPathComponent
         var documents: [UUID] = []
@@ -324,7 +316,6 @@ public enum CatalogueExport {
         for document in documents {
             let components = PreservationCopy.folderComponents(documentID: document, fileID: record.fileID)
             let relativeFolder = ([base].filter { !$0.isEmpty } + components).joined(separator: "/")
-            let target = staging.appendingPathComponent(relativeFolder, isDirectory: true)
             do {
                 try reader.directory.withParent(components[...], in: parent) { folder in
                     let map = try reader.directory.withFile(PreservationCopy.manifestName, in: folder, artifact: .companion) {
@@ -339,8 +330,7 @@ public enum CatalogueExport {
                     } catch {
                         throw Failure.preservation(path: path)
                     }
-                    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-                    try write(map, to: target.appendingPathComponent(PreservationCopy.manifestName))
+                    try staging.write(map, at: relativeFolder + "/" + PreservationCopy.manifestName)
                     copied.append(relativeFolder + "/" + PreservationCopy.manifestName)
                     for index in manifest.sources.indices {
                         let name = manifest.storedName(at: index)
@@ -348,7 +338,8 @@ public enum CatalogueExport {
                         let written: Data
                         do {
                             written = try reader.directory.withFile(name, in: folder, artifact: .companion) {
-                                try copyFile($0, to: target.appendingPathComponent(name), expectedSize: fingerprint.byteCount)
+                                try copyFile($0, into: staging, at: relativeFolder + "/" + name,
+                                             expectedSize: fingerprint.byteCount)
                             }
                         } catch let reason as ItemFacts.Unavailable {
                             if case .offline = reason { throw Failure.unavailable(path: path, .offline(.companion)) }
@@ -367,7 +358,7 @@ public enum CatalogueExport {
     }
 
     /// Each folder record on the way from the root to every exported file, copied verbatim.
-    static func copyContext(for paths: [String], from reader: CatalogueReader, into staging: URL) throws -> [String] {
+    static func copyContext(for paths: [String], from reader: CatalogueReader, into staging: Staging) throws -> [String] {
         var folders: [[String]] = [[]]
         for path in paths {
             let parts = (CatalogueReader.pathComponents(path) ?? []).dropLast()
@@ -392,10 +383,7 @@ public enum CatalogueExport {
                                             try readSmall($0)
                                         }
                                         let relative = (folder + [metadataDirectory, name]).joined(separator: "/")
-                                        let target = staging.appendingPathComponent(relative)
-                                        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(),
-                                                                                withIntermediateDirectories: true)
-                                        try write(bytes, to: target)
+                                        try staging.write(bytes, at: relative)
                                         copied.append(relative)
                                     } catch ItemFacts.Unavailable.missing {
                                         continue
@@ -526,9 +514,14 @@ public enum CatalogueExport {
         guard destination.isFileURL, !destination.lastPathComponent.isEmpty else { throw Failure.destinationUnavailable }
         var info = stat()
         guard lstat(destination.path, &info) != 0, errno == ENOENT else { throw Failure.destinationExists }
+        try checkOutside(destination.deletingLastPathComponent(), archive: archive)
+    }
+
+    /// `folder` is not the archive and does not lie inside it, compared by device and inode up to `/`.
+    static func checkOutside(_ folder: URL, archive: URL) throws {
         var root = stat()
         guard stat(archive.path, &root) == 0 else { throw Failure.destinationUnavailable }
-        var folder = destination.deletingLastPathComponent().resolvingSymlinksInPath()
+        var folder = folder.resolvingSymlinksInPath()
         while true {
             var current = stat()
             guard stat(folder.path, &current) == 0 else { throw Failure.destinationUnavailable }
@@ -557,14 +550,12 @@ public enum CatalogueExport {
         return bytes
     }
 
-    /// Copy from offset zero of an open, verified file into a new file. Returns the SHA-256 of what was written.
+    /// Copy from offset zero of an open, verified file into a new staged file. Returns the SHA-256 of what was written.
     /// A read that does not match the opened file's size reports `invalid(.pdf)`, which the caller names.
-    static func copyFile(_ entry: CatalogueReadDirectory.Entry, to target: URL, expectedSize: Int64?) throws -> Data {
+    static func copyFile(_ entry: CatalogueReadDirectory.Entry, into staging: Staging, at relative: String,
+                         expectedSize: Int64?) throws -> Data {
         if let expectedSize, entry.info.st_size != off_t(expectedSize) { throw ItemFacts.Unavailable.invalid(.pdf) }
-        let output = target.withUnsafeFileSystemRepresentation { path in
-            path.map { raw in open(raw, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644) } ?? -1
-        }
-        guard output >= 0 else { throw Failure.destinationUnavailable }
+        let output = try staging.create(relative)
         defer { close(output) }
         var hash = SHA256()
         var offset: off_t = 0
@@ -590,11 +581,194 @@ public enum CatalogueExport {
         return Data(hash.finalize())
     }
 
-    static func write(_ data: Data, to target: URL) throws {
-        do {
-            try data.write(to: target, options: [.withoutOverwriting])
-        } catch {
-            throw Failure.destinationUnavailable
+    // MARK: - The destination folder (S-201)
+
+    /// The folder the export is created in, held open from the check to publication. The staged copy is created,
+    /// filled and published relative to this descriptor, so a path that changes after the check cannot send a write
+    /// elsewhere. `recheck` runs before staging, before the copy is read back, and on both sides of publication.
+    final class DestinationFolder {
+        let descriptor: Int32
+        let name: String
+        private let chosen: URL
+        private let archive: URL
+        private let identity: (dev: dev_t, ino: ino_t)
+
+        init(_ destination: URL, archive: URL) throws {
+            chosen = destination.deletingLastPathComponent()
+            name = destination.lastPathComponent
+            self.archive = archive
+            let fd = Darwin.open(chosen.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+            var info = stat()
+            guard fd >= 0, fstat(fd, &info) == 0 else {
+                if fd >= 0 { close(fd) }
+                throw Failure.destinationUnavailable
+            }
+            descriptor = fd
+            identity = (info.st_dev, info.st_ino)
+            try recheck()
         }
+
+        deinit { close(descriptor) }
+
+        /// The folder's real location is outside the archive, and the chosen path still names it.
+        func recheck() throws {
+            guard let real = CatalogueExport.path(of: descriptor) else { throw Failure.destinationUnavailable }
+            try checkOutside(URL(fileURLWithPath: real, isDirectory: true), archive: archive)
+            try checkOutside(chosen, archive: archive)
+            var named = stat()
+            guard stat(chosen.path, &named) == 0, named.st_dev == identity.dev, named.st_ino == identity.ino else {
+                throw Failure.destinationUnavailable
+            }
+        }
+
+        /// A new hidden folder beside the destination, opened without following a link.
+        func makeStaging() throws -> Staging {
+            let stagingName = ".archivesuite-export-\(UUID().uuidString)"
+            guard mkdirat(descriptor, stagingName, 0o755) == 0 else { throw Failure.destinationUnavailable }
+            let fd = openat(descriptor, stagingName, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            var info = stat()
+            guard fd >= 0, fstat(fd, &info) == 0 else {
+                if fd >= 0 { close(fd) }
+                unlinkat(descriptor, stagingName, AT_REMOVEDIR)
+                throw Failure.destinationUnavailable
+            }
+            // Each file the copy creates rechecks first, so a move into the archive meanwhile stops it at once.
+            return Staging(descriptor: fd, name: stagingName, identity: (info.st_dev, info.st_ino)) { [unowned self] in
+                try recheck()
+            }
+        }
+
+        /// Give the staged folder the destination's name without replacing anything. If the folder turns out to
+        /// have moved into the archive in the instant before the rename, the published copy is removed again.
+        func publish(_ staging: Staging) throws {
+            try recheck()
+            guard staging.isEntry(staging.name, in: descriptor) else { throw Failure.destinationUnavailable }
+            guard renameatx_np(descriptor, staging.name, descriptor, name, UInt32(RENAME_EXCL)) == 0 else {
+                throw errno == EEXIST ? Failure.destinationExists : Failure.destinationUnavailable
+            }
+            do {
+                try recheck()
+            } catch Failure.destinationInsideArchive {
+                removeTree(name, in: descriptor, expected: staging.identity)
+                throw Failure.destinationInsideArchive
+            } catch {
+                // Published outside the archive; the folder was only renamed or replaced at the chosen path since.
+            }
+        }
+
+        /// Remove an unpublished staged folder, only while its name here is still that folder.
+        func remove(_ staging: Staging) {
+            removeTree(staging.name, in: descriptor, expected: staging.identity)
+        }
+    }
+
+    /// The staged copy, open as a directory. Every file and folder in it is made relative to this descriptor, one
+    /// component at a time, without following a link and without replacing anything.
+    final class Staging {
+        let descriptor: Int32
+        let name: String
+        let identity: (dev: dev_t, ino: ino_t)
+        private let recheck: () throws -> Void
+
+        init(descriptor: Int32, name: String, identity: (dev: dev_t, ino: ino_t), recheck: @escaping () throws -> Void) {
+            self.descriptor = descriptor
+            self.name = name
+            self.identity = identity
+            self.recheck = recheck
+        }
+
+        deinit { close(descriptor) }
+
+        /// A new file at `relative`, with any missing folders on the way. The caller closes it.
+        func create(_ relative: String) throws -> Int32 {
+            let parts = relative.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            guard let file = parts.last, parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+                throw Failure.destinationUnavailable
+            }
+            try recheck()
+            var folder = dup(descriptor)
+            guard folder >= 0 else { throw Failure.destinationUnavailable }
+            defer { close(folder) }
+            for part in parts.dropLast() {
+                guard mkdirat(folder, part, 0o755) == 0 || errno == EEXIST else { throw Failure.destinationUnavailable }
+                let next = openat(folder, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+                guard next >= 0 else { throw Failure.destinationUnavailable }
+                close(folder)
+                folder = next
+            }
+            let output = openat(folder, file, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
+            guard output >= 0 else { throw Failure.destinationUnavailable }
+            return output
+        }
+
+        func write(_ data: Data, at relative: String) throws {
+            let output = try create(relative)
+            defer { close(output) }
+            try data.withUnsafeBytes { raw in
+                var written = 0
+                while written < raw.count {
+                    let step = Darwin.write(output, raw.baseAddress! + written, raw.count - written)
+                    if step < 0, errno == EINTR { continue }
+                    guard step > 0 else { throw Failure.destinationUnavailable }
+                    written += step
+                }
+            }
+        }
+
+        /// Where the staged folder is now, to read it back as its own root.
+        func location() throws -> URL {
+            guard let path = CatalogueExport.path(of: descriptor) else { throw Failure.destinationUnavailable }
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+
+        /// `path` leads to this folder.
+        func isNamed(by path: String) -> Bool {
+            var info = stat()
+            return stat(path, &info) == 0 && info.st_dev == identity.dev && info.st_ino == identity.ino
+        }
+
+        /// `entry` in `parent` is this folder itself, not a link or another item put in its place.
+        func isEntry(_ entry: String, in parent: Int32) -> Bool {
+            var info = stat()
+            return fstatat(parent, entry, &info, AT_SYMLINK_NOFOLLOW) == 0
+                && info.st_dev == identity.dev && info.st_ino == identity.ino
+        }
+    }
+
+    static func path(of descriptor: Int32) -> String? {
+        var bytes = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(descriptor, F_GETPATH, &bytes) == 0 else { return nil }
+        return bytes.withUnsafeBufferPointer { String(validatingCString: $0.baseAddress!) }
+    }
+
+    /// Remove `name` in `parent` and everything under it through descriptors only: a link is removed, never followed.
+    /// With `expected`, nothing is removed unless `name` opens as that very folder.
+    static func removeTree(_ name: String, in parent: Int32, expected: (dev: dev_t, ino: ino_t)? = nil) {
+        let fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else {
+            if expected == nil { unlinkat(parent, name, 0) }
+            return
+        }
+        if let expected {
+            var info = stat()
+            guard fstat(fd, &info) == 0, info.st_dev == expected.dev, info.st_ino == expected.ino else {
+                close(fd)
+                return
+            }
+        }
+        guard let directory = fdopendir(fd) else {
+            close(fd)
+            return
+        }
+        var names: [String] = []
+        while let entry = readdir(directory) {
+            let child = withUnsafeBytes(of: entry.pointee.d_name) { raw in
+                String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
+            }
+            if child != ".", child != ".." { names.append(child) }
+        }
+        for child in names { removeTree(child, in: dirfd(directory)) }
+        closedir(directory)
+        unlinkat(parent, name, AT_REMOVEDIR)
     }
 }
