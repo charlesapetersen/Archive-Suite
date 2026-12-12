@@ -36,9 +36,15 @@ def native(tool, state, operation, value):
         except subprocess.TimeoutExpired:
             raise RuntimeError(f"Processor {operation} timed out. Completed checkpoints remain available.") from None
         if result.returncode:
-            with (state / "native-errors.log").open("ab") as log:
-                log.write(result.stderr + b"\n")
-            raise RuntimeError(f"Processor {operation} failed. See the private native-errors log.")
+            status = (f"killed by signal {-result.returncode}" if result.returncode < 0
+                      else f"exited with status {result.returncode}")
+            message = f"Processor {operation} {status}."
+            try:
+                with (state / "native-errors.log").open("ab") as log:
+                    log.write(message.encode() + b"\n" + result.stderr + b"\n")
+            except OSError as error:
+                raise RuntimeError(f"{message} Could not write the private native-errors log.") from error
+            raise RuntimeError(f"{message} See the private native-errors log.")
         return json.loads(result.stdout)
 
 

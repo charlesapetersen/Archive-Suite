@@ -21,6 +21,24 @@ from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
+    def test_native_signal_is_reported_even_without_stderr(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            interrupted = subprocess.CompletedProcess(["scratch"], -9, stdout=b"", stderr=b"")
+            with patch("pages.subprocess.run", return_value=interrupted):
+                with self.assertRaisesRegex(RuntimeError, "Processor assemble killed by signal 9"):
+                    native("scratch", state, "assemble", {})
+            self.assertIn("Processor assemble killed by signal 9", (state / "native-errors.log").read_text())
+
+    def test_native_status_survives_an_unwritable_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            (state / "native-errors.log").mkdir()
+            failed = subprocess.CompletedProcess(["scratch"], 1, stdout=b"", stderr=b"private detail")
+            with patch("pages.subprocess.run", return_value=failed):
+                with self.assertRaisesRegex(RuntimeError, "Processor assemble exited with status 1"):
+                    native("scratch", state, "assemble", {})
+
     def test_classification_uses_a_bounded_native_call(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
