@@ -281,20 +281,20 @@ ALLOW=(
   # Both the copy identity and digest must match the staged name before a journal is created.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CataloguePairFiler.swift${SEP}result = fcopyfile(input, output, state, copyfile_flags_t(COPYFILE_ALL))"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CataloguePairFiler.swift${SEP}guard renameatx_np(parent, source, parent, target, UInt32(RENAME_EXCL)) == 0 else {"
-  # W49.storage-export, pinned by W50.rc2-core-s201-verify: the catalogue pair and subset export holds the checked
-  # destination folder open (`CatalogueExport.DestinationFolder`) and makes a new hidden staging folder in it, every
-  # staged folder and file relative to that descriptor, one component at a time, exclusive and without following a
-  # link. Before each file, before reading the copy back and on both sides of the RENAME_EXCL publication it rechecks
-  # that the folder's real location and the chosen path lie outside the archive (device and inode) and still name the
-  # held folder. Removal is descriptor-only and only of the staged or just-published folder, matched by device and
-  # inode. The archive is only read, through `CatalogueReadDirectory` (`CatalogueExportTests`).
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard mkdirat(descriptor, stagingName, 0o755) == 0 else { throw Failure.destinationUnavailable }"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}unlinkat(descriptor, stagingName, AT_REMOVEDIR)"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard renameatx_np(descriptor, staging.name, descriptor, name, UInt32(RENAME_EXCL)) == 0 else {"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}guard mkdirat(folder, part, 0o755) == 0 || errno == EEXIST else { throw Failure.destinationUnavailable }"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}let output = openat(folder, file, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}if expected == nil { unlinkat(parent, name, 0) }"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}unlinkat(parent, name, AT_REMOVEDIR)"
+  # W50.rc3-bound-write: `ApprovedDirectory`, the ONE approved-destination writer for ArchiveCore, the Reader and Notes.
+  # It holds a user-approved folder open from its check to the last write; every mutation is relative to that
+  # descriptor, one plain name (no `/`, `.`, `..`), exclusive (O_EXCL, mkdirat, RENAME_EXCL), never following a link.
+  # Before each one it rechecks the held identity (device, inode, birth time), that the chosen path (or the parent's
+  # entry) still names it, and the caller's location rule on its real path. Removal is only of what it just made
+  # (matched by identity) or of a staged tree matched by identity, through descriptors, never following a link
+  # (`ApprovedDirectoryTests`). Its users: the catalogue export (S-201), …
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(descriptor, name, directory ? AT_REMOVEDIR : 0)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}let file = openat(descriptor, name, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}guard mkdirat(descriptor, name, mode) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}guard renameatx_np(descriptor, name, target.descriptor, destination, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(descriptor, name, AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(parent, child, AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(parent, child, 0)"
   # W49.reader-combine-segments: private export staging outside protected archive directories.
   # Exclusive children and final directory, with cleanup limited to entries created by this run.
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }"
