@@ -1,11 +1,13 @@
 // W46.enh-dewarp helper: the Apple half of the dewarp test.
 //
 //   segbench-dewarp quad <jobs.tsv>     "<image>\t<out.json>": DetectDocumentSegmentation's page quad
+//   segbench-dewarp quad-upright <jobs.tsv>  the same request using the Processor's upright thumbnail decode
 //   segbench-dewarp lines <jobs.tsv>    "<image>\t<out.json>": Vision text, line quads and word boxes
 //   segbench-dewarp encode <jobs.tsv>   "<image>\t<out.jpg>\t<max px>\t<quality>": the app's OCR encoder
 //
 // Every coordinate is normalised to the image, origin top-left, y down, in the image's stored pixel order (no
-// EXIF transform, as segbench-ocr and the panel's frozen images). `lines` uses segbench-ocr's settings (the app's
+// EXIF transform, as segbench-ocr and the panel's frozen images), except `quad-upright`, which uses upright
+// pixel order. `lines` uses segbench-ocr's settings (the app's
 // VisionClient: .accurate, language correction on, en-US), so its lines joined by newlines are segbench-ocr's text.
 // `encode` copies ImageEncoding.loadImageAsJPEG (thumbnail decode to the cap, never upscale, the small-JPEG fast
 // path), with the quality as a parameter so the bench's settings can go through the same code. An existing output is
@@ -15,19 +17,32 @@ import Vision
 import ImageIO
 import CoreGraphics
 
-func loadCG(_ url: URL) throws -> CGImage {
-    guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-          let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
-        throw NSError(domain: "segbench", code: 1, userInfo: [NSLocalizedDescriptionKey: "image load failed"])
+func loadCG(_ url: URL, upright: Bool = false) throws -> CGImage {
+    let failure = NSError(domain: "segbench", code: 1, userInfo: [NSLocalizedDescriptionKey: "image load failed"])
+    guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { throw failure }
+    let decoded: CGImage?
+    if upright {
+        // Match PageKindClassifier.loadImage even when the source has no EXIF rotation: S-239's
+        // Vision confidence changes with the decode path.
+        guard let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? Int,
+              let height = props[kCGImagePropertyPixelHeight] as? Int else { throw failure }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: max(width, height)]
+        decoded = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary)
+    } else {
+        decoded = CGImageSourceCreateImageAtIndex(src, 0, nil)
     }
+    guard let image = decoded else { throw failure }
     return image
 }
 
 // Vision's normalised points have their origin bottom-left.
 func pt(_ p: CGPoint) -> [Double] { [Double(p.x), 1 - Double(p.y)] }
 
-func quad(_ url: URL) throws -> [String: Any] {
-    let image = try loadCG(url)
+func quad(_ url: URL, upright: Bool) throws -> [String: Any] {
+    let image = try loadCG(url, upright: upright)
     let request = VNDetectDocumentSegmentationRequest()
     try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
     var out: [String: Any] = ["width": image.width, "height": image.height]
@@ -109,9 +124,9 @@ func write(_ data: Data, to out: URL) throws {
 }
 
 let args = CommandLine.arguments
-guard args.count == 3, ["quad", "lines", "encode"].contains(args[1]),
+guard args.count == 3, ["quad", "quad-upright", "lines", "encode"].contains(args[1]),
       let jobs = try? String(contentsOfFile: args[2], encoding: .utf8) else {
-    FileHandle.standardError.write("usage: segbench-dewarp quad|lines|encode <jobs.tsv>\n".data(using: .utf8)!)
+    FileHandle.standardError.write("usage: segbench-dewarp quad|quad-upright|lines|encode <jobs.tsv>\n".data(using: .utf8)!)
     exit(2)
 }
 var failed = 0, done = 0, skipped = 0
@@ -129,8 +144,10 @@ for line in jobs.split(separator: "\n") {
                     throw NSError(domain: "segbench", code: 2, userInfo: [NSLocalizedDescriptionKey: "encode failed"])
                 }
                 try write(data, to: out)
-            default:
-                let obj = args[1] == "quad" ? try quad(src) : try lines(src)
+            case "lines":
+                try write(try JSONSerialization.data(withJSONObject: lines(src), options: [.sortedKeys]), to: out)
+            default: // quad or quad-upright
+                let obj = try quad(src, upright: args[1] == "quad-upright")
                 try write(try JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]), to: out)
             }
         }

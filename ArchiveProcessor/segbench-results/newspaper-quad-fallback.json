@@ -2,7 +2,7 @@
  "real5": {
   "skew": {
    "pages": 155,
-   "quad_found": 155,
+   "estimated_quad_found": 155,
    "lowest_confidence": 0.5723992586135864,
    "means": {
     "whole": 0.9127727419354839,
@@ -44,7 +44,7 @@
   },
   "warp": {
    "pages": 155,
-   "quad_found": 155,
+   "estimated_quad_found": 155,
    "lowest_confidence": 0.7446518540382385,
    "means": {
     "whole": 0.8799095225806451,
@@ -88,31 +88,31 @@
  "clippings": {
   "pages": 19,
   "app_fallbacks": 4,
-  "rule_agrees": 18,
+  "confidence_decode": "app upright thumbnail",
   "fails": [
    {
     "page": "n033",
     "app_fallback": "geometry",
-    "confidence": 0.9900000095367432,
-    "rule_found": true
+    "confidence": 0,
+    "passes_confidence": false
    },
    {
     "page": "n064",
     "app_fallback": "geometry",
     "confidence": 0,
-    "rule_found": false
+    "passes_confidence": false
    },
    {
     "page": "n072",
     "app_fallback": "geometry",
     "confidence": 0,
-    "rule_found": false
+    "passes_confidence": false
    },
    {
     "page": "n077",
     "app_fallback": "geometry",
     "confidence": 0,
-    "rule_found": false
+    "passes_confidence": false
    }
   ],
   "pair": {

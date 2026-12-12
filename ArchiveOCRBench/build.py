@@ -121,6 +121,7 @@ LAYOUT_PARTITION = RESULTS / "layout-partition-score.json"  # W46.layout-partiti
 LAYOUT_PARTITION_FIX = RESULTS / "layout-partition-fix.json"  # W46.layout-partition-fix: the fixed partition, same reads
 NEWSPAPER_OUTSIDE = RESULTS / "newspaper-outside-lines.json"  # W46.p22-newspaper-outside-lines: the outside lines, end to end
 LAYOUT_PHOTO_NEWS = RESULTS / "layout-photo-newspapers.json"  # W46.layout-photo-newspapers: the app's plans on 19 photographed clippings
+NEWSPAPER_QUAD_FALLBACK = RESULTS / "newspaper-quad-fallback.json"
 RERUN_NOISE = RESULTS / "ocr-rerun-noise.json"  # W46.ocr-rerun-noise: ocr_rerun_noise.py report, the 96 read three times
 LOOPS = PUBLIC / "loop-rerun-20261021.json"  # W46.ocr-loops: corpus/loop_rerun.py report, the capped pages read again
 REGIONS = PUBLIC / "regions-20261021.json"  # W46.ocr-regions: whole page, detector regions and overlapping tiles
@@ -1602,10 +1603,16 @@ def layout_photo_news():
     keep = ("n", "nes", "recall", "precision", "fallbacks", "capped", "requests", "seconds")
     vs = {k.split("|")[0]: [100 * d["paired"][k]["nes"][x] for x in ("delta", "lo", "hi")]
           for k in ("pp|whole", "yolo|whole", "routed|whole")}
-    return {"arms": {a: {k: e[k] for k in keep} for a, e in d["arms"].items()}, "vs_whole": vs,
+    out = {"arms": {a: {k: e[k] for k in keep} for a, e in d["arms"].items()}, "vs_whole": vs,
             "pp_vs_yolo": [100 * d["paired"]["pp|yolo"]["nes"][x] for x in ("delta", "lo", "hi")]
             if "pp|yolo" in d["paired"] else None,
             "pages": d["pages"], "kind_newspapers": d["plans"]["pp"]["kind_newspapers"]}
+    if NEWSPAPER_QUAD_FALLBACK.exists():
+        fallback = json.loads(NEWSPAPER_QUAD_FALLBACK.read_text())["clippings"]
+        if fallback.get("confidence_decode") == "app upright thumbnail":
+            out["quad_fallbacks"] = fallback["app_fallbacks"]
+            out["quad_fallbacks_below_confidence"] = sum(not row["passes_confidence"] for row in fallback["fails"])
+    return out
 
 
 def layout_partition():

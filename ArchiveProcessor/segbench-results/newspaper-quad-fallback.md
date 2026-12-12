@@ -7,32 +7,32 @@ W46.layout-photo-newspapers' 19 clippings. $0.
 
 ## What this says
 
-- **On Real5 the fallback never fires, so it costs nothing there and proves nothing.** The app's quad rule (Vision's document segmentation at confidence 0.5 or more, the correction at most twice the page) finds the page on 155 of 155 Skew and 155 of 155 Warping photographs (lowest confidence 0.57 and 0.74). The candidate is the quad plan on every page: +0.0 [+0.0, +0.0] on Skew, +0.0 [+0.0, +0.0] on Warping. The quad's lift on Skew (+7.4 [+4.9, +10.0]) is kept whole. The rule here is a reproduction: on the clippings it matched the app's plan dump on 18 of 19 pages (the app refused one confident quad), so the app may refuse a few Real5 pages the rule accepts; on those the candidate gives the next bullet's figure.
-- **Where it would fire on pages like these, it would lose to today's fallback.** On the uncorrected photographs the no-quad plan scores -9.5 [-13.3, -5.8] against the whole page on Skew (under it on 109 of 155) and -2.9 [-7.0, +1.3] on Warping. Skewed modern print is where the quad matters, and there the whole page is the better fallback.
-- **On the clippings it ties.** The app's quad fails on 4 of 19 clippings; the no-quad plan there gives +1.8 [-5.7, +11.5] strict NES and +5.1 [-0.3, +15.4] recall over the 19 pages (W46.layout-photo-newspapers). 3 of the 4 failures have no Vision page edge at confidence 0.5 (a clipping filling the frame); the other had a confident near-full-frame quad the app's correction still refused (cause not traced).
+- **The Real5 routing estimate gives the quad plan to every page.** The stored-pixel Vision results and estimated correction sizes pass on 155 of 155 Skew and 155 of 155 Warping photographs (lowest confidence 0.57 and 0.74). The app's upright decode and Core Image rendering were not run on Real5, so its actual fallback frequency is unknown. The measured quad plan's lift over the no-quad plan on Skew is +7.4 [+4.9, +10.0].
+- **The whole-page fallback scores higher on the Real5 Skew set.** On the uncorrected photographs the no-quad plan scores -9.5 [-13.3, -5.8] against the whole page on Skew (under it on 109 of 155) and -2.9 [-7.0, +1.3] on Warping. These figures compare the two fallback strategies across each complete condition.
+- **On the clippings it ties.** The app's quad fails on 4 of 19 clippings; the no-quad plan there gives +1.8 [-5.7, +11.5] strict NES and +5.1 [-0.3, +15.4] recall over the 19 pages (W46.layout-photo-newspapers). 4 of the 4 failures have no Vision quad at confidence 0.5 on the app's upright decode. For n033 the stored-pixel decode gave the same corners at 0.99 and the upright decode gave 0.00. The cached corners rendered at 1,940 × 2,747 pixels (1.062× the original area), so the refusal came at the confidence gate (S-239).
 - **Verdict: not proposed.** A tie on four clippings against a 9.5-point loss on the kind of photograph the quad exists for (if its quad failed) does not justify changing the fallback; the whole page stays. The clippings' larger gap is the gate (W52.newspaper-photo-kind-gate), not this fallback. Where the quad is found, the no-quad plan still reads more of the clippings' agreed words (+7.7 recall): it covers more of the lines (91.5% against 85.6%, 68 outside crops against 24), so the quad trims text near a clipping's edge. Skipping the quad needs the gate to know a clipping, so that comparison is folded into W52.newspaper-clipping-column-gate's re-fit rather than filed alone. No app item filed.
 
 ## Real5 (GLM-OCR, strict NES)
 
-| condition | pages | quad found (app rule) | whole | no-quad plan | quad plan | today | candidate | candidate − today | no-quad plan − whole |
+| condition | pages | estimated quads | whole | no-quad plan | quad plan | estimated today | estimated candidate | estimated difference | no-quad plan − whole |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Skew | 155 | 155 | 91.3 | 81.7 | 89.1 | 89.1 | 89.1 | +0.0 [+0.0, +0.0] | -9.5 [-13.3, -5.8] |
 | Warping | 155 | 155 | 88.0 | 85.1 | 85.9 | 85.9 | 85.9 | +0.0 [+0.0, +0.0] | -2.9 [-7.0, +1.3] |
 
 ## The clippings whose quad the app refused
 
-| page | app fallback | Vision quad confidence | app rule here |
-|---|---|---:|---|
-| n033 | geometry | 0.99 | found |
-| n064 | geometry | 0.00 | not found |
-| n072 | geometry | 0.00 | not found |
-| n077 | geometry | 0.00 | not found |
+| page | app fallback | Vision confidence on upright decode |
+|---|---|---:|
+| n033 | geometry | 0.00 |
+| n064 | geometry | 0.00 |
+| n072 | geometry | 0.00 |
+| n077 | geometry | 0.00 |
 
 ## Measurement card
 
 - **Truth:** Real5's published transcriptions (layout-photo.md); the clippings' provisional model-agreed truth (W46.layout-photo-newspapers). No new reading.
 - **Selection:** all of Real5's Skew and Warping pages; all 19 clippings. No tested route chose a page.
-- **Comparison:** same reader, image and settings per set; the quad found is the app's rule applied to the same Vision request's result (checked against the app's own plan dump on the clippings).
+- **Comparison:** same reader, image and settings per set. Clipping fallbacks come from the app plan dump and confidence uses the app's decode path. Real5 routing uses stored-pixel quads and estimated correction sizes.
 - **Noise:** paired page bootstraps (ocr_panel_score.paired). Real5 and the clippings use different readers and are never pooled.
-- **Scope:** Real5 is modern print, not newspapers; the counterfactual assumes a newspaper photograph whose quad failed behaves like a skewed Real5 page, which these pages cannot test (none fails).
+- **Scope:** Real5 is modern print. Its no-quad comparison measures the fallback strategies on all pages in each condition. The actual set of pages that would fall back in the app is unknown.
 

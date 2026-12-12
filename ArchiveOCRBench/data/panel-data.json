@@ -84505,7 +84505,9 @@
    11.096511849388099
   ],
   "pages": 19,
-  "kind_newspapers": 2
+  "kind_newspapers": 2,
+  "quad_fallbacks": 4,
+  "quad_fallbacks_below_confidence": 4
  },
  "dewarp_real5": {
   "pages": 155,

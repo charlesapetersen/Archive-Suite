@@ -1059,9 +1059,10 @@ PaddleOCR-VL 1.6 4-bit reader:
   which `usesRegions` never plans; untagged, the column rule's 200-line floor still passes only 2 of 19 (median 118
   lines). PP-DocLayoutV3's plan scores 76.0 against 57.3 for the whole page (+18.7 [+6.8, +31.8], an upper bound since
   the bench loop has no repetition guard); `segbench-results/newspaper-photo-kind-gate.md` (queued: W52.newspaper-clipping-column-gate).
-- **The quad is not found on 4 of 19**, which the app then reads whole; on these clippings the no-quad plan ties the
-  quad plan on strict NES and reads more of the agreed words. Reading the no-quad plan there instead ties on the
-  clippings (+1.8 strict) and, on skewed photographs like Real5's, would lose 9.5 to the whole page
+- **Four of 19 fail the quad's confidence check on the app's upright image and are read whole.** S-239 traced
+  n033 to the image decode used by the benchmark. Vision scored the same corners 0.00 on the app's upright
+  image and 0.99 on the stored-pixel decode. Using the no-quad plan where the quad fails ties on the clippings
+  (+1.8 strict NES). Across Real5 Skew, the no-quad plan scores 9.5 points below reading the whole page
   (`segbench-results/newspaper-quad-fallback.md`) (accepted: measured, W52.newspaper-quad-fallback-noquad, 2026-12-09).
 - **The whole-page read-poorly check over-flags photographs.** Vision on 3 x 3 tiles at 0.20 flagged 4 of 11 good
   whole readings of these clippings (caught 7 of 8 poor); the region check flagged 0 of 14 good plan readings (caught
