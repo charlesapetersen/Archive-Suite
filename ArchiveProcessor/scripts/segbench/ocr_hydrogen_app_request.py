@@ -10,8 +10,8 @@ $0 of real money), not OpenRouter. Two subscription arms on the same frozen 96:
   app    the app's prompt, upload JPEG and parser (ocr_app_request.swift, compiled from the shipped sources)
   panel  the cloud panel's transcription prompt on its frozen 2,400 px JPEG, parsed as the panel parses it
 
-`app - panel` is the request's effect on one model and route; `panel` against the cached AI Studio Hydrogen reading
-(W46.gemini4-hydrogen-96) is the route's. Gemini 3.8 Flash's cached cloud-panel reading is the incumbent, read with the
+`app - panel` compares two request shapes on one subscription. The cached AI Studio Hydrogen reading
+(W46.gemini4-hydrogen-96) supplies a second comparison on the panel request. Gemini 3.8 Flash's cached cloud-panel reading is the incumbent, read with the
 panel request; the subscription does not serve 3.8 Flash, so no 3.8 Flash reading with the app's request exists here.
 
     python3 ocr_hydrogen_app_request.py prepare
@@ -24,6 +24,7 @@ Images and replies stay in the bench cache; segbench-results gets scores and cou
 from __future__ import annotations
 
 import argparse
+import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -48,6 +49,10 @@ TOOL = CACHE / "ocr-app-request"
 MODEL = HP.MODEL
 OUT = H96.RESULTS / "hydrogen-app-request-96"
 TIE = 0.49   # ocr-rerun-noise.md's rule, as gemini4-hydrogen-96 applies it
+LABEL = "gemini4-hydrogen-app"   # ArchiveOCRBench route id
+# The chart price is an estimate: the subscription bills nothing, and agy's own preamble inflates its token counts. It is
+# W46.gemini4-hydrogen-96's billed AI Studio rate for the same model at Low on the same pages (gemini4-hydrogen-96.md).
+EST_PER_PAGE = 0.01139
 
 
 def jobs():
@@ -176,8 +181,9 @@ def report():
     names = {"app": "Hydrogen, app request (subscription)", "panel": "Hydrogen, panel request (subscription)",
              "gemini4-hydrogen": "Hydrogen, panel request (AI Studio API)",
              "gemini3.8-flash": "Gemini 3.8 Flash, panel request (OpenRouter)"}
-    nes = {r: {j["id"]: S.score(truth[j["id"].split("-")[0]], t or "")["nes"] for j in js for t in [readings[r][j["id"]]]}
-           for r in readings}
+    scored = {r: {j["id"]: S.score(truth[j["id"].split("-")[0]], readings[r][j["id"]] or "") for j in js}
+              for r in readings}
+    nes = {r: {i: v["nes"] for i, v in scored[r].items()} for r in readings}
     ok = {r: {i: readings[r][i] is not None for i in nes[r]} for r in readings}
     mean = lambda xs: sum(xs) / len(xs) if xs else float("nan")
 
@@ -225,8 +231,85 @@ def report():
                    for arm in ("app", "panel")},
         "median_seconds": {arm: statistics.median(r["wall_s"] for r in recs[arm].values()) for arm in ("app", "panel")},
     }
+    detail = [{**scored["app"][i], "ok": ok["app"][i], "kind": kinds[i.split("-")[0]], "cost": 0} for i in ids]
+    out["app_aggregate"] = S.aggregate(detail)
+    with (OUT.parent / (OUT.name + "-groups.csv")).open("w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["route", "attribute", "value", "n", "ok", "nes", "chrf", "miss", "add", "words", "cost"])
+        for k in sorted({d["kind"] for d in detail}):
+            g = S.aggregate([d for d in detail if d["kind"] == k])
+            w.writerow([LABEL, "kind", k, g["n"], g["ok"], g["nes"], g["chrf"], g["miss"], g["add"], g["words"], 0])
     OUT.with_suffix(".json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    OUT.with_suffix(".md").write_text(markdown(out))
     print(json.dumps({k: out[k] for k in ("all96", "paired", "app_classifications")}, indent=1))
+
+
+def markdown(o):
+    pct = lambda x: f"{100 * x:.2f}"
+    iv = lambda d: (f"{100 * d['delta']:+.2f} NES points on {d['n']} pages (95% bootstrap {100 * d['lo']:+.2f} to "
+                    f"{100 * d['hi']:+.2f}; permutation p {d['p']:.3f}): **{d['verdict']}**")
+    p, g, a = o["paired"], o["all96"], o["app_aggregate"]
+    order = ("app", "panel", "gemini4-hydrogen", "gemini3.8-flash")
+    short = {"app": "Hydrogen app request, subscription", "panel": "Hydrogen panel request, subscription",
+             "gemini4-hydrogen": "Hydrogen panel request, AI Studio", "gemini3.8-flash": "3.8 Flash panel request"}
+    typed = o["by_kind"]["typewritten"]
+    L = ["# Gemini 4 Hydrogen with the app's OCR request on the owner's 96 (W46.p22-hydrogen-shipped-routes)", "",
+         "The shipped OpenRouter configuration sends `google/gemini-4-hydrogen` the app's classify, rotate and "
+         "transcribe prompt (`OCRPrompt.build`) with a 2,048 px quality-0.85 JPEG (`ImageEncoding.loadImageAsJPEG`) at "
+         "Low reasoning, and keeps the text `OCRPrompt.parseResponse` returns. On the owner's instruction (2026-12-10) "
+         "the check ran on the Google subscription: `agy`, Gemini 4 Hydrogen (Low), $0 of real money, with the prompt, "
+         "upload JPEG and parser compiled from the shipped sources (`scripts/segbench/ocr_app_request.swift`, "
+         "`ocr_hydrogen_app_request.py`). The app encoder received the frozen panel JPEGs. A second subscription arm used "
+         "the panel's transcription prompt on the original 2,400 px panel JPEGs.", "",
+         "## Verdict", "",
+         f"The app's request ties Gemini 3.8 Flash's cloud-panel reading on the pages both answered "
+         f"({iv(p['app_minus_38flash'])}). "
+         f"On this panel it scored lower than the panel request on the same model and subscription route "
+         f"({iv(p['app_minus_panel_subscription'])}), mostly on typewritten pages "
+         f"({pct(typed['app']['nes_answered'])} against {pct(typed['panel']['nes_answered'])}). The subscription and "
+         f"AI Studio readings of the panel request tie ({iv(p['panel_subscription_minus_api'])}). "
+         "The live matched OpenRouter comparison remains unmeasured.", "",
+         "| | " + " | ".join(o["names"][r] for r in order) + " |", "|---|---:|---:|---:|---:|",
+         "| pages answered | " + " | ".join(f"{g[r]['answered']}/{g[r]['pages']}" for r in order) + " |",
+         "| NES on the pages answered | " + " | ".join(pct(g[r]["nes_answered"]) for r in order) + " |",
+         "| NES, all 96 (failure = 0) | " + " | ".join(pct(g[r]["nes_all"]) for r in order) + " |",
+         "| hand pages, NES (16, failure = 0) | " + " | ".join(pct(o["hands16"][r]["nes_all"]) for r in order) + " |", "",
+         f"- App request less 3.8 Flash, failures counted as 0: {iv(p['app_minus_38flash_all'])}.",
+         f"- App request less 3.8 Flash on the 16 hand pages: {iv(p['hands_app_minus_38flash'])}.",
+         f"- App request less the AI Studio panel reading: {iv(p['app_minus_api_panel'])}.", "",
+         "| kind | pages | " + " | ".join(short[r] for r in order) + " |", "|---|---:|---:|---:|---:|---:|"]
+    for k, v in o["by_kind"].items():
+        L.append(f"| {k} | {v['app']['pages']} | " + " | ".join(f"{pct(v[r]['nes_answered'])} ({v[r]['answered']})"
+                                                               for r in order) + " |")
+    t = o["tokens"]["app"]
+    classes = ", ".join(f"{k} {v}" for k, v in o["app_classifications"].items())
+    L += ["", f"The app's header parsed on every page ({classes}; rotation 0 on all, the frozen JPEGs being upright). "
+          f"agy reported {t['thinking_tokens']:,} thinking tokens on the 96 and a median of "
+          f"{o['median_seconds']['app']:.1f} seconds a page; its token counts include the CLI's own preamble.", "",
+          "## Original pages (96, excluding the agreement-only letters)", "",
+          "| route | completed / attempted / 96 | NES % | chrF2 % | words missed % | words added % | kind right % | cost / page |",
+          "|---|---:|---:|---:|---:|---:|---:|---:|",
+          f"| {LABEL} · Antigravity subscription, app OCR request | {a['ok']}/96/96 | {100 * a['nes']:.2f} | "
+          f"{100 * a['chrf']:.2f} | {100 * a['miss']:.2f} | {100 * a['add']:.2f} | — | "
+          f"${EST_PER_PAGE:.5f} (estimate: the AI Studio Hydrogen rate; $0 billed) |", "",
+          "## Measurement card", "",
+          "- **Truth.** The adjudicated 96 (`ocr_panel.TRUTH`, with its corrections and the owner's handwriting sheet). "
+          "Its drafter is Gemini 3.8 Flash reading the panel's transcription prompt, so its layout conventions (tables as "
+          "`|` rows, `*` bullets, no markdown) are the panel request's; the app's request asks for formatting as it "
+          "appears and is scored against them. Hydrogen is a drafter's relative.",
+          "- **Selection.** The frozen 96; no page chosen by a route or by ABBYY text.",
+          "- **Comparison.** One model and route for the two subscription arms; the app arm differs in prompt, upload "
+          "size (2,048 against 2,400 px) and JPEG quality (0.85 against 0.90), and the agy wrapper asks the model to "
+          "read the image file first. The 3.8 Flash and AI Studio Hydrogen rows are cached panel-request readings. No "
+          "3.8 Flash reading with the app's request exists: the subscription does not serve 3.8 Flash, and the owner "
+          "ruled out paid API without asking first. The OpenRouter pin, its 8,192-token cap, temperature and refusal "
+          "mapping remain untested. Each page was read independently.",
+          f"- **Noise.** n = 96, paired page bootstrap (10,000); W46.ocr-rerun-noise's floor, so a gap under {TIE} "
+          "points or an interval across 0 is a tie.",
+          "- **Scope.** The owner's 96 only: Hydrogen itself is already on both sets (W46.ocr-hydrogen-complete), and "
+          "the item asks for the shipped request on the 96. Whether the gap to the panel request comes from the prompt, "
+          "the upload size or the truth's conventions is not settled here.", ""]
+    return "\n".join(L)
 
 
 def main():

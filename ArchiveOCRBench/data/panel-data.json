@@ -41,6 +41,14 @@
    "prior_ocr_truth": false
   },
   {
+   "id": "gemini4-hydrogen-app",
+   "name": "Gemini 4 Hydrogen (app OCR request, subscription, price estimated) (earlier truth)",
+   "panel": "cloud",
+   "std": 11.39,
+   "batch": null,
+   "prior_ocr_truth": true
+  },
+  {
    "id": "qwen3.5-397b",
    "name": "Qwen3.5 397B",
    "panel": "cloud",
@@ -2021,6 +2029,11 @@
      96,
      96
     ],
+    "gemini4-hydrogen-app": [
+     96.26,
+     96,
+     96
+    ],
     "qwen3.5-9b": [
      88.95,
      92,
@@ -2656,6 +2669,11 @@
     ],
     "gemini4-hydrogen": [
      98.92,
+     50,
+     50
+    ],
+    "gemini4-hydrogen-app": [
+     97.45,
      50,
      50
     ],
@@ -3573,6 +3591,11 @@
      28,
      28
     ],
+    "gemini4-hydrogen-app": [
+     96.26,
+     28,
+     28
+    ],
     "qwen3.5-397b": [
      91.75,
      28,
@@ -4484,6 +4507,11 @@
     ],
     "gemini4-hydrogen": [
      94.82,
+     16,
+     16
+    ],
+    "gemini4-hydrogen-app": [
+     95.42,
      16,
      16
     ],
@@ -33562,6 +33590,162 @@
    "unified": 7.26383925
   },
   "unified_parsed": 150
+ },
+ "metadata_hydrogen_textonly": {
+  "exact year": [
+   {
+    "combined": 110,
+    "delta": -0.014814814814814815,
+    "hi": 0.022222222222222223,
+    "lo": -0.05925925925925926,
+    "n": 135,
+    "only_combined": 3,
+    "only_separate": 5,
+    "separate": 112
+   },
+   {
+    "combined": 110,
+    "delta": 0.022222222222222223,
+    "hi": 0.07407407407407407,
+    "lo": -0.02962962962962963,
+    "n": 135,
+    "only_combined": 8,
+    "only_separate": 5,
+    "separate": 107
+   }
+  ],
+  "month": [
+   {
+    "combined": 71,
+    "delta": -0.043010752688172046,
+    "hi": 0.021505376344086023,
+    "lo": -0.10752688172043011,
+    "n": 93,
+    "only_combined": 3,
+    "only_separate": 7,
+    "separate": 75
+   },
+   {
+    "combined": 71,
+    "delta": -0.043010752688172046,
+    "hi": 0.021505376344086023,
+    "lo": -0.10752688172043011,
+    "n": 93,
+    "only_combined": 3,
+    "only_separate": 7,
+    "separate": 75
+   }
+  ],
+  "exact year and month": [
+   {
+    "combined": 67,
+    "delta": -0.053763440860215055,
+    "hi": -0.010752688172043012,
+    "lo": -0.10752688172043011,
+    "n": 93,
+    "only_combined": 0,
+    "only_separate": 5,
+    "separate": 72
+   },
+   {
+    "combined": 67,
+    "delta": -0.053763440860215055,
+    "hi": -0.010752688172043012,
+    "lo": -0.10752688172043011,
+    "n": 93,
+    "only_combined": 0,
+    "only_separate": 5,
+    "separate": 72
+   }
+  ],
+  "false explicit year": [
+   {
+    "combined": 10,
+    "delta": -0.022222222222222223,
+    "hi": 0.0,
+    "lo": -0.05185185185185185,
+    "n": 135,
+    "only_combined": 0,
+    "only_separate": 3,
+    "separate": 13
+   },
+   {
+    "combined": 10,
+    "delta": -0.05925925925925926,
+    "hi": -0.014814814814814815,
+    "lo": -0.1037037037037037,
+    "n": 135,
+    "only_combined": 1,
+    "only_separate": 9,
+    "separate": 18
+   }
+  ],
+  "Date Uncertain": [
+   {
+    "combined": 31,
+    "delta": 0.037037037037037035,
+    "hi": 0.08888888888888889,
+    "lo": -0.014814814814814815,
+    "n": 135,
+    "only_combined": 9,
+    "only_separate": 4,
+    "separate": 26
+   },
+   {
+    "combined": 31,
+    "delta": 0.1111111111111111,
+    "hi": 0.16296296296296298,
+    "lo": 0.05925925925925926,
+    "n": 135,
+    "only_combined": 15,
+    "only_separate": 0,
+    "separate": 16
+   }
+  ],
+  "kind": [
+   {
+    "combined": 36,
+    "delta": -0.05128205128205128,
+    "hi": 0.0,
+    "lo": -0.1282051282051282,
+    "n": 39,
+    "only_combined": 0,
+    "only_separate": 2,
+    "separate": 38
+   },
+   {
+    "combined": 36,
+    "delta": -0.02564102564102564,
+    "hi": 0.05128205128205128,
+    "lo": -0.10256410256410256,
+    "n": 39,
+    "only_combined": 1,
+    "only_separate": 2,
+    "separate": 37
+   }
+  ],
+  "publication": [
+   {
+    "combined": 31,
+    "delta": -0.07692307692307693,
+    "hi": 0.02564102564102564,
+    "lo": -0.1794871794871795,
+    "n": 39,
+    "only_combined": 1,
+    "only_separate": 4,
+    "separate": 34
+   },
+   {
+    "combined": 31,
+    "delta": -0.1282051282051282,
+    "hi": -0.02564102564102564,
+    "lo": -0.23076923076923078,
+    "n": 39,
+    "only_combined": 0,
+    "only_separate": 5,
+    "separate": 36
+   }
+  ]
  },
  "dating_enclosure": {
   "set": {

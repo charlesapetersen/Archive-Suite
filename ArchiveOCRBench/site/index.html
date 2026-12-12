@@ -86,6 +86,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2 id="headhead">The ranking: accuracy on the pages each route answered</h2><span class="meta" id="head-meta"></span></div>
     <p class="note">The headline score is NES on the pages a route answered, with its failures beside it: a page that fails goes on to another reader, so it is not inaccurate text. The charts below score a failed page 0, which let a route's failures, not its reading, set the top of the ranking (the measurement audit's OCR-2, 2026-10-30). Failures are split: <em>provider</em> is the provider or the connection losing the request (a 5xx, an interrupted or broken stream), so the model never answered; <em>model</em> is the model's own (caps: ran to the token cap, nearly always a loop; refusals: a content filter, or Gemini's refusal of reprinted text; empty: stopped with nothing usable). The paired column is the route less Qwen3.6 27B (the local panel's hosted reading) on the pages both answered, with a 95% bootstrap interval over pages; an interval that crosses 0 is a tie, and so is a gap under twice the rerun spread (the next panel). Page p081 is reported apart, since the owner cannot correct its truth. A route marked "96 only" has not read the 895 public pages itself, so it is missing from the comparison on independent truth (W43.sweep holds most hosted routes). Sources include <code>ocr-pages.csv</code> and the DeepSeek and MinerU aggregate rerun.</p>
     <p class="note" id="ocr-truth-note" hidden></p>
+    <p class="note">The Hydrogen app OCR request row used the Google subscription. Its plotted price uses the earlier AI Studio rate. <a href="../../ArchiveProcessor/segbench-results/hydrogen-app-request-96.md">Paired OCR results and measurement card</a></p>
     <div class="tbl"><table><thead><tr><th>#</th><th>Route</th><th>NES, answered</th><th>Answered</th><th>Failed: provider</th><th>Failed: model</th><th>Less Qwen3.6 27B, pages both answered</th><th>Strict NES</th><th>Word F1</th><th>p081</th><th>The 895</th></tr></thead><tbody id="head-rows"></tbody></table></div>
   </section>
 
@@ -579,6 +580,12 @@ footer p { font-size: 13px; }
     <p class="note">Dates are the final values after the app checks evidence and applies propagation. A false explicit year is a wrong year written without Date Uncertain. The item-field rows use owner-checked labels. The recipient row also includes draft labels from GPT and Claude. The <a href="../../ArchiveProcessor/segbench-results/metadata-gateway-replay.md">measurement report</a> gives the full comparisons and provenance.</p>
   </section>
 
+  <section class="panel" id="metadata-hydrogen-textonly">
+    <div class="head"><h2>Hydrogen text-only metadata</h2><span class="meta">150 frozen documents · Google subscription · $0 billed</span></div>
+    <div class="tbl"><table><thead><tr><th>Measure</th><th>Separate calls</th><th>Gateway combined</th><th>Hydrogen text only</th><th>Hydrogen minus separate (95% interval)</th><th>Hydrogen minus combined (95% interval)</th></tr></thead><tbody id="metadata-hydrogen-rows"></tbody></table></div>
+    <p class="note">Dates are scored after the app’s evidence checks and propagation. Kind and publication are fields the app can use from this reply. The text-only configuration had no date-image pass. <a href="../../ArchiveProcessor/segbench-results/metadata-hydrogen-textonly.md">Full comparisons and measurement card</a></p>
+  </section>
+
   <section class="panel" id="date-reread" hidden>
     <div class="head"><h2>Dating on Apple Vision text, with the classes re-read</h2><span class="meta">the owner's 300 · W46.date-traceable-vision</span></div>
     <div class="tbl"><table><thead><tr><th>Configuration</th><th>Not in the corpus text</th><th>Not in either text</th><th>Printed in either text</th><th>Neighbour within three (A, A', B), re-read</th><th>Far or none (C, D), re-read</th><th>Evidence valid / unsupported</th><th>27B GPU-seconds per 1,000</th></tr></thead><tbody id="date-reread-rows"></tbody></table></div>
@@ -848,6 +855,14 @@ const DATA = {
 "std":11.39,
 "batch":null,
 "prior_ocr_truth":false
+},
+{
+"id":"gemini4-hydrogen-app",
+"name":"Gemini 4 Hydrogen (app OCR request, subscription, price estimated) (earlier truth)",
+"panel":"cloud",
+"std":11.39,
+"batch":null,
+"prior_ocr_truth":true
 },
 {
 "id":"qwen3.5-397b",
@@ -2830,6 +2845,11 @@ const DATA = {
 96,
 96
 ],
+"gemini4-hydrogen-app":[
+96.26,
+96,
+96
+],
 "qwen3.5-9b":[
 88.95,
 92,
@@ -3465,6 +3485,11 @@ const DATA = {
 ],
 "gemini4-hydrogen":[
 98.92,
+50,
+50
+],
+"gemini4-hydrogen-app":[
+97.45,
 50,
 50
 ],
@@ -4382,6 +4407,11 @@ const DATA = {
 28,
 28
 ],
+"gemini4-hydrogen-app":[
+96.26,
+28,
+28
+],
 "qwen3.5-397b":[
 91.75,
 28,
@@ -5293,6 +5323,11 @@ const DATA = {
 ],
 "gemini4-hydrogen":[
 94.82,
+16,
+16
+],
+"gemini4-hydrogen-app":[
+95.42,
 16,
 16
 ],
@@ -34371,6 +34406,162 @@ true,
 "unified":7.26383925
 },
 "unified_parsed":150
+},
+"metadata_hydrogen_textonly":{
+"exact year":[
+{
+"combined":110,
+"delta":-0.014814814814814815,
+"hi":0.022222222222222223,
+"lo":-0.05925925925925926,
+"n":135,
+"only_combined":3,
+"only_separate":5,
+"separate":112
+},
+{
+"combined":110,
+"delta":0.022222222222222223,
+"hi":0.07407407407407407,
+"lo":-0.02962962962962963,
+"n":135,
+"only_combined":8,
+"only_separate":5,
+"separate":107
+}
+],
+"month":[
+{
+"combined":71,
+"delta":-0.043010752688172046,
+"hi":0.021505376344086023,
+"lo":-0.10752688172043011,
+"n":93,
+"only_combined":3,
+"only_separate":7,
+"separate":75
+},
+{
+"combined":71,
+"delta":-0.043010752688172046,
+"hi":0.021505376344086023,
+"lo":-0.10752688172043011,
+"n":93,
+"only_combined":3,
+"only_separate":7,
+"separate":75
+}
+],
+"exact year and month":[
+{
+"combined":67,
+"delta":-0.053763440860215055,
+"hi":-0.010752688172043012,
+"lo":-0.10752688172043011,
+"n":93,
+"only_combined":0,
+"only_separate":5,
+"separate":72
+},
+{
+"combined":67,
+"delta":-0.053763440860215055,
+"hi":-0.010752688172043012,
+"lo":-0.10752688172043011,
+"n":93,
+"only_combined":0,
+"only_separate":5,
+"separate":72
+}
+],
+"false explicit year":[
+{
+"combined":10,
+"delta":-0.022222222222222223,
+"hi":0.0,
+"lo":-0.05185185185185185,
+"n":135,
+"only_combined":0,
+"only_separate":3,
+"separate":13
+},
+{
+"combined":10,
+"delta":-0.05925925925925926,
+"hi":-0.014814814814814815,
+"lo":-0.1037037037037037,
+"n":135,
+"only_combined":1,
+"only_separate":9,
+"separate":18
+}
+],
+"Date Uncertain":[
+{
+"combined":31,
+"delta":0.037037037037037035,
+"hi":0.08888888888888889,
+"lo":-0.014814814814814815,
+"n":135,
+"only_combined":9,
+"only_separate":4,
+"separate":26
+},
+{
+"combined":31,
+"delta":0.1111111111111111,
+"hi":0.16296296296296298,
+"lo":0.05925925925925926,
+"n":135,
+"only_combined":15,
+"only_separate":0,
+"separate":16
+}
+],
+"kind":[
+{
+"combined":36,
+"delta":-0.05128205128205128,
+"hi":0.0,
+"lo":-0.1282051282051282,
+"n":39,
+"only_combined":0,
+"only_separate":2,
+"separate":38
+},
+{
+"combined":36,
+"delta":-0.02564102564102564,
+"hi":0.05128205128205128,
+"lo":-0.10256410256410256,
+"n":39,
+"only_combined":1,
+"only_separate":2,
+"separate":37
+}
+],
+"publication":[
+{
+"combined":31,
+"delta":-0.07692307692307693,
+"hi":0.02564102564102564,
+"lo":-0.1794871794871795,
+"n":39,
+"only_combined":1,
+"only_separate":4,
+"separate":34
+},
+{
+"combined":31,
+"delta":-0.1282051282051282,
+"hi":-0.02564102564102564,
+"lo":-0.23076923076923078,
+"n":39,
+"only_combined":0,
+"only_separate":5,
+"separate":36
+}
+]
 },
 "dating_enclosure":{
 "set":{
@@ -91106,6 +91297,18 @@ if (MGR) {
   document.getElementById('metadata-gateway-meta').textContent =
     MGR.panel + ' documents · Gemini 3.7 Flash · $' + MGR.bill_usd.toFixed(2) + ' measured';
   document.getElementById('metadata-gateway-replay').hidden = false;
+}
+{
+  const rows = document.getElementById('metadata-hydrogen-rows');
+  const signed = x => (x > 0 ? '+' : '') + (100 * x).toFixed(2);
+  const interval = ({delta, lo, hi}) => signed(delta) + ' pp [' + signed(lo) + ', ' + signed(hi) + ']';
+  for (const [label, [baseline, combined]] of Object.entries(DATA.metadata_hydrogen_textonly)) {
+    const row = rows.insertRow();
+    for (const value of [label, baseline.separate + '/' + baseline.n, combined.separate + '/' + combined.n,
+                         combined.combined + '/' + combined.n, interval(baseline), interval(combined)]) {
+      row.insertCell().textContent = value;
+    }
+  }
 }
 if (DTR && DTR.rows.length) {
   const pct = x => x && x[1] ? (100 * x[0] / x[1]).toFixed(1) + '%' : '–';

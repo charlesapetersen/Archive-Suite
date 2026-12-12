@@ -163,6 +163,8 @@ def export_route(route):
         where += ", L40S"
     if route["id"] == "qwen3.8-27b-sherlock":
         where += ", second test setup"
+    if route["id"] == "gemini4-hydrogen-app":
+        where = "app OCR request via Google subscription"
     row = {
         "id": public_route_id(route["id"]),
         "name": reader_name(route["name"], where) + (" (earlier truth)" if route.get("prior_ocr_truth") else ""),

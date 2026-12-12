@@ -42,7 +42,10 @@ GATEWAY_ROUTES = {"gemini3.7-flash-gw"}
 HYDROGEN_MD = RESULTS / "gemini4-hydrogen-96.md"  # W46.gemini4-hydrogen-96: ocr_hydrogen96.py report, the 96 only
 HYDROGEN_PUBLIC = RESULTS / "ocr-hydrogen-complete.json"
 HYDROGEN_CSV = RESULTS / "gemini4-hydrogen-96-groups.csv"
-HYDROGEN_ROUTES = {"gemini4-hydrogen"}  # read after the cascades were built, so left out of them like the gateway's
+# W46.p22-hydrogen-shipped-routes: the app's own OCR request on Hydrogen, through the Google subscription
+HYDROGEN_APP_MD = RESULTS / "hydrogen-app-request-96.md"
+HYDROGEN_APP_CSV = RESULTS / "hydrogen-app-request-96-groups.csv"
+HYDROGEN_ROUTES = {"gemini4-hydrogen", "gemini4-hydrogen-app"}  # read after the cascades were built, like the gateway's
 # W46.ocr-new-open's Mac readers and W46.ocr-new-open-boxes's granite-docling, added after the difficulty fit was built:
 # on the headline and speed tables, not in the fit.
 LATE_MAC_ROUTES = {"xiaomi-ocr-0-bf16", "paddleocr-vl1.6-bf16", "granite-docling-258m-mlx", "apple-fm-27",
@@ -255,6 +258,18 @@ def dating_traceable():
                "gpu_s_1000": (c.get("per_1000") or {}).get("gpu_s")} for k, c in (va.get("configs") or {}).items()]
     return {"rows": rows, "vision": {k: cut(v) for k, v in (d.get("vision") or {}).items() if isinstance(v, dict) and "exact" in v},
             "reread": reread, "classes": va.get("classes")}
+
+
+def metadata_hydrogen_textonly():
+    result = json.loads((RESULTS / "metadata-hydrogen-textonly.json").read_text())
+    separate = result["vs_separate_path"]
+    gateway = result["vs_gateway_combined"]
+    rows = {}
+    for key in ("exact year", "month", "exact year and month", "false explicit year", "Date Uncertain"):
+        rows[key] = [arm["dates"]["pairs"][key] for arm in (separate, gateway)]
+    for key in ("kind", "publication"):
+        rows[key] = [arm["items"][key]["owner"] for arm in (separate, gateway)]
+    return rows
 
 
 def dating_enclosure():
@@ -2080,6 +2095,12 @@ def main():
         overall[rid] = [float(cells[2]), int(done), int(total)]
         std[rid] = dollars_per_1000(cells[-1])  # the billed tokens at Google's list price: AI Studio returns no cost
         panel[rid] = "cloud"
+    for cells in table_after(HYDROGEN_APP_MD.read_text(), "## Original pages"):
+        rid = route_id(cells[0])
+        done, _, total = cells[1].split("/")
+        overall[rid] = [float(cells[2]), int(done), int(total)]
+        std[rid] = dollars_per_1000(cells[-1])  # an estimate: the subscription bills nothing (the report's cell says so)
+        panel[rid] = "cloud"
     for cells in table_after(local_md, "## Original pages"):
         rid = route_id(cells[0])
         done, _, total = cells[1].split("/")
@@ -2099,7 +2120,8 @@ def main():
 
     ratio = inputs["batch"]["ratio"]
     kinds, kind_price = {}, {}
-    for path, key in ((CLOUD_CSV, "route"), (LOCAL_CSV, "model"), (GATEWAY_CSV, "route"), (HYDROGEN_CSV, "route")):
+    for path, key in ((CLOUD_CSV, "route"), (LOCAL_CSV, "model"), (GATEWAY_CSV, "route"), (HYDROGEN_CSV, "route"),
+                      (HYDROGEN_APP_CSV, "route")):
         with path.open(newline="") as f:
             for row in csv.DictReader(f):
                 if row["attribute"] == "kind" and row[key] in names:
@@ -2361,6 +2383,7 @@ def main():
              "dating_traceable": dating_traceable(),
              "metadata_gateway_replay": json.loads((RESULTS / "metadata-gateway-replay.json").read_text())
                                         if (RESULTS / "metadata-gateway-replay.json").exists() else None,
+             "metadata_hydrogen_textonly": metadata_hydrogen_textonly(),
              "dating_enclosure": dating_enclosure(),
              "dating_image": dating_image(),
              "dating_undated": json.loads(DATING_UNDATED.read_text()) if DATING_UNDATED.exists() else None,

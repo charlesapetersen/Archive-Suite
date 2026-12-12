@@ -86,6 +86,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2 id="headhead">The ranking: accuracy on the pages each route answered</h2><span class="meta" id="head-meta"></span></div>
     <p class="note">The headline score is NES on the pages a route answered, with its failures beside it: a page that fails goes on to another reader, so it is not inaccurate text. The charts below score a failed page 0, which let a route's failures, not its reading, set the top of the ranking (the measurement audit's OCR-2, 2026-10-30). Failures are split: <em>provider</em> is the provider or the connection losing the request (a 5xx, an interrupted or broken stream), so the model never answered; <em>model</em> is the model's own (caps: ran to the token cap, nearly always a loop; refusals: a content filter, or Gemini's refusal of reprinted text; empty: stopped with nothing usable). The paired column is the route less Qwen3.6 27B (the local panel's hosted reading) on the pages both answered, with a 95% bootstrap interval over pages; an interval that crosses 0 is a tie, and so is a gap under twice the rerun spread (the next panel). Page p081 is reported apart, since the owner cannot correct its truth. A route marked "96 only" has not read the 895 public pages itself, so it is missing from the comparison on independent truth (W43.sweep holds most hosted routes). Sources include <code>ocr-pages.csv</code> and the DeepSeek and MinerU aggregate rerun.</p>
     <p class="note" id="ocr-truth-note" hidden></p>
+    <p class="note">The Hydrogen app OCR request row used the Google subscription. Its plotted price uses the earlier AI Studio rate. <a href="../../ArchiveProcessor/segbench-results/hydrogen-app-request-96.md">Paired OCR results and measurement card</a></p>
     <div class="tbl"><table><thead><tr><th>#</th><th>Route</th><th>NES, answered</th><th>Answered</th><th>Failed: provider</th><th>Failed: model</th><th>Less Qwen3.6 27B, pages both answered</th><th>Strict NES</th><th>Word F1</th><th>p081</th><th>The 895</th></tr></thead><tbody id="head-rows"></tbody></table></div>
   </section>
 
@@ -577,6 +578,12 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Combined metadata on the Stanford gateway</h2><span class="meta" id="metadata-gateway-meta"></span></div>
     <div class="tbl"><table><thead><tr><th>Measure</th><th>Separate calls</th><th>Combined call</th><th>Paired difference (95% interval)</th></tr></thead><tbody id="metadata-gateway-rows"></tbody></table></div>
     <p class="note">Dates are the final values after the app checks evidence and applies propagation. A false explicit year is a wrong year written without Date Uncertain. The item-field rows use owner-checked labels. The recipient row also includes draft labels from GPT and Claude. The <a href="../../ArchiveProcessor/segbench-results/metadata-gateway-replay.md">measurement report</a> gives the full comparisons and provenance.</p>
+  </section>
+
+  <section class="panel" id="metadata-hydrogen-textonly">
+    <div class="head"><h2>Hydrogen text-only metadata</h2><span class="meta">150 frozen documents · Google subscription · $0 billed</span></div>
+    <div class="tbl"><table><thead><tr><th>Measure</th><th>Separate calls</th><th>Gateway combined</th><th>Hydrogen text only</th><th>Hydrogen minus separate (95% interval)</th><th>Hydrogen minus combined (95% interval)</th></tr></thead><tbody id="metadata-hydrogen-rows"></tbody></table></div>
+    <p class="note">Dates are scored after the app’s evidence checks and propagation. Kind and publication are fields the app can use from this reply. The text-only configuration had no date-image pass. <a href="../../ArchiveProcessor/segbench-results/metadata-hydrogen-textonly.md">Full comparisons and measurement card</a></p>
   </section>
 
   <section class="panel" id="date-reread" hidden>
@@ -2243,6 +2250,18 @@ if (MGR) {
   document.getElementById('metadata-gateway-meta').textContent =
     MGR.panel + ' documents · Gemini 3.7 Flash · $' + MGR.bill_usd.toFixed(2) + ' measured';
   document.getElementById('metadata-gateway-replay').hidden = false;
+}
+{
+  const rows = document.getElementById('metadata-hydrogen-rows');
+  const signed = x => (x > 0 ? '+' : '') + (100 * x).toFixed(2);
+  const interval = ({delta, lo, hi}) => signed(delta) + ' pp [' + signed(lo) + ', ' + signed(hi) + ']';
+  for (const [label, [baseline, combined]] of Object.entries(DATA.metadata_hydrogen_textonly)) {
+    const row = rows.insertRow();
+    for (const value of [label, baseline.separate + '/' + baseline.n, combined.separate + '/' + combined.n,
+                         combined.combined + '/' + combined.n, interval(baseline), interval(combined)]) {
+      row.insertCell().textContent = value;
+    }
+  }
 }
 if (DTR && DTR.rows.length) {
   const pct = x => x && x[1] ? (100 * x[0] / x[1]).toFixed(1) + '%' : '–';
