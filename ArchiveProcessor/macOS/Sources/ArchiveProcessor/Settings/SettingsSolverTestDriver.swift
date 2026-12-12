@@ -105,6 +105,56 @@ enum SettingsSolverTestDriver {
            SettingsTraining.segmentationWays(.perPageReview, routes: SegmentationRoutes(), options: options), [])
     }
 
+    /// S-256 (W50.rc2-proc-s256-verify): on a synthetic table and pair matrix, route A leads B on its own answered
+    /// pages while B leads A past the floor on the pages both answered. The leader is the route no other usable route
+    /// beats past the floor on the pair matrix; the unpaired figure still ranks where no pair was measured.
+    private static func pairedLeaderChecks() {
+        func route(_ id: String, _ answered: Double, _ strict: Double, seconds: Int = 2) -> String {
+            #"{"id":"\#(id)","name":"Synthetic \#(id)","family":"cluster","status":"measured","needs":{"cluster":true},"#
+                + #""time":{"per_unit_s":\#(seconds)},"#
+                + #""figures":{"overall":{"value":\#(answered),"strict":\#(strict)}}}"#
+        }
+        let tableJSON = #"{"version":1,"built":"synthetic","stages":[{"id":"reading","name":"Reading","unit":"page","#
+            + #""choice":true,"kinds":["typewritten"],"routes":["#
+            + [route("syn-a", 95.24, 93.24, seconds: 1), route("syn-b", 94.9, 93.6), route("syn-c", 93.7, 93.0)]
+                .joined(separator: ",") + "]}]}"
+        func matrix(_ delta: Double, under: Bool) -> String {
+            #"{"pairs":[{"set":"owner96","group":"all","a":"syn-a","b":"syn-b","floor":0.5,"#
+                + #""answered":{"n":93,"delta":\#(delta),"lo":\#(delta - 0.7),"hi":\#(delta + 0.6),"under_floor":\#(under)},"#
+                + #""strict":{"n":96,"delta":\#(delta),"lo":\#(delta - 0.7),"hi":\#(delta + 0.6),"under_floor":\#(under)}}]}"#
+        }
+        guard let table = try? SettingsRouteTable.decode(Data(tableJSON.utf8)),
+              let trailing = try? JSONDecoder().decode(OCRPairMatrix.self, from: Data(matrix(-0.75, under: false).utf8)),
+              let tied = try? JSONDecoder().decode(OCRPairMatrix.self, from: Data(matrix(-0.3, under: true).utf8)) else {
+            check("S-256 the synthetic table and pair matrix decode", false)
+            return
+        }
+        var a = SettingsAnswers()
+        a.mix = ["typewritten": 100]
+        a.stagesToSolve = ["reading"]
+        a.readingFallback = true
+        let r = SettingsResources(macMemoryGB: 16, cluster: true)
+        func solve(_ pairs: OCRPairMatrix?) -> SettingsSolution {
+            SettingsSolver(table: table, pairs: pairs, resources: r, answers: a).solve()
+        }
+        let s = solve(trailing)
+        eq("S-256 a route trailing another past the floor on the paired pages is not the leader",
+           pick(s, "reading"), "syn-b")
+        let p = s.pick("reading", "all")
+        check("S-256 the reason names the paired gap the leader wins on",
+              p?.reason.contains("syn-a") == true && p?.reason.contains("+0.75") == true, p?.reason ?? "nil")
+        check("S-256 the trailing route is not listed as a better route",
+              p?.better.contains { $0.id == "syn-a" } == false, "\(p?.better.map(\.id) ?? [])")
+        eq("S-256 a pair under the floor leaves the unpaired leader", pick(solve(tied), "reading"), "syn-a")
+        eq("S-256 no pair measured: the unpaired figure ranks", pick(solve(nil), "reading"), "syn-a")
+        a.preference = .fastestWithinPoint
+        let fastest = solve(trailing).pick("reading", "all")
+        eq("S-256 the one-point preference can still pick the faster reader", fastest?.route?.id, "syn-a")
+        check("S-256 the speed preference is explained against the paired leader",
+              fastest?.reason.contains("syn-b") == true
+                && fastest?.reason.contains("within your one-point preference") == true, fastest?.reason ?? "nil")
+    }
+
     private static func skip(_ name: String, _ why: String) { lines.append("SKIP \(name): \(why)") }
 
     /// A part's route id, or its flag ("flag: needs a download or a key"); `none` for no names.
@@ -295,6 +345,7 @@ enum SettingsSolverTestDriver {
               trains(solve("T2-other", otherPlan, noTrain), "segmentation", "claude-sonnet5.5"))
 
         trainingRunChecks()
+        pairedLeaderChecks()
 
         // C. An OpenRouter key, Gemini models not used. W41.app-openrouter-claude: Claude Sonnet 5.5 is reached through
         // OpenRouter now, and leads reading (96.48); left out below too, so C stays the open models' profile.

@@ -22407,3 +22407,9 @@ No migration written: nothing to migrate.
   Tier-2 review (Opus subagent, by reading): no defect. Handoff is FIFO, each continuation resumes once and is never leaked on disconnect, there is no deadlock (pump never holds the slot while waiting on the reply slot), and no other output path exists. Accepted: a write queued behind a stalled one can wait up to that write's 10 s deadline, so the lease is now bounded at about 20 s instead of 10 s.
   Tests: whole `ArchiveSuiteCLI` package green (35 tests, 5 suites). The new test and the S-144 publication tests passed 5 runs in a row. No new warnings. Bench cache: none used.
   <!-- /W50.rc2-core-s259-verify -->
+
+- [x] **W50.rc2-proc-s256-verify — Keep the Settings solver from picking a reader that trails others past the floor on the paired pages [S · S3]** · §Tier 2 pre-1.0 hardening sprint — W50.rc2 (owner, 2026-12-06) (lane: processor) (uses: build) SHIPPED 2026-12-12 (this commit)
+  Reproduced by Codex gpt-6.2-sol on unpatched d48099395 using the headless solver and a synthetic table and pair matrix prepared by Claude Opus 5.5. The solver chose syn-a at 95.24 on its own answered pages over syn-b at 94.9. On the 93 pages both answered, syn-b led by 0.75 points, past the owner’s 0.5 floor.
+  Settings now ranks feasible readers using paired evidence for the benchmark leader. It uses the unpaired figure for candidates with no comparison or when a cycle leaves no unbeaten route. Cost and speed preferences still compare directly with that leader. The card names the paired result when a higher standalone score trails it.
+  The Debug build had no new warnings. Settings solver: 220 checks passed and 6 pre-existing skips. Processor smoke: two synthetic inputs produced two PDFs. The regenerated profile E check stays with W46.settings-table-regen-drift. Bench cache: none used.
+  <!-- /W50.rc2-proc-s256-verify -->

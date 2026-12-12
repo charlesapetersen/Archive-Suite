@@ -447,8 +447,11 @@ struct SettingsSolver {
     }
 
     /// The best usable candidate within the limits, then the cheaper (or faster) of it and those tied with it.
+    /// `beats(x, y)`, where given, is x leading y past the stage's floor on paired evidence; the best candidate is
+    /// then the highest figure that no other usable candidate beats (S-256), and the figure alone ranks where no
+    /// pair was measured.
     func choose(_ cands: [Cand], _ state: SolveState, tie: (Cand, Cand) -> Bool,
-                prefer: (Cand, Cand) -> Bool) -> Choice? {
+                beats: ((Cand, Cand) -> Bool)? = nil, prefer: (Cand, Cand) -> Bool) -> Choice? {
         let feasible = cands.filter { $0.blockers.isEmpty }
         let within = feasible.filter { state.fits($0) }
         guard !within.isEmpty else {
@@ -457,9 +460,15 @@ struct SettingsSolver {
             guard let c = feasible.min(by: { ($0.usd, $0.hours) < ($1.usd, $1.hours) }) else { return nil }
             return Choice(pick: c, best: c, pool: [c], overLimits: true)
         }
-        let best = within.max { a, b in
+        func ranks(_ a: Cand, _ b: Cand) -> Bool {
             a.value != b.value ? a.value < b.value : (a.usd, a.hours) > (b.usd, b.hours)
-        }!
+        }
+        var best = within.max(by: ranks)!
+        if let beats, within.contains(where: { $0.id != best.id && beats($0, best) }) {
+            // Fall back to the unpaired ranking if a cycle leaves no unbeaten route.
+            let unbeaten = within.filter { c in !within.contains { $0.id != c.id && beats($0, c) } }
+            best = unbeaten.max(by: ranks) ?? best
+        }
         let pool = [best] + within.filter { $0.id != best.id && tie($0, best) }
         let pick = pool.min { prefer($0, $1) }!
         return Choice(pick: pick, best: best, pool: pool, overLimits: false)
@@ -530,7 +539,10 @@ struct SettingsSolver {
         } else {
             why = "preferred by the stage's tie order"
         }
-        let evidence = gap.map { "\($0.citation), under the \(Self.num($0.floor)) floor" }
+        let evidence = gap.map { g in
+            let tolerance = g.underFloor ? "under the \(Self.num(g.floor)) floor" : "within your one-point preference"
+            return "\(g.citation), \(tolerance)"
+        }
             ?? tieText ?? "\(metric) \(Self.num(p.value)) against \(Self.num(b.value))"
         return "\(head) ties the best usable route, \(b.id) (\(evidence)), and is \(why)."
     }
@@ -564,12 +576,17 @@ struct SettingsSolver {
             return c.blockers.isEmpty && state.fits(c)
         }
 
-        func readingTie(_ x: Cand, _ best: Cand, group: String, score: String, hands: Bool) -> (Bool, OCRPairMatrix.Gap?) {
+        func readingTie(_ x: Cand, _ best: Cand, group: String, score: String) -> (Bool, OCRPairMatrix.Gap?) {
             if let g = pairs?.gap("owner96", group, x.id, best.id, score: score) {
                 return (g.underFloor || abs(g.delta) < withinPoint, g)
             }
             // No per-page scores: the floor alone ("pair not measured").
             return (abs(x.value - best.value) < max(Self.readingFloor, withinPoint), nil)
+        }
+        /// S-256: x leads y past the floor on the pages both read, by the pair matrix only (no pair, no verdict).
+        func readingBeats(_ x: Cand, _ y: Cand, group: String, score: String) -> Bool {
+            guard let gap = pairs?.gap("owner96", group, x.id, y.id, score: score) else { return false }
+            return gap.delta > 0 && !gap.underFloor
         }
 
         var out: [SettingsPick] = []
@@ -592,12 +609,23 @@ struct SettingsSolver {
             mainBetter = betterRoutes(mainCands, than: nil, pickValue: c.value, state: state) { _ in
                 "the free default reads typed and printed pages with Apple Vision (owner call 4)"
             }
-        } else if let ch = choose(mainCands, state, tie: { readingTie($0, $1, group: "all", score: score, hands: false).0 },
+        } else if let ch = choose(mainCands, state, tie: { readingTie($0, $1, group: "all", score: score).0 },
+                                  beats: { readingBeats($0, $1, group: "all", score: score) },
                                   prefer: defaultPrefer) {
             var chosen = ch
             mainGap = ch.pick.id == ch.best.id ? nil
-                : readingTie(ch.pick, ch.best, group: "all", score: score, hands: false).1
+                : readingTie(ch.pick, ch.best, group: "all", score: score).1
             mainReason = explain(ch, metric: "owner96 all \(score)", unit: "pages", gap: mainGap)
+            // S-256: a route with the higher figure on its own pages that trails the leader on the pages both read.
+            let trailing = mainCands
+                .filter { $0.id != ch.pick.id && $0.blockers.isEmpty && state.fits($0) && $0.value > ch.best.value + 1e-9 }
+                .compactMap { c -> String? in
+                    guard let g = pairs?.gap("owner96", "all", ch.best.id, c.id, score: score),
+                          g.delta > 0, !g.underFloor else { return nil }
+                    return "\(c.id) scores \(Self.num(c.value)) on its own pages but trails \(ch.best.id) on the pages "
+                        + "both read (\(g.citation))."
+                }
+            if !trailing.isEmpty { mainReason += " " + trailing.joined(separator: " ") }
             // A measured cascade is a route, picked when it beats the single pick by more than the floor (no per-page
             // scores, so the floor alone).
             let cc = cascades.compactMap { r in r.figure("overall").map { cand(r, stage: "reading", value: $0, units: pages) } }
@@ -610,7 +638,9 @@ struct SettingsSolver {
                     + "\(Self.num(top.value)) against \(Self.num(ch.best.value))."
             }
             main = chosen.pick
-            mainBetter = betterRoutes(mainCands, than: chosen, pickValue: chosen.pick.value, state: state)
+            let alternatives = mainCands.filter { ch.overLimits || !readingBeats(chosen.best, $0, group: "all", score: score) }
+            mainBetter = betterRoutes(alternatives,
+                                      than: chosen, pickValue: chosen.pick.value, state: state)
             // Its failed pages go on to the best other usable route (the cascade row's second reader).
             if answers.readingFallback, chosen.pick.route.stages == nil,
                case .object(let f)? = chosen.pick.route.figures["overall"]?["failures"], !f.isEmpty {
@@ -640,11 +670,12 @@ struct SettingsSolver {
             let hp = pagesOf("handwritten")
             let hc = singles.filter { $0.id != "apple-vision" }   // handwriting is flagged, never read at 60 (owner call 4)
                 .compactMap { r in r.figure("hands16").map { cand(r, stage: "reading", value: $0, units: hp, minus: main, baseUnits: hp) } }
-            if let ch = choose(hc, state, tie: { readingTie($0, $1, group: "hands16", score: "strict", hands: true).0 },
+            if let ch = choose(hc, state, tie: { readingTie($0, $1, group: "hands16", score: "strict").0 },
+                               beats: { readingBeats($0, $1, group: "hands16", score: "strict") },
                                prefer: defaultPrefer), !ch.overLimits {
                 var pick = ch.pick
                 var reason: String
-                var gap = pick.id == ch.best.id ? nil : readingTie(pick, ch.best, group: "hands16", score: "strict", hands: true).1
+                var gap = pick.id == ch.best.id ? nil : readingTie(pick, ch.best, group: "hands16", score: "strict").1
                 let pub = ch.pool.filter { $0.route.publicStrict("L1-L3") != nil }
                 if ch.pool.count > 1, let lead = pub.max(by: { $0.route.publicStrict("L1-L3")! < $1.route.publicStrict("L1-L3")! }) {
                     pick = lead
