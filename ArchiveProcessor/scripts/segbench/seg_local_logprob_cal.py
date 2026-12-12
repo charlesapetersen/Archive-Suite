@@ -88,7 +88,8 @@ def load_cache() -> dict[str, dict]:
     return records
 
 
-def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b-8bit") -> None:
+def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b-8bit",
+            *, frozen_collections=None) -> None:
     import model_store
     model_store.use()
     import mlx.core as mx
@@ -97,7 +98,8 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
     from PIL import Image
 
     existing = load_cache()
-    collections = [data.load(n, with_exif=False) for n in names]
+    collections = (frozen_collections if frozen_collections is not None
+                   else [data.load(n, with_exif=False) for n in names])
     jobs = [(c, a, b) for c in collections for a, b in W.windows(len(c.pages))]
     todo = []
     for c, a, b in jobs:
@@ -123,8 +125,8 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
     print(f"loaded {model_key} in {time.time() - t0:.1f}s (new_id={new_id}, cont_id={cont_id})", flush=True)
 
     CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="seg-lp-"))
-    with CACHE_PATH.open("a") as fh:
+    with tempfile.TemporaryDirectory(prefix="seg-lp-") as scratch, CACHE_PATH.open("a") as fh:
+        tmp = Path(scratch)
         for idx, (col, a, b, prompt, thumbs, nums, ck) in enumerate(todo, 1):
             imgs = []
             for n, t in zip(nums, thumbs):
@@ -139,6 +141,7 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 chat = apply_chat_template(processor, model.config, prompt, num_images=len(imgs))
 
             status, text, parsed_bounds, lp_map, wall_s, peak_gb = "failed", "", {}, {}, 0.0, 0.0
+            kinds = {}
             for attempt, max_tokens in enumerate((L.MAX_TOKENS, 2 * L.MAX_TOKENS)):
                 t1 = time.time()
                 spans: list[tuple[int, int, int, str, float, float]] = []
@@ -158,6 +161,7 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 adj_spans = [(s0 - offset, s1 - offset, tid, tx, ln, lc) for (s0, s1, tid, tx, ln, lc) in spans if s1 > offset]
                 try:
                     ans = W.parse_answer(text, nums)
+                    kinds = ans["pages"]
                     parsed_bounds = {str(k): v for k, v in ans["boundaries"].items()}
                     lp_raw = extract_decision_logprobs(text, adj_spans, nums)
                     lp_map = {str(k): v for k, v in lp_raw.items()}
@@ -172,6 +176,7 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 "collection": col.name,
                 "window": nums,
                 "status": status,
+                "pages": kinds,
                 "boundaries": parsed_bounds,
                 "logprobs": lp_map,
                 "wall_s": wall_s,
