@@ -46,6 +46,8 @@ struct Answer: Decodable {
     let image: String?
     let tagging: String?
     let item: String?
+    /// A direct or OpenRouter backend: `DateRoute.route` has no image pass off the measured gateway (W46.p22).
+    let noImageRoute: Bool?
 }
 
 struct DateResult: Encodable {
@@ -77,9 +79,10 @@ struct ReplayError: Error {
 
 @main
 enum GatewayReplay {
-    static func prepare(_ doc: Document, directory: URL) throws -> Requests {
+    static func prepare(_ doc: Document, directory: URL, encodeImages: Bool = true) throws -> Requests {
         func encode(_ pages: [Page], side: Int) throws -> [String] {
-            try pages.map { page in
+            guard encodeImages else { return [] }
+            return try pages.map { page in
                 let out = directory.appending(path: "\(page.image)-\(side).jpg")
                 if !FileManager.default.fileExists(atPath: out.path) {
                     guard let bytes = ImageEncoding.uprightJPEG(url: URL(fileURLWithPath: page.source),
@@ -116,9 +119,12 @@ enum GatewayReplay {
             let own = doc.texts.prefix(DateRoute.docPages).joined(separator: "\n\n")
             let full = UnifiedMetadata.ownText(doc.texts)
             let reply = UnifiedMetadata.parse(answer?.unified)
-            let image = answer?.image.map { DateRoute.readImage($0) }
-            let note = image.map { $0.ok ? DateRoute.imageSent : DateRoute.imageFailed }
-                ?? (DateRoute.candidates(own).isEmpty ? DateRoute.imageFailed : DateRoute.imageNotNeeded)
+            let noRoute = answer?.noImageRoute == true
+            let image = noRoute ? nil : answer?.image.map { DateRoute.readImage($0) }
+            let wanted = DateRoute.candidates(own).isEmpty
+            let note = noRoute ? (wanted ? DateRoute.imageNoRoute : DateRoute.imageNotNeeded)
+                : image.map { $0.ok ? DateRoute.imageSent : DateRoute.imageFailed }
+                ?? (wanted ? DateRoute.imageFailed : DateRoute.imageNotNeeded)
             let proposal = reply.flatMap { UnifiedMetadata.enclosure($0, text: full, near: near) }
             let proposedRelation = proposal?.proposesSentWithPrevious == true
             let combinedCover = doc.cover ?? (proposedRelation ? doc.previous.map { combinedCovers[$0] ?? $0 } : nil)
@@ -178,8 +184,11 @@ enum GatewayReplay {
         let docs = try decoder.decode([Document].self, from: Data(contentsOf: URL(fileURLWithPath: args[2])))
         let file = URL(fileURLWithPath: args[3])
         let output: Data
-        if args[1] == "prepare" {
-            output = try JSONEncoder().encode(docs.map { try prepare($0, directory: file.deletingLastPathComponent()) })
+        if args[1] == "prepare" || args[1] == "prompts" {
+            // `prompts` renders the requests without encoding page images (W46.p22's text-only request).
+            output = try JSONEncoder().encode(docs.map {
+                try prepare($0, directory: file.deletingLastPathComponent(), encodeImages: args[1] == "prepare")
+            })
         } else {
             let answers = try decoder.decode([String: Answer].self, from: Data(contentsOf: URL(fileURLWithPath: args[4])))
             output = try JSONEncoder().encode(evaluate(docs, answers: answers))
