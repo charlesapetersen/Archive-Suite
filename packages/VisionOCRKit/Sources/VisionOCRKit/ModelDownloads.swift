@@ -222,16 +222,27 @@ enum ModelDownloads {
     }
 
     /// Removes staging an earlier download left when the app quit or crashed under it. Run before
-    /// the first download of a launch, when none can be in use.
+    /// the first download of a launch, when none can be in use. A copy that download had moved aside
+    /// to replace goes back first if nothing took its place (S-185).
     static func sweep(home: URL) {
         let fm = FileManager.default
         for dir in ["", "Models", "Models/hub"] {
             let parent = home.appendingPathComponent(dir)
             for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(".download-") {
-                try? fm.removeItem(at: parent.appendingPathComponent(name))
+                let staging = parent.appendingPathComponent(name)
+                for kept in (try? fm.contentsOfDirectory(atPath: staging.path)) ?? [] where kept.hasPrefix(replacedPrefix) {
+                    let destination = parent.appendingPathComponent(String(kept.dropFirst(replacedPrefix.count)))
+                    if (try? fm.attributesOfItem(atPath: destination.path)) == nil {
+                        try? fm.moveItem(at: staging.appendingPathComponent(kept), to: destination)
+                    }
+                }
+                try? fm.removeItem(at: staging)
             }
         }
     }
+
+    /// The name a copy being replaced waits under in staging, before its own name.
+    static let replacedPrefix = "replaced-"
 
     /// The SHA-256 of `url`'s contents, read a megabyte at a time.
     static func sha256(_ url: URL) throws -> String {
@@ -245,9 +256,12 @@ enum ModelDownloads {
     }
 
     /// Downloads, checks and installs `plan` under `home`. `progress` is called with the bytes
-    /// fetched so far. A failure, or cancelling the task, leaves `home` as it was.
+    /// fetched so far. A failure, or cancelling the task, leaves `home` as it was. `place` makes the
+    /// final move into place; the tests pass one that fails.
     static func install(_ plan: Plan, home: URL, source: Source,
-                        progress: @escaping @Sendable (Int64) -> Void = { _ in }) async throws {
+                        progress: @escaping @Sendable (Int64) -> Void = { _ in },
+                        place: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) })
+        async throws {
         let fm = FileManager.default
         let destination = home.appendingPathComponent(plan.destination)
         let parent = destination.deletingLastPathComponent()
@@ -299,11 +313,21 @@ enum ModelDownloads {
             try Data(revision.utf8).write(to: refs.appendingPathComponent("main"))
         }
         try Task.checkCancellation()
-        // A broken copy left from before (a runtime that no longer runs) gives way to this one.
-        if (try? fm.attributesOfItem(atPath: destination.path)) != nil {
-            try fm.moveItem(at: destination, to: staging.appendingPathComponent("replaced"))
+        // A broken copy left from before (a runtime that no longer runs) gives way to this one. It
+        // waits in staging until this copy is in place, and goes back if that move fails (S-185): it
+        // may be a working copy another download just installed. A copy that another download put
+        // in place meanwhile stays, and this one gives way.
+        let replaced = staging.appendingPathComponent(replacedPrefix + destination.lastPathComponent)
+        let hadCopy = (try? fm.attributesOfItem(atPath: destination.path)) != nil
+        if hadCopy { try fm.moveItem(at: destination, to: replaced) }
+        do {
+            try place(built, destination)
+        } catch {
+            if hadCopy, (try? fm.attributesOfItem(atPath: destination.path)) == nil {
+                try? fm.moveItem(at: replaced, to: destination)
+            }
+            throw error
         }
-        try fm.moveItem(at: built, to: destination)
     }
 
     /// Fetch one file into staging and check its pinned size and hash.

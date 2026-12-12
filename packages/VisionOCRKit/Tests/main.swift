@@ -13716,12 +13716,16 @@ do {
                        sha256: (try? MD.sha256(archive)) ?? "")
     }
     final class Outcome: @unchecked Sendable { var done = false; var error: Error? }
-    func install(_ plan: MD.Plan, _ home: URL, from: URL? = nil, cancelled: Bool = false) -> Error? {
+    func install(_ plan: MD.Plan, _ home: URL, from: URL? = nil, cancelled: Bool = false,
+                 place: (@Sendable (URL, URL) throws -> Void)? = nil) -> Error? {
         let outcome = Outcome()
         let src = MD.Source.current(["VISIONOCR_MODEL_SOURCE": (from ?? source).path])
         Task.detached {
             if cancelled { withUnsafeCurrentTask { $0?.cancel() } }
-            do { try await MD.install(plan, home: home, source: src) } catch { outcome.error = error }
+            do {
+                if let place { try await MD.install(plan, home: home, source: src, place: place) }
+                else { try await MD.install(plan, home: home, source: src) }
+            } catch { outcome.error = error }
             outcome.done = true
         }
         return pump(until: { outcome.done }, seconds: 30) ? outcome.error : MD.Failure.fetch("timed out")
@@ -13754,6 +13758,41 @@ do {
               && (try? Data(contentsOf: snapshot.appendingPathComponent("model.safetensors")))?.count == 300_000,
           "\(String(describing: runtimeError)) \(String(describing: falconError)) \(AR.falcon.missing(.other, environment: env))")
     check("…and leaves no staging behind", leftovers(home).isEmpty && leftovers(home.appendingPathComponent("Models/hub")).isEmpty)
+
+    // S-185 (W50.rc2-proc-s185-verify). Replacing a working runtime moves it aside first; when the
+    // final move then fails, the working copy is put back rather than deleted with the staging.
+    let replaceHome = root.appendingPathComponent("replace home")
+    let replaceEnv = ["VISIONOCR_MODEL_HOME": replaceHome.path]
+    let marker = replaceHome.appendingPathComponent("Runtime/bin/python3")
+    let firstInstall = install(runtime, replaceHome)
+    let newer = MD.Plan.archive(tgz("runtime-newer.tgz", ["runtime/bin/python3": "#!/bin/sh\n# newer\nexit 0\n"]),
+                                top: "runtime", destination: "Runtime")
+    struct Refused: Error {}
+    let failed = install(newer, replaceHome, place: { _, _ in throw Refused() })
+    check("a replacement whose final move fails keeps the runtime that was working",
+          firstInstall == nil && failed is Refused && MD.Item.runtime.installed(replaceEnv)
+              && (try? String(contentsOf: marker, encoding: .utf8)) == "#!/bin/sh\nexit 0\n"
+              && leftovers(replaceHome).isEmpty,
+          "\(String(describing: firstInstall)) \(String(describing: failed)) "
+              + "installed \(MD.Item.runtime.installed(replaceEnv)) leftovers \(leftovers(replaceHome))")
+    // Another download placing its own copy in the gap keeps that copy; ours gives way. This passes
+    // before the fix too: it guards against a fix that restores over the other copy or removes it.
+    let raced = install(newer, replaceHome, place: { built, destination in
+        try FileManager.default.copyItem(at: built, to: destination)
+        try Data("#!/bin/sh\n# other\nexit 0\n".utf8).write(to: destination.appendingPathComponent("bin/python3"))
+        try FileManager.default.moveItem(at: built, to: destination)
+    })
+    check("…and a copy another download put in place meanwhile is kept",
+          raced != nil && MD.Item.runtime.installed(replaceEnv)
+              && (try? String(contentsOf: marker, encoding: .utf8)) == "#!/bin/sh\n# other\nexit 0\n"
+              && leftovers(replaceHome).isEmpty,
+          "\(String(describing: raced)) leftovers \(leftovers(replaceHome))")
+    let replacedOK = install(newer, replaceHome)
+    check("…and a replacement that succeeds installs the new copy and leaves no staging",
+          replacedOK == nil && MD.Item.runtime.installed(replaceEnv)
+              && (try? String(contentsOf: marker, encoding: .utf8)) == "#!/bin/sh\n# newer\nexit 0\n"
+              && leftovers(replaceHome).isEmpty,
+          "\(String(describing: replacedOK)) leftovers \(leftovers(replaceHome))")
 
     // A file that is not the pinned one installs nothing.
     let other = root.appendingPathComponent("other home")
@@ -13820,6 +13859,23 @@ do {
     try? fm.createDirectory(at: other.appendingPathComponent("Models/hub/.download-left"), withIntermediateDirectories: true)
     MD.sweep(home: other)
     check("staging left by a quit is swept before the next download", leftovers(other.appendingPathComponent("Models/hub")).isEmpty)
+    // S-185: a quit between moving a copy aside and placing its replacement puts the copy back, and
+    // gives way to a copy that is already in place.
+    let asideHome = root.appendingPathComponent("aside home")
+    _ = install(runtime, asideHome)
+    try? fm.createDirectory(at: asideHome.appendingPathComponent(".download-quit"), withIntermediateDirectories: true)
+    try? fm.moveItem(at: asideHome.appendingPathComponent("Runtime"),
+                     to: asideHome.appendingPathComponent(".download-quit/\(MD.replacedPrefix)Runtime"))
+    try? fm.createDirectory(at: asideHome.appendingPathComponent("Models/.download-quit/\(MD.replacedPrefix)doclayout-yolo.mlmodelc"),
+                            withIntermediateDirectories: true)
+    try? fm.createDirectory(at: asideHome.appendingPathComponent("Models/doclayout-yolo.mlmodelc/kept"),
+                            withIntermediateDirectories: true)
+    MD.sweep(home: asideHome)
+    check("…and a copy that quit had moved aside goes back, unless another is already in place",
+          MD.Item.runtime.installed(["VISIONOCR_MODEL_HOME": asideHome.path])
+              && fm.fileExists(atPath: asideHome.appendingPathComponent("Models/doclayout-yolo.mlmodelc/kept").path)
+              && leftovers(asideHome).isEmpty && leftovers(asideHome.appendingPathComponent("Models")).isEmpty,
+          "leftovers \(leftovers(asideHome)) \(leftovers(asideHome.appendingPathComponent("Models")))")
 
     // The runner the panel drives, over a source without the files.
     let runnerHome = root.appendingPathComponent("runner home")
