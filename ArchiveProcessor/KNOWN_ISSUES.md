@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Live Capture can leave an acknowledged page out of its roster after manifest damage
+
+- The Android pilot corrupted the scratch Mac's saved capture roster after the phone had finished the segment and retired its local JPEG. On relaunch, the Mac opened a fresh session while the original JPEG remained intact in the previous Backup Folder. The page no longer appeared in the active capture roster. [Pilot and seed](../verification/evidence/capture/W50.rc3-capture-chaos-harness.md#manifest-damage-exposed-s-260) (queued: W50.rc3-proc-s260-verify)
+
 ## Apple Vision cannot read vertical Japanese or Chinese; the app now says so (2026-12-09)
 
 - Apple Vision reads no vertical columns (61 of 15,347 characters on the 40 N7 Meiji spreads). When it reads almost nothing of a page that looks like vertical columns, the page's result says so, and the run summary and the failed file's hint name the readers measured on vertical print, Claude Sonnet 5.5 (82.48% NES on N7) and Qwen3-VL 8B on this Mac (70.57%), chosen under Settings › Processing › Reader (Qwen3-VL 8B once downloaded under Settings › Models; a cloud reader with Keep pages on this Mac off). It caught every N7 spread and raised no false alarm on 1,335 other upright readings (`segbench-results/vertical-script-check.md`). (accepted: a platform fact — Vision has no vertical recognition; the warning shipped by W50.rc-proc-vertical-cjk-warning)
