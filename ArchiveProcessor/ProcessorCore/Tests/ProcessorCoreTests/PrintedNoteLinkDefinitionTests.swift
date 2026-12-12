@@ -159,6 +159,9 @@ final class PrintedNoteLinkDefinitionTests: XCTestCase {
         XCTAssertEqual(NoteLinks.find(in: [withNotes, plain]).count, 1)
         XCTAssertEqual(NoteLinks.unlinkedTargets(in: [withNotes, plain]).mapValues { $0.map(\.value).sorted() },
                        [0: ["2"]])
+        let backmatter = NoteLinks.backmatterRouting(in: [withNotes, plain])
+        XCTAssertNil(backmatter.startsAtPage)
+        XCTAssertTrue(backmatter.unlinkedTargets.isEmpty)
     }
 
     func testUnlinkedTargetsBoundAMissingEndnoteByItsLinkedNeighbours() {
@@ -168,6 +171,34 @@ final class PrintedNoteLinkDefinitionTests: XCTestCase {
         XCTAssertEqual(NoteLinks.find(in: book).count, 4)
         XCTAssertEqual(NoteLinks.unlinkedTargets(in: book).mapValues { $0.map(\.value).sorted() },
                        [1: ["3"], 2: ["3"], 3: ["3"]])
+    }
+
+    func testChapterRestartDoesNotHideAnUnlinkedTargetWithTheSameNumber() {
+        func chapter(_ index: Int, _ number: Int) -> NoteLinks.Page {
+            page(index, [line("Chapter \(number)", y: 0.10, x: 0.40, width: 0.15)]
+                    + bodyLines(from: 0.16, to: 0.90), markers: [site("1", y: 0.25)])
+        }
+        let backmatter = page(8, [
+            line("NOTES", y: 0.08, x: 0.40, width: 0.12, height: 0.014),
+            line("Chapter 1", y: 0.14, x: 0.40, width: 0.15, height: 0.016),
+            line("1. First chapter, note one.", y: 0.20),
+            line("2. First chapter, note two.", y: 0.24),
+            line("3. First chapter, note three.", y: 0.28),
+            line("Chapter 2", y: 0.40, x: 0.40, width: 0.15, height: 0.016),
+            line("1. Second chapter, note one.", y: 0.47),
+            line("2. Second chapter, note two.", y: 0.51),
+            line("3. Second chapter, note three.", y: 0.55),
+        ])
+        let book = [chapter(0, 1), bodyPage(1, ["2"]), bodyPage(2, ["3"]), bodyPage(3, []),
+                    chapter(4, 2), bodyPage(5, []), bodyPage(6, ["3"]), bodyPage(7, []), backmatter]
+        XCTAssertEqual(NoteLinks.find(in: book).count, 5)
+        XCTAssertEqual(NoteLinks.unlinkedTargets(in: book).mapValues { $0.map(\.value).sorted() },
+                       [4: ["2"], 5: ["2"], 6: ["2"]])
+        let routing = NoteLinks.backmatterRouting(in: book)
+        XCTAssertEqual(routing.startsAtPage, 8)
+        XCTAssertEqual(routing.mappedDefinitions, 6)
+        XCTAssertEqual(routing.unlinkedTargets.mapValues { $0.map(\.value).sorted() },
+                       [4: ["2"], 5: ["2"], 6: ["2"]])
     }
 
     func testABookWithoutNotesOffersNoTargets() {

@@ -2220,6 +2220,11 @@ class TargetGatedRoutingTests(unittest.TestCase):
     def test_targets_mode_without_targets_routes_nothing(self):
         self.assertEqual(replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="targets", targets=None), {})
 
+    def test_endnote_targets_skip_label_less_and_unread_pages(self):
+        routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="endnote-targets",
+                                              targets={2: ["2"], 3: [], 9: ["4"]})
+        self.assertEqual(routed, {2: ["unlinked_target"]})
+
     def test_all_mode_is_the_opt_in_whole_book_pass_and_respects_the_cap(self):
         routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="all", max_pages=2)
         self.assertEqual(routed, {0: ["opt_in_all_pages"], 1: ["opt_in_all_pages"]})

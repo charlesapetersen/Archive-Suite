@@ -315,7 +315,8 @@ def cmd_arms(args) -> int:
                                  "reference": str(FINAL / "frozen" / f"{args.key}_reference.json"),
                                  "reference_sha256": ref_sha})
     for name in ("targets", "all"):
-        report = run_v2(name, man_path, scratch / name, b, cfg["replay_flags"])
+        mode = "endnote-targets" if name == "targets" else name
+        report = run_v2(mode, man_path, scratch / name, b, cfg["replay_flags"])
         row[name] = score_arm(report["primary_single_pass"]) | {
             "routed_pages": len(report["routing"]["routed_page_indices"]),
             "tiles": len(report["tile_receipts"]),
@@ -327,6 +328,8 @@ def cmd_arms(args) -> int:
             raise ValueError("VLM and standalone replays disagree on their fixed Vision baseline")
     fixed_matches = json.loads((scratch / "fixed" / "matches.json").read_text())
     row["heuristic_routed_pages"] = len(select_stage1_pages(evidence, fixed_matches["links"]))
+    row["backmatter_opener_page"] = fixed_matches.get("backmatter_opener_page")
+    row["backmatter_mapped_definitions"] = fixed_matches["backmatter_mapped_definitions"]
     for name in ("fixed", "targets", "all"):
         found = set(row[name]["exact_refs"])
         row[name]["lost_vs_pinned"] = len(set(row["pinned"]["exact_refs"]) - found)

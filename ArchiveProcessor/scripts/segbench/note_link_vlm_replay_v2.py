@@ -1592,7 +1592,7 @@ def prune_routed_page_tiles(
     return pruned_by_page, prune_stats
 
 
-ROUTE_MODES = ("targets", "heuristic", "all")
+ROUTE_MODES = ("targets", "endnote-targets", "heuristic", "all")
 
 
 def route_stage1_pages(
@@ -1607,19 +1607,21 @@ def route_stage1_pages(
 
     `targets` (default): only pages whose parsed note definitions the baseline matcher left unlinked
     (`PrintedNoteLinks.unlinkedTargets`, emitted by the replay driver as `unlinked_targets`), so a book with
-    no parsed notes sends nothing to the VLM. `all`: the opt-in whole-book pass. `heuristic`: the earlier
-    cue router, kept to reproduce the sealed W52.proc-note-link-vlm-localize runs.
+    no parsed notes sends nothing to the VLM. `endnote-targets`: numbered backmatter endnotes only.
+    `all`: the opt-in whole-book pass. `heuristic`: the earlier cue router, kept to reproduce the sealed
+    W52.proc-note-link-vlm-localize runs.
     """
     if mode == "heuristic":
         return common.select_stage1_pages(evidence, baseline_links, max_pages=max_pages)
     indices = sorted(int(p["index"]) for p in evidence.get("pages", []))
     if mode == "all":
         routed = {i: ["opt_in_all_pages"] for i in indices}
-    elif mode == "targets":
+    elif mode in ("targets", "endnote-targets"):
         present = set(indices)
         # A page key with an empty label list is a footnote block whose labels OCR lost: still a target.
         routed = {int(i): ["unlinked_target" if labels else "label_less_note_block"]
-                  for i, labels in sorted((targets or {}).items(), key=lambda kv: int(kv[0])) if int(i) in present}
+                  for i, labels in sorted((targets or {}).items(), key=lambda kv: int(kv[0]))
+                  if int(i) in present and (labels or mode == "targets")}
     else:
         raise ValueError(f"Unknown route mode {mode!r}")
     if max_pages is not None:
@@ -2412,10 +2414,11 @@ def run_whole_book_v2(
     baseline_links = list(baseline_report.get("links", []))
     route_targets: dict[int, list[str]] = {}
     baseline_matches = scratch_p / "baseline" / "matches.json"
-    if route_mode == "targets":
-        raw_targets = json.loads(baseline_matches.read_text(encoding="utf-8")).get("unlinked_targets")
+    if route_mode in ("targets", "endnote-targets"):
+        target_field = "unlinked_endnote_targets" if route_mode == "endnote-targets" else "unlinked_targets"
+        raw_targets = json.loads(baseline_matches.read_text(encoding="utf-8")).get(target_field)
         if raw_targets is None:
-            raise ValueError("Target routing needs a replay binary that emits unlinked_targets")
+            raise ValueError(f"Target routing needs a replay binary that emits {target_field}")
         route_targets = {int(k): list(v) for k, v in raw_targets.items()}
 
     # Runner instantiation (lazy load inside truth-free VLM stage only if tiles > 0).
@@ -3667,8 +3670,8 @@ def _add_common_vlm_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--scratch", required=True, help="Scratch directory for crops, capture, and exact replay")
     parser.add_argument("--max-pages", type=int, default=None, help="Optional Stage-1 max routed pages cap")
     parser.add_argument("--route-mode", choices=ROUTE_MODES, default="targets",
-                        help="Stage-1 routing: pages with unlinked parsed targets (default), every page (opt-in), "
-                             "or the earlier heuristic cues (reproduces the sealed W52 runs)")
+                        help="Stage-1 routing: parsed note targets (default), backmatter endnotes only, every "
+                             "page (opt-in), or the earlier heuristic cues (reproduces the sealed W52 runs)")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument("--max-tile-px", type=int, default=None, help="Optional 2D tile pixel cap override")
     parser.add_argument(

@@ -154,6 +154,13 @@ The existing files and their metadata stay in Process Files, and the staged migr
 
 Printed page ranges now count consecutive scan slots, including the two halves of a facing-page scan. Links still address the physical PDF pages. A bare-number chapter opener with a conflicting title is discarded only when another opener for the same chapter corroborates that Notes heading. An explicit contradictory title still blocks the chapter map. The saved replay recovered 56 of 88 exact endnote destinations with both changes and zero wrong links on the scored endnote pages. [Offline replay](segbench-results/note-link-vlm-x-diag.md#backmatter-matcher-replay) (accepted: fixed by W52.proc-note-link-matcher-fix)
 
+## FIXED in the experimental endnote router (2026-12-12) — Chapter restarts could hide missing targets
+
+When two chapters both used notes 1–3, a link to note 2 in the first chapter could hide a missing link to
+note 2 in the second. The router now keeps the chapter boundaries from the Notes section. A synthetic
+nine-page book routes the three candidate pages in chapter 2 and retains all five baseline links.
+The untouched-book measurement remains open under W52.proc-note-link-def-and-router.
+
 ## Experimental LoRA-400 boxes miss printed note glyphs (2026-12-06)
 
 The cached model found 98/98 labels on the right page. With the corrected matcher, its raw boxes produced 86 wrong clicks and zero exact links on the scored pages. The development scorer's same-page/off-page check can count a misplaced click with the wrong note destination as correct. The follow-up uses exact click and destination scoring and tests high-resolution glyph recovery. [Localization plan](../execution-plans/items/W52.proc-note-link-vlm-localize.md) (queued: W52.proc-note-link-vlm-localize)

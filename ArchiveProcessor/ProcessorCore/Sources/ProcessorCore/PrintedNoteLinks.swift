@@ -145,8 +145,13 @@ public enum PrintedNoteLinks {
                 if !open.isEmpty { targets[page.index, default: []].formUnion(open) }
             }
         }
-        // Endnotes: pages that share one section's numbers form a run; a missing number lies between the pages
-        // of the linked numbers on either side of it.
+        if let notes, !notes.backmatterScopes.isEmpty {
+            for (index, labels) in scopedTargets(notes.backmatterScopes) {
+                targets[index, default: []].formUnion(labels)
+            }
+            return targets
+        }
+        // Unscoped layouts still use the existing page-run fallback.
         let sectionPages = ordered.map(\.index).filter { notes?.labelsByBodyPage[$0]?.isEmpty == false }
         var runs: [[Int]] = []
         for index in sectionPages {
@@ -164,6 +169,39 @@ public enum PrintedNoteLinks {
                 let low = found.filter { $0.1 < n }.map(\.0).max() ?? run[0]
                 let high = found.filter { $0.1 > n }.map(\.0).min() ?? run[run.count - 1]
                 for index in run where low...max(low, high) ~= index { targets[index, default: []].insert(label) }
+            }
+        }
+        return targets
+    }
+
+    public struct BackmatterRouting: Sendable {
+        public let startsAtPage: Int?
+        public let mappedDefinitions: Int
+        public let unlinkedTargets: [Int: Set<Label>]
+    }
+
+    /// Route numbered endnotes from a back-of-book Notes section. Chapter restarts each have their own scope,
+    /// so a link to note 2 in one chapter cannot satisfy note 2 in another.
+    public static func backmatterRouting(in pages: [Page], unread: Set<Int> = []) -> BackmatterRouting {
+        let notes = bookNotes(in: pages.sorted { $0.index < $1.index }, unread: unread)
+        let scopes = notes?.backmatterScopes ?? []
+        return BackmatterRouting(startsAtPage: notes?.backmatterOpener,
+                                 mappedDefinitions: scopes.reduce(0) { $0 + $1.definitions.count },
+                                 unlinkedTargets: scopedTargets(scopes))
+    }
+
+    private static func scopedTargets(_ scopes: [BackmatterScope]) -> [Int: Set<Label>] {
+        var targets: [Int: Set<Label>] = [:]
+        for scope in scopes {
+            guard let first = scope.bodyPages.first, let last = scope.bodyPages.last else { continue }
+            let linkedLabels = Set(scope.linked.map(\.label))
+            for label in scope.definitions.subtracting(linkedLabels) {
+                guard let n = label.number else { continue }
+                let low = scope.linked.filter { ($0.label.number ?? n) < n }.map(\.source).max() ?? first
+                let high = scope.linked.filter { ($0.label.number ?? n) > n }.map(\.source).min() ?? last
+                for index in scope.bodyPages where low...max(low, high) ~= index {
+                    targets[index, default: []].insert(label)
+                }
             }
         }
         return targets
@@ -420,11 +458,19 @@ public enum PrintedNoteLinks {
         var sites: [(Page, Site)] = []
     }
 
+    private struct BackmatterScope {
+        let bodyPages: [Int]
+        let definitions: Set<Label>
+        let linked: [(source: Int, label: Label)]
+    }
+
     private struct Endnotes {
         let startsAtPage: Int
         var links: [Link] = []
         var labelsByBodyPage: [Int: Set<Label>] = [:]
         var unknownBackmatter = false
+        var backmatterOpener: Int?
+        var backmatterScopes: [BackmatterScope] = []
         /// Pages holding a per-article Notes section; their own numbers are note starts, not footnote markers.
         var notesPages: Set<Int> = []
     }
@@ -517,6 +563,7 @@ public enum PrintedNoteLinks {
         }
 
         var result = Endnotes(startsAtPage: startPageIndex)
+        result.backmatterOpener = startPageIndex
 
         // Collect flat backmatter sites and chaptered blocks from logical[startLogical...].
         let backLogical = Array(logical[startLogical...])
@@ -552,12 +599,16 @@ public enum PrintedNoteLinks {
             let targets = Dictionary(singleNotes.map { ($0.1.label, $0) }, uniquingKeysWith: { first, _ in first })
             let inRange = markers.filter { targets[$0.1.label] != nil }
             let matched = resolveBodyMarkersLIS(inRange)
-            if matched.count >= 2, matched.count * 2 >= inRange.count {
-                result.links += matched.compactMap { page, marker -> Link? in
-                    targets[marker.label].map { link(marker, page, $0.1, $0.0) }
-                }
+            let accepted = matched.count >= 2 && matched.count * 2 >= inRange.count ? matched : []
+            result.links += accepted.compactMap { page, marker -> Link? in
+                targets[marker.label].map { link(marker, page, $0.1, $0.0) }
             }
-            return result
+            let scope = BackmatterScope(bodyPages: Set(bodyLogical.map(\.page.index)).sorted(),
+                                        definitions: Set(targets.keys),
+                                        linked: accepted.map { ($0.0.index, $0.1.label) })
+            var singleResult = result
+            singleResult.backmatterScopes = [scope]
+            return singleResult
         }
 
         if chapters.isEmpty {
@@ -571,6 +622,7 @@ public enum PrintedNoteLinks {
         if blocks.isEmpty || isContinuousAcrossBlocks(blocks) {
             let singleAttempt = linkSingleSequence()
             if !singleAttempt.links.isEmpty { return singleAttempt }
+            if blocks.isEmpty { result.backmatterScopes = singleAttempt.backmatterScopes }
         }
 
         guard !blocks.isEmpty else {
@@ -653,6 +705,7 @@ public enum PrintedNoteLinks {
             let inRange = markers.filter { targets[$0.1.label] != nil }
             let matched = resolveBodyMarkersLIS(inRange)
             let minNeeded = notes.count == 1 ? 1 : 2
+            var accepted: [(Page, Site)] = []
             // W49.proc-endnote-neon-fixes (C7): relax 85% -> 55% alignment gate while keeping monotonic LIS.
             if matched.count >= minNeeded, matched.count * 20 >= markers.count * 11 {
                 let local = slice.reduce(into: [Int: Set<Label>]()) { byPage, lp in
@@ -660,11 +713,14 @@ public enum PrintedNoteLinks {
                         byPage[lp.page.index, default: []].formUnion(localAnchors(in: lp.page, from: index).map(\.label))
                     }
                 }
-                result.links += matched.compactMap { page, marker -> Link? in
-                    guard local[page.index]?.contains(marker.label) != true else { return nil }
-                    return targets[marker.label].map { link(marker, page, $0.1, $0.0) }
-                }
+                accepted = matched.filter { local[$0.0.index]?.contains($0.1.label) != true }
             }
+            result.links += accepted.compactMap { page, marker in
+                targets[marker.label].map { link(marker, page, $0.1, $0.0) }
+            }
+            result.backmatterScopes.append(BackmatterScope(bodyPages: Set(slice.map(\.page.index)).sorted(),
+                                                          definitions: Set(targets.keys),
+                                                          linked: accepted.map { ($0.0.index, $0.1.label) }))
         }
         return result
     }

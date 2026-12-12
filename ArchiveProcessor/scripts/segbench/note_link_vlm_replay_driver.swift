@@ -40,6 +40,9 @@ struct ReportOut: Codable {
     let links: [LinkOut]
     /// Page index -> note labels its parsed definitions leave unlinked (W52 target-gated routing).
     let unlinked_targets: [String: [String]]
+    let unlinked_endnote_targets: [String: [String]]
+    let backmatter_opener_page: Int?
+    let backmatter_mapped_definitions: Int
 }
 
 @main
@@ -89,13 +92,18 @@ struct NoteLinkVLMReplay {
         guard Set(pages.map(\.index)).count == pages.count else { throw CocoaError(.coderInvalidValue) }
         let found = PrintedNoteLinks.find(in: pages, unread: book.unread)
         let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+        let backmatter = PrintedNoteLinks.backmatterRouting(in: pages, unread: book.unread)
         let out = ReportOut(
             page_count: pages.count,
             find_ms: (ms * 100).rounded() / 100,
             coordinate_space: legacy == nil ? "pdf_points" : "scan_normalized",
             links: found.map { LinkOut($0, normalized: legacy != nil) },
             unlinked_targets: Dictionary(uniqueKeysWithValues: PrintedNoteLinks.unlinkedTargets(in: pages, unread: book.unread)
-                .map { (String($0.key), $0.value.map(\.value).sorted()) })
+                .map { (String($0.key), $0.value.map(\.value).sorted()) }),
+            unlinked_endnote_targets: Dictionary(uniqueKeysWithValues: backmatter.unlinkedTargets
+                .map { (String($0.key), $0.value.map(\.value).sorted()) }),
+            backmatter_opener_page: backmatter.startsAtPage,
+            backmatter_mapped_definitions: backmatter.mappedDefinitions
         )
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted]
