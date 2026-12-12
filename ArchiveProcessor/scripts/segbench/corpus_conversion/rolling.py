@@ -522,9 +522,15 @@ class ColabTransport:
     def start_reader(self, session, constructor, name, deadline):
         """Build a reader (install, model download, server start: 9-17 minutes) as a polled job; return its serving."""
         self.run_job(session, f"globals().update({name}={constructor})", deadline, limit=3000)
-        output = self.execute(session, "import json, rolling_remote\n"
-                              "print('W49_SERVING ' + json.dumps(rolling_remote.SERVING, sort_keys=True), flush=True)\n"
-                              "print('W49_REMOTE_OK', flush=True)\n", deadline, limit=120)
+        for attempt in range(3):
+            try:
+                output = self.execute(session, "import json, rolling_remote\n"
+                                      "print('W49_SERVING ' + json.dumps(rolling_remote.SERVING, sort_keys=True), flush=True)\n"
+                                      "print('W49_REMOTE_OK', flush=True)\n", deadline, limit=120)
+                break
+            except RollingError:
+                if attempt == 2:
+                    raise
         return next((json.loads(line.split(" ", 1)[1]) for line in output.splitlines()
                      if line.startswith("W49_SERVING ")), {})
 

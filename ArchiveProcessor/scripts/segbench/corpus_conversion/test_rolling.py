@@ -186,6 +186,20 @@ class RollingTest(unittest.TestCase):
         run.assert_not_called()
         self.assertEqual((self.state / "usage.jsonl").read_bytes(), b"")
 
+    def test_reader_serving_report_retries_without_restarting_the_reader(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        deadline = time.monotonic() + 600
+        reply = 'W49_SERVING {"profile":"fp8-weights-32"}\nW49_REMOTE_OK'
+        with patch.object(transport, "run_job") as job, patch.object(
+            transport, "execute", side_effect=[rolling.RollingError("exec timed out"), reply]
+        ) as execute:
+            self.assertEqual(transport.start_reader("session", "Reader()", "reader", deadline),
+                             {"profile": "fp8-weights-32"})
+        job.assert_called_once()
+        self.assertEqual(execute.call_count, 2)
+        first, second = execute.call_args_list
+        self.assertEqual(first, second)
+
     def test_cli_0_8_1_capacity_messages_are_refusals(self):
         transport = rolling.ColabTransport(self.state, colab="offline")
         for text in (
