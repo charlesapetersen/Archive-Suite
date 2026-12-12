@@ -627,7 +627,7 @@ class RollingTest(unittest.TestCase):
                 patch.object(rolling.time, "sleep") as sleep:
             transport.upload("as-w49-owned", self.state / "part", "w49-part-3", time.monotonic() + 600)
         self.assertEqual(len(calls), 3)
-        self.assertEqual([call.args[0] for call in sleep.call_args_list], list(rolling.UPLOAD_RETRY_WAITS))
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], list(rolling.UPLOAD_RETRY_WAITS[:2]))
         log = (transport.state / "remote-errors.log").read_text()
         self.assertIn("502 Server Error", log)
         for piece in (token, token[:30], token[30:], token[40:80]):

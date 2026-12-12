@@ -44,8 +44,10 @@ FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
 # part needed about 0.73 MB/s and failed on a congested uplink ("The write operation timed out", 2026-12-11 16:49).
 # 4 MiB needs about a quarter of that, for about 1 s more per part in CLI start-up.
 CHUNK_BYTES = 4 * 1024 * 1024
-# Seconds before the second and third tries of a failed upload.
-UPLOAD_RETRY_WAITS = (5, 15)
+# Seconds before each further try of a failed upload. On a congested uplink the failures came in runs of three or
+# more (2026-12-11 16:49–17:11), and each runtime lost to one cost 0.4–0.7 units of setup; four minutes of waiting
+# for one part costs far less.
+UPLOAD_RETRY_WAITS = (5, 15, 30, 60, 120)
 PROXY_TOKEN = re.compile(r"(token=)[^&\s'\"]+")
 SECRET_RUN = re.compile(r"[A-Za-z0-9_.\-]{40,}")
 DOWNLOAD_PAGES = 96
