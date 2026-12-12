@@ -184,7 +184,7 @@ enum SettingsSolverTestDriver {
         }
         check("0 pair matrix holds the reading pairs (\(pairs.pairs.count))", pairs.pairs.count > 1000)
         if let g = pairs.gap("owner96", "all", "qwen3.8-flash", "qwen3.6-27b", score: "answered") {
-            check("0 a pair reads either way round", g.citation.hasPrefix("−0.08 [−1.62, +1.64], n 91"), g.citation)
+            check("0 a pair reads either way round", g.citation.hasPrefix("−0.07 [−1.61, +1.64], n 91"), g.citation)
         } else {
             check("0 the C pair is in the matrix", false)
         }
@@ -359,17 +359,20 @@ enum SettingsSolverTestDriver {
         var orKey = orClaude
         orKey.excludedModelFamilies = ["gemini", "claude"]
         let c = solve("C", orKey)
-        eq("C reading: Qwen3.8 Flash ties Qwen3.6 27B and is cheaper", pick(c, "reading"), "qwen3.8-flash")
-        check("C reading cites its pair", c.pick("reading", "all")?.gap?.citation == "−0.08 [−1.62, +1.64], n 91, owner96/all/answered",
+        // Since the 2026-12-06 truth rescore GPT-5.4 Mini leads Qwen3.8 Flash by +0.65 [−1.25, +2.70] (n 91) and Qwen3.6
+        // 27B by +0.53 [−0.61, +1.92] (n 93), both past the 0.5 floor, so it is the pick outright (W46.settings-table-regen-drift).
+        eq("C reading: GPT-5.4 Mini leads Qwen3.8 Flash and Qwen3.6 27B past the floor", pick(c, "reading"), "gpt5.4-mini")
+        check("C reading leads outright, no tie to cite", c.pick("reading", "all")?.gap == nil,
               c.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("C its refusals go on to Qwen3.6 27B", c.pick("reading", "all")?.fallbackRouteID, "qwen3.6-27b")
         var strict = SettingsAnswers()
         strict.readingFallback = false
-        // Note 04 §9 profile 2 says Qwen3.6 27B here, weighing Qwen3.8 Flash alone; Qwen3-VL 235B ties the 27B under
-        // the floor on strict (+0.37 [−1.92, +2.16], n 95) and is cheaper, so the rule picks it.
+        // Since the 2026-12-06 truth rescore GPT-5.4 Mini leads on strict; Qwen3.6 27B ties it under the floor (−0.43
+        // [−3.47, +2.71], n 95) and is cheaper; Qwen3-VL 235B, cheaper still, trails GPT-5.4 Mini past the floor (−0.84
+        // [−3.28, +2.00], n 95), so the rule picks the 27B (W46.settings-table-regen-drift).
         let cs = solve("C-strict", orKey, strict)
-        eq("C no fallback (strict): Qwen3-VL 235B ties Qwen3.6 27B and is cheaper", pick(cs, "reading"), "qwen3-vl-235b")
-        check("C strict cites its pair", cs.pick("reading", "all")?.gap?.citation == "−0.37 [−2.16, +1.92], n 95, owner96/all/strict",
+        eq("C no fallback (strict): Qwen3.6 27B ties GPT-5.4 Mini and is cheaper", pick(cs, "reading"), "qwen3.6-27b")
+        check("C strict cites its pair", cs.pick("reading", "all")?.gap?.citation == "−0.43 [−3.47, +2.71], n 95, owner96/all/strict",
               cs.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("C handwritten: Qwen3.6 27B (Mistral Large 4 ties, dearer)", pick(c, "reading", "handwritten"), "qwen3.6-27b")
         // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): the 2.0-point floor decides. GLM's figure is the mean of its
@@ -415,8 +418,10 @@ enum SettingsSolverTestDriver {
         var gem = mac(16)
         gem.keys = ["gemini"]
         let d1 = solve("D1", gem)
-        eq("D1 reading: Gemini 3.8 Flash ties Gemini 3.1 Pro and is cheaper", pick(d1, "reading"), "gemini3.8-flash")
-        check("D1 reading cites its pair", d1.pick("reading", "all")?.gap?.citation.contains("owner96/all/answered") == true)
+        // Since the 2026-12-06 truth rescore Gemini 3.8 Flash leads Gemini 3.1 Pro (+0.25 [−0.58, +1.04], n 93): no tie to cite.
+        eq("D1 reading: Gemini 3.8 Flash leads Gemini 3.1 Pro", pick(d1, "reading"), "gemini3.8-flash")
+        check("D1 reading leads outright, no tie to cite", d1.pick("reading", "all")?.gap == nil,
+              d1.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("D1 handwritten: Gemini 3.8 Flash", pick(d1, "reading", "handwritten"), "gemini3.8-flash")
         check("D1 no cascade beats Gemini 3.8 Flash", !pick(d1, "reading").hasPrefix("casc-"))
         // Text alone is 4.9 points ahead of the Mac 2B on c3, +4.9 [-0.6, +10.9] paired (seg-pair-ties.md): over the
@@ -576,7 +581,7 @@ enum SettingsSolverTestDriver {
         ea.strata = Dictionary(uniqueKeysWithValues: ["N6", "L5", "L6", "L7", "L8", "N1", "N3", "N4"].map { ($0, 1.0) })
         let e = solve("E", cl, ea)
         eq("E reading: Qwen3.6 27B ties Qwen3.5 27B and is faster", pick(e, "reading"), "qwen3.6-27b-farmshare")
-        check("E reading cites its pair", e.pick("reading", "all")?.gap?.citation == "−0.07 [−0.71, +0.47], n 95, owner96/all/answered",
+        check("E reading cites its pair", e.pick("reading", "all")?.gap?.citation == "−0.03 [−0.68, +0.51], n 95, owner96/all/answered",
               e.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("E handwritten: Infinity-Parser2-Pro, the L1-L3 leader", pick(e, "reading", "handwritten"),
            "infinity-parser2-pro-sherlock")

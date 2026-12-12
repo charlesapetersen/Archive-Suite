@@ -5,6 +5,10 @@
 > `ocr-pair-matrix.json` carries it (`ocr_pair_matrix.py --retie`, the intervals unchanged); the tie lists and floors
 > in the tables below are the former rule's.
 
+> W46.settings-table-regen-drift rebuilt the JSON after the 2026-12-06 owner truth rescore. The tables below
+> are historical. The [Settings profile checks](../../execution-plans/processing-review/13-stage-rules/13-profile-tests.md)
+> give the updated comparisons used by the solver.
+
 Every pair of reading routes in the settings table (`settings-routes.json`, stage `reading`) that has per-page scores,
 compared page by page: on the owner's 96 (p081 apart, so 95 pages) strict and answered, over all pages and within
 each kind; and on the public 895 within each stratum, over the three handwritten strata pooled (`L1-L3`) and over the

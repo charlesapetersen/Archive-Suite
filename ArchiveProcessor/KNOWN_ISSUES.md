@@ -12,6 +12,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - A reader that skipped harder pages could lead on its own answered pages while scoring worse on the pages both readers answered. Settings uses the paired comparison to find the leading available reader and explains the difference. [Verification record](../verification/SUSPECTS.md#s-256--the-settings-solver-can-pick-a-reader-that-trails-other-routes-past-the-floor-on-the-paired-pages) (accepted: fixed by W50.rc2-proc-s256-verify)
 
+## FIXED (2026-12-12) — Settings used stale reading scores and placement guidance
+
+- The bundled table and its paired reading scores now use the current benchmark results. The placement note also reflects the current text-page rule for Thai, normalized readings, and mark transcripts. [Profile checks](../execution-plans/processing-review/13-stage-rules/13-profile-tests.md) (accepted: fixed by W46.settings-table-regen-drift)
+
 ## FIXED (2026-12-10) — Android could send held segment signals out of order
 
 - When a segment ended while the phone could not save its session, and the operator then deleted the last unsent page of an earlier segment, Android sent the later segment's signal first once saving worked again, so the Mac's tag cards could appear out of order. It now sends held signals in the order the segments ended, as the iPhone does. Over Wi-Fi and Drive, signals sent together still travel at the same time, so their arrival order is not strictly guaranteed there (the reordering faults of W50.rc3-capture-chaos-harness cover it); the cable sends them one at a time. [Verification record](../verification/SUSPECTS.md#s-229--android-can-resend-held-segment-signals-in-a-different-order-from-the-one-the-segments-ended-in) (accepted: fixed by W49.comp-s229-verify)

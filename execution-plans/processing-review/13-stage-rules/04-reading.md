@@ -429,9 +429,10 @@ dropped (`ocr-panel-cloud.md`); GPT-5.6 Luna was read through OpenRouter instead
 
 The solver's expected picks from the rows, by the rule above (answered NES when a fallback is on, strict when off;
 ties against the best feasible route only, cheaper then faster, as 7.7 recommends). Figures from section 4's rows.
-Re-decided from the pair matrix under the owner's floor-only rule (W46.pairs-redecide, 2026-11-11): each pick names
-its entry in `ocr-pair-matrix.json` as `set/group/score`, the gap a minus b with its 95% interval and n. A pair of Mac
-routes has the floor 0.00, so any paired gap separates two of them; on the 895 a pick takes the stratum's leader.
+The active [solver profile tests](13-profile-tests.md) reflect the 2026-12-06 truth rescore. Their comparisons name
+the entry in `ocr-pair-matrix.json` as `set/group/score`, with the paired gap, its 95% interval and sample size.
+The 2026-11-24 owner call set the reading tie floor to 0.5 points for every family and set. Older bench comparisons
+below cite the floor and scores in use when they were recorded.
 
 **1. Laptop, open weights (16, 32 and 64 GB the same until item 3).**
 - Typewritten, no download: `apple-vision` (92.18 strict, the free default of owner call 4). With downloads:
@@ -453,16 +454,14 @@ routes has the floor 0.00, so any paired gap separates two of them; on the 895 a
   scripts: the kraken specialists where installed (L6 72.64 German handwriting; L5 65.59 CATMuS; L7 46.42 TRIDIS).
 - Never: `apple-fm-27`.
 
-**2. Cheap API (OpenRouter key).**
-- All kinds: best feasible `gemini3.1-pro` 96.85 ($21.92); `gemini3.8-flash` 96.47 minus it −0.38 [−2.17, +0.90]
-  (n 93, owner96/all/answered), under the 0.49 floor, a tie, cheaper, so `gemini3.8-flash` ($3.22; batch $1.61).
+**2. An OpenRouter key.**
+- With Gemini available, `gemini3.8-flash` leads `gemini3.1-pro` by +0.25 [−0.58, +1.04] (n 93, owner96/all/answered)
+  and costs less ($3.22 against $21.92 per 1,000 pages at list prices).
 - Handwritten: `gemini3.8-flash` (hands16 95.81), the leader: over Gemini 3.1 Pro +1.84 [+0.04, +4.25] (n 16,
   owner96/hands16/strict), over the 0.60 floor; labelled conditional (OCR-1).
-- Without Gemini (open weights only): `qwen3.6-27b` 95.38 ($1.94) is best; `qwen3.8-flash` 95.11 ($0.60) minus it
-  −0.08 [−1.62, +1.64] (n 91, owner96/all/answered), a tie, so `qwen3.8-flash`; its 3 refusals go to a fallback. With
-  no fallback (strict) it is −2.27 [−6.77, +1.90] (n 95), no tie; but `qwen3-vl-235b` ties the 27B on strict, −0.37
-  [−2.16, +1.92] (n 95, owner96/all/strict, under the 0.49 floor), and is cheaper ($1.22), so `qwen3-vl-235b`
-  (found by W46.settings-solver's test). Handwritten: `qwen3.6-27b` (hands16
+- With Gemini and Claude excluded, `gpt5.4-mini` leads on answered pages and its refusals go to `qwen3.6-27b`.
+  With fallback off, `qwen3.6-27b` ties GPT-5.4 Mini on strict scores and wins on price. The paired figures are in
+  [profile C](13-profile-tests.md#c-an-openrouter-key-with-gemini-and-claude-excluded). Handwritten: `qwen3.6-27b` (hands16
   92.61); `mistral-large4` ties it, −0.42 [−1.45, +0.68] (n 16, owner96/hands16/strict), but costs more ($2.69), and
   every other OpenRouter route trails beyond the 0.60 floor (Qwen3-VL 235B −1.02, Qwen3.8 Flash −1.36). `qwen3.5-27b`
   (95.86 answered on 82 pages) has no row until its rerun (paid, deferred to W43.sweep); it would then be the best
@@ -481,12 +480,9 @@ routes has the floor 0.00, so any paired gap separates two of them; on the 895 a
 - ChatGPT plan only: no measured row; the sheet says so.
 
 **4. A cluster.**
-- All kinds: `qwen3.5-27b-farmshare` 95.38 is best; `qwen3.6-27b-farmshare` 95.31 minus it −0.07 [−0.71, +0.47]
-  (n 95, owner96/all/answered), under the 0.49 floor, a tie; free, so the faster, `qwen3.6-27b-farmshare` (1,054.7
-  pages an hour against 1,025.6; 895 63.26 strict). Not tied: `qwen3.5-9b-sherlock` (95.13), −0.76 [−1.53, −0.09]
-  against the leader and −0.66 [−1.36, −0.04] against `qwen3.6-27b-farmshare` (n 93; strict −2.25 and −2.19, n 95),
-  so the earlier "fastest of the free ties" pick goes; `qwen3.6-35b-a3b-farmshare` (94.56), −0.83 [−2.00, +0.06]
-  (n 95). Strict gives the same pick (every 27B page answered).
+- All kinds: `qwen3.6-27b-farmshare` ties `qwen3.5-27b-farmshare` on answered and strict scores and wins on speed.
+  `qwen3.5-9b-sherlock` trails both 27B readers beyond the floor on their shared answered pages. See the paired
+  figures in [profile E](13-profile-tests.md#e-a-cluster-sherlock-no-key).
 - Handwritten: `infinity-parser2-pro-sherlock` (L1-L3 89.3; two GPUs), the leader of pooled L1-L3 over every other
   cluster route, +3.09 [+1.57, +4.64] against LightOnOCR-3 4B to +13.37 against PaddleOCR-VL (n 240,
   public895/L1-L3/strict; +3.32 [+1.99, +4.83] against `qwen3.6-27b-farmshare`). On hands16 it ties

@@ -32,7 +32,7 @@ Segmentation figures below were rescored by W46.seg-common-support on the same 3
 ## B. A laptop only, open weights
 
 **B1. 16 GB, no key, no plan, no cluster, downloads allowed.**
-- Reading (note 04 §9 profile 1, owner call 4): typewritten and printed `apple-vision` (92.18, 80.54 strict; about 1 s a
+- Reading (note 04 §9 profile 1, owner call 4): typewritten and printed `apple-vision` (92.31, 80.75 strict; about 1 s a
   page); handwritten `lightonocr-3-4b-mlx8` offered as a download (hands16 89.91; 6.4 GB peak, 23.8 s a page); a page
   Vision returns empty for is flagged. With downloads declined: handwritten pages flagged "needs a download or a key",
   never read at 60.
@@ -63,11 +63,14 @@ printed, handwriting flagged. Segmentation `manual`. Dating `vision-rules-t3` (4
 **B4. B1 with "this batch stays on the Mac" on and a Gemini key present (owner call 2).** Every cloud and plan row
 hollow with the reason "stays on the Mac"; picks as B1.
 
-## C. Cheap API: an OpenRouter key, no Gemini key
+## C. An OpenRouter key, with Gemini and Claude excluded
 
-- Reading: `qwen3.8-flash` ($0.60; 95.11 answered) over `qwen3.6-27b` (95.38, $1.94), a tie by the 0.5 floor
-  (−0.08 [−1.62, +1.64], n 91, owner96/all/answered), cheaper wins; its 3 refusals go to the cascade row that escalates
-  to `qwen3.6-27b`. Handwritten: `qwen3.6-27b` (hands16 92.61); `mistral-large4`, which tied it (−0.42 [−1.45, +0.68], n 16,
+- Reading: `gpt5.4-mini` ($5.55 per 1,000 pages, 95.32 answered) leads `qwen3.8-flash` by +0.65 [−1.25, +2.70]
+  (n 91) and `qwen3.6-27b` by +0.53 [−0.61, +1.92] (n 93) on owner96/all/answered. Both gaps clear the 0.5-point floor.
+  Its refusals go to `qwen3.6-27b`. With fallback off, the solver uses strict scores and picks `qwen3.6-27b` ($1.94),
+  which ties GPT-5.4 Mini at −0.43 [−3.47, +2.71] (n 95) and costs less. The cheaper `qwen3-vl-235b` trails
+  GPT-5.4 Mini by 0.84 points on the strict comparison. Handwritten: `qwen3.6-27b` (hands16 92.61);
+  `mistral-large4`, which tied it (−0.42 [−1.45, +0.68], n 16,
   owner96/hands16/strict) at $2.69, is a bench row (no pinned OpenRouter route), and every other OpenRouter route
   without Gemini trails beyond the floor (note 04 §9 profile 2). Not pending: every OpenRouter route has a hands16 figure.
 - Segmentation: `glm5.3-flash` (85.2% on c3, the mean of four matched runs; $1.17) on both 16 GB and 8 GB Macs: its
@@ -81,8 +84,9 @@ hollow with the reason "stays on the Mac"; picks as B1.
 
 ## D. Premium API or plans
 
-**D1. A Gemini key.** Reading `gemini3.8-flash` ($3.22, batch $1.61; 96.47) over `gemini3.1-pro` (96.85, $21.92), a
-tie, cheaper wins; handwritten `gemini3.8-flash` labelled "conditional on the truth" (OCR-1). Segmentation
+**D1. A Gemini key.** Reading `gemini3.8-flash` ($3.22, batch $1.61, 96.76 answered) leads `gemini3.1-pro`
+(96.51 answered, $21.92) on the paired pages by +0.25 [−0.58, +1.04] (n 93, owner96/all/answered) and costs less.
+Handwritten `gemini3.8-flash` is labelled "conditional on the truth" (OCR-1). Segmentation
 on both 16 GB and 8 GB Macs `gemini3.8-flash-text` (87.7%, $1.68): its 4.9-point lead over the free 2B's 82.8
 on c3 clears the 2-point floor (+4.9 [−0.6, +10.9], seg-pair-ties.md). With an OpenRouter key as well, text alone stays: `glm5.3-flash`
 (85.2% on c3, the mean of four matched runs, $1.17) trails it by 2.46 points, beyond the floor (on its first run alone
@@ -95,10 +99,10 @@ on documents with no year in the text ($2.75 per 1,000, 5.3 s), step 4 `gemini3.
 0.81, $4.39 per 1,000, 5.9 s, `ent-8k-paired.md`), extracted always, shown when ranked; `gemini-tagging-place` is a bench row, not in the app's table. Cascade: picked only if a cascade row beats `gemini3.8-flash` within the limits (none does at this ceiling).
 
 **D2. A Gemini key, ceiling $1 for 1,000 pages, hours 24 (batch prices).** Reading `gemini3.8-flash` at the batch price
-($1.61) is over the ceiling; two Gemini rows fit, `gemini3.5-flash-lite` ($0.79 batch; 95.17 answered) and
-`gemini3.1-flash-lite` ($0.58; 94.59). The best feasible is `gemini3.5-flash-lite`; `gemini3.1-flash-lite` minus it is
-−0.56 [−2.77, +1.09] (n 92, owner96/all/answered; strict −1.57 [−4.67, +0.78], n 95), over the 0.49 floor, so no tie
-and `gemini3.5-flash-lite` is picked. The card's "What a better figure would need" names `gemini3.8-flash` (96.47) and
+($1.61) is over the ceiling; two Gemini rows fit, `gemini3.5-flash-lite` ($0.79 batch, 94.64 answered) and
+`gemini3.1-flash-lite` ($0.58, 94.08). The best feasible is `gemini3.5-flash-lite`; `gemini3.1-flash-lite` minus it is
+−0.54 [−2.74, +1.11] (n 92, owner96/all/answered; strict −1.54 [−4.64, +0.80], n 95), beyond the 0.5-point tie floor.
+The card's "What a better figure would need" names `gemini3.8-flash` (96.76) and
 the $0.61 shortfall. Segmentation the 2B or `manual`. Entities: `gemini-entity-feature` ($4.39) does not fit
 what the ceiling leaves, so names fall to `qwen3-vl-8b-mac` on typed correspondence and `none` on handwriting.
 
@@ -126,10 +130,11 @@ image g2 route (+1.5 [−4.0, +7.7]).
 
 ## E. A cluster (Sherlock), no key
 
-- Reading: `qwen3.6-27b-farmshare` (95.31; 1,054.7 pages an hour), which ties the best, `qwen3.5-27b-farmshare`
-  (95.38; 1,025.6), at −0.07 [−0.71, +0.47] (n 95, owner96/all/answered) and is the faster. `qwen3.5-9b-sherlock` does
-  not tie either 27B (−0.76 [−1.53, −0.09] and −0.66 [−1.36, −0.04], n 93), nor does `qwen3.6-35b-a3b-farmshare`
-  (−0.83 [−2.00, +0.06], n 95). Handwritten `infinity-parser2-pro-sherlock` (L1-L3 89.3; two GPUs), the pooled L1-L3
+- Reading: `qwen3.6-27b-farmshare` (94.88, 1,054.7 pages an hour) ties `qwen3.5-27b-farmshare`
+  (94.92, 1,025.6) at −0.03 [−0.68, +0.51] (n 95, owner96/all/answered) and wins on speed.
+  `qwen3.5-9b-sherlock` trails Qwen3.5 27B by 0.75 points and Qwen3.6 27B by 0.69 (n 93), both beyond the floor.
+  `qwen3.6-35b-a3b-farmshare` trails Qwen3.5 27B by 0.86 points (n 95). Handwritten `infinity-parser2-pro-sherlock`
+  (L1-L3 89.3, two GPUs), the pooled L1-L3
   leader over every other cluster route (+3.09 to +13.37, n 240, public895/L1-L3/strict). Newspapers
   `qwen3.5-27b-farmshare` (L9 95.84, the leader of public895/L9; descriptive, 15 pages, P13-7) read on
   `pp-doclayoutv3` regions for small readers (kind rule), whole page for 27B-class readers. Forms
@@ -166,9 +171,9 @@ image g2 route (+1.5 [−4.0, +7.7]).
 4. **Hours that nothing meets** (a 10,000-page batch on a 16 GB Mac in 1 hour): the sheet falls back to the cheapest
    feasible per stage and says which limit to relax and by how much (the prototype's fallback; `12-settings-design.md`
    §3.3).
-5. **A tie chain:** a Gemini and an OpenRouter key, the rows restricted to `gemini3.1-flash-lite` (94.59, $1.17),
-   `qwen3-vl-235b` (94.01, $1.22) and `qwen3.5-9b` (93.38, $0.25), all answered. Gemini 3.1 Flash-Lite minus Qwen3-VL
-   235B is +0.19 and Qwen3-VL 235B minus Qwen3.5 9B +0.47, both under the 0.5 floor, but Gemini 3.1 Flash-Lite minus
+5. **A tie chain:** a Gemini and an OpenRouter key, the rows restricted to `gemini3.1-flash-lite` (94.08, $1.17),
+   `qwen3-vl-235b` (93.48, $1.22) and `qwen3.5-9b` (92.86, $0.25), all answered. Gemini 3.1 Flash-Lite minus Qwen3-VL
+   235B is +0.25 and Qwen3-VL 235B minus Qwen3.5 9B +0.44, both under the 0.5 floor, but Gemini 3.1 Flash-Lite minus
    Qwen3.5 9B is +0.90 (owner96/all/answered): judged against the best feasible route only, the pick is
    `gemini3.1-flash-lite` (the cheaper of its tie), never `qwen3.5-9b`. (The 2026-11-11 chain, `qwen3.5-397b` to
    `qwen3-vl-235b` to `qwen3.5-9b`, lost its head when the 397B, unpinned on OpenRouter, left the app's table.) (The earlier chain,

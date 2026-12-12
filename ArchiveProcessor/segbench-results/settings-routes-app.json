@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-05",
+ "built": "2026-12-12",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -1129,21 +1129,21 @@
      },
      "figures": {
       "overall": {
-       "value": 83.61,
+       "value": 83.76,
        "n": "95/95 answered, p081 apart",
-       "strict": 83.61,
+       "strict": 83.76,
        "failures": {},
-       "vs_qwen3.6-27b": "-11.42 (-15.97 to -7.26, n 94)",
+       "vs_qwen3.6-27b": "-10.77 (-15.16 to -6.84, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-vision",
         "attribute": "headline.rows.nes_answered",
-        "value": "83.61"
+        "value": "83.76"
        }
       },
       "typewritten": {
-       "value": 92.18,
+       "value": 92.31,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -1152,11 +1152,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-vision",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "92.18"
+        "value": "92.31"
        }
       },
       "printed": {
-       "value": 80.54,
+       "value": 80.75,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1165,11 +1165,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-vision",
         "attribute": "charts.printed.scores[0]",
-        "value": "80.54"
+        "value": "80.75"
        }
       },
       "handwritten": {
-       "value": 60.58,
+       "value": 60.66,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1178,7 +1178,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-vision",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "60.58"
+        "value": "60.66"
        }
       },
       "hands16": {
@@ -1300,21 +1300,21 @@
      },
      "figures": {
       "overall": {
-       "value": 89.15,
+       "value": 89.78,
        "n": "95/95 answered, p081 apart",
-       "strict": 89.15,
+       "strict": 89.78,
        "failures": {},
-       "vs_qwen3.6-27b": "-5.75 (-9.12 to -2.8, n 94)",
+       "vs_qwen3.6-27b": "-4.61 (-7.65 to -1.95, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr-3-4b-mlx8",
         "attribute": "headline.rows.nes_answered",
-        "value": "89.15"
+        "value": "89.78"
        }
       },
       "typewritten": {
-       "value": 90.81,
+       "value": 90.95,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -1323,11 +1323,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr-3-4b-mlx8",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "90.81"
+        "value": "90.95"
        }
       },
       "printed": {
-       "value": 87.98,
+       "value": 89.76,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1336,11 +1336,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr-3-4b-mlx8",
         "attribute": "charts.printed.scores[0]",
-        "value": "87.98"
+        "value": "89.76"
        }
       },
       "handwritten": {
-       "value": 89.91,
+       "value": 90.1,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1349,7 +1349,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr-3-4b-mlx8",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.91"
+        "value": "90.1"
        }
       },
       "hands16": {
@@ -1445,24 +1445,24 @@
      },
      "figures": {
       "overall": {
-       "value": 92.93,
+       "value": 93.49,
        "n": "94/95 answered, p081 apart",
-       "strict": 91.95,
+       "strict": 92.51,
        "failures": {
         "model": 1,
         "empty": 1
        },
-       "vs_qwen3.6-27b": "-2.42 (-4.34 to -0.9, n 93)",
+       "vs_qwen3.6-27b": "-1.34 (-2.82 to 0.18, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-mlx4",
         "attribute": "headline.rows.nes_answered",
-        "value": "92.93"
+        "value": "93.49"
        }
       },
       "typewritten": {
-       "value": 93.32,
+       "value": 93.43,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -1471,11 +1471,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-mlx4",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "93.32"
+        "value": "93.43"
        }
       },
       "printed": {
-       "value": 92.78,
+       "value": 94.38,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1484,11 +1484,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-mlx4",
         "attribute": "charts.printed.scores[0]",
-        "value": "92.78"
+        "value": "94.38"
        }
       },
       "handwritten": {
-       "value": 88.06,
+       "value": 88.22,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1497,7 +1497,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-mlx4",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "88.06"
+        "value": "88.22"
        }
       },
       "hands16": {
@@ -1592,25 +1592,25 @@
      },
      "figures": {
       "overall": {
-       "value": 93.62,
+       "value": 93.11,
        "n": "91/95 answered, p081 apart",
-       "strict": 89.68,
+       "strict": 89.19,
        "failures": {
         "model": 4,
         "cap": 3,
         "empty": 1
        },
-       "vs_qwen3.6-27b": "-1.93 (-2.92 to -0.98, n 90)",
+       "vs_qwen3.6-27b": "-1.94 (-2.92 to -0.98, n 90)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-mlx4",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.62"
+        "value": "93.11"
        }
       },
       "typewritten": {
-       "value": 91.59,
+       "value": 91.71,
        "answered": 48,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -1619,11 +1619,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-mlx4",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "91.59"
+        "value": "91.71"
        }
       },
       "printed": {
-       "value": 91.69,
+       "value": 89.76,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1632,11 +1632,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-mlx4",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.69"
+        "value": "89.76"
        }
       },
       "handwritten": {
-       "value": 89.24,
+       "value": 89.4,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1645,7 +1645,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-mlx4",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.24"
+        "value": "89.4"
        }
       },
       "hands16": {
@@ -1754,7 +1754,7 @@
        }
       },
       "printed": {
-       "value": 27.97,
+       "value": 29.17,
        "answered": 15,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1763,11 +1763,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-fm-27",
         "attribute": "charts.printed.scores[0]",
-        "value": "27.97"
+        "value": "29.17"
        }
       },
       "handwritten": {
-       "value": 54.81,
+       "value": 54.87,
        "answered": 13,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1776,13 +1776,13 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "apple-fm-27",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "54.81"
+        "value": "54.87"
        }
       },
       "overall": {
-       "value": 64.5,
+       "value": 65.1,
        "n": "63/96 answered, all 96 (p081 included)",
-       "strict": 42.4,
+       "strict": 42.7,
        "failures": {
         "cap": 33
        },
@@ -1791,7 +1791,7 @@
         "file": "ArchiveProcessor/segbench-results/r1-foundation.md",
         "route": "apple-fm-27",
         "attribute": "The owner's 96: NES % answered",
-        "value": "64.5"
+        "value": "65.1"
        }
       }
      },
@@ -1824,7 +1824,7 @@
       "source": null
      },
      "caveats": [
-      "42.4 strict against Vision's 83.1, both 27.2, -40.7 (-49.0 to -32.5); 33 of 96 loop to the 4,096-token cap (r1-foundation.md)",
+      "42.7 strict against Vision's 83.2, both 27.2, -40.5 (-48.9 to -32.2); 33 of 96 loop to the 4,096-token cap (r1-foundation.md)",
       "not in the ranking table (no ocr-pages.csv rows)",
       "its 100 public pages are L5-L8 of the 440, drawn where Vision is cached (P7-6); off the public tables",
       "the app stops a reply that starts repeating itself and fails the page, as the bench scored a loop: empty"
@@ -1854,9 +1854,9 @@
      },
      "figures": {
       "overall": {
-       "value": 95.38,
+       "value": 94.88,
        "n": "94/95 answered, p081 apart",
-       "strict": 94.38,
+       "strict": 93.88,
        "failures": {
         "transport": 1
        },
@@ -1866,11 +1866,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.38"
+        "value": "94.88"
        }
       },
       "typewritten": {
-       "value": 95.54,
+       "value": 95.65,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -1879,11 +1879,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.54"
+        "value": "95.65"
        }
       },
       "printed": {
-       "value": 94.82,
+       "value": 92.83,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -1892,11 +1892,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b",
         "attribute": "charts.printed.scores[0]",
-        "value": "94.82"
+        "value": "92.83"
        }
       },
       "handwritten": {
-       "value": 92.61,
+       "value": 92.79,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -1905,7 +1905,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "92.61"
+        "value": "92.79"
        }
       },
       "hands16": {
@@ -1988,21 +1988,21 @@
      },
      "figures": {
       "overall": {
-       "value": 94.01,
+       "value": 93.48,
        "n": "95/95 answered, p081 apart",
-       "strict": 94.01,
+       "strict": 93.48,
        "failures": {},
-       "vs_qwen3.6-27b": "-1.3 (-2.46 to -0.29, n 94)",
+       "vs_qwen3.6-27b": "-1.33 (-2.45 to -0.37, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-235b",
         "attribute": "headline.rows.nes_answered",
-        "value": "94.01"
+        "value": "93.48"
        }
       },
       "typewritten": {
-       "value": 96.09,
+       "value": 96.1,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2011,11 +2011,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-235b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.09"
+        "value": "96.1"
        }
       },
       "printed": {
-       "value": 93.25,
+       "value": 91.34,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2024,11 +2024,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-235b",
         "attribute": "charts.printed.scores[0]",
-        "value": "93.25"
+        "value": "91.34"
        }
       },
       "handwritten": {
-       "value": 91.59,
+       "value": 91.7,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2037,7 +2037,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-235b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.59"
+        "value": "91.7"
        }
       },
       "hands16": {
@@ -2170,24 +2170,24 @@
      },
      "figures": {
       "overall": {
-       "value": 95.11,
+       "value": 94.61,
        "n": "92/95 answered, p081 apart",
-       "strict": 92.11,
+       "strict": 91.62,
        "failures": {
         "model": 3,
         "refusal": 3
        },
-       "vs_qwen3.6-27b": "-0.08 (-1.62 to 1.64, n 91)",
+       "vs_qwen3.6-27b": "-0.07 (-1.61 to 1.64, n 91)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-flash",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.11"
+        "value": "94.61"
        }
       },
       "typewritten": {
-       "value": 93.42,
+       "value": 93.54,
        "answered": 48,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2196,11 +2196,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-flash",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "93.42"
+        "value": "93.54"
        }
       },
       "printed": {
-       "value": 91.27,
+       "value": 89.35,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2209,11 +2209,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-flash",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.27"
+        "value": "89.35"
        }
       },
       "handwritten": {
-       "value": 91.25,
+       "value": 91.35,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2222,7 +2222,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-flash",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.25"
+        "value": "91.35"
        }
       },
       "hands16": {
@@ -2306,24 +2306,24 @@
      },
      "figures": {
       "overall": {
-       "value": 95.17,
+       "value": 94.64,
        "n": "93/95 answered, p081 apart",
-       "strict": 93.17,
+       "strict": 92.65,
        "failures": {
         "model": 2,
         "refusal": 2
        },
-       "vs_qwen3.6-27b": "-0.31 (-1.66 to 1.3, n 92)",
+       "vs_qwen3.6-27b": "-0.35 (-1.69 to 1.24, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash-lite",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.17"
+        "value": "94.64"
        }
       },
       "typewritten": {
-       "value": 97.56,
+       "value": 97.67,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2332,11 +2332,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash-lite",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "97.56"
+        "value": "97.67"
        }
       },
       "printed": {
-       "value": 87.92,
+       "value": 85.96,
        "answered": 26,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2345,11 +2345,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash-lite",
         "attribute": "charts.printed.scores[0]",
-        "value": "87.92"
+        "value": "85.96"
        }
       },
       "handwritten": {
-       "value": 91.96,
+       "value": 91.98,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2358,7 +2358,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash-lite",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.96"
+        "value": "91.98"
        }
       },
       "hands16": {
@@ -2442,25 +2442,25 @@
      },
      "figures": {
       "overall": {
-       "value": 94.59,
+       "value": 94.08,
        "n": "92/95 answered, p081 apart",
-       "strict": 91.6,
+       "strict": 91.11,
        "failures": {
         "model": 3,
         "cap": 1,
         "refusal": 2
        },
-       "vs_qwen3.6-27b": "-0.9 (-2.41 to 0.42, n 91)",
+       "vs_qwen3.6-27b": "-0.92 (-2.44 to 0.4, n 91)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-flash-lite",
         "attribute": "headline.rows.nes_answered",
-        "value": "94.59"
+        "value": "94.08"
        }
       },
       "typewritten": {
-       "value": 96.36,
+       "value": 96.48,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2469,11 +2469,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-flash-lite",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.36"
+        "value": "96.48"
        }
       },
       "printed": {
-       "value": 86.85,
+       "value": 84.88,
        "answered": 26,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2482,11 +2482,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-flash-lite",
         "attribute": "charts.printed.scores[0]",
-        "value": "86.85"
+        "value": "84.88"
        }
       },
       "handwritten": {
-       "value": 86.55,
+       "value": 86.71,
        "answered": 15,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2495,7 +2495,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-flash-lite",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "86.55"
+        "value": "86.71"
        }
       },
       "hands16": {
@@ -2578,24 +2578,24 @@
      },
      "figures": {
       "overall": {
-       "value": 93.38,
+       "value": 92.86,
        "n": "91/95 answered, p081 apart",
-       "strict": 89.45,
+       "strict": 88.95,
        "failures": {
         "model": 4,
         "cap": 4
        },
-       "vs_qwen3.6-27b": "-1.81 (-3.36 to -0.55, n 90)",
+       "vs_qwen3.6-27b": "-1.81 (-3.36 to -0.56, n 90)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.38"
+        "value": "92.86"
        }
       },
       "typewritten": {
-       "value": 89.63,
+       "value": 89.74,
        "answered": 47,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2604,11 +2604,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "89.63"
+        "value": "89.74"
        }
       },
       "printed": {
-       "value": 89.65,
+       "value": 87.69,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2617,11 +2617,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b",
         "attribute": "charts.printed.scores[0]",
-        "value": "89.65"
+        "value": "87.69"
        }
       },
       "handwritten": {
-       "value": 91.0,
+       "value": 91.11,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2630,7 +2630,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.0"
+        "value": "91.11"
        }
       },
       "hands16": {
@@ -2696,24 +2696,24 @@
      },
      "figures": {
       "overall": {
-       "value": 96.47,
+       "value": 96.76,
        "n": "93/95 answered, p081 apart",
-       "strict": 94.44,
+       "strict": 94.73,
        "failures": {
         "model": 2,
         "refusal": 2
        },
-       "vs_qwen3.6-27b": "1.0 (-1.26 to 2.95, n 92)",
+       "vs_qwen3.6-27b": "1.79 (0.68 to 3.25, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.8-flash",
         "attribute": "headline.rows.nes_answered",
-        "value": "96.47"
+        "value": "96.76"
        }
       },
       "typewritten": {
-       "value": 98.73,
+       "value": 98.85,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2722,11 +2722,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.8-flash",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "98.73"
+        "value": "98.85"
        }
       },
       "printed": {
-       "value": 87.21,
+       "value": 87.97,
        "answered": 26,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2735,7 +2735,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.8-flash",
         "attribute": "charts.printed.scores[0]",
-        "value": "87.21"
+        "value": "87.97"
        }
       },
       "handwritten": {
@@ -2884,21 +2884,21 @@
      },
      "figures": {
       "overall": {
-       "value": 96.76,
+       "value": 97.29,
        "n": "95/95 answered, p081 apart",
-       "strict": 96.76,
+       "strict": 97.29,
        "failures": {},
-       "vs_qwen3.6-27b": "1.41 (-0.52 to 3.23, n 94)",
+       "vs_qwen3.6-27b": "2.45 (0.99 to 4.27, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.7-flash-gw",
         "attribute": "headline.rows.nes_answered",
-        "value": "96.76"
+        "value": "97.29"
        }
       },
       "typewritten": {
-       "value": 98.81,
+       "value": 98.87,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -2907,11 +2907,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.7-flash-gw",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "98.81"
+        "value": "98.87"
        }
       },
       "printed": {
-       "value": 94.91,
+       "value": 96.61,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -2920,11 +2920,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.7-flash-gw",
         "attribute": "charts.printed.scores[0]",
-        "value": "94.91"
+        "value": "96.61"
        }
       },
       "handwritten": {
-       "value": 95.07,
+       "value": 95.0,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -2933,7 +2933,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.7-flash-gw",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "95.07"
+        "value": "95.0"
        }
       },
       "hands16": {
@@ -3127,24 +3127,24 @@
      },
      "figures": {
       "overall": {
-       "value": 96.85,
+       "value": 96.51,
        "n": "93/95 answered, p081 apart",
-       "strict": 94.81,
+       "strict": 94.48,
        "failures": {
         "model": 2,
         "refusal": 2
        },
-       "vs_qwen3.6-27b": "1.47 (0.09 to 3.1, n 92)",
+       "vs_qwen3.6-27b": "1.62 (0.29 to 3.22, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-pro",
         "attribute": "headline.rows.nes_answered",
-        "value": "96.85"
+        "value": "96.51"
        }
       },
       "typewritten": {
-       "value": 98.74,
+       "value": 98.85,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3153,11 +3153,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-pro",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "98.74"
+        "value": "98.85"
        }
       },
       "printed": {
-       "value": 89.21,
+       "value": 87.76,
        "answered": 26,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3166,11 +3166,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-pro",
         "attribute": "charts.printed.scores[0]",
-        "value": "89.21"
+        "value": "87.76"
        }
       },
       "handwritten": {
-       "value": 93.98,
+       "value": 94.15,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3179,7 +3179,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.1-pro",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "93.98"
+        "value": "94.15"
        }
       },
       "hands16": {
@@ -3263,24 +3263,24 @@
      },
      "figures": {
       "overall": {
-       "value": 95.48,
+       "value": 96.07,
        "n": "93/95 answered, p081 apart",
-       "strict": 93.47,
+       "strict": 94.05,
        "failures": {
         "model": 2,
         "refusal": 2
        },
-       "vs_qwen3.6-27b": "0.05 (-1.8 to 1.57, n 92)",
+       "vs_qwen3.6-27b": "1.15 (-0.27 to 2.72, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.48"
+        "value": "96.07"
        }
       },
       "typewritten": {
-       "value": 97.34,
+       "value": 97.41,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3289,11 +3289,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "97.34"
+        "value": "97.41"
        }
       },
       "printed": {
-       "value": 88.18,
+       "value": 89.94,
        "answered": 26,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3302,11 +3302,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash",
         "attribute": "charts.printed.scores[0]",
-        "value": "88.18"
+        "value": "89.94"
        }
       },
       "handwritten": {
-       "value": 92.69,
+       "value": 92.84,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3315,7 +3315,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gemini3.5-flash",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "92.69"
+        "value": "92.84"
        }
       },
       "hands16": {
@@ -3399,24 +3399,24 @@
      },
      "figures": {
       "overall": {
-       "value": 94.81,
+       "value": 95.32,
        "n": "94/95 answered, p081 apart",
-       "strict": 93.81,
+       "strict": 94.32,
        "failures": {
         "model": 1,
         "refusal": 1
        },
-       "vs_qwen3.6-27b": "-0.49 (-2.39 to 1.15, n 93)",
+       "vs_qwen3.6-27b": "0.53 (-0.61 to 1.92, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gpt5.4-mini",
         "attribute": "headline.rows.nes_answered",
-        "value": "94.81"
+        "value": "95.32"
        }
       },
       "typewritten": {
-       "value": 95.49,
+       "value": 95.61,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3425,11 +3425,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gpt5.4-mini",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.49"
+        "value": "95.61"
        }
       },
       "printed": {
-       "value": 93.32,
+       "value": 94.78,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3438,11 +3438,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gpt5.4-mini",
         "attribute": "charts.printed.scores[0]",
-        "value": "93.32"
+        "value": "94.78"
        }
       },
       "handwritten": {
-       "value": 89.13,
+       "value": 89.23,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3451,7 +3451,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "gpt5.4-mini",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.13"
+        "value": "89.23"
        }
       },
       "hands16": {
@@ -3534,21 +3534,21 @@
      },
      "figures": {
       "overall": {
-       "value": 93.01,
+       "value": 92.49,
        "n": "95/95 answered, p081 apart",
-       "strict": 93.01,
+       "strict": 92.49,
        "failures": {},
-       "vs_qwen3.6-27b": "-2.34 (-4.19 to -0.76, n 94)",
+       "vs_qwen3.6-27b": "-2.37 (-4.21 to -0.79, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-ocr-4-1",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.01"
+        "value": "92.49"
        }
       },
       "typewritten": {
-       "value": 95.68,
+       "value": 95.8,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3557,11 +3557,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-ocr-4-1",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.68"
+        "value": "95.8"
        }
       },
       "printed": {
-       "value": 91.49,
+       "value": 89.43,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3570,11 +3570,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-ocr-4-1",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.49"
+        "value": "89.43"
        }
       },
       "handwritten": {
-       "value": 89.1,
+       "value": 89.25,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3583,7 +3583,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-ocr-4-1",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.1"
+        "value": "89.25"
        }
       },
       "hands16": {
@@ -3661,24 +3661,24 @@
      },
      "figures": {
       "overall": {
-       "value": 93.85,
+       "value": 93.34,
        "n": "93/95 answered, p081 apart",
-       "strict": 91.87,
+       "strict": 91.37,
        "failures": {
         "model": 2,
         "cap": 2
        },
-       "vs_qwen3.6-27b": "-1.66 (-2.84 to -0.64, n 92)",
+       "vs_qwen3.6-27b": "-1.68 (-2.86 to -0.65, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.85"
+        "value": "93.34"
        }
       },
       "typewritten": {
-       "value": 95.56,
+       "value": 95.67,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3687,11 +3687,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.56"
+        "value": "95.67"
        }
       },
       "printed": {
-       "value": 91.23,
+       "value": 89.25,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3700,11 +3700,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.23"
+        "value": "89.25"
        }
       },
       "handwritten": {
-       "value": 84.98,
+       "value": 85.12,
        "answered": 15,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3713,7 +3713,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "84.98"
+        "value": "85.12"
        }
       },
       "hands16": {
@@ -3757,7 +3757,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 1.32 points higher on the 90 benchmark pages both readers answered. It tied (0.24 points higher, within 0.5 points) on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $1.49 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 1.32 points higher on the 90 benchmark pages both readers answered. It tied (0.25 points higher, within 0.5 points) on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $1.49 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -3779,24 +3779,24 @@
      },
      "figures": {
       "overall": {
-       "value": 91.79,
+       "value": 91.37,
        "n": "93/95 answered, p081 apart",
-       "strict": 89.86,
+       "strict": 89.45,
        "failures": {
         "model": 2,
         "cap": 2
        },
-       "vs_qwen3.6-27b": "-3.57 (-5.15 to -2.12, n 92)",
+       "vs_qwen3.6-27b": "-3.48 (-5.03 to -2.07, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-30b-a3b",
         "attribute": "headline.rows.nes_answered",
-        "value": "91.79"
+        "value": "91.37"
        }
       },
       "typewritten": {
-       "value": 95.56,
+       "value": 95.68,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3805,11 +3805,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-30b-a3b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.56"
+        "value": "95.68"
        }
       },
       "printed": {
-       "value": 88.17,
+       "value": 86.49,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3818,11 +3818,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-30b-a3b",
         "attribute": "charts.printed.scores[0]",
-        "value": "88.17"
+        "value": "86.49"
        }
       },
       "handwritten": {
-       "value": 77.72,
+       "value": 77.85,
        "answered": 15,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3831,7 +3831,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-30b-a3b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "77.72"
+        "value": "77.85"
        }
       },
       "hands16": {
@@ -3875,7 +3875,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 3.60 points higher on the 90 benchmark pages both readers answered. It scored 2.25 points higher on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $0.98 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 3.51 points higher on the 90 benchmark pages both readers answered. It scored 2.17 points higher on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $0.98 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -3897,24 +3897,24 @@
      },
      "figures": {
       "overall": {
-       "value": 92.82,
+       "value": 93.13,
        "n": "93/95 answered, p081 apart",
-       "strict": 90.86,
+       "strict": 91.17,
        "failures": {
         "model": 2,
         "cap": 2
        },
-       "vs_qwen3.6-27b": "-2.57 (-4.92 to -0.8, n 92)",
+       "vs_qwen3.6-27b": "-1.74 (-3.1 to -0.56, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-35b-a3b",
         "attribute": "headline.rows.nes_answered",
-        "value": "92.82"
+        "value": "93.13"
        }
       },
       "typewritten": {
-       "value": 92.25,
+       "value": 92.37,
        "answered": 48,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -3923,11 +3923,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-35b-a3b",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "92.25"
+        "value": "92.37"
        }
       },
       "printed": {
-       "value": 91.09,
+       "value": 91.87,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -3936,11 +3936,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-35b-a3b",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.09"
+        "value": "91.87"
        }
       },
       "handwritten": {
-       "value": 88.43,
+       "value": 88.54,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -3949,7 +3949,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-35b-a3b",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "88.43"
+        "value": "88.54"
        }
       },
       "hands16": {
@@ -3989,12 +3989,12 @@
      },
      "caveats": [
       "96 only: no public run of its own",
-      "the second stage of casc-5-fail"
+      "the second stage of casc-5-fail until the 2026-12-06 truth rescore (now GPT-5.4 Mini)"
      ],
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 2.96 points higher on the 90 benchmark pages both readers answered. It scored 1.25 points higher on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $0.83 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.8 Flash (OpenRouter) scored 2.11 points higher on the 90 benchmark pages both readers answered. It tied (0.45 points higher, within 0.5 points) on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $0.60 for that reader and $0.83 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -4016,21 +4016,21 @@
      },
      "figures": {
       "overall": {
-       "value": 90.94,
+       "value": 91.43,
        "n": "95/95 answered, p081 apart",
-       "strict": 90.94,
+       "strict": 91.43,
        "failures": {},
-       "vs_qwen3.6-27b": "-4.37 (-6.6 to -2.5, n 94)",
+       "vs_qwen3.6-27b": "-3.36 (-5.15 to -1.74, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-medium3.5",
         "attribute": "headline.rows.nes_answered",
-        "value": "90.94"
+        "value": "91.43"
        }
       },
       "typewritten": {
-       "value": 94.67,
+       "value": 94.78,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4039,11 +4039,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-medium3.5",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "94.67"
+        "value": "94.78"
        }
       },
       "printed": {
-       "value": 87.98,
+       "value": 89.39,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4052,11 +4052,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-medium3.5",
         "attribute": "charts.printed.scores[0]",
-        "value": "87.98"
+        "value": "89.39"
        }
       },
       "handwritten": {
-       "value": 85.06,
+       "value": 85.21,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4065,7 +4065,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "mistral-medium3.5",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "85.06"
+        "value": "85.21"
        }
       },
       "hands16": {
@@ -4109,7 +4109,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Mistral Large 4 scored 2.31 points higher on the 95 benchmark pages both readers answered. It scored 2.31 points higher on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $2.69 for that reader and $7.29 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Mistral Large 4 scored 1.31 points higher on the 95 benchmark pages both readers answered. It scored 1.31 points higher on 95 pages with failures scored as zero. Benchmark prices per 1,000 pages were $2.69 for that reader and $7.29 for this route; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -4134,21 +4134,21 @@
      },
      "figures": {
       "overall": {
-       "value": 96.48,
+       "value": 95.96,
        "n": "95/95 answered, p081 apart",
-       "strict": 96.48,
+       "strict": 95.96,
        "failures": {},
-       "vs_qwen3.6-27b": "1.08 (-0.22 to 2.59, n 94)",
+       "vs_qwen3.6-27b": "1.06 (-0.24 to 2.56, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "claude-sonnet5.5",
         "attribute": "headline.rows.nes_answered",
-        "value": "96.48"
+        "value": "95.96"
        }
       },
       "typewritten": {
-       "value": 98.57,
+       "value": 98.69,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4157,11 +4157,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "claude-sonnet5.5",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "98.57"
+        "value": "98.69"
        }
       },
       "printed": {
-       "value": 96.31,
+       "value": 94.27,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4170,11 +4170,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "claude-sonnet5.5",
         "attribute": "charts.printed.scores[0]",
-        "value": "96.31"
+        "value": "94.27"
        }
       },
       "handwritten": {
-       "value": 92.5,
+       "value": 92.62,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4183,7 +4183,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "claude-sonnet5.5",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "92.5"
+        "value": "92.62"
        }
       },
       "hands16": {
@@ -4273,21 +4273,21 @@
      },
      "figures": {
       "overall": {
-       "value": 95.31,
+       "value": 94.88,
        "n": "95/95 answered, p081 apart",
-       "strict": 95.31,
+       "strict": 94.88,
        "failures": {},
-       "vs_qwen3.6-27b": "-0.08 (-0.58 to 0.46, n 94)",
+       "vs_qwen3.6-27b": "-0.01 (-0.51 to 0.51, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.31"
+        "value": "94.88"
        }
       },
       "typewritten": {
-       "value": 97.22,
+       "value": 97.31,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4296,11 +4296,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "97.22"
+        "value": "97.31"
        }
       },
       "printed": {
-       "value": 94.93,
+       "value": 92.96,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4309,11 +4309,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "94.93"
+        "value": "92.96"
        }
       },
       "handwritten": {
-       "value": 92.8,
+       "value": 93.38,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4322,7 +4322,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-27b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "92.8"
+        "value": "93.38"
        }
       },
       "public_L1-L3": {
@@ -4485,21 +4485,21 @@
      },
      "figures": {
       "overall": {
-       "value": 95.38,
+       "value": 94.92,
        "n": "95/95 answered, p081 apart",
-       "strict": 95.38,
+       "strict": 94.92,
        "failures": {},
-       "vs_qwen3.6-27b": "-0.01 (-0.68 to 0.75, n 94)",
+       "vs_qwen3.6-27b": "0.02 (-0.63 to 0.77, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-27b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.38"
+        "value": "94.92"
        }
       },
       "typewritten": {
-       "value": 97.61,
+       "value": 97.72,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4508,11 +4508,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-27b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "97.61"
+        "value": "97.72"
        }
       },
       "printed": {
-       "value": 94.98,
+       "value": 93.03,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4521,11 +4521,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-27b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "94.98"
+        "value": "93.03"
        }
       },
       "handwritten": {
-       "value": 92.1,
+       "value": 92.4,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4534,7 +4534,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-27b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "92.1"
+        "value": "92.4"
        }
       },
       "hands16": {
@@ -4723,21 +4723,21 @@
      },
      "figures": {
       "overall": {
-       "value": 94.56,
+       "value": 94.05,
        "n": "95/95 answered, p081 apart",
-       "strict": 94.56,
+       "strict": 94.05,
        "failures": {},
-       "vs_qwen3.6-27b": "-0.81 (-2.01 to 0.19, n 94)",
+       "vs_qwen3.6-27b": "-0.82 (-2.0 to 0.16, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-35b-a3b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "94.56"
+        "value": "94.05"
        }
       },
       "typewritten": {
-       "value": 96.45,
+       "value": 96.55,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4746,11 +4746,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-35b-a3b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.45"
+        "value": "96.55"
        }
       },
       "printed": {
-       "value": 95.26,
+       "value": 93.29,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4759,11 +4759,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-35b-a3b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "95.26"
+        "value": "93.29"
        }
       },
       "handwritten": {
-       "value": 89.84,
+       "value": 89.98,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4772,7 +4772,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.6-35b-a3b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.84"
+        "value": "89.98"
        }
       },
       "public_L1-L3": {
@@ -4935,21 +4935,21 @@
      },
      "figures": {
       "overall": {
-       "value": 93.27,
+       "value": 93.63,
        "n": "95/95 answered, p081 apart",
-       "strict": 93.27,
+       "strict": 93.63,
        "failures": {},
-       "vs_qwen3.6-27b": "-2.15 (-4.29 to -0.47, n 94)",
+       "vs_qwen3.6-27b": "-1.28 (-2.78 to 0.02, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "infinity-parser2-pro-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.27"
+        "value": "93.63"
        }
       },
       "typewritten": {
-       "value": 95.84,
+       "value": 95.72,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -4958,11 +4958,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "infinity-parser2-pro-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.84"
+        "value": "95.72"
        }
       },
       "printed": {
-       "value": 89.94,
+       "value": 91.31,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -4971,11 +4971,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "infinity-parser2-pro-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "89.94"
+        "value": "91.31"
        }
       },
       "handwritten": {
-       "value": 91.76,
+       "value": 91.88,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -4984,7 +4984,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "infinity-parser2-pro-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.76"
+        "value": "91.88"
        }
       },
       "hands16": {
@@ -5174,21 +5174,21 @@
      },
      "figures": {
       "overall": {
-       "value": 89.38,
+       "value": 89.99,
        "n": "95/95 answered, p081 apart",
-       "strict": 89.38,
+       "strict": 89.99,
        "failures": {},
-       "vs_qwen3.6-27b": "-5.52 (-8.76 to -2.68, n 94)",
+       "vs_qwen3.6-27b": "-4.4 (-7.35 to -1.78, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-4b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "89.38"
+        "value": "89.99"
        }
       },
       "typewritten": {
-       "value": 91.18,
+       "value": 91.31,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -5197,11 +5197,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-4b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "91.18"
+        "value": "91.31"
        }
       },
       "printed": {
-       "value": 88.54,
+       "value": 90.18,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -5210,11 +5210,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-4b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "88.54"
+        "value": "90.18"
        }
       },
       "handwritten": {
-       "value": 88.85,
+       "value": 89.22,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -5223,7 +5223,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-4b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "88.85"
+        "value": "89.22"
        }
       },
       "hands16": {
@@ -5413,24 +5413,24 @@
      },
      "figures": {
       "overall": {
-       "value": 90.89,
+       "value": 90.46,
        "n": "93/95 answered, p081 apart",
-       "strict": 88.98,
+       "strict": 88.56,
        "failures": {
         "model": 2,
         "cap": 2
        },
-       "vs_qwen3.6-27b": "-4.6 (-7.19 to -2.44, n 93)",
+       "vs_qwen3.6-27b": "-4.54 (-7.14 to -2.39, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "paddleocr-vl1.6-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "90.89"
+        "value": "90.46"
        }
       },
       "typewritten": {
-       "value": 93.67,
+       "value": 93.78,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -5439,11 +5439,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "paddleocr-vl1.6-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "93.67"
+        "value": "93.78"
        }
       },
       "printed": {
-       "value": 86.31,
+       "value": 84.52,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -5452,11 +5452,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "paddleocr-vl1.6-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "86.31"
+        "value": "84.52"
        }
       },
       "handwritten": {
-       "value": 80.06,
+       "value": 80.35,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -5465,7 +5465,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "paddleocr-vl1.6-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "80.06"
+        "value": "80.35"
        }
       },
       "hands16": {
@@ -5638,21 +5638,21 @@
      },
      "figures": {
       "overall": {
-       "value": 88.78,
+       "value": 89.19,
        "n": "95/95 answered, p081 apart",
-       "strict": 88.78,
+       "strict": 89.19,
        "failures": {},
-       "vs_qwen3.6-27b": "-6.17 (-9.03 to -3.69, n 94)",
+       "vs_qwen3.6-27b": "-5.26 (-7.78 to -3.06, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "xiaomi-ocr-0-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "88.78"
+        "value": "89.19"
        }
       },
       "typewritten": {
-       "value": 92.04,
+       "value": 91.93,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -5661,11 +5661,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "xiaomi-ocr-0-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "92.04"
+        "value": "91.93"
        }
       },
       "printed": {
-       "value": 85.89,
+       "value": 87.3,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -5674,11 +5674,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "xiaomi-ocr-0-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "85.89"
+        "value": "87.3"
        }
       },
       "handwritten": {
-       "value": 85.99,
+       "value": 86.3,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -5687,7 +5687,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "xiaomi-ocr-0-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "85.99"
+        "value": "86.3"
        }
       },
       "hands16": {
@@ -5877,25 +5877,25 @@
      },
      "figures": {
       "overall": {
-       "value": 95.13,
+       "value": 95.24,
        "n": "93/95 answered, p081 apart",
-       "strict": 93.13,
+       "strict": 93.24,
        "failures": {
         "model": 2,
         "cap": 1,
         "empty": 1
        },
-       "vs_qwen3.6-27b": "-0.72 (-1.53 to 0.07, n 92)",
+       "vs_qwen3.6-27b": "-0.69 (-1.47 to 0.09, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "95.13"
+        "value": "95.24"
        }
       },
       "typewritten": {
-       "value": 95.64,
+       "value": 95.75,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -5904,11 +5904,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.64"
+        "value": "95.75"
        }
       },
       "printed": {
-       "value": 91.15,
+       "value": 91.09,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -5917,11 +5917,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.15"
+        "value": "91.09"
        }
       },
       "handwritten": {
-       "value": 90.7,
+       "value": 91.07,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -5930,7 +5930,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-9b-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "90.7"
+        "value": "91.07"
        }
       }
      },
@@ -5986,24 +5986,24 @@
      },
      "figures": {
       "overall": {
-       "value": 91.07,
+       "value": 90.84,
        "n": "93/95 answered, p081 apart",
-       "strict": 89.16,
+       "strict": 88.93,
        "failures": {
         "model": 2,
         "cap": 2
        },
-       "vs_qwen3.6-27b": "-4.25 (-6.21 to -2.42, n 92)",
+       "vs_qwen3.6-27b": "-3.98 (-5.86 to -2.26, n 92)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "churro-3b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "91.07"
+        "value": "90.84"
        }
       },
       "typewritten": {
-       "value": 90.99,
+       "value": 91.11,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -6012,11 +6012,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "churro-3b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "90.99"
+        "value": "91.11"
        }
       },
       "printed": {
-       "value": 88.4,
+       "value": 87.29,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -6025,11 +6025,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "churro-3b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "88.4"
+        "value": "87.29"
        }
       },
       "handwritten": {
-       "value": 87.48,
+       "value": 87.73,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -6038,7 +6038,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "churro-3b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "87.48"
+        "value": "87.73"
        }
       },
       "hands16": {
@@ -6201,21 +6201,21 @@
      },
      "figures": {
       "overall": {
-       "value": 94.67,
+       "value": 94.2,
        "n": "95/95 answered, p081 apart",
-       "strict": 94.67,
+       "strict": 94.2,
        "failures": {},
-       "vs_qwen3.6-27b": "-0.7 (-1.84 to 0.39, n 94)",
+       "vs_qwen3.6-27b": "-0.68 (-1.78 to 0.38, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-122b-a10b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "94.67"
+        "value": "94.2"
        }
       },
       "typewritten": {
-       "value": 96.49,
+       "value": 96.6,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -6224,11 +6224,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-122b-a10b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.49"
+        "value": "96.6"
        }
       },
       "printed": {
-       "value": 94.94,
+       "value": 93.01,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -6237,11 +6237,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-122b-a10b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "94.94"
+        "value": "93.01"
        }
       },
       "handwritten": {
-       "value": 89.67,
+       "value": 89.92,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -6250,7 +6250,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-122b-a10b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.67"
+        "value": "89.92"
        }
       }
      },
@@ -6289,7 +6289,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.23 points lower, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 1.54 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 729.4 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.22 points lower, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 0.97 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 729.4 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -6309,21 +6309,21 @@
      },
      "figures": {
       "overall": {
-       "value": 93.81,
+       "value": 94.34,
        "n": "95/95 answered, p081 apart",
-       "strict": 93.81,
+       "strict": 94.34,
        "failures": {},
-       "vs_qwen3.6-27b": "-1.6 (-3.27 to -0.31, n 94)",
+       "vs_qwen3.6-27b": "-0.57 (-1.81 to 0.78, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ling3-flash-vl-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.81"
+        "value": "94.34"
        }
       },
       "typewritten": {
-       "value": 96.8,
+       "value": 96.9,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -6332,11 +6332,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ling3-flash-vl-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.8"
+        "value": "96.9"
        }
       },
       "printed": {
-       "value": 91.24,
+       "value": 92.69,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -6345,11 +6345,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ling3-flash-vl-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.24"
+        "value": "92.69"
        }
       },
       "handwritten": {
-       "value": 91.18,
+       "value": 91.45,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -6358,7 +6358,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ling3-flash-vl-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "91.18"
+        "value": "91.45"
        }
       },
       "hands16": {
@@ -6517,7 +6517,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.05 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 0.69 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 76.6 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare). On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the then-leader Gemini 3.7 Flash by the paired intervals. MinerU2.5-Pro leads the measured Chinese-print readers with 91.12% on 40 pages. Its Sherlock result is 8.83 points above Ling3 (paired 95% interval +3.02 to +15.13 points). MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader; offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.07 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 1.10 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 76.6 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare). On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the then-leader Gemini 3.7 Flash by the paired intervals. MinerU2.5-Pro leads the measured Chinese-print readers with 91.12% on 40 pages. Its Sherlock result is 8.83 points above Ling3 (paired 95% interval +3.02 to +15.13 points). MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -6537,24 +6537,24 @@
      },
      "figures": {
       "overall": {
-       "value": 93.56,
+       "value": 93.07,
        "n": "94/95 answered, p081 apart",
-       "strict": 92.57,
+       "strict": 92.09,
        "failures": {
         "model": 1,
         "cap": 1
        },
-       "vs_qwen3.6-27b": "-1.9 (-3.04 to -0.86, n 93)",
+       "vs_qwen3.6-27b": "-1.9 (-3.05 to -0.86, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.56"
+        "value": "93.07"
        }
       },
       "typewritten": {
-       "value": 95.37,
+       "value": 95.49,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -6563,11 +6563,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "95.37"
+        "value": "95.49"
        }
       },
       "printed": {
-       "value": 91.2,
+       "value": 89.22,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -6576,11 +6576,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.2"
+        "value": "89.22"
        }
       },
       "handwritten": {
-       "value": 89.72,
+       "value": 89.98,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -6589,7 +6589,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3-vl-8b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.72"
+        "value": "89.98"
        }
       },
       "hands16": {
@@ -6745,7 +6745,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) scored 0.89 points higher on the 92 benchmark pages both readers answered. It scored 0.56 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,105.5 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) scored 0.92 points higher on the 92 benchmark pages both readers answered. It scored 1.14 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,105.5 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -6765,21 +6765,21 @@
      },
      "figures": {
       "overall": {
-       "value": 93.48,
+       "value": 93.87,
        "n": "95/95 answered, p081 apart",
-       "strict": 93.48,
+       "strict": 93.87,
        "failures": {},
-       "vs_qwen3.6-27b": "-1.89 (-4.33 to -0.11, n 94)",
+       "vs_qwen3.6-27b": "-1.0 (-2.49 to 0.2, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.48"
+        "value": "93.87"
        }
       },
       "typewritten": {
-       "value": 96.61,
+       "value": 96.73,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -6788,11 +6788,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.61"
+        "value": "96.73"
        }
       },
       "printed": {
-       "value": 91.29,
+       "value": 92.24,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -6801,11 +6801,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "91.29"
+        "value": "92.24"
        }
       },
       "handwritten": {
-       "value": 89.98,
+       "value": 90.24,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -6814,7 +6814,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "89.98"
+        "value": "90.24"
        }
       },
       "hands16": {
@@ -6970,7 +6970,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.38 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It tied (0.35 points lower, within 0.5 points) on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 2,886.8 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.38 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 0.63 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 2,886.8 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -6990,21 +6990,21 @@
      },
      "figures": {
       "overall": {
-       "value": 93.17,
+       "value": 93.55,
        "n": "95/95 answered, p081 apart",
-       "strict": 93.17,
+       "strict": 93.55,
        "failures": {},
-       "vs_qwen3.6-27b": "-2.21 (-4.64 to -0.4, n 94)",
+       "vs_qwen3.6-27b": "-1.32 (-2.85 to -0.06, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "93.17"
+        "value": "93.55"
        }
       },
       "typewritten": {
-       "value": 96.18,
+       "value": 96.3,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -7013,11 +7013,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "96.18"
+        "value": "96.3"
        }
       },
       "printed": {
-       "value": 90.77,
+       "value": 91.66,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -7026,11 +7026,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "90.77"
+        "value": "91.66"
        }
       },
       "handwritten": {
-       "value": 90.17,
+       "value": 90.5,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -7039,7 +7039,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.8-27b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "90.17"
+        "value": "90.5"
        }
       }
      },
@@ -7077,7 +7077,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.41 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It tied (0.04 points lower, within 0.5 points) on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,063.2 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.40 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It tied (0.31 points lower, within 0.5 points) on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,063.2 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -7097,24 +7097,24 @@
      },
      "figures": {
       "overall": {
-       "value": 92.05,
+       "value": 91.85,
        "n": "94/95 answered, p081 apart",
-       "strict": 91.08,
+       "strict": 90.88,
        "failures": {
         "model": 1,
         "cap": 1
        },
-       "vs_qwen3.6-27b": "-3.28 (-4.88 to -1.82, n 93)",
+       "vs_qwen3.6-27b": "-2.97 (-4.41 to -1.64, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "glm-ocr-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "92.05"
+        "value": "91.85"
        }
       },
       "typewritten": {
-       "value": 93.49,
+       "value": 93.38,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -7123,11 +7123,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "glm-ocr-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "93.49"
+        "value": "93.38"
        }
       },
       "printed": {
-       "value": 90.24,
+       "value": 89.57,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -7136,11 +7136,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "glm-ocr-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "90.24"
+        "value": "89.57"
        }
       },
       "handwritten": {
-       "value": 85.61,
+       "value": 85.94,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -7149,7 +7149,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "glm-ocr-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "85.61"
+        "value": "85.94"
        }
       },
       "hands16": {
@@ -7307,7 +7307,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) scored 2.35 points higher on the 92 benchmark pages both readers answered. It scored 2.05 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 3,463.2 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) scored 2.44 points higher on the 92 benchmark pages both readers answered. It scored 2.35 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 3,463.2 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -7327,24 +7327,24 @@
      },
      "figures": {
       "overall": {
-       "value": 91.94,
+       "value": 91.59,
        "n": "94/95 answered, p081 apart",
-       "strict": 90.97,
+       "strict": 90.63,
        "failures": {
         "model": 1,
         "cap": 1
        },
-       "vs_qwen3.6-27b": "-3.96 (-5.73 to -2.51, n 93)",
+       "vs_qwen3.6-27b": "-3.81 (-5.5 to -2.39, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-4b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "91.94"
+        "value": "91.59"
        }
       },
       "typewritten": {
-       "value": 93.57,
+       "value": 93.68,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -7353,11 +7353,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-4b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "93.57"
+        "value": "93.68"
        }
       },
       "printed": {
-       "value": 90.78,
+       "value": 89.15,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -7366,11 +7366,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-4b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "90.78"
+        "value": "89.15"
        }
       },
       "handwritten": {
-       "value": 85.53,
+       "value": 85.96,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -7379,7 +7379,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "qwen3.5-4b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "85.53"
+        "value": "85.96"
        }
       },
       "hands16": {
@@ -7535,7 +7535,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) scored 3.05 points higher on the 93 benchmark pages both readers answered. It scored 2.15 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,936.7 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) scored 3.01 points higher on the 93 benchmark pages both readers answered. It scored 2.61 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,936.7 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -7555,24 +7555,24 @@
      },
      "figures": {
       "overall": {
-       "value": 86.87,
+       "value": 87.17,
        "n": "91/95 answered, p081 apart",
-       "strict": 83.21,
+       "strict": 83.5,
        "failures": {
         "model": 4,
         "cap": 4
        },
-       "vs_qwen3.6-27b": "-9.21 (-13.02 to -5.78, n 90)",
+       "vs_qwen3.6-27b": "-8.37 (-11.91 to -5.24, n 90)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "nemotron-parse-2-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "86.87"
+        "value": "87.17"
        }
       },
       "typewritten": {
-       "value": 90.69,
+       "value": 90.8,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -7581,11 +7581,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "nemotron-parse-2-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "90.69"
+        "value": "90.8"
        }
       },
       "printed": {
-       "value": 90.32,
+       "value": 91.09,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -7594,11 +7594,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "nemotron-parse-2-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "90.32"
+        "value": "91.09"
        }
       },
       "handwritten": {
-       "value": 52.43,
+       "value": 52.48,
        "answered": 13,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -7607,7 +7607,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "nemotron-parse-2-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "52.43"
+        "value": "52.48"
        }
       },
       "hands16": {
@@ -7763,7 +7763,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) scored 7.65 points higher on the 89 benchmark pages both readers answered. It scored 9.92 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,061.3 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) scored 7.65 points higher on the 89 benchmark pages both readers answered. It scored 9.73 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 1,061.3 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -7783,24 +7783,24 @@
      },
      "figures": {
       "overall": {
-       "value": 85.46,
+       "value": 85.39,
        "n": "94/95 answered, p081 apart",
-       "strict": 84.56,
+       "strict": 84.49,
        "failures": {
         "model": 1,
         "cap": 1
        },
-       "vs_qwen3.6-27b": "-9.42 (-13.46 to -5.82, n 93)",
+       "vs_qwen3.6-27b": "-8.98 (-12.75 to -5.59, n 93)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "unlimited-ocr-sherlock",
         "attribute": "headline.rows.nes_answered",
-        "value": "85.46"
+        "value": "85.39"
        }
       },
       "typewritten": {
-       "value": 89.75,
+       "value": 89.87,
        "answered": 49,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -7809,11 +7809,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "unlimited-ocr-sherlock",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "89.75"
+        "value": "89.87"
        }
       },
       "printed": {
-       "value": 84.32,
+       "value": 83.84,
        "answered": 27,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -7822,11 +7822,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "unlimited-ocr-sherlock",
         "attribute": "charts.printed.scores[0]",
-        "value": "84.32"
+        "value": "83.84"
        }
       },
       "handwritten": {
-       "value": 66.84,
+       "value": 66.92,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -7835,7 +7835,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "unlimited-ocr-sherlock",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "66.84"
+        "value": "66.92"
        }
       },
       "hands16": {
@@ -7991,7 +7991,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) scored 8.44 points higher on the 92 benchmark pages both readers answered. It scored 8.57 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 202.8 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) scored 8.47 points higher on the 92 benchmark pages both readers answered. It scored 8.74 points higher on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 202.8 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -8011,21 +8011,21 @@
      },
      "figures": {
       "overall": {
-       "value": 88.04,
+       "value": 87.96,
        "n": "95/95 answered, p081 apart",
-       "strict": 88.04,
+       "strict": 87.96,
        "failures": {},
-       "vs_qwen3.6-27b": "-6.86 (-10.1 to -3.99, n 94)",
+       "vs_qwen3.6-27b": "-6.44 (-9.54 to -3.65, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-0.8b-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "88.04"
+        "value": "87.96"
        }
       },
       "typewritten": {
-       "value": 91.01,
+       "value": 91.14,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -8034,11 +8034,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-0.8b-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "91.01"
+        "value": "91.14"
        }
       },
       "printed": {
-       "value": 86.01,
+       "value": 85.27,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -8047,11 +8047,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-0.8b-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "86.01"
+        "value": "85.27"
        }
       },
       "handwritten": {
-       "value": 84.78,
+       "value": 85.16,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -8060,7 +8060,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "lightonocr3-0.8b-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "84.78"
+        "value": "85.16"
        }
       },
       "hands16": {
@@ -8216,7 +8216,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: PaddleOCR-VL 1.6, native (Sherlock) scored 1.82 points higher on the 93 benchmark pages both readers answered. It scored 0.94 points higher on 95 pages with failures scored as zero. In their respective runs, PaddleOCR-VL 1.6, native (Sherlock) processed 12,327.9 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock) and this reader processed 5,527.3 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: PaddleOCR-VL 1.6, native (Sherlock) scored 1.47 points higher on the 93 benchmark pages both readers answered. It scored 0.60 points higher on 95 pages with failures scored as zero. In their respective runs, PaddleOCR-VL 1.6, native (Sherlock) processed 12,327.9 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock) and this reader processed 5,527.3 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -8236,21 +8236,21 @@
      },
      "figures": {
       "overall": {
-       "value": 77.17,
+       "value": 77.27,
        "n": "95/95 answered, p081 apart",
-       "strict": 77.17,
+       "strict": 77.27,
        "failures": {},
-       "vs_qwen3.6-27b": "-17.99 (-22.88 to -13.35, n 94)",
+       "vs_qwen3.6-27b": "-17.39 (-22.14 to -12.89, n 94)",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ppocrv6-medium-farmshare",
         "attribute": "headline.rows.nes_answered",
-        "value": "77.17"
+        "value": "77.27"
        }
       },
       "typewritten": {
-       "value": 90.56,
+       "value": 90.65,
        "answered": 50,
        "n": 50,
        "basis": "strict, failure as 0",
@@ -8259,11 +8259,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ppocrv6-medium-farmshare",
         "attribute": "charts.typewritten.scores[0]",
-        "value": "90.56"
+        "value": "90.65"
        }
       },
       "printed": {
-       "value": 61.44,
+       "value": 61.63,
        "answered": 28,
        "n": 28,
        "basis": "strict, failure as 0",
@@ -8272,11 +8272,11 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ppocrv6-medium-farmshare",
         "attribute": "charts.printed.scores[0]",
-        "value": "61.44"
+        "value": "61.63"
        }
       },
       "handwritten": {
-       "value": 62.79,
+       "value": 62.78,
        "answered": 16,
        "n": 16,
        "basis": "strict, failure as 0",
@@ -8285,7 +8285,7 @@
         "file": "ArchiveOCRBench/data/panel-data.json",
         "route": "ppocrv6-medium-farmshare",
         "attribute": "charts.handwritten.scores[0]",
-        "value": "62.79"
+        "value": "62.78"
        }
       },
       "hands16": {
@@ -8443,7 +8443,7 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: PaddleOCR-VL 1.6, native (Sherlock) scored 13.24 points higher on the 93 benchmark pages both readers answered. It scored 11.81 points higher on 95 pages with failures scored as zero. In their respective runs, PaddleOCR-VL 1.6, native (Sherlock) processed 12,327.9 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock) and this reader processed 8,106.9 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: PaddleOCR-VL 1.6, native (Sherlock) scored 12.71 points higher on the 93 benchmark pages both readers answered. It scored 11.29 points higher on 95 pages with failures scored as zero. In their respective runs, PaddleOCR-VL 1.6, native (Sherlock) processed 12,327.9 pages per hour per GPU (one 48 or 80 GB GPU, Stanford Sherlock) and this reader processed 8,106.9 pages per hour per GPU (one NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {
@@ -8465,16 +8465,16 @@
      },
      "figures": {
       "overall": {
-       "value": 94.07,
+       "value": 93.17,
        "basis": "strict, split half: chosen on half the 96, scored on the other half",
        "escalated": 3,
-       "split_half": "95.09 -> 94.07",
+       "split_half": "94.78 -> 93.17",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/difficulty.md",
         "route": "budget 1, escalate on failure",
         "attribute": "NES; split half",
-        "value": "95.04; 95.09 -> 94.07"
+        "value": "94.55; 94.78 -> 93.17"
        }
       }
      },
@@ -8497,7 +8497,7 @@
       "source": null
      },
      "caveats": [
-      "all 96 pages, chosen and scored on the same pages: 95.04, the flattered figure (difficulty.md §4)",
+      "all 96 pages, chosen and scored on the same pages: 94.55, the flattered figure (difficulty.md §4)",
       "Gemini is a drafter's family (OCR-1)"
      ],
      "kind_rules": [],
@@ -8528,16 +8528,16 @@
      },
      "figures": {
       "overall": {
-       "value": 93.69,
+       "value": 93.11,
        "basis": "strict, split half: chosen on half the 96, scored on the other half",
        "escalated": 1,
-       "split_half": "95.69 -> 93.69",
+       "split_half": "95.25 -> 93.11",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/difficulty.md",
         "route": "budget 2, escalate on failure",
         "attribute": "NES; split half",
-        "value": "95.36; 95.69 -> 93.69"
+        "value": "94.87; 95.25 -> 93.11"
        }
       }
      },
@@ -8560,7 +8560,7 @@
       "source": null
      },
      "caveats": [
-      "all 96 pages, chosen and scored on the same pages: 95.36, the flattered figure (difficulty.md §4)"
+      "all 96 pages, chosen and scored on the same pages: 94.87, the flattered figure (difficulty.md §4)"
      ],
      "kind_rules": [],
      "fallback": null,
@@ -8573,7 +8573,7 @@
     },
     {
      "id": "casc-5-fail",
-     "name": "Gemini 3.8 Flash, failures to Qwen3.5 35B-A3B",
+     "name": "Gemini 3.8 Flash, failures to GPT-5.4 Mini",
      "family": "cloud",
      "app_route": null,
      "status": "measured",
@@ -8590,27 +8590,27 @@
      },
      "figures": {
       "overall": {
-       "value": 94.84,
+       "value": 95.8,
        "basis": "strict, split half: chosen on half the 96, scored on the other half",
        "escalated": 2,
-       "split_half": "96.56 -> 94.84",
-       "single_route_split_half": "Gemini 3.8 Flash alone 95.35 -> 92.82",
+       "split_half": "96.64 -> 95.80",
+       "single_route_split_half": "Gemini 3.8 Flash alone 95.17 -> 92.96",
        "truth": "owner-96",
        "source": {
         "file": "ArchiveOCRBench/difficulty.md",
         "route": "budget 5, escalate on failure",
         "attribute": "NES; split half",
-        "value": "96.36; 96.56 -> 94.84"
+        "value": "96.65; 96.64 -> 95.80"
        }
       }
      },
      "cost": {
-      "usd_1000_list": 3.24,
+      "usd_1000_list": 3.33,
       "source": {
        "file": "ArchiveOCRBench/difficulty.md",
        "route": "budget 5",
        "attribute": "$",
-       "value": "3.24"
+       "value": "3.33"
       }
      },
      "time": {
@@ -8623,16 +8623,16 @@
       "source": null
      },
      "caveats": [
-      "all 96 pages, chosen and scored on the same pages: 96.36, the flattered figure (difficulty.md §4)",
+      "all 96 pages, chosen and scored on the same pages: 96.65, the flattered figure (difficulty.md §4)",
       "drafter-biased first stage (OCR-1)",
-      "its second stage, Qwen3.5 35B-A3B (OpenRouter, 92.82 answered), has no row of its own (section 4, not in the table)"
+      "its second stage was Qwen3.5 35B-A3B until the 2026-12-06 truth rescore (W52.ocr-96-rescore-truth-fixes) moved difficulty.md's $5 pick to GPT-5.4 Mini"
      ],
      "kind_rules": [],
      "fallback": null,
      "conditions": [],
      "stages": [
       "gemini3.8-flash",
-      "qwen3.5-35b-a3b"
+      "gpt5.4-mini"
      ],
      "trigger": "fail"
     }
@@ -8674,7 +8674,7 @@
     },
     {
      "id": "place-text-only-scripts",
-     "text": "Text page only for RTL scripts, CJK and Thai, model-normalised readings and mark transcripts.",
+     "text": "Text page only for Thai, model-normalised readings and mark transcripts.",
      "source": "F-placement.md §6",
      "switch": null
     }

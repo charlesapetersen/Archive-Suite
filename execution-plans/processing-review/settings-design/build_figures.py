@@ -80,8 +80,11 @@ for r in routes("reading"):
     o = f.get("overall")
     if o:
         nes["overall"] = o["strict"]
-        a, p = o["n"].split(" ")[0].split("/")
-        n["overall"] = [int(a), int(p)]
+        if isinstance(o["n"], int):
+            n["overall"] = [o["answered"], o["n"]]
+        else:
+            a, p = o["n"].split(" ")[0].split("/")
+            n["overall"] = [int(a), int(p)]
     pub = (f.get("public") or {}).get("all")
     ocr_rows.append({**common(r, "s_page"), "nes": nes, "n": n, "hands16": val(f, "hands16"),
                      "public895": pub[0] if pub else None, "public_n": [int(x) for x in pub[2].split("/")] if pub else None})
