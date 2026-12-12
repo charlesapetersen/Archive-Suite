@@ -3,6 +3,7 @@ import Foundation
 import AppKit
 import PDFKit
 import ArchiveCore
+import ProcessorCore
 
 // Tests 21-29 of LiveCaptureRecoveryTestDriver.run(), one function each (W49.proc-build-memory): as one
 // function, type-checking and lowering `run()` took a single swift-frontend to 9.4 GB. Each runs only with a scratch
@@ -1222,6 +1223,93 @@ extension LiveCaptureRecoveryTestDriver {
                   && resumed.photos.isEmpty && resumed.clearPhase == nil
                   && !fm.fileExists(atPath: source.path) && after?.clearPhase == nil
                   && after?.entries.isEmpty == true)
+    }
+
+    /// S-260 (W50.rc3-proc-s260-verify) of `run()`: the capture chaos pilot's seed 73 manifest damage, replayed
+    /// on scratch roots. An intact manifest restores its session (the control). An unreadable one cannot be
+    /// rebuilt without guessing documents and order, so launch starts fresh but must report the old session
+    /// with its photo and damaged manifest byte-for-byte untouched, and keep reporting it on later launches.
+    /// When an Android cable hold makes the damaged folder the active session, its unreadable bytes are kept
+    /// as `manifest.damaged.json` before any later save can replace them.
+    static func runTestS260(tmp: URL, check: (String, Bool) -> Void) async {
+        let fm = FileManager.default
+        let jpeg = Data("synthetic acknowledged page".utf8)
+        let malformed = Data("malformed".utf8)
+        let entry = CaptureSession.ManifestEntry(name: "00001-S260.jpg", groupId: "S260", seq: 1,
+                                                 type: CaptureGroupType.document.rawValue,
+                                                 quality: nil, year: nil, month: nil)
+        let intact = CaptureSession.SessionManifest(photos: [entry], completedDocGroups: ["S260"])
+        func fixture(_ label: String, manifest: Data) -> (root: URL, folder: URL)? {
+            let root = tmp.appendingPathComponent("s260-\(label)", isDirectory: true)
+            let folder = root.appendingPathComponent("2026-12-12T10-00-00Z", isDirectory: true)
+            do {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                try jpeg.write(to: folder.appendingPathComponent(entry.name))
+                try manifest.write(to: folder.appendingPathComponent("manifest.json"))
+                return (root, folder)
+            } catch { return nil }
+        }
+        func same(_ a: URL, _ b: URL) -> Bool { a.standardizedFileURL == b.standardizedFileURL }
+
+        guard let control = fixture("intact", manifest: (try? JSONEncoder().encode(intact)) ?? Data()),
+              let damaged = fixture("damaged", manifest: malformed) else {
+            check("S-260 scratch fixtures are writable", false)
+            return
+        }
+        let restored = CaptureSession(backupRootOverride: control.root)
+        check("S-260 control: an intact manifest restores its acknowledged page with no damage notice",
+              same(restored.incomingFolder, control.folder) && restored.photos.map(\.groupId) == ["S260"]
+                  && restored.damagedManifestSessions.isEmpty)
+
+        let fresh = CaptureSession(backupRootOverride: damaged.root)
+        let jpegURL = damaged.folder.appendingPathComponent(entry.name)
+        let manifestURL = damaged.folder.appendingPathComponent("manifest.json")
+        check("S-260: an unreadable manifest is not rebuilt by guesswork (fresh session, empty roster)",
+              !same(fresh.incomingFolder, damaged.folder) && fresh.photos.isEmpty)
+        check("S-260: launch reports the session whose manifest is unreadable",
+              fresh.damagedManifestSessions.map(\.lastPathComponent) == [damaged.folder.lastPathComponent])
+        check("S-260: the acknowledged original and the damaged manifest stay byte-for-byte untouched",
+              (try? Data(contentsOf: jpegURL)) == jpeg && (try? Data(contentsOf: manifestURL)) == malformed
+                  && !fm.fileExists(atPath: damaged.folder.appendingPathComponent(CaptureSession.damagedManifestFile).path))
+        let again = CaptureSession(backupRootOverride: damaged.root)
+        check("S-260: a later launch still reports it rather than burying it behind the newer session",
+              again.damagedManifestSessions.map(\.lastPathComponent) == [damaged.folder.lastPathComponent])
+
+        // Android cable hold: the damaged folder is restored as the active session with no rebuilt roster.
+        guard let held = fixture("aoa-held", manifest: malformed) else {
+            check("S-260 Android hold fixture is writable", false)
+            return
+        }
+        var ledger = AOADrainLedger()
+        ledger.report(sender: UUID(), revision: 1, pending: 1, viaAOA: true, knownRevision: 0)
+        try? JSONEncoder().encode(ledger).write(to: held.folder.appendingPathComponent("aoa-drain.json"))
+        let holding = CaptureSession(backupRootOverride: held.root)
+        let kept = held.folder.appendingPathComponent(CaptureSession.damagedManifestFile)
+        check("S-260: an Android hold keeps its damaged session active, reports it and keeps the unreadable bytes",
+              same(holding.incomingFolder, held.folder) && holding.photos.isEmpty
+                  && holding.damagedManifestSessions.map(\.lastPathComponent) == [held.folder.lastPathComponent]
+                  && (try? Data(contentsOf: kept)) == malformed)
+        // Simulate the active session's next save replacing the manifest; the report must survive it.
+        try? JSONEncoder().encode(CaptureSession.SessionManifest(photos: [], completedDocGroups: []))
+            .write(to: held.folder.appendingPathComponent("manifest.json"))
+        let afterSave = CaptureSession(backupRootOverride: held.root)
+        check("S-260: after the manifest is rewritten, the kept copy still reports the orphaned photo",
+              afterSave.damagedManifestSessions.map(\.lastPathComponent) == [held.folder.lastPathComponent]
+                  && (try? Data(contentsOf: kept)) == malformed
+                  && (try? Data(contentsOf: held.folder.appendingPathComponent(entry.name))) == jpeg)
+        // Once the operator has moved the orphan out, the session's own listed pages no longer keep it reported.
+        let ownPage = CaptureSession.ManifestEntry(name: "00001-NEW.jpg", groupId: "NEW", seq: 1,
+                                                   type: CaptureGroupType.document.rawValue,
+                                                   quality: nil, year: nil, month: nil)
+        try? jpeg.write(to: held.folder.appendingPathComponent(ownPage.name))
+        try? JSONEncoder().encode(CaptureSession.SessionManifest(photos: [ownPage], completedDocGroups: []))
+            .write(to: held.folder.appendingPathComponent("manifest.json"))
+        let recovered = tmp.appendingPathComponent("s260-recovered-\(entry.name)")
+        try? fm.moveItem(at: held.folder.appendingPathComponent(entry.name), to: recovered)
+        let afterRecovery = CaptureSession(backupRootOverride: held.root)
+        check("S-260: after the orphan is recovered by hand, the active session's listed pages clear the report",
+              afterRecovery.damagedManifestSessions.isEmpty && afterRecovery.photos.map(\.groupId) == ["NEW"]
+                  && (try? Data(contentsOf: kept)) == malformed)
     }
 
     /// Test 26 (W3.cap-r3-fu8) of `run()`.

@@ -1513,6 +1513,12 @@ enum LiveCaptureRecoveryTestDriver {
             await runTest25fu2(check: check)
         }
 
+        // --- S-260 (W50.rc3-proc-s260-verify): an acknowledged page left behind by Mac manifest damage is
+        // reported for recovery instead of being silently buried behind a fresh session.
+        if isolatedBackup {
+            await runTestS260(tmp: tmp, check: check)
+        }
+
         // --- Test 26 (W3.cap-r3-fu8): the CURRENT manifest-resume path is the third writer of a status row.
         // It used to hardcode `.staged` even when the record beside it said no output / incomplete output,
         // hiding a failed segment from both the row and `failedGroupIds`. Finalize still refused the record,

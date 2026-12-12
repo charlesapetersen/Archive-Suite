@@ -315,6 +315,26 @@ struct LiveCaptureView: View {
                         .accessibilityIdentifier("live.staging-recovery-notice")
                 }
 
+                // S-260: photos kept from a session whose record file is unreadable. Nothing guesses their
+                // documents; the operator opens the folder and recovers them by hand.
+                if !session.damagedManifestSessions.isEmpty {
+                    let folders = session.damagedManifestSessions
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(folders.count == 1
+                              ? "Some received photos in the Backup Folder (\(folders[0].lastPathComponent)) are not in any document, because that capture's record of documents and page order was damaged. They were kept untouched; open the folder to recover them by hand."
+                              : "Some received photos in \(folders.count) Backup Folder captures are not in any document, because their records of documents and page order were damaged. They were kept untouched; open the folders to recover them by hand.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(folders) }
+                            .controlSize(.small)
+                    }
+                    .foregroundStyle(.orange)
+                    .padding(10)
+                    .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityIdentifier("live.damaged-manifest-notice")
+                }
+
                 // B2: the Processing status/segment list lives in its own view that OWNS the observation of
                 // `liveProc` (and `session`). When a segment's OCR/tag phase changes while the per-segment
                 // tag card sheet is up, SwiftUI invalidates THIS child directly (it subscribed to liveProc),

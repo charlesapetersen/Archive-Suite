@@ -21,6 +21,10 @@ final class CaptureSession: ObservableObject {
     @Published private(set) var lastActivity: Date?
     @Published var statusMessage = "Idle"
     @Published private(set) var connectedDeviceName: String?
+    /// S-260: Backup Folder sessions whose manifest is unreadable while their photos remain. Recovery cannot
+    /// rebuild their documents without guessing, so it leaves the folder untouched and the pane keeps
+    /// pointing at it (separate from the transient `statusMessage`) until the operator recovers it by hand.
+    @Published private(set) var damagedManifestSessions: [URL] = []
 
     /// Headless test seam for manifest durability failures. Nil in production; the closure owns no files
     /// unless the test explicitly writes them.
@@ -806,6 +810,9 @@ final class CaptureSession: ObservableObject {
         // say that a prior session still had staged output. Count it here, before choosing a session to
         // restore, without moving, deleting, decoding into live state, or presenting a new recovery UI.
         let strandedSessionCount = Self.strandedLiveSessionCount(under: root)
+        // S-260: found before the restore below, which skips an unreadable manifest, so a session it cannot
+        // rebuild is still reported instead of being silently left behind a fresh one.
+        let damagedSessions = Self.damagedManifestSessions(under: root)
 
         // Crash recovery: reload the newest session that still has received-but-unprocessed photos (a
         // manifest + files on disk) so a Mac crash never orphans received data; else start fresh.
@@ -850,6 +857,13 @@ final class CaptureSession: ObservableObject {
             let noun = strandedSessionCount == 1 ? "session has" : "sessions have"
             statusMessage = "Recovery: \(strandedSessionCount) prior \(noun) staged output in the Backup Folder."
             NSLog("Live Capture recovery: \(strandedSessionCount) prior \(noun) staged output in the Backup Folder.")
+        }
+        damagedManifestSessions = damagedSessions
+        for folder in damagedSessions {
+            NSLog("Live Capture recovery: unreadable manifest in Backup Folder session \(folder.lastPathComponent); photos kept untouched.")
+            if headlessAutostart {
+                FileHandle.standardError.write(Data("LIVECAPTURE_DAMAGED_SESSION \(folder.lastPathComponent)\n".utf8))
+            }
         }
         // A committed Clear means staging is already durably empty. Finish moving its journaled source photos
         // to recoverable Trash on launch, including in Stage-for-later mode where no Live processor loads it.
@@ -1874,7 +1888,18 @@ final class CaptureSession: ObservableObject {
             let waitingOnAndroid = isSessionIdName(name) && (loadAOADrain(folder)?.pendingCount ?? 0) > 0
             guard let data = try? Data(contentsOf: manifest),
                   let decoded = decodeManifest(data) else {
-                if waitingOnAndroid { return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:], [:]) }
+                if waitingOnAndroid {
+                    // S-260: this folder becomes the active session, whose next save replaces the manifest.
+                    // Keep the unreadable bytes beside its photos as recovery evidence (never overwritten).
+                    let kept = folder.appendingPathComponent(damagedManifestFile)
+                    if let damaged = try? Data(contentsOf: manifest), !fm.fileExists(atPath: kept.path) {
+                        do { try damaged.write(to: kept, options: .withoutOverwriting) } catch {
+                            // The folder is still reported for this launch (found before restore).
+                            NSLog("Live Capture recovery: could not keep the unreadable manifest of \(name): \(error.localizedDescription)")
+                        }
+                    }
+                    return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:], [:])
+                }
                 continue
             }
             var restored: [CapturedPhoto] = []
@@ -1971,6 +1996,34 @@ final class CaptureSession: ObservableObject {
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let staged = object["staged"] as? [Any], !staged.isEmpty else { return }
             count += 1
+        }
+    }
+
+    /// Where an unreadable capture manifest's bytes are kept once its folder is reused as the active session.
+    nonisolated static let damagedManifestFile = "manifest.damaged.json"
+
+    /// S-260: session folders holding source photos whose manifest exists but cannot be decoded. Their
+    /// grouping and order are lost, so recovery reports them rather than rebuilding documents by guesswork.
+    /// A folder reused as the active session (an Android cable hold) keeps the unreadable bytes as
+    /// `damagedManifestFile`, and stays reported only while it holds a photo its current manifest does not
+    /// list, so the report clears once the operator has recovered those photos. Read-only: nothing is moved,
+    /// renamed or rewritten. A folder with no manifest at all is not counted: ingest writes the photo before
+    /// its manifest entry, and a page the Mac never recorded was never acknowledged, so the phone resends it.
+    nonisolated static func damagedManifestSessions(under root: URL, fm: FileManager = .default) -> [URL] {
+        let sourceImageExts: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
+        guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
+        return names.filter(isSessionIdName).sorted().compactMap { name in
+            let folder = root.appendingPathComponent(name, isDirectory: true)
+            guard let entries = try? fm.contentsOfDirectory(atPath: folder.path) else { return nil }
+            let images = entries.filter { sourceImageExts.contains(($0 as NSString).pathExtension.lowercased()) }
+            guard !images.isEmpty, entries.contains("manifest.json") else { return nil }
+            // A manifest that cannot be read at all (e.g. permission) is not called damaged: the bytes
+            // are unknown, and the restore path treats it as absent without changing anything either.
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")) else { return nil }
+            guard let decoded = decodeManifest(data) else { return folder }
+            guard entries.contains(damagedManifestFile) else { return nil }
+            let listed = Set(decoded.entries.map(\.name))
+            return images.contains { !listed.contains($0) } ? folder : nil
         }
     }
 

@@ -708,10 +708,17 @@ def run_phone(root, seed, report, phone, scenario):
             with mac.start():
                 relay.target = mac.port
                 if mac.folder.name != damaged.parent.name:
+                    # S-260: the grouping is lost with the manifest, so the Mac must not guess it. It passes
+                    # only by reporting the old session for recovery with both files byte-identical.
                     old = list(damaged.parent.glob("*.jpg"))
                     intact = len(old) == 1 and digest(old[0].read_bytes()) == first
-                    raise RuntimeError(f"Mac left the old document outside the active capture roster; "
-                                       f"backup JPEG intact={intact}, phone copy retired")
+                    marker = f"LIVECAPTURE_DAMAGED_SESSION {damaged.parent.name}\n"
+                    reported = marker in (root / "mac.log").read_text()
+                    if not (intact and reported and damaged.read_bytes() == b"malformed"):
+                        raise RuntimeError(f"Mac left the old document outside the active capture roster; "
+                                           f"backup JPEG intact={intact}, reported={reported}, phone copy retired")
+                    report("Mac reported the damaged session for recovery; original and damaged manifest intact")
+                    return
                 check_manifest(mac, fixtures[:1], expected_ids, 1, relay.receipts)
                 report("Mac recovered the acknowledged document after manifest damage")
             return
