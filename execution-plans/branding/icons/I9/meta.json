@@ -1,0 +1,14 @@
+{
+ "id": "I9",
+ "name": "Prism Glass",
+ "genre": "Glyph on gradient",
+ "follows_name": null,
+ "description": "Each app sits on its own vivid diagonal gradient, walking the spectrum from indigo through magenta and orange to green and blue. A bold white rounded glyph, a frosted gloss band and soft edge depth give a contemporary glass feel.",
+ "motifs": {
+  "suite": "Stack of three layered slabs",
+  "capture": "Camera aperture with six blades",
+  "processor": "Page with a sparkle",
+  "reader": "Open book",
+  "notes": "Pencil resting on an index card"
+ }
+}

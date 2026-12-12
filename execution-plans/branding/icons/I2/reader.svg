@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><filter id="gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.1"/></filter><radialGradient id="bg" cx=".5" cy=".35" r=".9"><stop offset="0" stop-color="#2f6a68"/><stop offset="1" stop-color="#0f2a2e"/></radialGradient>
+<linearGradient id="cv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a2e2e"/><stop offset="1" stop-color="#4a1010"/></linearGradient>
+<linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6d6b0"/><stop offset=".7" stop-color="#fffaf0"/><stop offset="1" stop-color="#c9b78a"/></linearGradient>
+<linearGradient id="pr" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e6d6b0"/><stop offset=".7" stop-color="#fffaf0"/><stop offset="1" stop-color="#c9b78a"/></linearGradient>
+<clipPath id="cc"><rect x="190" y="290" width="644" height="460" rx="40"/></clipPath></defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect x="190" y="290" width="644" height="460" rx="40" fill="url(#cv)"/>
+<rect width="1024" height="1024" filter="url(#gr)" opacity=".55" clip-path="url(#cc)"/>
+<path d="M226,350 Q370,310 512,365 V725 Q370,670 226,712Z" fill="#b8a678"/>
+<path d="M236,338 Q372,300 512,352 V700 Q372,650 236,690Z" fill="url(#pl)"/>
+<path d="M798,350 Q654,310 512,365 V725 Q654,670 798,712Z" fill="#b8a678"/>
+<path d="M788,338 Q652,300 512,352 V700 Q652,650 788,690Z" fill="url(#pr)"/>
+<g stroke="#4a3a2a" stroke-width="16" stroke-linecap="round" fill="none"><path d="M290,415 Q370,400 450,425"/><path d="M290,480 Q370,465 450,490"/><path d="M290,545 Q370,530 450,555"/><path d="M574,425 Q654,400 734,415" /><path d="M574,490 Q654,465 734,480"/><path d="M574,555 Q654,530 734,545" opacity=".0"/></g>
+<rect x="498" y="352" width="28" height="350" fill="#000" opacity=".22"/>
+<path d="M556,420 H610 V800 L583,770 L556,800Z" fill="#d8a53a" opacity=".0"/>
+<path d="M590,690 H650 V830 L620,800 L590,830Z" fill="#d8a53a"/><path d="M590,690 H650 V830 L620,800 L590,830Z" fill="#000" opacity=".15"/></svg>

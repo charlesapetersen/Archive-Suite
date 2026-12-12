@@ -1,0 +1,14 @@
+{
+ "id": "I6",
+ "name": "Kleo Monogram",
+ "genre": "Typographic monogram",
+ "follows_name": "N2",
+ "description": "A high-contrast engraved serif K, drawn as a path, sits in gold on a deep jewel-toned ground that changes per app. Each app adds a cream badge carrying C, P, R or N; the suite icon wears the K inside a double stamp ring.",
+ "motifs": {
+  "suite": "Gold K inside a double engraved ring on navy",
+  "capture": "K with a cream C badge on deep teal",
+  "processor": "K with a cream P badge on oxblood",
+  "reader": "K with a cream R badge on forest green",
+  "notes": "K with a cream N badge on aubergine"
+ }
+}

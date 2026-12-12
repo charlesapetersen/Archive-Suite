@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#22395f"/><stop offset="1" stop-color="#0c1630"/></radialGradient>
+<pattern id="h" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#13213b"/><line x1="0" y1="0" x2="0" y2="16" stroke="#ecdcb0" stroke-width="5"/></pattern>
+<pattern id="x" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="16" height="16" fill="url(#h)"/><line x1="0" y1="0" x2="0" y2="16" stroke="#ecdcb0" stroke-width="4"/></pattern>
+<pattern id="gp" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#8f6a1c"/><line x1="0" y1="0" x2="0" y2="14" stroke="#d9a93f" stroke-width="7"/></pattern>
+<pattern id="g" width="12" height="12" patternUnits="userSpaceOnUse"><line x1="0" y1="6" x2="12" y2="6" stroke="#ecdcb0" stroke-width="2" opacity=".07"/></pattern>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#g)"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+<circle cx="512" cy="512" r="300" fill="none" stroke="#d9a93f" stroke-width="12" opacity=".0"/>
+<circle cx="512" cy="512" r="150" fill="none" stroke="#ecdcb0" stroke-width="8" stroke-dasharray="4 16" opacity=".8"/>
+<polygon points="512,512 475.6,424.2 512.0,202.0" fill="url(#x)"/><polygon points="512,512 512.0,202.0 548.4,424.2" fill="#ecdcb0"/><polygon points="512,512 548.4,424.2 671.1,352.9" fill="url(#x)"/><polygon points="512,512 671.1,352.9 599.8,475.6" fill="#ecdcb0"/><polygon points="512,512 599.8,475.6 822.0,512.0" fill="url(#x)"/><polygon points="512,512 822.0,512.0 599.8,548.4" fill="#ecdcb0"/><polygon points="512,512 599.8,548.4 671.1,671.1" fill="url(#x)"/><polygon points="512,512 671.1,671.1 548.4,599.8" fill="#ecdcb0"/><polygon points="512,512 548.4,599.8 512.0,822.0" fill="url(#x)"/><polygon points="512,512 512.0,822.0 475.6,599.8" fill="#ecdcb0"/><polygon points="512,512 475.6,599.8 352.9,671.1" fill="url(#x)"/><polygon points="512,512 352.9,671.1 424.2,548.4" fill="#ecdcb0"/><polygon points="512,512 424.2,548.4 202.0,512.0" fill="url(#x)"/><polygon points="512,512 202.0,512.0 424.2,475.6" fill="#ecdcb0"/><polygon points="512,512 424.2,475.6 352.9,352.9" fill="url(#x)"/><polygon points="512,512 352.9,352.9 475.6,424.2" fill="#ecdcb0"/><polygon points="512.0,202.0 548.4,424.2 671.1,352.9 599.8,475.6 822.0,512.0 599.8,548.4 671.1,671.1 548.4,599.8 512.0,822.0 475.6,599.8 352.9,671.1 424.2,548.4 202.0,512.0 424.2,475.6 352.9,352.9 475.6,424.2" fill="none" stroke="#d9a93f" stroke-width="14"/>
+<path d="M512 212L552 300L512 280L472 300Z" fill="#d9a93f"/>
+<circle cx="512" cy="512" r="38" fill="#d9a93f" stroke="#13213b" stroke-width="10"/>
+</g></svg>

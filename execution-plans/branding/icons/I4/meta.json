@@ -1,0 +1,14 @@
+{
+ "id": "I4",
+ "name": "Wood Type",
+ "genre": "Archival letterpress",
+ "follows_name": null,
+ "description": "Chunky slab letters printed in black over an offset vermilion second pass, on grained parchment with rules and registration marks. It feels like a printer's proof, a natural fit for an archive tool.",
+ "motifs": {
+  "suite": "Slab A in black with offset vermilion misregistration.",
+  "capture": "Slab C with beaked terminals.",
+  "processor": "Slab P.",
+  "reader": "Slab R.",
+  "notes": "Slab N."
+ }
+}

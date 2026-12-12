@@ -1,0 +1,14 @@
+{
+ "id": "I5",
+ "name": "Archive Desk",
+ "genre": "Photographic / textured",
+ "follows_name": null,
+ "description": "Each icon is a close-up photograph of a real archival object, built from procedural paper grain, fibres, foxing and lighting with a vignette. Five materials (wax, cyanotype, carbon copy, manila, index card) keep the family distinct at 32 px.",
+ "motifs": {
+  "suite": "Red wax seal with embossed A on foxed paper, blue ribbon tails",
+  "capture": "Cyanotype blue with a pale page framed by four white viewfinder corner brackets",
+  "processor": "Grey typed carbon copy with a red rubber-stamp check mark",
+  "reader": "Manila folder with a paper peeking out and a brass magnifying glass",
+  "notes": "Foxed index card with red margin and rules, a yellow pencil across it on green felt"
+ }
+}

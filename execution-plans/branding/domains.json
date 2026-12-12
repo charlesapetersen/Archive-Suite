@@ -1,0 +1,473 @@
+{
+ "checked_on": "2026-12-12",
+ "method": "whois <domain>",
+ "domains": [
+  {
+   "domain": "accession.com",
+   "status": "registered",
+   "created": "1996-07-05"
+  },
+  {
+   "domain": "accessionapp.com",
+   "status": "registered",
+   "created": "2025-11-10"
+  },
+  {
+   "domain": "alexandria.com",
+   "status": "registered",
+   "created": "1993-04-21"
+  },
+  {
+   "domain": "alexandriaapp.com",
+   "status": "registered",
+   "created": "2024-04-16"
+  },
+  {
+   "domain": "archivecapture.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "archivecaptureapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "archivenotes.com",
+   "status": "registered",
+   "created": "2009-09-07"
+  },
+  {
+   "domain": "archivenotesapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "archiveprocessor.com",
+   "status": "registered",
+   "created": "2026-10-08"
+  },
+  {
+   "domain": "archiveprocessorapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "archivereader.com",
+   "status": "registered",
+   "created": "2023-09-27"
+  },
+  {
+   "domain": "archivereaderapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "archivesuite.com",
+   "status": "registered",
+   "created": "2010-03-24"
+  },
+  {
+   "domain": "archivesuiteapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "argus.com",
+   "status": "registered",
+   "created": "1998-01-16"
+  },
+  {
+   "domain": "argusapp.com",
+   "status": "unknown"
+  },
+  {
+   "domain": "astrolabe.com",
+   "status": "registered",
+   "created": "1995-07-30"
+  },
+  {
+   "domain": "astrolabeapp.com",
+   "status": "registered",
+   "created": "2017-01-05"
+  },
+  {
+   "domain": "bindery.com",
+   "status": "registered",
+   "created": "1999-11-30"
+  },
+  {
+   "domain": "binderyapp.com",
+   "status": "registered",
+   "created": "2025-11-14"
+  },
+  {
+   "domain": "calliope.com",
+   "status": "registered",
+   "created": "1998-03-14"
+  },
+  {
+   "domain": "calliopeapp.com",
+   "status": "registered",
+   "created": "2020-08-05"
+  },
+  {
+   "domain": "capio.com",
+   "status": "registered",
+   "created": "1998-05-28"
+  },
+  {
+   "domain": "capioapp.com",
+   "status": "registered",
+   "created": "2016-10-24"
+  },
+  {
+   "domain": "clio.com",
+   "status": "registered",
+   "created": "2013-11-13"
+  },
+  {
+   "domain": "clioapp.com",
+   "status": "registered",
+   "created": "2020-02-16"
+  },
+  {
+   "domain": "daedalus.com",
+   "status": "unknown"
+  },
+  {
+   "domain": "daedalusapp.com",
+   "status": "registered",
+   "created": "2010-09-17"
+  },
+  {
+   "domain": "docket.com",
+   "status": "registered",
+   "created": "1996-04-14"
+  },
+  {
+   "domain": "docketapp.com",
+   "status": "registered",
+   "created": "2008-12-05"
+  },
+  {
+   "domain": "kleo.com",
+   "status": "registered",
+   "created": "2001-07-12"
+  },
+  {
+   "domain": "kleoapp.com",
+   "status": "registered",
+   "created": "2026-01-31"
+  },
+  {
+   "domain": "kleocapture.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleocaptureapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleonotes.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleonotesapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleoprocess.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleoprocessapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleoread.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "kleoreadapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "leafbound.com",
+   "status": "registered",
+   "created": "2024-03-20"
+  },
+  {
+   "domain": "leafboundapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "leafcam.com",
+   "status": "registered",
+   "created": "2020-07-03"
+  },
+  {
+   "domain": "leafcamapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "leafline.com",
+   "status": "registered",
+   "created": "2004-03-11"
+  },
+  {
+   "domain": "leaflineapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "leafnote.com",
+   "status": "registered",
+   "created": "2008-11-22"
+  },
+  {
+   "domain": "leafnoteapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "leafpress.com",
+   "status": "registered",
+   "created": "1999-01-07"
+  },
+  {
+   "domain": "leafpressapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "lectern.com",
+   "status": "registered",
+   "created": "1996-08-22"
+  },
+  {
+   "domain": "lecternapp.com",
+   "status": "registered",
+   "created": "2022-06-15"
+  },
+  {
+   "domain": "lector.com",
+   "status": "registered",
+   "created": "2004-04-08"
+  },
+  {
+   "domain": "lectorapp.com",
+   "status": "registered",
+   "created": "2025-12-11"
+  },
+  {
+   "domain": "lodestar.com",
+   "status": "registered",
+   "created": "1992-08-05"
+  },
+  {
+   "domain": "lodestarapp.com",
+   "status": "registered",
+   "created": "2017-10-08"
+  },
+  {
+   "domain": "logbook.com",
+   "status": "registered",
+   "created": "2000-03-06"
+  },
+  {
+   "domain": "logbookapp.com",
+   "status": "registered",
+   "created": "2014-05-12"
+  },
+  {
+   "domain": "loupe.com",
+   "status": "registered",
+   "created": "1998-09-28"
+  },
+  {
+   "domain": "loupeapp.com",
+   "status": "registered",
+   "created": "2017-06-06"
+  },
+  {
+   "domain": "marginalia.com",
+   "status": "registered",
+   "created": "2000-09-27"
+  },
+  {
+   "domain": "marginaliaapp.com",
+   "status": "registered",
+   "created": "2026-03-04"
+  },
+  {
+   "domain": "mnemosyne.com",
+   "status": "registered",
+   "created": "2000-04-12"
+  },
+  {
+   "domain": "mnemosyneapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "museion.com",
+   "status": "registered",
+   "created": "2002-06-05"
+  },
+  {
+   "domain": "museionapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "ordo.com",
+   "status": "registered",
+   "created": "2004-05-22"
+  },
+  {
+   "domain": "ordoapp.com",
+   "status": "registered",
+   "created": "2018-05-17"
+  },
+  {
+   "domain": "orrery.com",
+   "status": "registered",
+   "created": "2004-02-18"
+  },
+  {
+   "domain": "orreryapp.com",
+   "status": "unknown"
+  },
+  {
+   "domain": "pharos.com",
+   "status": "registered",
+   "created": "1997-08-01"
+  },
+  {
+   "domain": "pharosapp.com",
+   "status": "registered",
+   "created": "2026-03-17"
+  },
+  {
+   "domain": "pinakes.com",
+   "status": "registered",
+   "created": "2002-03-29"
+  },
+  {
+   "domain": "pinakesapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "press.com",
+   "status": "registered",
+   "created": "2001-05-04"
+  },
+  {
+   "domain": "pressapp.com",
+   "status": "registered",
+   "created": "2009-09-16"
+  },
+  {
+   "domain": "provenance.com",
+   "status": "registered",
+   "created": "1998-07-25"
+  },
+  {
+   "domain": "provenanceapp.com",
+   "status": "registered",
+   "created": "2025-06-16"
+  },
+  {
+   "domain": "quire.com",
+   "status": "registered",
+   "created": "1999-02-21"
+  },
+  {
+   "domain": "quireapp.com",
+   "status": "registered",
+   "created": "2020-04-25"
+  },
+  {
+   "domain": "readingroom.com",
+   "status": "registered",
+   "created": "2000-02-09"
+  },
+  {
+   "domain": "readingroomapp.com",
+   "status": "registered",
+   "created": "2026-11-03"
+  },
+  {
+   "domain": "scholia.com",
+   "status": "registered",
+   "created": "1999-09-30"
+  },
+  {
+   "domain": "scholiaapp.com",
+   "status": "registered",
+   "created": "2026-06-10"
+  },
+  {
+   "domain": "scribo.com",
+   "status": "registered",
+   "created": "2001-07-11"
+  },
+  {
+   "domain": "scriboapp.com",
+   "status": "registered",
+   "created": "2023-06-02"
+  },
+  {
+   "domain": "sextant.com",
+   "status": "registered",
+   "created": "1997-06-27"
+  },
+  {
+   "domain": "sextantapp.com",
+   "status": "registered",
+   "created": "2015-08-28"
+  },
+  {
+   "domain": "stacks.com",
+   "status": "registered",
+   "created": "1996-01-05"
+  },
+  {
+   "domain": "stacksapp.com",
+   "status": "registered",
+   "created": "2013-11-01"
+  },
+  {
+   "domain": "stacksjot.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stacksjotapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stacksread.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stacksreadapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stackssnap.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stackssnapapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stackssort.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "stackssortapp.com",
+   "status": "unregistered"
+  },
+  {
+   "domain": "studium.com",
+   "status": "registered",
+   "created": "1996-07-11"
+  },
+  {
+   "domain": "studiumapp.com",
+   "status": "registered",
+   "created": "2021-01-24"
+  }
+ ]
+}
