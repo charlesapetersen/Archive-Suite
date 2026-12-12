@@ -121,6 +121,17 @@ def _harvest(result_path, batch, requirements, already, handle, route):
     return len(returned) == len(expected), invalid, unanswered
 
 
+def _quick_exec(transport, session, code, deadline):
+    # Both setup execs are instant and safe to repeat. One hung at 04:06 on 2026-12-12 and held the L4 until the
+    # default 1,800 s limit, so give each the short limit and retries of run_job's start.
+    for attempt in range(3):
+        try:
+            return transport.execute(session, code, deadline, limit=120)
+        except rolling.RollingError:
+            if attempt == 2:
+                raise
+
+
 def _run_route(state, transport, route, cap, keys, requirements, wires, complete, handle):
     remote = Path(metadata_remote.__file__)
     for start in range(0, len(keys), BATCH_ITEMS):
@@ -132,14 +143,14 @@ def _run_route(state, transport, route, cap, keys, requirements, wires, complete
             transport.upload(session, remote, "metadata_remote.py", deadline)
             transport.upload(session, Path(rolling.__file__).with_name("rolling_remote.py"),
                              "rolling_remote.py", deadline)
-            transport.execute(session, (
+            _quick_exec(transport, session, (
                 "import sys\nsys.path.insert(0, '/content')\nimport metadata_remote\n"
                 "print('W49_REMOTE_OK', flush=True)\n"
             ), deadline)
             profile = getattr(transport, "profile", None)
             transport.start_reader(session, f"metadata_remote.Reader({route!r}, profile={profile!r})", "w49_metadata",
                                    deadline)
-            transport.execute(session, "w49_metadata.ready()\nprint('W49_REMOTE_OK', flush=True)\n", deadline)
+            _quick_exec(transport, session, "w49_metadata.ready()\nprint('W49_REMOTE_OK', flush=True)\n", deadline)
             readiness = temp / "ready.json"
             transport.download(session, "w49-metadata-ready.json", readiness, deadline)
             if not _model_matches(route, json.loads(readiness.read_bytes()).get("model")):

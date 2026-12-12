@@ -34,6 +34,10 @@ class FakeColab(rolling.LocalTransport):
             self.requests = json.loads(source.read_bytes())
 
     def execute(self, session, code, deadline, *, limit=1800):
+        if "import metadata_remote" in code or "ready()" in code:
+            self.limits = getattr(self, "limits", []) + [limit]
+            if self.fail == "setup-hang" and len(self.limits) == 1:
+                raise rolling.RollingError("Colab exec was unavailable or exceeded its time limit")
         if self.fail == "timeout" and "read_chunk" in code:
             raise rolling.RollingError("Sandbox simulation interrupted")
 
@@ -86,6 +90,16 @@ class StageTests(unittest.TestCase):
             with self.assertRaisesRegex(rolling.RollingError, "do not match"):
                 run_metadata([Request(requests[0].id, "Changed OCR")], scratch, scratch_replay)
             self.assertEqual(scratch_replay.started, [])
+
+    def test_a_hung_setup_exec_is_cut_short_and_retried(self):
+        with TemporaryDirectory() as scratch:
+            run = FakeColab("setup-hang")
+            requests = [request(0)]
+            result = run_metadata(requests, scratch, run)
+            # 2026-12-12: the instant import exec hung for the default 1,800 s with the L4 held.
+            self.assertEqual(run.limits, [120, 120, 120])
+            self.assertEqual(run.started, ["metadata-l4"])
+            self.assertEqual(result[requests[0].id]["result"]["title"]["value"], "Synthetic report")
 
     def test_unparsable_reply_is_retried_once_then_filed_without_model_fields(self):
         with TemporaryDirectory() as scratch:
