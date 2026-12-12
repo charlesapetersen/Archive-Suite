@@ -59,7 +59,7 @@ def fixtures(source, originals, state):
                         plistlib.dumps(tags, fmt=plistlib.FMT_BINARY).hex(), str(path)], check=True)
 
 
-def run(parent, tool):
+def run(parent, tool, *, parallel=False):
     parent = private_destination(parent)
     if not parent.is_relative_to(Path("/private/tmp")):
         raise ValueError("synthetic pilot requires a Mac temporary directory")
@@ -100,10 +100,14 @@ def run(parent, tool):
         if entry["itemType"] in {"box", "folder"}:
             record["containerLabel"] = {"text": "Archive specimen"}
         metadata[rel] = {"fields": record, "route": "scratch verified fixture"}
-    first = assemble(manifest, state, output, tool, transcripts, metadata, scratch=True, limit=2)
+    first = assemble(manifest, state, output, tool, transcripts, metadata, scratch=True, limit=2, parallel=parallel)
     assert first == {"filed": 2, "verified": 2, "total": 6}
-    resumed = assemble(manifest, state, output, tool, transcripts, metadata, scratch=True)
+    assert not (state / "test-corpus-baseline.json").exists()
+    resumed = assemble(manifest, state, output, tool, transcripts, metadata, scratch=True, parallel=parallel)
     assert resumed == {"filed": 4, "verified": 6, "total": 6}
+    baseline = json.loads((state / "test-corpus-baseline.json").read_bytes())
+    assert [row["relativePath"] for row in baseline["items"]] == [row["relativePath"] for row in manifest["entries"]]
+    assert {row["rootGUID"] for row in baseline["items"]} == {baseline["rootGUID"]}
     completed = {p: fingerprint(p) for p in output.rglob("*") if p.is_file()}
     assert assemble(manifest, state, output, tool, transcripts, metadata, scratch=True)["filed"] == 0
     assert all(fingerprint(p) == saved for p, saved in completed.items())
@@ -138,6 +142,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("scratch", type=Path)
     cli.add_argument("--tool", type=Path, default=DEFAULT_TOOL)
+    cli.add_argument("--parallel-assembly", action="store_true")
     args = cli.parse_args()
     os.umask(0o077)
-    print(json.dumps(run(args.scratch, args.tool), sort_keys=True))
+    print(json.dumps(run(args.scratch, args.tool, parallel=args.parallel_assembly), sort_keys=True))

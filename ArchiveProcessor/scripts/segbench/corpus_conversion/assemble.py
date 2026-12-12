@@ -1,8 +1,11 @@
 """File one derived Suite PDF/catalogue pair per scoped source PDF using the native writers."""
 
 import base64
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 import hashlib
 import json
+from multiprocessing import get_context
 from pathlib import Path
 import shutil
 import subprocess
@@ -98,8 +101,63 @@ def preflight_output(manifest, state, output, *, scratch=False):
     return output, state, cfg, binding
 
 
+def file_entry(manifest, entry, output, state, key, tool, model, scope, transcripts):
+    rel = entry["relativePath"]
+    destination = output / rel
+    progress = state / "items" / str(key)
+    pdf = verify_source(manifest, entry)
+    original = source_path(manifest, entry, original=True) if "jpeg" in entry else None
+    merged = merge(entry["tags"], entry["colour"], model.get("fields", {}),
+                   model_route=model.get("route"), revision_seed=key)
+    record = make_record(entry, merged, key)
+    progress.mkdir(mode=0o700, parents=True, exist_ok=True)
+    plan = {"record": record, "sourceSHA256": entry["sha256"],
+            "jpegSHA256": entry.get("jpeg", {}).get("sha256"),
+            "pages": [[call, transcripts[call["sha256"]]] for call in scope]}
+    plan_digest = hashlib.sha256(json.dumps(plan, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+    frozen = progress / "input-digest.json"
+    if frozen.exists():
+        if json.loads(frozen.read_bytes()) != plan_digest:
+            raise ValueError("metadata or readings changed after filing started")
+    else:
+        atomic_json(frozen, plan_digest)
+    with tempfile.TemporaryDirectory(dir=progress) as folder:
+        pages = []
+        for index, call in enumerate(scope):
+            reading = transcripts[call["sha256"]]
+            # A page its last reader could not read is filed with an empty reading (rolling.unread_row).
+            if reading["sha256"] != call["sha256"] or not (reading["text"].strip() or reading.get("unreadable")):
+                raise ValueError("OCR result failed its image hash or text check")
+            image = Path(folder) / f"{index}.jpg"
+            pixels(original or pdf, index).rotate(-call["clockwise"], expand=True).save(image, quality=95)
+            pages.append(dict(image=str(image), kind=call["kind"], photographed=call["photographed"],
+                              text=reading["text"], model=reading["model"], cluster=reading["cluster"]))
+        result = native(tool, state, "assemble", dict(
+            root=str(output), work=str(progress), relativePath=rel, source=str(pdf),
+            sourceSHA256=unsigned_bytes(entry["sha256"]), originalJPEG=str(original) if original else None,
+            originalJPEGSHA256=unsigned_bytes(entry["jpeg"]["sha256"]) if original else None,
+            operationID=str(key), record=base64.b64encode(json.dumps(record).encode()).decode(), pages=pages
+        ))
+    validate_pdf(destination)
+    companion = destination.with_name(destination.name + ".archivesuite.json")
+    receipt = dict(relativePath=rel, sourceSHA256=entry["sha256"], fileID=record["fileID"],
+                   documentID=record["documents"][0]["id"], rootGUID=result["rootGUID"],
+                   pdfSHA256=digest(destination), companionSHA256=digest(companion),
+                   physicalPages=result["physicalPages"])
+    if entry["itemType"] in ("box", "folder"):
+        label = merged.get("containerLabel", {})
+        receipt["label"] = dict(relativePath=rel, kind=entry["itemType"], text=label.get("text"),
+                                reader=model.get("route"))
+    checked_output(destination, receipt)
+    verify_source(manifest, entry)
+    atomic_json(progress / "receipt.json", receipt)
+    for staged in progress.glob("*.pdf"):
+        staged.unlink()
+    return receipt
+
+
 def assemble(manifest, state, output, tool, transcripts, metadata_results, *, scratch=False, limit=None,
-             page_state=None):
+             page_state=None, parallel=False):
     output, state, cfg, binding = preflight_output(manifest, state, output, scratch=scratch)
     page_state = page_state or state
     validate_checkpoint(page_state)
@@ -111,78 +169,54 @@ def assemble(manifest, state, output, tool, transcripts, metadata_results, *, sc
         external_root(output, 0)
 
     namespace = uuid.UUID(cfg["namespace"])
+    roots = {name: manifest[name] for name in ("pdfRoot", "jpegRoot")}
     receipts = []
-    labels = []
+    pending = []
     processed = 0
-    for entry in manifest["entries"]:
-        rel = entry["relativePath"]
-        key = uuid.uuid5(namespace, rel)
-        pdf = verify_source(manifest, entry)
-        original = source_path(manifest, entry, original=True) if "jpeg" in entry else None
-        destination = output / rel
-        progress = state / "items" / str(key)
-        receipt_path = progress / "receipt.json"
-        if receipt_path.exists():
-            receipt = json.loads(receipt_path.read_bytes())
-            checked_output(destination, receipt)
-        else:
+
+    def finish_pending():
+        for index, future in pending:
+            receipts[index] = future.result()
+        pending.clear()
+
+    # PyMuPDF cannot render from two threads in the same process. Keep at most
+    # two small files in flight and clear both before starting a larger file.
+    pool = ProcessPoolExecutor(max_workers=2, mp_context=get_context("spawn")) if parallel else nullcontext()
+    with pool as workers:
+        for entry in manifest["entries"]:
+            rel = entry["relativePath"]
+            key = uuid.uuid5(namespace, rel)
+            receipt_path = state / "items" / str(key) / "receipt.json"
+            if receipt_path.exists():
+                verify_source(manifest, entry)
+                if "jpeg" in entry:
+                    source_path(manifest, entry, original=True)
+                receipt = json.loads(receipt_path.read_bytes())
+                checked_output(output / rel, receipt)
+                receipts.append(receipt)
+                continue
             if limit is not None and processed >= limit:
-                break
+                # A parallel worker may have finished a later entry before an interruption.
+                continue
             if rel not in metadata_results:
                 raise ValueError("metadata checkpoint is incomplete")
-            model = metadata_results[rel]
-            merged = merge(entry["tags"], entry["colour"], model.get("fields", {}),
-                           model_route=model.get("route"), revision_seed=key)
-            record = make_record(entry, merged, key)
-            progress.mkdir(mode=0o700, parents=True, exist_ok=True)
             scope = page_calls(page_state, entry)
-            plan = {"record": record, "sourceSHA256": entry["sha256"],
-                    "jpegSHA256": entry.get("jpeg", {}).get("sha256"),
-                    "pages": [[call, transcripts[call["sha256"]]] for call in scope]}
-            plan_digest = hashlib.sha256(json.dumps(plan, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
-            frozen = progress / "input-digest.json"
-            if frozen.exists():
-                if json.loads(frozen.read_bytes()) != plan_digest:
-                    raise ValueError("metadata or readings changed after filing started")
+            readings = {call["sha256"]: transcripts[call["sha256"]] for call in scope}
+            args = (roots, entry, output, state, key, tool, metadata_results[rel], scope, readings)
+            if workers is not None and len(scope) <= 4:
+                pending.append((len(receipts), workers.submit(file_entry, *args)))
+                receipts.append(None)
+                if len(pending) == 2:
+                    finish_pending()
             else:
-                atomic_json(frozen, plan_digest)
-            with tempfile.TemporaryDirectory(dir=progress) as folder:
-                pages = []
-                for index, call in enumerate(scope):
-                    reading = transcripts[call["sha256"]]
-                    # A page its last reader could not read is filed with an empty reading (rolling.unread_row).
-                    if reading["sha256"] != call["sha256"] or not (reading["text"].strip() or reading.get("unreadable")):
-                        raise ValueError("OCR result failed its image hash or text check")
-                    image = Path(folder) / f"{index}.jpg"
-                    pixels(original or pdf, index).rotate(-call["clockwise"], expand=True).save(image, quality=95)
-                    pages.append(dict(image=str(image), kind=call["kind"], photographed=call["photographed"],
-                                      text=reading["text"], model=reading["model"], cluster=reading["cluster"]))
-                result = native(tool, state, "assemble", dict(
-                    root=str(output), work=str(progress), relativePath=rel, source=str(pdf),
-                    sourceSHA256=unsigned_bytes(entry["sha256"]), originalJPEG=str(original) if original else None,
-                    originalJPEGSHA256=unsigned_bytes(entry["jpeg"]["sha256"]) if original else None,
-                    operationID=str(key), record=base64.b64encode(json.dumps(record).encode()).decode(), pages=pages
-                ))
-            validate_pdf(destination)
-            companion = destination.with_name(destination.name + ".archivesuite.json")
-            receipt = dict(relativePath=rel, sourceSHA256=entry["sha256"], fileID=record["fileID"],
-                           documentID=record["documents"][0]["id"], rootGUID=result["rootGUID"],
-                           pdfSHA256=digest(destination), companionSHA256=digest(companion),
-                           physicalPages=result["physicalPages"])
-            if entry["itemType"] in ("box", "folder"):
-                label = merged.get("containerLabel", {})
-                receipt["label"] = dict(relativePath=rel, kind=entry["itemType"], text=label.get("text"),
-                                        reader=model.get("route"))
-            checked_output(destination, receipt)
-            verify_source(manifest, entry)
-            atomic_json(receipt_path, receipt)
-            for staged in progress.glob("*.pdf"):
-                staged.unlink()
+                finish_pending()
+                receipts.append(file_entry(*args))
             processed += 1
-        receipts.append(receipt)
-        if "label" in receipt:
-            labels.append(receipt["label"])
+        finish_pending()
     if len(receipts) == len(manifest["entries"]):
+        if len({receipt["rootGUID"] for receipt in receipts}) != 1:
+            raise ValueError("assembly receipts disagree on the Reader root identity")
+        labels = [receipt["label"] for receipt in receipts if "label" in receipt]
         existing = state / BASELINE
         if not existing.exists():
             native(tool, state, "containers", dict(root=str(output), labels=labels))

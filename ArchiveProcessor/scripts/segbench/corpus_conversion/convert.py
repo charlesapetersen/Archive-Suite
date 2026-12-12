@@ -470,11 +470,15 @@ def main():
                       help="assemble under the heavy lock using completed journals without connecting to Colab")
     full.add_argument("--assembly-limit", type=int, metavar="FILES",
                       help="checkpoint after filing this many new pairs; requires --assemble-only")
+    full.add_argument("--parallel-assembly", action="store_true",
+                      help="file up to two small documents at a time; requires --assemble-only")
     full.add_argument("output", type=Path)
     args = cli.parse_args()
     if (args.command == "full" and args.assembly_limit is not None
             and (not args.assemble_only or args.assembly_limit < 1)):
         cli.error("--assembly-limit requires --assemble-only and a positive file count")
+    if args.command == "full" and args.parallel_assembly and not args.assemble_only:
+        cli.error("--parallel-assembly requires --assemble-only")
     os.umask(0o077)
     state = private_destination(args.state)
     manifest_file = state / "corpus-manifest.json"
@@ -555,7 +559,7 @@ def main():
                     result = {"assembled": False, "transcripts": len(transcripts), "metadataItems": len(results)}
                 else:
                     result = assemble(manifest, state, output, args.tool, transcripts, results,
-                                      limit=args.assembly_limit)
+                                      limit=args.assembly_limit, parallel=args.parallel_assembly)
     print(json.dumps(result, sort_keys=True))
 
 
