@@ -697,6 +697,14 @@ final class CaptureSession: ObservableObject {
 #if DEBUG
     var readCloudCredentialsForTest: (() -> DriveAuth.RelayCredentials?)?
     var cloudRelayHTTPForTest: HTTPExecuting?
+
+    func startCloudRelayForCaptureChaos(http: HTTPExecuting) {
+        readCloudCredentialsForTest = {
+            DriveAuth.RelayCredentials(clientID: "scratch", clientSecret: "scratch", refreshToken: "scratch")
+        }
+        cloudRelayHTTPForTest = http
+        startCloudRelay(clientID: "scratch", force: true)
+    }
 #endif
 
     private func startCloudRelay(clientID: String, force: Bool = false) {

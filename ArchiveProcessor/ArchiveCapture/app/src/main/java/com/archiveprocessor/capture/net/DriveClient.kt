@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
  *
  * Mirrors the Mac/iOS Swift `HTTPExecuting`.
  */
-interface HttpExecuting {
+fun interface HttpExecuting {
     fun execute(method: String, url: String, headers: Map<String, String>, body: ByteArray?): Triple<Int, ByteArray, Map<String, String>>
 }
 

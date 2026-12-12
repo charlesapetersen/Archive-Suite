@@ -163,6 +163,7 @@ struct CaptureScreen: View {
         .onDisappear { camera.stop() }
         #if DEBUG
         .task { if E2EHarness.drives, E2EHarness.claimDrive() { await driveForE2E() } }
+        .task { if E2EHarness.captureChaos { await driveCaptureChaos() } }
         #endif
         // Gesture-dismiss is DISABLED (interactiveDismissDisabled) so an accidental swipe can't silently
         // strand the just-ended document. The operator must choose in the sheet: Apply & continue / Skip
@@ -270,6 +271,37 @@ struct CaptureScreen: View {
             E2EHarness.status("FAIL not settled: \(vm.items.count) page(s) on the phone; \(vm.statusMessage)"); return
         }
         E2EHarness.status("DONE \(docs.count)")
+    }
+
+    private func driveCaptureChaos() async {
+        while !Task.isCancelled {
+            if let command = E2EHarness.takeChaosCommand() {
+                switch command {
+                case "capture":
+                    let ids = Set(vm.items.map(\.id))
+                    capture(.document)
+                    let captured = await E2EHarness.wait(10) {
+                        !vm.isCapturing && vm.items.contains { !ids.contains($0.id) }
+                    }
+                    E2EHarness.captureChaosReply(captured ? "ok" : "capture failed: \(vm.statusMessage)")
+                case "end":
+                    let group = vm.currentGroupId
+                    vm.finishDocumentSegment()
+                    if vm.pendingTagGroupId != nil {
+                        vm.applyTagsAndContinue(quality: nil, year: nil, month: nil)
+                    }
+                    E2EHarness.captureChaosReply(vm.currentGroupId != group ? "ok" : "segment did not end")
+                case "status":
+                    E2EHarness.captureChaosReply(vm.statusMessage)
+                case "disconnect":
+                    vm.disconnect()
+                    E2EHarness.captureChaosReply("ok")
+                default:
+                    E2EHarness.captureChaosReply("unknown command")
+                }
+            }
+            do { try await Task.sleep(nanoseconds: 100_000_000) } catch { return }
+        }
     }
     #endif
 }

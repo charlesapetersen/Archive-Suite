@@ -28,6 +28,33 @@ enum E2EHarness {
     static var pairPayload: String? { env["ARCHIVECAP_E2E_PAIR"].flatMap { $0.isEmpty ? nil : $0 } }
     static var drives: Bool { env["ARCHIVECAP_E2E_DRIVE"] == "1" }
     static var cable: Bool { env["ARCHIVECAP_E2E_CABLE"] == "1" }
+    static var captureChaos: Bool {
+#if targetEnvironment(simulator)
+        env["ARCHIVECAP_CAPTURE_CHAOS"] == "1"
+#else
+        false
+#endif
+    }
+    static var scratchDrivePort: UInt16? {
+        guard captureChaos, let port = env["ARCHIVECAP_CHAOS_DRIVE_PORT"].flatMap(UInt16.init),
+              port > 1024 else { return nil }
+        return port
+    }
+
+    struct ScratchDriveHTTP: HTTPExecuting {
+        let port: UInt16
+
+        func execute(method: String, url: String, headers: [String: String], body: Data?) throws
+            -> (status: Int, data: Data, headers: [String: String]) {
+            guard var request = URLComponents(string: url),
+                  request.host == "www.googleapis.com" else { throw URLError(.badURL) }
+            request.scheme = "http"
+            request.host = "127.0.0.1"
+            request.port = Int(port)
+            return try URLSessionHTTP().execute(method: method, url: request.string ?? "",
+                                               headers: headers, body: body)
+        }
+    }
 
     private static var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -105,5 +132,18 @@ enum E2EHarness {
     /// must not drive the inbox's remainder a second time under the same `captured N` lines.
     @MainActor private static var driven = false
     @MainActor static func claimDrive() -> Bool { if driven { return false }; driven = true; return true }
+
+    private static var chaosCommandURL: URL { documents.appendingPathComponent("chaos-command") }
+
+    static func takeChaosCommand() -> String? {
+        guard let command = try? String(contentsOf: chaosCommandURL, encoding: .utf8),
+              (try? FileManager.default.removeItem(at: chaosCommandURL)) != nil else { return nil }
+        return command
+    }
+
+    static func captureChaosReply(_ reply: String) {
+        let url = documents.appendingPathComponent("chaos-reply")
+        try? Data(reply.utf8).write(to: url, options: .atomic)
+    }
 }
 #endif

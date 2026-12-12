@@ -129,6 +129,13 @@ final class CaptureViewModel: ObservableObject {
     /// The transport the pairing chose: Wi-Fi → `MacClient` (HTTP), Cloud → `DriveRelayTransport` (Google Drive).
     private static func makeTransport(endpoint: MacEndpoint, driveAuth: DriveAuth) -> any SegmentTransport {
         if endpoint.isCloud {
+#if DEBUG
+            if let port = E2EHarness.scratchDrivePort {
+                return DriveRelayTransport(client: DriveClient(http: E2EHarness.ScratchDriveHTTP(port: port),
+                                                              token: { "scratch-drive" }),
+                                           token: endpoint.token)
+            }
+#endif
             return DriveRelayTransport(client: DriveClient(token: { try driveAuth.accessTokenBlocking() }),
                                        token: endpoint.token)
         }
@@ -238,6 +245,13 @@ final class CaptureViewModel: ObservableObject {
         }
         pair(ep, status: "Cloud relay ready — uploading to Google Drive")
     }
+
+#if DEBUG
+    func pairWithScratchCloud() {
+        guard E2EHarness.scratchDrivePort != nil else { return }
+        pair(.cloud(relayToken: "CHA234", name: "Scratch Mac", account: nil), status: "Scratch Cloud relay ready")
+    }
+#endif
 
     /// Make `ep` the pairing: the Mac paired before owns nothing from here on.
     private func pair(_ ep: MacEndpoint, status: String) {

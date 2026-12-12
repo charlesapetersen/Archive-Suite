@@ -10,6 +10,10 @@ private enum ProcessorMain {
     static func main() {
 #if DEBUG
         let args = CommandLine.arguments
+        if args.count == 3, args[1] == "--capture-chaos" {
+            Task { @MainActor in await FileRelayTestDriver.CaptureChaosRelay.run(in: args[2]) }
+            dispatchMain()
+        }
         if args.count == 4, args[1] == "--corpus-conversion" {
             Task.detached {
                 do {

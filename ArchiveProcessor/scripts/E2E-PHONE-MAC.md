@@ -123,3 +123,42 @@ lock is released (`W40.fix-heavy-run-xcode-helpers` is the real fix). Evidence:
 
 ## Cost
 Tiny — 3 fixtures × `gemini-2.5-flash-lite` (a few cents). Isolated output; never touches the real corpus.
+
+## Seeded capture recovery
+
+Use the Debug builds and the bundled capture fixtures. The Mac runs windowless in Stage for Later, so the
+test checks the handoff before OCR or final filing. The Android arm creates a read-only overlay of
+`ap_test36`. The iPhone arm runs in the off-screen `archive-gui-runner` Tart guest, which needs
+an installed iOS runtime. Both runners take the Mac-wide heavy lock.
+
+```bash
+ArchiveProcessor/scripts/capture-chaos.sh --seed 73 --scenario recovery
+ArchiveProcessor/scripts/capture-chaos-ios-vm.sh --seed 73 --scenario recovery
+```
+
+Build the Mac Debug target using `ArchiveProcessor/macOS/build/DD` and run
+`ArchiveProcessor/scripts/android-ui-drive.sh assemble` before the Android command. The iPhone runner
+builds both Debug apps on the host, copies them to the guest, and copies reports out before
+stopping it. Run either command outside the app-launch sandbox.
+
+- `recovery` shuffles the three fixtures and uses the seed to choose when to kill the phone and whether
+  to kill the Mac after the first segment. The phone loses its connection and the Mac declines to close
+  the session while a page waits. The Mac also refuses a manifest write and a Trash move. Two pages of
+  one document arrive out of order and are replayed.
+- `queue-damage` corrupts the stopped phone's queue file with an unacknowledged JPEG still on disk. It
+  requires the original bytes and a visible review status after relaunch, and checks the Mac never
+  accepted that page while the link was down.
+- `manifest-damage` damages an already-acknowledged Mac roster with the relay stopped. It checks the
+  acknowledged original has a live recovery record after relaunch and reports whether its backup bytes
+  still exist if the record is lost.
+- `cable` and `cloud` re-pair a phone with a pending Wi-Fi upload and keep that route blocked. The cable
+  paths use Android's USB debugging tunnel or the iPhone's real app relay with a fake usbmuxd. Cloud
+  uses both apps' Drive relay clients with a local test server supplying the Drive REST responses.
+
+Repeat `--seed` or `--scenario` to run their combinations. Each case gets a fresh phone installation and
+backup tree. Its report names the seed, fixture order, observed faults, verdict and private scratch
+directory. The receipt checks compare fixture hashes and the phone's saved group and sequence against
+the Mac's durable manifest and JPEGs, including extra copies and segment boundaries. Each step has a
+deadline. A matrix exits nonzero if any case fails and preserves the corresponding artifacts for replay.
+The Cloud arm uses no Google account or credentials, all arms cost $0, and the scratch relay does not
+perform OCR.

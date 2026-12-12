@@ -933,4 +933,99 @@ enum FileRelayTestDriver {
     }
 }
 
+
+extension FileRelayTestDriver {
+    /// The capture fault harness uses the real receiver with an isolated backup tree and no SwiftUI or OCR.
+    @MainActor
+    enum CaptureChaosRelay {
+        private struct ScratchDriveHTTP: HTTPExecuting {
+            let port: UInt16
+
+            func execute(method: String, url: String, headers: [String: String], body: Data?) throws
+                -> (status: Int, data: Data, headers: [String: String]) {
+                guard let original = URLComponents(string: url) else { throw URLError(.badURL) }
+                if original.host == "oauth2.googleapis.com" {
+                    return (200, Data(#"{"access_token":"scratch-drive","expires_in":3600}"#.utf8), [:])
+                }
+                guard original.host == "www.googleapis.com" else { throw URLError(.badURL) }
+                var scratch = original
+                scratch.scheme = "http"
+                scratch.host = "127.0.0.1"
+                scratch.port = Int(port)
+                return try URLSessionHTTP().execute(method: method, url: scratch.string ?? "",
+                                                   headers: headers, body: body)
+            }
+        }
+
+        static func run(in path: String) async {
+            let root = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+            let temp = URL(fileURLWithPath: "/tmp", isDirectory: true).resolvingSymlinksInPath()
+            let backup = root.appendingPathComponent("backup", isDirectory: true)
+            let env = ProcessInfo.processInfo.environment
+            let ready = URL(fileURLWithPath: env["LIVECAPTURE_READYFILE"] ?? "/invalid")
+            guard root.deletingLastPathComponent().path == temp.path,
+                  root.lastPathComponent.hasPrefix("ap-capture-chaos-"),
+                  backup.resolvingSymlinksInPath().path == backup.path,
+                  env["LIVECAPTURE_AUTOSTART"] == "1",
+                  env["LIVECAPTURE_AUTOFINALIZE"] == nil,
+                  env["LIVECAPTURE_AUTOSKIPTAGS"] == nil,
+                  env["LIVECAPTURE_TRANSPORT"] == "lan",
+                  ready.lastPathComponent == "ready.txt",
+                  ready.deletingLastPathComponent().resolvingSymlinksInPath().path == root.path,
+                  env["ANDROID_SERIAL"] == "capture-chaos-no-device",
+                  let token = env["CAPTURE_CHAOS_TOKEN"], token.count == CaptureSession.lanTokenLength else {
+                FileHandle.standardError.write(Data("capture chaos relay requires a dedicated scratch run\n".utf8))
+                exit(2)
+            }
+
+            let defaults = UserDefaults.standard
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain([
+                "LiveCaptureToken": "CHA234",
+                "LiveCaptureLANToken": token,
+                DefaultsKeys.liveProcessingMode: CaptureSession.LiveProcessingMode.stageForLater.rawValue
+            ], forName: UserDefaults.argumentDomain)
+
+            let trash = RecoveryTestFileManager(fakeTrash: root.appendingPathComponent("trash"))
+            trash.failTrash = true
+            let session = CaptureSession(trashFileManager: trash, backupRootOverride: backup)
+            session.cableBridgeEnabled = env["ARCHIVE_USBMUX_SOCKET"].map {
+                URL(fileURLWithPath: $0).resolvingSymlinksInPath().path == root.appendingPathComponent("usbmuxd").path
+            } ?? false
+            session.manifestWriteOverride = { bytes, destination in
+                guard !FileManager.default.fileExists(atPath: root.appendingPathComponent("deny-manifest").path) else {
+                    return false
+                }
+                do {
+                    try bytes.write(to: destination, options: .atomic)
+                    return true
+                } catch {
+                    return false
+                }
+            }
+            session.start()
+            let refuseTrash = root.appendingPathComponent("refuse-trash")
+            let trashReport = root.appendingPathComponent("trash-report")
+            let cloudStart = root.appendingPathComponent("start-cloud")
+            while !Task.isCancelled {
+                if FileManager.default.fileExists(atPath: refuseTrash.path), let photo = session.photos.first {
+                    let before = trash.trashed.count
+                    session.removePhoto(photo)
+                    let attempted = trash.trashed.count == before + 1
+                    let kept = session.photos.contains(where: { $0.groupId == photo.groupId && $0.seq == photo.seq })
+                    let result = "\(attempted && kept ? "kept" : "unexpected"): \(session.statusMessage)"
+                    try? FileManager.default.removeItem(at: refuseTrash)
+                    try? Data(result.utf8).write(to: trashReport, options: .atomic)
+                }
+                if let contents = try? String(contentsOf: cloudStart, encoding: .utf8),
+                   let port = UInt16(contents), port > 1024 {
+                    try? FileManager.default.removeItem(at: cloudStart)
+                    session.startCloudRelayForCaptureChaos(http: ScratchDriveHTTP(port: port))
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            session.stop()
+        }
+    }
+}
 #endif

@@ -59,6 +59,12 @@ require_emulator(){
   EMU_SERIAL="$("$ADB" devices | awk '/^emulator-/{print $1}')"
   [ -n "$EMU_SERIAL" ] || die "no emulator found (adb devices shows nothing matching emulator-*) — run 'boot' first"
   [ "$(printf '%s\n' "$EMU_SERIAL" | grep -c .)" -eq 1 ] || die "multiple emulators: $EMU_SERIAL — set EMU_SERIAL=… explicitly"
+  if [ -n "${E2E_CHAOS_EMULATOR_PID:-}" ]; then
+    [[ "$E2E_CHAOS_EMULATOR_PID" =~ ^[1-9][0-9]*$ ]] &&
+      [ "$EMU_SERIAL" = emulator-5584 ] &&
+      /usr/sbin/lsof -nP -a -p "$E2E_CHAOS_EMULATOR_PID" -iTCP:5584 -sTCP:LISTEN >/dev/null ||
+      die "could not verify ownership of the capture chaos emulator"
+  fi
   [ -z "${E2E_ANDROID_RELEASE_APK:-}" ] || require_release_emulator
   VALIDATED_EMU_SERIAL="$EMU_SERIAL"
   export ANDROID_SERIAL="$EMU_SERIAL"
@@ -299,17 +305,23 @@ release_check(){
   [[ "$crashes" != *"$PKG"* ]] || die "Archive Capture crashed during the Release run"
 }
 
-pair(){ local port="$1" token="${PAIR_TOKEN:-}" connect_x connect_y
+pair(){ local port="$1" route="${2:-wifi}" token="${PAIR_TOKEN:-}" connect_x connect_y
   [ -n "$token" ] || IFS= read -r token || die "LAN token missing on stdin"
   validate_lan_token "$token"
   "$ADB" shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true  # pm clear revokes it; the Wi-Fi screen requests it
   launch; shot 01-launch
-  tap_text "Wi-Fi (same network)"; shot 02-mode
+  if [ "$route" = cable ]; then
+    tap_text "Wired with USB debugging"
+  else
+    tap_text "Wi-Fi (same network)"
+  fi
+  shot 02-mode
   tap_text "Enter manually instead"; shot 03-manual
   # Resolve the button BEFORE the persistent bearer enters the plain-text field. Keep the secret-bearing
   # form out of later accessibility queries; `dump` removes its private device temp immediately + on exit.
   read -r connect_x connect_y < <(center_of "Connect") || die "element not found before pairing: Connect"
-  type_into "Host" "$MACHOST"; type_into "Port" "$port"; type_secret_into "Token" "$token"
+  [ "$route" = cable ] || type_into "Host" "$MACHOST"
+  type_into "Port" "$port"; type_secret_into "Token" "$token"
   # Never screenshot the filled form: a real run contains the Mac's long-lived LAN bearer here.
   hide_ime                                    # API 36: Gboard covers the Connect button — dismiss it first
   log "tap 'Connect' @ $connect_x $connect_y"; "$ADB" shell input tap "$connect_x" "$connect_y"; sleep 3
@@ -391,8 +403,16 @@ case "${1:-all}" in
   release-stop) release_stop;;
   pair) IFS= read -r PAIR_TOKEN || die "LAN token missing on stdin"; validate_lan_token "$PAIR_TOKEN"
         require_emulator; pair "$2"; unset PAIR_TOKEN;;
+  switch-to-cable) IFS= read -r PAIR_TOKEN || die "LAN token missing on stdin"; validate_lan_token "$PAIR_TOKEN"
+        require_emulator
+        tap_text "Re-pair with a Mac"; tap_text "Re-pair"
+        "$ADB" -s "$EMU_SERIAL" reverse "tcp:$2" "tcp:$2" || die "scratch cable tunnel failed"
+        pair "$2" cable; unset PAIR_TOKEN;;
   flow) require_emulator; flow;;
   inject) require_emulator; inject "$2";;
+  capture-one) require_emulator; inject "$2"; tap_shutter;;
+  end-segment) require_emulator; tap_text "End segment"; tap_text "Skip (tag on Mac)";;
+  view-state) require_emulator; dump;;
   inject-flow) require_emulator; inject_flow "$2" "$3";;
   shot) require_emulator; shot "${2:-shot}";;
   stub) stub "${2:-48628}";;
