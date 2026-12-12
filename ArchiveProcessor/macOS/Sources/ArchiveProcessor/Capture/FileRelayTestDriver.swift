@@ -146,9 +146,9 @@ enum FileRelayTestDriver {
         }
         func writePhoto(_ dir: URL, _ g: String, _ s: Int, _ type: String, quality: String? = nil,
                         year: String? = nil, month: String? = nil, replaces: String? = nil, ep: String? = nil,
-                        device: String? = nil, fixtureToken: String? = nil) {
+                        device: String? = nil, fixtureToken: String? = nil, jpeg: Data? = nil) {
             // jpeg first, sidecar last (commit-marker order)
-            try? Data("jpeg-\(g)-\(s)".utf8).write(to: dir.appendingPathComponent(RelayObjectFormat.jpegName(group: g, seq: s)))
+            try? (jpeg ?? Data("jpeg-\(g)-\(s)".utf8)).write(to: dir.appendingPathComponent(RelayObjectFormat.jpegName(group: g, seq: s)))
             let side = RelayObjectFormat.encodeSidecar(token: fixtureToken ?? token, epoch: ep ?? epoch, group: g, seq: s, type: type,
                                                        quality: quality, year: year, month: month, replaces: replaces,
                                                        device: device)
@@ -360,10 +360,11 @@ enum FileRelayTestDriver {
         do {
             let d = caseDir("c6e"); let r = makeRcv(d)
             // Replaced over Wi-Fi (the LAN handler's calls), then the old object reaches the relay late.
-            let wifiURL = session.ingest(jpeg: Data("jpeg-c6eg1-11".utf8), groupId: "c6eg1", seq: 11, type: .box,
+            let jpeg = Data("jpeg-c6eg1-11".utf8)
+            let wifiURL = session.ingest(jpeg: jpeg, groupId: "c6eg1", seq: 11, type: .box,
                                          quality: nil, year: nil, month: nil, deviceName: "X")
             session.noteReclassified(from: ["c6eg0"], to: "c6eg1", seq: 11)
-            writePhoto(d, "c6eg0", 11, "document"); let late = await r.scanOnce()
+            writePhoto(d, "c6eg0", 11, "document", jpeg: jpeg); let late = await r.scanOnce()
             let dropped = wifiURL != nil && photoCount("c6eg0") == 0 && late.sourcesDeleted == ["c6eg0\u{1}11"]
                 && !has(d, RelayObjectFormat.sidecarName(group: "c6eg0", seq: 11))
             // Replaced over the relay: a late Wi-Fi upload of the old copy is stale, a later move is not.
@@ -373,6 +374,98 @@ enum FileRelayTestDriver {
             let laterMove = session.isStaleReclassifiedCopy(groupId: "c6eh0", seq: 12, chain: ["c6eh1"])
             rec("reclassify-across-transports(S-251)", dropped && staleOverWiFi && !laterMove,
                 "dropped=\(dropped) late=\(late.sourcesDeleted) staleOverWiFi=\(staleOverWiFi) laterMove=\(laterMove)")
+        }
+
+        // ── S-257: a Wi-Fi move is acknowledged while the old relay object is still waiting to be scanned.
+        do {
+            let d = caseDir("s257")
+            let backup = d.appendingPathComponent("backup", isDirectory: true)
+            let before = CaptureSession(backupRootOverride: backup)
+            before.beginStageSessionForTest()
+            before.cableBridgeEnabled = false
+            let server = CaptureServer(session: before)
+            server.start()
+            defer { server.stop() }
+            for _ in 0..<200 {
+                if before.listenPort != 0 { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+
+            let old = "s257-old", new = "s257-new", seq = 257
+            writePhoto(d, old, seq, "document", ep: before.sessionId, fixtureToken: before.token)
+            let oldJPEG = RelayObjectFormat.jpegName(group: old, seq: seq)
+            let jpeg = try Data(contentsOf: d.appendingPathComponent(oldJPEG))
+            let url = URL(string: "http://127.0.0.1:\(before.listenPort)/photo")!
+            var request = URLRequest(url: url, timeoutInterval: 5)
+            request.httpMethod = "POST"
+            request.httpBody = jpeg
+            request.setValue("Bearer \(before.lanToken)", forHTTPHeaderField: "Authorization")
+            request.setValue(new, forHTTPHeaderField: "X-Group")
+            request.setValue(String(seq), forHTTPHeaderField: "X-Seq")
+            request.setValue("box", forHTTPHeaderField: "X-Type")
+            request.setValue(old, forHTTPHeaderField: "X-Replaces")
+            before.manifestWriteOverride = { _, _ in false }
+            let (_, failedResponse) = try await URLSession.shared.data(for: request)
+            before.manifestWriteOverride = nil
+            let refused = (failedResponse as? HTTPURLResponse)?.statusCode == 500
+            let stillEligible = !before.isStaleReclassifiedCopy(groupId: old, seq: seq, chain: [])
+            rec("unsaved-wifi-move-keeps-relay-original-eligible(S-257)", refused && stillEligible,
+                "refused=\(refused) stillEligible=\(stillEligible)")
+
+            let (_, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode
+            server.stop()
+
+            let after = CaptureSession(backupRootOverride: backup)
+            after.beginStageSessionForTest()
+            let restored = after.sessionId == before.sessionId && after.photos.map(\.groupId) == [new]
+            let receiver = FileRelayReceiver(session: after, token: after.token, epoch: after.sessionId,
+                                             store: LocalDirectoryStore(dir: d),
+                                             processedURL: after.incomingFolder.appendingPathComponent("relay-processed-cloud.json"),
+                                             pollInterval: 999)
+            receiver.prepareForTest()
+            let late = await receiver.scanOnce()
+            let groups = after.photos.map(\.groupId).sorted()
+            rec("wifi-reclassification-survives-relaunch(S-257)",
+                status == 200 && restored && groups == [new] && late.ingested.isEmpty
+                    && late.receiptsWritten.isEmpty && late.sourcesDeleted == ["\(old)\u{1}\(seq)"] && !has(d, oldJPEG),
+                "status=\(status ?? 0) restored=\(restored) groups=\(groups) ingested=\(late.ingested)")
+
+            // Leave a second page in the session so it still restores with the replacement unavailable.
+            _ = after.ingest(jpeg: jpeg, groupId: "s257-other", seq: seq + 1, type: .document,
+                             quality: nil, year: nil, month: nil, deviceName: nil)
+            if let replacement = after.photos.first(where: { $0.groupId == new })?.url {
+                let movedAside = d.appendingPathComponent("replacement-aside.jpg")
+                try fm.moveItem(at: replacement, to: movedAside)
+                defer { try? fm.moveItem(at: movedAside, to: replacement) }
+                let missing = CaptureSession(backupRootOverride: backup)
+                missing.beginStageSessionForTest()
+                writePhoto(d, old, seq, "document", ep: missing.sessionId, fixtureToken: missing.token, jpeg: jpeg)
+                let missingReceiver = FileRelayReceiver(session: missing, token: missing.token, epoch: missing.sessionId,
+                                                        store: LocalDirectoryStore(dir: d),
+                                                        processedURL: missing.incomingFolder.appendingPathComponent("relay-processed-cloud.json"),
+                                                        pollInterval: 999)
+                missingReceiver.prepareForTest()
+                let held = await missingReceiver.scanOnce()
+                let quarantined = d.appendingPathComponent(".rejected").appendingPathComponent(oldJPEG)
+                rec("wifi-move-keeps-relay-bytes-if-replacement-is-missing(S-257)",
+                    missing.sessionId == before.sessionId && missing.photos.map(\.groupId) == ["s257-other"]
+                        && held.ingested.isEmpty && held.sourcesDeleted.isEmpty
+                        && (try? Data(contentsOf: quarantined)) == jpeg && !has(d, oldJPEG),
+                    "groups=\(missing.photos.map(\.groupId)) ingested=\(held.ingested) deleted=\(held.sourcesDeleted)")
+            } else {
+                rec("wifi-move-keeps-relay-bytes-if-replacement-is-missing(S-257)", false, "could not remove the replacement fixture")
+            }
+
+            writePhoto(d, new, seq, "box", quality: "Q3", replaces: old,
+                       ep: after.sessionId, fixtureToken: after.token, jpeg: jpeg)
+            let current = await receiver.scanOnce()
+            rec("wifi-move-allows-new-group-relay-retry(S-257)",
+                current.receiptsWritten == ["\(new)\u{1}\(seq)"] && after.photos.filter { $0.seq == seq }.map(\.groupId) == [new]
+                    && after.photos.first(where: { $0.groupId == new })?.quality == "Q3",
+                "receipts=\(current.receiptsWritten) quality=\(after.photos.first?.quality ?? "nil")")
+        } catch {
+            rec("wifi-reclassification-survives-relaunch(S-257)", false, error.localizedDescription)
         }
 
         // ── Case 6b (S-183): a failed tombstone save must not let a retry acknowledge the reclassification ──

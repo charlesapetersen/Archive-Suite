@@ -8,6 +8,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - The check misses vertical pages whose columns sit close enough to read as rows, sparse pages of a few columns, and covers that mix vertical and horizontal text (3 of 5 vertical OmniDocBench pages Vision read almost nothing of); those keep the plain `no text` message. A floor of 1.8 page widths would catch two of them with no false alarm on this set, but only 12 near-empty horizontal CJK readings were checked. (queued: W52.proc-vertical-cjk-floor)
 - A page stored a quarter turn off, with no orientation tag, in a script Vision cannot read at any turn (Hebrew, Arabic, Kurrent, Chinese read under the English default) has a vertical page's geometry and is called vertical Japanese or Chinese: 19 of 66 near-empty sideways readings in the sideways pass. Each was already a failed page, so only the stated reason is wrong; a sideways page in a script Vision reads (Latin, Greek) is cleared by the turned read. (queued: W52.proc-vertical-cjk-floor)
 
+## FIXED (2026-12-12) — A late Drive upload could return a moved page to its old group after relaunch
+
+- Live Capture saves a Wi-Fi page move before confirming it to the phone. After a relaunch, a waiting Drive upload of the old copy cannot bring the page back under its old group. If the Mac cannot verify the replacement photo in the Backup Folder, it keeps the old image in the relay for recovery. [Verification record](../verification/SUSPECTS.md#s-257--after-a-relaunch-a-page-moved-over-wi-fi-can-return-to-its-old-group-from-a-late-relay-object) (accepted: fixed by W50.rc2-proc-s257-verify)
+
 ## FIXED (2026-12-12) — Settings could recommend a weaker reader on the same pages
 
 - A reader that skipped harder pages could lead on its own answered pages while scoring worse on the pages both readers answered. Settings uses the paired comparison to find the leading available reader and explains the difference. [Verification record](../verification/SUSPECTS.md#s-256--the-settings-solver-can-pick-a-reader-that-trails-other-routes-past-the-floor-on-the-paired-pages) (accepted: fixed by W50.rc2-proc-s256-verify)

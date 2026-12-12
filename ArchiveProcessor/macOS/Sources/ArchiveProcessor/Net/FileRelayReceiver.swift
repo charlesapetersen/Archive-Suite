@@ -60,6 +60,11 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
     struct Entry: Codable { var fp: String; var tombstoned: Bool }
 
+    private enum PhotoIngest {
+        case superseded(backup: URL?)
+        case received(URL?)
+    }
+
     init(session: CaptureSession, token: String, epoch: String, store: RelayObjectStore,
          processedURL: URL, pollInterval: TimeInterval = 1.0) {
         self.session = session
@@ -215,18 +220,32 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
             let ctype = CaptureGroupType(rawValue: type) ?? .document
             let s = session
-            let ingested = await MainActor.run { () -> (stale: Bool, url: URL?) in
-                // S-251: reclassified away over Wi-Fi in this run, checked in the ingest's own turn. The relay's
-                // tombstones above cover moves the relay itself carried.
-                if s?.isStaleReclassifiedCopy(groupId: group, seq: seq, chain: chain) == true { return (true, nil) }
+            let ingested = await MainActor.run { () -> PhotoIngest in
+                // S-251/S-257: check for a superseding move (including a restored Wi-Fi move)
+                // in the same turn as ingest. The relay's tombstones above cover moves it carried.
+                if let s, let replacer = s.supersedingGroup(for: group, seq: seq, chain: chain) {
+                    return .superseded(backup: s.photos.first { $0.groupId == replacer && $0.seq == seq }?.url)
+                }
                 if let scan { s?.relayPhotoArriving(in: scan) }
-                return (false, s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
-                                         year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
-                                         deviceName: meta["device"]))
+                return .received(s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
+                                           year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
+                                           deviceName: meta["device"]))
             }
-            if ingested.stale { store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k); continue }
-            let url = ingested.url
-            guard url != nil else { report.ingestFailedLeftForRetry.append(k); continue }   // invariant hinge
+            if case let .superseded(backup) = ingested {
+                if let backup, (try? Data(contentsOf: backup, options: .mappedIfSafe)) == jpeg {
+                    store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k)
+                } else {
+                    // A restored move proves the old classification is stale. If its replacement
+                    // has gone missing or changed, keep the old bytes recoverable in the relay store.
+                    // Leave the sidecar alone so a failed quarantine cannot orphan the JPEG for sweep.
+                    store.quarantine(jpg)
+                }
+                continue
+            }
+            guard case .received(.some) = ingested else {
+                report.ingestFailedLeftForRetry.append(k)
+                continue
+            }
 
             // A3/A4 + S-183: the new entry and every tombstone of its reclassify chain are saved in ONE write,
             // before any old copy is retired, the receipt is written or the source is deleted. A failed save

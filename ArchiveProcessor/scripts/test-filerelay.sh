@@ -3,7 +3,7 @@
 #
 # Launches the built Mac app with FILERELAY_TESTMODE=1 (the headless FileRelayTestDriver), which drives
 # FileRelayReceiver.scanOnce() through the never-lose-a-photo invariants + the v2 amendments (A1–A11)
-# against a temp relay dir — no OCR, no API key, no network. Waits for the driver's DONE.txt, then asserts
+# against a temp relay dir — no OCR, API key or external service. Waits for the driver's DONE.txt, then asserts
 # results.json with relay_assert.py. Outputs under .maintenance/test-results/ (gitignored).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"   # no app launch inside the Codex sandbox (2026-10-05)
 set -uo pipefail
@@ -25,13 +25,17 @@ bash "$REPO/scripts/test-ios-capture-queue.sh" >"$OUT/phone.log" 2>&1 || queue_s
 
 source "$PWD/scripts/test-child.sh"
 processor_test_init
+# The S-257 case binds the real LAN listener for loopback. Isolate its credential and keep adb
+# reverse away from any connected device.
+scratch_token="$(python3 -c 'import secrets; print("".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(32)))')" || exit 1
+ANDROID_SERIAL=archive-filerelay-test-no-device \
 ARCHIVEPROC_HEADLESS=1 \
 ARCHIVEPROC_TEST_BACKUP_ROOT="$OUT/backup" \
 FILERELAY_TESTMODE=1 \
 FILERELAY_RELAYROOT="$ROOT" \
 FILERELAY_TESTOUT="$OUT" \
 FILERELAY_TESTDONE="$OUT/DONE.txt" \
-  processor_test_start pid "$BIN" >"$OUT/app.log" 2>&1
+  processor_test_start pid "$BIN" -LiveCaptureLANToken "$scratch_token" -LiveCaptureToken "${scratch_token:0:6}" >"$OUT/app.log" 2>&1
 # Up to ~180s: a freshly-built unsigned binary can take ~80s to clear XProtect on first launch before
 # onAppear fires (the driver itself runs in <1s once started).
 for i in $(seq 1 180); do [ -f "$OUT/DONE.txt" ] && break; sleep 1; done

@@ -808,6 +808,7 @@ final class CaptureSession: ObservableObject {
             filedGroupIds = restored.filed
             durableFiledGroupIds = restored.filed
             completedHandoffPhotos = restored.completedHandoff
+            reclassifiedAway = restored.reclassifiedAway
             clearPhase = restored.clearPhase
             clearToken = restored.clearToken
             // Restore which document groups the phone had signalled complete (B5-ii). Without this a
@@ -1101,7 +1102,7 @@ final class CaptureSession: ObservableObject {
     /// or nil if the write failed. Uses temp→rename so any folder watcher sees a complete file.
     @discardableResult
     func ingest(jpeg: Data, groupId: String, seq: Int, type: CaptureGroupType,
-                quality: String?, year: Int?, month: Int?, deviceName: String?) -> URL? {
+                quality: String?, year: Int?, month: Int?, deviceName: String?, replacing chain: [String] = []) -> URL? {
         if testForceIngestFailure { testForceIngestFailure = false; return nil }   // test-only injection
         if clearPhase != nil {
             // A prepared/committed Clear is a durable transaction journal. Live mode gets one chance to
@@ -1148,6 +1149,7 @@ final class CaptureSession: ObservableObject {
                     return nil
                 }
             }
+            if !chain.isEmpty, !saveIngestManifest(replacing: chain, with: groupId, seq: seq) { return nil }
             notePhoneContact()
             return finalURL
         }
@@ -1189,7 +1191,7 @@ final class CaptureSession: ObservableObject {
         // manifest write fails, return nil → server responds 500 → phone retries. The JPEG is already
         // on disk and idempotent replace makes the retry safe; live processing waits until durable.
         photoRosterNeedsSave = true
-        guard writeManifest() else { return nil }
+        guard saveIngestManifest(replacing: chain, with: groupId, seq: seq) else { return nil }
         activateProcessingIfNeeded()   // fix mode from Settings on first photo
         refreshProvisionalSnapshotIfUnused()   // a resumed session's first page still reads Settings now
         if rejectPageForFiledGroup(groupId) { return finalURL }
@@ -1236,9 +1238,8 @@ final class CaptureSession: ObservableObject {
     /// S-251: the `(group, seq)` copies a reclassification retired, each with the group that replaced it, over Wi-Fi
     /// or the relay. A late old-group upload (one the phone gave up on that reaches the Mac after the replacement)
     /// is refused rather than returning the page to its old group. A request whose own chain names the replacing
-    /// group is a later move and is accepted. In memory only: a stale Wi-Fi request does not outlive the app's
-    /// connections, and the relay keeps durable tombstones for the moves it carried (a Wi-Fi move's late relay object
-    /// after a relaunch is S-257).
+    /// group is a later move and is accepted. The LAN path saves this map with the new page's roster entry
+    /// so a waiting relay object is still recognized as superseded after relaunch (S-257).
     private var reclassifiedAway: [String: String] = [:]
 
     func noteReclassified(from chain: [String], to groupId: String, seq: Int) {
@@ -1246,9 +1247,26 @@ final class CaptureSession: ObservableObject {
         for prior in chain where prior != groupId { reclassifiedAway["\(prior)\n\(seq)"] = groupId }
     }
 
+    /// Publish the LAN move and its replacement together. On failure the phone keeps its copy, and
+    /// the still-valid original can arrive through either transport until the move is retried.
+    private func saveIngestManifest(replacing chain: [String], with groupId: String, seq: Int) -> Bool {
+        guard !chain.isEmpty else { return writeManifest() }
+        let previous = reclassifiedAway
+        noteReclassified(from: chain, to: groupId, seq: seq)
+        guard writeManifest() else {
+            reclassifiedAway = previous
+            return false
+        }
+        return true
+    }
+
     func isStaleReclassifiedCopy(groupId: String, seq: Int, chain: [String]) -> Bool {
-        guard let replacer = reclassifiedAway["\(groupId)\n\(seq)"] else { return false }
-        return !chain.contains(replacer)
+        supersedingGroup(for: groupId, seq: seq, chain: chain) != nil
+    }
+
+    func supersedingGroup(for groupId: String, seq: Int, chain: [String]) -> String? {
+        guard let replacer = reclassifiedAway["\(groupId)\n\(seq)"], !chain.contains(replacer) else { return nil }
+        return replacer
     }
 
     /// Remove a previously-received photo identified by (groupId, seq). Used when the phone reclassifies
@@ -1762,6 +1780,7 @@ final class CaptureSession: ObservableObject {
         var completedHandoffPhotos: [String: PreservationCopy.Fingerprint]? = nil
         var clearPhase: String? = nil
         var clearToken: String? = nil
+        var reclassifiedAway: [String: String]? = nil
     }
 
     private var manifestURL: URL { incomingFolder.appendingPathComponent("manifest.json") }
@@ -1795,7 +1814,8 @@ final class CaptureSession: ObservableObject {
                                        filedGroupIds: filedGroupIds.sorted(),
                                        completedHandoffPhotos: completedHandoffOverride ?? completedHandoffPhotos,
                                        clearPhase: markerPhase,
-                                       clearToken: markerToken)
+                                       clearToken: markerToken,
+                                       reclassifiedAway: reclassifiedAway.isEmpty ? nil : reclassifiedAway)
         guard let data = try? JSONEncoder().encode(manifest) else { return false }
         if let manifestWriteOverride {
             guard manifestWriteOverride(data, manifestURL) else { return false }
@@ -1814,16 +1834,17 @@ final class CaptureSession: ObservableObject {
                                                              resolved: Set<String>, macTags: [String: MacSegmentTags],
                                                              filed: Set<String>, clearPhase: String?, clearToken: String?,
                                                              containerFields: [String: ContainerFieldSet], containerFallbacks: [String: ContainerLabelCapture.Fallback],
-                                                             completedHandoff: [String: PreservationCopy.Fingerprint])? {
+                                                             completedHandoff: [String: PreservationCopy.Fingerprint],
+                                                             reclassifiedAway: [String: String])? {
         let d = JSONDecoder()
         if let m = try? d.decode(SessionManifest.self, from: data) {
             // A fallback label from a newer version must never block recovery of its photos and proposals.
             let fallbacks = m.containerFallbacks?.compactMapValues(ContainerLabelCapture.Fallback.init(rawValue:)) ?? [:]
             return (m.photos, Set(m.completedDocGroups), Set(m.resolvedGroupIds ?? []), m.macTags ?? [:],
                     Set(m.filedGroupIds ?? []), m.clearPhase, m.clearToken, m.containerFields ?? [:], fallbacks,
-                    m.completedHandoffPhotos ?? [:])
+                    m.completedHandoffPhotos ?? [:], m.reclassifiedAway ?? [:])
         }
-        if let legacy = try? d.decode([ManifestEntry].self, from: data) { return (legacy, [], [], [:], [], nil, nil, [:], [:], [:]) }
+        if let legacy = try? d.decode([ManifestEntry].self, from: data) { return (legacy, [], [], [:], [], nil, nil, [:], [:], [:], [:]) }
         return nil
     }
 
@@ -1833,7 +1854,7 @@ final class CaptureSession: ObservableObject {
     }
 
     /// Newest session folder that still has photos + a manifest (received but not yet cleared).
-    static func latestUnprocessedSession(under root: URL) -> (folder: URL, photos: [CapturedPhoto], completed: Set<String>, resolved: Set<String>, macTags: [String: MacSegmentTags], filed: Set<String>, clearPhase: String?, clearToken: String?, containerFields: [String: ContainerFieldSet], containerFallbacks: [String: ContainerLabelCapture.Fallback], completedHandoff: [String: PreservationCopy.Fingerprint])? {
+    static func latestUnprocessedSession(under root: URL) -> (folder: URL, photos: [CapturedPhoto], completed: Set<String>, resolved: Set<String>, macTags: [String: MacSegmentTags], filed: Set<String>, clearPhase: String?, clearToken: String?, containerFields: [String: ContainerFieldSet], containerFallbacks: [String: ContainerLabelCapture.Fallback], completedHandoff: [String: PreservationCopy.Fingerprint], reclassifiedAway: [String: String])? {
         let fm = FileManager.default
         guard let subdirs = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
         // ISO-8601 folder names sort lexically = chronologically; check newest first.
@@ -1845,7 +1866,7 @@ final class CaptureSession: ObservableObject {
             let waitingOnAndroid = isSessionIdName(name) && (loadAOADrain(folder)?.pendingCount ?? 0) > 0
             guard let data = try? Data(contentsOf: manifest),
                   let decoded = decodeManifest(data) else {
-                if waitingOnAndroid { return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:]) }
+                if waitingOnAndroid { return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:], [:]) }
                 continue
             }
             var restored: [CapturedPhoto] = []
@@ -1869,7 +1890,7 @@ final class CaptureSession: ObservableObject {
                 restored.sort { $0.seq < $1.seq }
                 return (folder, restored, decoded.completed, decoded.resolved, decoded.macTags,
                         decoded.filed, decoded.clearPhase, decoded.clearToken, decoded.containerFields,
-                        decoded.containerFallbacks, decoded.completedHandoff)
+                        decoded.containerFallbacks, decoded.completedHandoff, decoded.reclassifiedAway)
             }
         }
         return nil

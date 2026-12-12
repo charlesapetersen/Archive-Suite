@@ -621,12 +621,12 @@ final class CaptureServer: @unchecked Sendable, CaptureReceiver {
                     return
                 }
                 let url = self?.session?.ingest(jpeg: jpeg, groupId: groupId, seq: seq, type: type,
-                                                quality: quality, year: year, month: month, deviceName: device)
+                                                quality: quality, year: year, month: month, deviceName: device,
+                                                replacing: replacesChain)
                 // S-250: acknowledge a reclassification only once every old copy's removal is saved, as the relay
                 // does (S-183). An unsaved roster answers 500; the phone's retry re-ingests and saves it.
                 var settled = url != nil
                 if settled {
-                    self?.session?.noteReclassified(from: replacesChain, to: groupId, seq: seq)
                     for rg in replacesChain where rg != groupId {
                         if self?.session?.removePhotoIfSafe(groupId: rg, seq: seq) != true { settled = false }
                     }
