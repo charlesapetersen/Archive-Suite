@@ -1147,9 +1147,12 @@ the status explains that the change applies to the working list and the PDF stil
 - Qwen3.6 27B failed 2 of the 15 L9 scans at the 8,192-token output limit. A whole-newspaper prototype reran those
   same two scans once on the pinned OpenRouter route at 16,384 tokens. Both exhausted the larger limit and returned
   no usable text, so neither could be scored against the 0.20 Vision tile cut. The meter recorded $0.0818 for the
-  two requests. The beta keeps the existing limit while this awaits a diagnostic. See the
-  [rerun scores and meter](segbench-results/post-read-flag-newspaper-27b-token-room.json)
-  (queued: W46.newspaper-27b-token-room).
+  two requests. A one-request diagnostic that kept the cut-off reply found a loop, not a long page: 1,750 words
+  read faithfully, then one ten-word phrase repeated to the 16,384th token. The transcription fits in 8,192 tokens, so
+  the beta keeps the 8,192 limit, and such a page fails, as every cut-off reply does. See the
+  [rerun scores and meter](segbench-results/post-read-flag-newspaper-27b-token-room.json) and the
+  [diagnostic](segbench-results/diag-newspaper-27b-cutoff.md). Whether to stop the loop and re-read once with a
+  repetition penalty is the owner's call (asked: W46.newspaper-27b-loop-reread-owner-ok).
 - Each checked page costs one extra Apple Vision reading on this Mac (no money). On a newspaper read in regions
   Vision reads every plan image, about 0.06 s an image, a median 4.4 s a page (at most 6.0 s) on the 15 L9 plans;
   a batch run spends it while it finds the regions, before submission, and keeps Vision's text in the saved batch

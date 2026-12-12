@@ -1,0 +1,210 @@
+{
+ "page": "newsbench__mss3413201417-29",
+ "route": "OpenRouter qwen/qwen3.6-27b pinned chutes/fp8, reasoning off, temperature 0",
+ "max_tokens": 16384,
+ "finish_reason": "length",
+ "native_finish_reason": "length",
+ "provider": "Chutes",
+ "wall_s": 188.8,
+ "usage": {
+  "prompt_tokens": 4328,
+  "completion_tokens": 16384,
+  "total_tokens": 20712,
+  "cost": 0.040890792,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.040890792,
+   "upstream_inference_prompt_cost": 0.001077672,
+   "upstream_inference_completions_cost": 0.03981312
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "truth_words": 4910,
+ "truth_chars": 28865,
+ "reply_words": 11711,
+ "reply_chars": 63804,
+ "reply_lines": 119,
+ "distinct_lines": 119,
+ "truth_shingle_recall": 0.305,
+ "loop_from_words": "2000-2500",
+ "most_repeated_lines": [
+  {
+   "count": 1,
+   "line": "[document_start]"
+  },
+  {
+   "count": 1,
+   "line": "[rotate_0]"
+  },
+  {
+   "count": 1,
+   "line": "And simply repenting indeed."
+  },
+  {
+   "count": 1,
+   "line": "Away to the bats and the moles"
+  },
+  {
+   "count": 1,
+   "line": "With the lash, and the goad, and the chain!"
+  }
+ ],
+ "shingle": 5,
+ "chunk_words": 500,
+ "trace": [
+  {
+   "words": "0-500",
+   "in_truth": 0.83,
+   "repeats_earlier_reply": 0.0,
+   "new_truth_shingles": 415
+  },
+  {
+   "words": "500-1000",
+   "in_truth": 0.932,
+   "repeats_earlier_reply": 0.002,
+   "new_truth_shingles": 459
+  },
+  {
+   "words": "1000-1500",
+   "in_truth": 0.948,
+   "repeats_earlier_reply": 0.0,
+   "new_truth_shingles": 472
+  },
+  {
+   "words": "1500-2000",
+   "in_truth": 0.5,
+   "repeats_earlier_reply": 0.0,
+   "new_truth_shingles": 147
+  },
+  {
+   "words": "2000-2500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "2500-3000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "3000-3500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "3500-4000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "4000-4500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "4500-5000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "5000-5500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "5500-6000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "6000-6500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "6500-7000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "7000-7500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "7500-8000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "8000-8500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "8500-9000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "9000-9500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "9500-10000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "10000-10500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "10500-11000",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "11000-11500",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  },
+  {
+   "words": "11500-11707",
+   "in_truth": 0.3,
+   "repeats_earlier_reply": 1.0,
+   "new_truth_shingles": 0
+  }
+ ]
+}
