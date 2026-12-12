@@ -66,7 +66,7 @@ Closes the remaining sign-off items tracked in `verification/evidence/core/W50.r
 
 ## Convergence & optional Tier 3 upgrade path
 
-- **`W50.rc2-tier2-signoff` (`lane: suite`, `uses: light`):** Blocked on all 13 Pillar A/B/C execution items (and any S1/S2 fix items they file). Verifies zero open S1/S2 defects, updates `verification/evidence/core/W50.rc-reverify.md` and `execution-plans/v1-release-readiness.md`, confirms `release/build-suite-dmg.sh --audit-only` passes cleanly, and signals readiness for cutting the hardened Beta 2 / RC2 build ahead of Public `1.0.0` (`W40.h4`).
+- **`W50.rc2-tier2-signoff` (`lane: suite`, `uses: light`):** **Signed off 2026-12-12** ([evidence](../verification/evidence/core/W50.rc-reverify.md#2026-12-12--tier-2-convergence-sign-off-w50rc2-tier2-signoff)). Was blocked on all 13 Pillar A/B/C execution items (and any S1/S2 fix items they file). Verifies zero open S1/S2 defects, updates `verification/evidence/core/W50.rc-reverify.md` and `execution-plans/v1-release-readiness.md`, confirms `release/build-suite-dmg.sh --audit-only` passes cleanly, and signals readiness for cutting the hardened Beta 2 / RC2 build ahead of Public `1.0.0` (`W40.h4`).
 - **Upgrading to Tier 3 later (strictly additive):** Because every review unit, exploratory harness, and verification artifact here is modular, upgrading to Tier 3 at any point simply adds: (a) full line-by-line Processor/`VisionOCRKit` S1–S3 review + third-family adjudication, (b) multi-OS (Sonoma 14 / Sequoia 15 / macOS 27.2) + overnight randomized GUI monkey fuzzing + Android emulator exploratory runs using the same `ops/gui/vm-explore.*` harness, and (c) promoting all remaining `unproven` ledger rows + re-running `W40.e4`/`W40.e7`.
 
 ## Post-fix round (rc3)
