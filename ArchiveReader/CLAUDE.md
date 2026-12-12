@@ -267,7 +267,8 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   The permitted surface is three exact lines in `ArchiveCore/Tags/TagWrite.swift`, so a tag write anywhere
   else — **including elsewhere in `TagWriter.swift`** — fails the lint.
 - Keep move, rename, delete and content writes within the named, line-pinned boundaries in the write-surface
-  lint. A new boundary is Tier-2.
+  lint. A new boundary is Tier-2. A write to a folder the user chose goes through ArchiveCore's `ApprovedDirectory`
+  (W50.rc3-bound-write), never a path-based write.
 
 Further ideas: `POTENTIAL_FEATURES.md`; open issues: `KNOWN_ISSUES.md`; manual smoke test: `SMOKE_TEST.md`.
 

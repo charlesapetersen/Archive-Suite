@@ -7,6 +7,15 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## OPEN (W50.rc3-bound-write, 2026-12-12) — NoteStore still writes some library files by path
+
+Export and every other user-approved destination now write through ArchiveCore's `ApprovedDirectory`, and the
+library's descriptor writer (`GuardedNotesDirectory`) carries body replaces and the organization file. About twenty
+writes in `NoteStore.swift` (recovered drafts, recovery replace, receipts, a new note, the xattr-preserving body save,
+rename to title, the Trash move, asset imports) still write by path after `pinToLibrary` has checked each folder
+(S-142), so a library folder swapped by another process in the middle of one call is a remaining window. The
+write-surface lint lists each of them, so a new one fails. (queued: W50.rc3-bound-write-notestore)
+
 ## FIXED (2026-12-08) — macOS cache cleanup could interrupt the Notes unit suite
 
 On a low-space Mac, system cache cleanup killed the hidden Notes test host during the Julian-date render check.

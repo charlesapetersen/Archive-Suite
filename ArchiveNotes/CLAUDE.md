@@ -69,7 +69,9 @@ Rules for anyone changing this code. The file map is in REFERENCE.md §Implement
 
 - **Single seams — don't add a second one.** `NotesTagProjector` is THE audited Finder-tag mirror; its DEBUG
   scratch-write guard is test/GUI-drive only, off in the real app and out of Release. `Item.normalizedDate` is
-  THE write-path date normalizer. `ReaderRootStore` is the only writer of `readerRootBookmarks`.
+  THE write-path date normalizer. `ReaderRootStore` is the only writer of `readerRootBookmarks`. Export writes
+  into the chosen folder only through ArchiveCore's `ApprovedDirectory` (W50.rc3-bound-write); the write-surface lint
+  reads the Notes trees, so a new path-based write fails.
   `ReaderLinkResolver` is THE `archivereader://` resolve seam. `AssetPathResolver` is THE inline-image READ
   seam. `ItemAssetStore` is the single asset name arbiter. `InlineImageMarkdown` is the ONE owner of the
   `![alt](path)` and `[label](dest)` grammar, and its `isEscapable(_:)` is the ONE authority on which backslashes
