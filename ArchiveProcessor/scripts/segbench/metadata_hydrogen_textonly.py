@@ -167,17 +167,36 @@ def score():
         image_arm[d["id"]] = {"unified": rec["raw"], "image": gateway_answers[d["id"]]["image"]}
     image_arm = evaluate("hydrogen-image", image_arm)
 
-    def versus(baseline, key):
-        rows = {i: {**r, "separateDate": baseline[i][key], "separateItem": baseline[i].get("item")}
+    def versus(baseline, key, item="item"):
+        rows = {i: {**r, "separateDate": baseline[i][key], "separateItem": baseline[i].get(item)}
                 for i, r in hydrogen.items()}
         return {"dates": S.date_scores(docs, rows), "items": S.item_scores(rows, set(rows))[0]}
 
+    def split(baseline, key):
+        """Year results by whether the app's own-text rule wants the date image (no year candidate in the text):
+        off the gateway those documents get no image pass, so they separate the route from the text reading."""
+        out = {}
+        for wanted in (False, True):
+            rows = {"exact year": [], "exact year and month": [], "false explicit year": []}
+            for i, (year, month, _) in S.IFS.owner_tags(docs).items():
+                if year is None or rs[i]["needsImage"] != wanted:
+                    continue
+                b, h = baseline[i][key], hydrogen[i]["combinedDate"]
+                rows["exact year"].append((b.get("year") == year, h.get("year") == year))
+                rows["false explicit year"].append(tuple(d.get("year") not in (None, year) and not d["uncertain"]
+                                                         for d in (b, h)))
+                if month is not None:
+                    rows["exact year and month"].append(tuple(d.get("year") == year and d.get("month") == month
+                                                              for d in (b, h)))
+            out["image wanted" if wanted else "year in own text"] = {k: S.pair(v) for k, v in rows.items()}
+        return out
+
     usage = [r["usage"] or {} for r in replies.values()]
+    p21_prompts = {r["id"]: r["unified"] for r in R.read(P21 / "images/requests.json")}
     result = {
         "panel_sha256": R.PANEL_SHA, "panel": len(docs), "model": MODEL, "route": "agy subscription, text only",
         "wrapper": WRAPPER.strip(),
-        "prompts_identical_to_p21": sum(R.read(P21 / "images/requests.json")[k]["unified"] == rs[r["id"]]["unified"]
-                                        for k, r in enumerate(R.read(P21 / "images/requests.json"))),
+        "prompts_identical_to_p21": sum(p21_prompts[i] == r["unified"] for i, r in rs.items()),
         "aggregate_prompt_sha256": sha(json.dumps(sorted((i, r["prompt_sha256"]) for i, r in replies.items()))),
         "parsed": {"hydrogen_text": sum(r["parsed"] for r in hydrogen.values()),
                    "gateway_combined": sum(r["parsed"] for r in gateway.values()),
@@ -188,8 +207,10 @@ def score():
         "date_image_wanted": sum(r["needsImage"] for r in rs.values()),
         "median_seconds": statistics.median(r["wall_s"] for r in replies.values()),
         "tokens": {k: sum(u.get(k, 0) for u in usage) for k in ("input_tokens", "output_tokens", "thinking_tokens")},
+        "split_vs_gateway_combined": split(gateway, "combinedDate"),
+        "split_vs_separate_path": split(gateway, "separateDate"),
         "vs_gateway_combined": versus(gateway, "combinedDate"),
-        "vs_separate_path": versus(gateway, "separateDate"),
+        "vs_separate_path": versus(gateway, "separateDate", "separateItem"),
         "vs_hydrogen_image_arm": versus(image_arm, "combinedDate"),
         "entities": S.entity_scores(hydrogen, set(hydrogen)),
     }
