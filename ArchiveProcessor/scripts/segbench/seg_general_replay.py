@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from itertools import batched
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ import data
 import method_local as local
 import method_window as window
 import method_window_cues as cues
-from seg_general_eval import checksum, read, write
+from seg_general_eval import checksum, encoded, private, read, write
 from seg_magazine_c3_refit import c3_prompt
 
 CODEX = "gpt-6.2-sol"
@@ -55,16 +56,30 @@ def ocr(panel):
     vision_guard.run(tool, jobs)
 
 
-def gemini(prompt, directory):
+def gemini(prompt, directory, files):
     res = subprocess.run(
         ["agy", "-p", prompt, "--model", GEMINI, "--effort", "low", "--mode", "plan",
-         "--sandbox", "--output-format", "json", "--print-timeout", "120s"],
+         "--sandbox", "--output-format", "stream-json", "--print-timeout", "120s"],
         cwd=directory, text=True, capture_output=True, check=False, timeout=135,
     )
     if res.returncode:
         raise RuntimeError(f"Gemini subscription request exited {res.returncode}")
-    envelope = json.loads(res.stdout)
-    if envelope["status"] != "SUCCESS":
+    events = [json.loads(line) for line in res.stdout.splitlines() if line.strip()]
+    if not events or events[0].get("init", {}).get("model") != GEMINI:
+        raise RuntimeError("Gemini did not acknowledge the pinned subscription model")
+    observed = set()
+    for event in events:
+        step = event.get("step_update", {})
+        if step.get("state") != "DONE" or step.get("step_type") != "tool":
+            continue
+        params = step.get("tool_info", {}).get("parameters", {})
+        path = params.get("Path") or params.get("path")
+        if step.get("tool_name") in ("read_file", "view_file") and path:
+            observed.add((directory / path).resolve())
+    if observed != {file.resolve() for file in files}:
+        raise RuntimeError("Gemini did not read exactly the frozen window images")
+    envelope = events[-1].get("result", {})
+    if envelope.get("status") != "SUCCESS":
         raise RuntimeError("Gemini subscription did not complete the request")
     return envelope["response"]
 
@@ -72,6 +87,8 @@ def gemini(prompt, directory):
 def request_cloud(panel, route, col, start, end):
     prompt, thumbs, nums = cues.build_request("codex" if route == "codex" else "claude", col, start, end)
     prompt = c3_prompt(prompt)
+    if route == "gemini":
+        prompt += "\nUse only the listed files."
     receipt = panel / "cloud" / route / col.name / f"{nums[0]:04}-{nums[-1]:04}.json"
     with tempfile.TemporaryDirectory(prefix="cloud-window-", dir=panel) as temp:
         directory = Path(temp)
@@ -93,15 +110,19 @@ def request_cloud(panel, route, col, start, end):
         if route == "codex":
             raw = cues.call_codex(prompt, directory, files, subscription_only=True)["result"]
         else:
-            raw = gemini(prompt, directory)
+            raw = gemini(prompt, directory, files)
 
     try:
         answer = window.parse_answer(raw, nums)
     except (KeyError, TypeError, ValueError):
         answer = None
     receipt.parent.mkdir(parents=True, exist_ok=True)
-    write(receipt, {"identity": identity, "window": nums, "answer": answer,
-                    "wall_seconds": time.monotonic() - then})
+    record = {"identity": identity, "window": nums, "answer": answer,
+              "wall_seconds": time.monotonic() - then}
+    with tempfile.NamedTemporaryFile(dir=receipt.parent) as staged:
+        staged.write(encoded(record) + b"\n")
+        staged.flush()
+        os.link(staged.name, receipt)
     if answer is None:
         print(f"{route}: invalid reply on {col.name} pages {nums[0]}–{nums[-1]}", flush=True)
     return True
@@ -129,8 +150,8 @@ def cloud(panel, routes, pilot):
             done = 0
             for col in cols:
                 check_usage(route)
-                jobs = [(col, lo, hi) for lo, hi in window.windows(len(col.pages))]
-                done += sum(pool.map(lambda job: request_cloud(panel, route, *job), jobs))
+                for batch in batched(window.windows(len(col.pages)), 2):
+                    done += sum(pool.map(lambda job: request_cloud(panel, route, col, *job), batch))
                 print(f"{route}: {col.name} complete, {done} new windows", flush=True)
 
 
@@ -198,7 +219,7 @@ def main():
     local_parser.add_argument("arm", choices=LOCAL_ARMS)
     local_parser.add_argument("weights", type=Path)
     args = parser.parse_args()
-    panel = args.panel.resolve(strict=True)
+    panel = private(args.panel)
     data.CACHE_DIR = panel / "cache"
     data.OCR_BIN = data.CACHE_DIR / "bin" / "segbench-ocr"
     os.umask(0o077)

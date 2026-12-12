@@ -9,9 +9,9 @@ from pathlib import Path
 import random
 from statistics import mean, quantiles
 
-from seg_general_eval import read
+from seg_general_eval import digest, read, sha
 from seg_general_eval_score import summarize, tally
-from seg_general_replay import LOCAL_ARMS, window
+from seg_general_replay import LOCAL_ARMS, SHIPPED_DIGEST, window
 
 THRESHOLDS = {"shipped-c1": 0.995, "shipped-c3": 0.995, "seed-47": 0.99593}
 ROUTES = ("codex", "gemini")
@@ -21,19 +21,16 @@ def window_numbers(count):
     return [list(range(lo + 1, hi + 1)) for lo, hi in window.windows(count)]
 
 
-def estimates(records, count, threshold):
+def estimates(records, photo_kinds, threshold):
     """Keep failed observations out of the vote and expose insufficient support."""
     logit = threshold == THRESHOLDS["seed-47"]
-    votes = [[] for _ in range(count - 1)]
-    kinds = [[] for _ in range(count)]
+    votes = [[] for _ in photo_kinds[1:]]
     missing_logprobs = set()
     failed = 0
     for record in records:
         if record is None:
             failed += 1
             continue
-        for page, kind in record["pages"].items():
-            kinds[int(page) - 1].append(kind)
         for gap, vote in record["boundaries"].items():
             exact = record.get("logprobs", {}).get(str(gap))
             weight = exact["logit_diff"] if logit and exact is not None else vote["confidence"]
@@ -45,7 +42,14 @@ def estimates(records, count, threshold):
             votes[int(gap) - 1].append((vote["decision"], weight))
     result = []
     for i, observed in enumerate(votes):
-        if not observed or not kinds[i] or not kinds[i + 1]:
+        left, right = photo_kinds[i:i + 2]
+        if right in ("box", "folder"):
+            result.append((right, False))
+            continue
+        if left in ("box", "folder"):
+            result.append(("new", False))
+            continue
+        if not observed:
             result.append((None, True))
             continue
         decisions, weights = zip(*observed)
@@ -53,15 +57,7 @@ def estimates(records, count, threshold):
         if logit:
             p = 1 / (1 + math.exp(-max(-700, min(700, p))))
         confidence = 0 if logit and len(set(decisions)) > 1 else max(p, 1 - p)
-        left, right = (Counter(values) for values in kinds[i:i + 2])
-        divider = max(("box", "folder"), key=right.__getitem__)
-        # One page kind wins only when more votes mark that kind than document.
-        if right[divider] > right["document"]:
-            result.append((divider, False))
-        elif max(left["box"], left["folder"]) > left["document"]:
-            result.append(("new", False))
-        else:
-            result.append(("new" if p >= 0.5 else "same", confidence <= threshold or i in missing_logprobs))
+        result.append(("new" if p >= 0.5 else "same", confidence <= threshold or i in missing_logprobs))
     return result, failed
 
 
@@ -150,18 +146,25 @@ def local_records(panel, arm):
 
 
 def score(panel):
-    boxes = read(panel / "panel.json")["boxes"]
+    frozen = read(panel / "panel.json")
+    weights = {arm: read(panel / f"{arm}-weights.json")["weights_sha256"] for arm in LOCAL_ARMS}
+    if any(weights[arm] != SHIPPED_DIGEST for arm in LOCAL_ARMS[:-1]) or not sha(weights["seed-47"]):
+        raise ValueError("weight receipts do not identify the frozen comparison")
+    boxes = frozen["boxes"]
     locals_by_arm = {arm: local_records(panel, arm) for arm in LOCAL_ARMS}
     sealed = []
     all_rows = []
     for box in boxes:
         count = len(box["pages"])
-        clouds = {route: estimates(cloud_records(panel, box, route), count, 0) for route in ROUTES}
+        photo_kinds = box["photo_kinds"]
+        if len(photo_kinds) != count or set(photo_kinds) - {"box", "folder", "document"}:
+            raise ValueError("frozen divider inventory does not match the panel")
+        clouds = {route: estimates(cloud_records(panel, box, route), photo_kinds, 0) for route in ROUTES}
         truth = reference(*(answers for answers, _ in clouds.values()))
         window_keys = [(box["id"], tuple(nums)) for nums in window_numbers(count)]
         paired = {}
         for arm, rows in locals_by_arm.items():
-            predictions, failed = estimates([rows[key] for key in window_keys], count, THRESHOLDS[arm])
+            predictions, failed = estimates([rows[key] for key in window_keys], photo_kinds, THRESHOLDS[arm])
             paired[arm] = assess(truth, predictions, failed)
         if box["shelf"] == "test":
             sealed.append(paired)
@@ -169,7 +172,8 @@ def score(panel):
                          "reference_known_gaps": sum(value != "unsure" for value in truth),
                          "reference_failed_windows": {route: failed for route, (_, failed) in clouds.items()},
                          "arms": {arm: describe(counts) for arm, counts in paired.items()}})
-    return {"thresholds": THRESHOLDS, "two_cloud_families": ROUTES, "collections": all_rows,
+    return {"panel_sha256": digest(frozen), "weights_sha256": weights, "thresholds": THRESHOLDS,
+            "two_cloud_families": ROUTES, "collections": all_rows,
             "sealed_totals": {arm: describe(pooled(sealed, arm)) for arm in LOCAL_ARMS},
             "sealed_comparisons": comparisons(sealed)}
 

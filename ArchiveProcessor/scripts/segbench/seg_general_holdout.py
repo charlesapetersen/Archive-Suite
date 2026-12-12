@@ -10,7 +10,7 @@ import tempfile
 import unicodedata
 
 import data
-from seg_general_eval import checksum, digest, write
+from seg_general_eval import checksum, digest, private, write
 from seg_general_data import collection_key, eval_inventory
 
 PAGE_COUNT = 72
@@ -102,7 +102,7 @@ def freeze(output, root, recipes, selection, pilot, public_dir, assignments):
     seen = set()
     roots = set()
     panel = []
-    output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    private(output.parent)
     with tempfile.TemporaryDirectory(prefix=".freeze-", dir=output.parent) as temp:
         stage = Path(temp)
         for ordinal, assignment in enumerate(assignments, 1):
@@ -135,6 +135,7 @@ def freeze(output, root, recipes, selection, pilot, public_dir, assignments):
             panel.append({
                 "id": label, "private_box": assignment["box"], "shelf": assignment["shelf"],
                 "material": assignment["material"], "pages": hashes,
+                "photo_kinds": [page["kind"] for page in pages],
             })
         bundle = {
             "inventory_sha256": {path.name: checksum(path) for path in (recipes, selected, holdout, pilot)},

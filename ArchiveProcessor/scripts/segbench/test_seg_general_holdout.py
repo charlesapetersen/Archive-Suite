@@ -27,7 +27,8 @@ class HoldoutTest(unittest.TestCase):
                 for page in range(1, 4):
                     image = folder / f"{page}.jpg"
                     image.write_bytes(f"photo {box}, {page}".encode())
-                    photos.append({"n": page, "jpeg": str(image.relative_to(root)), "sha256": checksum(image)})
+                    photos.append({"n": page, "jpeg": str(image.relative_to(root)), "kind": "document",
+                                   "sha256": checksum(image)})
                 rows.append({"box": str(box), "prior_split": "holdout", "pages": photos})
             (work / "holdout.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
             assignments = [
@@ -70,9 +71,11 @@ class CloudScoreTest(unittest.TestCase):
             "boundaries": {"1": {"decision": "new", "confidence": 1}},
             "logprobs": {},
         }]
-        self.assertEqual(estimates(records, 2, 0.99593), ([(None, True)], 0))
-        self.assertEqual(estimates(records, 2, 0.995), ([("new", False)], 0))
-        self.assertEqual(estimates([None], 2, 0), ([(None, True)], 1))
+        kinds = ["document", "document"]
+        self.assertEqual(estimates(records, kinds, 0.99593), ([(None, True)], 0))
+        self.assertEqual(estimates(records, kinds, 0.995), ([("new", False)], 0))
+        self.assertEqual(estimates([None], kinds, 0), ([(None, True)], 1))
+        self.assertEqual(estimates([None], ["document", "folder"], 0), ([("folder", False)], 1))
 
 
 if __name__ == "__main__":

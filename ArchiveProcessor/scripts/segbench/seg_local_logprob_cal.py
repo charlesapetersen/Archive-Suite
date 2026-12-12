@@ -141,7 +141,6 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 chat = apply_chat_template(processor, model.config, prompt, num_images=len(imgs))
 
             status, text, parsed_bounds, lp_map, wall_s, peak_gb = "failed", "", {}, {}, 0.0, 0.0
-            kinds = {}
             for attempt, max_tokens in enumerate((L.MAX_TOKENS, 2 * L.MAX_TOKENS)):
                 t1 = time.time()
                 spans: list[tuple[int, int, int, str, float, float]] = []
@@ -150,9 +149,12 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                     s0 = len(acc)
                     acc += r.text
                     s1 = len(acc)
-                    ln = float(r.logprobs[new_id]) if r.logprobs is not None else 0.0
-                    lc = float(r.logprobs[cont_id]) if r.logprobs is not None else 0.0
-                    spans.append((s0, s1, int(r.token) if r.token is not None else -1, r.text, ln, lc))
+                    token = int(r.token) if r.token is not None else -1
+                    if r.logprobs is not None and token in (new_id, cont_id):
+                        ln = float(r.logprobs[new_id])
+                        lc = float(r.logprobs[cont_id])
+                        if math.isfinite(ln) and math.isfinite(lc):
+                            spans.append((s0, s1, token, r.text, ln, lc))
                 wall_s = round(time.time() - t1, 2)
                 peak_gb = round(mx.get_peak_memory() / 2**30, 2)
                 text = L.strip_thinking(acc)
@@ -161,7 +163,6 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 adj_spans = [(s0 - offset, s1 - offset, tid, tx, ln, lc) for (s0, s1, tid, tx, ln, lc) in spans if s1 > offset]
                 try:
                     ans = W.parse_answer(text, nums)
-                    kinds = ans["pages"]
                     parsed_bounds = {str(k): v for k, v in ans["boundaries"].items()}
                     lp_raw = extract_decision_logprobs(text, adj_spans, nums)
                     lp_map = {str(k): v for k, v in lp_raw.items()}
@@ -176,7 +177,6 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
                 "collection": col.name,
                 "window": nums,
                 "status": status,
-                "pages": kinds,
                 "boundaries": parsed_bounds,
                 "logprobs": lp_map,
                 "wall_s": wall_s,
