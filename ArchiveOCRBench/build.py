@@ -846,6 +846,23 @@ def public_segmentation():
                     timed = [c["wall_s"] for c in calls if "wall_s" in c]
                     r["gateway"] = {"calls": len(calls), "cost_estimate": sum(c["charge"] for c in calls),
                                     "mean_s": sum(timed) / len(timed) if timed else None}
+    subscription = RESULTS / "seg-public-c3-chatgpt.json"
+    if subscription.exists():
+        run = json.loads(subscription.read_text())
+        if set(run["boxes"]) != {b["box"] for b in boxes}:
+            sys.exit(f"{subscription.name}: boxes do not match the frozen public panel")
+        for b in boxes:
+            row = run["boxes"][b["box"]]
+            if row["truth_sha256"] != b["truth_sha256"] or row["pages"] != b["pages"]:
+                sys.exit(f"{subscription.name}: {b['box']} scores do not match the frozen public truth")
+            score = row["score"]
+            b["models"][run["route_id"]] = {
+                "counts": score["counts"],
+                "metrics": score["metrics"],
+                "field": {m: score["metrics"][m] for m in ("pq", "kappa", "mndd", "mndd_per_100_pages")},
+                "subscription": {"windows": row["windows"], "returned_replies": row["returned_replies"],
+                                 "median_s": row["median_valid_seconds"], "spent_usd": run["spent_usd"]},
+            }
     # W46.seg-adapt-curve-paid: the same Gemini windows with a box's k checked gaps as text examples. Scored with the
     # k gaps set to the truth in both arms, so its rows sit in their own table, not beside the unchecked ones.
     fewshot = RESULTS / "seg-adapt-fewshot.json"

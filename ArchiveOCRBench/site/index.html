@@ -89820,7 +89820,8 @@ const publicSegNames = {'all-new': 'Every page starts a document', 'no-boundarie
   'gateway-gemini': 'Gemini 3.7 Flash windows · gateway', 'gateway-glm': 'GLM 5.3 Flash windows · gateway',
   'gateway-gemini-whole': 'Gemini 3.7 Flash whole stream · gateway',
   'window-cues-claude': 'Claude Sonnet 5.5 windows · plan', 'window-cues-claude-cue': 'Claude Sonnet 5.5 windows, stated letter cues · plan + gateway holes',
-  'window-cues-codex': 'ChatGPT gpt-6.1-sol windows · plan', 'window-cues-codex-cue': 'ChatGPT gpt-6.1-sol windows, stated letter cues · plan'};
+  'window-cues-codex': 'ChatGPT gpt-6.1-sol windows · plan', 'window-cues-codex-cue': 'ChatGPT gpt-6.1-sol windows, stated letter cues · plan',
+  'window-cues-codex-gpt-6.2-sol-c3': 'GPT-6.2 Sol windows, c3 · ChatGPT subscription'};
 document.getElementById('public-seg-rows').innerHTML = publicSeg.flatMap(b => Object.entries(b.models)
   .sort((a, c) => c[1].metrics.pages_in_exact_doc - a[1].metrics.pages_in_exact_doc)
   .map(([k, r]) => '<tr><td>' + b.box + '</td><td>' + b.pages + ' / ' + b.documents + '</td><td>' + (publicSegNames[k] || k) +

@@ -602,6 +602,7 @@ def export_segmentation(built):
         "fs-qwen3.5-27b": "Qwen3.5 27B", "fs-seg-2b": "Fine-tuned Qwen3.5 2B",
         "fs-seg-4b": "Fine-tuned Qwen3.5 4B", "fs-seg-date-2b": "Joint segmentation + dating 2B",
         "window-cues-claude": "Claude, windowed", "window-cues-claude-cue": "Claude, windowed + cues",
+        "window-cues-codex-gpt-6.2-sol-c3": "GPT-6.2 Sol, windowed (ChatGPT subscription, c3)",
         "gateway-gemini": "Gemini 3.7 Flash, windowed", "gateway-gemini-whole": "Gemini 3.7 Flash, whole stream",
         "gateway-glm": "GLM, windowed",
         "2b-it": "Fine-tuned Qwen3.5 2B, images and text", "4b-it": "Fine-tuned Qwen3.5 4B, images and text",
