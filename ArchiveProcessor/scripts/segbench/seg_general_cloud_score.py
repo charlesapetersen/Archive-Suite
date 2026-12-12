@@ -80,16 +80,23 @@ def assess(truth, estimates, failed):
 
 
 def pooled(rows, arm):
-    return {stage: sum((row[arm][stage] for row in rows), Counter())
-            for stage in ("before", "after")}
+    totals = {stage: Counter() for stage in ("before", "after")}
+    for row in rows:
+        for stage, counts in totals.items():
+            counts.update(row[arm][stage])
+    return totals
 
 
 def describe(value):
-    result = {stage: summarize(counts) for stage, counts in value.items()}
-    for row in result.values():
-        known = row["resolved_gaps"]
-        row["gap_accuracy"] = ((row["paired_resolved_gaps"] - row["false_splits"] - row["missed_starts"])
+    result = {}
+    for stage, counts in value.items():
+        row = summarize(counts)
+        # This replay simulates corrections and has no observed review time.
+        row.pop("minutes_per_1000")
+        known = counts["resolved_gaps"]
+        row["gap_accuracy"] = ((counts["paired_resolved_gaps"] - counts["false_splits"] - counts["missed_starts"])
                                / known if known else None)
+        result[stage] = row
     before = result["before"]
     before["checks_per_100_pages"] = 100 * before["checks"] / before["pages"]
     return result
@@ -98,12 +105,17 @@ def describe(value):
 def difference(rows, incumbent):
     old = describe(pooled(rows, incumbent))
     new = describe(pooled(rows, "seed-47"))
-    return {
+    changes = {
         "checks_saved_per_100": old["before"]["checks_per_100_pages"] - new["before"]["checks_per_100_pages"],
-        "exact_page_gain_after": (new["after"]["exact_grouping"] - old["after"]["exact_grouping"]
-                                 if None not in (new["after"]["exact_grouping"],
-                                                 old["after"]["exact_grouping"]) else None),
+        "missed_starts_change": new["before"]["missed_starts"] - old["before"]["missed_starts"],
+        "false_splits_change": new["before"]["false_splits"] - old["before"]["false_splits"],
     }
+    for stage in ("before", "after"):
+        old_exact, new_exact = old[stage]["exact_grouping"], new[stage]["exact_grouping"]
+        changes[f"exact_page_gain_{stage}"] = (
+            new_exact - old_exact if old_exact is not None and new_exact is not None else None
+        )
+    return changes
 
 
 def comparisons(rows):
@@ -170,6 +182,10 @@ def score(panel):
             sealed.append(paired)
         all_rows.append({"id": box["id"], "material": box["material"], "shelf": box["shelf"],
                          "reference_known_gaps": sum(value != "unsure" for value in truth),
+                         "reference_fixed_divider_gaps": sum(
+                             left != "document" or right != "document"
+                             for left, right in zip(photo_kinds, photo_kinds[1:])
+                         ),
                          "reference_failed_windows": {route: failed for route, (_, failed) in clouds.items()},
                          "arms": {arm: describe(counts) for arm, counts in paired.items()}})
     return {"panel_sha256": digest(frozen), "weights_sha256": weights, "thresholds": THRESHOLDS,

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from seg_general_cloud_score import assess, estimates, reference
+from seg_general_cloud_score import assess, describe, difference, estimates, pooled, reference
 from seg_general_eval import checksum, read
 from seg_general_holdout import freeze
 
@@ -56,6 +56,23 @@ class HoldoutTest(unittest.TestCase):
 
 
 class CloudScoreTest(unittest.TestCase):
+    def test_pool_retains_zero_counts_and_only_reports_measured_metrics(self):
+        truth = ["new", "same", "new"]
+        perfect = assess(truth, [(decision, False) for decision in truth], 0)
+        reviewed = assess(truth, [("new", False), ("same", False), ("same", True)], 0)
+        rows = [{"shipped-c1": perfect, "seed-47": reviewed}]
+        before = describe(pooled(rows, "shipped-c1"))["before"]
+        self.assertEqual(before["checks_per_100_pages"], 0)
+        self.assertEqual(before["false_splits"], 0)
+        self.assertNotIn("minutes_per_1000", before)
+        self.assertEqual(difference(rows, "shipped-c1"), {
+            "checks_saved_per_100": -25,
+            "missed_starts_change": 1,
+            "false_splits_change": 0,
+            "exact_page_gain_before": -1,
+            "exact_page_gain_after": 0,
+        })
+
     def test_cloud_disagreement_and_incomplete_windows_cannot_create_truth(self):
         first = [("new", False), ("same", False), (None, True), ("new", True)]
         second = [("new", False), ("new", False), (None, True), ("new", False)]
