@@ -157,6 +157,48 @@ def read_metadata(manifest, state, transport, transcripts, *, cap):
     return results
 
 
+def remaining_work(manifest, state, vision):
+    """(cloud pages full would still read, by route; metadata items it would still send), from the journals.
+
+    Mirrors run_pages and read_metadata without opening a runtime: a page is pending when it has no Colab
+    transcript, Vision does not cover it, and its last route is not exhausted; an item is pending when its
+    request ID (the same context hash metadata_requests makes) has no row in metadata.jsonl.
+    """
+    cluster = rolling.ColabTransport.cluster
+    with rolling.locked(state / "ocr.lock"):
+        with rolling.private_file(state / "transcripts.jsonl") as handle:
+            journal = {row["sha256"]: row for row in rolling.read_rows(handle) if row.get("cluster") == cluster}
+        with rolling.private_file(state / "failures.jsonl") as handle:
+            failures = defaultdict(dict)
+            for row in rolling.read_rows(handle):
+                route = row.get("route")
+                if (row.get("cluster") == cluster and route in rolling.RUNTIME_ROUTES
+                        and row.get("model") == rolling.RUNTIME_ROUTES[route].model):
+                    failures[row["sha256"]].setdefault(route, []).append(row["failed"])
+    with rolling.locked(state / "metadata.lock"), rolling.private_file(state / "metadata.jsonl") as handle:
+        answered = {row.get("id") for row in rolling.read_rows(handle)}
+    pending, texts = Counter(), {}
+    for entry in manifest["entries"]:
+        for call in page_calls(state, entry):
+            sha = call["sha256"]
+            if sha in texts:
+                continue
+            if sha in vision:
+                texts[sha] = {"text": vision[sha]["text"]}
+            elif sha in journal:
+                texts[sha] = journal[sha]
+            else:
+                route = rolling.effective_route(rolling.route_for(call), failures[sha])
+                if route in rolling.ESCALATE or not rolling.exhausted(failures[sha].get(route, ())):
+                    pending[route] += 1
+                texts[sha] = {"text": ""}
+    items = 0
+    for row, text, neighbours, _ in metadata_context(manifest, state, texts, {}):
+        context_key = json.dumps([row["sha256"], row["relativePath"], text, neighbours], ensure_ascii=True)
+        items += hashlib.sha256(context_key.encode()).hexdigest() not in answered
+    return dict(pending), items
+
+
 def transcript_route(call, vision):
     return "vision-fallback" if call.get("sha256") in vision else call["route"]
 
@@ -342,11 +384,10 @@ def record_projection(manifest, state, summary, measures, label_date, label, *, 
         vision, cloud_routes, vision_digest = load_vision_fallback(state)
         summary = {**summary, "routes": cloud_routes}
 
-    with rolling.locked(state / "ocr.lock"), rolling.private_file(state / "transcripts.jsonl") as handle:
-        # A cloud reading of a page Vision now covers does not reduce the cloud pages still to read.
-        journal = {row["sha256"]: row for row in rolling.read_rows(handle) if row["sha256"] not in vision}
-    model_items = sum(model_need(entry) is not None for entry in manifest["entries"])
-    projection = probe.probe_projection(state, summary, model_items, measures, journal)
+    # Only the work full would still do: pages read, exhausted or covered by Vision and metadata items already
+    # journaled are not projected again (2026-12-12: the manifest count overstated the remainder by ~9 units).
+    pending, model_items = remaining_work(manifest, state, vision)
+    projection = probe.probe_projection(state, summary, model_items, measures, {}, pending=pending)
     receipt_path = state / "live-pilot-receipt.json"
     receipt = load(receipt_path)
     receipt.setdefault("pilotMetrics", receipt["metrics"])

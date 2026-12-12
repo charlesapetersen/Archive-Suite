@@ -95,8 +95,11 @@ def score_truth(replies, out_dir, label, serving):
 MARGIN = 1.10  # The probe is one runtime and about 50 pages a route; the full run also retries transient failures.
 
 
-def probe_projection(state, summary, model_items, probe, journal, *, transport=None):
+def probe_projection(state, summary, model_items, probe, journal, *, transport=None, pending=None):
     """The Phase 1 bill from here at the probe's rates, plus everything the ledger has already charged.
+
+    `pending` (route to pages still to read) replaces the summary's counts less the journal when the caller has
+    worked out what the run would actually still read; `model_items` is then the items still to send.
 
     Rates divide by pages that were read, not attempts. Each future runtime pays the probe's setup and start/stop
     overhead and settle()'s 0.02. withinCap also needs every batch to fit its runtime deadline and the largest
@@ -134,7 +137,8 @@ def probe_projection(state, summary, model_items, probe, journal, *, transport=N
                 "CU": round(cost, 2), "deadlineOK": deadline_ok}
 
     for route in ("routine", "hard"):
-        remaining = max(0, needed.get(route, 0) - done[route])
+        remaining = (rolling.fold_routes(pending).get(route, 0) if pending is not None
+                     else max(0, needed.get(route, 0) - done[route]))
         read = probe[route].get("ok", probe["agreement"][route].get("compared", 0))
         if not read:
             raise ValueError(f"the probe read no {route} page")

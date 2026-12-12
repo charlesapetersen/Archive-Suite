@@ -103,6 +103,39 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual(need(["1952"], "folder"), ("folder", False))
         self.assertEqual(need([], "box"), ("box", True))
 
+    def test_reprojection_counts_only_the_work_full_would_still_do(self):
+        import hashlib
+        from convert import remaining_work
+        sha = {name: hashlib.sha256(name.encode()).hexdigest() for name in ("s1", "s2", "s3", "s4", "s5")}
+        calls = {"F/e1.pdf": ("s1", "typewritten"), "F/e2.pdf": ("s2", "typewritten"), "F/e3.pdf": ("s3", "typewritten"),
+                 "F/e4.pdf": ("s4", "typewritten"), "F/e5.pdf": ("s5", "broadsheet")}
+        tags = {"F/e1.pdf": [], "F/e2.pdf": ["1952"], "F/e3.pdf": [], "F/e4.pdf": ["1950s"], "F/e5.pdf": ["1952"]}
+        manifest = {"entries": [{"relativePath": path, "sha256": sha[calls[path][0]], "tags": tags[path], "colour": None,
+                                 "itemType": "item", "pageCount": 1} for path in calls]}
+        model = rolling.RUNTIME_ROUTES["routine"].model
+        cluster = rolling.ColabTransport.cluster
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            with rolling.private_file(state / "transcripts.jsonl") as handle:
+                rolling.append_row(handle, {"sha256": sha["s1"], "text": "one", "route": "routine", "model": model,
+                                            "cluster": cluster})
+            with rolling.private_file(state / "failures.jsonl") as handle:
+                # s2 timed out once and gets a retry; s3's reply would not parse, so the run files it unread.
+                for key, reason in (("s2", "timeout"), ("s3", "unparsed")):
+                    rolling.append_row(handle, {"sha256": sha[key], "route": "routine", "model": model,
+                                                "cluster": cluster, "failed": reason})
+            e1 = json.dumps([sha["s1"], "F/e1.pdf", "one", [["N1", ""]]], ensure_ascii=True)
+            with rolling.private_file(state / "metadata.jsonl") as handle:
+                rolling.append_row(handle, {"id": hashlib.sha256(e1.encode()).hexdigest(), "result": {}})
+                rolling.append_row(handle, {"id": "f" * 64, "result": {}})  # a pilot item outside this manifest
+            with patch("convert.page_calls", lambda state, entry: [{"sha256": sha[calls[entry["relativePath"]][0]],
+                                                                     "kind": calls[entry["relativePath"]][1]}]):
+                pending, items = remaining_work(manifest, state, {sha["s4"]: {"text": "four"}})
+        # s1 is read, s3 is exhausted, s4 is Vision's; the broadsheet page is read whole on the hard route.
+        self.assertEqual(pending, {"routine": 1, "hard": 1})
+        # e1's request is journaled; e3 (undated) and e4 (decade only) still go to the model.
+        self.assertEqual(items, 2)
+
     def test_probe_projection_uses_read_pages_a_margin_and_the_deadlines(self):
         import probe
         with tempfile.TemporaryDirectory() as directory:
