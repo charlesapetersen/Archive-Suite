@@ -5,7 +5,7 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 ## FIXED (2026-12-12) — Live Capture could leave an acknowledged page out of sight after manifest damage
 
 - When a session's saved capture roster is damaged after the phone has retired its copy, the Mac cannot rebuild the page's document and order, and it does not guess them. Launch now reports the session in a lasting Live Capture notice with Show in Finder, and leaves the photo and damaged roster untouched for recovery by hand. [Verification record](../verification/evidence/capture/W50.rc3-proc-s260-verify.md) (accepted: fixed by W50.rc3-proc-s260-verify)
-- A roster that is deleted, or replaced by a valid one that no longer lists the photo, is not yet reported. (queued: W50.rc3-proc-s261-verify)
+- The notice also covers photos left out of a missing or stale capture record. Originals stay available through Show in Finder. Uploads marked for phone retry and backups with intact filing receipts stay out of the notice. [Verification record](../verification/evidence/capture/W50.rc3-proc-s261-verify.md) (accepted: fixed by W50.rc3-proc-s261-verify)
 
 ## Apple Vision cannot read vertical Japanese or Chinese; the app now says so (2026-12-09)
 

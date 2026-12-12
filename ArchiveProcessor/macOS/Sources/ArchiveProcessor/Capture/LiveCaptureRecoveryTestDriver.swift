@@ -1517,6 +1517,11 @@ enum LiveCaptureRecoveryTestDriver {
         // reported for recovery instead of being silently buried behind a fresh session.
         if isolatedBackup {
             await runTestS260(tmp: tmp, check: check)
+            if let jpeg = bitmap?.representation(using: .jpeg, properties: [:]) {
+                runTestS261(tmp: tmp, jpeg: jpeg, check: check)
+            } else {
+                check("S-261 scratch JPEG is available", false)
+            }
         }
 
         // --- Test 26 (W3.cap-r3-fu8): the CURRENT manifest-resume path is the third writer of a status row.

@@ -1312,6 +1312,91 @@ extension LiveCaptureRecoveryTestDriver {
                   && (try? Data(contentsOf: kept)) == malformed)
     }
 
+    static func runTestS261(tmp: URL, jpeg: Data, check: (String, Bool) -> Void) {
+        let fm = FileManager.default
+        func receive(_ session: CaptureSession, seq: Int, bytes: Data? = nil) -> URL? {
+            session.beginStageSessionForTest()
+            return session.ingest(jpeg: bytes ?? jpeg, groupId: "S261", seq: seq, type: .document,
+                                  quality: nil, year: nil, month: nil, deviceName: nil)
+        }
+
+        for (caseName, replacement) in [("missing", nil), ("empty", Data("[]".utf8))] {
+            let root = tmp.appendingPathComponent("s261-\(caseName)", isDirectory: true)
+            let session = CaptureSession(backupRootOverride: root)
+            let folder = session.incomingFolder
+            let manifest = folder.appendingPathComponent("manifest.json")
+            guard let received = receive(session, seq: 1) else {
+                check("S-261 \(caseName): ingest acknowledges the scratch JPEG", false)
+                continue
+            }
+            do {
+                if let replacement { try replacement.write(to: manifest, options: .atomic) }
+                else { try fm.removeItem(at: manifest) }
+            } catch {
+                check("S-261 \(caseName): apply the manifest fault", false)
+                continue
+            }
+            let resumed = CaptureSession(backupRootOverride: root)
+            check("S-261 \(caseName): launch reports the acknowledged original for recovery",
+                  resumed.damagedManifestSessions.map(\.lastPathComponent) == [folder.lastPathComponent])
+            check("S-261 \(caseName): recovery leaves the photo and record as found without guessing its group",
+                  resumed.sessionId != session.sessionId && resumed.photos.isEmpty
+                      && (try? Data(contentsOf: received)) == jpeg
+                      && (try? Data(contentsOf: manifest)) == replacement)
+        }
+
+        let root = tmp.appendingPathComponent("s261-replay", isDirectory: true)
+        let first = CaptureSession(backupRootOverride: root)
+        let folder = first.incomingFolder
+        let manifest = folder.appendingPathComponent("manifest.json")
+        guard let listed = receive(first, seq: 1), let oldRecord = try? Data(contentsOf: manifest) else {
+            check("S-261 replay: an old capture record is available", false)
+            return
+        }
+        first.manifestWriteOverride = { _, _ in false }
+        let unacknowledged = receive(first, seq: 2)
+        let pending = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .first { $0.pathExtension == "jpg" && $0.lastPathComponent != listed.lastPathComponent }
+        let resumed = CaptureSession(backupRootOverride: root)
+        check("S-261 replay: an interrupted new upload stays on disk without a recovery notice",
+              unacknowledged == nil && pending.flatMap { try? Data(contentsOf: $0) } == jpeg
+                  && resumed.photos.map(\.seq) == [1] && resumed.damagedManifestSessions.isEmpty)
+        guard let received = receive(resumed, seq: 2) else {
+            check("S-261 replay: the phone can resend the interrupted page", false)
+            return
+        }
+        // Interrupt a replay of an already acknowledged page, then restore the older roster.
+        // The failed retry must not mark the already acknowledged original as safe to ignore.
+        resumed.manifestWriteOverride = { _, _ in false }
+        let failedReplay = receive(resumed, seq: 2)
+        do { try oldRecord.write(to: manifest, options: .atomic) }
+        catch {
+            check("S-261 replay: restore the old nonempty record", false)
+            return
+        }
+        let stale = CaptureSession(backupRootOverride: root)
+        check("S-261 replay: a stale record restores its listed page and reports the unlisted original",
+              failedReplay == nil && stale.photos.map(\.seq) == [1]
+                  && stale.damagedManifestSessions.map(\.lastPathComponent) == [folder.lastPathComponent]
+                  && (try? Data(contentsOf: manifest)) == oldRecord)
+        let conflict = receive(stale, seq: 2, bytes: jpeg + Data([1]))
+        check("S-261 replay: a conflicting upload cannot overwrite an unlisted original in the resumed folder",
+              conflict == nil && (try? Data(contentsOf: received)) == jpeg)
+        let matching = receive(stale, seq: 2)
+        let recovered = CaptureSession(backupRootOverride: root)
+        check("S-261 replay: the phone can supply the original bytes and grouping to settle recovery",
+              matching?.lastPathComponent == received.lastPathComponent
+                  && recovered.photos.map(\.seq) == [1, 2] && recovered.damagedManifestSessions.isEmpty)
+
+        recovered.registerHandoff([received])
+        let fingerprints = recovered.handoffPhotoSnapshot(for: [received])
+        let handedOff = recovered.recordCompletedHandoff(fingerprints)
+        let afterHandoff = CaptureSession(backupRootOverride: root)
+        check("S-261 handoff: a deliberately retained original with an intact receipt needs no warning",
+              fingerprints.count == 1 && handedOff && afterHandoff.photos.map(\.seq) == [1]
+                  && afterHandoff.damagedManifestSessions.isEmpty && (try? Data(contentsOf: received)) == jpeg)
+    }
+
     /// Test 26 (W3.cap-r3-fu8) of `run()`.
     static func runTest26to29(tmp: URL, staging: URL, stubModel: LLMModel, bitmap: NSBitmapImageRep?, check: (String, Bool) -> Void) async {
         let fm = FileManager.default

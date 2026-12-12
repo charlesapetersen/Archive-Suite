@@ -2018,6 +2018,28 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(Set(originals), Set([box, folder]))
     }
 
+    func testLiveCaptureReportsOriginalMissingFromCaptureRecord() throws {
+        let backup = scratchRoot.appendingPathComponent("capture-recovery")
+        let folder = backup.appendingPathComponent("2026-12-12T10-00-00Z")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("scratch capture bytes".utf8).write(to: folder.appendingPathComponent("000001-page.jpg"))
+        try Data("[]".utf8).write(to: folder.appendingPathComponent("manifest.json"))
+
+        relaunch(environment: ["ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path])
+        let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+        let live = try XCTUnwrap([main.radioButtons["Live Capture"], main.buttons["Live Capture"]]
+            .first(where: { $0.exists }))
+        live.click()
+
+        let notice = app.staticTexts["live.damaged-manifest-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertTrue(renderedText(of: notice).contains(
+            "Photos in Backup Folder session \(folder.lastPathComponent) need recovery."
+        ))
+        XCTAssertEqual(app.buttons["live.damaged-manifest-notice"].label, "Show in Finder")
+        attachScreenshot("live-capture-incomplete-record")
+    }
+
     func testWiredStartWithDriveCredentialsUnavailable() {
         let backup = scratchRoot.appendingPathComponent("wired-start")
         relaunch(extra: ["-driveClientId", "test-client.apps.googleusercontent.com"],

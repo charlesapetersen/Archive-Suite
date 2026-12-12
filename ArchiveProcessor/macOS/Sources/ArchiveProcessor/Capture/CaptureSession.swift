@@ -21,7 +21,7 @@ final class CaptureSession: ObservableObject {
     @Published private(set) var lastActivity: Date?
     @Published var statusMessage = "Idle"
     @Published private(set) var connectedDeviceName: String?
-    /// S-260: Backup Folder sessions whose manifest is unreadable while their photos remain. Recovery cannot
+    /// Backup Folder sessions holding originals that their capture record cannot account for. Recovery cannot
     /// rebuild their documents without guessing, so it leaves the folder untouched and the pane keeps
     /// pointing at it (separate from the transient `statusMessage`) until the operator recovers it by hand.
     @Published private(set) var damagedManifestSessions: [URL] = []
@@ -810,8 +810,7 @@ final class CaptureSession: ObservableObject {
         // say that a prior session still had staged output. Count it here, before choosing a session to
         // restore, without moving, deleting, decoding into live state, or presenting a new recovery UI.
         let strandedSessionCount = Self.strandedLiveSessionCount(under: root)
-        // S-260: found before the restore below, which skips an unreadable manifest, so a session it cannot
-        // rebuild is still reported instead of being silently left behind a fresh one.
+        // Include missing records and unlisted originals even if restore selects another session.
         let damagedSessions = Self.damagedManifestSessions(under: root)
 
         // Crash recovery: reload the newest session that still has received-but-unprocessed photos (a
@@ -836,9 +835,9 @@ final class CaptureSession: ObservableObject {
             containerFields = restored.containerFields
             containerFallbacks = restored.containerFallbacks
         } else {
-            sessionId = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-            incomingFolder = root.appendingPathComponent(sessionId, isDirectory: true)
-            try? FileManager.default.createDirectory(at: incomingFolder, withIntermediateDirectories: true)
+            let folder = Self.createIncomingFolder(under: root)
+            sessionId = folder.lastPathComponent
+            incomingFolder = folder
         }
         if let data = try? Data(contentsOf: relayDrainURL),
            let reports = try? JSONDecoder().decode([UUID: PhoneReport].self, from: data) {
@@ -860,7 +859,7 @@ final class CaptureSession: ObservableObject {
         }
         damagedManifestSessions = damagedSessions
         for folder in damagedSessions {
-            NSLog("Live Capture recovery: unreadable manifest in Backup Folder session \(folder.lastPathComponent); photos kept untouched.")
+            NSLog("Live Capture recovery: photos missing from the capture record in Backup Folder session \(folder.lastPathComponent); photos kept untouched.")
             if headlessAutostart {
                 FileHandle.standardError.write(Data("LIVECAPTURE_DAMAGED_SESSION \(folder.lastPathComponent)\n".utf8))
             }
@@ -1154,7 +1153,7 @@ final class CaptureSession: ObservableObject {
             name = originalName
         }
         let finalURL = incomingFolder.appendingPathComponent(name)
-        let tempURL = incomingFolder.appendingPathComponent("." + name + ".part")
+        let tempURL = incomingFolder.appendingPathComponent(".\(UUID()).part")
         if completedHandoffPhotos[name] == fingerprint {
             // A replay may restore a missing backup, but must preserve any existing bytes.
             if FileManager.default.fileExists(atPath: finalURL.path) {
@@ -1175,10 +1174,31 @@ final class CaptureSession: ObservableObject {
             notePhoneContact()
             return finalURL
         }
+        let existingFile = FileManager.default.fileExists(atPath: finalURL.path)
+        let awaitsManifest = !existingFile || Self.photoAwaitsManifest(finalURL)
+        let existingPhoto = photos.firstIndex { $0.groupId == groupId && $0.seq == seq }
+        // An unlisted original can be the only remaining copy, especially in a resumed Android hold.
+        // Only the phone's matching bytes may restore that slot to the roster.
+        if !awaitsManifest, existingPhoto.map({ photos[$0].url.lastPathComponent }) != name,
+           (try? Data(contentsOf: finalURL, options: .mappedIfSafe)) != jpeg {
+            statusMessage = "A photo with this number is kept in the Backup Folder for recovery. The phone’s copy has been kept."
+            return nil
+        }
+        var wrotePendingMarker = false
         do {
             // S-182: rename(2) replaces an earlier acknowledged JPEG atomically, so a failure or crash
             // leaves the previous bytes and their roster entry in place until the new copy is published.
             try jpeg.write(to: tempURL, options: .atomic)
+            if awaitsManifest {
+                // A crash before the roster save leaves an identifiable copy the phone can still resend.
+                // Preserve the unmarked state of any previous acknowledgment across a failed replay.
+                if setxattr(tempURL.path, Self.awaitingManifestAttribute, nil, 0, 0, XATTR_NOFOLLOW) == 0 {
+                    wrotePendingMarker = true
+                } else if errno != ENOTSUP {
+                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                }
+                // A volume without extended attributes falls back to conservative recovery reporting.
+            }
             if testFailIngestPublication {   // makes the real publication step fail
                 testFailIngestPublication = false
                 try? FileManager.default.removeItem(at: tempURL)
@@ -1195,7 +1215,7 @@ final class CaptureSession: ObservableObject {
                                   preservationFingerprint: fingerprint)
         // Idempotent re-upload (phone resume after a crash): replace an existing same-group+seq
         // photo instead of duplicating it. Otherwise keep the list ordered by seq.
-        if let existing = photos.firstIndex(where: { $0.groupId == groupId && $0.seq == seq }) {
+        if let existing = existingPhoto {
             photos[existing] = photo
         } else if let idx = photos.firstIndex(where: { $0.seq > seq }) {
             photos.insert(photo, at: idx)
@@ -1214,6 +1234,10 @@ final class CaptureSession: ObservableObject {
         // on disk and idempotent replace makes the retry safe; live processing waits until durable.
         photoRosterNeedsSave = true
         guard saveIngestManifest(replacing: chain, with: groupId, seq: seq) else { return nil }
+        guard Self.finishPhotoPublication(finalURL, clearingPendingMarker: wrotePendingMarker) else {
+            statusMessage = "Could not finish saving the photo. The phone’s copy has been kept."
+            return nil
+        }
         activateProcessingIfNeeded()   // fix mode from Settings on first photo
         refreshProvisionalSnapshotIfUnused()   // a resumed session's first page still reads Settings now
         if rejectPageForFiledGroup(groupId) { return finalURL }
@@ -1807,6 +1831,22 @@ final class CaptureSession: ObservableObject {
 
     private var manifestURL: URL { incomingFolder.appendingPathComponent("manifest.json") }
 
+    nonisolated private static let awaitingManifestAttribute = "org.archivesuite.capture.awaiting-manifest"
+
+    nonisolated private static func photoAwaitsManifest(_ photo: URL) -> Bool {
+        getxattr(photo.path, awaitingManifestAttribute, nil, 0, 0, XATTR_NOFOLLOW) == 0
+    }
+
+    /// Flush the published photo and its metadata before the phone retires its copy. A normal fsync
+    /// still works on volumes that do not implement the stronger macOS full sync.
+    private static func finishPhotoPublication(_ photo: URL, clearingPendingMarker: Bool) -> Bool {
+        let fd = open(photo.path, O_WRONLY | O_CLOEXEC | O_NOFOLLOW)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        if clearingPendingMarker, fremovexattr(fd, awaitingManifestAttribute, 0) != 0 { return false }
+        return fcntl(fd, F_FULLFSYNC) == 0 || fsync(fd) == 0
+    }
+
     /// Persist per-photo metadata + the completed-group set so a Mac crash doesn't lose grouping/tags/
     /// completion (the JPEGs don't carry it). Returns whether the write succeeded, so `ingest` can withhold
     /// the success ack until the grouping metadata is durably on disk (the ingest durability contract).
@@ -2002,13 +2042,9 @@ final class CaptureSession: ObservableObject {
     /// Where an unreadable capture manifest's bytes are kept once its folder is reused as the active session.
     nonisolated static let damagedManifestFile = "manifest.damaged.json"
 
-    /// S-260: session folders holding source photos whose manifest exists but cannot be decoded. Their
-    /// grouping and order are lost, so recovery reports them rather than rebuilding documents by guesswork.
-    /// A folder reused as the active session (an Android cable hold) keeps the unreadable bytes as
-    /// `damagedManifestFile`, and stays reported only while it holds a photo its current manifest does not
-    /// list, so the report clears once the operator has recovered those photos. Read-only: nothing is moved,
-    /// renamed or rewritten. A folder with no manifest at all is not counted: ingest writes the photo before
-    /// its manifest entry, and a page the Mac never recorded was never acknowledged, so the phone resends it.
+    /// Read-only recovery scan. A missing or undecodable manifest accounts for no originals. A valid one
+    /// accounts for its roster and the originals deliberately retained after a completed handoff.
+    /// Suppress only files explicitly marked pending by ingest. Older unmarked files still merit recovery.
     nonisolated static func damagedManifestSessions(under root: URL, fm: FileManager = .default) -> [URL] {
         let sourceImageExts: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
         guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
@@ -2016,14 +2052,33 @@ final class CaptureSession: ObservableObject {
             let folder = root.appendingPathComponent(name, isDirectory: true)
             guard let entries = try? fm.contentsOfDirectory(atPath: folder.path) else { return nil }
             let images = entries.filter { sourceImageExts.contains(($0 as NSString).pathExtension.lowercased()) }
-            guard !images.isEmpty, entries.contains("manifest.json") else { return nil }
-            // A manifest that cannot be read at all (e.g. permission) is not called damaged: the bytes
-            // are unknown, and the restore path treats it as absent without changing anything either.
-            guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")) else { return nil }
-            guard let decoded = decodeManifest(data) else { return folder }
-            guard entries.contains(damagedManifestFile) else { return nil }
-            let listed = Set(decoded.entries.map(\.name))
-            return images.contains { !listed.contains($0) } ? folder : nil
+            guard !images.isEmpty else { return nil }
+            let decoded = (try? Data(contentsOf: folder.appendingPathComponent("manifest.json"))).flatMap(decodeManifest)
+            var listed = Set(decoded?.entries.map(\.name) ?? [])
+            if let decoded { listed.formUnion(decoded.completedHandoff.keys) }
+            let needsRecovery = images.contains { image in
+                !listed.contains(image) && !photoAwaitsManifest(folder.appendingPathComponent(image))
+            }
+            return needsRecovery ? folder : nil
+        }
+    }
+
+    /// A launch within the same second can skip a damaged session. Reserve a fresh folder without
+    /// falling back to that old session's path, where a new upload could overwrite an original.
+    private static func createIncomingFolder(under root: URL) -> URL {
+        let formatter = ISO8601DateFormatter()
+        var date = Date()
+        while true {
+            let name = formatter.string(from: date).replacingOccurrences(of: ":", with: "-")
+            let folder = root.appendingPathComponent(name, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                return folder
+            } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                date = date.addingTimeInterval(1)
+            } catch {
+                return folder
+            }
         }
     }
 

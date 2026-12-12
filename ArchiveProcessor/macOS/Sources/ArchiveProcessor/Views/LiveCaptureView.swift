@@ -315,14 +315,13 @@ struct LiveCaptureView: View {
                         .accessibilityIdentifier("live.staging-recovery-notice")
                 }
 
-                // S-260: photos kept from a session whose record file is unreadable. Nothing guesses their
-                // documents; the operator opens the folder and recovers them by hand.
+                // Recovery reports photos missing from a capture record, without guessing their documents.
                 if !session.damagedManifestSessions.isEmpty {
                     let folders = session.damagedManifestSessions
                     VStack(alignment: .leading, spacing: 6) {
                         Label(folders.count == 1
-                              ? "Some received photos in the Backup Folder (\(folders[0].lastPathComponent)) are not in any document, because that capture's record of documents and page order was damaged. They were kept untouched; open the folder to recover them by hand."
-                              : "Some received photos in \(folders.count) Backup Folder captures are not in any document, because their records of documents and page order were damaged. They were kept untouched; open the folders to recover them by hand.",
+                              ? "Photos in Backup Folder session \(folders[0].lastPathComponent) need recovery. The capture record is missing, damaged, or incomplete. Use Show in Finder to see the originals."
+                              : "Photos from \(folders.count) Backup Folder sessions need recovery. Their capture records are missing, damaged, or incomplete. Use Show in Finder to see the originals.",
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.callout)
                             .fixedSize(horizontal: false, vertical: true)
