@@ -86,8 +86,9 @@ cd "$REPO_ROOT" || { echo "✗ cannot cd to $REPO_ROOT"; exit 1; }
 #     first auditing those eleven writes would simply turn this lint RED, and a RED lint nobody can fix in
 #     one sitting is a lint that gets skipped.
 # W50.rc3-bound-write (2026-12-12) did that audit: rules 2 and 4 now read both Notes trees, every existing
-# write there is an allowance grouped under its reason (app-private, the library's descriptor writer, the
-# NoteStore actor's pinned path writes, the New Library exception), and rule 2 also catches createDirectory,
+# write there is an allowance grouped under its reason (app-private, the library's descriptor writer,
+# the New Library exception; the NoteStore actor's own saves joined the descriptor writer in
+# W50.rc3-bound-write-notestore), and rule 2 also catches createDirectory,
 # copyItem, linkItem, createSymbolicLink and setAttributes. A write to a user-approved destination goes
 # through ArchiveCore's `ApprovedDirectory`; a new path-based write anywhere in these trees fails here.
 # The Processor tree is in no list, also deliberately: its `MacOSTagger` is the suite's *fresh-write*
@@ -350,42 +351,46 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !preserveTemporary { unlinkat(directory.fd, temporary, 0) } }"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !moved, !hasTrash { unlinkat(root.fd, \"Trash\", AT_REMOVEDIR) } }"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+GuardedWrites.swift${SEP}defer { if !moved { unlinkat(directory.fd, Self.trashRecordName, 0) } }"
-  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+LibraryPinning.swift${SEP}if create, mkdirat(fd, name, 0o777) != 0, errno != EEXIST { throw Self.pinError(dir) }"
-  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if create, mkdirat(fd, name, 0o700) != 0, errno != EEXIST { throw ioError() }"
-  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}let file = openat(fd, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if let source, fcopyfile(source, file, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0 {"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}unlinkat(fd, name, 0)"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}guard renameatx_np(fd, name, target.fd, destination, UInt32(RENAME_EXCL)) == 0 else {"
   "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}guard renameatx_np(fd, staged, fd, destination, UInt32(RENAME_SWAP)) == 0 else { throw ioError() }"
-  # NOTES-LIBRARY, path-based inside the `NoteStore` actor: recovered drafts, recovery replace, receipts, a new
-  # note, the xattr-preserving body save (`replaceItemAt` keeps the note's Finder tags), rename to title, the
-  # coordinated move to the library's Trash and asset imports. Each path is under the library folder, checked
-  # component by component with `pinToLibrary` (S-142) just before; the remaining window is a library folder
-  # swapped by another process mid-call (KNOWN_ISSUES, W50.rc3-bound-write).
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: draftDir)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}defer { try? fm.removeItem(at: replacementURL) }"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try ours.write(to: replacementURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(target, withItemAt: replacementURL, backupItemName: replacedName,"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: replacedURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(target, withItemAt: replacedURL, backupItemName: displacedName,"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? fm.removeItem(at: displacedURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.copyItem(at: source, to: destination)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.copyItem(at: resolved, to: destination)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try fm.createDirectory(at: destination, withIntermediateDirectories: true)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? FileManager.default.removeItem(at: receiptURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try? FileManager.default.moveItem(at: receiptURL, to: recoveryURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if let receipt { try receipt.write(to: receiptURL, options: .atomic) }"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}do { try FileManager.default.moveItem(at: from, to: to) }"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if receipt != nil { try? FileManager.default.removeItem(at: receiptURL) }"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try Data(text.utf8).write(to: fileURL, options: [.atomic])"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}defer { try? fm.removeItem(at: replacementURL) }"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try Data(text.utf8).write(to: replacementURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}_ = try fm.replaceItemAt(targetURL, withItemAt: replacementURL, backupItemName: nil, options: [])"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.moveItem(at: currentURL, to: targetURL)"
+  # W50.rc3-bound-write-notestore: the app's own saves in `NoteStore` (recovered drafts, the body save and
+  # whole-note save that keep the note file's metadata, a new note, rename to title, the coordinated move to and
+  # from the library Trash with its receipt, duplicated and recovered assets, asset imports) write through the
+  # `LibraryFolder` that `pinToLibrary` holds open from the root, inside `NoteStore.write(in:)`, which rechecks
+  # the chain before and after and undoes the change if a folder moved (LibraryFolderSwapTests).
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore+LibraryPinning.swift${SEP}if create, mkdirat(parent.fd, name, 0o777) != 0, errno != EEXIST { throw Self.pinError(dir) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if create, mkdirat(fd, name, mode) != 0, errno != EEXIST { throw ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}let file = openat(fd, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if renameatx_np(fd, temporary, fd, name, UInt32(RENAME_EXCL)) == 0 { return false }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}guard renameatx_np(fd, temporary, fd, name, UInt32(RENAME_SWAP)) == 0 else { throw ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}renameatx_np(fd, temporary, fd, name, UInt32(RENAME_SWAP))"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}renameatx_np(fd, name, fd, temporary, UInt32(RENAME_EXCL))"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}unlinkat(fd, name, AT_REMOVEDIR)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}if info.st_mode & S_IFMT == S_IFDIR { removeTree(name, expected: info) } else { unlinkat(fd, name, 0) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard mkdirat(parent.directory.fd, name, 0o777) == 0 else { throw parent.directory.ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}defer { if !keepStaged { unlinkat(directory.fd, staged, 0) } }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard renameatx_np(directory.fd, staged, directory.fd, name, UInt32(RENAME_SWAP)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}let output = openat(parent.fd, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o666)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard fcopyfile(input, output, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}unlinkat(parent.fd, name, 0)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}unlinkat(home.fd, name, 0)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard renameatx_np(home.fd, name, home.fd, recovery, UInt32(RENAME_EXCL)) == 0 else { throw home.ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}} undo: { renameatx_np(home.fd, recovery, home.fd, name, UInt32(RENAME_EXCL)) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard renameatx_np(from.fd, name, to.fd, name, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if renameatx_np(to.fd, name, from.fd, name, UInt32(RENAME_EXCL)) == 0 { moved = false }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}unlinkat(note.fd, staged, 0)"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard renameatx_np(directory.fd, from, directory.fd, to, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}} undo: { renameatx_np(directory.fd, to, directory.fd, from, UInt32(RENAME_EXCL)) }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}return renameatx_np(fd, temporary, fd, name, UInt32(RENAME_SWAP)) == 0"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/GuardedNotesDirectory.swift${SEP}return renameatx_np(fd, name, fd, temporary, UInt32(RENAME_EXCL)) == 0"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}guard symlinkat(target, parent.fd, name) == 0 else { throw parent.ioError() }"
+  "posixwrite${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}if !keepStaged { unlinkat(note.fd, staged, 0) }"
+  # NOTES-LIBRARY, Finder Trash: `deleteEntry` (Empty Trash, a template delete, a stray folder) sends a folder
+  # on to the user's Trash with `trashItem`, coordinated `.forDeleting`. No descriptor-relative call moves an
+  # item to the Finder's Trash, and the move takes the folder out of the library, never into it.
   "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.trashItem(at: coordinatedURL, resultingItemURL: &resultURL)"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try data.write(to: targetURL, options: [.atomic])"
-  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try data.write(to: target, options: [.atomic])"
   # S-165, New Library…: the save panel grants the new package's path only, not its parent, so no parent can be
   # held open. The parent is pinned by stat (device, inode, canonical path) and checked again just before and after
   # `createDirectory`; a package made in a folder that moved is removed again, by `rmdir`, only while empty.
@@ -526,7 +531,7 @@ scan destructive \
 #    saw — opening for writing, creating, linking, renaming, removing, truncating, copying metadata. Same trees as
 #    rule 2. A comment line and a Swift method declaration (`func rename(`) are not calls.
 posix_write_hits() {   # <source root…>
-  local re='(^|[^A-Za-z0-9_.]|Darwin\.|Glibc\.)(unlink|unlinkat|link|linkat|symlink|rmdir|mkdir|mkdirat|rename|renameat|renamex_np|renameatx_np|truncate|ftruncate|removexattr|fremovexattr|copyfile|fcopyfile|clonefile|exchangedata|chmod|chflags|utimes|utimensat|setattrlist)\(|O_CREAT|O_TRUNC|O_WRONLY|O_RDWR'
+  local re='(^|[^A-Za-z0-9_.]|Darwin\.|Glibc\.)(unlink|unlinkat|link|linkat|symlink|symlinkat|rmdir|mkdir|mkdirat|rename|renameat|renamex_np|renameatx_np|truncate|ftruncate|removexattr|fremovexattr|copyfile|fcopyfile|clonefile|exchangedata|chmod|chflags|utimes|utimensat|setattrlist)\(|O_CREAT|O_TRUNC|O_WRONLY|O_RDWR'
   grep -rnE "$re" "$@" --include='*.swift' 2>/dev/null \
     | LINT_RE="$re" /usr/bin/perl -ne 'next if /^[^:]+:\d+:\s*(?:\/\/|\/\*|\*)/; my $code = $_; $code =~ s/^[^:]+:\d+://; $code =~ s/\bfunc\s+\w+\s*\(//g; print if $code =~ /$ENV{LINT_RE}/' || true
 }

@@ -106,6 +106,25 @@ public actor NoteStore {
         if !hook.repeating { bodySaveHookForTesting = nil }
         hook.run(url)
     }
+
+    /// Test-only seam (W50.rc3-bound-write-notestore), the library's counterpart of
+    /// `ApprovedDirectory.withParentSwapForTesting`: the first time a save is about to write in `chosen` or a
+    /// folder inside it, after its folders were rechecked, `swap` runs once. The test moves `chosen` aside and
+    /// puts a link into another folder at its path; nothing may land in either. Not compiled into Release.
+    private var librarySwapHookForTesting: (chosen: String, swap: @Sendable () -> Void)?
+    private(set) var librarySwapFiredForTesting = false
+    func setLibrarySwapHookForTesting(chosen: URL, _ swap: @escaping @Sendable () -> Void) {
+        librarySwapHookForTesting = (chosen.standardizedFileURL.path, swap)
+        librarySwapFiredForTesting = false
+    }
+    func runLibrarySwapHook(_ folder: URL) {
+        guard let hook = librarySwapHookForTesting else { return }
+        let path = folder.standardizedFileURL.path
+        guard path == hook.chosen || path.hasPrefix(hook.chosen + "/") else { return }
+        librarySwapHookForTesting = nil
+        librarySwapFiredForTesting = true
+        hook.swap()
+    }
     #endif
 
     public init(root: URL) {
@@ -222,20 +241,30 @@ public actor NoteStore {
         edited.title += Self.recoveredDraftTitleSuffix
         edited.created = edited.modified
         let draftDir = recoveryDirectory(edited.id)
-        let fm = FileManager.default
-        try pinToLibrary(draftDir.deletingLastPathComponent())
-        try fm.createDirectory(at: draftDir, withIntermediateDirectories: false)
-        do {
-            // Finish copying assets before publishing the recovered Markdown.
-            let sourceAssets = Self.entryAssetsDir(dir)
-            if fm.fileExists(atPath: sourceAssets.path) {
-                try copyRecoveryAssets(from: sourceAssets, to: Self.entryAssetsDir(draftDir),
-                                       itemRoot: dir.resolvingSymlinksInPath())
+        let parent = try pinToLibrary(draftDir.deletingLastPathComponent())
+        let name = draftDir.lastPathComponent
+        // Finish copying assets before publishing the recovered Markdown.
+        let made = try write(in: parent) { () throws -> stat in
+            guard mkdirat(parent.directory.fd, name, 0o777) == 0 else { throw parent.directory.ioError() }
+            guard let made = try parent.directory.entry(name) else { throw StoreError.writeFailed("Recovered draft folder vanished") }
+            do {
+                let sourceAssets = Self.entryAssetsDir(dir)
+                if FileManager.default.fileExists(atPath: sourceAssets.path) {
+                    let draft = try parent.directory.directory(name, identity: NotesDiskIdentity(made).value)
+                    try copyRecoveryAssets(from: sourceAssets, into: draft, as: "assets",
+                                           itemRoot: dir.resolvingSymlinksInPath())
+                }
+            } catch {
+                parent.directory.removeTree(name, expected: made)
+                throw error
             }
+            return made
+        } undo: { made in parent.directory.removeTree(name, expected: made) }
+        do {
             let ref = recordRevision(try createEntry(edited, in: draftDir))
             return BodySave(current: current, recoveredDraft: ItemTransaction(item: edited, ref: ref))
         } catch {
-            try? fm.removeItem(at: draftDir)
+            parent.directory.removeTree(name, expected: made)
             throw error
         }
     }
@@ -245,48 +274,44 @@ public actor NoteStore {
     /// version landed in between, so it is put back and nil asks the caller to check again. Nil is
     /// also returned, with nothing written, when the change shows before the swap. `url` follows a rename.
     private func publishBody(_ item: Item, over verified: Data, at url: inout URL, in dir: URL) throws -> ItemRef? {
-        let fm = FileManager.default
-        url = try renameToTitle(item, from: url, in: dir)
+        let folder = try pinToLibrary(dir)
+        let directory = folder.directory
+        url = try renameToTitle(item, from: url, in: folder)
         let target = url
+        let name = target.lastPathComponent
         #if DEBUG
         runBodySaveHook(.publishing, target)
         #endif
-        guard fm.contents(atPath: target.path) == verified else { return nil }
+        guard directory.contents(name) == verified else { return nil }
         #if DEBUG
         runBodySaveHook(.swapping, target)
         #endif
         let ours = Data(FrontMatterCodec.encode(item).utf8)
-        let replacementURL = dir.appendingPathComponent(".notes-replacement-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: replacementURL) }
-        try ours.write(to: replacementURL)
-        // The default replacement keeps the note file's Finder tags and color label (see `saveEntry`).
-        let replacedName = ".notes-replaced-\(UUID().uuidString)"
-        let replacedURL = dir.appendingPathComponent(replacedName)
-        do {
-            _ = try fm.replaceItemAt(target, withItemAt: replacementURL, backupItemName: replacedName,
-                                     options: [.withoutDeletingBackupItem])
-        } catch {
-            // A backup left by a half-done swap may be the only copy of the version it replaced.
-            if fm.fileExists(atPath: replacedURL.path) { throw Self.keptReplacedVersion(replacedName, error) }
-            throw error
-        }
-        if fm.contents(atPath: replacedURL.path) == verified {
-            try? fm.removeItem(at: replacedURL)
+        // The exchange leaves the version it replaced at `staged`, so it is kept until it is known to be
+        // `verified`; the new file carries the note file's Finder tags and color label (see `saveEntry`).
+        let staged = ".notes-replaced-\(UUID().uuidString)"
+        var keepStaged = false
+        defer { if !keepStaged { unlinkat(directory.fd, staged, 0) } }
+        try write(in: folder) {
+            let original = try directory.openRegular(name)
+            defer { close(original) }
+            try directory.writeNew(staged, data: ours, metadataFrom: original, mode: 0o644)
+            guard renameatx_np(directory.fd, staged, directory.fd, name, UInt32(RENAME_SWAP)) == 0 else {
+                throw directory.ioError()
+            }
+        } undo: { keepStaged = !directory.unpublish(staged, as: name, replaced: true) }
+        if directory.contents(staged) == verified {
             let mtime = ItemRef.modificationTime(at: target) ?? Date().timeIntervalSinceReferenceDate
             return ItemRef(id: item.id, url: target, mtime: mtime, identity: FileIdentity.capture(target))
         }
-        let displacedName = ".notes-replaced-\(UUID().uuidString)"
-        let displacedURL = dir.appendingPathComponent(displacedName)
-        do {
-            _ = try fm.replaceItemAt(target, withItemAt: replacedURL, backupItemName: displacedName,
-                                     options: [.withoutDeletingBackupItem])
-        } catch {
-            throw Self.keptReplacedVersion(replacedName, error)
+        // An outside version landed after the check: put it back, and keep whatever the exchange displaces
+        // unless it is our own text.
+        keepStaged = true
+        guard renameatx_np(directory.fd, staged, directory.fd, name, UInt32(RENAME_SWAP)) == 0 else {
+            throw Self.keptReplacedVersion(staged, directory.ioError())
         }
-        guard fm.contents(atPath: displacedURL.path) == ours else {
-            throw Self.keptReplacedVersion(displacedName, nil)
-        }
-        try? fm.removeItem(at: displacedURL)
+        guard directory.contents(staged) == ours else { throw Self.keptReplacedVersion(staged, nil) }
+        keepStaged = false
         return nil
     }
 
@@ -305,10 +330,14 @@ public actor NoteStore {
         copy.created = Date()
         copy.modified = copy.created
         let sourceAssets = assetsDir(id)
-        try pinToLibrary(itemDir(copy.id), create: true)
+        let folder = try pinToLibrary(itemDir(copy.id), create: true)
         if FileManager.default.fileExists(atPath: sourceAssets.path) {
-            try copyRecoveryAssets(from: sourceAssets, to: assetsDir(copy.id),
-                                   itemRoot: itemDir(id).resolvingSymlinksInPath())
+            try write(in: folder) {
+                try copyRecoveryAssets(from: sourceAssets, into: folder.directory, as: "assets",
+                                       itemRoot: itemDir(id).resolvingSymlinksInPath())
+            } undo: {
+                if let made = try? folder.directory.entry("assets") { folder.directory.removeTree("assets", expected: made) }
+            }
         }
         let ref = try create(copy)
         return ItemTransaction(item: copy, ref: ref)
@@ -321,27 +350,55 @@ public actor NoteStore {
     /// Materialize contained symlinks: an absolute link back into the original item would otherwise
     /// stop resolving under the recovery item's containment boundary. Escaping links stay links (and
     /// stay blocked by AssetPathResolver); never follow one into the corpus or another item.
-    private func copyRecoveryAssets(from source: URL, to destination: URL, itemRoot: URL,
-                                    ancestors: Set<URL> = []) throws {
+    /// The copy is written through the held `parent` as `name` (W50.rc3-bound-write-notestore): files with
+    /// their metadata, folders made in place, and an escaping link copied as the link it is.
+    private func copyRecoveryAssets(from source: URL, into parent: GuardedNotesDirectory, as name: String,
+                                    itemRoot: URL, ancestors: Set<URL> = []) throws {
         let fm = FileManager.default
         let resolved = source.resolvingSymlinksInPath().standardizedFileURL
         let root = itemRoot.standardizedFileURL
         guard resolved == root || resolved.path.hasPrefix(root.path + "/") else {
-            try fm.copyItem(at: source, to: destination)
+            try Self.copyLinkOrFile(source, into: parent, as: name)
             return
         }
         let values = try resolved.resourceValues(forKeys: [.isDirectoryKey])
         guard values.isDirectory == true else {
-            try fm.copyItem(at: resolved, to: destination)
+            try Self.copyLinkOrFile(resolved, into: parent, as: name)
             return
         }
         guard !ancestors.contains(resolved) else {
             throw StoreError.assetWriteFailed("Cannot copy cyclic assets into a recovered draft")
         }
-        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        let destination = try parent.directory(name, create: true, mode: 0o777)
         for child in try fm.contentsOfDirectory(at: resolved, includingPropertiesForKeys: nil) {
-            try copyRecoveryAssets(from: child, to: destination.appendingPathComponent(child.lastPathComponent),
+            try copyRecoveryAssets(from: child, into: destination, as: child.lastPathComponent,
                                    itemRoot: root, ancestors: ancestors.union([resolved]))
+        }
+    }
+
+    /// `FileManager.copyItem` for one entry, made in `parent` by descriptor and never over an existing one:
+    /// a link stays a link, and a file keeps its extended attributes, permissions and dates.
+    private static func copyLinkOrFile(_ source: URL, into parent: GuardedNotesDirectory, as name: String) throws {
+        var info = stat()
+        guard lstat(source.path, &info) == 0 else { throw parent.ioError() }
+        if info.st_mode & S_IFMT == S_IFLNK {
+            let target = try FileManager.default.destinationOfSymbolicLink(atPath: source.path)
+            guard symlinkat(target, parent.fd, name) == 0 else { throw parent.ioError() }
+            return
+        }
+        guard info.st_mode & S_IFMT == S_IFREG else {
+            throw StoreError.assetWriteFailed("Cannot copy “\(source.lastPathComponent)” into the note")
+        }
+        let input = open(source.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard input >= 0 else { throw parent.ioError() }
+        defer { close(input) }
+        let output = openat(parent.fd, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o666)
+        guard output >= 0 else { throw parent.ioError() }
+        defer { close(output) }
+        guard fcopyfile(input, output, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 else {
+            let error = parent.ioError()
+            unlinkat(parent.fd, name, 0)
+            throw error
         }
     }
 
@@ -356,16 +413,15 @@ public actor NoteStore {
     public func delete(_ id: UUID, formerFolders: [UUID] = []) throws {
         let dir = itemDir(id)
         guard FileManager.default.fileExists(atPath: dir.path) else { throw StoreError.notFound(id) }
-        try pinToLibrary(dir)
-        let fm = FileManager.default
-        try pinToLibrary(trashDir(), create: true)
+        let source = try pinToLibrary(dir)
+        let trash = try pinToLibrary(trashDir(), create: true)
         let destination = trashedItemDir(id)
         // A second copy of the same id already in the Trash (only by hand or a sync tool: the moves are
         // atomic renames) goes on to the Finder's Trash, still recoverable there, so the move below
         // never has to choose between two copies.
-        if fm.fileExists(atPath: destination.path) { try deleteEntry(id, in: destination) }
+        if FileManager.default.fileExists(atPath: destination.path) { try deleteEntry(id, in: destination) }
         let record = TrashRecord(deletedAt: Date(), folderIds: formerFolders)
-        try coordinatedMove(dir, to: destination, deleting: true, receipt: JSONEncoder().encode(record))
+        try coordinatedMove(source, into: trash, deleting: true, receipt: JSONEncoder().encode(record))
     }
 
     /// Is this item's directory still on disk? Read-only ground truth, for a caller that has to
@@ -560,7 +616,7 @@ public actor NoteStore {
     public func putBackReportingPlacements(_ id: UUID) throws -> [UUID]? {
         let source = trashedItemDir(id)
         guard FileManager.default.fileExists(atPath: source.path) else { throw StoreError.notFound(id) }
-        try pinToLibrary(source)
+        let trashed = try pinToLibrary(source)
         let destination = itemDir(id)
         if FileManager.default.fileExists(atPath: destination.path) {
             guard !Self.holdsNote(destination) else {
@@ -569,16 +625,24 @@ public actor NoteStore {
             try deleteEntry(id, in: destination)
         }
         let record = trashRecord(in: source)
-        try pinToLibrary(destination.deletingLastPathComponent(), create: true)
-        try coordinatedMove(source, to: destination, deleting: false)
-        let receiptURL = destination.appendingPathComponent(Self.trashRecordName)
+        let items = try pinToLibrary(destination.deletingLastPathComponent(), create: true)
+        try coordinatedMove(trashed, into: items, deleting: false)
+        // The receipt is cleared through the note's own folder, now home, while it is still there.
+        let home = trashed.directory
+        let name = Self.trashRecordName
         if let record {
-            try? FileManager.default.removeItem(at: receiptURL)
+            _ = try? write(in: items) {
+                try items.directory.check(home, at: trashed.name)
+                unlinkat(home.fd, name, 0)
+            }
             return record.folderIds
         }
         // Preserve any unreadable receipt while freeing the reserved name for a later delete.
-        let recoveryURL = destination.appendingPathComponent(".archivenotes-trash-recovery-\(UUID().uuidString)")
-        try? FileManager.default.moveItem(at: receiptURL, to: recoveryURL)
+        let recovery = ".archivenotes-trash-recovery-\(UUID().uuidString)"
+        _ = try? write(in: items) {
+            try items.directory.check(home, at: trashed.name)
+            guard renameatx_np(home.fd, name, home.fd, recovery, UInt32(RENAME_EXCL)) == 0 else { throw home.ioError() }
+        } undo: { renameatx_np(home.fd, recovery, home.fd, name, UInt32(RENAME_EXCL)) }
         return nil
     }
 
@@ -609,27 +673,54 @@ public actor NoteStore {
     /// A coordinated directory move. A delete coordinates the source `.forDeleting`, as `deleteEntry`
     /// does, so a presenter that refuses the deletion still keeps the note where it is (W9.d12c); a
     /// put-back coordinates `.forMoving`. Presenters are told of the move either way.
-    private func coordinatedMove(_ source: URL, to destination: URL, deleting: Bool, receipt: Data? = nil) throws {
+    ///
+    /// `source` (a note's folder) moves into the held folder `target` under its own name, by descriptor
+    /// and never over an entry there (W50.rc3-bound-write-notestore); a receipt is written through the
+    /// note's own held folder. If a folder moves during it, the note and its receipt are put back.
+    private func coordinatedMove(_ source: LibraryFolder, into target: LibraryFolder, deleting: Bool,
+                                 receipt: Data? = nil) throws {
         var coordinationError: NSError?
         var moveError: Error?
-        let coordinator = NSFileCoordinator(filePresenter: nil)
+        // Used only inside its own synchronous coordination block, on this actor.
+        nonisolated(unsafe) let coordinator = NSFileCoordinator(filePresenter: nil)
+        let destination = target.url.appendingPathComponent(source.name, isDirectory: true)
+        let from = source.parent.directory, to = target.directory, note = source.directory
+        let name = source.name, receiptName = Self.trashRecordName
         coordinator.coordinate(
-            writingItemAt: source, options: deleting ? .forDeleting : .forMoving,
+            writingItemAt: source.url, options: deleting ? .forDeleting : .forMoving,
             writingItemAt: destination, options: .forReplacing,
             error: &coordinationError
-        ) { from, to in
-            let receiptURL = from.appendingPathComponent(Self.trashRecordName)
+        ) { fromURL, toURL in
+            let staged = ".archivenotes-trash-\(UUID().uuidString)"
+            var replaced: Bool?
+            var moved = false
             do {
-                // The receipt travels with the note. A refused write leaves the live directory in place.
-                if let receipt { try receipt.write(to: receiptURL, options: .atomic) }
-                coordinator.item(at: from, willMoveTo: to)
-                do { try FileManager.default.moveItem(at: from, to: to) }
-                catch {
-                    if receipt != nil { try? FileManager.default.removeItem(at: receiptURL) }
-                    throw error
+                guard fromURL.path == source.url.path, toURL.path == destination.path else {
+                    throw StoreError.writeFailed("The note moved while Notes was moving it")
                 }
-                coordinator.item(at: from, didMoveTo: to)
+                coordinator.item(at: fromURL, willMoveTo: toURL)
+                try write(in: source.parent, target) {
+                    try from.check(note, at: name)
+                    // The receipt travels with the note. A refused write leaves the live directory in place.
+                    if let receipt {
+                        try note.writeNew(staged, data: receipt, mode: 0o644)
+                        replaced = try note.publish(staged, as: receiptName)
+                    }
+                    guard renameatx_np(from.fd, name, to.fd, name, UInt32(RENAME_EXCL)) == 0 else {
+                        throw from.ioError()
+                    }
+                    moved = true
+                } undo: {
+                    if renameatx_np(to.fd, name, from.fd, name, UInt32(RENAME_EXCL)) == 0 { moved = false }
+                }
             } catch { moveError = error }
+            if moved { coordinator.item(at: fromURL, didMoveTo: toURL) }
+            // A note that could not be moved back keeps its receipt, so Put Back still knows its folders.
+            var keepStaged = false
+            if moveError != nil, !moved, let replaced {
+                keepStaged = !note.unpublish(staged, as: receiptName, replaced: replaced)
+            }
+            if !keepStaged { unlinkat(note.fd, staged, 0) }
         }
         if let coordinationError { throw coordinationError }
         if let moveError { throw moveError }
@@ -677,13 +768,13 @@ public actor NoteStore {
     }
 
     private func createEntry(_ item: Item, in dir: URL) throws -> ItemRef {
-        try pinToLibrary(Self.entryAssetsDir(dir), create: true)
+        let folder = try pinToLibrary(Self.entryAssetsDir(dir), create: true).parent
 
         let filename = Self.sanitizedTitle(item.title) + ".md"
         let fileURL = dir.appendingPathComponent(filename)
 
         let text = FrontMatterCodec.encode(item)
-        try Data(text.utf8).write(to: fileURL, options: [.atomic])
+        try writeFile(Data(text.utf8), named: filename, in: folder)
 
         let mtime = ItemRef.modificationTime(at: fileURL) ?? Date().timeIntervalSinceReferenceDate
         return ItemRef(id: item.id, url: fileURL, mtime: mtime, identity: FileIdentity.capture(fileURL))
@@ -721,28 +812,26 @@ public actor NoteStore {
         guard fm.fileExists(atPath: dir.path) else {
             throw StoreError.notFound(item.id)
         }
-        try pinToLibrary(dir)
+        let folder = try pinToLibrary(dir)
 
         let currentURL = try markdownCandidate(for: item.id, in: dir)
         _ = try Self.loadMarkdown(for: item.id, at: currentURL)
-        let targetURL = try renameToTitle(item, from: currentURL, in: dir)
+        let targetURL = try renameToTitle(item, from: currentURL, in: folder)
 
         // Replace content atomically while retaining the existing file metadata. Finder tags and the
         // color label belong to this note file, not its YAML bytes; `Data.write(.atomic)` alone swaps
-        // in a new inode and silently drops those xattrs. FileManager's default replacement
-        // preserves the destination file metadata.
+        // in a new inode and silently drops those xattrs. The replacement is staged with the note
+        // file's metadata copied onto it, then exchanged in through the held folder.
         let text = FrontMatterCodec.encode(item)
-        let replacementURL = dir.appendingPathComponent(".notes-replacement-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: replacementURL) }
-        try Data(text.utf8).write(to: replacementURL)
-        _ = try fm.replaceItemAt(targetURL, withItemAt: replacementURL, backupItemName: nil, options: [])
+        try writeFile(Data(text.utf8), named: targetURL.lastPathComponent, in: folder, keepingMetadata: true)
 
         let mtime = ItemRef.modificationTime(at: targetURL) ?? Date().timeIntervalSinceReferenceDate
         return ItemRef(id: item.id, url: targetURL, mtime: mtime, identity: FileIdentity.capture(targetURL))
     }
 
     /// Rename the Markdown if the title changed (the filename is a projection of the title).
-    private func renameToTitle(_ item: Item, from currentURL: URL, in dir: URL) throws -> URL {
+    private func renameToTitle(_ item: Item, from currentURL: URL, in folder: LibraryFolder) throws -> URL {
+        let dir = folder.url
         let newFilename = Self.sanitizedTitle(item.title) + ".md"
         guard currentURL.lastPathComponent != newFilename else { return currentURL }
         // Component-boundary guard: both URLs must be under this entry's dir.
@@ -751,11 +840,38 @@ public actor NoteStore {
                      "NoteStore: source URL escapes entry dir")
         var targetURL = dir.appendingPathComponent(newFilename)
         // Disambiguate intra-dir collision (defensive; one .md per dir by construction).
-        if FileManager.default.fileExists(atPath: targetURL.path) {
-            targetURL = Self.disambiguate(targetURL, in: dir)
+        if try folder.directory.entry(newFilename) != nil {
+            targetURL = try Self.disambiguate(targetURL, in: folder)
         }
-        try FileManager.default.moveItem(at: currentURL, to: targetURL)
+        let directory = folder.directory, from = currentURL.lastPathComponent, to = targetURL.lastPathComponent
+        try write(in: folder) {
+            guard renameatx_np(directory.fd, from, directory.fd, to, UInt32(RENAME_EXCL)) == 0 else {
+                throw directory.ioError()
+            }
+        } undo: { renameatx_np(directory.fd, to, directory.fd, from, UInt32(RENAME_EXCL)) }
         return targetURL
+    }
+
+    /// Write `data` as the file `name` in the held `folder` (W50.rc3-bound-write-notestore): staged beside it,
+    /// then renamed into place, never over an entry when `exclusive`, otherwise exchanged with the file there,
+    /// which is removed once the change stands. `keepingMetadata` copies the replaced file's extended attributes
+    /// (Finder tags, color label) and permissions onto the new one. If the folder moves, the old file comes back.
+    private func writeFile(_ data: Data, named name: String, in folder: LibraryFolder,
+                           exclusive: Bool = false, keepingMetadata: Bool = false) throws {
+        let directory = folder.directory
+        let staged = ".notes-replacement-\(UUID().uuidString)"
+        var keepStaged = false
+        defer { if !keepStaged { unlinkat(directory.fd, staged, 0) } }
+        try write(in: folder) { () throws -> Bool in
+            if keepingMetadata {
+                let original = try directory.openRegular(name)
+                defer { close(original) }
+                try directory.writeNew(staged, data: data, metadataFrom: original, mode: 0o644)
+            } else {
+                try directory.writeNew(staged, data: data, mode: 0o666)
+            }
+            return try directory.publish(staged, as: name, exclusive: exclusive)
+        } undo: { replaced in keepStaged = !directory.unpublish(staged, as: name, replaced: replaced) }
     }
 
     private func deleteEntry(_ id: UUID, in dir: URL) throws {
@@ -802,16 +918,17 @@ public actor NoteStore {
 
     public func importAsset(_ data: Data, preferredName: String, into id: UUID) throws -> String {
         let dir = assetsDir(id)
-        let fm = FileManager.default
-        try pinToLibrary(dir, create: true)
+        let folder = try pinToLibrary(dir, create: true)
 
         var targetURL = dir.appendingPathComponent(preferredName)
-        if fm.fileExists(atPath: targetURL.path) {
-            targetURL = Self.disambiguateAsset(preferredName, in: dir)
+        if try folder.directory.entry(preferredName) != nil {
+            targetURL = try Self.disambiguateAsset(preferredName, in: folder)
         }
 
         do {
-            try data.write(to: targetURL, options: [.atomic])
+            try writeFile(data, named: targetURL.lastPathComponent, in: folder, exclusive: true)
+        } catch let error as StoreError {
+            throw error
         } catch {
             throw StoreError.assetWriteFailed(error.localizedDescription)
         }
@@ -832,18 +949,19 @@ public actor NoteStore {
             throw StoreError.assetWriteFailed("unsafe asset name: \(name)")
         }
         let dir = assetsDir(id)
-        let fm = FileManager.default
-        try pinToLibrary(dir, create: true)
+        let folder = try pinToLibrary(dir, create: true)
 
         let target = dir.appendingPathComponent(name)
         // Defense in depth: the resolved parent must be exactly the assets dir (matches `saveEntry`).
         precondition(target.deletingLastPathComponent().standardizedFileURL == dir.standardizedFileURL,
                      "NoteStore.writeReservedAsset: name escapes assets dir")
-        guard !fm.fileExists(atPath: target.path) else {
+        guard try folder.directory.entry(name) == nil else {
             throw StoreError.assetWriteFailed("asset already exists: \(name)")
         }
         do {
-            try data.write(to: target, options: [.atomic])
+            try writeFile(data, named: name, in: folder, exclusive: true)
+        } catch let error as StoreError {
+            throw error
         } catch {
             throw StoreError.assetWriteFailed(error.localizedDescription)
         }
@@ -879,32 +997,30 @@ public actor NoteStore {
 
     // MARK: - Disambiguation helpers
 
-    private static func disambiguate(_ url: URL, in dir: URL) -> URL {
+    private static func disambiguate(_ url: URL, in folder: LibraryFolder) throws -> URL {
         let stem = url.deletingPathExtension().lastPathComponent
         let ext = url.pathExtension
-        let fm = FileManager.default
         var n = 2
         while true {
-            let candidate = dir.appendingPathComponent("\(stem) (\(n)).\(ext)")
-            if !fm.fileExists(atPath: candidate.path) { return candidate }
+            let candidate = folder.url.appendingPathComponent("\(stem) (\(n)).\(ext)")
+            if try folder.directory.entry(candidate.lastPathComponent) == nil { return candidate }
             n += 1
         }
     }
 
-    private static func disambiguateAsset(_ name: String, in dir: URL) -> URL {
+    private static func disambiguateAsset(_ name: String, in folder: LibraryFolder) throws -> URL {
         let nsName = name as NSString
         let stem = nsName.deletingPathExtension
         let ext = nsName.pathExtension
-        let fm = FileManager.default
         var n = 1
         while true {
             let candidate: URL
             if ext.isEmpty {
-                candidate = dir.appendingPathComponent("\(stem)-\(n)")
+                candidate = folder.url.appendingPathComponent("\(stem)-\(n)")
             } else {
-                candidate = dir.appendingPathComponent("\(stem)-\(n).\(ext)")
+                candidate = folder.url.appendingPathComponent("\(stem)-\(n).\(ext)")
             }
-            if !fm.fileExists(atPath: candidate.path) { return candidate }
+            if try folder.directory.entry(candidate.lastPathComponent) == nil { return candidate }
             n += 1
         }
     }
