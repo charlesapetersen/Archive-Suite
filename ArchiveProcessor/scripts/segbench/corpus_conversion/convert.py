@@ -463,6 +463,8 @@ def main():
     serving.add_argument("--vision-fallback", action="store_true", help="project with the prepared Apple Vision reads")
     full = sub.add_parser("full")
     full.add_argument("--cap", type=float, default=rolling.CAP)
+    full.add_argument("--no-assemble", action="store_true",
+                      help="stop after the Colab stages; assembly is local work and runs under the heavy lock")
     full.add_argument("output", type=Path)
     args = cli.parse_args()
     os.umask(0o077)
@@ -541,7 +543,10 @@ def main():
                 transport.profile = receipt.get("probe", {}).get("serving", {}).get("profile")
                 transcripts = transcribe(manifest, state, transport, cap=args.cap, vision=vision)
                 results = read_metadata(manifest, state, transport, transcripts, cap=args.cap)
-                result = assemble(manifest, state, output, args.tool, transcripts, results)
+                if args.no_assemble:
+                    result = {"assembled": False, "transcripts": len(transcripts), "metadataItems": len(results)}
+                else:
+                    result = assemble(manifest, state, output, args.tool, transcripts, results)
     print(json.dumps(result, sort_keys=True))
 
 
