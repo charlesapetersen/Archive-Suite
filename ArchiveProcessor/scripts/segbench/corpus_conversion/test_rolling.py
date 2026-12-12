@@ -611,5 +611,43 @@ class RollingTest(unittest.TestCase):
             transport._call("exec", "-s", "as-w49-owned", input="print(1)")
         self.assertIn("RuntimeError: injected", (transport.state / "remote-errors.log").read_text())
 
+    def test_failed_upload_is_retried_and_its_output_saved_without_the_token(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        token = "w49-fake-proxy-token." * 5  # Long and unbroken like the real one, and plainly not a credential.
+        failed = subprocess.CompletedProcess([], 1, "", (
+            "HTTPError: 502 Server Error: Bad Gateway for url: https://8080-gpu-l4.prod.r.colab.dev/api/contents/"
+            f"content/w49-part-3?authuser=0&colab-runtime-proxy-\ntoken={token[:30]}\n{token[30:]}\n"))
+        done = subprocess.CompletedProcess([], 0, "", "")
+        calls = []
+
+        def run(*args, **kwargs):
+            calls.append(kwargs["timeout"])
+            return failed if len(calls) < 3 else done
+        with patch.object(rolling.subprocess, "run", side_effect=run), \
+                patch.object(rolling.time, "sleep") as sleep:
+            transport.upload("as-w49-owned", self.state / "part", "w49-part-3", time.monotonic() + 600)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], list(rolling.UPLOAD_RETRY_WAITS))
+        log = (transport.state / "remote-errors.log").read_text()
+        self.assertIn("502 Server Error", log)
+        for piece in (token, token[:30], token[30:], token[40:80]):
+            self.assertNotIn(piece, log)
+
+    def test_upload_stops_after_its_last_try_and_at_the_deadline(self):
+        transport = rolling.ColabTransport(self.state, colab="offline")
+        failed = subprocess.CompletedProcess([], 1, "", "ConnectionError: reset")
+        with patch.object(rolling.subprocess, "run", return_value=failed) as run, \
+                patch.object(rolling.time, "sleep"), \
+                self.assertRaisesRegex(rolling.RollingError, "upload failed"):
+            transport.upload("as-w49-owned", self.state / "part", "w49-part-0", time.monotonic() + 600)
+        self.assertEqual(run.call_count, len(rolling.UPLOAD_RETRY_WAITS) + 1)
+        # A runtime whose deadline passes during the wait ends the retries instead of trying again.
+        real_sleep = time.sleep
+        with patch.object(rolling.subprocess, "run", return_value=failed) as run, \
+                patch.object(rolling.time, "sleep", side_effect=lambda seconds: real_sleep(0.2)), \
+                self.assertRaisesRegex(rolling.RollingError, "expired"):
+            transport.upload("as-w49-owned", self.state / "part", "w49-part-0", time.monotonic() + 0.1)
+        self.assertEqual(run.call_count, 1)
+
 if __name__ == "__main__":
     unittest.main()

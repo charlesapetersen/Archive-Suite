@@ -41,6 +41,10 @@ TRANSIENT_ATTEMPTS = 2
 FAILURE = re.compile(r"[a-z-]{1,24}")
 FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
 CHUNK_BYTES = 16 * 1024 * 1024
+# Seconds before the second and third tries of a failed upload.
+UPLOAD_RETRY_WAITS = (5, 15)
+PROXY_TOKEN = re.compile(r"(token=)[^&\s'\"]+")
+SECRET_RUN = re.compile(r"[A-Za-z0-9_.\-]{40,}")
 DOWNLOAD_PAGES = 96
 STOP_SECONDS = 90
 ENTRY_ALLOWANCE = 256
@@ -350,7 +354,7 @@ class ColabTransport:
         except (OSError, subprocess.TimeoutExpired):
             raise RollingError(f"Colab {args[0]} was unavailable or exceeded its time limit") from None
         if result.returncode:
-            if args[0] in {"exec", "new"}:
+            if args[0] in {"exec", "new", "upload", "download"}:
                 try:
                     self._record_remote_failure(result.stdout + result.stderr)
                 except OSError:
@@ -504,6 +508,9 @@ class ColabTransport:
     def _record_remote_failure(self, output):
         # Runtime output names packages and errors, never page text. Keep the tail private on the state volume.
         tail = "\n".join(output.splitlines()[-80:])
+        # A failed contents request prints its URL, which carries the runtime's proxy token, and the CLI wraps it
+        # across lines. Drop the query value and any long unbroken token-like run.
+        tail = SECRET_RUN.sub("<redacted>", PROXY_TOKEN.sub(r"\1<redacted>", tail))
         stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         fd = os.open(self.state / "remote-errors.log",
                      os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
@@ -511,8 +518,17 @@ class ColabTransport:
             log.write(f"--- {stamp}\n{tail}\n")
 
     def upload(self, session, source, remote, deadline):
-        self._call("upload", "-s", session, str(source), f"content/{remote}",
-                   timeout=self._seconds(deadline, 180), input="")
+        # One failed part upload ended two runtimes in a minute on a congested uplink (2026-12-11 16:36 and 16:40).
+        # Writing the same bytes to the same remote name again is harmless, so retry inside the runtime's deadline.
+        for wait in (*UPLOAD_RETRY_WAITS, None):
+            timeout = self._seconds(deadline, 180)  # An expired runtime ends the retries.
+            try:
+                self._call("upload", "-s", session, str(source), f"content/{remote}", timeout=timeout, input="")
+                return
+            except RollingError:
+                if wait is None:
+                    raise
+            time.sleep(min(wait, max(0.0, deadline - time.monotonic())))
 
     def download(self, session, remote, target, deadline):
         self._call("download", "-s", session, f"content/{remote}", str(target),
