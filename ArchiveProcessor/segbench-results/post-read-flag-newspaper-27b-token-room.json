@@ -1,0 +1,121 @@
+{
+ "cut": 0.2,
+ "model": "qwen/qwen3.6-27b",
+ "pages": 2,
+ "in_journal": 2,
+ "answered": 0,
+ "scored": 0,
+ "poor": 0,
+ "pooled": {
+  "n": 0,
+  "poor": 0,
+  "good": 0,
+  "flagged": 0,
+  "hits": 0,
+  "false_alarms": 0,
+  "flags_under_90": 0,
+  "hit_rate": null,
+  "hit_ci": [
+   null,
+   null
+  ],
+  "fa_rate": null,
+  "fa_ci": [
+   null,
+   null
+  ],
+  "precision": null,
+  "under_90_of_flags": null
+ },
+ "bench_tiles": {
+  "n": 0,
+  "poor": 0,
+  "good": 0,
+  "flagged": 0,
+  "hits": 0,
+  "false_alarms": 0,
+  "flags_under_90": 0,
+  "hit_rate": null,
+  "hit_ci": [
+   null,
+   null
+  ],
+  "fa_rate": null,
+  "fa_ci": [
+   null,
+   null
+  ],
+  "precision": null,
+  "under_90_of_flags": null
+ },
+ "within_ceiling": null,
+ "max_good_risk": null,
+ "min_poor_risk": null,
+ "mean_nes": null,
+ "read_whole_marked": 0,
+ "not_marked": [],
+ "app_flags": 0,
+ "flag_mismatch": [],
+ "changed_flags": 0,
+ "failed": {
+  "newsbench__mss3413201417-29": "length: the reply was cut off at the output limit",
+  "newsbench__mss3413201628-41": "length: the reply was cut off at the output limit"
+ },
+ "order_only_poor": [],
+ "pdf_agreement_min": null,
+ "status": "Done. 0 succeeded, 2 failed.",
+ "estimate": "files=2\tmodel=qwen/qwen3.6-27b\tocr=$0.0062\tclassification=$0.0000\ttagging=$0.0000\tdating=$0.0000\titemFields=$0.0000\ttotal=$0.0062\tcap=$0.1000",
+ "rows": [
+  {
+   "page": "newsbench__mss3413201417-29",
+   "in_journal": true,
+   "ok": false,
+   "scorable": false,
+   "chars": 0,
+   "nes": 0.0,
+   "bowf1": 0.0,
+   "poor": true,
+   "risk": null,
+   "bench_risk": null,
+   "error": "length: the reply was cut off at the output limit",
+   "order_only": false,
+   "pdf_bowf1": null,
+   "read_whole_mark": true,
+   "app_flag": false,
+   "app_disagreement": null,
+   "app_flag_reader": null,
+   "model": null
+  },
+  {
+   "page": "newsbench__mss3413201628-41",
+   "in_journal": true,
+   "ok": false,
+   "scorable": false,
+   "chars": 0,
+   "nes": 0.0,
+   "bowf1": 0.0,
+   "poor": true,
+   "risk": null,
+   "bench_risk": null,
+   "error": "length: the reply was cut off at the output limit",
+   "order_only": false,
+   "pdf_bowf1": null,
+   "read_whole_mark": true,
+   "app_flag": false,
+   "app_disagreement": null,
+   "app_flag_reader": null,
+   "model": null
+  }
+ ],
+ "meter": {
+  "calls": "2",
+  "unmetered": "0",
+  "rejected": "0",
+  "refused": "0",
+  "input_tokens": "8784",
+  "output_tokens": "32768",
+  "dearest_call_usd": "0.0409",
+  "spent_usd": "0.0818",
+  "cap_usd": "0.1"
+ }
+}
