@@ -20,6 +20,7 @@ The panel and scout files hold work keys and metadata only; they stay in the pri
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import hashlib
 import json
 import os
@@ -48,13 +49,9 @@ STYLES = ("numeric_footnotes", "symbol_footnotes", "backmatter_endnotes", "mixed
           "unclear")
 # (stratum label used in the report, scout note styles, scout layouts, books)
 QUOTAS = (
-    ("numeric_footnotes", {"numeric_footnotes"}, {"1col"}, 2),
-    ("2col_2up_footnotes", {"numeric_footnotes", "symbol_footnotes"}, {"2col", "2up"}, 1),
-    ("symbol_footnotes", {"symbol_footnotes"}, {"1col"}, 1),
-    ("backmatter_endnotes", {"backmatter_endnotes"}, {"1col"}, 1),
-    ("backmatter_2up", {"backmatter_endnotes"}, {"2up", "2col"}, 1),
-    ("mixed_notes", {"mixed_notes"}, {"1col", "2up", "2col"}, 1),
-    ("no_notes_control", {"no_notes_control"}, {"1col", "2col", "2up"}, 1),
+    ("backmatter_endnotes", "backmatter_endnotes", "1col", 4),
+    ("backmatter_2up", "backmatter_endnotes", "2up", 2),
+    ("no_notes_control", "no_notes_control", "1col", 1),
 )
 
 
@@ -82,11 +79,11 @@ def _keys_in(obj, out: set[str]) -> None:
             _keys_in(v, out)
 
 
-def exclusions(library: nls.Library | None) -> tuple[set[str], set]:
+def exclusions(library: nls.Library | None, extra_manifests: Sequence[Path] = ()) -> tuple[set[str], set]:
     """(keys, bibliographic identities) of every work an earlier note-link set used."""
     maint = _maint()
     keys: set[str] = set()
-    for path in sorted(maint.glob("zotero-*note*.json")):
+    for path in [*sorted(maint.glob("zotero-*note*.json")), *extra_manifests]:
         _keys_in(json.loads(path.read_text()), keys)
     _keys_in(json.loads(SPLIT_MANIFEST.read_text())["splits"], keys)
     _keys_in(json.loads(SEALED.read_text()), keys)
@@ -134,21 +131,28 @@ def select(pools: list[list[dict]], keys: set[str], idents: set, library, *, see
                 scout.append(x)
     chosen: list[dict] = []
     short: list[str] = []
-    taken: set[str] = set()
-    for stratum, styles, layouts, count in QUOTAS:
-        pool = [x for x in scout if x["key"] not in taken
-                and x["cls"].get("note_style") in styles and x["cls"].get("layout") in layouts
-                and min_pages <= int(x["meta"].get("pages") or 0) <= max_pages
-                and not excluded(x["key"], keys, idents, library)]
-        picked = sorted(pool, key=lambda x: rank(seed, x["key"]))[:count]
-        if len(picked) < count:
-            short.append(f"{stratum}: {len(picked)} of {count}")
-        for x in picked:
+    taken_keys = set(keys)
+    taken_idents = set(idents)
+    for stratum, style, layout, count in QUOTAS:
+        pool = [x for x in scout if x["meta"].get("kind") == "book"
+                and x["cls"].get("note_style") == style and x["cls"].get("layout") == layout
+                and min_pages <= int(x["meta"].get("pages") or 0) <= max_pages]
+        picked = 0
+        for x in sorted(pool, key=lambda x: rank(seed, x["key"])):
+            if excluded(x["key"], taken_keys, taken_idents, library):
+                continue
             chosen.append({"work_key": x["key"], "stratum": stratum, "layout": x["cls"]["layout"],
-                           "pdf_pages": int(x["meta"]["pages"]), "bucket": x["meta"].get("bucket"),
+                           "note_style": style, "pdf_pages": int(x["meta"]["pages"]), "bucket": x["meta"].get("bucket"),
                            "kind": x["meta"].get("kind"), "year": x["meta"].get("year"),
                            "pool": x.get("pool", "vlm-localize scout")})
-            taken.add(x["key"])
+            taken_keys.add(x["key"])
+            if library is not None:
+                taken_idents.update(nls.identities(library.resolve(x["key"])[1]))
+            picked += 1
+            if picked == count:
+                break
+        if picked < count:
+            short.append(f"{stratum}: {picked} of {count}")
     return chosen, short
 
 
@@ -193,8 +197,8 @@ def _classify(pdf: Path, pages: int, workdir: Path) -> dict:
     env = {k: v for k, v in os.environ.items()
            if k not in {"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
                         "OPENROUTER_API_KEY", "HF_TOKEN"}}
-    cmd = [CLAUDE, "-p", "--model", SCOUT_MODEL, "--output-format", "text", "--allowedTools", "Read",
-           "--disallowedTools", "Bash,Edit,Write,WebFetch,WebSearch", "--add-dir", str(workdir)]
+    cmd = [CLAUDE, "-p", "--model", SCOUT_MODEL, "--output-format", "text", "--restricted",
+           "--strict-mcp-config", "--no-session-persistence", "--tools", "Read", "--allowedTools", "Read"]
     proc = subprocess.run(cmd, input=prompt, cwd=str(workdir), env=env, capture_output=True, text=True,
                           timeout=600)
     m = re.search(r"\{.*\}", proc.stdout or "", re.S)
@@ -205,9 +209,10 @@ def _classify(pdf: Path, pages: int, workdir: Path) -> dict:
             "symbols_seen": [str(s) for s in cls.get("symbols_seen") or []], "scout_pages": idx}
 
 
-def scout(out: Path, *, seed: str, max_candidates: int, min_pages: int, max_pages: int) -> int:
+def scout(out: Path, *, seed: str, max_candidates: int, min_pages: int, max_pages: int,
+          extra_manifests: list[Path]) -> int:
     library = open_library()
-    keys, idents = exclusions(library)
+    keys, idents = exclusions(library, extra_manifests)
     done = json.loads(out.read_text()) if out.is_file() else []
     have = {x["key"] for x in done}
     first_pool = {x["key"] for x in json.loads(SCOUT.read_text())}
@@ -230,7 +235,7 @@ def scout(out: Path, *, seed: str, max_candidates: int, min_pages: int, max_page
             pdf, meta = library.resolve(key)
         except ValueError:
             continue
-        if meta["kind"] not in ("book", "bookSection", "journalArticle") or not pdf.is_file():
+        if meta["kind"] != "book" or not pdf.is_file():
             continue
         try:
             pages, w, h = _pdf_info(pdf)
@@ -240,10 +245,9 @@ def scout(out: Path, *, seed: str, max_candidates: int, min_pages: int, max_page
             continue
         parent = library.attachments[key][0][2]
         year = _year(library.metadata.get(parent, {}))
-        want_2up = any(s.startswith(("2col", "backmatter_2up")) for s in short)
-        want_old = any(s.startswith(("symbol", "mixed")) for s in short)
-        # Spend the scout calls where the missing strata live: 2-up scans, or pre-1945 printing.
-        if not ((want_2up and w > h * 1.15) or (want_old and year is not None and year < 1945)):
+        want_2up = any(s.startswith("backmatter_2up") for s in short)
+        want_1col = any(s.startswith(("backmatter_endnotes", "no_notes_control")) for s in short)
+        if not (want_2up if w > h * 1.15 else want_1col):
             continue
         tried += 1
         with tempfile.TemporaryDirectory(prefix="w52-scout-") as td:
@@ -268,7 +272,9 @@ def main(argv=None) -> int:
     for name in ("select", "scout"):
         p = sub.add_parser(name)
         p.add_argument("--out", type=Path, required=True)
-        p.add_argument("--seed", default="w52-def-router-final-v2")
+        p.add_argument("--seed", default="w52-numbered-endnotes-v1")
+        p.add_argument("--exclude-manifest", type=Path, action="append", default=[],
+                       help="Earlier private panels outside the committed exclusion registries.")
         p.add_argument("--max-pages", type=int, default=450)
         p.add_argument("--min-pages", type=int, default=30,
                        help="whole-book note structure needs more than an offprint")
@@ -279,9 +285,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "scout":
         return scout(args.out, seed=args.seed, max_candidates=args.max_candidates, min_pages=args.min_pages,
-                     max_pages=args.max_pages)
+                     max_pages=args.max_pages, extra_manifests=args.exclude_manifest)
     library = open_library()
-    keys, idents = exclusions(library)
+    keys, idents = exclusions(library, args.exclude_manifest)
     pools = [json.loads(SCOUT.read_text())]
     if args.extra and args.extra.is_file():
         pools.append(json.loads(args.extra.read_text()))
@@ -295,10 +301,10 @@ def main(argv=None) -> int:
     args.out.write_text(json.dumps({"seed": args.seed, "max_pages": args.max_pages, "min_pages": args.min_pages,
                                     "excluded_keys": len(keys), "short_strata": short,
                                     "works": works}, indent=1) + "\n")
-    for w in works:
-        print(f"{w['work_key']} {w['stratum']:20s} {w['layout']:4s} pages={w['pdf_pages']} ({w['pool']})")
+    for stratum, _, _, _ in QUOTAS:
+        print(f"{stratum}: {sum(w['stratum'] == stratum for w in works)} shortlisted books")
     print("short:", short or "none")
-    return 0
+    return 1 if short else 0
 
 
 if __name__ == "__main__":

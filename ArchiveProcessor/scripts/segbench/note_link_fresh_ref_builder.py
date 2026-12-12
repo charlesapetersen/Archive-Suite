@@ -749,8 +749,10 @@ def verify_disjointness(
 
     def _register_pool(rows: Sequence[dict[str, Any]], pool_name: str) -> None:
         for r in rows:
-            wk = str(r.get("attachment_key") or r.get("work_key") or "?")
-            for ident in nls.identities(r):
+            wk = str(r.get("attachment_key") or r.get("work_key") or "").strip()
+            if not wk:
+                raise ValueError(f"{pool_name} work row missing attachment_key/work_key")
+            for ident in nls.identities(r | {"attachment_key": wk}):
                 existing_identities[ident] = f"{pool_name}:{wk}"
 
     _register_pool(train_works, "train")
@@ -1292,8 +1294,8 @@ def run_annotator_claude(
         target_page_hint=target_page_hint, use_read_file=True,
     )
     add_dirs = {str(rpath.parent)} | {str(Path(tp).resolve().parent) for tp in (target_page_hint or {}).values()}
-    cmd = [claude_bin, "-p", "--model", model, "--output-format", "text", "--allowedTools", "Read",
-           "--disallowedTools", "Bash,Edit,Write,WebFetch,WebSearch"]
+    cmd = [claude_bin, "-p", "--model", model, "--output-format", "text", "--restricted",
+           "--strict-mcp-config", "--no-session-persistence", "--tools", "Read", "--allowedTools", "Read"]
     for d in sorted(add_dirs):
         cmd.extend(["--add-dir", d])
     env = _subscription_env()
@@ -2380,7 +2382,7 @@ def build_parser() -> argparse.ArgumentParser:
                        help="Reading pair: the Gemini+GPT teacher-convention pair, or Claude Sonnet+Haiku")
     p_ann.set_defaults(func=_cmd_annotate_pages)
 
-    p_aud = sub.add_parser("render-audit-sheets", help="Render 100%-coverage visual audit sheets (red glyph + green note).")
+    p_aud = sub.add_parser("render-audit-sheets", help="Render full-coverage visual audit sheets (red glyph + green note).")
     p_aud.add_argument("--draft-json", required=True)
     p_aud.add_argument("--pdf", required=True)
     p_aud.add_argument("--pages-dir", required=True)
