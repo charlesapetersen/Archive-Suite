@@ -860,7 +860,7 @@ def public_segmentation():
                 "counts": score["counts"],
                 "metrics": score["metrics"],
                 "field": {m: score["metrics"][m] for m in ("pq", "kappa", "mndd", "mndd_per_100_pages")},
-                "subscription": {"windows": row["windows"], "returned_replies": row["returned_replies"],
+                "subscription": {"returned_replies": row["returned_replies"],
                                  "median_s": row["median_valid_seconds"], "spent_usd": run["spent_usd"]},
             }
     # W46.seg-adapt-curve-paid: the same Gemini windows with a box's k checked gaps as text examples. Scored with the

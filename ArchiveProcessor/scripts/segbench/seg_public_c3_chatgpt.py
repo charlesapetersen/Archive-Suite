@@ -112,7 +112,7 @@ def summarize(columns, requests, digests):
 
 
 def render(result):
-    from seg_card import TRUTH, card
+    from seg_card import card
 
     lines = [
         "# GPT-6.2 Sol segmentation on CREST and the Lincoln Papers", "",
@@ -126,6 +126,18 @@ def render(result):
         lines.append(f"| {box} | {row['windows']} | {c['pages_exact']}/{c['doc_pages']} "
                      f"({m['pages_in_exact_doc']:.1%}) | {c['false_splits']} | {c['false_merges']} | "
                      f"{c['tp']}/{c['truth_bounds']} | {m['pq']:.3f} | {m['kappa']:.3f} | {m['mndd']} |")
+    lincoln = result["boxes"]["Lincoln"]["score"]["metrics"]
+    prior = json.loads((public.MANIFESTS / "lincoln-scores.json").read_text())
+    claude = prior["models"]["window-cues-claude"]["metrics"]
+    lines += [
+        "",
+        f"On Lincoln, Sol put {lincoln['pages_in_exact_doc']:.1%} of pages in exact documents, "
+        f"compared with {claude['pages_in_exact_doc']:.1%} for Claude Sonnet 5.5 c1. Their exactness "
+        f"on resolved pages was {lincoln['pages_in_exact_doc_resolved']:.1%} and "
+        f"{claude['pages_in_exact_doc_resolved']:.1%}, respectively. Sol's boundary F1 was "
+        f"{lincoln['boundary_f1']:.3f} and its PQ was {lincoln['pq']:.3f}. Claude's boundary F1 "
+        f"was {claude['boundary_f1']:.3f} and its PQ was {claude['pq']:.3f}.",
+    ]
     lines += ["", "## Collection", ""]
     for box, row in result["boxes"].items():
         lines.append(f"- **{box}.** {row['windows']} valid windows from {row['returned_replies']} replies, "
@@ -139,18 +151,18 @@ def render(result):
     lines += ["", "[Public box selection and audit](public-segmentation.md). "
               "[Other hosted runs](seg-lincoln-gateway.md).", ""]
     lines += card(
-        truth=TRUTH,
+        truth="The initial audit checked every supplied page against the ten document rules. The frozen manifests "
+              "incorporate the owner's rulings on disputed gaps. Four unsure gaps on CREST and three on Lincoln "
+              "are excluded from the boundary counts. Exact-document scores use each route's own call at those gaps.",
         selection="All 132 windows across the two frozen public boxes, covering 128 CREST pages and 261 "
                   "Lincoln Papers pages. Seven-page windows at stride three with the existing short end windows.",
         comparison="Prompt c3 adds the article-within-issue rule to the established c1 request. Each request "
                    "uses the backed-up 1600-pixel benchmark thumbnails in page order with cached Apple Vision text. "
-                   "No truth labels or catalogue counts are supplied. The public scorer combines overlapping "
-                   "gap votes and uses the model's photo labels. Existing Claude and Gemini rows use their own "
-                   "prompts and routes, so their differences do not isolate model choice.",
-        noise="One validated collection per window. No GPT rerun or sampling interval was measured. "
+                   "Truth labels and catalogue counts stay with the scorer. It combines overlapping gap votes "
+                   "and uses the model's photo labels. Existing Claude and Gemini rows vary in prompt and route.",
+        noise="One validated collection per window gives a single-run estimate. "
               "Response time is end-to-end CLI time for a successful reply.",
-        scope="These two selections measure document segmentation on the supplied pages. The scores do "
-              "not estimate performance on the owner's collections or change any app routing or review level.",
+        scope="These two selections measure document segmentation on the supplied public pages.",
     )
     return "\n".join(lines)
 
