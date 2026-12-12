@@ -40,7 +40,10 @@ TRANSIENT_FAILURES = {"error", "exception", "partial", "region-error", "region-t
 TRANSIENT_ATTEMPTS = 2
 FAILURE = re.compile(r"[a-z-]{1,24}")
 FAILURE_FIELDS = {"sha256", "route", "model", "cluster", "failed"}
-CHUNK_BYTES = 16 * 1024 * 1024
+# The CLI sends each part as one base64 JSON body that must leave the Mac within its 30 s write limit, so a 16 MiB
+# part needed about 0.73 MB/s and failed on a congested uplink ("The write operation timed out", 2026-12-11 16:49).
+# 4 MiB needs about a quarter of that, for about 1 s more per part in CLI start-up.
+CHUNK_BYTES = 4 * 1024 * 1024
 # Seconds before the second and third tries of a failed upload.
 UPLOAD_RETRY_WAITS = (5, 15)
 PROXY_TOKEN = re.compile(r"(token=)[^&\s'\"]+")
