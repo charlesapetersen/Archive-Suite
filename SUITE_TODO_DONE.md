@@ -22545,3 +22545,8 @@ No migration written: nothing to migrate.
   <!-- /W50.rc3-fix-delta-review -->
 - [x] **`W50.beta-mutation-rerun` — Rerun the mutation sample at the current code [S]** · §Closed Beta operations and the 1.1 fold-in — W50.beta (owner, 2026-12-09) (lane: suite) (uses: build) · **SHIPPED 2026-12-13 (this commit).** Reran the four mutation samples at HEAD and added six approved-destination writer mutants (C13–C18) with scratch-only `ApprovedDirectoryTests`. Kill counts: ArchiveCore **18/18**, ArchiveProcessor **13/13**, ArchiveNotes **12/12**, and ArchiveReader **13/13**. Notes N01 and N03 reached the runner's 1,500-second timeout with changed object hashes and are counted as killed; all other mutants failed their tests, and no mutant survived. The temporary production edits were restored after every run; only the mutation driver and ArchiveCore tests changed. No migration written: nothing to migrate.
   <!-- /W50.beta-mutation-rerun -->
+
+### W49.proc-arch-review · 2026-12-13 · delta through `7929f1177`
+
+Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the two previous Claude passes. S-276–S-289 have 11 independent verification items and three cases covered by existing note-link work. Two note-link cases were observed on generated pages. The four architecture checks passed. No paid requests or benchmark cache were used. [Review record](old/W49.proc-arch-review-20261213-7929f1177.md).
+<!-- /W49.proc-arch-review-20261213-7929f1177 -->

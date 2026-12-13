@@ -3378,3 +3378,101 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** the interrupted-run and paid-batch journals bind their persisted identity to standardized input paths (and settings/results), not to the archive marker, root instance, file inode or source bytes. `resumeRun` and `resumeBatch` accept a journal whose path-only fingerprint still matches after a file or archive is replaced at that path, then reconstruct jobs from those URLs and can materialize the saved OCR result, tags or catalogue output for the wrong archive. The mixed-PDF journal is a separate control: its source digests are checked and is not part of this suspect.
 - **Would confirm it:** create a scratch interrupted or paid journal for archive A, replace the input with archive B at the same path without changing the journal, and invoke the corresponding Resume action. Confirmed if self-consistency passes and processing reads or writes B, rather than refusing with a source-identity mismatch. Keep controls for unchanged input, changed bytes at the same path, and a journal whose settings/results were tampered with.
 - **Status:** `open` — verification queued as `W50.rc3-proc-s275-verify`.
+
+### S-276 · A previously received relay photo can lose its last recoverable copy after a Wi-Fi move
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** FileRelayReceiver.scanOnce handles a matching processed fingerprint before it consults CaptureSession.supersedingGroup. With source deletion enabled it can renew the receipt and delete the replayed JPEG although the new group’s backup has gone missing. The S-257 test starts with an old relay object that has never been scanned, so it reaches the byte comparison.
+- **Verify** On a scratch local relay accept the old group first, move the page over Wi-Fi, and keep the session resumable with another page. After relaunch replay the old object, with the replacement present and then missing. Require recoverable original bytes and no fresh acknowledgment in the missing case. Compare against the existing unprocessed-object control.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s276-verify`.
+
+### S-277 · An interrupted run with a saved Finder-based page classification can lose Resume after an update
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** Before e6b8e298b, a routed clipping could store `finder_tag` in `PageReaderPlan.Entry.kind.source`. `PageKind.init(from:)` still decodes `Source` strictly, but the raw value was removed. `loadPendingRun` therefore can reject the whole record, including readings already paid for. `checkForPendingBatch` initially preserves an unreadable file. Also check the standard Start guard, which tests whether decoding succeeds.
+- **Verify** Create a valid fingerprinted journal with the earlier app on scratch input and a stub reader, with one completed page and one pending. Open it after the update and inspect Resume, the frozen reader, and the number of requests. An attempted new run must preserve the old journal until explicit dismissal. Compare a classifier-sourced journal and a fresh run under the new tag-independent rule.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s277-verify`.
+
+### S-278 · Stop can promise Resume Run during a review that has no recovery record
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** The S-186 `ReviewStopButton` tells every operator the pages already read can be resumed. A fresh `preOCRedInput` run calls `performPreOCRedProcessing` before any `PendingRun` is created. It reaches the shared review sheets, whereas `OCRProcessor.cancel()` can retain only recovery state that exists. Its collection run record stores settings and does not supply Resume Run.
+- **Verify** Use a generated searchable PDF with a preclassified page in an off-screen pre-OCRed run that reaches Confirm Box & Folder Labels. Compare the Stop confirmation with the actual recovery control after stopping. Repeat with a journalled ordinary run, and check Keep Working in both. The confirmation should describe what the operator can recover on each route.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s278-verify`.
+
+### S-279 · Processing History can count one Qwen read when a page needed two paid requests
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** After 43ee00da4 the compatible client sets `providerRequestCount` to two after a retry. `PageReaders.Measured` uses it for `dollars`, but `performOCRCallUntracked` takes only `.detail`. `RunHistorySnapshot.makeRun` adds base, second-reader and routing/layout estimates. The refusal and escalation paths can also calculate a single second-reader cost. The paid-request ledger accounts for admissions separately.
+- **Verify** Use two stub replies (cut off, then success) for one direct Qwen page and one Gemini refusal recovered by Qwen. Inspect the saved History estimate and the paid-request meter against a successful one-request control at the same model price. Use the batch refusal collector as a parity check. No paid requests are needed.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s279-verify`.
+
+### S-280 · Processor can offer a new helper download while the previous working copy is still in staging
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** S-185 restores an interrupted replacement in `ModelDownloads.sweep`. The only production caller found is the standalone app’s `DownloadRunner`. Processor’s `NewspaperLayout`, `ScanNewspaperLayout` and `HandPlacer` checks look at the final location. Also, both `install` and `sweep` ignore a failed restore move before cleaning staging.
+- **Verify** In a private model home, leave a working fixture in `.download-…/replaced-Runtime` at the recorded interruption point. Use Processor’s normal availability/download entry point offline and check that the working copy is recovered. Simulate one refused restore and require that copy to survive for retry. Controls should retain a concurrent winner and an unrelated live download.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s280-verify`.
+
+### S-281 · The endnote replay can skip a reference above the Notes heading
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** In `PrintedNoteLinks.linkSingleSequence`, the matcher accepts markers above the heading on the opening Notes page. `BackmatterScope.bodyPages` ends before that page, so `scopedTargets` cannot offer it to the optional marker pass. On a generated six-page book the shipped matcher linked markers on pages 0, 1 and 5 to definitions on page 5. After removing just marker 3 from page 5, `backmatterRouting` offered label 3 on pages 1–4 only (zero-based). The router currently feeds the experiment.
+- **Verify** Extend `PrintedNoteLinkDefinitionTests` with a single-column book whose last body paragraph and Notes heading share a physical page. Verify that a missing marker above that heading is eligible, references in the definitions below stay excluded from marker matching, and a page containing only notes adds no gratuitous body search. Use the exact replay’s `endnote-targets` path as well.
+- **Status** `open` · Tracked in `W52.proc-note-link-def-and-router` with its existing scope and dependencies.
+
+### S-282 · The Advisor can describe a deliberate speed trade-off as a measurement tie
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** `SettingsSolver.explain` distinguishes an under-floor difference from a faster pick inside the operator’s one-point preference. `SettingsSheetModel.Words.why` rewrites both as “within the measurements’ margin of error,” and `SettingsAdvisorSheet` renders the rewritten reason. If the faster option also costs more, the solver’s unequal-price branch can call it cheaper.
+- **Verify** Drive the existing S-256 fast-reader example (0.75 points behind, 0.5-point floor) through the card shown in the Advisor. Check that the displayed reason names the chosen speed trade-off. Include a true tie and a faster but more expensive option. Verify that the selected reader stays correct.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s282-verify`.
+
+### S-283 · Advanced Settings can quote obsolete scores for the on-device reader
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** The shipped `apple-fm-27` row and `r1-foundation.md` use strict scores of 42.7 for the on-device reader and 83.2 for Apple Vision. `settings_routes.py` still emits 42.4 and 83.1 in the lower-scoring explanation. `SettingsAdvanced.why` presents it and `SettingsTabsTestDriver` pins the old prefix.
+- **Verify** Generate the row from the existing measurement and compare the two figures in the Advanced reason to the strict scores for the same pages. Check that other Advanced reasons still describe their own route. No benchmark rerun is needed.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s283-verify`.
+
+### S-284 · The recovery notice can continue asking for a photo after a matching resend restored it
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** `CaptureSession.init` takes a snapshot of damaged folders for `LiveCaptureView`. After a byte-matching resend, `ingest` can durably restore the missing roster entry but does not update that list. The S-261 check inspects a newly constructed session after recovery.
+- **Verify** Extend the S-261 scratch stale-roster fixture. Inspect `damagedManifestSessions` and the notice in the same session after a matching resend. A conflicting resend and a different still-damaged session must continue to show the warning.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s284-verify`.
+
+### S-285 · A held capture session can replace a damaged manifest after its recovery copy failed
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** In `CaptureSession.latestUnprocessedSession`, an Android drain hold keeps the old session active. If saving the damaged manifest beside the original fails, the catch logs it and still returns the folder for reuse. A later successful manifest write can replace the only copy of the damaged record. The S-260 evidence checks successful preservation.
+- **Verify** Use the S-260 scratch Android hold with a damaged manifest. Refuse only publication of its recovery copy, allow a later ordinary manifest save, and compare the original evidence bytes and photos before and after. Check that an existing good evidence copy is preserved and recovery can proceed when storage accepts the copy.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s285-verify`.
+
+### S-286 · The missing-photo warning can ask for a retake after the Mac already received the photo
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** Android `CaptureViewModel` and iOS `CaptureQueue.restore` include `needsResend` photos in the missing-file notice. An uploaded page can need a resend of edited metadata while its original bytes are safe on the Mac. A lost acknowledgment can leave the phone uncertain about receipt as well. Both apps assert the page never reached the Mac.
+- **Verify** Restore a synthetic uploaded page with updated tags awaiting resend and its phone JPEG missing, keeping a confirmed Mac copy. Compare the notice with a never-sent page and a lost acknowledgment. The message should distinguish confirmed receipt from unknown receipt and indicate when the metadata update is missing.
+- **Status** `open` · Independent failing-test-first verification in `W49.comp-s286-verify`.
+
+### S-287 · The new Live Capture recovery notice may be hard to read in Light appearance
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** `LiveCaptureView` gives the recovery notice orange callout text on a ten-percent orange background. The earlier Processor contrast pass measured orange text on a different Light surface at 2.12:1. The S-261 VM test checks the new notice’s accessibility value and button, but does not measure these pixels.
+- **Verify** Use the S-261 off-screen fixture in Light appearance and measure the explanatory text against its actual background with the project’s existing 4.5:1 check. Repeat in Dark and with no damaged session. Clear if the new notice meets the threshold.
+- **Status** `open` · Independent failing-test-first verification in `W49.proc-s287-verify`.
+
+### S-288 · An article’s Notes heading can hide an unrelated footnote on the other half of a scan
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** `articleEndnotes` marks the physical scan as a Notes page if one column contains a Notes section. `footnoteBody` then drops both halves. In a generated two-article book, adding definitions 2 and 3 on the left of scan 2 produced four article links but removed its independent right-side local link for note 1. The same right side linked in the one-heading book and on the isolated spread.
+- **Verify** Combine the two-article and two-up fixtures in `PrintedNoteLinkDefinitionTests`. Keep the right side byte-for-byte identical while toggling the first article’s Notes heading and definitions on the left. Require the four correct article links and the right-side same-page link together. This belongs to the owner’s existing post-2.0 footnote work.
+- **Status** `open` · Tracked in `W52.note-link-footnotes` with its existing scope and dependencies.
+
+### S-289 · An ambiguous bare footnote number can fall back to a competing raised number
+
+- **Raised** 2026-12-13 · W49.proc-arch-review · Codex GPT-6.2 Astra at `7929f1177`.
+- **Where and effect** `PrintedNoteLinks.anchor` uses `resolved` to distinguish a bare number in the text from a different raised OCR label. In the strict scan, if both are plausible body markers and `resolved` returns nil, execution reaches the unconditional raised-label return. The punctuated-label branch returns the ambiguous result directly.
+- **Verify** On a ruled page provide body markers 24 and 28, note text beginning “28 With” and an overlapping raised OCR label 24. Compare the resulting link to the punctuated form and to controls with only one plausible marker. A link to the wrong marker would confirm the suspect. This belongs to the existing post-2.0 footnote work.
+- **Status** `open` · Tracked in `W52.note-link-footnotes` with its existing scope and dependencies.
