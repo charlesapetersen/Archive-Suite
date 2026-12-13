@@ -1070,7 +1070,7 @@ PaddleOCR-VL 1.6 4-bit reader:
 - **The kind gate reads all 19 whole on the owner's files.** Their `Clippings` Finder tag makes the kind `clippings`,
   which `usesRegions` never plans; untagged, the column rule's 200-line floor still passes only 2 of 19 (median 118
   lines). PP-DocLayoutV3's plan scores 76.0 against 57.3 for the whole page (+18.7 [+6.8, +31.8], an upper bound since
-  the bench loop has no repetition guard); `segbench-results/newspaper-photo-kind-gate.md` (queued: W52.newspaper-clipping-column-gate).
+  the bench loop has no repetition guard); `segbench-results/newspaper-photo-kind-gate.md` (accepted: W52.newspaper-clipping-column-gate shipped the tag-free narrow-clipping shape route; human re-fit queued: W46.newspaper-recheck-human).
 - **Four of 19 fail the quad's confidence check on the app's upright image and are read whole.** S-239 traced
   n033 to the image decode used by the benchmark. Vision scored the same corners 0.00 on the app's upright
   image and 0.99 on the stored-pixel decode. Using the no-quad plan where the quad fails ties on the clippings
@@ -1158,8 +1158,8 @@ the status explains that the change applies to the working list and the PDF stil
   read faithfully, then one ten-word phrase repeated to the 16,384th token. The transcription fits in 8,192 tokens, so
   the beta keeps the 8,192 limit, and such a page fails, as every cut-off reply does. See the
   [rerun scores and meter](segbench-results/post-read-flag-newspaper-27b-token-room.json) and the
-  [diagnostic](segbench-results/diag-newspaper-27b-cutoff.md). Whether to stop the loop and re-read once with a
-  repetition penalty is the owner's call (asked: W46.newspaper-27b-loop-reread-owner-ok).
+  [diagnostic](segbench-results/diag-newspaper-27b-cutoff.md). Owner, 2026-12-13 (decisions pass): approved loop
+  recovery as a beta-freeze exception; shipped in `W46.newspaper-27b-loop-reread` below (accepted: fixed history, W46.newspaper-27b-loop-reread).
 - The beta now treats a repeated Qwen3.6 27B OpenRouter reply, including a reply reported as `stop` after a detected
   repetition loop, as a failed reading and makes one retry with `repetition_penalty` 1.05 and `frequency_penalty` 0.1.
   The retry is limited to the pinned `qwen/qwen3.6-27b` route, is counted in the page estimate and persisted request

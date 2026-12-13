@@ -49,7 +49,7 @@ and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
   reads cleanly again. [Regression evidence](../verification/SUSPECTS.md#s-149--an-open-sqlite-index-can-report-failed-searches-as-no-matches).
   (accepted: fixed by W50.rc2-reader-s149-verify)
 - Near-spelling suggestions and result snippets still read without that check, so over a damaged index they can
-  quietly offer nothing; the hit list itself is checked first. (queued: W50.rc3-variant-silent-success)
+  quietly offer nothing; the hit list itself is checked first. (accepted: audited by W50.rc3-variant-silent-success on 2026-12-12 — suggestions and delayed snippets do not suppress the ranked hit set, no S1/S2)
 
 ## FIXED (W50.rc2-reader-s146-verify, 2026-12-09) — Zotero export could follow a swapped folder into the archive
 
