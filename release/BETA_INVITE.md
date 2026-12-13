@@ -12,14 +12,17 @@ phone so we can share the right installer. We’ll send the private downloads an
 
 ## Try one small piece of research
 
-1. Open the Mac installer from the organizer and drag the three apps into **Applications**.
+1. Open the Mac installer from the organizer and drag just the three apps into **Applications**
+   (you can ignore **Agent Tools**, which is only for optional AI agent setup).
    If you’re trying a phone, follow the organizer’s TestFlight invitation on iPhone or open the
    supplied installer on Android. Stop and tell us if your device blocks an install.
 2. Use the [Quick Start](../docs/QUICK_START.md) and the
-   [practice scans](../docs/sample-mini-archive.zip?raw=true) to make a searchable document,
+   [practice scans](../docs/sample-mini-archive.zip?raw=true) (if these files were sent alongside
+   this invitation, open the supplied copies directly) to make a searchable document,
    find a word in Reader, and write a note that opens the source page. Try a few pages of your
    own if you like. Keep originals safe and work from copies you’re allowed to use.
-3. Send one report per issue through **your private report link** (below). A successful step or
+3. Send one report per issue through **your private report link** (below) rather than **Help ▸
+   Report a Bug / Send Feedback…**. A successful step or
    a confusing moment that you managed to get past is worth recording too.
 
 **Your private report link** · ______ *(the organizer puts each tester's own link here)*
@@ -39,7 +42,7 @@ link to yourself.
 - Could I continue? If so, how? · ______
 - Screenshot or troubleshooting file, if safe to share · ______
 
-To save the app’s troubleshooting file, choose **Help ▸ Export Logs…** in the affected Mac app,
-pick a location in the save window, and attach the saved file. It holds the app’s recent messages,
-not your documents. The words on a warning are often enough. Keep unpublished scans and personal
-information out of screenshots and attachments.
+To save the app’s troubleshooting file, choose **Help ▸ Export Logs…** in the affected Mac app.
+In the **Export Diagnostics Log** save window, pick a location and attach the dated `.log` file it
+creates. It holds the app’s recent messages, not your documents. The words on a warning are often
+enough. Keep unpublished scans and personal information out of screenshots and attachments.

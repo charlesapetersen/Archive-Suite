@@ -3478,3 +3478,38 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where and effect** `PrintedNoteLinks.anchor` uses `resolved` to distinguish a bare number in the text from a different raised OCR label. In the strict scan, if both are plausible body markers and `resolved` returns nil, execution reaches the unconditional raised-label return. The punctuated-label branch returns the ambiguous result directly.
 - **Verify** On a ruled page provide body markers 24 and 28, note text beginning “28 With” and an overlapping raised OCR label 24. Compare the resulting link to the punctuated form and to controls with only one plausible marker. A link to the wrong marker would confirm the suspect. This belongs to the existing post-2.0 footnote work.
 - **Status** `open` · Tracked in `W52.note-link-footnotes` with its existing scope and dependencies.
+
+### S-290 · Spurious "Printed note links may be incomplete" warning on the Quick Start sample broadside
+
+- **Raised** 2026-12-13 · W50.beta-cold-read · Gemini + Codex (`gpt-6.2-sol`) at `ffb1833bf`.
+- **Where and effect** Processing `01 Gettysburg Address - printed broadside.jpg` (a single-page printed broadside with no footnotes) in Archive Processor finishes with: `Printed note links may be incomplete or go to the wrong note in 1 output PDF (01 Gettysburg Address - printed broadside.jpg: PDF page 1 could not be read). Re-run it to try again.` The output PDF opens and searches normally in Reader, so this warning alarms first-time testers and tells them to re-run a healthy document.
+- **Verify** Reproduce on scratch with `01 Gettysburg Address - printed broadside.jpg` (both Apple Vision `.accurate` and `.fast` / VM mode where applicable), trace why `PrintedNoteLinks` reports `PDF page 1 could not be read` on a single-page broadside, fix the false warning (or skip printed-note linking cleanly when no note structure exists / page read fails benignly), and add a regression test.
+- **Status** `open` · Queued as `W50.beta-cold-read-s290-verify` (S2).
+
+### S-291 · Copy Archive Link after ⌘F in Reader targets extracted-text page 2 while footer reads `1 of 1`
+
+- **Raised** 2026-12-13 · W50.beta-cold-read · Codex (`gpt-6.2-sol`) at `ffb1833bf`.
+- **Where and effect** In Archive Reader's side-by-side viewer on a single-page processed PDF, pressing `⌘F`, searching for a word (e.g., `people`), dismissing Find, and choosing `Edit ▸ Copy Archive Link to This Page` copies an `archivereader://` link pointing to PDF page 2 (the extracted text page) even though the viewer footer reads `1 of 1`. Pasting that link into Archive Notes previews the extracted text page instead of the scan image unless the user explicitly clicks the scan pane first.
+- **Verify** Reproduce in Reader's side-by-side viewer on a 2-page (1-scan + 1-extracted-text) processed PDF: search via `⌘F`, dismiss Find, invoke `Copy Archive Link to This Page`, and check the copied page number vs the visible logical page (`1 of 1`). Fix so `Copy Archive Link to This Page` targets the scan page (or stays consistent with the displayed logical page) after Find, and add a regression test.
+- **Status** `open` · Queued as `W50.beta-cold-read-s291-verify` (S3).
+
+### S-292 · OCR Failures sheet shows raw Objective-C error, irrelevant API-key hint for Apple Vision, and `file(s)` pluralization
+
+- **Raised** 2026-12-13 · W50.beta-cold-read · Gemini + Codex (`gpt-6.2-sol`) at `ffb1833bf`.
+- **Where and effect** When Apple Vision OCR fails in Archive Processor, the **OCR Failures** sheet displays raw `(Foundation._GenericObjCError error 0.)`, suggests checking `"your key in Settings › Accounts"` even though the run used on-device Apple Vision (no API key), and uses mechanical `1 file(s)` / `Retry 1 File(s)` pluralization.
+- **Verify** Drive the OCR Failures sheet / error formatter with an on-device Apple Vision failure (1 file and >1 files): confirm human-readable error messaging (no raw `Foundation._GenericObjCError`), no `"Settings › Accounts"` / API-key suggestion when the backend is Apple Vision, and proper singular/plural strings (`1 file` / `Retry 1 File` vs `2 files` / `Retry 2 Files`), with unit/UI regression tests.
+- **Status** `open` · Queued as `W50.beta-cold-read-s292-verify` (S3).
+
+### S-293 · Archive Notes formatting toolbar Blockquote button has accessibility description `"Lyrics"`
+
+- **Raised** 2026-12-13 · W50.beta-cold-read · Gemini at `ffb1833bf`.
+- **Where and effect** In Archive Notes' note-editor formatting toolbar, the Blockquote button exposes accessibility description `"Lyrics"` (`AXButton desc="Lyrics"`), likely inherited from an SF Symbol default label.
+- **Verify** Inspect the formatting toolbar Blockquote button in Archive Notes (code + accessibility/UI test), set an explicit accessibility label/description (`"Blockquote"` or `"Quote"` matching its tooltip/menu title), and add a regression check.
+- **Status** `open` · Queued as `W50.beta-cold-read-s293-verify` (S4).
+
+### S-294 · Inconsistent Help menus across the suite; Processor's `Handbook` opens raw GitHub Markdown
+
+- **Raised** 2026-12-13 · W50.beta-cold-read · Gemini + Codex (`gpt-6.2-sol`) at `ffb1833bf`.
+- **Where and effect** Archive Processor's `Help` menu includes `Handbook`, which opens raw GitHub Markdown (`ArchiveProcessor/REFERENCE.md`) in Safari, whereas Archive Reader and Archive Notes have no `Handbook` or Help guide item in their `Help` menus at all.
+- **Verify** Audit the `Help` menu across all three Mac apps (Processor, Reader, Notes) and unify their user-facing Help/Quick Start entries so every app offers a consistent, historian-friendly help destination rather than a developer-facing raw GitHub Markdown file in only one app; add a regression check.
+- **Status** `open` · Queued as `W50.beta-cold-read-s294-verify` (S3).

@@ -22658,3 +22658,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W49.proc-s287-verify — Measure the recovery warning’s Light-mode contrast [S · S4]** · §Processor — W49 · SHIPPED 2026-12-13 (this commit)
   Confirmed and fixed S-287: LiveCaptureView recovery notice measured 2.13:1 in Light mode; switched notice text/button to primary foreground with orange warning icon, verified in off-screen VM at 14.07:1 Light / 9.91:1 Dark.
   <!-- /W49.proc-s287-verify -->
+
+- [x] **W50.beta-cold-read — Context-free reading of the invitation and Quick Start from the DMG [M]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Consolidated two independent context-free cold-read passes (Gemini + Codex `gpt-6.2-sol`) on clean `archive-gui-runner` Tart VMs with `ArchiveSuite-1.0.0-local.1-local-test.dmg` (`1.0.0-local.1 (5286)` at `ffb1833bf`). Wrote evidence report [`verification/evidence/beta/W50.beta-cold-read.md`](verification/evidence/beta/W50.beta-cold-read.md), fixed all wording/docs findings directly in `release/BETA_INVITE.md` and `docs/QUICK_START.md`, verified `Help ▸ Report a Bug / Send Feedback…` on `-local.1` matches `W50.beta-report-button` (`AppDiagnostics.swift`), and filed 5 confirmed app/UI suspects (`S-290`–`S-294`) queued as `W50.beta-cold-read-s290-verify`..`W50.beta-cold-read-s294-verify`.
+  <!-- /W50.beta-cold-read -->
