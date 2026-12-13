@@ -9,16 +9,19 @@ import random
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageOps
 import pymupdf
 
-from inventory import atomic_json, finder, fingerprint
+from inventory import atomic_json, finder, fingerprint, identity
 
 PACK_EDGE = 2048
 CLASSIFY_BATCH = 96
 CLASSIFY_TIMEOUT = 360
+NATIVE_TIMEOUT = 1800
+ASSEMBLY_SECONDS_PER_PAGE = 120
 
 
 def read_checkpoint(state):
@@ -29,12 +32,31 @@ def native(tool, state, operation, value):
     with tempfile.TemporaryDirectory(dir=state) as directory:
         request = Path(directory) / "request.json"
         atomic_json(request, value)
-        timeout = CLASSIFY_TIMEOUT if operation == "classify" else 1800
-        try:
-            result = subprocess.run([tool, "--corpus-conversion", operation, request],
-                                    capture_output=True, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(f"Processor {operation} timed out. Completed checkpoints remain available.") from None
+        command = [tool, "--corpus-conversion", operation, request]
+        timeout = CLASSIFY_TIMEOUT if operation == "classify" else NATIVE_TIMEOUT
+        attempts = 1
+        if operation == "assemble":
+            pages = max(1, len(value.get("pages", ())))
+            timeout = min(NATIVE_TIMEOUT, ASSEMBLY_SECONDS_PER_PAGE * pages)
+            retry_paths = (request.parent, Path(value["root"]))
+            retry_identity = tuple(identity(path) for path in retry_paths)
+            attempts = 2
+        for attempt in range(attempts):
+            try:
+                result = subprocess.run(command, capture_output=True, timeout=timeout)
+                break
+            except subprocess.TimeoutExpired:
+                if attempt + 1 == attempts:
+                    raise RuntimeError(
+                        f"Processor {operation} timed out. Completed checkpoints remain available."
+                    ) from None
+                if None in retry_identity or tuple(identity(path) for path in retry_paths) != retry_identity:
+                    raise RuntimeError(
+                        "Processor assembly timed out and its directories changed. Revalidate before resuming."
+                    ) from None
+                # subprocess.run has killed and reaped the timed-out child. The exact same
+                # operation ID lets the native pair filer recover or verify its existing writes.
+                print("Processor assembly timed out. Retrying the same pair once.", file=sys.stderr, flush=True)
         if result.returncode:
             status = (f"killed by signal {-result.returncode}" if result.returncode < 0
                       else f"exited with status {result.returncode}")

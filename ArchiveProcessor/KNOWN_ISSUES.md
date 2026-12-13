@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## MITIGATED (2026-12-13) — Apple Vision can stall during offline corpus assembly
+
+Both serial and parallel W49 assembly have stopped inside Apple Vision while placing the PDF text layer. The offline converter now gives each native assembly attempt two minutes per page, up to 30 minutes, and retries a timeout once with the same filing request. A changed request or output directory requires a fresh run through preflight. A second timeout stops the slice so it can resume from verified receipts. The synthetic pilot injected a timeout after native publication and verified the replayed pair, all six PDF/A-2b outputs, and source preservation.
+
 ## FIXED (2026-12-12) — Live Capture could leave an acknowledged page out of sight after manifest damage
 
 - When a session's saved capture roster is damaged after the phone has retired its copy, the Mac cannot rebuild the page's document and order, and it does not guess them. Launch now reports the session in a lasting Live Capture notice with Show in Finder, and leaves the photo and damaged roster untouched for recovery by hand. [Verification record](../verification/evidence/capture/W50.rc3-proc-s260-verify.md) (accepted: fixed by W50.rc3-proc-s260-verify)

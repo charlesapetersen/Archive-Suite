@@ -13,7 +13,8 @@ from PIL import Image
 from assemble import preflight_output
 from convert import estimate, estimate_vision_fallback, measured_projection, model_need, pilot_scope, transcribe
 from pages import (
-    CLASSIFY_TIMEOUT, classify_batch, load_vision_fallback, native, page_calls, prepare_vision_fallback, recheck_unknown,
+    ASSEMBLY_SECONDS_PER_PAGE, CLASSIFY_TIMEOUT, NATIVE_TIMEOUT, classify_batch, load_vision_fallback,
+    native, page_calls, prepare_vision_fallback, recheck_unknown,
 )
 import rolling
 from inventory import label_kind, private_destination
@@ -21,13 +22,60 @@ from test_rolling import page
 
 
 class ScopeTest(unittest.TestCase):
+    def test_native_assembly_replays_the_exact_request_after_a_timeout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            value = {"operationID": "unchanged", "root": str(state), "pages": [{}]}
+            requests = []
+
+            def run(command, *, capture_output, timeout):
+                self.assertTrue(capture_output)
+                self.assertEqual(timeout, ASSEMBLY_SECONDS_PER_PAGE)
+                requests.append((command[-1], json.loads(command[-1].read_bytes())))
+                if len(requests) == 1:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                return subprocess.CompletedProcess(command, 0, stdout=b'{"physicalPages": 2}', stderr=b"")
+
+            with patch("pages.subprocess.run", side_effect=run), patch("sys.stderr"):
+                self.assertEqual(native("scratch", state, "assemble", value), {"physicalPages": 2})
+            self.assertEqual(requests, [(requests[0][0], value)] * 2)
+            self.assertEqual(list(state.iterdir()), [])
+
+    def test_native_assembly_stops_after_two_timeouts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            expired = subprocess.TimeoutExpired("scratch", NATIVE_TIMEOUT)
+            with patch("pages.subprocess.run", side_effect=expired) as run, patch("sys.stderr"):
+                with self.assertRaisesRegex(RuntimeError, "assemble timed out"):
+                    native("scratch", state, "assemble", {"root": str(state), "pages": [{}] * 40})
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual([call.kwargs["timeout"] for call in run.call_args_list], [NATIVE_TIMEOUT] * 2)
+            self.assertEqual(list(state.iterdir()), [])
+
+    def test_native_assembly_requires_revalidation_if_the_destination_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            output = state / "output"
+            output.mkdir()
+
+            def run(command, *, capture_output, timeout):
+                output.rename(state / "previous-output")
+                output.mkdir()
+                raise subprocess.TimeoutExpired(command, timeout)
+
+            with patch("pages.subprocess.run", side_effect=run) as attempt:
+                with self.assertRaisesRegex(RuntimeError, "directories changed"):
+                    native("scratch", state, "assemble", {"root": str(output), "pages": [{}]})
+            attempt.assert_called_once()
+
     def test_native_signal_is_reported_even_without_stderr(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
             interrupted = subprocess.CompletedProcess(["scratch"], -9, stdout=b"", stderr=b"")
-            with patch("pages.subprocess.run", return_value=interrupted):
+            with patch("pages.subprocess.run", return_value=interrupted) as run:
                 with self.assertRaisesRegex(RuntimeError, "Processor assemble killed by signal 9"):
-                    native("scratch", state, "assemble", {})
+                    native("scratch", state, "assemble", {"root": str(state), "pages": [{}]})
+            run.assert_called_once()
             self.assertIn("Processor assemble killed by signal 9", (state / "native-errors.log").read_text())
 
     def test_native_status_survives_an_unwritable_log(self):
@@ -37,7 +85,7 @@ class ScopeTest(unittest.TestCase):
             failed = subprocess.CompletedProcess(["scratch"], 1, stdout=b"", stderr=b"private detail")
             with patch("pages.subprocess.run", return_value=failed):
                 with self.assertRaisesRegex(RuntimeError, "Processor assemble exited with status 1"):
-                    native("scratch", state, "assemble", {})
+                    native("scratch", state, "assemble", {"root": str(state), "pages": [{}]})
 
     def test_classification_uses_a_bounded_native_call(self):
         with tempfile.TemporaryDirectory() as directory:
