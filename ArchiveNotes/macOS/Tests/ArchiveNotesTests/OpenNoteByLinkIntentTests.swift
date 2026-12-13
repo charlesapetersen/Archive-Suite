@@ -7,6 +7,34 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct OpenNoteByLinkIntentTests {
+    @Test func generatedShortcutParametersOnlyRouteParsedNoteDestinations() async throws {
+        let bridge = NotesShortcutBridge.shared
+        let previousRouter = bridge.router
+        let router = NotesDeepLinkRouter()
+        bridge.router = router
+        defer { bridge.router = previousRouter }
+
+        let seed: UInt64 = 0x50C3_0530
+        var rng = NoteFuzzRNG(seed: seed)
+        let id = try #require(UUID(uuidString: "7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e"))
+        for index in 0..<OutsideInputPropertyTests.iterations {
+            let block = rng.pick([nil, 0, rng.int(1...4_096), Int.max] as [Int?])
+            let link = DurableLink.notesOpen(id: id, block: block).url.absoluteString
+            let isURL = index.isMultiple(of: 2)
+            try await invoke("  \(isURL ? link : id.uuidString)\n")
+            var routed: NotesDeepLinkRouter.PendingOpen?
+            #expect(router.forwardPendingOpen(whenIndexReady: true) { routed = $0 })
+            #expect(routed == .init(id: id, block: isURL ? block : nil),
+                    "seed \(seed), case \(index), \(link)")
+            let invalid = rng.pick(["archivenotes://search?id=\(id)", "archivenotes://open?id=\(index)",
+                                    "https://example.invalid/\(id)", "\(id) / \(index)"])
+            await #expect(throws: (any Error).self, "seed \(seed), case \(index), \(invalid)") {
+                try await invoke(invalid)
+            }
+            #expect(router.pendingOpen == nil)
+        }
+    }
+
     @Test("Malformed note destinations fail even when the shortcut bridge is ready")
     func rejectsMalformedDestinations() async {
         let bridge = NotesShortcutBridge.shared

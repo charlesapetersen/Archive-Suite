@@ -87,6 +87,9 @@ a broad audit:
   (`W50.rc3-variant-silent-success`, `W50.rc3-variant-background-races`, `W50.rc3-variant-archive-isolation`).
   Each starts from the confirmed examples and searches the whole Suite for the same shape.
 - **Unusual input:** `W50.rc3-input-fuzz` adds seeded fuzz and property tests to the normal suites.
+  Run `bash ops/verify/input-fuzz.sh` on the Mac for 2,048 cases per seeded property under the heavy lock.
+  The normal suites run 64 cases per property. Failure messages identify the seed and case so a confirmed
+  crash can be filed with the smallest synthetic regression fixture.
 - **Phone capture recovery,** the one area still producing new suspects at filing:
   `W50.rc3-capture-chaos-harness` builds a seeded fault-injection harness for the emulator, the simulator and the
   Mac relay. `W50.rc3-capture-chaos-soak` runs it for hours. The soak is the only `long-clock` item in the round,

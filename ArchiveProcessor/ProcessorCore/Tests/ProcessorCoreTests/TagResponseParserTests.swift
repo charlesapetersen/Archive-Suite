@@ -2,6 +2,30 @@ import ProcessorCore
 import XCTest
 
 final class TagResponseParserTests: XCTestCase {
+    func testGeneratedModelDatesKeepValidFieldsAndDiscardUnrepresentableYears() throws {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_0129
+        var state = seed
+        for index in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let year = 1800 + Int((state >> 32) % 250)
+            let month = 1 + Int((state >> 48) % 12)
+            let day = 1 + Int((state >> 56) % 28)
+            let expected = String(format: "%04d-%02d-%02d", year, month, day)
+            let value = index.isMultiple(of: 2) ? "\(year)" : "\" \(year) \""
+            let valid = #"{"year": \#(value), "month": \#(month), "day": \#(day), "subject_tags": ["Letters"]}"#
+            XCTAssertEqual(try XCTUnwrap(TagResponseParser.parse(valid)).machineDate, expected,
+                           "seed \(seed), case \(index), \(valid)")
+
+            let large = "\(index.isMultiple(of: 2) ? "-" : "")\(year)e\(20 + index % 100)"
+            let invalid = #"{"year": \#(large), "subject_tags": ["Letters"]}"#
+            let parsed = try XCTUnwrap(TagResponseParser.parse(invalid))
+            XCTAssertNil(parsed.year, "seed \(seed), case \(index), \(invalid)")
+            XCTAssertNil(parsed.machineDate, invalid)
+            XCTAssertEqual(parsed.subjectTags, ["Letters"], invalid)
+        }
+    }
+
     func testOversizedNumericYearIsDiscarded() throws {
         let reply = #"{"year": 1e100, "subject_tags": ["Elections"]}"#
         let tags = try XCTUnwrap(TagResponseParser.parse(reply))

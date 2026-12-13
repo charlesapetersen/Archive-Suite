@@ -13,6 +13,31 @@ final class CataloguePDFIdentityTests: XCTestCase {
         </rdf:RDF></x:xmpmeta>
         """.utf8)
 
+    func testGeneratedCatalogueIdentitiesKeepTheirRevisionAndRequireValidUUIDs() throws {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_584D
+        var state = seed
+        let fileID = try XCTUnwrap(UUID(uuidString: "7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e"))
+        for index in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let revision = try XCTUnwrap(UUID(uuidString: String(format: "ab012345-6789-4abc-8def-%012llx", state >> 16)))
+            let identity = CataloguePDFIdentity(fileID: fileID, contentRevision: revision)
+            let header = "Extracted text.\n<Folder & archive> \(index)"
+            let withHeaders = try XCTUnwrap(PDFHeaderCarrier.adding(pages: [nil, header], to: packet))
+            let xmp = try XCTUnwrap(identity.adding(to: withHeaders))
+            let context = "seed \(seed), case \(index), revision \(revision)"
+            XCTAssertEqual(CataloguePDFIdentity.identity(inXMP: xmp), identity, context)
+            XCTAssertEqual(PDFHeaderCarrier.pages(inXMP: xmp), [nil, header], context)
+
+            let xml = String(decoding: xmp, as: UTF8.self)
+            let damaged = Data(xml.replacingOccurrences(of: revision.uuidString, with: "invalid-\(index)",
+                                                        options: .caseInsensitive).utf8)
+            XCTAssertNotEqual(damaged, xmp, context)
+            XCTAssertNil(CataloguePDFIdentity.identity(inXMP: damaged), context)
+            XCTAssertEqual(PDFHeaderCarrier.pages(inXMP: damaged), [nil, header], context)
+        }
+    }
+
     func testIdentityKeepsPageHeadersAndRefusesAnotherIdentity() throws {
         let headers = ["Extracted text.\nOriginal & copy"]
         let carryingHeaders = try XCTUnwrap(PDFHeaderCarrier.adding(pages: headers, to: packet))

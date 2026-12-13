@@ -21,6 +21,24 @@ import ArchiveNotesCore
     private let ref = ZoteroRef(selectLink: "zotero://select/library/items/ABCD1234",
                                 itemKey: "ABCD1234", library: .user)
 
+    @Test func generatedHostsEitherKeepTheAddressOrRefuseBeforeTransport() async {
+        let seed: UInt64 = 0x50C3_0520
+        var rng = NoteFuzzRNG(seed: seed)
+        for index in 0..<OutsideInputPropertyTests.iterations {
+            let host = "zotero-\(index).test"
+            let port = rng.int(1...65_535)
+            let (valid, validStub) = client(host: " \(host) ", port: port)
+            await validStub.enqueue(statusCode: 200, data: Data())
+            #expect(await valid.availability() == .localAPI, "seed \(seed), case \(index), \(host):\(port)")
+            #expect(await validStub.invocations.map { $0.request.url?.absoluteString } == ["http://\(host):\(port)/api/"])
+
+            let malformed = "zotero\(rng.pick([" ", "/", "#", "?"]))\(index).test"
+            let (invalid, invalidStub) = client(host: malformed, port: port)
+            #expect(await invalid.availability() == .unavailable, "seed \(seed), case \(index), \(malformed)")
+            #expect(await invalidStub.callCount == 0, "seed \(seed), case \(index), \(malformed)")
+        }
+    }
+
     @Test(arguments: ["bad host", "a/b", "::1", "x?y", "a#b", "a:b"])
     func probeWithInvalidHostSendsNothing(host: String) async {
         let (client, stub) = client(host: host)

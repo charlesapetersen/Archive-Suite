@@ -63,6 +63,25 @@ final class ReaderShortcutTests: XCTestCase {
         assertDialog(result, contains: "Expected a valid Archive Reader link")
     }
 
+    func testGeneratedMalformedReaderLinkParametersReportFailure() async throws {
+        let intent = RevealLinkInReaderIntent()
+        let id = UUID(uuidString: "7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e")!
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_0531
+        var state = seed
+        for index in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let rel = "Box%20\(index)/test.pdf"
+            let route = "archivereader://reveal?root=\(id)&rel=\(rel)"
+            let malformed = [route, route + "&jpeg=&page=-\(index + 1)", route + "&jpeg=&page=\(Int.max)\(index)",
+                             "archivenotes://open?id=\(id)", "archivereader://reveal?rel=\(rel)&jpeg="]
+            intent.link = malformed[Int((state >> 32) % UInt64(malformed.count))]
+            let response = try await intent.perform()
+            assertDialog(response, contains: "Expected a valid Archive Reader link",
+                         context: "seed \(seed), case \(index), \(intent.link)")
+        }
+    }
+
     func testInvalidFolderReportsRefusal() async throws {
         let root = try scratchFolder()
         let model = fixtureNavigationModel(pinnedTo: root)
@@ -137,11 +156,11 @@ final class ReaderShortcutTests: XCTestCase {
         return folder
     }
 
-    private func assertDialog(_ result: some IntentResult & ProvidesDialog, contains text: String,
+    private func assertDialog(_ result: some IntentResult & ProvidesDialog, contains text: String, context: String = "",
                               file: StaticString = #filePath, line: UInt = #line) {
         // AppIntents exposes the dialog on the result container, but has no public text accessor.
         let dialog = (result as? IntentResultContainer<Never, Never, Never, IntentDialog>)?.dialog
         let description = String(reflecting: dialog)
-        XCTAssertTrue(description.contains(text), "Expected “\(text)” in \(description)", file: file, line: line)
+        XCTAssertTrue(description.contains(text), "\(context) Expected “\(text)” in \(description)", file: file, line: line)
     }
 }
