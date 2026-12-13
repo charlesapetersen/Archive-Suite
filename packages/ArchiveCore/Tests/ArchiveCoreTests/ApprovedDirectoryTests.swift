@@ -74,6 +74,31 @@ final class ApprovedDirectoryTests: XCTestCase {
         }
     }
 
+    func testMakeDirectoryCreatesAndRemoveSelfRemovesOnlyItsHeldRoot() throws {
+        let chosen = scratch.appendingPathComponent("Created", isDirectory: true)
+        let directory = try XCTUnwrap(try ApprovedDirectory.makeDirectory(at: chosen))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: chosen.path))
+        XCTAssertTrue(try directory.createFile(named: "inside.txt", data: Data("keep".utf8)))
+
+        directory.removeSelf()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: chosen.path))
+    }
+
+    func testMakeDirectoryCleanupLeavesAReplacementAtTheChosenPath() throws {
+        let chosen = scratch.appendingPathComponent("Created", isDirectory: true)
+        let moved = scratch.appendingPathComponent("Moved", isDirectory: true)
+        let replacement = Data("replacement".utf8)
+        XCTAssertThrowsError(try ApprovedDirectory.makeDirectory(at: chosen, location: { _ in
+            try? FileManager.default.moveItem(at: chosen, to: moved)
+            try? FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+            try replacement.write(to: chosen.appendingPathComponent("keep.txt"))
+            throw CocoaError(.fileWriteNoPermission)
+        }))
+        XCTAssertEqual(try Data(contentsOf: chosen.appendingPathComponent("keep.txt")), replacement)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: moved.path))
+    }
+
     /// The chosen folder is renamed and another folder put at its path just before the write: nothing is written into
     /// either folder.
     func testChosenFolderSwappedBeforeWriteWritesNothing() throws {
@@ -144,6 +169,61 @@ final class ApprovedDirectoryTests: XCTestCase {
         XCTAssertEqual(contents(chosen.appendingPathComponent("Old")), [])
     }
 
+    func testHeldChildRefusesWhenItsParentPathIsReplaced() throws {
+        let chosen = try folder("Chosen")
+        let moved = scratch.appendingPathComponent("Moved")
+        let directory = try ApprovedDirectory(chosen)
+        let nested = try XCTUnwrap(try directory.makeDirectory(named: "Notes"))
+        try FileManager.default.moveItem(at: chosen, to: moved)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: false)
+
+        XCTAssertThrowsError(try nested.createFile(named: "a.txt", data: Data())) {
+            XCTAssertEqual($0 as? ApprovedDirectory.Failure, .changed)
+        }
+        XCTAssertEqual(contents(moved.appendingPathComponent("Notes")), [])
+        XCTAssertEqual(contents(chosen), [])
+    }
+
+    func testHeldChildRefusesWhenItsPathBecomesALink() throws {
+        let chosen = try folder("Chosen")
+        let directory = try ApprovedDirectory(chosen)
+        let nested = try XCTUnwrap(try directory.makeDirectory(named: "Notes"))
+        let moved = scratch.appendingPathComponent("Moved", isDirectory: true)
+        try FileManager.default.moveItem(at: chosen.appendingPathComponent("Notes"), to: moved)
+        try FileManager.default.createSymbolicLink(at: chosen.appendingPathComponent("Notes"),
+                                                   withDestinationURL: moved)
+
+        XCTAssertThrowsError(try nested.createFile(named: "a.txt", data: Data())) {
+            XCTAssertEqual($0 as? ApprovedDirectory.Failure, .changed)
+        }
+        XCTAssertEqual(contents(moved), [])
+    }
+
+    func testChildRejectsASymbolicLink() throws {
+        let chosen = try folder("Chosen")
+        let target = try folder("Target")
+        try FileManager.default.createSymbolicLink(at: chosen.appendingPathComponent("Link"),
+                                                   withDestinationURL: target)
+        let directory = try ApprovedDirectory(chosen)
+
+        XCTAssertThrowsError(try directory.child(named: "Link"))
+        XCTAssertEqual(contents(target), [])
+    }
+
+    func testRemoveSelfDoesNotFollowAReplacementLink() throws {
+        let chosen = try folder("Chosen")
+        let moved = scratch.appendingPathComponent("Moved", isDirectory: true)
+        let directory = try ApprovedDirectory(chosen)
+        XCTAssertTrue(try directory.createFile(named: "keep.txt", data: Data("keep".utf8)))
+        try FileManager.default.moveItem(at: chosen, to: moved)
+        try FileManager.default.createSymbolicLink(at: chosen, withDestinationURL: moved)
+
+        directory.removeSelf()
+
+        XCTAssertEqual(contents(moved), ["keep.txt"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: chosen.path))
+    }
+
     func testOpenNewFileStreamsAndMoveExclusiveNeverReplaces() throws {
         let chosen = try folder("Chosen")
         let directory = try ApprovedDirectory(chosen)
@@ -186,6 +266,21 @@ final class ApprovedDirectoryTests: XCTestCase {
         directory.removeTree(".stage", expected: stage.identity)
         XCTAssertFalse(FileManager.default.fileExists(atPath: chosen.appendingPathComponent(".stage").path))
         XCTAssertEqual(contents(outside), ["keep.txt"])
+    }
+
+    func testRemoveTreeDoesNotFollowALinkAtTheTreeEntry() throws {
+        let chosen = try folder("Chosen")
+        let target = try folder("Target")
+        try Data("keep".utf8).write(to: target.appendingPathComponent("keep.txt"))
+        let directory = try ApprovedDirectory(chosen)
+        let targetIdentity = try ApprovedDirectory(target).identity
+        try FileManager.default.createSymbolicLink(at: chosen.appendingPathComponent("Stage"),
+                                                   withDestinationURL: target)
+
+        directory.removeTree("Stage", expected: targetIdentity)
+
+        XCTAssertEqual(contents(target), ["keep.txt"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: chosen.appendingPathComponent("Stage").path))
     }
 }
 
