@@ -22489,3 +22489,10 @@ No migration written: nothing to migrate.
   Tests exercise stubbed Zotero transport, a named pasteboard, scratch Notes saves and PDF extraction. The extended run passed all seeded properties with no crashes. The review checked each parser entry point, the extended-mode launch and scratch isolation. No production code changed and no bench cache was used.
   Normal verification: Reader smoke passed (1,263 tests, 9 skipped), Notes smoke passed on rerun (304 XCTest and 1,433 Swift Testing). The first Notes run failed one existing calendar pixel comparison. ArchiveCore smoke, ArchiveNotesCore and ProcessorCore suites, write-surface lint and tracker checks passed.
   <!-- /W50.rc3-input-fuzz -->
+
+- [x] **W46.p22-hydrogen-shipped-routes — Measure the shipped Hydrogen text-only metadata request and OpenRouter OCR route [S-M]** · §Document processing review — W46 (owner, 2026-10-20) (lane: segbench) (uses: light) — **SHIPPED 2026-12-13 (closed on $0 Google subscription evidence; owner 2026-12-13 decisions pass).**
+  Both $0 Google subscription checks are published with measurement cards in `ArchiveOCRBench/` (`ea43214f3`, `215985b4a`, `b22f5c0a5`):
+  - Text-only Hydrogen metadata on the frozen 150-document panel (`ArchiveProcessor/segbench-results/metadata-hydrogen-textonly.md`): 67/93 exact year+month vs 72/93 for both gateway paths (−5.38 pp, 95% bootstrap interval −10.75 to −1.08, exact paired sign test p = .0625; all 5 misses occurred where the gateway path requested a date image).
+  - App OCR request on Hydrogen across the frozen 96 owner pages (`ArchiveProcessor/segbench-results/hydrogen-app-request-96.md`): 96/96 answered, 96.26 NES (−0.31 NES vs cached Gemini 3.8 Flash on 94 shared pages, 95% interval −1.86 to +1.19, statistical tie).
+  - Owner, 2026-12-13 (decisions pass): closed on the $0 subscription evidence; declined the paid OpenRouter OCR follow-up (~$1.40–$1.72 est.). Private replies and prepared inputs remain in `~/Library/Caches/ArchiveSuiteRehearsal/W46.p22-hydrogen-shipped-routes/` for offline reproducibility. No app settings changed.
+  <!-- /W46.p22-hydrogen-shipped-routes -->
