@@ -5,19 +5,52 @@ import AppKit
 @MainActor
 enum NoteExportFlow {
 
+    struct Presentation {
+        var chooseDestination: @MainActor (_ count: Int, _ window: NSWindow?) async
+            -> (URL, NoteExportFormat, NoteExportGrouping)?
+        var alert: @MainActor (_ message: String, _ detail: String, _ window: NSWindow?) -> Void
+        var runPrint: @MainActor (_ operation: NSPrintOperation, _ window: NSWindow?) -> Void
+
+        static let live = Presentation(
+            chooseDestination: { count, window in
+                await NoteExportFlow.chooseDestination(count: count, window: window)
+            },
+            alert: { message, detail, window in
+                NoteExportFlow.alert(message, detail: detail, window: window)
+            },
+            runPrint: { operation, window in
+                if let window {
+                    operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+                } else {
+                    operation.run()
+                }
+            }
+        )
+    }
+
     /// Ask for a folder, format and grouping, then write `ids` there. UI tests can supply those choices as
     /// launch arguments because the folder panel runs out of process.
-    static func export(_ ids: [UUID], model: NotesModel, registry: EditorFlushRegistry, archiveRoots: [URL]) async {
+    static func export(_ ids: [UUID], model: NotesModel, registry: EditorFlushRegistry, archiveRoots: [URL],
+                       presentation: Presentation = .live) async {
         guard !ids.isEmpty else { NSSound.beep(); return }
         let window = NSApp.keyWindow
-        _ = await registry.flushAll()
-        let (sources, failed) = await model.exportSources(for: ids)
-        guard !sources.isEmpty else {
-            alert("The selected items could not be read, so nothing was exported.", detail: failed.joined(separator: ", "),
-                  window: window)
+        let unsaved = await unsavedSelectedTitles(for: ids, model: model, registry: registry)
+        guard unsaved.isEmpty else {
+            let noun = unsaved.count == 1 ? "an item has" : "some selected items have"
+            presentation.alert(
+                "Couldn't save edits before exporting.",
+                "Nothing was exported because \(noun) unsaved edits that could not be saved: \(unsaved.joined(separator: ", ")).",
+                window
+            )
             return
         }
-        guard let (folder, format, grouping) = await chooseDestination(count: sources.count, window: window) else { return }
+        let (sources, failed) = await model.exportSources(for: ids)
+        guard !sources.isEmpty else {
+            presentation.alert("The selected items could not be read, so nothing was exported.",
+                               failed.joined(separator: ", "), window)
+            return
+        }
+        guard let (folder, format, grouping) = await presentation.chooseDestination(sources.count, window) else { return }
         UserDefaults.standard.set(format.rawValue, forKey: NoteExportFormat.defaultsKey)
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
@@ -29,23 +62,33 @@ enum NoteExportFlow {
             let combined = sources.count > written.count ? " together" : ""
             model.statusMessage = "Exported \(sources.count) \(noun)\(combined) as \(format.title) to “\(folder.lastPathComponent)”."
             if !failed.isEmpty {
-                alert("Some items could not be read and were not exported.", detail: failed.joined(separator: ", "),
-                      window: window)
+                presentation.alert("Some items could not be read and were not exported.",
+                                   failed.joined(separator: ", "), window)
             }
         } catch {
-            alert("The export did not finish.", detail: error.localizedDescription, window: window)
+            presentation.alert("The export did not finish.", error.localizedDescription, window)
         }
     }
 
     /// Print `ids` as one document, each item starting on a new page.
-    static func print(_ ids: [UUID], model: NotesModel, registry: EditorFlushRegistry) async {
+    static func print(_ ids: [UUID], model: NotesModel, registry: EditorFlushRegistry,
+                      presentation: Presentation = .live) async {
         guard !ids.isEmpty else { NSSound.beep(); return }
         let window = NSApp.keyWindow
-        _ = await registry.flushAll()
+        let unsaved = await unsavedSelectedTitles(for: ids, model: model, registry: registry)
+        guard unsaved.isEmpty else {
+            let noun = unsaved.count == 1 ? "an item has" : "some selected items have"
+            presentation.alert(
+                "Couldn't save edits before printing.",
+                "Nothing was printed because \(noun) unsaved edits that could not be saved: \(unsaved.joined(separator: ", ")).",
+                window
+            )
+            return
+        }
         let (sources, failed) = await model.exportSources(for: ids)
         guard !sources.isEmpty else {
-            alert("The selected items could not be read, so nothing was printed.", detail: failed.joined(separator: ", "),
-                  window: window)
+            presentation.alert("The selected items could not be read, so nothing was printed.",
+                               failed.joined(separator: ", "), window)
             return
         }
         let info = NoteExportRenderer.printInfo()
@@ -57,10 +100,24 @@ enum NoteExportFlow {
         operation.showsPrintPanel = true
         operation.showsProgressPanel = true
         operation.printPanel.options.formUnion([.showsPaperSize, .showsOrientation, .showsScaling, .showsPreview])
-        if let window {
-            operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
-        } else {
-            operation.run()
+        presentation.runPrint(operation, window)
+    }
+
+    private static func unsavedSelectedTitles(
+        for ids: [UUID],
+        model: NotesModel,
+        registry: EditorFlushRegistry
+    ) async -> [String] {
+        _ = await registry.flushAll()
+        let selected = Set(ids)
+        let drafts = registry.unsavedDrafts().filter { selected.contains($0.itemID) }
+        guard !drafts.isEmpty else { return [] }
+        var seen: Set<UUID> = []
+        return drafts.compactMap { draft in
+            guard seen.insert(draft.itemID).inserted else { return nil }
+            let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !title.isEmpty { return title }
+            return model.allItems.first(where: { $0.id == draft.itemID })?.title ?? "Untitled"
         }
     }
 

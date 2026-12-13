@@ -699,4 +699,202 @@ struct NoteExportTests {
         #expect(model.storeRootURL == scratch.store)
         await index.close()
     }
+
+    // MARK: - S-264: Export/Print must not silently output stale saved text when a selected editor fails to save
+
+    private func makeExportFlowHarness(in scratch: Scratch) async throws -> (NotesIndex, NoteStore, NotesModel) {
+        let index = NotesIndex(url: scratch.root.appendingPathComponent("index.db"))
+        try await index.open()
+        let org = OrganizationStore(index: index)
+        try await org.load(storeRoot: scratch.store)
+        let store = NoteStore(root: scratch.store)
+        let model = NotesModel(organization: org, index: index, noteStore: store)
+        return (index, store, model)
+    }
+
+    @Test("S-264: export and print stop with a warning when a selected editor save is refused")
+    func exportAndPrintStopWhenSelectedEditorSaveIsRefused() async throws {
+        let scratch = try Scratch()
+        let (index, store, model) = try await makeExportFlowHarness(in: scratch)
+        defer { Task { await index.close() } }
+
+        let note = item("Draft Note", leading: "SAVED_BODY_MARKER")
+        _ = try await store.create(note)
+
+        let editor = NoteBodyEditorModel()
+        editor.saveDebounce = .seconds(60)
+        editor.load = { id in await model.loadBody(for: id) }
+        editor.checkedSave = { _, _, _ in nil } // refuse save while saved body remains readable
+        await editor.select(note.id)
+        editor.markdown = "PENDING_EDITOR_MARKER"
+
+        let registry = EditorFlushRegistry()
+        registry.register(UUID(),
+                          flush: { await editor.flushPending() },
+                          draft: {
+                              guard let d = editor.unsavedDraft else { return nil }
+                              return EditorDraft(itemID: d.id, title: "Draft Note", markdown: d.markdown)
+                          },
+                          editor: editor)
+
+        var alerts: [(message: String, detail: String)] = []
+        var destinationChosen = false
+        var printStarted = false
+        let presentation = NoteExportFlow.Presentation(
+            chooseDestination: { _, _ in
+                destinationChosen = true
+                return (scratch.out, .markdown, .separate)
+            },
+            alert: { message, detail, _ in alerts.append((message, detail)) },
+            runPrint: { _, _ in printStarted = true }
+        )
+
+        await NoteExportFlow.export([note.id], model: model, registry: registry, archiveRoots: [],
+                                    presentation: presentation)
+        #expect(!destinationChosen, "export must stop before prompting for a destination")
+        #expect(scratch.names().isEmpty, "stale saved body must not be exported when selected editor failed to save")
+        #expect(!(model.statusMessage ?? "").hasPrefix("Exported"),
+                "export must not report success when selected editor failed to save")
+        #expect(alerts.count == 1)
+        #expect(alerts.first?.message.contains("export") == true)
+        #expect(alerts.first?.detail.contains("Draft Note") == true)
+
+        alerts.removeAll()
+        await NoteExportFlow.print([note.id], model: model, registry: registry, presentation: presentation)
+        #expect(!printStarted, "print must not hand stale saved text to NSPrintOperation")
+        #expect(alerts.count == 1)
+        #expect(alerts.first?.message.contains("print") == true)
+        #expect(alerts.first?.detail.contains("Draft Note") == true)
+    }
+
+    @Test("S-264 control: successful flush exports and prints the edited body")
+    func exportAndPrintIncludeFlushedEditOnSuccess() async throws {
+        let scratch = try Scratch()
+        let (index, store, model) = try await makeExportFlowHarness(in: scratch)
+        defer { Task { await index.close() } }
+
+        let note = item("Flushed Note", leading: "SAVED_BODY_MARKER")
+        _ = try await store.create(note)
+
+        let editor = NoteBodyEditorModel()
+        editor.saveDebounce = .seconds(60)
+        editor.load = { id in await model.loadBody(for: id) }
+        editor.checkedSave = { id, markdown, expected in
+            await model.saveEditorBody(markdown, basedOn: expected, for: id)
+        }
+        await editor.select(note.id)
+        editor.markdown = "PENDING_EDITOR_MARKER"
+
+        let registry = EditorFlushRegistry()
+        registry.register(UUID(),
+                          flush: { await editor.flushPending() },
+                          draft: {
+                              guard let d = editor.unsavedDraft else { return nil }
+                              return EditorDraft(itemID: d.id, title: "Flushed Note", markdown: d.markdown)
+                          },
+                          editor: editor)
+
+        var alerts: [(String, String)] = []
+        var printedText: String?
+        let presentation = NoteExportFlow.Presentation(
+            chooseDestination: { _, _ in (scratch.out, .markdown, .separate) },
+            alert: { message, detail, _ in alerts.append((message, detail)) },
+            runPrint: { operation, _ in
+                printedText = (operation.view as? NSTextView)?.string
+            }
+        )
+
+        await NoteExportFlow.export([note.id], model: model, registry: registry, archiveRoots: [],
+                                    presentation: presentation)
+        #expect(alerts.isEmpty)
+        #expect(model.statusMessage?.hasPrefix("Exported 1 item") == true)
+        let exportedURL = scratch.out.appendingPathComponent("Flushed Note.md")
+        let exportedBody = try String(contentsOf: exportedURL, encoding: .utf8)
+        #expect(exportedBody.contains("PENDING_EDITOR_MARKER"))
+        #expect(!exportedBody.contains("SAVED_BODY_MARKER"))
+
+        await NoteExportFlow.print([note.id], model: model, registry: registry, presentation: presentation)
+        #expect(alerts.isEmpty)
+        #expect(printedText?.contains("PENDING_EDITOR_MARKER") == true)
+        #expect(printedText?.contains("SAVED_BODY_MARKER") == false)
+    }
+
+    @Test("S-264 control: failed flush of an unrelated editor does not block exporting or printing another note")
+    func exportAndPrintProceedWhenOnlyUnrelatedEditorFailsToSave() async throws {
+        let scratch = try Scratch()
+        let (index, store, model) = try await makeExportFlowHarness(in: scratch)
+        defer { Task { await index.close() } }
+
+        let selected = item("Selected Note", leading: "SELECTED_SAVED_BODY")
+        let unrelated = item("Unrelated Note", leading: "UNRELATED_SAVED_BODY")
+        _ = try await store.create(selected)
+        _ = try await store.create(unrelated)
+
+        let unrelatedEditor = NoteBodyEditorModel()
+        unrelatedEditor.saveDebounce = .seconds(60)
+        unrelatedEditor.load = { id in await model.loadBody(for: id) }
+        unrelatedEditor.checkedSave = { _, _, _ in nil } // refuse unrelated save
+        await unrelatedEditor.select(unrelated.id)
+        unrelatedEditor.markdown = "UNRELATED_PENDING_EDIT"
+
+        let registry = EditorFlushRegistry()
+        registry.register(UUID(),
+                          flush: { await unrelatedEditor.flushPending() },
+                          draft: {
+                              guard let d = unrelatedEditor.unsavedDraft else { return nil }
+                              return EditorDraft(itemID: d.id, title: "Unrelated Note", markdown: d.markdown)
+                          },
+                          editor: unrelatedEditor)
+
+        var alerts: [(String, String)] = []
+        var printedText: String?
+        let presentation = NoteExportFlow.Presentation(
+            chooseDestination: { _, _ in (scratch.out, .markdown, .separate) },
+            alert: { message, detail, _ in alerts.append((message, detail)) },
+            runPrint: { operation, _ in
+                printedText = (operation.view as? NSTextView)?.string
+            }
+        )
+
+        await NoteExportFlow.export([selected.id], model: model, registry: registry, archiveRoots: [],
+                                    presentation: presentation)
+        #expect(alerts.isEmpty)
+        #expect(model.statusMessage?.hasPrefix("Exported 1 item") == true)
+        let exportedBody = try String(contentsOf: scratch.out.appendingPathComponent("Selected Note.md"), encoding: .utf8)
+        #expect(exportedBody.contains("SELECTED_SAVED_BODY"))
+
+        await NoteExportFlow.print([selected.id], model: model, registry: registry, presentation: presentation)
+        #expect(alerts.isEmpty)
+        #expect(printedText?.contains("SELECTED_SAVED_BODY") == true)
+    }
+
+    @Test("S-264 control: genuine read failure still alerts and skips export/print")
+    func exportAndPrintReportGenuineReadFailure() async throws {
+        let scratch = try Scratch()
+        let (index, _, model) = try await makeExportFlowHarness(in: scratch)
+        defer { Task { await index.close() } }
+
+        let missingID = UUID()
+        let registry = EditorFlushRegistry()
+
+        var alerts: [(message: String, detail: String)] = []
+        var printStarted = false
+        let presentation = NoteExportFlow.Presentation(
+            chooseDestination: { _, _ in (scratch.out, .markdown, .separate) },
+            alert: { message, detail, _ in alerts.append((message, detail)) },
+            runPrint: { _, _ in printStarted = true }
+        )
+
+        await NoteExportFlow.export([missingID], model: model, registry: registry, archiveRoots: [],
+                                    presentation: presentation)
+        #expect(scratch.names().isEmpty)
+        #expect(alerts.count == 1)
+        #expect(alerts.first?.message.contains("could not be read") == true)
+
+        alerts.removeAll()
+        await NoteExportFlow.print([missingID], model: model, registry: registry, presentation: presentation)
+        #expect(!printStarted)
+        #expect(alerts.count == 1)
+        #expect(alerts.first?.message.contains("could not be read") == true)
+    }
 }

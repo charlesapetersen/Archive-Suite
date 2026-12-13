@@ -203,6 +203,7 @@ struct NoteEditorPane: View {
         }
         .onChange(of: nav.selectedItemID) { _, newID in
             parseFailureMessage = nil
+            formatting.cancelZoteroAutoFill()
             syncFormattingIdentity()
             formatting.clearZoteroAutoFillReference()
             Task {
@@ -214,6 +215,7 @@ struct NoteEditorPane: View {
             }
         }
         .onDisappear {
+            formatting.cancelZoteroAutoFill()
             // Persist the in-flight edit before the pane/window tears down. The registry drops this pane
             // only once that save succeeds; a refused save keeps the draft, copies it, and offers a retry
             // (W40.fix-notes-failed-save-close), so a later quit retries it instead of losing it.

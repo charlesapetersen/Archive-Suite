@@ -54,7 +54,13 @@ final class FormattingContext: ObservableObject {
     /// Identity of the note currently loaded in the editor (W7-S1a). W7's Create-Extract reads these to
     /// anchor a passage's provenance — `sourceNoteId` plus the snapshot title/date shown in its chip. A
     /// `nil` id means nothing is single-selected, so Create-Extract is unavailable.
-    var currentItemID: UUID?
+    var currentItemID: UUID? {
+        didSet {
+            if currentItemID != oldValue {
+                cancelZoteroAutoFill()
+            }
+        }
+    }
     var currentItemTitle: String = ""
     var currentItemDateDisplay: String = ""
     /// Kind of the loaded item (W7-S2). Create/Append-Extract and the copy-as-passage representation
@@ -82,6 +88,8 @@ final class FormattingContext: ObservableObject {
     @Published var zoteroAutoFillModel: ZoteroAutoFillModel?
     @Published var zoteroAutoFillError: String?
     @Published private(set) var isFetchingZoteroAutoFill = false
+    private var zoteroAutoFillTask: Task<Void, Never>?
+    private var zoteroAutoFillGeneration = 0
     /// Refreshed from the persisted selected item by `NoteEditorPane`. A command stays unavailable for
     /// an unreferenced or ambiguous note instead of pretending it can choose a citation safely.
     @Published private(set) var zoteroAutoFillReference: ZoteroAutoFillReference?
@@ -314,6 +322,15 @@ final class FormattingContext: ObservableObject {
         }
     }
 
+    func cancelZoteroAutoFill() {
+        zoteroAutoFillGeneration &+= 1
+        zoteroAutoFillTask?.cancel()
+        zoteroAutoFillTask = nil
+        isFetchingZoteroAutoFill = false
+        zoteroAutoFillModel = nil
+        zoteroAutoFillError = nil
+    }
+
     /// Fetch the selected note's one unambiguous attached Zotero reference and present a fill-empty
     /// confirmation. B2 will add a note-level chip/attach affordance; source-block attachments are the
     /// shipped durable path B1 must already support.
@@ -321,10 +338,24 @@ final class FormattingContext: ObservableObject {
         guard let notesModel, let zoteroStatus, let id = currentItemID else { return }
         guard !isFetchingZoteroAutoFill else { return }
 
-        Task { [weak self, weak notesModel, weak zoteroStatus] in
+        zoteroAutoFillGeneration &+= 1
+        let generation = zoteroAutoFillGeneration
+        isFetchingZoteroAutoFill = true
+        zoteroAutoFillTask?.cancel()
+        zoteroAutoFillTask = Task { [weak self, weak notesModel, weak zoteroStatus] in
+            defer {
+                if let self, self.zoteroAutoFillGeneration == generation {
+                    self.isFetchingZoteroAutoFill = false
+                    self.zoteroAutoFillTask = nil
+                }
+            }
             guard let self, let notesModel, let zoteroStatus else { return }
             await self.flushCurrentNote?()
+            guard !Task.isCancelled, self.zoteroAutoFillGeneration == generation,
+                  self.currentItemID == id else { return }
             guard let item = await notesModel.itemForZoteroAutoFill(id) else { return }
+            guard !Task.isCancelled, self.zoteroAutoFillGeneration == generation,
+                  self.currentItemID == id else { return }
             guard item.kind == .note else {
                 self.zoteroAutoFillError = "Zotero auto-fill is available for notes, not extracts."
                 return
@@ -341,24 +372,28 @@ final class FormattingContext: ObservableObject {
                 return
             }
 
-            self.isFetchingZoteroAutoFill = true
-            defer { self.isFetchingZoteroAutoFill = false }
             do {
                 let fetched = try await zoteroStatus.fetchAutoFillData(for: reference.ref)
+                guard !Task.isCancelled, self.zoteroAutoFillGeneration == generation,
+                      self.currentItemID == id else { return }
                 self.zoteroAutoFillModel = ZoteroAutoFillModel(
                     item: item,
                     csl: fetched.csl,
                     refSelectLink: reference.ref.selectLink,
                     citation: fetched.citation,
                     referenceTarget: reference.target,
-                    save: { [weak notesModel, item] resolved in
-                        guard let notesModel else { throw CancellationError() }
+                    save: { [weak self, weak notesModel, item] resolved in
+                        guard let self, let notesModel, self.currentItemID == item.id else {
+                            throw CancellationError()
+                        }
                         try await notesModel.applyZoteroAutoFill(resolved, basedOn: item,
                                                                  target: reference.target)
                     })
             } catch is CancellationError {
                 return
             } catch {
+                guard !Task.isCancelled, self.zoteroAutoFillGeneration == generation,
+                      self.currentItemID == id else { return }
                 // Every client failure is a `ClientError` whose description says what to check.
                 let detail = error.localizedDescription
                 self.zoteroAutoFillError = "Zotero metadata could not be fetched. \(detail)"

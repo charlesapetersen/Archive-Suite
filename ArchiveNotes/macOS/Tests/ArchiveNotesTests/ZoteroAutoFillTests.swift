@@ -489,4 +489,275 @@ struct ZoteroAutoFillTests {
         #expect(saved.zotero.isEmpty, "the attached source block is B1's live storage path; B2 owns note-level refs")
         #expect(saved.blocks.first?.source?.display == "Citation for configured-style.")
     }
+
+    // MARK: - S-272: Selection change while Zotero auto-fill is in flight
+
+    private actor HeldZoteroTransport: ZoteroTransport {
+        private var requestArrived: CheckedContinuation<Void, Never>?
+        private var hasRequest = false
+        private var responseGate: CheckedContinuation<Result<(Data, HTTPURLResponse), Error>, Never>?
+        private var pendingResult: Result<(Data, HTTPURLResponse), Error>?
+        private var callIndex = 0
+        private let followUpResult: Result<(Data, HTTPURLResponse), Error>
+
+        init(followUpResult: Result<(Data, HTTPURLResponse), Error>) {
+            self.followUpResult = followUpResult
+        }
+
+        nonisolated func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            try await _send(request)
+        }
+
+        private func _send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            callIndex += 1
+            if callIndex == 1 {
+                hasRequest = true
+                requestArrived?.resume()
+                requestArrived = nil
+                if let pendingResult {
+                    self.pendingResult = nil
+                    return try pendingResult.get()
+                }
+                let result = await withCheckedContinuation { cont in
+                    responseGate = cont
+                }
+                return try result.get()
+            }
+            return try followUpResult.get()
+        }
+
+        func waitForFirstRequest() async {
+            if hasRequest { return }
+            await withCheckedContinuation { cont in
+                requestArrived = cont
+            }
+        }
+
+        func releaseFirstResponse(_ result: Result<(Data, HTTPURLResponse), Error>) {
+            if let gate = responseGate {
+                responseGate = nil
+                gate.resume(returning: result)
+            } else {
+                pendingResult = result
+            }
+        }
+    }
+
+    private static func okResponse(_ body: String) -> (Data, HTTPURLResponse) {
+        let resp = HTTPURLResponse(
+            url: URL(string: "http://127.0.0.1:23119")!,
+            statusCode: 200,
+            httpVersion: nil,
+            headerFields: nil
+        )!
+        return (Data(body.utf8), resp)
+    }
+
+    @Test("S-272: switching from note A to note B while auto-fill is in flight discards A's sheet and edits")
+    @MainActor
+    func selectionChangeDuringAutoFillDiscardsStaleSheet() async throws {
+        let defaults = UserDefaults.standard
+        let oldEnabled = defaults.object(forKey: ZoteroSettingsKey.enabled)
+        defaults.set(true, forKey: ZoteroSettingsKey.enabled)
+        defer {
+            if let oldEnabled { defaults.set(oldEnabled, forKey: ZoteroSettingsKey.enabled) }
+            else { defaults.removeObject(forKey: ZoteroSettingsKey.enabled) }
+        }
+
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ZoteroAutoFillRace-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let index = NotesIndex(url: root.appendingPathComponent("index.sqlite"))
+        try await index.open()
+        let organization = OrganizationStore(index: index)
+        try await organization.load(storeRoot: root)
+        let store = NoteStore(root: root)
+        let model = NotesModel(organization: organization, index: index, noteStore: store)
+        defer {
+            Task {
+                await index.close()
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let link = "zotero://select/library/items/ABCD1234"
+        let noteA = makeItem(title: "", zotero: [ref(link)])
+        let noteB = makeItem(title: "Note B Title")
+        _ = try await store.create(noteA)
+        _ = try await store.create(noteB)
+
+        let cslJSON = #"{"csljson":[{"type":"book","title":"Zotero Title For A","issued":{"date-parts":[[1955]]}}]}"#
+        let citationJSON = #"{"bib":"Zotero Citation For A."}"#
+        let transport = HeldZoteroTransport(followUpResult: .success(Self.okResponse(citationJSON)))
+        let client = ZoteroClient(transport: transport)
+        let status = ZoteroStatusModel(client: client)
+
+        let formatting = FormattingContext()
+        formatting.notesModel = model
+        formatting.zoteroStatus = status
+        formatting.currentItemID = noteA.id
+        formatting.currentItemKind = .note
+
+        formatting.autoFillFromZotero()
+        await transport.waitForFirstRequest()
+
+        // Operator switches selection from note A to note B before Zotero responds.
+        formatting.currentItemID = noteB.id
+        formatting.clearZoteroAutoFillReference()
+
+        await transport.releaseFirstResponse(.success(Self.okResponse(cslJSON)))
+
+        for _ in 0..<40 {
+            if !formatting.isFetchingZoteroAutoFill && formatting.zoteroAutoFillModel != nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(formatting.zoteroAutoFillModel == nil,
+                "delayed Zotero response for note A must not present a sheet while note B is selected")
+        #expect(formatting.zoteroAutoFillError == nil)
+        #expect(!formatting.isFetchingZoteroAutoFill)
+
+        let storedA = try await store.load(noteA.id)
+        #expect(storedA.title == "", "note A must not be silently edited after selection moved to B")
+    }
+
+    @Test("S-272: switching notes dismisses an open auto-fill sheet and blocks its stale confirm closure")
+    @MainActor
+    func selectionChangeDismissesPresentedSheetAndBlocksStaleConfirm() async throws {
+        let defaults = UserDefaults.standard
+        let oldEnabled = defaults.object(forKey: ZoteroSettingsKey.enabled)
+        defaults.set(true, forKey: ZoteroSettingsKey.enabled)
+        defer {
+            if let oldEnabled { defaults.set(oldEnabled, forKey: ZoteroSettingsKey.enabled) }
+            else { defaults.removeObject(forKey: ZoteroSettingsKey.enabled) }
+        }
+
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ZoteroAutoFillDismiss-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let index = NotesIndex(url: root.appendingPathComponent("index.sqlite"))
+        try await index.open()
+        let organization = OrganizationStore(index: index)
+        try await organization.load(storeRoot: root)
+        let store = NoteStore(root: root)
+        let model = NotesModel(organization: organization, index: index, noteStore: store)
+        defer {
+            Task {
+                await index.close()
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let link = "zotero://select/library/items/ABCD1234"
+        let noteA = makeItem(title: "", zotero: [ref(link)])
+        let noteB = makeItem(title: "Note B Title")
+        _ = try await store.create(noteA)
+        _ = try await store.create(noteB)
+
+        let cslJSON = #"{"csljson":[{"type":"book","title":"Zotero Title For A","issued":{"date-parts":[[1955]]}}]}"#
+        let citationJSON = #"{"bib":"Zotero Citation For A."}"#
+        let transport = HeldZoteroTransport(followUpResult: .success(Self.okResponse(citationJSON)))
+        let status = ZoteroStatusModel(client: ZoteroClient(transport: transport))
+
+        let formatting = FormattingContext()
+        formatting.notesModel = model
+        formatting.zoteroStatus = status
+        formatting.currentItemID = noteA.id
+        formatting.currentItemKind = .note
+
+        formatting.autoFillFromZotero()
+        await transport.waitForFirstRequest()
+        await transport.releaseFirstResponse(.success(Self.okResponse(cslJSON)))
+
+        for _ in 0..<50 {
+            if formatting.zoteroAutoFillModel != nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let presentedSheet = try #require(formatting.zoteroAutoFillModel, "same-note response must present A's sheet")
+
+        // Switch selection to B while the sheet is open.
+        formatting.currentItemID = noteB.id
+        #expect(formatting.zoteroAutoFillModel == nil, "switching away from A must dismiss A's sheet")
+
+        // Even if the stale sheet's confirm closure fires, it must refuse to edit A.
+        await #expect(throws: CancellationError.self) {
+            try await presentedSheet.confirm()
+        }
+        let storedA = try await store.load(noteA.id)
+        #expect(storedA.title == "", "stale sheet confirm must not edit note A after selection moved to B")
+    }
+
+    @Test("S-272 control: same-note auto-fill succeeds and response failure surfaces only on the same note")
+    @MainActor
+    func sameNoteAutoFillSuccessAndFailureControls() async throws {
+        let defaults = UserDefaults.standard
+        let oldEnabled = defaults.object(forKey: ZoteroSettingsKey.enabled)
+        defaults.set(true, forKey: ZoteroSettingsKey.enabled)
+        defer {
+            if let oldEnabled { defaults.set(oldEnabled, forKey: ZoteroSettingsKey.enabled) }
+            else { defaults.removeObject(forKey: ZoteroSettingsKey.enabled) }
+        }
+
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ZoteroAutoFillControls-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let index = NotesIndex(url: root.appendingPathComponent("index.sqlite"))
+        try await index.open()
+        let organization = OrganizationStore(index: index)
+        try await organization.load(storeRoot: root)
+        let store = NoteStore(root: root)
+        let model = NotesModel(organization: organization, index: index, noteStore: store)
+        defer {
+            Task {
+                await index.close()
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let link = "zotero://select/library/items/ABCD1234"
+        let noteA = makeItem(title: "", zotero: [ref(link)])
+        _ = try await store.create(noteA)
+
+        // Control 1: same-note success
+        let cslJSON = #"{"csljson":[{"type":"book","title":"Zotero Title For A","issued":{"date-parts":[[1955]]}}]}"#
+        let citationJSON = #"{"bib":"Zotero Citation For A."}"#
+        let okTransport = HeldZoteroTransport(followUpResult: .success(Self.okResponse(citationJSON)))
+        let okStatus = ZoteroStatusModel(client: ZoteroClient(transport: okTransport))
+        let formatting = FormattingContext()
+        formatting.notesModel = model
+        formatting.zoteroStatus = okStatus
+        formatting.currentItemID = noteA.id
+        formatting.currentItemKind = .note
+
+        formatting.autoFillFromZotero()
+        await okTransport.waitForFirstRequest()
+        await okTransport.releaseFirstResponse(.success(Self.okResponse(cslJSON)))
+
+        for _ in 0..<50 {
+            if formatting.zoteroAutoFillModel != nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let sheet = try #require(formatting.zoteroAutoFillModel)
+        try await sheet.confirm()
+        let updatedA = try await store.load(noteA.id)
+        #expect(updatedA.title == "Zotero Title For A")
+        #expect(updatedA.date == "1955")
+
+        // Control 2: same-note response failure
+        formatting.zoteroAutoFillModel = nil
+        let failTransport = HeldZoteroTransport(followUpResult: .failure(URLError(.cannotConnectToHost)))
+        let failStatus = ZoteroStatusModel(client: ZoteroClient(transport: failTransport))
+        formatting.zoteroStatus = failStatus
+        formatting.autoFillFromZotero()
+        await failTransport.waitForFirstRequest()
+        await failTransport.releaseFirstResponse(.failure(URLError(.cannotConnectToHost)))
+
+        for _ in 0..<50 {
+            if formatting.zoteroAutoFillError != nil { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(formatting.zoteroAutoFillModel == nil)
+        #expect(formatting.zoteroAutoFillError != nil)
+        #expect(model.statusMessage == "Couldn't fetch Zotero metadata.")
+    }
 }
