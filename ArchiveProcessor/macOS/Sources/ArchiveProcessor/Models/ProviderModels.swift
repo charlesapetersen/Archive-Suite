@@ -808,6 +808,9 @@ struct OCRJob: Identifiable {
 
 struct OCRResult: Codable {
     private(set) var text: String?
+    /// Number of billable provider requests used to produce this result. Most readings use one; a route that
+    /// recovers a cut-off or looping reply can use two, so the measured page cost and run ledger do not hide the retry.
+    var providerRequestCount: Int? = nil
     let classification: DocumentClassification?
     /// Clockwise rotation in degrees needed to correct image orientation (0, 90, 180, 270).
     let rotationDegrees: Int
@@ -877,8 +880,9 @@ struct OCRResult: Codable {
          enclosure: Bool? = nil, ocrClassification: DocumentClassification?? = nil, ocrEnclosure: Bool?? = nil,
          secondReader: SecondReader? = nil, pageReader: PageReaderRecord? = nil, imported: ImportedReading? = nil,
          readingCodes: [String]? = nil, newspaperLayout: NewspaperLayoutRecord? = nil, readPoorly: ReadQualityFlag? = nil,
-         imageCorrectionApplied: Bool? = nil) {
+         imageCorrectionApplied: Bool? = nil, providerRequestCount: Int? = nil) {
         self.imageCorrectionApplied = imageCorrectionApplied
+        self.providerRequestCount = providerRequestCount.map { max(1, $0) }
         self.readPoorly = text == nil ? nil : readPoorly
         self.readingCodes = readingCodes
         self.newspaperLayout = newspaperLayout
@@ -938,7 +942,8 @@ struct OCRResult: Codable {
                   enclosure: classification == enclosureBasis.classification ? enclosureBasis.enclosure : nil,
                   ocrClassification: .some(ocrClassification), ocrEnclosure: .some(ocrEnclosure),
                   secondReader: secondReader, pageReader: pageReader, imported: imported, readingCodes: readingCodes,
-                  readPoorly: readPoorly, imageCorrectionApplied: imageCorrectionApplied)
+                  readPoorly: readPoorly, imageCorrectionApplied: imageCorrectionApplied,
+                  providerRequestCount: providerRequestCount)
         copy.noSecondReaderAvailable = noSecondReaderAvailable
         copy.rotationUnsure = rotationUnsure
         copy.comparativeRotationFailed = comparativeRotationFailed
@@ -948,6 +953,13 @@ struct OCRResult: Codable {
         copy.visionLineConfidence = visionLineConfidence
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed
         copy.visionPhotoRetryFailureReason = visionPhotoRetryFailureReason
+        return copy
+    }
+
+    /// Preserve all parsed metadata while recording that a route used an additional provider request.
+    func withProviderRequestCount(_ count: Int) -> OCRResult {
+        var copy = self
+        copy.providerRequestCount = max(1, count)
         return copy
     }
 
@@ -962,7 +974,8 @@ struct OCRResult: Codable {
                              ocrClassification: .some(ocrClassification), ocrEnclosure: .some(true),
                              secondReader: secondReader, pageReader: pageReader, imported: imported,
                              readingCodes: readingCodes, newspaperLayout: newspaperLayout, readPoorly: readPoorly,
-                             imageCorrectionApplied: imageCorrectionApplied)
+                             imageCorrectionApplied: imageCorrectionApplied,
+                             providerRequestCount: providerRequestCount)
         copy.noSecondReaderAvailable = noSecondReaderAvailable
         copy.rotationUnsure = rotationUnsure
         copy.comparativeRotationFailed = comparativeRotationFailed

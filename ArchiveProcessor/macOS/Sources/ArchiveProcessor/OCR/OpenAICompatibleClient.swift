@@ -40,6 +40,16 @@ struct OpenAICompatibleClient: Sendable {
         URL(string: "\(GatewayConfig.normalizedBaseURL(baseURL))/chat/completions")
     }
 
+    /// The beta's whole-page newspaper route. This is deliberately limited to the pinned Qwen route: the
+    /// chutes/fp8 endpoint accepts both retry controls, while an arbitrary OpenRouter model may reject them.
+    static let newspaperLoopModelID = "qwen/qwen3.6-27b"
+    static let retryRepetitionPenalty = 1.05
+    static let retryFrequencyPenalty = 0.1
+
+    private var supportsNewspaperLoopReread: Bool {
+        openRouterRoute?.pinned == true && openRouterRoute?.model.id == Self.newspaperLoopModelID
+    }
+
     func ocr(imageURL: URL, previousText: String? = nil, previousImageURL: URL? = nil, customPrompt: String? = nil, imageScale: Double = 1.0) async throws -> OCRResult {
         let localPick = localModel ? LocalModelRoute.pick(forModelID: modelID) : nil
         let maxDim = localPick?.maxImageSide ?? ImageEncoding.maxOCRDimension
@@ -76,6 +86,25 @@ struct OpenAICompatibleClient: Sendable {
         // A model on this Mac streams its reply, so a loop is stopped as it starts (W41.app-local-models-fu1).
         if localModel { return try await readLocally(body) }
 
+        let first = try await ocrCompletion(body: body)
+        guard supportsNewspaperLoopReread, Self.shouldReread(first) else { return first }
+
+        var retryBody = body
+        Self.applyNewspaperRetryPenalty(&retryBody)
+        do {
+            return try await ocrCompletion(body: retryBody).withProviderRequestCount(2)
+        } catch {
+            // The first generation was already admitted and may have been charged. Keep its failure visible if
+            // the retry transport itself failed, while recording that the second request was attempted.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
+            return OCRResult(text: nil, classification: nil,
+                             errorMessage: (first.errorMessage ?? "The page was not read")
+                                + " (a second reading with a repetition penalty could not be made: \(error.localizedDescription))",
+                             errorCode: first.errorCode, providerRequestCount: 2)
+        }
+    }
+
+    private func ocrCompletion(body: [String: Any]) async throws -> OCRResult {
         let (data, response) = try await sendRequest(body: body, timeoutInterval: requestTimeout)
         guard let http = response as? HTTPURLResponse else { throw OCRError.networkError("No HTTP response") }
 
@@ -89,6 +118,17 @@ struct OpenAICompatibleClient: Sendable {
             return OCRResult(text: nil, classification: nil, errorMessage: errorMessage, errorCode: "\(http.statusCode)")
         }
         return parseCompletion(data)
+    }
+
+    private static func shouldReread(_ result: OCRResult) -> Bool {
+        result.errorCode == OCRFailureCode.cutOff
+    }
+
+    /// Apply the light retry controls only to the second generation. A normal page therefore has the exact same
+    /// request body and cost as before this recovery was added.
+    static func applyNewspaperRetryPenalty(_ body: inout [String: Any]) {
+        body["repetition_penalty"] = retryRepetitionPenalty
+        body["frequency_penalty"] = retryFrequencyPenalty
     }
 
     /// Plain-text image correction uses its own prompt and requires a complete reply.
@@ -169,6 +209,13 @@ struct OpenAICompatibleClient: Sendable {
         let content = localModel ? LocalModelRoute.strippingReasoning(rawContent) : rawContent
         // A local model that looped but stopped by itself (W41.mac-local-measure) is a failed page like a cut one.
         if localModel, LocalModelRoute.isRepetitionLoop(content) { return LocalModelRoute.loopedReply }
+        // Qwen's OpenRouter reply can report `stop` after it has already repeated a phrase for thousands of
+        // characters. Treat that as the same recoverable cut-off as the explicit token-limit finish reason.
+        if supportsNewspaperLoopReread, LocalModelRoute.isRepetitionLoop(content) {
+            return OCRResult(text: nil, classification: nil,
+                             errorMessage: "The reply repeated itself; the page was not read",
+                             errorCode: OCRFailureCode.cutOff)
+        }
         let literal = localModel && LocalModelRoute.pick(forModelID: modelID)?.literalOCRPrompt != nil
         let clean = content.trimmingCharacters(in: .whitespacesAndNewlines)
         let (classification, rotationDegrees, ocrText): (DocumentClassification?, Int, String?) = literal

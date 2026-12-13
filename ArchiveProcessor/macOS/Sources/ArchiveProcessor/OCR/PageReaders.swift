@@ -119,7 +119,11 @@ enum PageReaders {
                 PageKindRouting.pagePrice($0, imageScale: page.costScale ?? page.imageScale * page.imageScale,
                     sendPreviousImage: page.previousImageURL != nil, contextCharCount: page.previousText?.count ?? 0)
             } ?? dollars
-            reading.dollars = reading.detail.text == nil ? nil : price
+            // A recovered OpenRouter reading has already made both HTTP requests. The first was a failed
+            // generation, but it was still billable; expose both estimated requests on the successful page.
+            reading.dollars = reading.detail.text == nil ? nil : price.map {
+                $0 * Double(max(1, reading.detail.providerRequestCount ?? 1))
+            }
             return reading
         }
     }

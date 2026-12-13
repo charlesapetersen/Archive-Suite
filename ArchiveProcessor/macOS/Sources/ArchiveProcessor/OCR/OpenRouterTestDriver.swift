@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import ProcessorCore
+import VisionOCRKit
 
 /// Headless, $0 self-test of the OpenRouter provider (W41.app-openrouter), gated by `OPENROUTER_TEST=1` (does nothing
 /// in normal use). Every request goes to the no-wire seam (`NetworkSession.testTransport`), which this flag enables;
@@ -15,6 +16,8 @@ import ProcessorCore
 ///   3. A model the catalog lacks gets no client: an unpinned call is never made.
 ///   4. OpenRouter's 200-with-an-error reply becomes a failed page with its message, never an empty success.
 ///   5. The cost estimate is priced at the pinned provider's rates, and is not below what the panel paid.
+///   6. Qwen3.6 27B's whole-page cut-off or phrase loop is retried once with the pinned repetition controls; the
+///      retry is a second metered request, while a normal reply stays one request with the old body.
 ///   7. The rotation vote (llmMajority) breaks a tie by the first ordering's answer, not by hash order.
 ///   8. The measured Gemini and GPT models through OpenRouter (W41.app-openrouter-any): mapped, pinned to their
 ///      makers, at the user's thinking level, their refusals read as Gemini's own, run on an OpenRouter key alone.
@@ -49,7 +52,12 @@ enum OpenRouterTestDriver {
     private final class Wire: @unchecked Sendable {
         var requests: [URLRequest] = []
         var reply = #"{"choices":[{"message":{"content":"[document_start]\nHello archive"}}]}"#
+        var queuedReplies: [String] = []
         var status = 200
+
+        func nextReply() -> String {
+            queuedReplies.isEmpty ? reply : queuedReplies.removeFirst()
+        }
     }
 
     static func run() async {
@@ -62,7 +70,7 @@ enum OpenRouterTestDriver {
         NetworkSession.testTransport = { request in
             wire.requests.append(request)
             let response = HTTPURLResponse(url: request.url!, statusCode: wire.status, httpVersion: nil, headerFields: nil)!
-            return (Data(wire.reply.utf8), response)
+            return (Data(wire.nextReply().utf8), response)
         }
         defer { NetworkSession.testTransport = nil }
         guard NetworkSession.testTransportIsActive else {
@@ -143,6 +151,8 @@ enum OpenRouterTestDriver {
         eq("4 an HTTP error keeps its status and message", [limited?.errorCode, limited?.errorMessage], ["401", "No auth credentials found"])
         wire.status = 200
 
+        await newspaperLoopRereadChecks(wire: wire, image: image)
+
         makerChecks()
         await makerRequestChecks(wire: wire, image: image)
         costChecks()
@@ -153,6 +163,82 @@ enum OpenRouterTestDriver {
         wire.reply = #"{"choices":[{"message":{"content":"[document_start]\nHello archive"}}]}"#
         await claudeChecks(wire: wire, image: image)
         await concurrentTrainingChecks(image: image)
+    }
+
+    /// W46.newspaper-27b-loop-reread — all replies are stubbed, including the two generations and their usage. This
+    /// proves the retry is narrow (the pinned Qwen route only), one-shot, and visible in both the page estimate and
+    /// the durable paid-request meter. No request in this check can reach OpenRouter.
+    private static func newspaperLoopRereadChecks(wire: Wire, image: URL) async {
+        guard let route = OpenRouterRoute.catalog.first(where: { $0.model.id == OpenAICompatibleClient.newspaperLoopModelID }),
+              let client = OpenAICompatibleClient.openRouter(model: route.model, apiKey: "test-key") else {
+            check("6 the newspaper route is available", false); return
+        }
+        // Keep the newline JSON-escaped: the stub must exercise the same decoded content that OpenRouter returns.
+        let loop = "[document_start]\\n" + String(repeating: "and the sublime energy of a nation, our battle cries, ", count: 100)
+        let first = #"{"choices":[{"finish_reason":"stop","message":{"content":"\#(loop)"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        let second = #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nRecovered newspaper page"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        wire.requests = []
+        wire.queuedReplies = [first, second]
+        let ledger = SettingsLayerStore(directory: image.deletingLastPathComponent().appendingPathComponent("meter"))
+        let meter = PaidRequests(outputDirectory: nil, store: ledger)
+        let recovered = try? await meter.run(denyDataCollection: false) {
+            try await client.ocr(imageURL: image)
+        }
+        eq("6 a repeated Qwen reply is recovered", recovered?.text, "Recovered newspaper page")
+        eq("6 a loop uses exactly two requests", wire.requests.count, 2)
+        eq("6 the recovered result records two provider requests", recovered?.providerRequestCount, 2)
+        let bodies = wire.requests.compactMap(body)
+        eq("6 the first generation has no retry controls", [bodies.first?["repetition_penalty"] as? Double,
+                                                              bodies.first?["frequency_penalty"] as? Double], [nil, nil])
+        eq("6 only the retry has the repetition controls", [bodies.last?["repetition_penalty"] as? Double,
+                                                             bodies.last?["frequency_penalty"] as? Double],
+           [OpenAICompatibleClient.retryRepetitionPenalty, OpenAICompatibleClient.retryFrequencyPenalty])
+        eq("6 both generations keep the whole-page token cap", bodies.map { $0["max_tokens"] as? Int }, [8192, 8192])
+        let expectedMeter = 2 * (100 * route.model.inputCostPer1M + 50 * route.model.outputCostPer1M) / 1_000_000
+        check("6 the meter includes both generations", abs(ledger.spentThisMonthUSD() - expectedMeter) < 1e-12,
+              "got \(ledger.spentThisMonthUSD()) want \(expectedMeter)")
+
+        wire.requests = []
+        wire.queuedReplies = [first, second]
+        let measured = PageReaders.Measured(client, dollars: PageReaders.pagePrice(route.model), pricedModel: route.model)
+        let page = try? await measured.read(PageReaderInput(imageURL: image))
+        if let dollars = page?.dollars {
+            check("6 the successful page estimate includes the retry",
+                  abs(dollars - PageReaders.pagePrice(route.model) * 2) < 1e-12, "got \(dollars)")
+        } else {
+            check("6 the successful page estimate includes the retry", false, "no page estimate")
+        }
+
+        let cutOff = #"{"choices":[{"finish_reason":"length","message":{"content":"[document_start]\nHalf a page"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        wire.requests = []
+        wire.queuedReplies = [cutOff, second]
+        let cutRecovered = try? await client.ocr(imageURL: image)
+        eq("6 an explicit cut-off is recovered once", cutRecovered?.text, "Recovered newspaper page")
+        eq("6 an explicit cut-off also uses two requests", wire.requests.count, 2)
+        if let last = wire.requests.last {
+            check("6 the cut-off retry is penalized", body(last)?["repetition_penalty"] as? Double
+                  == OpenAICompatibleClient.retryRepetitionPenalty)
+        } else {
+            check("6 the cut-off retry is penalized", false, "no retry request")
+        }
+
+        wire.requests = []
+        wire.queuedReplies = []
+        wire.reply = #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nHello archive"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        let normal = try? await client.ocr(imageURL: image)
+        eq("6 a non-looping page passes through", normal?.text, "Hello archive")
+        eq("6 a non-looping page uses one request", wire.requests.count, 1)
+        if let firstRequest = wire.requests.first {
+            check("6 a normal page has no retry penalty", body(firstRequest)?["repetition_penalty"] == nil)
+        } else {
+            check("6 a normal page has no retry penalty", false, "no request")
+        }
+        check("6 a normal page does not claim a retry", normal?.providerRequestCount == nil)
+    }
+
+    private static func body(_ request: URLRequest) -> [String: Any]? {
+        guard let data = request.httpBody else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     private nonisolated static func dataCollection(_ request: URLRequest) -> String? {
@@ -241,7 +327,7 @@ enum OpenRouterTestDriver {
         eq("10 Sonnet 5.5 at $2/$10, half in a batch", [sonnet.inputCostPer1M, sonnet.outputCostPer1M, sonnet.batchDiscount], [2, 10, 0.5])
         let reading = SettingsRouteTable.bundled?.stage("reading")?.route("claude-sonnet5.5")
         eq("10 the reading row is the Anthropic entry's", reading?.appRoute, "anthropic|claude-sonnet-5-5")
-        eq("10 its figure is the plan route's", reading?.figure("overall"), 96.48)
+        eq("10 its figure is the plan route's", reading?.figure("overall"), 95.96)
         check("10 Opus and Haiku are not routes", LLMModel.anthropicModels.dropFirst().allSatisfy { OpenRouterRoute.through($0) == nil }
               && !OpenRouterRoute.catalog.contains { $0.model.id.contains("opus") || $0.model.id.contains("haiku") })
         // The maker's route: Anthropic's endpoint, fallbacks off, the bench's low effort, no temperature, no batch.

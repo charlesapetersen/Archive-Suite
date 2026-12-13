@@ -4343,7 +4343,8 @@ extension OCRProcessor {
                                    enclosure: result.enclosure, ocrClassification: .some(result.ocrClassification), ocrEnclosure: .some(result.ocrEnclosure),
                                    secondReader: result.secondReader, pageReader: result.pageReader, imported: result.imported,
                                    readingCodes: result.readingCodes, newspaperLayout: result.newspaperLayout,
-                                   readPoorly: result.readPoorly, imageCorrectionApplied: result.imageCorrectionApplied)
+                                   readPoorly: result.readPoorly, imageCorrectionApplied: result.imageCorrectionApplied,
+                                   providerRequestCount: result.providerRequestCount)
                 result.newspaperReadWhole = readWhole
             }
             result = await Self.applyingVisionTextClassification(

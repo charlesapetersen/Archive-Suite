@@ -1160,6 +1160,16 @@ the status explains that the change applies to the working list and the PDF stil
   [rerun scores and meter](segbench-results/post-read-flag-newspaper-27b-token-room.json) and the
   [diagnostic](segbench-results/diag-newspaper-27b-cutoff.md). Whether to stop the loop and re-read once with a
   repetition penalty is the owner's call (asked: W46.newspaper-27b-loop-reread-owner-ok).
+- The beta now treats a repeated Qwen3.6 27B OpenRouter reply, including a reply reported as `stop` after a detected
+  repetition loop, as a failed reading and makes one retry with `repetition_penalty` 1.05 and `frequency_penalty` 0.1.
+  The retry is limited to the pinned `qwen/qwen3.6-27b` route, is counted in the page estimate and persisted request
+  count, and remains a failed page if the second request fails. The unit driver covers the loop and explicit length
+  cases. The paid verification run on 2026-12-13 could not reach that recovery: all 15 pages failed before a model
+  response with OpenRouter HTTP 404, “No endpoints found that satisfy the max price for this request”; the app's
+  `$1.50` cap estimated `$0.0409`, the scorer recorded 0/15 answered and 0/15 scorable at the 0.20 tile cut, and the
+  key-usage upper bound was `$0.196`. The report is [post-read-flag-newspaper-whole-27b.md](segbench-results/post-read-flag-newspaper-whole-27b.md).
+  The loop-recovery quality result is therefore still unmeasured on the current OpenRouter listing (accepted: the
+  app fails safely when the pinned endpoint is above its price cap; a future rerun needs a route within the cap).
 - Each checked page costs one extra Apple Vision reading on this Mac (no money). On a newspaper read in regions
   Vision reads every plan image, about 0.06 s an image, a median 4.4 s a page (at most 6.0 s) on the 15 L9 plans;
   a batch run spends it while it finds the regions, before submission, and keeps Vision's text in the saved batch
