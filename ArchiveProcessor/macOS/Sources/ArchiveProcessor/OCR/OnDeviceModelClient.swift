@@ -9,7 +9,7 @@ import FoundationModels
 /// read the owner's 96 with it (`segbench/fm_ocr.swift`, `r1-foundation.md`): the same instructions and request, greedy
 /// sampling, a fresh session per page, guardrails `permissiveContentTransformations` (the stock one refused an owner
 /// page), replies capped at 4,096 tokens, on this Mac only (Private Cloud Compute is never called). A lower-scoring
-/// reader (owner call 15): 42.4 NES strict on the 96 against Apple Vision's 83.1, so it is never a default or a pick.
+/// reader (owner call 15): 42.7 NES strict on the 96 against Apple Vision's 83.2, so it is never a default or a pick.
 ///
 /// The loop stop: a third of the 96 loop until the cap (about 80 s a page). The stream is cut as soon as the reply's
 /// tail repeats (`isLooping`), and the page fails as cut off, as a page reaching the cap fails on every client

@@ -303,7 +303,7 @@ def reading_rows():
         {"peak_gb": None, "measured_on": "runs in the OS", "source": None},
         ["42.7 strict against Vision's 83.2, both 27.2, -40.5 (-48.9 to -32.2); 33 of 96 loop to the 4,096-token cap (r1-foundation.md)", "not in the ranking table (no ocr-pages.csv rows)", "its 100 public pages are L5-L8 of the 440, drawn where Vision is cached (P7-6); off the public tables",
          "the app stops a reply that starts repeating itself and fails the page, as the bench scored a loop: empty"],
-        [], None, [lower("Apple Vision scored 83.1 on the same 96 pages, against 42.4 for the on-device model, "
+        [], None, [lower(f"Apple Vision scored 83.2 on the same 96 pages, against {fm['overall']['strict']:.1f} for the on-device model, "
                         "with failures scored as zero (r1-foundation.md). Both are built into macOS at no extra cost.")])
     add("ppocrv6-kraken-blla", "kraken PP-OCRv6 medium on blla lines (Mac CPU)", "mac", None, "measured", {"mac": True},
         figs(lk="ppocrv6-kraken-blla", ohk="ppocrv6-kraken-blla"), {"usd_1000_list": 0.0, "source": None},

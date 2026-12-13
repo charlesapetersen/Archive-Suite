@@ -22642,3 +22642,19 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W49.comp-s286-verify — Distinguish a lost phone copy from a missing Mac copy [S · S3]** · §Processor — W49 · SHIPPED 2026-12-13 (96c1b7ad8)
   Confirmed and fixed S-286 across Android & iOS: restoreMissingWarning distinguishes never-sent (PENDING), unconfirmed transfer (UPLOADING/FAILED), and confirmed Mac receipt with missing local metadata resend (UPLOADED + needsResend); Android unit+Roborazzi + iOS capture-queue 508/508 + iOS build green.
   <!-- /W49.comp-s286-verify -->
+
+- [x] **W49.proc-s282-verify — Show the selected speed trade-off in the Advisor [S · S3]** · §Processor — W49 · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-282: SettingsSolver.explain and SettingsSheetWords.why now distinguish the one-point speed preference trade-off from under-floor measurement ties and never label a pricier faster pick cheaper; test-settings-solver + test-settings-sheet + ProcessorUnit 193 green.
+  <!-- /W49.proc-s282-verify -->
+
+- [x] **W49.proc-s283-verify — Keep the Advanced reader comparison in step with its measurement [S · S4]** · §Processor — W49 · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-283: updated settings_routes.py and regenerated settings-routes*.json / figures.json / prototype.html so apple-fm-27 quotes rescored strict figures 83.2 vs 42.7; test-settings-routes + SettingsTabsTestDriver green.
+  <!-- /W49.proc-s283-verify -->
+
+- [x] **W49.proc-s284-verify — Clear a resolved capture notice in the same session [S · S3]** · §Processor — W49 · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-284: CaptureSession.ingest refreshes damagedManifestSessions after durably restoring a byte-matching resend while preserving conflicting resends and other still-damaged sessions; test-recovery green.
+  <!-- /W49.proc-s284-verify -->
+
+- [x] **W49.proc-s287-verify — Measure the recovery warning’s Light-mode contrast [S · S4]** · §Processor — W49 · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-287: LiveCaptureView recovery notice measured 2.13:1 in Light mode; switched notice text/button to primary foreground with orange warning icon, verified in off-screen VM at 14.07:1 Light / 9.91:1 Dark.
+  <!-- /W49.proc-s287-verify -->

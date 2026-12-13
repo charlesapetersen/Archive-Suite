@@ -175,8 +175,20 @@ enum SettingsTabsTestDriver {
         }
         check("5 every route row has a tier", routes > 0 && wrong.isEmpty, "\(routes) rows; wrong: " + wrong.joined(separator: ", "))
         if let fm = table.stage("reading")?.route("apple-fm-27") {
-            check("5 the on-device row reports the Apple Vision comparison",
-                  SettingsAdvanced.why(fm)?.hasPrefix("Apple Vision scored 83.1") == true, SettingsAdvanced.why(fm) ?? "nil")
+            let fmWhy = SettingsAdvanced.why(fm) ?? ""
+            let strictText = fm.strict("overall").map { String(format: "%.1f", $0) } ?? ""
+            check("5 the on-device row reports the rescored Apple Vision comparison (S-283)",
+                  fmWhy.hasPrefix("Apple Vision scored 83.2")
+                    && !strictText.isEmpty && fmWhy.contains("against \(strictText) for the on-device model")
+                    && !fmWhy.contains("83.1") && !fmWhy.contains("42.4"),
+                  fmWhy)
+            let otherAdvanced = table.stages.flatMap(\.routes)
+                .filter { $0.id != "apple-fm-27" && SettingsAdvanced.tier(of: $0) == .advanced }
+            check("5 other Advanced rows still describe their own route (S-283)",
+                  !otherAdvanced.isEmpty && otherAdvanced.allSatisfy { r in
+                      let w = SettingsAdvanced.why(r) ?? ""
+                      return !w.isEmpty && !w.contains("for the on-device model")
+                  })
         } else {
             check("5 apple-fm-27 is a reading row", false)
         }

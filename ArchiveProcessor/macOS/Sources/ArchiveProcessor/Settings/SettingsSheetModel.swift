@@ -1344,11 +1344,16 @@ struct SettingsSheetWords {
         }
         if r.contains("a measured cascade") { return "Two readers together, the second taking the pages the first fails, read better than any one alone." }
         if r.contains(" ties ") {
-            let tail = r.contains("cheaper") ? "cheaper."
+            let tail = r.contains("faster and cheaper") ? "faster and cheaper."
+                : r.contains("faster (costs ") ? "faster (though it costs more)."
                 : r.contains("faster") ? "faster."
+                : r.contains("cheaper") ? "cheaper."
                 : r.contains("carry checked evidence") ? "its years come with the words they were read from."
                 : r.contains("better where the year is in the text") ? "it does better where the year is written in the text."
                 : "better on the stage's other measures."
+            if r.contains("within your one-point preference") {
+                return "Within one point of the best choice this collection can use (your one-point preference), and " + tail
+            }
             return (r.contains("better where the year is in the text")
                 ? "Where the year is not written, it ties the best choice this collection can use (within the measurements' margin of error), and "
                 : "As good as the best choice this collection can use, within the measurements' margin of error, and ") + tail

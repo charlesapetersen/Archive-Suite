@@ -1966,19 +1966,41 @@ final class ProcessorUITests: XCTestCase {
         try Data("scratch capture bytes".utf8).write(to: folder.appendingPathComponent("000001-page.jpg"))
         try Data("[]".utf8).write(to: folder.appendingPathComponent("manifest.json"))
 
-        relaunch(environment: ["ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path])
+        // S-287: measure the recovery notice explanatory text against its actual background in Light and Dark
+        // appearances (>= 4.5:1), and verify the notice stays absent with no damaged session.
+        for (appearance, modeArgs) in [("light", LayoutGuard.lightModeArguments), ("dark", LayoutGuard.darkModeArguments)] {
+            relaunch(extra: modeArgs, environment: ["ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path])
+            let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+            let live = try XCTUnwrap([main.radioButtons["Live Capture"], main.buttons["Live Capture"]]
+                .first(where: { $0.exists }))
+            live.click()
+
+            let notice = app.staticTexts["live.damaged-manifest-notice"]
+            XCTAssertTrue(notice.waitForExistence(timeout: 10), "recovery notice should appear in \(appearance) mode")
+            XCTAssertTrue(renderedText(of: notice).contains(
+                "Photos in Backup Folder session \(folder.lastPathComponent) need recovery."
+            ))
+            XCTAssertEqual(app.buttons["live.damaged-manifest-notice"].label, "Show in Finder")
+            LayoutGuard.waitUntilSettled(main)
+            let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+            let ratio = try XCTUnwrap(pixels.contrast(under: notice.frame),
+                                      "recovery notice text must be visible in \(appearance) mode")
+            print("[s287-contrast] live.damaged-manifest-notice in \(appearance) mode: \(String(format: "%.2f", ratio)):1")
+            XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                                        "live.damaged-manifest-notice contrast in \(appearance) mode (\(String(format: "%.2f", ratio)):1)")
+            attachScreenshot("live-capture-incomplete-record-\(appearance)")
+        }
+
+        let cleanBackup = scratchRoot.appendingPathComponent("capture-clean")
+        try FileManager.default.createDirectory(at: cleanBackup, withIntermediateDirectories: true)
+        relaunch(extra: LayoutGuard.lightModeArguments, environment: ["ARCHIVEPROC_TEST_BACKUP_ROOT": cleanBackup.path])
         let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
         let live = try XCTUnwrap([main.radioButtons["Live Capture"], main.buttons["Live Capture"]]
             .first(where: { $0.exists }))
         live.click()
-
-        let notice = app.staticTexts["live.damaged-manifest-notice"]
-        XCTAssertTrue(notice.waitForExistence(timeout: 10))
-        XCTAssertTrue(renderedText(of: notice).contains(
-            "Photos in Backup Folder session \(folder.lastPathComponent) need recovery."
-        ))
-        XCTAssertEqual(app.buttons["live.damaged-manifest-notice"].label, "Show in Finder")
-        attachScreenshot("live-capture-incomplete-record")
+        XCTAssertTrue(element("live.start").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["live.damaged-manifest-notice"].exists,
+                       "recovery notice must stay hidden when no damaged session exists")
     }
 
     func testWiredStartWithDriveCredentialsUnavailable() {

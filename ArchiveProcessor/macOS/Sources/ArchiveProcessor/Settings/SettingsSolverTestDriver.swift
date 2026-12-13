@@ -153,6 +153,109 @@ enum SettingsSolverTestDriver {
         check("S-256 the speed preference is explained against the paired leader",
               fastest?.reason.contains("syn-b") == true
                 && fastest?.reason.contains("within your one-point preference") == true, fastest?.reason ?? "nil")
+
+        // S-282: drive the S-256 fast-reader example, a true tie, and a faster-but-more-expensive option through
+        // SettingsSheetModel (what SettingsAdvisorSheet renders).
+        func advisorCard(table t: SettingsRouteTable, pairs p: OCRPairMatrix?, preference: SettingsPreference,
+                         cluster: Bool = true, keys: [String] = []) -> (SettingsSolution, SettingsSheetModel.Card)? {
+            var g = SettingsLayer(kind: .general, name: "General")
+            let src = SettingsSource.setByUser(Date())
+            _ = g.set(.staysOnMac, .bool(false), source: src)
+            _ = g.set(.cluster, .bool(cluster), source: src)
+            _ = g.set(.keys, .strings(keys), source: src)
+            _ = g.set(.moneyHabit, .string(MoneyHabit.perBatch.rawValue), source: src)
+            _ = g.set(.batchCeilingUSD, .double(100), source: src)
+            _ = g.set(.preference, .string(preference.rawValue), source: src)
+            _ = g.set(.mix, .numbers(["typewritten": 100]), source: src)
+            let m = SettingsSheetModel(
+                table: t, pairs: p,
+                resolver: SettingsResolver(general: g, project: nil, collection: nil),
+                macMemoryGB: 16, pages: 1000,
+                running: .init(readingRouteID: nil, readingName: "Apple Vision", segmentation: .manual),
+                claudeBilling: .unknown)
+            guard let card = m.cards.first(where: { $0.id == "reading" }) else { return nil }
+            return (m.solution, card)
+        }
+        if let (_, fastCard) = advisorCard(table: table, pairs: trailing, preference: .fastestWithinPoint) {
+            eq("S-282 Advisor fast-reader example selects syn-a", fastCard.routeID, "syn-a")
+            check("S-282 Advisor fast-reader reason names the speed trade-off, not margin of error",
+                  !fastCard.why.lowercased().contains("margin of error")
+                    && fastCard.why.lowercased().contains("faster")
+                    && fastCard.why.lowercased().contains("within one point"),
+                  fastCard.why)
+        } else {
+            check("S-282 Advisor fast-reader card builds", false)
+        }
+
+        // True tie under the 0.5-point floor (syn-fast trails syn-best by 0.3, under_floor: true, same cost, faster).
+        func cloudRoute(_ id: String, _ answered: Double, _ strict: Double, usd: Double, seconds: Int) -> String {
+            #"{"id":"\#(id)","name":"Synthetic \#(id)","family":"cloud","status":"measured","needs":{"key":["openrouter"]},"#
+                + #""cost":{"usd_1000_list":\#(usd)},"time":{"per_unit_s":\#(seconds)},"#
+                + #""figures":{"overall":{"value":\#(answered),"strict":\#(strict)}}}"#
+        }
+        let tieTableJSON = #"{"version":1,"built":"synthetic","stages":[{"id":"reading","name":"Reading","unit":"page","#
+            + #""choice":true,"kinds":["typewritten"],"routes":["#
+            + [cloudRoute("syn-best", 95.2, 94.0, usd: 1.0, seconds: 2),
+               cloudRoute("syn-fast", 94.9, 93.7, usd: 1.0, seconds: 1)].joined(separator: ",") + "]}]}"
+        let costlyFastTableJSON = #"{"version":1,"built":"synthetic","stages":[{"id":"reading","name":"Reading","unit":"page","#
+            + #""choice":true,"kinds":["typewritten"],"routes":["#
+            + [cloudRoute("syn-best", 95.2, 94.0, usd: 1.0, seconds: 2),
+               cloudRoute("syn-fast", 94.45, 93.25, usd: 4.0, seconds: 1)].joined(separator: ",") + "]}]}"
+        func pairJSON(_ delta: Double, under: Bool) -> String {
+            #"{"pairs":[{"set":"owner96","group":"all","a":"syn-fast","b":"syn-best","floor":0.5,"#
+                + #""answered":{"n":96,"delta":\#(delta),"lo":\#(delta - 0.5),"hi":\#(delta + 0.5),"under_floor":\#(under)},"#
+                + #""strict":{"n":96,"delta":\#(delta),"lo":\#(delta - 0.5),"hi":\#(delta + 0.5),"under_floor":\#(under)}}]}"#
+        }
+        if let tieTable = try? SettingsRouteTable.decode(Data(tieTableJSON.utf8)),
+           let costlyTable = try? SettingsRouteTable.decode(Data(costlyFastTableJSON.utf8)),
+           let trueTiePairs = try? JSONDecoder().decode(OCRPairMatrix.self, from: Data(pairJSON(-0.3, under: true).utf8)),
+           let speedGapPairs = try? JSONDecoder().decode(OCRPairMatrix.self, from: Data(pairJSON(-0.75, under: false).utf8)) {
+            if let (_, tieCard) = advisorCard(table: tieTable, pairs: trueTiePairs, preference: .bestMeasured,
+                                              cluster: false, keys: ["openrouter"]) {
+                eq("S-282 true tie selects faster syn-fast", tieCard.routeID, "syn-fast")
+                check("S-282 true tie still describes margin of error and faster",
+                      tieCard.why.contains("within the measurements' margin of error") && tieCard.why.contains("faster"),
+                      tieCard.why)
+            } else {
+                check("S-282 true tie card builds", false)
+            }
+            if let (sol, costlyCard) = advisorCard(table: costlyTable, pairs: speedGapPairs, preference: .fastestWithinPoint,
+                                                   cluster: false, keys: ["openrouter"]) {
+                let solverReason = sol.pick("reading", "all")?.reason ?? ""
+                eq("S-282 faster-but-more-expensive selects syn-fast under fastestWithinPoint", costlyCard.routeID, "syn-fast")
+                check("S-282 solver does not call faster-but-more-expensive option cheaper",
+                      !solverReason.lowercased().contains("cheaper")
+                        && solverReason.lowercased().contains("faster")
+                        && solverReason.contains("within your one-point preference"),
+                      solverReason)
+                check("S-282 Advisor does not call faster-but-more-expensive option cheaper or margin of error",
+                      !costlyCard.why.lowercased().contains("cheaper")
+                        && !costlyCard.why.lowercased().contains("margin of error")
+                        && costlyCard.why.lowercased().contains("faster")
+                        && costlyCard.why.lowercased().contains("within one point"),
+                      costlyCard.why)
+            } else {
+                check("S-282 faster-but-more-expensive card builds", false)
+            }
+            if let (sol, costlyTieCard) = advisorCard(table: costlyTable, pairs: trueTiePairs, preference: .fastestWithinPoint,
+                                                      cluster: false, keys: ["openrouter"]) {
+                let solverReason = sol.pick("reading", "all")?.reason ?? ""
+                eq("S-282 true tie with faster-but-more-expensive selects syn-fast under fastestWithinPoint",
+                   costlyTieCard.routeID, "syn-fast")
+                check("S-282 solver does not call faster-but-more-expensive tie cheaper",
+                      !solverReason.lowercased().contains("cheaper") && solverReason.lowercased().contains("faster"),
+                      solverReason)
+                check("S-282 Advisor describes faster-but-more-expensive true tie as margin of error and faster, not cheaper",
+                      !costlyTieCard.why.lowercased().contains("cheaper")
+                        && costlyTieCard.why.contains("within the measurements' margin of error")
+                        && costlyTieCard.why.lowercased().contains("faster"),
+                      costlyTieCard.why)
+            } else {
+                check("S-282 faster-but-more-expensive tie card builds", false)
+            }
+        } else {
+            check("S-282 synthetic tie/costly tables decode", false)
+        }
     }
 
     private static func skip(_ name: String, _ why: String) { lines.append("SKIP \(name): \(why)") }

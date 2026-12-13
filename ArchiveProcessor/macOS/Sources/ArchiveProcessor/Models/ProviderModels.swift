@@ -228,7 +228,7 @@ struct LLMModel: Identifiable, Hashable, Codable {
             batchDiscount: 1
         ),
         // W47.wh-readers-lost-clients: the macOS 27 on-device model (`OnDeviceModelClient`), the route table's
-        // lower-scoring row `apple-fm-27` (42.4 NES strict on the 96 against Vision's 83.1). Second, so Vision stays
+        // lower-scoring row `apple-fm-27` (42.7 NES strict on the 96 against Vision's 83.2). Second, so Vision stays
         // the default and every Vision reference (`appleVisionModels[0]`) stays Vision; chosen only on the reading card.
         LLMModel(
             id: OnDeviceModelClient.modelID,

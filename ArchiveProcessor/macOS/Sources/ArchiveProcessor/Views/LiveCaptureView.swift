@@ -319,16 +319,20 @@ struct LiveCaptureView: View {
                 if !session.damagedManifestSessions.isEmpty {
                     let folders = session.damagedManifestSessions
                     VStack(alignment: .leading, spacing: 6) {
-                        Label(folders.count == 1
-                              ? "Photos in Backup Folder session \(folders[0].lastPathComponent) need recovery. The capture record is missing, damaged, or incomplete. Use Show in Finder to see the originals."
-                              : "Photos from \(folders.count) Backup Folder sessions need recovery. Their capture records are missing, damaged, or incomplete. Use Show in Finder to see the originals.",
-                              systemImage: "exclamationmark.triangle.fill")
-                            .font(.callout)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text(folders.count == 1
+                                 ? "Photos in Backup Folder session \(folders[0].lastPathComponent) need recovery. The capture record is missing, damaged, or incomplete. Use Show in Finder to see the originals."
+                                 : "Photos from \(folders.count) Backup Folder sessions need recovery. Their capture records are missing, damaged, or incomplete. Use Show in Finder to see the originals.")
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                        .font(.callout)
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(folders) }
                             .controlSize(.small)
                     }
-                    .foregroundStyle(.orange)
                     .padding(10)
                     .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("live.damaged-manifest-notice")

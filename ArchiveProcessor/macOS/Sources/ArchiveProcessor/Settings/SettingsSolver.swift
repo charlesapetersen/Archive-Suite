@@ -530,9 +530,17 @@ struct SettingsSolver {
         }
         let b = choice.best
         let why: String
-        if abs(p.usd - b.usd) > 1e-9 {
+        if answers.preference == .fastestWithinPoint && p.hours < b.hours {
+            if p.usd > b.usd + 1e-9 {
+                why = "faster (costs \(Self.money(p.usdPer1000)) against \(Self.money(b.usdPer1000)) per 1,000 \(unit))"
+            } else if p.usd < b.usd - 1e-9 {
+                why = "faster and cheaper, \(Self.money(p.usdPer1000)) against \(Self.money(b.usdPer1000)) per 1,000 \(unit)"
+            } else {
+                why = "faster"
+            }
+        } else if p.usd < b.usd - 1e-9 {
             why = "cheaper, \(Self.money(p.usdPer1000)) against \(Self.money(b.usdPer1000)) per 1,000 \(unit)"
-        } else if p.hours != b.hours {
+        } else if p.hours < b.hours {
             why = "faster"
         } else if let w = tieWhy?(p, b) {
             why = w

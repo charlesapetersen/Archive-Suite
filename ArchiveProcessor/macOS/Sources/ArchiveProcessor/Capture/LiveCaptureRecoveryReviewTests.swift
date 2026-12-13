@@ -1421,11 +1421,57 @@ extension LiveCaptureRecoveryTestDriver {
         let conflict = receive(stale, seq: 2, bytes: jpeg + Data([1]))
         check("S-261 replay: a conflicting upload cannot overwrite an unlisted original in the resumed folder",
               conflict == nil && (try? Data(contentsOf: received)) == jpeg)
+        check("S-284 replay: a conflicting resend keeps the recovery notice in the same session",
+              stale.damagedManifestSessions.map(\.lastPathComponent) == [folder.lastPathComponent])
         let matching = receive(stale, seq: 2)
+        check("S-284 replay: a matching resend clears damagedManifestSessions in the same session",
+              matching?.lastPathComponent == received.lastPathComponent
+                  && stale.photos.map(\.seq) == [1, 2]
+                  && stale.damagedManifestSessions.isEmpty)
         let recovered = CaptureSession(backupRootOverride: root)
         check("S-261 replay: the phone can supply the original bytes and grouping to settle recovery",
               matching?.lastPathComponent == received.lastPathComponent
                   && recovered.photos.map(\.seq) == [1, 2] && recovered.damagedManifestSessions.isEmpty)
+
+        // S-284: a different still-damaged session in the same backup root must keep showing its warning
+        // even after a matching resend restores the active session's unlisted original.
+        let siblingRoot = tmp.appendingPathComponent("s284-sibling", isDirectory: true)
+        let otherDamaged = siblingRoot.appendingPathComponent("2026-12-10T09-00-00Z", isDirectory: true)
+        do {
+            try fm.createDirectory(at: otherDamaged, withIntermediateDirectories: true)
+            try jpeg.write(to: otherDamaged.appendingPathComponent("000001-OTHER.jpg"))
+            try Data("[]".utf8).write(to: otherDamaged.appendingPathComponent("manifest.json"))
+        } catch {
+            check("S-284 sibling: seed still-damaged sibling session", false)
+            return
+        }
+        let s284First = CaptureSession(backupRootOverride: siblingRoot)
+        let s284Folder = s284First.incomingFolder
+        let s284Manifest = s284Folder.appendingPathComponent("manifest.json")
+        guard receive(s284First, seq: 1) != nil,
+              let s284OldRecord = try? Data(contentsOf: s284Manifest),
+              receive(s284First, seq: 2) != nil else {
+            check("S-284 sibling: seed active session with two pages", false)
+            return
+        }
+        do { try s284OldRecord.write(to: s284Manifest, options: .atomic) }
+        catch {
+            check("S-284 sibling: restore stale manifest", false)
+            return
+        }
+        let s284Stale = CaptureSession(backupRootOverride: siblingRoot)
+        check("S-284 sibling: launch reports both the sibling and active damaged sessions",
+              s284Stale.damagedManifestSessions.map(\.lastPathComponent)
+                  == [otherDamaged.lastPathComponent, s284Folder.lastPathComponent].sorted())
+        let s284Conflict = receive(s284Stale, seq: 2, bytes: jpeg + Data([2]))
+        check("S-284 sibling: conflicting resend keeps both sessions in damagedManifestSessions",
+              s284Conflict == nil
+                  && s284Stale.damagedManifestSessions.map(\.lastPathComponent)
+                      == [otherDamaged.lastPathComponent, s284Folder.lastPathComponent].sorted())
+        let s284Match = receive(s284Stale, seq: 2)
+        check("S-284 sibling: matching resend clears only the restored active session and keeps the sibling warning",
+              s284Match != nil
+                  && s284Stale.damagedManifestSessions.map(\.lastPathComponent) == [otherDamaged.lastPathComponent])
 
         recovered.registerHandoff([received])
         let fingerprints = recovered.handoffPhotoSnapshot(for: [received])

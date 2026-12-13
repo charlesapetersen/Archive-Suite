@@ -1238,6 +1238,7 @@ final class CaptureSession: ObservableObject {
             statusMessage = "Could not finish saving the photo. The phone’s copy has been kept."
             return nil
         }
+        refreshDamagedManifestStatusForIncomingFolder()
         activateProcessingIfNeeded()   // fix mode from Settings on first photo
         refreshProvisionalSnapshotIfUnused()   // a resumed session's first page still reads Settings now
         if rejectPageForFiledGroup(groupId) { return finalURL }
@@ -2053,24 +2054,41 @@ final class CaptureSession: ObservableObject {
     /// Where an unreadable capture manifest's bytes are kept once its folder is reused as the active session.
     nonisolated static let damagedManifestFile = "manifest.damaged.json"
 
+    /// Re-evaluate the active session folder after a durable ingest so a byte-matching resend that restores
+    /// the last unlisted original clears its own recovery notice in the same live session, while leaving any
+    /// other still-damaged session folders intact (S-284).
+    private func refreshDamagedManifestStatusForIncomingFolder() {
+        let currentPath = incomingFolder.standardizedFileURL.path
+        guard damagedManifestSessions.contains(where: { $0.standardizedFileURL.path == currentPath }) else { return }
+        if !Self.folderNeedsRecovery(incomingFolder) {
+            damagedManifestSessions.removeAll { $0.standardizedFileURL.path == currentPath }
+        }
+    }
+
+    /// Read-only recovery scan for a single session folder. A missing or undecodable manifest accounts for no
+    /// originals. A valid one accounts for its roster and the originals deliberately retained after a completed
+    /// handoff. Suppress only files explicitly marked pending by ingest. Older unmarked files still merit recovery.
+    nonisolated static func folderNeedsRecovery(_ folder: URL, fm: FileManager = .default) -> Bool {
+        let sourceImageExts: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
+        guard let entries = try? fm.contentsOfDirectory(atPath: folder.path) else { return false }
+        let images = entries.filter { sourceImageExts.contains(($0 as NSString).pathExtension.lowercased()) }
+        guard !images.isEmpty else { return false }
+        let decoded = (try? Data(contentsOf: folder.appendingPathComponent("manifest.json"))).flatMap(decodeManifest)
+        var listed = Set(decoded?.entries.map(\.name) ?? [])
+        if let decoded { listed.formUnion(decoded.completedHandoff.keys) }
+        return images.contains { image in
+            !listed.contains(image) && !photoAwaitsManifest(folder.appendingPathComponent(image))
+        }
+    }
+
     /// Read-only recovery scan. A missing or undecodable manifest accounts for no originals. A valid one
     /// accounts for its roster and the originals deliberately retained after a completed handoff.
     /// Suppress only files explicitly marked pending by ingest. Older unmarked files still merit recovery.
     nonisolated static func damagedManifestSessions(under root: URL, fm: FileManager = .default) -> [URL] {
-        let sourceImageExts: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
         guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
         return names.filter(isSessionIdName).sorted().compactMap { name in
             let folder = root.appendingPathComponent(name, isDirectory: true)
-            guard let entries = try? fm.contentsOfDirectory(atPath: folder.path) else { return nil }
-            let images = entries.filter { sourceImageExts.contains(($0 as NSString).pathExtension.lowercased()) }
-            guard !images.isEmpty else { return nil }
-            let decoded = (try? Data(contentsOf: folder.appendingPathComponent("manifest.json"))).flatMap(decodeManifest)
-            var listed = Set(decoded?.entries.map(\.name) ?? [])
-            if let decoded { listed.formUnion(decoded.completedHandoff.keys) }
-            let needsRecovery = images.contains { image in
-                !listed.contains(image) && !photoAwaitsManifest(folder.appendingPathComponent(image))
-            }
-            return needsRecovery ? folder : nil
+            return folderNeedsRecovery(folder, fm: fm) ? folder : nil
         }
     }
 
