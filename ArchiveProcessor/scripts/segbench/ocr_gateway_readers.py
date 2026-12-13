@@ -162,12 +162,13 @@ def estimate():
     print(f'Claude on both sets about ${total:.2f}; CAP ${CAP:.2f}, spent ${G.spent():.4f}')
 
 
-def prepare():
+def prepare(cache=None):
     """The 895's 455 non-reference images, rebuilt into this item's own cache by ocr_gemini37_public's code and checked
     against its frozen checksums (its own copies were removed when that item finished, W40.cache-budget). The 440
     reference images are read where the reference routes keep them."""
     import ocr_gemini37_public as O
     import routes as R
+    cache = CACHE if cache is None else cache
     O.configure()
     want = {j['id']: j['sha256'] for j in json.loads((PUBLIC / 'manifest.json').read_text())['jobs']
             if j['images'] != 'reference'}
@@ -176,16 +177,16 @@ def prepare():
         jid = R.job_id(r)
         if jid not in want:
             continue
-        dest = CACHE / 'images' / (jid + '.jpg')
+        dest = cache / 'images' / (jid + '.jpg')
         if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == want[jid]:
             continue
         b = O.image_bytes(r)
         if hashlib.sha256(b).hexdigest() != want[jid]:
             raise SystemExit('rebuilt image differs from the frozen checksum: ' + jid)
-        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         dest.write_bytes(b)
         made += 1
-    print(f'{len(want)} non-reference images in {CACHE / "images"}; {made} made now')
+    print(f'{len(want)} non-reference images in {cache / "images"}; {made} made now')
 
 
 def panel_jobs():
