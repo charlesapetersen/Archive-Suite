@@ -1976,12 +1976,14 @@ model elsewhere; the weights come from 144 pages of one corpus, so refit as labe
 **The one list of kinds** (W42.int-s3, `OCR/PageKinds.swift`; `segbench-results/page-kinds.md`). A whole newspaper page
 is told by the engine's own banded Vision reading, only on a page the classifier calls printed (30 of 32 whole pages,
 no false call on 147 other pages and the owner's 144; about 1.3-1.7 s a page more, up to 14 s), and read as print by the
-run's model, through the fixed PP region stage above (`W46.layout-newspapers`). **Clippings, registers and mixed pages
-are not detected**: they come from a Finder tag (Clippings) or the collection interview. **A Finder tag overrides the
-classifier and passes the 0.8 floor**, as Phase 4 decided; on the owner's 144 labelled pages the tags changed 17 calls and
-sent 7 pages to another pick than their label's (Statistics on 4 pages labelled not a form; Clippings on 2 typewritten
-pages and 1 form), against none untagged (in-sample). The PDF header's `Kind:` keeps its four values: a newspaper or a
-clipping is written `printed`. The photographed axis is carried on each page's kind but nothing reads it yet.
+run's model, through the fixed PP region stage above (`W46.layout-newspapers`). W52 adds a tag-free shape route for
+narrow clippings: 60–199 counted lines with widest lines from 0.15 up to under 0.31; the existing 200-line, under-0.2 whole-newspaper
+shape remains unchanged. It routed 5 of 12 fresh camera-original
+clipping candidates in the bounded out-of-sample check; the remaining 7 were rejected by line count, width or the
+classifier. A fresh 20-page ordinary sample routed 1 page; its plan selected regions but recorded the expected geometry
+fallback, so no detector crop was trusted for that false positive. The fitted gate screen separately routed 4 of 30
+ordinary printed-page controls. Whole newspaper pages retain the prior route. The PDF header's `Kind:` keeps its four values: a newspaper or a clipping
+is written `printed`. The photographed axis is carried on each page's kind but nothing reads it yet. (accepted: W52.newspaper-clipping-column-gate; human re-fit remains queued: W46.newspaper-recheck-human)
 
 ## ⚠️ LIMITATION (W41.app-institutional-compute, 2026-10-18): what the institutional computing import leaves open
 

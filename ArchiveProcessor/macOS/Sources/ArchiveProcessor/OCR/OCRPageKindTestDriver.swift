@@ -363,12 +363,18 @@ enum OCRPageKindTestDriver {
             (0..<n).map { i in PageLine(text: text, box: CGRect(x: 0.1, y: Double(i) / Double(n + 1), width: width,
                                                                  height: 0.002), confidence: 0.9) }
         }
-        check("10 a newspaper: 600 lines, or 200 set five columns across (under a fifth of the page)",
+        check("10 a newspaper: 600 lines, or a 60-line narrow-column clipping from 0.15 to under 0.31 wide",
               EnginePageKind.isNewspaper(lines: pageLines(600, width: 0.45))
               && EnginePageKind.isNewspaper(lines: pageLines(200, width: 0.18))
+              && EnginePageKind.isNewspaper(lines: pageLines(60, width: 0.30))
               && !EnginePageKind.isNewspaper(lines: pageLines(599, width: 0.45))
+              && !EnginePageKind.isNewspaper(lines: pageLines(59, width: 0.30))
               && !EnginePageKind.isNewspaper(lines: pageLines(340, width: 0.209))
-              && !EnginePageKind.isNewspaper(lines: pageLines(199, width: 0.1)))
+              && !EnginePageKind.isNewspaper(lines: pageLines(120, width: 0.8))
+              && !EnginePageKind.isNewspaper(lines: pageLines(70, width: 0.4))
+              && !EnginePageKind.isNewspaper(lines: pageLines(240, width: 0.32))
+              && !EnginePageKind.isNewspaper(lines: pageLines(180, width: 0.1))
+              && !EnginePageKind.isNewspaper(lines: pageLines(59, width: 0.1)))
         check("10 a line of under four characters is not counted",
               !EnginePageKind.isNewspaper(lines: pageLines(700, width: 0.1, text: "a b"))
               && EnginePageKind.shape(of: pageLines(10, width: 0.3, text: "abcd")).lines == 10)

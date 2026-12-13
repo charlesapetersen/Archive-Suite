@@ -5470,8 +5470,8 @@ extension Recogniser {
         return PageShape(lines: widths.count, wideWidth: widths[widths.count * 9 / 10])
     }
 
-    /// Whether a page is a newspaper's: a paste-up (`Flattener.mosaic`), 200 lines or
-    /// more set five or more columns across, or more lines than a page of print holds.
+    /// Whether a page is a newspaper's: a paste-up (`Flattener.mosaic`), the existing
+    /// 200-line narrow-column shape, or a 60–199-line narrow-column clipping.
     ///
     /// Measured on 67 sample pages and 85 others (`PAGE-KIND-2026-10-12.tsv`): every
     /// full newspaper page reaches no wider than 0.182 of the page in its widest lines
@@ -5482,11 +5482,20 @@ extension Recogniser {
     /// row were measured and separated nothing these two do not.
     ///
     /// A single article clipped onto a page reads as print, which is what its two to four
-    /// wide columns are; the route a broadsheet needs is what this is for.
+    /// wide columns are. W52 lowers the column floor for that shape: the held-out clipping
+    /// sample and the newspaper gate use 60–199 counted lines with a widest line from 0.15
+    /// up to under 0.31. The full newspaper rule remains unchanged above this shape.
     static func pageKind(shape: PageShape, pasteUp: Bool) -> PageKind {
         if pasteUp { return .newspaper }
         if shape.lines >= newspaperLines { return .newspaper }
-        if shape.lines >= newspaperColumnLines && shape.wideWidth < newspaperColumnWidth {
+        // Keep the old whole-newspaper boundary intact. The measured clipping cut is a
+        // lower-line-count addition; without this upper edge an ordinary 339-line report
+        // such as the Congressional Record would be sent to the newspaper plan.
+        if shape.lines >= newspaperLegacyColumnLines && shape.wideWidth < newspaperLegacyColumnWidth {
+            return .newspaper
+        }
+        if shape.lines >= newspaperColumnLines && shape.lines < newspaperLegacyColumnLines
+            && shape.wideWidth >= newspaperColumnMinimumWidth && shape.wideWidth < newspaperColumnWidth {
             return .newspaper
         }
         return .other
@@ -5515,12 +5524,15 @@ extension Recogniser {
         return photograph ? .photograph : kind
     }
 
-    /// `pageKind`'s three edges. Print's most is 340 lines; a fifth of the page is five
-    /// columns, and 200 lines keeps a sparse page of short lines (a contents page, a
-    /// table) out.
+    /// `pageKind`'s three edges. Print's most is 340 lines; the legacy whole-newspaper
+    /// boundary stays at 200 lines under 0.2, and the clipping addition is 60–199 lines
+    /// from 0.15 up to under 0.31. The lower edge keeps sparse pages of very short lines out.
     static let newspaperLines = 600
-    static let newspaperColumnLines = 200
-    static let newspaperColumnWidth = 0.2
+    static let newspaperColumnLines = 60
+    static let newspaperColumnMinimumWidth = 0.15
+    static let newspaperColumnWidth = 0.31
+    static let newspaperLegacyColumnLines = 200
+    static let newspaperLegacyColumnWidth = 0.2
 }
 
 // MARK: - Photographed pages told from scans (page-kinds-three)

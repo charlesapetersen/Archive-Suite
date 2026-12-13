@@ -15152,13 +15152,25 @@ do {
           Recogniser.pageKind(of: page(columns: 2, rows: 20, width: 0.4), pasteUp: true) == .newspaper)
     check("…and five columns of 300 lines, a fifth of the page wide or less",
           Recogniser.pageKind(of: page(columns: 6, rows: 50, width: 0.12), pasteUp: false) == .newspaper)
+    let narrowClipping = page(columns: 3, rows: 20, width: 0.309)
+    check("a narrow clipping at the measured 60-line floor uses the newspaper plan",
+          Recogniser.pageKind(of: narrowClipping, pasteUp: false) == .newspaper,
+          "\(Recogniser.pageShape(of: narrowClipping))")
+    let letter = page(columns: 1, rows: 120, width: 0.8)
+    let form = page(columns: 2, rows: 35, width: 0.4)
+    let report = page(columns: 3, rows: 80, width: 0.32)
+    check("ordinary letters, forms and reports stay whole-page print",
+          Recogniser.pageKind(of: letter, pasteUp: false) == .other
+              && Recogniser.pageKind(of: form, pasteUp: false) == .other
+              && Recogniser.pageKind(of: report, pasteUp: false) == .other,
+          "letter=\(Recogniser.pageShape(of: letter)) form=\(Recogniser.pageShape(of: form)) report=\(Recogniser.pageShape(of: report))")
     let record = page(columns: 3, rows: 113, width: 0.209)
     check("the Congressional Record's three columns of 339 lines are print",
           Recogniser.pageKind(of: record, pasteUp: false) == .other, "\(Recogniser.pageShape(of: record))")
     check("…and so are 300 lines in three columns just over a fifth of the page",
           Recogniser.pageKind(of: page(columns: 3, rows: 100, width: 0.21), pasteUp: false) == .other)
-    check("…and so are a magazine's three columns and a book's one measure",
-          Recogniser.pageKind(of: page(columns: 3, rows: 60, width: 0.28), pasteUp: false) == .other
+    check("the measured clipping shape also covers a magazine-like three-column page, but not a book's one measure",
+          Recogniser.pageKind(of: page(columns: 3, rows: 60, width: 0.28), pasteUp: false) == .newspaper
               && Recogniser.pageKind(of: page(columns: 1, rows: 40, width: 0.8), pasteUp: false) == .other)
     check("…and a sparse page of short lines, narrow as they are",
           Recogniser.pageKind(of: page(columns: 6, rows: 30, width: 0.1), pasteUp: false) == .other)
