@@ -92,6 +92,10 @@ public actor NoteStore {
     private let root: URL
 
     #if DEBUG
+    /// Test-only destination for `emptyFromTrash`. Production keeps using the Finder Trash; tests send
+    /// the same recoverable directory move into a fixture-owned folder instead.
+    private let finderTrashForTesting: URL?
+
     /// Test-only seam (S-168): a checked body save calls the hook at `stage` (after the baseline matched,
     /// before the last byte check, or after it and just before the swap), so a test can land an uncoordinated outside replacement there. It fires
     /// once unless `repeating`. Not compiled into Release.
@@ -129,7 +133,17 @@ public actor NoteStore {
 
     public init(root: URL) {
         self.root = root
+        #if DEBUG
+        self.finderTrashForTesting = nil
+        #endif
     }
+
+    #if DEBUG
+    public init(root: URL, finderTrashForTesting: URL) {
+        self.root = root
+        self.finderTrashForTesting = finderTrashForTesting
+    }
+    #endif
 
     // MARK: - Directory URLs (pure, no I/O)
 
@@ -883,6 +897,16 @@ public actor NoteStore {
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: dir, options: .forDeleting,
                                                        error: &coordinationError) { coordinatedURL in
             do {
+                #if DEBUG
+                if let finderTrashForTesting {
+                    try FileManager.default.createDirectory(at: finderTrashForTesting,
+                                                            withIntermediateDirectories: true)
+                    let destination = finderTrashForTesting.appendingPathComponent(
+                        "\(UUID().uuidString)-\(dir.lastPathComponent)", isDirectory: true)
+                    try FileManager.default.moveItem(at: coordinatedURL, to: destination)
+                    return
+                }
+                #endif
                 var resultURL: NSURL?
                 try FileManager.default.trashItem(at: coordinatedURL, resultingItemURL: &resultURL)
             } catch { trashError = error }

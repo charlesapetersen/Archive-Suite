@@ -234,6 +234,7 @@ class NotesFixtureUITestCase: XCTestCase {
         app = .archiveUITestApp()   // never a bare XCUIApplication() — see UITestLaunch
         app.launchArguments += [
             "-ANUITestStorePath", Self.fixturePath,
+            "-ANUITestTrashPath", Self.fixturePath + "/.finder-trash",
         ] + zoteroLaunchArguments + [
             // Each window's kind filter persists in the app's defaults, which the per-test fixture restore
             // does not reach: G10/G13 leave the Note window on "All", and W9D9 then saved its smart folder
@@ -308,6 +309,7 @@ class NotesFixtureUITestCase: XCTestCase {
     private func tearDownOnMainActor() {
         app?.terminate()
         app = nil
+        try? FileManager.default.removeItem(atPath: Self.fixturePath + "/.finder-trash")
     }
 
     // NOTE: the "one window before every test" precondition lives INLINE in `setUpOnMainActor` above. The

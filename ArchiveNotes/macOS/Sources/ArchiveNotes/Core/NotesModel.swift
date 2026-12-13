@@ -494,7 +494,14 @@ final class NotesModel: ObservableObject {
             organization.loadReadOnlyMirror(storeRoot: root)
         }
         // The special folders must exist before a note can be saved and assigned to its Inbox.
+        #if DEBUG
+        let finderTrash = UserDefaults.standard.string(forKey: "ANUITestTrashPath")
+            .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+        noteStore = finderTrash.map { NoteStore(root: root, finderTrashForTesting: $0) }
+            ?? NoteStore(root: root)
+        #else
         noteStore = NoteStore(root: root)
+        #endif
         rebuild()
         await reloadItems()          // fast first paint from whatever is already indexed
         await reloadTemplates()

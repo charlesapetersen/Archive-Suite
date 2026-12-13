@@ -465,11 +465,11 @@ enum LiveCaptureRecoveryTestDriver {
         let dprobe = pruneRoot.appendingPathComponent("2026-07-09T09-09-09Z-\(tk)DP", isDirectory: true)
         try? fm.createDirectory(at: dprobe, withIntermediateDirectories: true)
         try? Data("x".utf8).write(to: dprobe.appendingPathComponent("manifest.json"))
-        var probeDest: NSURL?
-        let dpTrashed = (try? fm.trashItem(at: dprobe, resultingItemURL: &probeDest)) != nil
+        let dprobeFM = RecoveryTestFileManager(
+            fakeTrash: tmp.appendingPathComponent("fake-trash-prune-probe", isDirectory: true))
+        let dpTrashed = CaptureSession.trashOrRemove(dprobe, dprobeFM)
         check("reclaim path trashes a directory to the Trash — recoverable, not a hard delete",
               dpTrashed && !fm.fileExists(atPath: dprobe.path))
-        if let dest = probeDest.map({ $0 as URL }) { try? fm.removeItem(at: dest) }   // tidy the probe
 
         // --- Test 9 (W23.h5): `PDFGenerator.generate` must REPORT whether the image page holds the real scan
         // or the deliberate placeholder. The placeholder stays (it preserves the 2-page archival contract and

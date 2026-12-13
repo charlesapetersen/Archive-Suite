@@ -18,6 +18,7 @@ struct NotesTrashTests {
         let store: NoteStore
         let index: NotesIndex
         let root: URL
+        let finderTrash: URL
     }
 
     private func makeEnv(withIndexer: Bool = false) async throws -> Env {
@@ -28,11 +29,13 @@ struct NotesTrashTests {
         try await index.open()
         let org = OrganizationStore(index: index)
         try await org.load(storeRoot: root)
-        let store = NoteStore(root: root)
+        let finderTrash = root.appendingPathComponent("finder-trash", isDirectory: true)
+        let store = NoteStore(root: root, finderTrashForTesting: finderTrash)
         let model = NotesModel(organization: org, index: index, noteStore: store,
                                indexer: withIndexer ? NotesIndexer(index: index) : nil)
         let nav = NotesNavigationModel(model: model, defaultKind: .note)
-        return Env(nav: nav, model: model, org: org, store: store, index: index, root: root)
+        return Env(nav: nav, model: model, org: org, store: store, index: index, root: root,
+                   finderTrash: finderTrash)
     }
 
     private func cleanup(_ env: Env) async {
@@ -316,6 +319,8 @@ struct NotesTrashTests {
         #expect(!exists(dir(env, "Trash", a)))
         #expect(!exists(dir(env, "items", a)))
         #expect(env.model.trashedNotes.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(at: env.finderTrash,
+                                                            includingPropertiesForKeys: nil).count == 1)
     }
 
     /// W40.fix-notes-delete-redo (notes-2 row 17): Redo after the Undo of a delete moves the note to the Trash
