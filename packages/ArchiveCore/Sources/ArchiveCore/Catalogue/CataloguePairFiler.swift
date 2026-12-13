@@ -54,7 +54,7 @@ public struct CataloguePairFiler: Sendable {
 
     public func destination(at occurrence: CatalogueAssociation.Occurrence) throws -> Destination {
         try reader.withOccurrence(occurrence) { root, parent, _ in
-            Destination(root: .init(root.info), parent: .init(parent.info))
+            Destination(root: identity(of: root), parent: identity(of: parent))
         }
     }
 
@@ -65,7 +65,8 @@ public struct CataloguePairFiler: Sendable {
         try reader.withOccurrence(occurrence) { root, parent, _ in
             try writer.withLock(on: parent) {
                 try reader.validateScope(root: root, parent: parent)
-                guard saved == Destination(root: .init(root.info), parent: .init(parent.info)) else {
+                guard saved.root.matchesAcrossRemount(identity(of: root)),
+                      saved.parent.matchesAcrossRemount(identity(of: parent)) else {
                     throw Failure.operationMismatch
                 }
                 let value = try operation(parent.descriptor)
@@ -183,7 +184,8 @@ public struct CataloguePairFiler: Sendable {
             return try writer.withLock(on: parent) {
                 try reader.validateScope(root: root, parent: parent)
                 if let destination {
-                    guard destination.root == .init(root.info), destination.parent == .init(parent.info) else {
+                    guard destination.root.matchesAcrossRemount(identity(of: root)),
+                          destination.parent.matchesAcrossRemount(identity(of: parent)) else {
                         throw Failure.operationMismatch
                     }
                 }
@@ -238,13 +240,13 @@ public struct CataloguePairFiler: Sendable {
             let staged = try CatalogueReader.record(in: entry)
             guard staged.originalJSON == record.originalJSON else { throw Failure.changed(paths.pendingCompanion) }
             try writer.sync(entry.descriptor, operation: "flush pending companion")
-            return Member(identity: .init(entry.info), digest: Self.digest(staged.originalJSON))
+            return Member(identity: identity(of: entry), digest: Self.digest(staged.originalJSON))
         }
         try writer.sync(scope.parent.descriptor, operation: "flush pending pair names")
         try boundary(.companionStaged)
         let journal = Journal(operationID: scope.operationID, paths: paths,
                               rootInstanceID: scope.occurrence.rootInstanceID,
-                              root: .init(scope.root.info), parent: .init(scope.parent.info),
+                              root: identity(of: scope.root), parent: identity(of: scope.parent),
                               pdf: pdf, companion: companion,
                               requiresPreservation: record.preservationManifestSHA256 != nil ? true : nil)
         try stageJSON(JSONEncoder().encode(journal), as: scope.pendingJournal, in: scope)
@@ -271,7 +273,7 @@ public struct CataloguePairFiler: Sendable {
         let verified = try verifiedPDF(name, record: record, flush: true, in: scope)
         guard expectedPDFSHA256.map({ $0 == verified.member.digest }) ?? true else { throw Failure.changed(name) }
         try reader.validateScope(root: scope.root, parent: scope.parent)
-        guard verified.version == Directory.FileVersion(made), try version(name, in: scope) == verified.version else {
+        guard verified.version == fileVersion(made, in: scope), try version(name, in: scope) == verified.version else {
             throw Failure.changed(name)
         }
         try claimName(name, to: scope.paths.pendingPDF, in: scope)
@@ -360,8 +362,11 @@ public struct CataloguePairFiler: Sendable {
         try writer.sync(scope.parent.descriptor, operation: "flush filing receipt")
         // The rename can change ctime. Re-open the receipt and confirm it is the original journal.
         let (receipt, receiptStamp) = try readJournal(scope.completedJournal, in: scope)
-        guard receiptStamp.identity == stamp.identity, receipt.pdf == journal.pdf,
-              receipt.companion == journal.companion,
+        guard receiptStamp.identity == stamp.identity,
+              receipt.pdf.digest == journal.pdf.digest,
+              receipt.pdf.identity.matchesAcrossRemount(journal.pdf.identity),
+              receipt.companion.digest == journal.companion.digest,
+              receipt.companion.identity.matchesAcrossRemount(journal.companion.identity),
               receipt.requiresPreservation == journal.requiresPreservation else { throw Failure.journalInvalid }
         try validate(pair, journal: scope.completedJournal, stamp: receiptStamp, in: scope)
         return Receipt(operationID: scope.operationID, pdfRelativePath: paths.pdfRelativePath,
@@ -374,24 +379,25 @@ public struct CataloguePairFiler: Sendable {
         let companion = try locate(journal.companion, pending: paths.pendingCompanion, final: paths.finalCompanion, in: scope)
         let record = try reader.directory.withFile(companion.name, in: scope.parent, artifact: .companion) { entry in
             let record = try CatalogueReader.record(in: entry)
-            guard Directory.FileVersion(entry.info) == companion.version,
+            guard fileVersion(entry.info, in: scope) == companion.version,
                   Self.digest(record.originalJSON) == journal.companion.digest else { throw Failure.changed(companion.name) }
             return record
         }
         let checked = try verifiedPDF(pdf.name, record: record, in: scope)
-        guard checked.version == pdf.version, checked.member == journal.pdf else { throw Failure.changed(pdf.name) }
+        guard checked.version == pdf.version, checked.member.digest == journal.pdf.digest,
+              checked.member.identity.matchesAcrossRemount(journal.pdf.identity) else { throw Failure.changed(pdf.name) }
         return (pdf, companion)
     }
 
     private func locate(_ member: Member, pending: String, final: String, in scope: Scope) throws -> Located {
         let pendingVersion = try version(pending, in: scope)
         if let finalVersion = try version(final, in: scope) {
-            guard finalVersion.identity == member.identity else { throw Failure.occupied(final) }
+            guard finalVersion.identity.matchesAcrossRemount(member.identity) else { throw Failure.occupied(final) }
             guard pendingVersion == nil else { throw Failure.occupied(pending) }
             return Located(name: final, version: finalVersion, otherName: pending, isFinal: true)
         }
         guard let pendingVersion else { throw Failure.missing(pending) }
-        guard pendingVersion.identity == member.identity else { throw Failure.changed(pending) }
+        guard pendingVersion.identity.matchesAcrossRemount(member.identity) else { throw Failure.changed(pending) }
         return Located(name: pending, version: pendingVersion, otherName: final, isFinal: false)
     }
 
@@ -402,7 +408,7 @@ public struct CataloguePairFiler: Sendable {
             // The PDF proof callback may have consumed the descriptor.
             let digest = try Self.pdfDigest(entry.descriptor)
             if flush { try writer.sync(entry.descriptor, operation: "flush pending PDF") }
-            return (Member(identity: .init(entry.info), digest: digest), .init(entry.info))
+            return (Member(identity: identity(of: entry), digest: digest), fileVersion(entry.info, in: scope))
         }
     }
 
@@ -439,11 +445,12 @@ public struct CataloguePairFiler: Sendable {
             }
             guard journal.operationID == scope.operationID, journal.paths.matches(scope.paths),
                   journal.rootInstanceID == scope.occurrence.rootInstanceID,
-                  journal.root == .init(scope.root.info), journal.parent == .init(scope.parent.info) else {
+                  journal.root.matchesAcrossRemount(identity(of: scope.root)),
+                  journal.parent.matchesAcrossRemount(identity(of: scope.parent)) else {
                 throw Failure.operationMismatch
             }
             try writer.sync(entry.descriptor, operation: "flush filing journal bytes")
-            return (journal, .init(entry.info))
+            return (journal, fileVersion(entry.info, in: scope))
         }
     }
 
@@ -459,16 +466,26 @@ public struct CataloguePairFiler: Sendable {
         var info = stat()
         guard fstat(descriptor, &info) == 0, info.st_size == data.count else { throw Failure.changed(temporary) }
         try reader.validateScope(root: scope.root, parent: scope.parent)
-        guard try version(temporary, in: scope) == Directory.FileVersion(info) else { throw Failure.changed(temporary) }
+        guard try version(temporary, in: scope) == fileVersion(info, in: scope) else { throw Failure.changed(temporary) }
         try claimName(temporary, to: name, in: scope)
     }
 
     private func version(_ name: String, in scope: Scope) throws -> Directory.FileVersion? {
         var info = stat()
-        if fstatat(scope.parent.descriptor, name, &info, AT_SYMLINK_NOFOLLOW) == 0 { return .init(info) }
+        if fstatat(scope.parent.descriptor, name, &info, AT_SYMLINK_NOFOLLOW) == 0 {
+            return fileVersion(info, in: scope)
+        }
         let code = errno
         if code == ENOENT { return nil }
         throw CatalogueWriter.Failure.io(operation: "inspect \(name)", code: code)
+    }
+
+    private func identity(of entry: Directory.Entry) -> Directory.Identity {
+        .init(entry.info, descriptor: entry.descriptor)
+    }
+
+    private func fileVersion(_ info: stat, in scope: Scope) -> Directory.FileVersion {
+        .init(info, volumeUUID: Directory.Identity.volumeUUID(for: scope.parent.descriptor) ?? Data())
     }
 
     private func claimName(_ source: String, to target: String, in scope: Scope) throws {

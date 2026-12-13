@@ -11,12 +11,40 @@ struct CatalogueReadDirectory: Sendable {
         let inode: ino_t
         let birthSeconds: Int
         let birthNanoseconds: Int
+        /// A volume's UUID survives a remount even when `st_dev` is reassigned.
+        let volumeUUID: Data
 
         init(_ info: stat) {
+            self.init(info, volumeUUID: Data())
+        }
+
+        init(_ info: stat, descriptor: Int32) {
+            self.init(info, volumeUUID: Self.volumeUUID(for: descriptor) ?? Data())
+        }
+
+        init(_ info: stat, volumeUUID: Data) {
             device = info.st_dev
             inode = info.st_ino
             birthSeconds = info.st_birthtimespec.tv_sec
             birthNanoseconds = info.st_birthtimespec.tv_nsec
+            self.volumeUUID = volumeUUID
+        }
+
+        /// The device number identifies a mount instance, not the volume. A directory can be
+        /// accepted after remount only when its inode, birth time, and volume UUID all remain the same.
+        func matchesAcrossRemount(_ other: Self) -> Bool {
+            inode == other.inode && birthSeconds == other.birthSeconds
+                && birthNanoseconds == other.birthNanoseconds
+                && !volumeUUID.isEmpty && volumeUUID == other.volumeUUID
+        }
+
+        static func volumeUUID(for descriptor: Int32) -> Data? {
+            var request = attrlist()
+            request.bitmapcount = UInt16(ATTR_BIT_MAP_COUNT)
+            request.volattr = UInt32(ATTR_VOL_UUID)
+            var buffer = [UInt8](repeating: 0, count: MemoryLayout<UInt32>.size + MemoryLayout<uuid_t>.size)
+            guard fgetattrlist(descriptor, &request, &buffer, buffer.count, 0) == 0 else { return nil }
+            return Data(buffer.dropFirst(MemoryLayout<UInt32>.size))
         }
     }
 
@@ -33,6 +61,18 @@ struct CatalogueReadDirectory: Sendable {
 
         init(_ info: stat) {
             identity = Identity(info)
+            size = info.st_size
+            mode = info.st_mode
+            links = info.st_nlink
+            flags = info.st_flags
+            modifiedSeconds = info.st_mtimespec.tv_sec
+            modifiedNanoseconds = info.st_mtimespec.tv_nsec
+            changedSeconds = info.st_ctimespec.tv_sec
+            changedNanoseconds = info.st_ctimespec.tv_nsec
+        }
+
+        init(_ info: stat, volumeUUID: Data) {
+            identity = Identity(info, volumeUUID: volumeUUID)
             size = info.st_size
             mode = info.st_mode
             links = info.st_nlink

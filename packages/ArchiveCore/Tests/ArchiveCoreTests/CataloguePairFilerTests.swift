@@ -206,6 +206,42 @@ struct CataloguePairFilerTests {
         #expect(try fixture.recover().operationID == fixture.id)
     }
 
+    @Test func aRemountedVolumeKeepsAnInterruptedPairRecoverable() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        try fixture.stop(at: .journalFlushed)
+
+        let journal = try Self.withChangedDevice(in: Data(contentsOf: fixture.journal))
+        try journal.write(to: fixture.journal)
+        #expect(try fixture.recover().operationID == fixture.id)
+    }
+
+    @Test func aRemountedVolumeKeepsACompletedReceiptRecoverable() throws {
+        let completed = try Fixture()
+        defer { completed.cleanUp() }
+        _ = try completed.file()
+        let receipt = try Self.withChangedDevice(in: Data(contentsOf: completed.receipt))
+        try receipt.write(to: completed.receipt)
+        #expect(try completed.recover().operationID == completed.id)
+    }
+
+    @Test func aRemountedPairStillRejectsASwappedDirectoryOrDifferentVolume() throws {
+        let swapped = try Fixture()
+        defer { swapped.cleanUp() }
+        try swapped.stop(at: .journalFlushed)
+        let moved = swapped.root.appendingPathComponent("Previous Box")
+        try FileManager.default.moveItem(at: swapped.parent, to: moved)
+        try FileManager.default.copyItem(at: moved, to: swapped.parent)
+        #expect(throws: CataloguePairFiler.Failure.operationMismatch) { try swapped.recover() }
+
+        let foreign = try Fixture()
+        defer { foreign.cleanUp() }
+        try foreign.stop(at: .journalFlushed)
+        let journal = try Self.withChangedVolumeUUID(in: Data(contentsOf: foreign.journal))
+        try journal.write(to: foreign.journal)
+        #expect(throws: CataloguePairFiler.Failure.operationMismatch) { try foreign.recover() }
+    }
+
     @Test func journalRequiresTheSameGrantAndPhysicalStagedFile() throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -337,6 +373,40 @@ struct CataloguePairFilerTests {
     }
 
     private enum Stop: Error { case interrupted }
+
+    private static func withChangedDevice(in data: Data) throws -> Data {
+        let object = try JSONSerialization.jsonObject(with: data)
+        func rewrite(_ value: Any) -> Any {
+            if let dictionary = value as? [String: Any] {
+                var rewritten: [String: Any] = [:]
+                for (key, value) in dictionary {
+                    rewritten[key] = key == "device" ? Int64(1_234_567_890) : rewrite(value)
+                }
+                return rewritten
+            }
+            if let array = value as? [Any] { return array.map(rewrite) }
+            return value
+        }
+        return try JSONSerialization.data(withJSONObject: rewrite(object), options: [])
+    }
+
+    private static func withChangedVolumeUUID(in data: Data) throws -> Data {
+        let object = try JSONSerialization.jsonObject(with: data)
+        func rewrite(_ value: Any) -> Any {
+            if let dictionary = value as? [String: Any] {
+                var rewritten: [String: Any] = [:]
+                for (key, value) in dictionary {
+                    rewritten[key] = key == "volumeUUID"
+                        ? Data(repeating: 0xA5, count: 16).base64EncodedString()
+                        : rewrite(value)
+                }
+                return rewritten
+            }
+            if let array = value as? [Any] { return array.map(rewrite) }
+            return value
+        }
+        return try JSONSerialization.data(withJSONObject: rewrite(object), options: [])
+    }
 
     private struct Fixture: Sendable {
         let root: URL
