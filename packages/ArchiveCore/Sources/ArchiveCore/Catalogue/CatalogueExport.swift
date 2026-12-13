@@ -138,14 +138,14 @@ public enum CatalogueExport {
                               contents: Contents = .wholeRecords, now: Date = Date()) throws -> Manifest {
         guard !selectedPaths.isEmpty else { throw Failure.nothingSelected }
         try checkDestination(destination, archive: reader.root)
-        let folder = try DestinationFolder(destination, archive: reader.root)
         let snapshot = reader.discover(including: selectedPaths)
         let plan = try closure(of: selectedPaths, in: snapshot)
+        let folder = try DestinationFolder(destination, archive: reader.root)
 
+        var published = false
+        defer { if !published { folder.remove() } }
         try folder.recheck()
         let staging = try folder.makeStaging()
-        var published = false
-        defer { if !published { folder.remove(staging) } }
 
         let manifest: Manifest
         do {
@@ -583,71 +583,54 @@ public enum CatalogueExport {
 
     // MARK: - The destination folder (S-201)
 
-    /// The folder the export is created in, held open from the check to publication through ArchiveCore's
-    /// `ApprovedDirectory` (W50.rc3-bound-write). The staged copy is created, filled and published relative to it,
-    /// so a path that changes after the check cannot send a write elsewhere. Before each staged file, before the copy
-    /// is read back and on both sides of publication, the folder's real location and the chosen path must lie outside
-    /// the archive and the chosen path must still name the held folder.
+    /// The new destination itself is the descriptor-bound staging root. A save-panel extension covers this chosen
+    /// folder, not its sibling or parent, so it is created exclusively at the chosen path and held open through
+    /// publication. Before each staged file, before the copy is read back and at publication, the folder's real
+    /// location and chosen path must lie outside the archive and the chosen path must still name the held folder.
     final class DestinationFolder {
-        let name: String
         private let folder: ApprovedDirectory
 
         init(_ destination: URL, archive: URL) throws {
-            name = destination.lastPathComponent
-            let chosen = destination.deletingLastPathComponent()
+            let chosen = destination.standardizedFileURL
             folder = try mapped {
-                try ApprovedDirectory(chosen, finalLink: .follow, location: { real in
+                guard let folder = try ApprovedDirectory.makeDirectory(at: chosen, location: { real in
                     try CatalogueExport.checkOutside(real, archive: archive)
                     try CatalogueExport.checkOutside(chosen, archive: archive)
-                })
+                }) else { throw Failure.destinationExists }
+                return folder
             }
+        }
+
+        /// The destination itself is the staging root. Its creation was the exclusive publication of a new folder;
+        /// all children are still created through its held descriptor, without replacing anything.
+        func makeStaging() throws -> Staging {
+            Staging(folder)
         }
 
         /// The folder's real location is outside the archive, and the chosen path still names it.
         func recheck() throws { try mapped { try folder.verify() } }
 
-        /// A new hidden folder beside the destination, opened without following a link. Each file the copy creates
-        /// rechecks the destination first, so a move into the archive meanwhile stops it at once.
-        func makeStaging() throws -> Staging {
-            let stagingName = ".archivesuite-export-\(UUID().uuidString)"
-            guard let made = try mapped({ try folder.makeDirectory(named: stagingName) }) else {
-                throw Failure.destinationUnavailable
-            }
-            return Staging(made, name: stagingName)
-        }
-
-        /// Give the staged folder the destination's name without replacing anything. If the folder turns out to
-        /// have moved into the archive in the instant before the rename, the published copy is removed again.
+        /// There is no path-based rename in the save-panel case: the exclusively-created destination is already the
+        /// published folder. Recheck it once more so the final write has the same S-201 containment guarantee.
         func publish(_ staging: Staging) throws {
             try recheck()
-            guard try mapped({ try folder.moveExclusive(staging.name, expected: staging.identity, to: folder,
-                                                        as: name) }) else { throw Failure.destinationExists }
-            do {
-                try recheck()
-            } catch Failure.destinationInsideArchive {
-                folder.removeTree(name, expected: staging.identity)
-                throw Failure.destinationInsideArchive
-            } catch {
-                // Published outside the archive; the folder was only renamed or replaced at the chosen path since.
-            }
+            guard staging.identity == folder.identity else { throw Failure.destinationUnavailable }
         }
 
-        /// Remove an unpublished staged folder, only while its name here is still that folder.
-        func remove(_ staging: Staging) {
-            folder.removeTree(staging.name, expected: staging.identity)
+        /// Remove the new destination only while its chosen path still names the held folder.
+        func remove() {
+            folder.removeSelf()
         }
     }
 
-    /// The staged copy. Every file and folder in it is made relative to it, one component at a time, without
-    /// following a link and without replacing anything.
+    /// The staged copy. Every file and folder in it is made relative to the held destination, one component at a
+    /// time, without following a link and without replacing anything.
     final class Staging {
-        let name: String
         private let folder: ApprovedDirectory
         var identity: ApprovedDirectory.Identity { folder.identity }
 
-        init(_ folder: ApprovedDirectory, name: String) {
+        init(_ folder: ApprovedDirectory) {
             self.folder = folder
-            self.name = name
         }
 
         /// A new file at `relative`, with any missing folders on the way. The caller closes it.

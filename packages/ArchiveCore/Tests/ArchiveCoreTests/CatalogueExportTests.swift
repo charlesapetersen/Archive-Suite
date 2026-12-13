@@ -325,7 +325,7 @@ struct CatalogueExportTests {
             let adopted = try exportable(root, identify: Self.identify)
             let before = try snapshotOfFiles(root)
             let listing = try fm.contentsOfDirectory(atPath: root.path).sorted()
-            let fired = try ApprovedDirectory.withParentSwapForTesting(chosen: out, swap: {
+            let fired = ApprovedDirectory.withParentSwapForTesting(chosen: out, swap: {
                 try? FileManager.default.moveItem(at: out, to: aside)
                 try? FileManager.default.createSymbolicLink(at: out, withDestinationURL: root)
             }) {
@@ -348,6 +348,20 @@ struct CatalogueExportTests {
                                                       to: link.appendingPathComponent("Export"))
             #expect(manifest.files.map(\.path) == [memberPath, ownerPath])
             #expect(try FileManager.default.contentsOfDirectory(atPath: out.path) == ["Export"])
+        }
+    }
+
+    /// S-262: a save panel grants the new chosen folder, not its sibling or parent. The staged tree must therefore
+    /// stay underneath the chosen destination, where the same extension permits its creation and child writes.
+    @Test func stagingStaysInsideTheNewDestinationGrantedByASavePanel() throws {
+        try withRoots { root, out in
+            let destination = out.appendingPathComponent("Export")
+            let folder = try CatalogueExport.DestinationFolder(destination, archive: root)
+            let staging = try folder.makeStaging()
+            defer { folder.remove() }
+
+            let stagingPath = try staging.location().path
+            #expect(stagingPath.hasSuffix("/Out/Export"))
         }
     }
 

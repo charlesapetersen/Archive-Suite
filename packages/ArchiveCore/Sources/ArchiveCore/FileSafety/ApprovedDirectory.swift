@@ -93,6 +93,33 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
         try verify()
     }
 
+    /// Creates and holds a new user-approved folder at `url` without opening its parent. This is the save-panel
+    /// case where the extension covers the new chosen folder but not its sibling or parent (W50.rc3-reader-s262).
+    /// The folder is created exclusively and is removed again if its initial identity or location check fails.
+    public static func makeDirectory(at url: URL, mode: mode_t = 0o755,
+                                     location: (@Sendable (URL) throws -> Void)? = nil) throws -> ApprovedDirectory? {
+        guard url.isFileURL else { throw Failure.system(EINVAL) }
+#if DEBUG
+        ParentSwap.fire(at: url)
+#endif
+        guard mkdir(url.path, mode) == 0 else {
+            if errno == EEXIST { return nil }
+            throw Failure.system(errno)
+        }
+        var created = stat()
+        guard stat(url.path, &created) == 0 else {
+            removeCreatedDirectory(at: url, expected: nil)
+            throw Failure.system(errno)
+        }
+        let identity = Identity(created)
+        do {
+            return try ApprovedDirectory(url, finalLink: .refuse, expected: identity, location: location)
+        } catch {
+            removeCreatedDirectory(at: url, expected: identity)
+            throw error
+        }
+    }
+
     private init(child fd: Int32, named name: String, in parent: ApprovedDirectory) throws {
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else {
@@ -154,6 +181,20 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
               let path = bytes.withUnsafeBufferPointer({ $0.baseAddress.flatMap(String.init(validatingCString:)) })
         else { return nil }
         return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// Removes this newly-created root, only while the chosen path still names its held folder. The path is used only
+    /// for the final `rmdir`: all contents are removed through the held descriptor, and a changed/replaced path is
+    /// left alone.
+    public func removeSelf() {
+        var named = stat()
+        guard lstat(url.path, &named) == 0, Identity(named) == identity else { return }
+        let copy = dup(descriptor)
+        guard copy >= 0 else { return }
+        Self.removeContents(of: copy)
+        var stillNamed = stat()
+        guard lstat(url.path, &stillNamed) == 0, Identity(stillNamed) == identity else { return }
+        _ = rmdir(url.path)
     }
 
     /// The entry `name` here, not following a link; nil when there is none.
@@ -398,6 +439,20 @@ public final class ApprovedDirectory: @unchecked Sendable { // The descriptor is
                 unlinkat(parent, child, 0)
             }
         }
+    }
+
+    private static func removeCreatedDirectory(at url: URL, expected: Identity?) {
+        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return }
+        var info = stat()
+        guard fstat(fd, &info) == 0, expected == nil || Identity(info) == expected else {
+            close(fd)
+            return
+        }
+        removeContents(of: fd)
+        var stillThere = stat()
+        guard lstat(url.path, &stillThere) == 0, Identity(stillThere) == Identity(info) else { return }
+        _ = rmdir(url.path)
     }
 
     /// Writes every byte of `data` to `file` at its current offset.

@@ -293,8 +293,12 @@ ALLOW=(
   # Before each one it rechecks the held identity (device, inode, birth time), that the chosen path (or the parent's
   # entry) still names it, and the caller's location rule on its real path. Removal is only of what it just made
   # (matched by identity) or of a staged tree matched by identity, through descriptors, never following a link
-  # (`ApprovedDirectoryTests`). Its users: the catalogue export (S-201), the Reader's combined segment and research
+  # (`ApprovedDirectoryTests`). S-262 additionally creates the new save-panel destination itself, without opening
+  # its parent, then removes that held root on failure; the path-based mkdir/rmdir are exclusive and identity-checked.
+  # Its users: the catalogue export (S-201/S-262), the Reader's combined segment and research
   # metadata exports (`SegmentExportDestination`, S-157) and Notes' Export (`ExportDirectory`, S-166).
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}guard mkdir(url.path, mode) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}_ = rmdir(url.path)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}unlinkat(descriptor, name, directory ? AT_REMOVEDIR : 0)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}let file = openat(descriptor, name, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/FileSafety/ApprovedDirectory.swift${SEP}guard mkdirat(descriptor, name, mode) == 0 else {"
