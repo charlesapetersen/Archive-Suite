@@ -95,6 +95,7 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
     import mlx.core as mx
     from mlx_vlm import load, stream_generate
     from mlx_vlm.prompt_utils import apply_chat_template
+    from mlx_vlm.tokenizer_utils import NaiveStreamingDetokenizer
     from PIL import Image
 
     existing = load_cache()
@@ -118,6 +119,9 @@ def collect(names: list[str], limit: int | None = None, model_key: str = "seg-2b
     t0 = time.time()
     model, processor = load(repo)
     tok = processor.tokenizer
+    # The BPE streamer can emit a compact JSON field on a later token or at finalization.
+    # Use the incremental decoder so the decision text and its own logprobs share a span.
+    processor.detokenizer = NaiveStreamingDetokenizer(tok)
     new_ids = tok.encode("new", add_special_tokens=False)
     cont_ids = tok.encode("continue", add_special_tokens=False)
     assert len(new_ids) == 1 and len(cont_ids) == 1, f"Expected single tokens: new={new_ids}, cont={cont_ids}"
