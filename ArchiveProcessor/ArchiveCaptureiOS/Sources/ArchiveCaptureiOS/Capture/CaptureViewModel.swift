@@ -809,15 +809,20 @@ final class CaptureViewModel: ObservableObject {
         savedSession = nil
         segmentsWaitingForSave.removeAll()
         retirementsWaitingForSave.removeAll()
-        for item in removed { try? FileManager.default.removeItem(at: item.fileURL) }
+        var filesToDelete: [URL] = []
+        var seenNames = Set<String>()
+        for url in (pendingClearPayload?.files ?? []) + removed.map(\.fileURL) + pendingClearedFileNames.map({ sessionDir.appendingPathComponent($0) }) {
+            if seenNames.insert(url.lastPathComponent).inserted { filesToDelete.append(url) }
+        }
         clearSelection()
         sentCount = 0
         transferFlash = nil
         statusMessage = ""
         // Through the writer, so a save from before Clear still running can't land after it and bring the session
-        // back (Android's StoreOperation.Clear). Nothing is left to have failed to save.
+        // back (Android's StoreOperation.Clear). S-266: file removal runs in the same ordered clear step so a
+        // surviving JPEG is persisted in clearedFileNames instead of silently dropping the manifest.
+        pendingClearPayload = (files: filesToDelete, emptySnapshot: queue.snapshot())
         if sessionWrites.offerClear() { startSessionWriter() }
-        sessionNotSaved = false
         sendStatusReport()   // a 0 for the cleared session, ordered after any report from before Clear
     }
 
@@ -835,7 +840,18 @@ final class CaptureViewModel: ObservableObject {
             let restored = queue.restore(snap) { FileManager.default.fileExists(atPath: $0.fileURL.path) }
             for item in restored.dropped { try? FileManager.default.removeItem(at: item.fileURL) }
             dropped = Set(restored.dropped.map(\.fileURL.lastPathComponent))
-            if !restored.missing.isEmpty || !restored.dropped.isEmpty { persist() }
+            // S-266: finish removing any cleared JPEGs that survived a previous Clear, and keep any that
+            // still cannot be removed out of orphan adoption below.
+            var clearedChanged = false
+            if let clearedNames = snap.clearedFileNames, !clearedNames.isEmpty {
+                let surviving = Self.deleteRemainingFiles(clearedNames.map { sessionDir.appendingPathComponent($0) })
+                    .map(\.lastPathComponent)
+                pendingClearedFileNames = surviving
+                dropped.formUnion(surviving)
+                clearedChanged = surviving.count != clearedNames.count
+                if !surviving.isEmpty { sessionNotSaved = true }
+            }
+            if !restored.missing.isEmpty || !restored.dropped.isEmpty || clearedChanged { persist() }
             if !items.isEmpty { statusMessage = "Restored \(items.count) photo(s) from last session" }
             if !restored.missing.isEmpty {
                 let n = restored.missing.count
@@ -860,9 +876,24 @@ final class CaptureViewModel: ObservableObject {
     }
 
     /// Hand the snapshot to the session writer: it never blocks, and only the newest waiting snapshot is written.
-    private func persist() { if sessionWrites.offerSave(queue.snapshot()) { startSessionWriter() } }
+    private func persist() {
+        var snap = queue.snapshot()
+        if !pendingClearedFileNames.isEmpty { snap.clearedFileNames = pendingClearedFileNames }
+        if sessionWrites.offerSave(snap) { startSessionWriter() }
+    }
 
     private var sessionWrites = SessionWriteMailbox<SessionStore.Snapshot>()
+    /// S-266: cleared JPEG file names that could not be removed from disk yet. Retried on save/clear/restore
+    /// and excluded from orphan adoption so a relaunch never resends a photo the operator deliberately cleared.
+    private var pendingClearedFileNames: [String] = []
+    private var pendingClearPayload: (files: [URL], emptySnapshot: SessionStore.Snapshot)?
+
+    private nonisolated static func deleteRemainingFiles(_ urls: [URL]) -> [URL] {
+        urls.filter { url in
+            try? FileManager.default.removeItem(at: url)
+            return FileManager.default.fileExists(atPath: url.path)
+        }
+    }
 
     private func resumeSavedWork(_ saved: SavedCaptureSession) {
         savedSession = saved
@@ -892,21 +923,52 @@ final class CaptureViewModel: ObservableObject {
             while let operation = sessionWrites.take() {
                 switch operation {
                 case .save(let snapshot):
-                    let saved = await Task.detached {
-                        store.save(snapshot) ? SavedCaptureSession(snapshot) : nil
+                    let photoDir = store.photoDirectory
+                    let originalCleared = snapshot.clearedFileNames ?? []
+                    let (saved, remainingCleared) = await Task.detached { () -> (SavedCaptureSession?, [String]) in
+                        var updated = snapshot
+                        let remaining = Self.deleteRemainingFiles(originalCleared.map { photoDir.appendingPathComponent($0) })
+                            .map(\.lastPathComponent)
+                        updated.clearedFileNames = remaining.isEmpty ? nil : remaining
+                        let savedSession = store.save(updated) ? SavedCaptureSession(updated) : nil
+                        return (savedSession, remaining)
                     }.value
                     // Clear may have been requested while I/O was in flight. Its barrier runs before
                     // any snapshot of the new queue, and this old save cannot release new work.
                     if !sessionWrites.clearWaiting {
-                        let failed = saved == nil
+                        let remainingSet = Set(remainingCleared)
+                        let removedNow = Set(originalCleared.filter { !remainingSet.contains($0) })
+                        if !removedNow.isEmpty {
+                            pendingClearedFileNames.removeAll { removedNow.contains($0) }
+                        }
+                        let failed = saved == nil || !pendingClearedFileNames.isEmpty
                         if sessionNotSaved != failed { sessionNotSaved = failed }
                         if let saved { resumeSavedWork(saved) }
                     }
                 case .clear:
-                    // False only when the folder refused the delete: the warning stays, and the retry saves
-                    // the cleared session over the old file (S-224).
-                    let cleared = await Task.detached { store.clear() }.value
-                    sessionNotSaved = !cleared
+                    let payload = pendingClearPayload
+                    pendingClearPayload = nil
+                    let (cleared, survivingNames) = await Task.detached { () -> (Bool, [String]) in
+                        let surviving = Self.deleteRemainingFiles(payload?.files ?? [])
+                        let names = surviving.map(\.lastPathComponent)
+                        if names.isEmpty {
+                            // False only when the folder refused the delete: the warning stays, and the retry saves
+                            // the cleared session over the old file (S-224).
+                            return (store.clear(), [])
+                        }
+                        // S-266: at least one cleared JPEG survived deletion. Persist it in clearedFileNames
+                        // instead of dropping the manifest, so a relaunch finishes removing it and never
+                        // adopts it as an untracked orphan.
+                        if var snap = payload?.emptySnapshot {
+                            snap.clearedFileNames = names
+                            _ = store.save(snap)
+                        }
+                        return (false, names)
+                    }.value
+                    if !sessionWrites.clearWaiting {
+                        pendingClearedFileNames = survivingNames
+                        sessionNotSaved = !cleared
+                    }
                 }
             }
         }

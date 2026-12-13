@@ -37,13 +37,16 @@ object PhoneBackup {
             if (!wrote) throw java.io.IOException("could not open output stream")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
-                resolver.update(uri, done, null, null)
+                if (resolver.update(uri, done, null, null) < 1) {
+                    throw java.io.IOException("failed to publish gallery entry")
+                }
             }
             true
         } catch (e: Exception) {
-            // Any failure after the row was inserted (open/copy/update threw, or the stream was null) →
-            // roll back the half-created gallery entry so no orphaned pending row or corrupt/partial image
-            // is left behind (which would also make the saved-count disagree with what's on disk).
+            // Any failure after the row was inserted (open/copy/update threw, update affected 0 rows,
+            // or the stream was null) → roll back the half-created gallery entry so no orphaned pending
+            // row or corrupt/partial image is left behind (which would also make the saved-count disagree
+            // with what's on disk).
             runCatching { resolver.delete(uri, null, null) }
             false
         }

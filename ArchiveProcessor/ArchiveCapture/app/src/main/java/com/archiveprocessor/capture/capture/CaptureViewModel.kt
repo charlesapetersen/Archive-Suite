@@ -169,7 +169,11 @@ class CaptureViewModel internal constructor(
     /** Off-main, write-latest-wins session persistence: snapshot on the (cheap) main thread, then
      *  serialize + write on IO so the UI never blocks on disk during capture/upload bursts. */
     private data class SaveSnapshot(val items: List<CapturedItem>, val seq: Int, val nextId: Long, val group: String,
-                                    val pendingTag: String?, val ended: List<SessionStore.EndedSeg>)
+                                    val pendingTag: String?, val ended: List<SessionStore.EndedSeg>,
+                                    val clearedFiles: List<File> = emptyList())
+    /** S-266: cleared JPEGs that could not be removed from disk yet. Retried on save/clear/restore and
+     *  excluded from orphan adoption so a relaunch never resends a photo the operator deliberately cleared. */
+    private val pendingClearedFiles = linkedSetOf<File>()
     private class SavedSession(snapshot: SaveSnapshot) {
         val group = snapshot.group
         val pages = snapshot.items.associateBy { it.id }
@@ -193,7 +197,7 @@ class CaptureViewModel internal constructor(
 
     private sealed interface StoreOperation {
         data class Save(val snapshot: SaveSnapshot) : StoreOperation
-        data class Clear(val files: List<File>, val sessionJobs: List<Job>) : StoreOperation
+        data class Clear(val files: List<File>, val sessionJobs: List<Job>, val emptySnapshot: SaveSnapshot) : StoreOperation
     }
     private val storeChannel = Channel<StoreOperation>(Channel.CONFLATED)
     /** One ordered heartbeat writer. Independent launch-per-report coroutines could reach the Mac out of
@@ -215,11 +219,17 @@ class CaptureViewModel internal constructor(
                         // W23.m8 — the writer is the only place that can tell a published snapshot from a
                         // lost one, so it is the only place that can say so. Conflation makes this
                         // self-correcting: a later snapshot that lands clears a flag an earlier one raised.
-                        val durable = store.save(snap.items, snap.seq, snap.nextId, snap.group, snap.pendingTag, snap.ended)
+                        val remainingCleared = deleteRemainingFiles(snap.clearedFiles)
+                        val durable = store.save(
+                            snap.items, snap.seq, snap.nextId, snap.group, snap.pendingTag, snap.ended,
+                            remainingCleared.map { it.path }
+                        )
                         val saved = if (durable) SavedSession(snap) else null
                         withContext(Dispatchers.Main) {
                             if (!isClearing) {
-                                sessionNotSaved = !durable
+                                val remainingSet = remainingCleared.toSet()
+                                snap.clearedFiles.forEach { if (it !in remainingSet) pendingClearedFiles.remove(it) }
+                                sessionNotSaved = !durable || pendingClearedFiles.isNotEmpty()
                                 if (saved != null) resumeSavedWork(saved)
                             }
                         }
@@ -229,18 +239,33 @@ class CaptureViewModel internal constructor(
                         // upload before deleting its source, then remove the manifest. Captures/persists stay
                         // gated until this barrier completes, so no older save can resurrect the session.
                         operation.sessionJobs.forEach { it.cancelAndJoin() }
-                        operation.files.forEach { runCatching { it.delete() } }
-                        // Drops the staleness flag with the manifest (W23.m8). False only when the folder
-                        // refused the delete; the warning then stays and the retry saves over it (S-224).
-                        val cleared = store.clear()
+                        val surviving = deleteRemainingFiles(operation.files)
+                        // S-266: only drop the manifest once every cleared JPEG is actually gone. If a JPEG
+                        // survived removal, persist it in clearedFiles so a relaunch finishes removing it and
+                        // never adopts it as an untracked orphan; keep sessionNotSaved true until it is gone.
+                        val cleared = if (surviving.isEmpty()) {
+                            // Drops the staleness flag with the manifest (W23.m8). False only when the folder
+                            // refused the delete; the warning then stays and the retry saves over it (S-224).
+                            store.clear()
+                        } else {
+                            val snap = operation.emptySnapshot
+                            store.save(
+                                snap.items, snap.seq, snap.nextId, snap.group, snap.pendingTag, snap.ended,
+                                surviving.map { it.path }
+                            )
+                            false
+                        }
                         withContext(Dispatchers.Main) {
                             inFlightUploads.clear()
                             uploadJobs.clear()
                             segmentJobs.clear()
+                            pendingClearedFiles.clear()
+                            pendingClearedFiles.addAll(surviving)
                             isClearing = false
                             statusMessage = ""
                             // Nothing is left to have failed to save — a warning about the cleared session
-                            // would only be about state that no longer exists, unless its file is still there.
+                            // would only be about state that no longer exists, unless its file or a cleared
+                            // JPEG is still on disk.
                             sessionNotSaved = !cleared
                             sendStatusReport()   // ordered zero after any pre-Clear heartbeat
                         }
@@ -305,8 +330,17 @@ class CaptureViewModel internal constructor(
             if (tagGroup != null && items.any { it.groupId == tagGroup && it.type == GroupType.DOCUMENT }) {
                 pendingTagGroupId = tagGroup
             }
+            // S-266: finish removing any cleared JPEGs that survived a previous Clear, and keep any that
+            // still cannot be removed out of orphan adoption below.
+            var clearedChanged = false
+            if (r.clearedFiles.isNotEmpty()) {
+                val survivingCleared = deleteRemainingFiles(r.clearedFiles.map(::File))
+                pendingClearedFiles.addAll(survivingCleared)
+                clearedChanged = survivingCleared.size != r.clearedFiles.size
+                if (survivingCleared.isNotEmpty()) sessionNotSaved = true
+            }
             // S-254: save after the sheet target is restored (iOS's order), or the amended roster's save drops it.
-            if (rosterWithdrawn) persist()
+            if (rosterWithdrawn || clearedChanged) persist()
         }
         // Self-heal orphans: capture files on disk not tracked by the restored session (session.json can
         // lag/corrupt across a crash) would otherwise never be shown, uploaded, or cleaned up. Re-adopt
@@ -316,7 +350,8 @@ class CaptureViewModel internal constructor(
         // A stale or unreadable manifest can leave previously classified photos untracked. Hold them
         // until the operator confirms their type, since the default Document group is only a placeholder.
         val needsReview = manifestWasStale || loaded.unreadable
-        val adopted = adoptOrphans(onDisk, items.map { it.file.path }.toHashSet(),
+        val knownPaths = (items.map { it.file.path } + pendingClearedFiles.map { it.path }).toHashSet()
+        val adopted = adoptOrphans(onDisk, knownPaths,
             firstId = nextId, firstSeq = seqCounter + 1, groupId = newGroupId(), needsReview = needsReview)
         if (adopted.isNotEmpty()) {
             items.addAll(adopted)
@@ -340,8 +375,15 @@ class CaptureViewModel internal constructor(
         // disk before the corresponding sends or retirements can proceed.
         val ended = endedSegments.map { (g, t) -> SessionStore.EndedSeg(g, t.quality, t.year, t.month, t.seqs) }
         storeChannel.trySend(StoreOperation.Save(
-            SaveSnapshot(items.toList(), seqCounter, nextId, currentGroupId, pendingTagGroupId, ended)))
+            SaveSnapshot(items.toList(), seqCounter, nextId, currentGroupId, pendingTagGroupId, ended,
+                pendingClearedFiles.toList())))
     }
+
+    private fun deleteRemainingFiles(files: List<File>): List<File> =
+        files.filter { file ->
+            runCatching { file.delete() }
+            file.exists()
+        }
 
     private fun resumeSavedWork(saved: SavedSession) {
         savedSession = saved
@@ -1192,7 +1234,7 @@ class CaptureViewModel internal constructor(
         savedSession = null
         segmentsWaitingForSave.clear()
         retirementsWaitingForSave.clear()
-        val filesToDelete = items.map { it.file }
+        val filesToDelete = (items.map { it.file } + pendingClearedFiles).distinct()
         val sessionJobsToJoin = (uploadJobs.values + segmentJobs.values).distinct()
         sessionJobsToJoin.forEach { it.cancel() }
         items.clear()
@@ -1208,9 +1250,10 @@ class CaptureViewModel internal constructor(
         sentCount = 0
         transferFlash = null
         statusMessage = "Clearing previous session…"
+        val emptySnapshot = SaveSnapshot(emptyList(), seqCounter, nextId, currentGroupId, null, emptyList())
         // The conflated writer cannot lose this barrier: persist() is gated by isClearing until Clear
         // completes, and old upload callbacks are cancelled/joined inside the same ordered operation.
-        storeChannel.trySend(StoreOperation.Clear(filesToDelete, sessionJobsToJoin))
+        storeChannel.trySend(StoreOperation.Clear(filesToDelete, sessionJobsToJoin, emptySnapshot))
     }
 
     private fun setState(id: Long, state: UploadState) {

@@ -49,7 +49,9 @@ class SessionStore internal constructor(
     data class Restored(val items: List<CapturedItem>, val seq: Int, val nextId: Long, val groupId: String?,
                         val pendingTagGroupId: String?, val endedSegments: List<EndedSeg>,
                         /** Listed but their image file is gone: nothing to send, so left out of [items]. */
-                        val missing: List<CapturedItem> = emptyList())
+                        val missing: List<CapturedItem> = emptyList(),
+                        /** S-266: cleared JPEGs that could not be removed yet; retried and excluded from orphan adoption. */
+                        val clearedFiles: List<String> = emptyList())
 
     internal data class Loaded(val snapshot: Restored?, val unreadable: Boolean = false)
 
@@ -61,7 +63,7 @@ class SessionStore internal constructor(
      *  identical to a successful one all the way up to the view model.) Never throws: a persistence hiccup
      *  must not take down the capture flow — but it must not be mistaken for success either. */
     fun save(items: List<CapturedItem>, seq: Int, nextId: Long, currentGroupId: String, pendingTagGroupId: String?,
-             endedSegments: List<EndedSeg>): Boolean {
+             endedSegments: List<EndedSeg>, clearedFiles: List<String> = emptyList()): Boolean {
         if (!markPublishInProgress() || !preserveUnreadableManifest()) return false
         val published = try {
             val arr = JSONArray()
@@ -101,6 +103,7 @@ class SessionStore internal constructor(
                 put("group", currentGroupId)
                 if (pendingTagGroupId != null) put("pendingTag", pendingTagGroupId)
                 if (ended.length() > 0) put("ended", ended)
+                if (clearedFiles.isNotEmpty()) put("clearedFiles", JSONArray(clearedFiles))
             }
             publish(file, root.toString().toByteArray(Charsets.UTF_8))
         } catch (e: Exception) {
@@ -173,10 +176,15 @@ class SessionStore internal constructor(
                         seqs = if (o.has("seqs")) o.getString("seqs") else null))
                 }
             }
+            val clearedFiles = ArrayList<String>()
+            if (root.has("clearedFiles")) {
+                val ca = root.getJSONArray("clearedFiles")
+                for (i in 0 until ca.length()) clearedFiles.add(ca.getString(i))
+            }
             Loaded(Restored(items, root.optInt("seq", items.size), nextId,
                 if (root.has("group")) root.getString("group") else null,
                 if (root.has("pendingTag")) root.getString("pendingTag") else null,
-                ended, missing))
+                ended, missing, clearedFiles))
         } catch (_: NoSuchFileException) {
             Loaded(null)
         } catch (_: Exception) {

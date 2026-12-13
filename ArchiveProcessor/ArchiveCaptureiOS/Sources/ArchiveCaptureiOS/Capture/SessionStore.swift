@@ -24,6 +24,8 @@ struct SessionStore {
         var pendingTagGroupId: String?
         /// Ended-but-unacked segments.
         var endedSegments: [EndedSeg]?
+        /// S-266: cleared JPEG file names that could not be removed yet; retried and excluded from orphan adoption.
+        var clearedFileNames: [String]?
     }
 
     private let url: URL
