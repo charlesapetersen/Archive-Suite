@@ -4,6 +4,37 @@ import Foundation
 import Testing
 
 struct NoteStoreFilenameTests {
+    @Test func generatedMultilingualTitlesFitAtWholeCharacterBoundaries() async throws {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_F11E
+        var state = seed
+        let characters = ["界", "ש", "e\u{0301}", "📚", "👩🏽‍💻", "A"]
+        let scratch = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let store = NoteStore(root: scratch)
+        for index in 0..<count {
+            let title = (0..<(20 + index % 101)).map { _ in
+                state = state &* 6_364_136_223_846_793_005 &+ 1
+                return characters[Int((state >> 32) % UInt64(characters.count))]
+            }.joined()
+            let candidate = NoteStore.sanitizedTitle(title)
+            let context = "seed \(seed), case \(index), \(title.debugDescription)"
+            #expect(!candidate.isEmpty && candidate.utf8.count <= 200, "\(context)")
+            #expect(Array(title.prefix(candidate.count).utf8) == Array(candidate.utf8), "\(context)")
+            if let next = title.dropFirst(candidate.count).first {
+                #expect(candidate.utf8.count + String(next).utf8.count > 200, "\(context)")
+            }
+
+            // Exercise the real save on a few cases in each run without creating thousands of notes.
+            if index.isMultiple(of: count / 8) {
+                let item = makeNote(title: title)
+                let ref = try await store.create(item)
+                try await checkNote(item, at: ref.url, in: store)
+                #expect(ref.url.lastPathComponent.utf8.count <= Int(NAME_MAX), "\(context)")
+            }
+        }
+    }
+
     private static let titles = [
         String(repeating: "界", count: 85),
         String(repeating: "क", count: 86),

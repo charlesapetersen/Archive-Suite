@@ -2,6 +2,36 @@ import ProcessorCore
 import XCTest
 
 final class VocabularyImportTests: XCTestCase {
+    func testGeneratedVocabularyKeepsWholeTermsOrRefusesTheFile() {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_C501
+        var state = seed
+        let terms = ["Café", "Cafe\u{0301}", "同盟", "\u{0301}History", "a,b", #"he said "yes""#, "أرشيف"]
+        let separators = ["\r\n", "\r", "\n"]
+        for index in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let term = terms[Int((state >> 32) % UInt64(terms.count))]
+            let separator = separators[Int((state >> 48) % UInt64(separators.count))]
+            let escaped = term.replacingOccurrences(of: "\"", with: "\"\"")
+            let csv = "\"\(escaped)\",,Labor\(separator)LABOR,\"Part\(separator)\(index)\""
+            let result = VocabularyImport.importing(Data(csv.utf8), isCSV: true)
+            let context = "seed \(seed), case \(index), \(csv.debugDescription)"
+            guard case .tags(let tags) = result else {
+                XCTFail("Well-formed vocabulary refused: \(context)")
+                continue
+            }
+            XCTAssertEqual(tags.map { Array($0.utf8) },
+                           [term, "Labor", "Part \(index)"].map { Array($0.utf8) }, context)
+
+            for damaged in [Data(csv.dropLast().utf8), Data((csv + " x").utf8), Data(csv.utf8) + Data([0xFF])] {
+                guard case .refused = VocabularyImport.importing(damaged, isCSV: true) else {
+                    XCTFail("Damaged vocabulary imported: \(context), \(Array(damaged))")
+                    continue
+                }
+            }
+        }
+    }
+
     func testQuotedCommasAndDoubledQuotesStayInTheirTerms() {
         let csv = #""Washington, DC",Labor,"She said ""Hello, world""""#
 

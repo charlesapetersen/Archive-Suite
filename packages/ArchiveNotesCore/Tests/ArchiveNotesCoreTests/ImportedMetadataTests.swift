@@ -3,6 +3,46 @@ import Foundation
 import Testing
 
 struct ImportedMetadataTests {
+    @Test func generatedFrontMatterPreservesRepresentableFieldsAndBoundsTheIndex() throws {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_DA7E
+        var state = seed
+        let quality: [(String, Int?)] = [
+            ("1", 1), ("2", 2), ("3", 3), ("0", 0), ("4", 4),
+            (String(Int.min), Int.min), (String(Int.max), Int.max), ("\(Int.max)0", nil), ("[1, 2]", nil),
+        ]
+        for index in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1
+            let (value, expected) = quality[Int((state >> 32) % UInt64(quality.count))]
+            let day = index % 28 + 1
+            let date = index.isMultiple(of: 2) ? "2024-10-\(day)" : "2024-10-\(Int.max)\(day)"
+            let metadata = """
+                ---
+                id: 7f3a9c21-4b5e-4a8c-9d3f-1e2a6b7c8d9e
+                title: "Note \(index): שלום #1"
+                date: \(date)
+                date_precision: day
+                display_calendar: hebrew
+                quality: \(value)
+                future_description: |-
+                  Multilingual: 日本語
+                ---
+                Scratch correspondence.
+                """
+            let note = try FrontMatterCodec.decode(metadata)
+            let context = "seed \(seed), case \(index), \(value.debugDescription), \(date)"
+            #expect(note.title == "Note \(index): שלום #1", "\(context)")
+            #expect(note.quality == expected && note.date == date, "\(context)")
+            #expect(note.displayCalendar?.rawValue == "hebrew", "\(context)")
+            let summary = ItemSummary(item: note, mtime: 1)
+            #expect(summary.quality == expected.flatMap { (1...3).contains($0) ? $0 : nil }, "\(context)")
+            #expect(summary.sortDate == (index.isMultiple(of: 2) ? 20_241_000 + day : nil), "\(context)")
+            let saved = FrontMatterCodec.encode(note)
+            #expect(saved.contains("future_description: |-\n  Multilingual: 日本語"), "\(context)")
+            #expect(FrontMatterCodec.encode(try FrontMatterCodec.decode(saved)) == saved, "\(context)")
+        }
+    }
+
     struct OversizedDate: Sendable {
         let value: String
         let precision: String

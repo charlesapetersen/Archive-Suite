@@ -24,6 +24,45 @@ final class PDFHeaderCarrierTests: XCTestCase {
         XCTAssertTrue(String(decoding: packet(pages), as: UTF8.self).contains("<pdfaid:part>2</pdfaid:part>"))
     }
 
+    func testGeneratedMetadataPreservesPageOrderAndBodyBoundary() throws {
+        let count = ProcessInfo.processInfo.environment["ARCHIVE_INPUT_FUZZ_LONG"] == "1" ? 2_048 : 64
+        let seed: UInt64 = 0x50C3_FDF1
+        var state = seed
+        let tokens = [("Café", "Café"), ("Cafe\u{0301}", "Cafe\u{0301}"), ("שלום", "שלום"),
+                      ("日本語", "日本語"), ("<&>", "<&>"), ("📚", "📚"), ("\t", "\t"),
+                      ("\r", "\n"), ("\u{1}", ""), ("\u{FFFE}", "")]
+        for index in 0..<count {
+            let parts = (0..<12).map { _ in
+                state = state &* 6_364_136_223_846_793_005 &+ 1
+                return tokens[Int((state >> 32) % UInt64(tokens.count))]
+            }
+            let text = parts.map(\.0).joined()
+            let expected = parts.map(\.1).joined()
+            let context = "seed \(seed), case \(index), \(text.debugDescription)"
+            let encoded = packet([text, nil, header])
+            XCTAssertEqual(PDFHeaderCarrier.pages(inXMP: encoded)?.map { $0.map { Array($0.utf8) } },
+                           [expected.isEmpty ? nil : Array(expected.utf8), nil, Array(header.utf8)], context)
+            XCTAssertNil(PDFHeaderCarrier.pages(inXMP: Data(encoded.dropLast())), context)
+
+            let filename = "Box \(index) · Café & 日本語.jpg"
+            let body = "Classification: \(expected)\nDocument date: 1930"
+            let parsed = PDFHeaderParser.parse(
+                "Extracted text.\n\(filename)\nTool · Model · 1 March 2026\nKind: printed\n\n\(body)"
+            )
+            XCTAssertEqual(parsed.header?.originalFilename, filename, context)
+            XCTAssertEqual(parsed.header?.kind, .printed, context)
+            XCTAssertNil(parsed.header?.classification, context)
+            XCTAssertNil(parsed.header?.documentDate, context)
+            XCTAssertEqual(parsed.body, body, context)
+        }
+
+        let scratch = try writePDF(["Scratch page"], carried: [header])
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = try XCTUnwrap(PDFHeaderParser.extract(scratch))
+        XCTAssertEqual(content.processingHeader, header)
+        XCTAssertEqual(content.searchBody, "Scratch page")
+    }
+
     func testControlCharactersAreDroppedNotWritten() {
         let pages: [String?] = ["Extracted text.\na\u{0001}b.jpg"]
         XCTAssertEqual(PDFHeaderCarrier.pages(inXMP: packet(pages)), ["Extracted text.\nab.jpg"])
