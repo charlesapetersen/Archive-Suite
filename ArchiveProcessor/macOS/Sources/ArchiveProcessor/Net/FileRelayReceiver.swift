@@ -204,6 +204,24 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
                 store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k); continue
             }
             if let e = processed[k], e.fp == fp {            // durable + unchanged → no re-ingest/re-OCR
+                // S-276: a Wi-Fi reclassification can supersede this group without tombstoning the relay's
+                // processed map. Verify the replacement backup before renewing a receipt or deleting bytes.
+                let superseded: (active: Bool, backup: URL?) = await MainActor.run {
+                    guard let s, let replacer = s.supersedingGroup(for: group, seq: seq, chain: chain) else {
+                        return (false, nil)
+                    }
+                    return (true, s.photos.first { $0.groupId == replacer && $0.seq == seq }?.url)
+                }
+                if superseded.active {
+                    guard let jpeg = store.readData(jpg), !jpeg.isEmpty else { continue }
+                    if let backup = superseded.backup,
+                       (try? Data(contentsOf: backup, options: .mappedIfSafe)) == jpeg {
+                        store.delete(sidecar); store.delete(jpg); report.sourcesDeleted.append(k)
+                    } else {
+                        store.quarantine(jpg)
+                    }
+                    continue
+                }
                 // S-183: the chain's tombstones were saved with this entry; finish retiring the old copies
                 // in case the app stopped before it did (a no-op when they are already gone).
                 var settled = true

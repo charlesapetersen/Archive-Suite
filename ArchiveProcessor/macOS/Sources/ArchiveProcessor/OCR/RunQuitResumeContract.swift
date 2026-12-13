@@ -306,8 +306,128 @@ enum RunQuitResumeContract {
         try? fm.removeItem(at: manifest)
         await queueHoldsAfterStop(root: root) { check($0, $1, $2) }
         await mixedRouteWaits(root: root, gate: gate) { check($0, $1, $2) }
+        await unreadablePendingRunPreservedOnStart(root: root, gate: gate) { check($0, $1, $2) }
         await batchSubmissionWaits(root: root, quits: quits) { check($0, $1, $2) }
         finish(results)
+    }
+
+    /// W49.proc-s277-verify (S-277): an unreadable pending_run.json (e.g. a retired pre-1.0 `finder_tag`
+    /// `PageKind.Source` value or corrupt journal) must be preserved on disk and block `startProcessing`
+    /// until explicitly dismissed via `dismissPendingRun()`, while a valid classifier-sourced journal
+    /// still resumes cleanly and a fresh run succeeds after dismissal.
+    private static func unreadablePendingRunPreservedOnStart(
+        root: URL, gate: Gate, check report: (String, Bool, String) -> Void
+    ) async {
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") { report(name, ok, detail) }
+        let fm = FileManager.default
+        let dir = root.appendingPathComponent("s277", isDirectory: true)
+        let out = dir.appendingPathComponent("out", isDirectory: true)
+        try? fm.createDirectory(at: out, withIntermediateDirectories: true)
+        let p1 = dir.appendingPathComponent("s277-p1.jpg")
+        let p2 = dir.appendingPathComponent("s277-p2.jpg")
+        guard makeJPEG(p1, shade: 0.25), makeJPEG(p2, shade: 0.75) else {
+            check("S-277 scratch JPEGs created", false); return
+        }
+        let manifest = OCRProcessor.pendingRunURL
+        let catalogue = OCRProcessor.pendingCatalogueURL
+        try? fm.removeItem(at: manifest)
+        try? fm.removeItem(at: catalogue)
+        defer {
+            try? fm.removeItem(at: manifest)
+            try? fm.removeItem(at: catalogue)
+        }
+
+        let model = LLMModel.geminiModels[0]
+        let suite = "APS277-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
+        config.ocrWorkerCount = 1
+        config.pageReaders = PageReaderPlan(pages: [
+            PageReaderPlan.key(p1): PageReaderPlan.Entry(
+                kind: PageKind(kind: .clippings, confidence: 0.91, source: .classifier, readingKind: .printed),
+                choice: PageKindRouting.Choice(provider: .gemini, modelID: model.id, reason: .same)),
+            PageReaderPlan.key(p2): PageReaderPlan.Entry(
+                kind: PageKind(kind: .printed, confidence: 0.95, source: .classifier),
+                choice: PageKindRouting.Choice(provider: .gemini, modelID: model.id, reason: .same))
+        ])
+        let builder = OCRProcessor()
+        builder.taggingMode = .none
+        builder.rotationMode = .off
+        let runtime = builder.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil, runConfig: config)
+        let doneResult = OCRResult(text: "S277-SAVED-PAGE-1", classification: nil, errorMessage: nil, errorCode: nil)
+        let p1Out = out.appendingPathComponent("s277-p1.pdf").standardizedFileURL.path
+        var controlRun = OCRProcessor.PendingRun(
+            provider: .gemini, model: model, thinkingLevel: nil, fileURLs: [p1, p2], outputDirectory: out,
+            enableTagging: false, enableCollectionSegmentation: false,
+            confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
+            previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
+            gatewayConfig: nil, completedResults: ["0": doneResult], runFingerprint: nil, exportOriginals: false,
+            localAgent: nil, runtimeConfig: runtime)
+        controlRun.completedOutputPaths = ["0": p1Out]
+        controlRun.runFingerprint = OCRProcessor.pendingRunFingerprintV2(controlRun)
+        guard OCRProcessor._testWritePendingRun(controlRun, to: manifest),
+              let validBytes = try? Data(contentsOf: manifest),
+              let validJSON = String(data: validBytes, encoding: .utf8),
+              validJSON.contains("\"source\":\"classifier\"") else {
+            check("S-277 control journal written", false); return
+        }
+
+        // 1. Control: a valid classifier-sourced journal offers Resume and reads only the remaining page.
+        await gate.release()
+        let beforeControl = await gate.count()
+        let controlProc = OCRProcessor()
+        controlProc.checkForPendingBatch()
+        let controlReady = controlProc.pendingRunBackend != nil
+            && controlProc.pendingRunInfo?.contains("1/2 files") == true
+        await controlProc.resumeRun(apiKey: "test-key")
+        let controlRequests = await gate.count() - beforeControl
+        check("S-277 control: classifier-sourced journal resumes and reads only the pending page",
+              controlReady && controlRequests == 1 && !fm.fileExists(atPath: manifest.path),
+              "ready=\(controlReady) requests=\(controlRequests) info=\(controlProc.pendingRunInfo ?? "nil")")
+
+        // 2. Unreadable journal (retired `finder_tag` PageKind.Source): preserved by checkForPendingBatch
+        //    AND must block startProcessing without overwriting until explicit Dismiss.
+        let legacyJSON = validJSON.replacingOccurrences(of: "\"source\":\"classifier\"", with: "\"source\":\"finder_tag\"")
+        let legacyBytes = Data(legacyJSON.utf8)
+        try? legacyBytes.write(to: manifest, options: .atomic)
+
+        let guarded = OCRProcessor()
+        guarded.taggingMode = .none
+        guarded.rotationMode = .off
+        guarded.checkForPendingBatch()
+        let surfacedUnreadable = guarded.pendingRunBackend == nil
+            && guarded.pendingRunInfo?.contains("could not be read") == true
+
+        let segCtx = SegmentationContext(previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, imageScale: 1.0)
+        let beforeBlockedStart = await gate.count()
+        await guarded.startProcessing(
+            files: [p1, p2], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "test-key",
+            outputDirectory: out, batchMode: false, enableTagging: false,
+            enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, reviewFreshDocumentSegmentation: false,
+            preOCRedInput: false, segmentationContext: segCtx)
+        let blockedRequests = await gate.count() - beforeBlockedStart
+        let preservedBytes = (try? Data(contentsOf: manifest)) == legacyBytes
+        check("S-277: Start refuses and preserves an unreadable pending journal until explicit Dismiss",
+              surfacedUnreadable && blockedRequests == 0 && preservedBytes
+                  && guarded.statusMessage.contains("preserved"),
+              "surfaced=\(surfacedUnreadable) requests=\(blockedRequests) preserved=\(preservedBytes) status=\(guarded.statusMessage)")
+
+        // 3. Explicit Dismiss removes the unreadable journal and allows a fresh run under the current rule.
+        guarded.dismissPendingRun()
+        let dismissed = !fm.fileExists(atPath: manifest.path) && guarded.pendingRunInfo == nil
+        let beforeFresh = await gate.count()
+        await guarded.startProcessing(
+            files: [p1, p2], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "test-key",
+            outputDirectory: out, batchMode: false, enableTagging: false,
+            enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, reviewFreshDocumentSegmentation: false,
+            preOCRedInput: false, segmentationContext: segCtx)
+        let freshRequests = await gate.count() - beforeFresh
+        check("S-277: after explicit Dismiss a fresh run succeeds",
+              dismissed && freshRequests == 2 && !fm.fileExists(atPath: manifest.path),
+              "dismissed=\(dismissed) freshRequests=\(freshRequests)")
     }
 
     /// W49.proc-run-queue-verify (S-079, S-080, S-082). Reproduced first on unpatched code with the view's old guard

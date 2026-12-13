@@ -1310,6 +1310,45 @@ extension LiveCaptureRecoveryTestDriver {
         check("S-260: after the orphan is recovered by hand, the active session's listed pages clear the report",
               afterRecovery.damagedManifestSessions.isEmpty && afterRecovery.photos.map(\.groupId) == ["NEW"]
                   && (try? Data(contentsOf: kept)) == malformed)
+
+        // S-285 (W49.proc-s285-verify): when saving the recovery copy beside a damaged Android-held
+        // manifest fails, launch must refuse to reuse the folder so a later ordinary manifest save
+        // cannot overwrite the only copy of the damaged manifest.
+        guard let heldFail = fixture("s285-aoa-held", manifest: malformed) else {
+            check("S-285 Android hold fixture is writable", false)
+            return
+        }
+        try? JSONEncoder().encode(ledger).write(to: heldFail.folder.appendingPathComponent("aoa-drain.json"))
+        let keptFail = heldFail.folder.appendingPathComponent(CaptureSession.damagedManifestFile)
+        // A broken symlink refuses only `.withoutOverwriting` creation of `manifest.damaged.json`
+        // (fileExists is false, O_CREAT|O_EXCL fails with EEXIST), while ordinary `manifest.json` writes succeed.
+        try? fm.createSymbolicLink(atPath: keptFail.path, withDestinationPath: "/nonexistent-s285-recovery-target")
+        let refusedReuse = CaptureSession(backupRootOverride: heldFail.root)
+        refusedReuse.beginStageSessionForTest()
+        _ = refusedReuse.ingest(jpeg: Data("new page".utf8), groupId: "S285-NEW", seq: 2,
+                                type: .document, quality: nil, year: nil, month: nil, deviceName: nil)
+        check("S-285: failed recovery copy refuses to reuse the held damaged folder and preserves original manifest & photo",
+              !same(refusedReuse.incomingFolder, heldFail.folder)
+                  && refusedReuse.damagedManifestSessions.map(\.lastPathComponent) == [heldFail.folder.lastPathComponent]
+                  && (try? Data(contentsOf: heldFail.folder.appendingPathComponent("manifest.json"))) == malformed
+                  && (try? Data(contentsOf: heldFail.folder.appendingPathComponent(entry.name))) == jpeg)
+
+        // Once storage accepts the recovery copy (with no newer active session shadowing the held folder),
+        // recovery proceeds and copies the damaged bytes.
+        try? fm.removeItem(at: refusedReuse.incomingFolder)
+        try? fm.removeItem(at: keptFail)
+        let acceptedCopy = CaptureSession(backupRootOverride: heldFail.root)
+        check("S-285: when storage accepts the recovery copy, recovery proceeds and preserves damaged bytes",
+              same(acceptedCopy.incomingFolder, heldFail.folder)
+                  && (try? Data(contentsOf: keptFail)) == malformed
+                  && acceptedCopy.damagedManifestSessions.map(\.lastPathComponent) == [heldFail.folder.lastPathComponent])
+
+        // An existing good evidence copy is preserved without overwriting on subsequent relaunch.
+        try? Data("second-damage".utf8).write(to: heldFail.folder.appendingPathComponent("manifest.json"))
+        let keptIntact = CaptureSession(backupRootOverride: heldFail.root)
+        check("S-285: an existing good evidence copy is preserved across relaunch",
+              same(keptIntact.incomingFolder, heldFail.folder)
+                  && (try? Data(contentsOf: keptFail)) == malformed)
     }
 
     static func runTestS261(tmp: URL, jpeg: Data, check: (String, Bool) -> Void) {

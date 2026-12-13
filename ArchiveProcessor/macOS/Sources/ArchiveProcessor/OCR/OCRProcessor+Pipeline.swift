@@ -3529,8 +3529,8 @@ extension OCRProcessor {
         // Never overwrite recovery state from a different interrupted run. The UI surfaces explicit
         // Resume/Dismiss controls, but keep the invariant here as well for shortcuts and programmatic
         // callers. A paid batch may still exist even when its manifest is malformed or has no received ID.
-        if FileManager.default.fileExists(atPath: Self.pendingBatchURL.path) || Self.loadPendingRun() != nil ||
-           (FileManager.default.fileExists(atPath: Self.pendingMixedPDFURL.path)
+        if Self.workingOutputOccupied(Self.pendingBatchURL) || Self.workingOutputOccupied(Self.pendingRunURL) ||
+           (Self.workingOutputOccupied(Self.pendingMixedPDFURL)
             && resumingMixedPDF == nil) {
             checkForPendingBatch()
             statusMessage = "An interrupted run is still preserved. Resume it or explicitly dismiss its recovery record before starting another run."

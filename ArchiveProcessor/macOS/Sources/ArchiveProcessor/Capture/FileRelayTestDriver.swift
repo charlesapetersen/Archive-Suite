@@ -468,6 +468,96 @@ enum FileRelayTestDriver {
             rec("wifi-reclassification-survives-relaunch(S-257)", false, error.localizedDescription)
         }
 
+        // ── S-276: old group already accepted by relay, then moved over Wi-Fi; replay after relaunch
+        //    must still consult supersedingGroup before renewing receipts or deleting the replayed JPEG.
+        do {
+            let d = caseDir("s276")
+            let backup = d.appendingPathComponent("backup", isDirectory: true)
+            let before = CaptureSession(backupRootOverride: backup)
+            before.beginStageSessionForTest()
+            before.cableBridgeEnabled = false
+            let beforeReceiver = FileRelayReceiver(session: before, token: before.token, epoch: before.sessionId,
+                                                   store: LocalDirectoryStore(dir: d),
+                                                   processedURL: before.incomingFolder.appendingPathComponent("relay-processed-cloud.json"),
+                                                   pollInterval: 999)
+            beforeReceiver.prepareForTest()
+
+            let old = "s276-old", new = "s276-new", seq = 276
+            let oldJPEG = RelayObjectFormat.jpegName(group: old, seq: seq)
+            let oldReceipt = RelayObjectFormat.receiptName(group: old, seq: seq)
+            writePhoto(d, old, seq, "document", ep: before.sessionId, fixtureToken: before.token)
+            let jpeg = try Data(contentsOf: d.appendingPathComponent(oldJPEG))
+            let accepted = await beforeReceiver.scanOnce()
+            try? fm.removeItem(at: d.appendingPathComponent(oldReceipt))
+
+            let server = CaptureServer(session: before)
+            server.start()
+            defer { server.stop() }
+            for _ in 0..<200 {
+                if before.listenPort != 0 { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            let url = URL(string: "http://127.0.0.1:\(before.listenPort)/photo")!
+            var request = URLRequest(url: url, timeoutInterval: 5)
+            request.httpMethod = "POST"
+            request.httpBody = jpeg
+            request.setValue("Bearer \(before.lanToken)", forHTTPHeaderField: "Authorization")
+            request.setValue(new, forHTTPHeaderField: "X-Group")
+            request.setValue(String(seq), forHTTPHeaderField: "X-Seq")
+            request.setValue("box", forHTTPHeaderField: "X-Type")
+            request.setValue(old, forHTTPHeaderField: "X-Replaces")
+            let (_, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode
+            server.stop()
+
+            // Keep the session resumable with another page.
+            _ = before.ingest(jpeg: jpeg, groupId: "s276-other", seq: seq + 1, type: .document,
+                              quality: nil, year: nil, month: nil, deviceName: nil)
+
+            // 1. Replacement present after relaunch: replaying the already-processed old object drops it without a fresh receipt.
+            let after = CaptureSession(backupRootOverride: backup)
+            after.beginStageSessionForTest()
+            let afterReceiver = FileRelayReceiver(session: after, token: after.token, epoch: after.sessionId,
+                                                  store: LocalDirectoryStore(dir: d),
+                                                  processedURL: after.incomingFolder.appendingPathComponent("relay-processed-cloud.json"),
+                                                  pollInterval: 999)
+            afterReceiver.prepareForTest()
+            writePhoto(d, old, seq, "document", ep: after.sessionId, fixtureToken: after.token, jpeg: jpeg)
+            let present = await afterReceiver.scanOnce()
+            rec("processed-old-group-superseded-by-wifi-drops-without-receipt-when-present(S-276)",
+                accepted.ingested == ["\(old)\u{1}\(seq)"] && status == 200
+                    && after.sessionId == before.sessionId
+                    && present.ingested.isEmpty && present.receiptsWritten.isEmpty && !has(d, oldReceipt)
+                    && present.sourcesDeleted == ["\(old)\u{1}\(seq)"] && !has(d, oldJPEG),
+                "status=\(status ?? 0) receipts=\(present.receiptsWritten) deleted=\(present.sourcesDeleted) hasReceipt=\(has(d, oldReceipt))")
+
+            // 2. Replacement missing after relaunch: must keep recoverable original bytes and write no fresh receipt.
+            if let replacement = after.photos.first(where: { $0.groupId == new })?.url {
+                let movedAside = d.appendingPathComponent("replacement-aside.jpg")
+                try fm.moveItem(at: replacement, to: movedAside)
+                defer { try? fm.moveItem(at: movedAside, to: replacement) }
+                let missing = CaptureSession(backupRootOverride: backup)
+                missing.beginStageSessionForTest()
+                let missingReceiver = FileRelayReceiver(session: missing, token: missing.token, epoch: missing.sessionId,
+                                                        store: LocalDirectoryStore(dir: d),
+                                                        processedURL: missing.incomingFolder.appendingPathComponent("relay-processed-cloud.json"),
+                                                        pollInterval: 999)
+                missingReceiver.prepareForTest()
+                writePhoto(d, old, seq, "document", ep: missing.sessionId, fixtureToken: missing.token, jpeg: jpeg)
+                let held = await missingReceiver.scanOnce()
+                let quarantined = d.appendingPathComponent(".rejected").appendingPathComponent(oldJPEG)
+                rec("processed-old-group-superseded-by-wifi-keeps-bytes-and-no-receipt-when-missing(S-276)",
+                    missing.sessionId == before.sessionId && missing.photos.map(\.groupId) == ["s276-other"]
+                        && held.ingested.isEmpty && held.receiptsWritten.isEmpty && !has(d, oldReceipt)
+                        && held.sourcesDeleted.isEmpty && (try? Data(contentsOf: quarantined)) == jpeg && !has(d, oldJPEG),
+                    "receipts=\(held.receiptsWritten) hasReceipt=\(has(d, oldReceipt)) deleted=\(held.sourcesDeleted) quarantined=\(fm.fileExists(atPath: quarantined.path))")
+            } else {
+                rec("processed-old-group-superseded-by-wifi-keeps-bytes-and-no-receipt-when-missing(S-276)", false, "could not locate replacement fixture")
+            }
+        } catch {
+            rec("processed-old-group-superseded-by-wifi-keeps-bytes-and-no-receipt-when-missing(S-276)", false, error.localizedDescription)
+        }
+
         // ── Case 6b (S-183): a failed tombstone save must not let a retry acknowledge the reclassification ──
         do {
             let d = caseDir("c6b"); let r = makeRcv(d)

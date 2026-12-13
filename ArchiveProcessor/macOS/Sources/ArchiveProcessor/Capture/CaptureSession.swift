@@ -1929,13 +1929,24 @@ final class CaptureSession: ObservableObject {
             guard let data = try? Data(contentsOf: manifest),
                   let decoded = decodeManifest(data) else {
                 if waitingOnAndroid {
-                    // S-260: this folder becomes the active session, whose next save replaces the manifest.
+                    // S-260/S-285: this folder becomes the active session, whose next save replaces the manifest.
                     // Keep the unreadable bytes beside its photos as recovery evidence (never overwritten).
+                    // If the damaged manifest exists and cannot be preserved, refuse to reuse the folder so a
+                    // later manifest write cannot overwrite the only copy of the damaged record.
                     let kept = folder.appendingPathComponent(damagedManifestFile)
-                    if let damaged = try? Data(contentsOf: manifest), !fm.fileExists(atPath: kept.path) {
+                    let manifestExists = fm.fileExists(atPath: manifest.path)
+                        || (try? fm.destinationOfSymbolicLink(atPath: manifest.path)) != nil
+                    var keptIsDir: ObjCBool = false
+                    let hasKeptFile = fm.fileExists(atPath: kept.path, isDirectory: &keptIsDir) && !keptIsDir.boolValue
+                    if manifestExists && !hasKeptFile {
+                        guard let damaged = try? Data(contentsOf: manifest) else {
+                            NSLog("Live Capture recovery: could not read the unreadable manifest of \(name); refusing to reuse session")
+                            continue
+                        }
                         do { try damaged.write(to: kept, options: .withoutOverwriting) } catch {
                             // The folder is still reported for this launch (found before restore).
                             NSLog("Live Capture recovery: could not keep the unreadable manifest of \(name): \(error.localizedDescription)")
+                            continue
                         }
                     }
                     return (folder, [], [], [], [:], [], nil, nil, [:], [:], [:], [:])
