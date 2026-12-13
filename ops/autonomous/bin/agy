@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# agy — PATH shim for unattended Archive Suite sessions (ARCHIVE_UNATTENDED=1).
+#
+# Prevents nested unattended Codex/Claude workers from silently invoking `agy -p` on top-tier
+# Gemini models (e.g. `gemini-4-carbon-high`, which `agy` defaults to when `--model` is omitted)
+# or burning Gemini quota past the 90% weekly / 88% 5-hour floor.
+#
+# Incident (2026-12-12): a Codex worker on W50.rc3-variant-silent-success invoked `agy -p` twice
+# without a model ceiling; `agy` defaulted to `gemini-4-carbon-high`, spawned 5 parallel Carbon High
+# subagents, burned 13.2% of the weekly Gemini quota (and 51% of the 5h window) in 10 minutes, and
+# timed out with zero findings.
+#
+# Policy (owner, 2026-12-10 model ceiling + 2026-12-13 guardrail):
+#   - Interactive calls (ARCHIVE_UNATTENDED != 1) pass straight through.
+#   - Read-only/meta commands (`usage`, `models`, `auth`, `version`, `help`, `-h`, `--help`, `-v`, `--version`)
+#     always pass through.
+#   - Any other unattended invocation MUST pass an explicit `--model`/`-m` below top tier
+#     (blocks `*carbon*`, `*ultra*`, `*opus*`, `*fable*`) and stay below Gemini's 90% weekly / 88% 5h floor.
+
+set -uo pipefail
+
+TOOL="$(basename "$0")"
+
+real_tool() {
+  local self_dir c
+  self_dir="$(cd "$(dirname "$0")" && pwd)"
+  for c in $(/usr/bin/which -a "$TOOL" 2>/dev/null); do
+    [ -x "$c" ] || continue
+    case "$(cd "$(dirname "$c")" 2>/dev/null && pwd)" in "$self_dir") continue ;; esac
+    echo "$c"; return 0
+  done
+  for c in "/opt/homebrew/bin/$TOOL" "/usr/local/bin/$TOOL" "$HOME/.local/bin/$TOOL"; do
+    [ -x "$c" ] && { echo "$c"; return 0; }
+  done
+  return 1
+}
+
+REAL="${ARCHIVE_REAL_TOOL:-$(real_tool)}"
+[ -n "$REAL" ] || { echo "$TOOL: no real binary found behind the shim" >&2; exit 127; }
+
+# Only enforce inside unattended worker sessions.
+if [ "${ARCHIVE_UNATTENDED:-0}" != "1" ]; then
+  exec "$REAL" "$@"
+fi
+
+# Allow read-only/meta subcommands and flags unconditionally.
+first="${1:-}"
+case "$first" in
+  ""|usage|models|auth|version|help|-h|--help|-v|--version)
+    exec "$REAL" "$@"
+    ;;
+esac
+
+# Parse --model / -m from arguments.
+MODEL=""
+args=("$@")
+i=0
+while [ "$i" -lt "${#args[@]}" ]; do
+  a="${args[$i]}"
+  case "$a" in
+    --model|-m)
+      i=$((i + 1))
+      if [ "$i" -lt "${#args[@]}" ]; then
+        MODEL="${args[$i]}"
+      fi
+      ;;
+    --model=*)
+      MODEL="${a#--model=}"
+      ;;
+    -m=*)
+      MODEL="${a#-m=}"
+      ;;
+  esac
+  i=$((i + 1))
+done
+
+if [ -z "$MODEL" ]; then
+  cat >&2 <<'EOF'
+⛔ agy shim (ARCHIVE_UNATTENDED=1): refused unattended `agy` call without an explicit --model.
+   Omitting --model lets `agy` default to `gemini-4-carbon-high`, violating the 2026-12-10 model ceiling.
+   Pass an explicit non-top-tier model (for example `--model gemini-4-hydrogen-low` or `--model gemini-4-neon-medium`).
+EOF
+  exit 2
+fi
+
+MODEL_LOWER="$(printf '%s' "$MODEL" | tr '[:upper:]' '[:lower:]')"
+case "$MODEL_LOWER" in
+  *carbon*|*ultra*|*opus*|*fable*)
+    cat >&2 <<EOF
+⛔ agy shim (ARCHIVE_UNATTENDED=1): refused top-tier model '$MODEL'.
+   Owner model ceiling (2026-12-10): task-called readers, auditors, and subagents must stay below top tier.
+   Use a lighter model such as gemini-4-hydrogen-low or gemini-4-neon-medium.
+EOF
+    exit 2
+    ;;
+esac
+
+# Enforce Gemini quota floors (90% weekly, 88% 5h session) when Agent Manager's usage cache is readable.
+USAGE_CACHE="${ARCHIVE_USAGE_CACHE:-$HOME/.local/state/agent-manager/usage-cache.json}"
+if [ -r "$USAGE_CACHE" ] && command -v python3 >/dev/null 2>&1; then
+  QUOTA_ERR="$(python3 - "$USAGE_CACHE" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    wins = d.get("gemini", {}).get("last_good", {}).get("windows", [])
+    for w in wins:
+        role = w.get("role")
+        used = w.get("used_percent")
+        if used is None:
+            continue
+        if role == "weekly" and float(used) >= 90.0:
+            print(f"Gemini weekly usage is {used}% (>= 90% floor)")
+            sys.exit(0)
+        if role == "session" and float(used) >= 88.0:
+            print(f"Gemini 5-hour session usage is {used}% (>= 88% floor)")
+            sys.exit(0)
+except Exception:
+    pass
+PY
+)"
+  if [ -n "$QUOTA_ERR" ]; then
+    echo "⛔ agy shim (ARCHIVE_UNATTENDED=1): refused — $QUOTA_ERR." >&2
+    exit 2
+  fi
+fi
+
+exec "$REAL" "$@"
