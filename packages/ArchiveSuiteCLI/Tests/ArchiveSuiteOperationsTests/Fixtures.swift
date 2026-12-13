@@ -74,10 +74,17 @@ final class Fixture {
     func writePDF(_ path: String, text: String?, identity: CataloguePDFIdentity? = nil,
                   size: CGSize = .init(width: 200, height: 400), image: CGImage? = nil,
                   searchableHeader: String? = nil, pages: [String?]? = nil,
-                  finderTags: [String] = ["Unread", "1914"]) throws -> URL {
+                  finderTags: [String] = ["Unread", "1914"],
+                  userPassword: String? = nil) throws -> URL {
         let url = archive.appendingPathComponent(path)
         var box = CGRect(origin: .zero, size: size)
-        let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
+        let auxiliary: CFDictionary? = userPassword.map {
+            [
+                kCGPDFContextUserPassword as String: $0,
+                kCGPDFContextOwnerPassword as String: $0 + "-owner",
+            ] as CFDictionary
+        }
+        let context = try #require(CGContext(url as CFURL, mediaBox: &box, auxiliary))
         if identity != nil || searchableHeader != nil {
             var packet = Data("""
                 <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

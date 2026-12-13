@@ -47,7 +47,7 @@ enum ArchiveMCP {
                     let response = try await service.prepareWrite(request, allowWrites: allowWrites) { bytes in
                         try fits(CallTool.self, id: id, result: textToolResult(bytes))
                     }
-                    await transport.retainUntilSent(response)
+                    await transport.retainUntilSent(response, for: id)
                     return textToolResult(response.bytes)
                 }
                 guard let tool = MCPReadTool.all.first(where: { $0.name == params.name }) else { return failure(.notFound) }
@@ -64,7 +64,7 @@ enum ArchiveMCP {
                 } else {
                     result = textToolResult(read.bytes)
                 }
-                await transport.retainUntilSent(read, image: format == .png)
+                await transport.retainUntilSent(read, for: id, image: format == .png)
                 return result
             } catch let recovery as WriteRecovery {
                 return failure(.recoveryRequired, reference: recovery.reference)
@@ -107,7 +107,7 @@ enum ArchiveMCP {
                     }
                 }
                 let result = resourceResult(read.bytes, uri: params.uri)
-                await transport.retainUntilSent(read)
+                await transport.retainUntilSent(read, for: id)
                 return result
             } catch {
                 throw resourceFailure(error as? ReadFailure ?? .unavailable)

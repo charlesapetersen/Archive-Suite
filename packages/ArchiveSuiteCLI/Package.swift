@@ -23,7 +23,8 @@ let package = Package(
             .product(name: "Logging", package: "swift-log"),
         ]),
         .testTarget(name: "ArchiveSuiteOperationsTests", dependencies: [
-            "ArchiveSuiteOperations", "ArchiveCore", "ArchiveNotesCore",
+            "ArchiveSuiteOperations", "ArchiveCore", "ArchiveNotesCore", "archivesuite",
+            .product(name: "MCP", package: "swift-sdk"),
         ]),
     ]
 )

@@ -48,6 +48,10 @@ private struct PDFText: Codable {
     let pageCount: Int?
     let health: String
 
+    var isReadFailure: Bool {
+        health != "ocr" && health != "missing_ocr"
+    }
+
     static func read(_ data: Data, legacy: Bool) -> Self {
         guard let doc = PDFDocument(data: data), !doc.isLocked else {
             return Self(body: "", header: nil, pageCount: nil, health: "unreadable")
@@ -449,10 +453,12 @@ extension ArchiveView {
         let containers = Containers(self)
         return try withIndex(storage) { index in
             var matches: [String: (title: String, date: String?)] = [:]
+            var unreadableCount = 0
             try index.transaction {
                 for occurrence in occurrences {
                     try autoreleasepool {
                         let (text, stamp) = try indexedText(occurrence, index: index)
+                        if text.isReadFailure { unreadableCount += 1 }
                         let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
                         try index.store(ref: occurrence.ref, stamp: stamp, payload: try Wire.encode(text),
                                         lookup: detail.lookup, body: text.body)
@@ -476,7 +482,9 @@ extension ArchiveView {
             let encoder = try pageEncoder(format, "archive_search",
                                           [query, tag ?? "", date ?? "", container ?? "", kind ?? ""] + chronology.binding,
                                           revision: containers.revision())
-            let result = try encoder.list(rows, page: page)
+            var metadata: [String: Any] = ["complete": unreadableCount == 0]
+            if unreadableCount > 0 { metadata["unreadableCount"] = unreadableCount }
+            let result = try encoder.list(rows, page: page, metadata: metadata)
             try verify(containers)
             return result
         }

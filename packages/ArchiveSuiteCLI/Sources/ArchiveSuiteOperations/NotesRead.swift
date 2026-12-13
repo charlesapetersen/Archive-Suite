@@ -278,6 +278,7 @@ final class NotesView {
         try fence(storage)
         var matches: [String: (occurrence: NoteOccurrence, date: Int?)] = [:]
         var derived: [UUID: [[String: Any]]] = [:]
+        var unreadableCount = 0
         let signature = try indexSignature()
         let scope = inventory.visibility.grant.id
         func attempt() throws -> [SearchIndex.Hit] {
@@ -287,7 +288,10 @@ final class NotesView {
             try index.transaction {
                 for occurrence in inventory.occurrences {
                     try Task.checkCancellation()
-                    guard let item = try readableItem(occurrence) else { continue }
+                    guard let item = try readableItem(occurrence) else {
+                        unreadableCount += 1
+                        continue
+                    }
                     let note = project(item)
                     if note.kind == .extract {
                         for (sourceID, count) in note.sourceCounts {
@@ -316,12 +320,15 @@ final class NotesView {
             try storage.retire(scope: scope)
             matches.removeAll()
             derived.removeAll()
+            unreadableCount = 0
             hits = try attempt()
         }
         let ordered = chronology.ordered(hits) { matches[$0]?.date }
         let encoder = try pageEncoder(format, "notes_search", [query, kind?.rawValue ?? "", folder ?? "", tag ?? ""]
                                       + chronology.binding)
-        let result = try encoder.list(ordered, page: page) { hit in
+        var envelopeMetadata: [String: Any] = ["complete": unreadableCount == 0]
+        if unreadableCount > 0 { envelopeMetadata["unreadableCount"] = unreadableCount }
+        let result = try encoder.list(ordered, page: page, metadata: envelopeMetadata) { hit in
             guard let occurrence = matches[hit.ref]?.occurrence else { throw ReadFailure.unavailable }
             let note = try project(occurrence)
             var row = try metadata(occurrence, note: note, derived: derived[occurrence.id] ?? [])

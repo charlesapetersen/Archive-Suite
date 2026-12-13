@@ -975,6 +975,136 @@ struct MCPStdioTests {
         try client.finish()
     }
 
+    // S-271: CLI and MCP searches distinguish conclusive results from incomplete reads while preserving exclusions.
+    @Test func searchDistinguishesCompleteResultsFromUnreadableFilesAcrossCLIAndMCP() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let excludedArchiveDir = fixture.archive.appendingPathComponent("Excluded")
+        try fixture.makeDirectory(excludedArchiveDir)
+
+        let uniqueTerm = "s271uniquecontractterm"
+        let absentTerm = "s271absentcontrolterm"
+
+        // Archive controls: healthy hit, PDF with genuinely no OCR, and excluded password-locked PDF.
+        _ = try fixture.writePDF("Healthy.pdf", text: "archive \(uniqueTerm)")
+        _ = try fixture.writePDF("NoOCR.pdf", text: nil)
+        _ = try fixture.writePDF("Excluded/LockedExcluded.pdf", text: uniqueTerm, userPassword: "secret")
+
+        // Notes controls: healthy note and excluded invalid UTF-8 note in canonical item folder.
+        let excludedFolder = VFolder(id: UUID(), name: "PrivateFolder", parentId: nil, sortOrder: 0, kind: .normal)
+        _ = try fixture.writeNote("ValidNote", body: "notes \(uniqueTerm)")
+        let excludedBadNoteID = UUID()
+        let excludedBadDir = NoteStore.itemDir(root: fixture.notes, id: excludedBadNoteID)
+        try fixture.makeDirectory(excludedBadDir)
+        try (Data([0xFF, 0xFE, 0x80]) + Data(uniqueTerm.utf8)).write(to: excludedBadDir.appendingPathComponent("Note.md"))
+        try fixture.graph(folders: [excludedFolder], membership: [(excludedBadNoteID, excludedFolder.id)])
+
+        let scopes = try home.configure([
+            fixture.archiveGrant(excluded: ["Excluded"]),
+            fixture.notesGrant(excluded: [excludedFolder.id]),
+        ])
+        let archiveScope = scopes[0]
+        let notesScope = scopes[1]
+
+        let client = try MCPClient.connect(home)
+
+        func runBoth(_ tool: String, _ command: [String], _ arguments: [String: Any]) throws -> [String: Any] {
+            let mcp = try client.call(tool, arguments).toolJSON()
+            let cli = try MCPClient(home: home, arguments: command)
+            let bytes = try cli.readLine(allowEOF: true)
+            try cli.finish()
+            let cliJSON = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            #expect(NSDictionary(dictionary: cliJSON) == NSDictionary(dictionary: mcp))
+            return mcp
+        }
+
+        // 1. Archive controls (healthy hit, real zero hits, genuinely no OCR, excluded locked PDF): all conclusive.
+        let archiveHit = try runBoth(
+            "archive_search",
+            ["archive", "search", "--scope", archiveScope, "--query", uniqueTerm],
+            ["scope": archiveScope, "query": uniqueTerm]
+        )
+        #expect((archiveHit["rows"] as? [[String: Any]])?.count == 1)
+        #expect(archiveHit["complete"] as? Bool == true)
+        #expect(archiveHit["unreadableCount"] == nil)
+
+        let archiveZero = try runBoth(
+            "archive_search",
+            ["archive", "search", "--scope", archiveScope, "--query", absentTerm],
+            ["scope": archiveScope, "query": absentTerm]
+        )
+        #expect((archiveZero["rows"] as? [[String: Any]])?.isEmpty == true)
+        #expect(archiveZero["complete"] as? Bool == true)
+        #expect(archiveZero["unreadableCount"] == nil)
+
+        // 2. Notes controls (healthy hit, real zero hits, excluded invalid UTF-8 note): all conclusive.
+        let notesHit = try runBoth(
+            "notes_search",
+            ["notes", "search", "--scope", notesScope, "--query", uniqueTerm],
+            ["scope": notesScope, "query": uniqueTerm]
+        )
+        #expect((notesHit["rows"] as? [[String: Any]])?.count == 1)
+        #expect(notesHit["complete"] as? Bool == true)
+        #expect(notesHit["unreadableCount"] == nil)
+
+        let notesZero = try runBoth(
+            "notes_search",
+            ["notes", "search", "--scope", notesScope, "--query", absentTerm],
+            ["scope": notesScope, "query": absentTerm]
+        )
+        #expect((notesZero["rows"] as? [[String: Any]])?.isEmpty == true)
+        #expect(notesZero["complete"] as? Bool == true)
+        #expect(notesZero["unreadableCount"] == nil)
+
+        // 3. Add a visible inventoried password-locked PDF to Archive.
+        _ = try fixture.writePDF("LockedVisible.pdf", text: uniqueTerm, userPassword: "secret")
+
+        let archiveIncompleteZero = try runBoth(
+            "archive_search",
+            ["archive", "search", "--scope", archiveScope, "--query", absentTerm],
+            ["scope": archiveScope, "query": absentTerm]
+        )
+        #expect((archiveIncompleteZero["rows"] as? [[String: Any]])?.isEmpty == true)
+        #expect(archiveIncompleteZero["complete"] as? Bool == false)
+        #expect(archiveIncompleteZero["unreadableCount"] as? Int == 1)
+
+        // Warm-cache query with healthy hit still reports incomplete due to the locked PDF.
+        let archiveIncompleteHit = try runBoth(
+            "archive_search",
+            ["archive", "search", "--scope", archiveScope, "--query", uniqueTerm],
+            ["scope": archiveScope, "query": uniqueTerm]
+        )
+        #expect((archiveIncompleteHit["rows"] as? [[String: Any]])?.count == 1)
+        #expect(archiveIncompleteHit["complete"] as? Bool == false)
+        #expect(archiveIncompleteHit["unreadableCount"] as? Int == 1)
+
+        // 4. Add a visible filesystem-readable Markdown file with invalid UTF-8 inside a canonical item folder.
+        let visibleBadNoteID = UUID()
+        let visibleBadDir = NoteStore.itemDir(root: fixture.notes, id: visibleBadNoteID)
+        try fixture.makeDirectory(visibleBadDir)
+        try (Data([0xFF, 0xFE, 0x80]) + Data(uniqueTerm.utf8)).write(to: visibleBadDir.appendingPathComponent("Note.md"))
+
+        let notesIncompleteZero = try runBoth(
+            "notes_search",
+            ["notes", "search", "--scope", notesScope, "--query", absentTerm],
+            ["scope": notesScope, "query": absentTerm]
+        )
+        #expect((notesIncompleteZero["rows"] as? [[String: Any]])?.isEmpty == true)
+        #expect(notesIncompleteZero["complete"] as? Bool == false)
+        #expect(notesIncompleteZero["unreadableCount"] as? Int == 1)
+
+        let notesIncompleteHit = try runBoth(
+            "notes_search",
+            ["notes", "search", "--scope", notesScope, "--query", uniqueTerm],
+            ["scope": notesScope, "query": uniqueTerm]
+        )
+        #expect((notesIncompleteHit["rows"] as? [[String: Any]])?.count == 1)
+        #expect(notesIncompleteHit["complete"] as? Bool == false)
+        #expect(notesIncompleteHit["unreadableCount"] as? Int == 1)
+
+        try client.finish()
+    }
+
     private func noiseImage(edge: Int) throws -> CGImage {
         var generator = SystemRandomNumberGenerator()
         let bytes = (0..<(edge * edge * 4)).map { _ in UInt8.random(in: 0...255, using: &generator) }

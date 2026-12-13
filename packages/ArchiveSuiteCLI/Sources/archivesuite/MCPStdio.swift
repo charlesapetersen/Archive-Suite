@@ -11,6 +11,8 @@ import System
 actor MCPStdio: Transport {
     let logger: Logger
     private let stdio: StdioTransport
+    private let clientInput: FileHandle?
+    private let inputFD: Int32
     private let protocolOutput: FileHandle
     private let input = Pipe()
     private let inputQueue = DispatchQueue(label: "archivesuite.mcp.stdin")
@@ -18,23 +20,53 @@ actor MCPStdio: Transport {
     private var activeID: ID?
     private var activeTask: Task<Void, Never>?
     private var sentReply: CheckedContinuation<Void, Never>?
+    private var requestDeadlineTask: Task<Void, Never>?
+    private var cancelDeadlineTask: Task<Void, Never>?
     private var writing = false
+    private var publishing = false
     private var waitingWriters: [CheckedContinuation<Void, Never>] = []
     private var prepared: ReadService.PreparedRead?
     private var imageResponse = false
     private var cancelled = false
     private var initialized = false
     private var stopped = false
+    private let requestTimeout: Duration
+    private let cancelTimeout: Duration
 
     init() throws {
         let fd = dup(STDOUT_FILENO)
         guard fd >= 0 else { throw ReadFailure.unavailable }
+        clientInput = nil
+        inputFD = STDIN_FILENO
         protocolOutput = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        requestTimeout = .seconds(30)
+        cancelTimeout = .seconds(2)
         let discard = open("/dev/null", O_WRONLY | O_CLOEXEC)
         guard discard >= 0 else { throw ReadFailure.unavailable }
         defer { close(discard) }
         guard fcntl(fd, F_SETFD, FD_CLOEXEC) == 0, fcntl(fd, F_SETNOSIGPIPE, 1) == 0,
               dup2(discard, STDOUT_FILENO) >= 0 else { throw ReadFailure.unavailable }
+        logger = Logger(label: "archivesuite.mcp", factory: { _ in SwiftLogNoOpLogHandler() })
+        stdio = StdioTransport(
+            input: FileDescriptor(rawValue: input.fileHandleForReading.fileDescriptor),
+            output: FileDescriptor(rawValue: fd),
+            logger: logger
+        )
+    }
+
+    init(
+        clientInput: FileHandle,
+        clientOutput: FileHandle,
+        requestTimeout: Duration = .seconds(30),
+        cancelTimeout: Duration = .seconds(2)
+    ) throws {
+        let fd = clientOutput.fileDescriptor
+        guard fcntl(fd, F_SETNOSIGPIPE, 1) == 0 else { throw ReadFailure.unavailable }
+        self.clientInput = clientInput
+        self.inputFD = clientInput.fileDescriptor
+        self.protocolOutput = clientOutput
+        self.requestTimeout = requestTimeout
+        self.cancelTimeout = cancelTimeout
         logger = Logger(label: "archivesuite.mcp", factory: { _ in SwiftLogNoOpLogHandler() })
         stdio = StdioTransport(
             input: FileDescriptor(rawValue: input.fileHandleForReading.fileDescriptor),
@@ -63,7 +95,8 @@ actor MCPStdio: Transport {
         return activeID
     }
 
-    func retainUntilSent(_ response: ReadService.PreparedRead, image: Bool = false) {
+    func retainUntilSent(_ response: ReadService.PreparedRead, for id: ID, image: Bool = false) {
+        guard activeID == id, !cancelled else { return }
         prepared = response
         imageResponse = image
     }
@@ -75,6 +108,7 @@ actor MCPStdio: Transport {
         defer { finishReply() }
         // Cancellation is advisory: suppress a reply not yet started, but finish one already being written.
         guard !cancelled else { return }
+        publishing = true
         let limit = imageResponse ? Wire.imageWireLimit : Wire.textLimit
         do {
             if data.count >= limit {
@@ -99,10 +133,19 @@ actor MCPStdio: Transport {
     }
 
     private func finishReply() {
+        cancelDeadlineTask?.cancel()
+        cancelDeadlineTask = nil
+        requestDeadlineTask?.cancel()
+        requestDeadlineTask = nil
         prepared = nil
         imageResponse = false
+        publishing = false
         cancelled = false
         activeID = nil
+        resumeWaiter()
+    }
+
+    private func resumeWaiter() {
         let reply = sentReply
         sentReply = nil
         reply?.resume()
@@ -212,9 +255,10 @@ actor MCPStdio: Transport {
         }
         guard let id = frame.id else {
             if frame.method == Self.cancelledMethod {
-                // The SDK handler keeps running, so its reply still releases the lease and the slot.
+                // Suppress a reply not yet started, and bound how long an unresponsive handler can hold the slot (S-273).
                 if let target = Self.cancelledRequestID(from: frame.params), target == activeID {
                     cancelled = true
+                    scheduleCancellationRelease(for: target)
                 }
                 return
             }
@@ -242,15 +286,62 @@ actor MCPStdio: Transport {
         if let prior = activeTask {
             await prior.value
         }
+        guard !stopped else { return }
         if frame.method == Initialize.name { initialized = true }
         activeID = id
         try await forward(frame)
         if activeID == id {
+            scheduleRequestDeadline(for: id)
             activeTask = Task { [weak self] in
                 guard let self else { return }
                 await self.waitForReply(id: id)
             }
         }
+    }
+
+    private func scheduleRequestDeadline(for id: ID) {
+        requestDeadlineTask?.cancel()
+        let timeout = requestTimeout
+        requestDeadlineTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return
+            }
+            guard let self else { return }
+            await self.releaseAbandonedRequest(id: id, sendError: true)
+        }
+    }
+
+    private func scheduleCancellationRelease(for id: ID) {
+        guard !publishing, cancelDeadlineTask == nil else { return }
+        let timeout = cancelTimeout
+        cancelDeadlineTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return
+            }
+            guard let self else { return }
+            await self.releaseAbandonedRequest(id: id, sendError: false)
+        }
+    }
+
+    private func releaseAbandonedRequest(id: ID, sendError: Bool) async {
+        guard activeID == id, !publishing else { return }
+        let shouldReject = sendError && !cancelled
+        cancelDeadlineTask?.cancel()
+        cancelDeadlineTask = nil
+        requestDeadlineTask?.cancel()
+        requestDeadlineTask = nil
+        prepared = nil
+        imageResponse = false
+        cancelled = false
+        activeID = nil
+        if shouldReject {
+            try? await reject(id, code: -32603, failure: .unavailable)
+        }
+        resumeWaiter()
     }
 
     private func waitForReply(id: ID) async {
@@ -274,9 +365,10 @@ actor MCPStdio: Transport {
             var line = Data()
             var oversized = false
             while !stopped {
+                let fd = inputFD
                 let chunk = try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Data, Error>) in
                     inputQueue.async {
-                        reply.resume(with: Result { try Self.readChunk() })
+                        reply.resume(with: Result { try Self.readChunk(from: fd) })
                     }
                 }
                 guard !chunk.isEmpty else { return }
@@ -305,11 +397,11 @@ actor MCPStdio: Transport {
         }
     }
 
-    private static func readChunk() throws -> Data {
+    private static func readChunk(from fd: Int32) throws -> Data {
         var buffer = [UInt8](repeating: 0, count: 4096)
         var count: Int
         repeat {
-            count = Darwin.read(STDIN_FILENO, &buffer, buffer.count)
+            count = Darwin.read(fd, &buffer, buffer.count)
         } while count < 0 && errno == EINTR
         guard count >= 0 else { throw ReadFailure.unavailable }
         return Data(buffer.prefix(count))
