@@ -1502,13 +1502,14 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
 - **Time:** at output the engine's Vision pass runs once more per print page (seconds a page), and straightening reads
   the line angle with one more Vision pass at 1,600 px on every page, Live Capture included (accepted: the measured cost of the layer and of straightening).
 
-## ⚠️ LIMITATION (W47.wh-seg-magazine-c3-apply, 2026-12-02): the Mac 2B was trained on the earlier magazine rule
+## ⚠️ LIMITATION (W47.wh-seg-magazine-c3-apply, 2026-12-02; evaluated W46.seg-general-eval-ship, 2026-12-13): the Mac 2B was trained on the earlier magazine rule
 
 - The Mac 2B sends c3 but was trained on c1 requests whose labels keep a whole magazine as one document
-  (`train_seg.py` `PROMPT_ID = "c1"`). On the development boxes c3 left it where c1 had it (90.3% of pages exact
-  held out on both), so the new rule 10 changes little for the shipped 2B. W47.wh-seg-kit-c3 trained an
-  updated candidate on relabelled windows. It now awaits evaluation on untouched collections before shipping.
-  (queued: W46.seg-general-eval-ship)
+  (`train_seg.py` `PROMPT_ID = "c1"`). The sealed five-box replay found the shipped weights unchanged by
+  the c3 prompt and kept `shipped-c1` as the default. The updated W47 `seed-47` candidate cut checks from
+  64.35 to 30.09 per 100 pages and passed the simulated after-review bar, but dropped raw exact grouping
+  from 100.0% to 84.6% on the historical-papers box and added one false split. It is therefore not wired
+  into the app; the full measurement card is [seg-general-eval-ship.md](segbench-results/seg-general-eval-ship.md) (queued: W46.seg-general-label-expand).
 
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 

@@ -110,6 +110,14 @@ on the same six boxes, with coverage, false splits, missed starts, and exact gro
 The paired table counts each model's errors on the known gaps both models answered.
 The shared-error table reads the cached-reply replay counts from `segbench-results/seg-general-scale.json`.
 
+The sealed five-box replay (W46.seg-general-eval-ship) reads `segbench-results/seg-general-eval-ship.json`.
+It compares the shipped c1 weights, the shipped weights with the c3 prompt, and the seed-47 c3 challenger
+against agreement between private GPT-6.2 Sol and Gemini 4 Hydrogen subscription replays. Seed 47 cut the
+simulated checking load from 64.35 to 30.09 per 100 test-shelf pages and reached 100% after-review exactness,
+but its raw exact grouping fell from 100% to 84.6% on the historical-papers box and added one false split.
+The explicit no-material-regression bar therefore keeps shipped c1 as the default; see the [measurement card](../ArchiveProcessor/segbench-results/seg-general-eval-ship.md)
+for the per-collection table, bootstrap interval and Mac resource audit.
+
 The teacher check in part 2 reads `seg-kit-c3-chatgpt.json` and `seg-kit-c3-gemini.json`.
 Sol, Astra and Gemini answered the same 179 c3 windows per model across Sasha, the Illustrated
 Review, and SC0122. The [GPT-6.2 measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md)

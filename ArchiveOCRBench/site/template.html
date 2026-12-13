@@ -301,6 +301,15 @@ footer p { font-size: 13px; }
     </div>
   </section>
 
+  <section class="panel" id="seg-general-eval-ship" hidden>
+    <div class="head"><h2>Sealed five-box Mac segmentation replay</h2><span class="meta" id="sges-support"></span></div>
+    <p class="note" id="sges-decision"></p>
+    <div class="tbl"><table><thead><tr><th>Arm</th><th>Raw exact grouping</th><th>Gap accuracy</th><th>Missed starts</th><th>False splits</th><th>Checks / 100 pages</th><th>After-review exact grouping</th></tr></thead><tbody id="sges-total-rows"></tbody></table></div>
+    <h3>Permanent test shelf by collection</h3>
+    <div class="tbl"><table><thead><tr><th>Box</th><th>Material</th><th>c1 raw exact</th><th>seed-47 raw exact</th><th>c1 checks / 100p</th><th>seed-47 checks / 100p</th><th>c1 / seed-47 false splits</th></tr></thead><tbody id="sges-box-rows"></tbody></table></div>
+    <p class="note"><a href="../../ArchiveProcessor/segbench-results/seg-general-eval-ship.md">Full measurement card</a>. The replay used private ChatGPT GPT-6.2 Sol and Gemini 4 Hydrogen subscription references at $0; source photos, OCR and receipts remain local and are not in the bench.</p>
+  </section>
+
   <header class="part" id="handwriting">
     <div class="eyebrow">Part 3 · Handwriting on the Mac · Vision OCR lab</div>
     <h2>Handwriting readers that run on the device</h2>
@@ -1426,6 +1435,32 @@ if (generalSeg) {
     document.getElementById('sgt-overlap').hidden = false;
   }
   document.getElementById('seg-general-train').hidden = false;
+}
+
+const shippedEval = DATA.seg_general_eval_ship;
+if (shippedEval) {
+  const pct = value => value === null ? '—' : (100 * value).toFixed(1) + '%';
+  const totals = shippedEval.test_shelf_totals;
+  const totalRows = [
+    ['shipped-c1', totals['shipped-c1']],
+    ['shipped-c3', totals['shipped-c3']],
+    ['seed-47', totals['seed-47']]
+  ];
+  document.getElementById('sges-support').textContent = shippedEval.panel.test_shelf_pages.toLocaleString() + ' sealed test-shelf pages';
+  document.getElementById('sges-decision').textContent = 'Decision: keep ' + shippedEval.decision.default + ' as the default. Seed 47 saves ' + shippedEval.comparison.seed_47_minus_shipped_c1.checks_saved_per_100_pages.toFixed(1) + ' checks per 100 pages, but its raw exact grouping regresses on non-periodical material.';
+  for (const [name, rowData] of totalRows) {
+    const row = document.getElementById('sges-total-rows').insertRow();
+    const before = rowData.before;
+    const after = rowData.after;
+    for (const value of [name, pct(before.exact_grouping), pct(before.gap_accuracy), before.missed_starts, before.false_splits, before.checks_per_100_pages.toFixed(1), pct(after.exact_grouping)]) row.insertCell().textContent = value;
+  }
+  for (const box of shippedEval.per_collection.filter(r => r.shelf === 'test')) {
+    const row = document.getElementById('sges-box-rows').insertRow();
+    const c1 = box['shipped_c1'];
+    const challenger = box['seed_47'];
+    for (const value of [box.id, box.material, pct(c1.exact_before), pct(challenger.exact_before), c1.checks_per_100_pages.toFixed(1), challenger.checks_per_100_pages.toFixed(1), c1.false_splits + ' / ' + challenger.false_splits]) row.insertCell().textContent = value;
+  }
+  document.getElementById('seg-general-eval-ship').hidden = false;
 }
 
 const jointModel = DATA.seg_date;

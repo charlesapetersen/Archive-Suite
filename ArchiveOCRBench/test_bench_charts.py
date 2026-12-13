@@ -108,6 +108,15 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn("seg-kit-c3-chatgpt.md", page)
         self.assertIn("seg-kit-c3-gemini.md", page)
 
+    def test_sealed_general_segmentation_replay_is_reported(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        report = json.loads((build.RESULTS / "seg-general-eval-ship.json").read_text())
+        self.assertEqual(data["seg_general_eval_ship"], report)
+        self.assertEqual(report["decision"]["default"], "shipped-c1")
+        self.assertEqual(report["test_shelf_totals"]["seed-47"]["before"]["checks"], 65)
+        self.assertEqual(report["cloud_replay"]["cost_usd"], 0)
+        self.assertIn('id="seg-general-eval-ship"', (ROOT / "site" / "index.html").read_text())
+
     def test_churro_overlap_count_attached_to_gemini_and_churro_public_rows(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())
         ov = d["public"]["churro_overlap"]

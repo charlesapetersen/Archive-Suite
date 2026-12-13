@@ -1,0 +1,106 @@
+{
+  "item": "W46.seg-general-eval-ship",
+  "date": "2026-12-13",
+  "status": "complete",
+  "decision": {
+    "default": "shipped-c1",
+    "challenger": "seed-47",
+    "promotion": "not promoted",
+    "reason": "Seed 47 materially reduced checking load and reached 100% simulated after-review exactness, but regressed raw exact grouping on non-periodical material and added one false split. The explicit no-material-regression promotion bar therefore was not met."
+  },
+  "panel": {
+    "sha256": "9e89a684a77825fd1541a8d1aa393f4f3d68977d4699e3585315d2b860c570f1",
+    "boxes": 5,
+    "photos": 360,
+    "test_shelf_boxes": ["box-01", "box-02", "box-03"],
+    "test_shelf_pages": 216,
+    "development_pages": 144,
+    "source_originals_private": true
+  },
+  "weights": {
+    "shipped-c1": "e4e00067fe029b179a7d184695b5871a2abbd26e3e879493fc2061b3682b4463",
+    "shipped-c3": "e4e00067fe029b179a7d184695b5871a2abbd26e3e879493fc2061b3682b4463",
+    "seed-47": "c1a8e5ad2276d71743d4ec5e9c58f7d4cc33f17c0bd4e3bff200daae78312ef9"
+  },
+  "cloud_replay": {
+    "codex": {"model": "gpt-6.2-sol", "windows": 125, "pilot": "passed"},
+    "gemini": {"model": "gemini-4-hydrogen-low", "windows": 125, "pilot": "passed"},
+    "cost_usd": 0,
+    "private": true,
+    "reference_failed_windows": {
+      "box-01": {"codex": 1, "gemini": 0},
+      "box-02": {"codex": 0, "gemini": 0},
+      "box-03": {"codex": 1, "gemini": 0},
+      "box-04": {"codex": 0, "gemini": 0},
+      "box-05": {"codex": 0, "gemini": 0}
+    }
+  },
+  "pilot_93_gap_screen": {
+    "shipped_c1_gap_accuracy": 0.8817,
+    "seed_47_gap_accuracy": 0.8602,
+    "shipped_c1_false_splits": 10,
+    "seed_47_false_splits": 13,
+    "shipped_c1_false_merges": 1,
+    "seed_47_false_merges": 0,
+    "note": "Reported separately from this sealed five-box evaluation; seed 47 was selected for the full replay but does not override this result."
+  },
+  "test_shelf_totals": {
+    "shipped-c1": {
+      "before": {"exact_grouping": 0.925287, "gap_accuracy": 0.981132, "missed_starts": 4, "false_splits": 0, "checks": 139, "checks_per_100_pages": 64.351852, "failed_windows": 0},
+      "after": {"exact_grouping": 1.0, "gap_accuracy": 1.0, "missed_starts": 0, "false_splits": 0, "checks": 139, "checks_per_100_pages": 64.351852}
+    },
+    "shipped-c3": {
+      "before": {"exact_grouping": 0.925287, "gap_accuracy": 0.981132, "missed_starts": 4, "false_splits": 0, "checks": 139, "checks_per_100_pages": 64.351852, "failed_windows": 0},
+      "after": {"exact_grouping": 1.0, "gap_accuracy": 1.0, "missed_starts": 0, "false_splits": 0, "checks": 139, "checks_per_100_pages": 64.351852}
+    },
+    "seed-47": {
+      "before": {"exact_grouping": 0.867816, "gap_accuracy": 0.976415, "missed_starts": 4, "false_splits": 1, "checks": 65, "checks_per_100_pages": 30.092593, "failed_windows": 0},
+      "after": {"exact_grouping": 1.0, "gap_accuracy": 1.0, "missed_starts": 0, "false_splits": 0, "checks": 65, "checks_per_100_pages": 30.092593}
+    }
+  },
+  "per_collection": [
+    {"id": "box-01", "material": "periodical archive", "shelf": "test", "pages": 72, "shipped_c1": {"exact_before": 0.846154, "checks_per_100_pages": 44.444444, "missed_starts": 2, "false_splits": 0, "exact_after": 1.0}, "seed_47": {"exact_before": 0.846154, "checks_per_100_pages": 36.111111, "missed_starts": 2, "false_splits": 0, "exact_after": 1.0}},
+    {"id": "box-02", "material": "historical papers", "shelf": "test", "pages": 72, "shipped_c1": {"exact_before": 1.0, "checks_per_100_pages": 77.777778, "missed_starts": 0, "false_splits": 0, "exact_after": 1.0}, "seed_47": {"exact_before": 0.846154, "checks_per_100_pages": 37.5, "missed_starts": 0, "false_splits": 1, "exact_after": 1.0}},
+    {"id": "box-03", "material": "technical and business papers", "shelf": "test", "pages": 72, "shipped_c1": {"exact_before": 0.912281, "checks_per_100_pages": 70.833333, "missed_starts": 2, "false_splits": 0, "exact_after": 1.0}, "seed_47": {"exact_before": 0.912281, "checks_per_100_pages": 16.666667, "missed_starts": 2, "false_splits": 0, "exact_after": 1.0}},
+    {"id": "box-04", "material": "university correspondence", "shelf": "development", "pages": 72, "shipped_c1": {"exact_before": 0.58209, "checks_per_100_pages": 90.277778, "missed_starts": 1, "false_splits": 0, "exact_after": 1.0}, "seed_47": {"exact_before": 0.358209, "checks_per_100_pages": 18.055556, "missed_starts": 2, "false_splits": 0, "exact_after": 1.0}},
+    {"id": "box-05", "material": "university office papers", "shelf": "development", "pages": 72, "shipped_c1": {"exact_before": 1.0, "checks_per_100_pages": 75.0, "missed_starts": 0, "false_splits": 3, "exact_after": 1.0}, "seed_47": {"exact_before": 1.0, "checks_per_100_pages": 22.222222, "missed_starts": 0, "false_splits": 3, "exact_after": 1.0}}
+  ],
+  "comparison": {
+    "seed_47_minus_shipped_c1": {
+      "checks_saved_per_100_pages": 34.259259,
+      "missed_starts_change": 0,
+      "false_splits_change": 1,
+      "exact_page_gain_before": -0.057471,
+      "exact_page_gain_after": 0.0,
+      "paired_95_percent_bootstrap": {
+        "checks_saved_per_100_pages": [8.333333, 54.166667],
+        "missed_starts_change": [0.0, 0.0],
+        "false_splits_change": [0.0, 3.0],
+        "exact_page_gain_before": [-0.153846, 0.0],
+        "exact_page_gain_after": [0.0, 0.0]
+      },
+      "leave_one_collection_out_checks_saved_per_100_pages": [47.222222, 31.25, 24.305556]
+    }
+  },
+  "mac_audit": {
+    "trials_per_arm": 3,
+    "shipped_c1": {"median_load_seconds": 1.4, "median_warm_seconds_per_page": 5.9, "max_peak_mlx_gib": 4.1, "max_peak_rss_gib": 3.42, "max_peak_footprint_gib": 4.94, "max_swap_growth_mib": 0.0, "max_pressure": 2, "max_consecutive_elevated_samples": 8},
+    "seed_47": {"median_load_seconds": 1.4, "median_warm_seconds_per_page": 5.6, "max_peak_mlx_gib": 4.1, "max_peak_rss_gib": 3.3, "max_peak_footprint_gib": 4.89, "max_swap_growth_mib": 0.0, "max_pressure": 2, "max_consecutive_elevated_samples": 5},
+    "warm_seconds_ratio_seed_47_over_c1": 0.9492,
+    "result": "passed"
+  },
+  "processor_proof": {
+    "development_pages": 21,
+    "trials_per_arm": 3,
+    "shipped_c1": {"median_stage_seconds": 140.3, "max_footprint_mb": 6852, "max_swap_growth_mb": 946},
+    "seed_47": {"median_stage_seconds": 133.0, "max_footprint_mb": 6900, "max_swap_growth_mb": 0},
+    "result": "passed"
+  },
+  "private_audits": {
+    "offline_audit": "Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-eval-ship/offline-audit.json",
+    "paired_mac_audit": "Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-eval-ship/paired-mac-audit.json",
+    "processor_proof_audit": "Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-eval-ship/processor-proof-audit.json",
+    "response_receipts": "Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-eval-ship/panel/cloud/",
+    "not_committed": true
+  }
+}
