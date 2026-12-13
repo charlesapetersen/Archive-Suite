@@ -24,6 +24,28 @@ struct AppDiagnosticsTests {
         #expect(text.contains("Hardware: Mac15,6"))
     }
 
+    @Test(arguments: [
+        ("1.0.0-beta.2", AppDiagnosticsBuildKind.beta),
+        ("1.0.0-rc.1", AppDiagnosticsBuildKind.releaseCandidate),
+        ("1.0.0", AppDiagnosticsBuildKind.publicRelease),
+    ])
+    func buildKindUsesMarketingVersion(
+        version: String,
+        expected: AppDiagnosticsBuildKind
+    ) {
+        let info = AppDiagnosticsInfo(
+            appName: "Archive Reader",
+            bundleIdentifier: "com.archivereader.app",
+            version: version,
+            build: "42",
+            gitSHA: "abc1234",
+            macOSVersion: "Version 15.2",
+            hardwareModel: "Mac15,6"
+        )
+        #expect(info.buildKind == expected)
+        #expect(info.usesPrivateReportLink == (expected != .publicRelease))
+    }
+
     @Test
     func bugReportURLPrefillsTitleAndDiagnosticsBody() throws {
         let info = AppDiagnosticsInfo(

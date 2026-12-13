@@ -4,6 +4,12 @@ import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
+public enum AppDiagnosticsBuildKind: String, Equatable, Sendable {
+    case beta
+    case releaseCandidate
+    case publicRelease
+}
+
 /// Non-PII build and environment summary attached to tester bug reports and exported logs (W49.suite-tester-diagnostics).
 public struct AppDiagnosticsInfo: Equatable, Sendable {
     public static let defaultRepositoryURL = "https://github.com/charlesapetersen/Archive-Suite"
@@ -67,6 +73,18 @@ public struct AppDiagnosticsInfo: Equatable, Sendable {
         """
     }
 
+    /// Release builds use the marketing version to distinguish private previews from public 1.0.
+    public var buildKind: AppDiagnosticsBuildKind {
+        let lowercasedVersion = version.lowercased()
+        if lowercasedVersion.contains("-beta") { return .beta }
+        if lowercasedVersion.contains("-rc") { return .releaseCandidate }
+        return .publicRelease
+    }
+
+    public var usesPrivateReportLink: Bool {
+        buildKind != .publicRelease
+    }
+
     /// GitHub new-issue URL prefilled with app/version/SHA/macOS and sections for tester reports.
     public func bugReportURL(repository: String = AppDiagnosticsInfo.defaultRepositoryURL) -> URL? {
         guard var components = URLComponents(string: "\(repository)/issues/new") else { return nil }
@@ -123,9 +141,26 @@ public enum AppDiagnostics {
         bundle: Bundle = .main,
         repository: String = AppDiagnosticsInfo.defaultRepositoryURL
     ) {
-        guard let url = AppDiagnosticsInfo.current(bundle: bundle).bugReportURL(repository: repository) else { return }
+        let info = AppDiagnosticsInfo.current(bundle: bundle)
+        if info.usesPrivateReportLink {
+            showPrivateReportPanel(bundle: bundle)
+            return
+        }
+        guard let url = info.bugReportURL(repository: repository) else { return }
         log.info("Opening bug report page")
         NSWorkspace.shared.open(url)
+    }
+
+    private static func showPrivateReportPanel(bundle: Bundle) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Private tester feedback"
+        alert.informativeText = "Please use your private report link from the invitation to send feedback. Public GitHub issues are not used for beta or release-candidate testing."
+        alert.addButton(withTitle: "Export Logs…")
+        alert.addButton(withTitle: "OK")
+        if alert.runModal() == .alertFirstButtonReturn {
+            exportLogs(bundle: bundle)
+        }
     }
 
     /// Collects recent structured log entries from this process via `OSLogStore(scope: .currentProcessIdentifier)`,
