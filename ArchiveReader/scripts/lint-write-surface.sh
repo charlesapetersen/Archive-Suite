@@ -395,6 +395,10 @@ ALLOW=(
   # on to the user's Trash with `trashItem`, coordinated `.forDeleting`. No descriptor-relative call moves an
   # item to the Finder's Trash, and the move takes the folder out of the library, never into it.
   "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.trashItem(at: coordinatedURL, resultingItemURL: &resultURL)"
+  # W50.rc3-tests-no-real-trash (#if DEBUG only): test-only scratch trash destination for `emptyFromTrash`
+  # so unit/UI tests never pollute the owner's ~/.Trash. Compiled out of Release.
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.createDirectory(at: finderTrashForTesting,"
+  "destructive${SEP}packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift${SEP}try FileManager.default.moveItem(at: coordinatedURL, to: destination)"
   # S-165, New Library…: the save panel grants the new package's path only, not its parent, so no parent can be
   # held open. The parent is pinned by stat (device, inode, canonical path) and checked again just before and after
   # `createDirectory`; a package made in a folder that moved is removed again, by `rmdir`, only while empty.
