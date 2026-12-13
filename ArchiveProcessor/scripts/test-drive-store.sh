@@ -187,13 +187,109 @@ struct MockOAuth: HTTPExecuting {
         return (200, Data(#"{"access_token":"test-access"}"#.utf8), [:])
     }
 }
+final class VaultDouble: @unchecked Sendable {
+    private let lock = NSLock()
+    var storedRefresh: String?
+    var allowSave = true
+    var allowDelete = true
+    var tokenVault: DriveAuth.TokenVault {
+        DriveAuth.TokenVault(
+            save: { token in
+                self.lock.withLock {
+                    guard self.allowSave else { return false }
+                    self.storedRefresh = token
+                    return true
+                }
+            },
+            delete: {
+                self.lock.withLock {
+                    guard self.allowDelete else { return false }
+                    self.storedRefresh = nil
+                    return true
+                }
+            }
+        )
+    }
+    func readRelayCredentials() -> DriveAuth.RelayCredentials? {
+        DriveAuth.RelayCredentials.read(clientID: "test-client") { account in
+            switch account {
+            case DriveAuth.refreshTokenAccount: return self.lock.withLock { self.storedRefresh }
+            case DriveAuth.clientSecretAccount: return "test-secret"
+            default: return nil
+            }
+        }
+    }
+}
+
+struct ExchangeOAuth: HTTPExecuting {
+    let responseJSON: String
+    func execute(method: String, url: String, headers: [String: String], body: Data?) throws
+        -> (status: Int, data: Data, headers: [String: String]) {
+        guard method == "POST", url == "https://oauth2.googleapis.com/token" else { return (404, Data(), [:]) }
+        return (200, Data(responseJSON.utf8), [:])
+    }
+}
+
 if let credentials {
+    let vault = VaultDouble()
+    vault.storedRefresh = credentials.refreshToken
     let auth = DriveAuth(clientId: credentials.clientID, clientSecret: credentials.clientSecret,
-                         refreshToken: credentials.refreshToken, http: MockOAuth())
+                         refreshToken: credentials.refreshToken, http: MockOAuth(), vault: vault.tokenVault)
     check("configured Drive exchanges the test refresh token", (try? auth.accessToken()) == "test-access")
     check("Drive reuses its access token", (try? auth.accessToken()) == "test-access")
-    auth.signOut()
+
+    // S-270: refused delete must return false and leave both vault and live instance truthful.
+    vault.allowDelete = false
+    check("S-270: refused sign-out delete returns false", !auth.signOut())
+    check("S-270: failed sign-out preserves access token", (try? auth.accessToken()) == "test-access")
+    check("S-270: fresh relay still reads persisted token after refused delete",
+          vault.readRelayCredentials()?.refreshToken == "test-refresh")
+
+    // S-270: successful delete control.
+    vault.allowDelete = true
+    check("S-270: successful sign-out returns true", auth.signOut())
     check("sign-out clears the access token", (try? auth.accessToken()) == nil)
+    check("S-270: fresh relay sees nil after successful sign-out", vault.readRelayCredentials() == nil)
+
+    // S-270: already-signed-out control succeeds cleanly.
+    check("S-270: already-signed-out sign-out returns true", auth.signOut())
+
+    // S-270: Mac sign-in exchange with no replacement refresh token must fail closed.
+    let noRefreshAuth = DriveAuth(clientId: "test-client", clientSecret: "test-secret",
+                                  http: ExchangeOAuth(responseJSON: #"{"access_token":"at-only"}"#),
+                                  vault: vault.tokenVault)
+    var noRefreshFailed = false
+    do {
+        try noRefreshAuth.completeSignIn(code: "c1", verifier: "v1", redirect: "http://127.0.0.1:9999")
+    } catch DriveError.missingRefreshToken {
+        noRefreshFailed = true
+    } catch {}
+    check("S-270: exchange with no refresh_token throws missingRefreshToken", noRefreshFailed)
+    check("S-270: missing refresh_token leaves fresh relay signed out", vault.readRelayCredentials() == nil)
+
+    // S-270: Mac sign-in exchange with refused vault save must fail closed.
+    vault.allowSave = false
+    let refusedSaveAuth = DriveAuth(clientId: "test-client", clientSecret: "test-secret",
+                                    http: ExchangeOAuth(responseJSON: #"{"access_token":"at2","refresh_token":"rt-new"}"#),
+                                    vault: vault.tokenVault)
+    var saveRefusedFailed = false
+    do {
+        try refusedSaveAuth.completeSignIn(code: "c2", verifier: "v2", redirect: "http://127.0.0.1:9999")
+    } catch DriveError.keychainSaveFailed {
+        saveRefusedFailed = true
+    } catch {}
+    check("S-270: refused token-vault save throws keychainSaveFailed", saveRefusedFailed)
+    check("S-270: refused save leaves fresh relay signed out", vault.readRelayCredentials() == nil)
+
+    // S-270: successful save control persists the replacement token for a fresh relay instance.
+    vault.allowSave = true
+    let okSaveAuth = DriveAuth(clientId: "test-client", clientSecret: "test-secret",
+                               http: ExchangeOAuth(responseJSON: #"{"access_token":"at3","refresh_token":"rt-saved"}"#),
+                               vault: vault.tokenVault)
+    let savedOK = (try? okSaveAuth.completeSignIn(code: "c3", verifier: "v3", redirect: "http://127.0.0.1:9999")) != nil
+    check("S-270: successful exchange + save completes without error", savedOK)
+    check("S-270: fresh relay reads newly saved refresh token",
+          vault.readRelayCredentials()?.refreshToken == "rt-saved")
 } else {
     check("configured Drive produced relay credentials", false)
 }

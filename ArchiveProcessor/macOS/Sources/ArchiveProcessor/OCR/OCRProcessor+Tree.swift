@@ -151,9 +151,7 @@ enum ProcessFilesTree {
     /// `/private/var`, a symlink, a hard link or a different letter case all name the same file; otherwise the
     /// resolved path.
     nonisolated static func fileIdentity(_ url: URL) -> String {
-        var info = stat()
-        if stat(url.path, &info) == 0 { return "\(info.st_dev):\(info.st_ino)" }
-        return url.resolvingSymlinksInPath().standardizedFileURL.path
+        ProcessingRunQueue.fileIdentity(url)
     }
 
     /// The first file in `files` that an earlier entry already names, if any (S-048).

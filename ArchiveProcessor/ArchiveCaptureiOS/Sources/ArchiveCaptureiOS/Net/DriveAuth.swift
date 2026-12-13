@@ -33,17 +33,19 @@ final class DriveAuth: ObservableObject {
     // MARK: - Token state
 
     @Published private(set) var isSignedIn: Bool = false
+    @Published private(set) var signOutError: String? = nil
 
     /// Thread-safe store so `accessTokenBlocking` (called off the main thread by `DriveClient`) can
     /// read tokens without crossing the `@MainActor` boundary.
-    private let tokens = TokenStore()
+    private let tokens: TokenStore
 
     /// Held for the life of the sign-in sheet: `ASWebAuthenticationSession` must be retained, and since iOS 13
     /// `start()` fails at once (`presentationContextNotProvided`) without a presentation context.
     private var authSession: ASWebAuthenticationSession?
     private let presentationAnchor = KeyWindowAnchor()
 
-    init() {
+    init(tokens: TokenStore = TokenStore()) {
+        self.tokens = tokens
         tokens.load()
         isSignedIn = Self.isConfigured && tokens.refreshToken != nil
     }
@@ -103,7 +105,7 @@ final class DriveAuth: ObservableObject {
             "grant_type": "authorization_code",
             "code_verifier": verifier,
         ]
-        return await tokenRequest(body)
+        return await tokenRequest(body, requireRefreshToken: true)
     }
 
     func refreshAccessToken() async -> Bool {
@@ -113,10 +115,11 @@ final class DriveAuth: ObservableObject {
             "refresh_token": rt,
             "grant_type": "refresh_token",
         ]
-        return (await tokenRequest(body)).success
+        return (await tokenRequest(body, requireRefreshToken: false)).success
     }
 
-    private func tokenRequest(_ params: [String: String]) async -> (success: Bool, error: String?) {
+    private func tokenRequest(_ params: [String: String],
+                              requireRefreshToken: Bool) async -> (success: Bool, error: String?) {
         var req = URLRequest(url: URL(string: Self.tokenEndpoint)!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -136,9 +139,15 @@ final class DriveAuth: ObservableObject {
             let rt = json["refresh_token"] as? String
             let expiresIn = (json["expires_in"] as? Int) ?? 3600
             let expiry = Date().addingTimeInterval(TimeInterval(expiresIn - 60))
+            if requireRefreshToken {
+                let outcome = tokens.commitSignIn(accessToken: at, refreshToken: rt, expiry: expiry)
+                isSignedIn = Self.isConfigured && outcome.isSignedIn
+                if outcome.success { signOutError = nil }
+                return (outcome.success, outcome.error)
+            }
             tokens.update(accessToken: at, refreshToken: rt, expiry: expiry)
             if !tokens.persist() { NSLog("DriveAuth: could not save the Drive tokens to the Keychain") }
-            isSignedIn = true
+            isSignedIn = Self.isConfigured && tokens.refreshToken != nil
             return (true, nil)
         } catch {
             return (false, error.localizedDescription)
@@ -174,10 +183,15 @@ final class DriveAuth: ObservableObject {
 
     // MARK: - Sign out
 
-    func signOut() {
-        tokens.clear()
-        if !tokens.persist() { NSLog("DriveAuth: could not delete the Drive tokens from the Keychain") }
-        isSignedIn = false
+    @discardableResult
+    func signOut() -> Bool {
+        let outcome = tokens.commitSignOut()
+        if !outcome.success {
+            NSLog("DriveAuth: could not delete the Drive tokens from the Keychain")
+        }
+        signOutError = outcome.error
+        isSignedIn = Self.isConfigured && outcome.isSignedIn
+        return outcome.success
     }
 
     // MARK: - PKCE helpers

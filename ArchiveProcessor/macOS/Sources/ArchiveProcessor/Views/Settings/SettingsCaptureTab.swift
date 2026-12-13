@@ -190,7 +190,7 @@ struct SettingsCaptureTab: View {
             Task { @MainActor in
                 signingIn = false
                 if let errorMessage {
-                    driveSignedIn = false
+                    driveSignedIn = KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
                     driveStatus = "Sign-in failed: \(errorMessage)"
                 } else {
                     driveSignedIn = true
@@ -202,9 +202,14 @@ struct SettingsCaptureTab: View {
     }
 
     private func signOutDrive() {
-        DriveAuth(clientId: driveClientId, clientSecret: driveClientSecret).signOut()
-        driveSignedIn = false
-        driveStatus = "Signed out."
-        NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
+        let auth = DriveAuth(clientId: driveClientId, clientSecret: driveClientSecret)
+        if auth.signOut() {
+            driveSignedIn = false
+            driveStatus = "Signed out."
+            NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
+        } else {
+            driveSignedIn = KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
+            driveStatus = "Couldn’t sign out of Google Drive: the stored token couldn’t be removed from the Keychain."
+        }
     }
 }

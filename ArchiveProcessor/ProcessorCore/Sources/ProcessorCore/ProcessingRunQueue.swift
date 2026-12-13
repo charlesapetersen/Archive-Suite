@@ -19,16 +19,32 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
         public let subfolders: [URL: String]
         public let flatDotFolders: [URL: String]
         public let foldersBeyondDepth: [URL]
+        /// S-274: recorded source file identities at enqueue time (e.g. volumeUUID:dev:ino), verified before
+        /// a restored batch is admitted so a replacement archive at the same path is refused.
+        public let fileIdentities: [URL: String]
+
+        public struct AdmissionCheck: Equatable, Sendable {
+            public let admitted: [URL]
+            public let missing: [URL]
+            public let identityChanged: [URL]
+
+            public init(admitted: [URL], missing: [URL], identityChanged: [URL]) {
+                self.admitted = admitted
+                self.missing = missing
+                self.identityChanged = identityChanged
+            }
+        }
 
         public init(id: UUID = UUID(), label: String? = nil, urls: [URL], enqueuedAt: Date = Date(),
                     subfolders: [URL: String] = [:], flatDotFolders: [URL: String] = [:],
-                    foldersBeyondDepth: [URL] = []) {
+                    foldersBeyondDepth: [URL] = [], fileIdentities: [URL: String] = [:]) {
             self.id = id
             self.urls = urls
             self.enqueuedAt = enqueuedAt
             self.subfolders = subfolders
             self.flatDotFolders = flatDotFolders
             self.foldersBeyondDepth = foldersBeyondDepth
+            self.fileIdentities = fileIdentities
             if let label, !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 self.label = label
             } else if urls.count == 1 {
@@ -38,6 +54,30 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
             } else {
                 self.label = "Empty batch"
             }
+        }
+
+        /// Verifies each queued URL against disk existence and its recorded intake identity (S-274).
+        /// A missing file is reported in `missing`; an existing file whose identity changed (or lacks a
+        /// recorded identity) is reported in `identityChanged` and is never admitted.
+        public func checkFiles(
+            fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) },
+            identity: (URL) -> String = ProcessingRunQueue.fileIdentity
+        ) -> AdmissionCheck {
+            var admitted: [URL] = []
+            var missing: [URL] = []
+            var identityChanged: [URL] = []
+            for url in urls {
+                guard fileExists(url) else {
+                    missing.append(url)
+                    continue
+                }
+                guard let recorded = fileIdentities[url], identity(url) == recorded else {
+                    identityChanged.append(url)
+                    continue
+                }
+                admitted.append(url)
+            }
+            return AdmissionCheck(admitted: admitted, missing: missing, identityChanged: identityChanged)
         }
     }
 
@@ -102,6 +142,20 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
     /// The default file identity: the standardized path. The app passes its device-and-inode identity.
     public static func pathIdentity(_ url: URL) -> String { url.standardizedFileURL.path }
 
+    /// S-048 / S-274: filesystem identity for a source file — volume UUID (when available), device and inode,
+    /// so `/var` vs `/private/var`, symlinks, hard links, and case variants match, while a replacement file
+    /// or swapped archive at the same path gets a distinct identity.
+    public static func fileIdentity(_ url: URL) -> String {
+        var info = stat()
+        if stat(url.path, &info) == 0 {
+            if let vol = try? url.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString, !vol.isEmpty {
+                return "\(vol):\(info.st_dev):\(info.st_ino)"
+            }
+            return "\(info.st_dev):\(info.st_ino)"
+        }
+        return url.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
     /// Enqueues a new batch of files, skipping any whose identity is already in `activeURLs`, in a waiting batch or
     /// earlier in `urls`.
     @discardableResult
@@ -120,10 +174,13 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
             for u in b.urls { seen.insert(identity(u)) }
         }
         var fresh: [URL] = []
+        var freshIdentities: [URL: String] = [:]
         var skipped: [URL] = []
         for u in urls {
-            if seen.insert(identity(u)).inserted {
+            let id = identity(u)
+            if seen.insert(id).inserted {
                 fresh.append(u)
+                freshIdentities[u] = id
             } else {
                 skipped.append(u)
             }
@@ -135,7 +192,8 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
         let batch = Batch(label: label, urls: fresh, enqueuedAt: now,
                           subfolders: subfolders.filter { kept.contains($0.key) },
                           flatDotFolders: flatDotFolders.filter { kept.contains($0.key) },
-                          foldersBeyondDepth: foldersBeyondDepth)
+                          foldersBeyondDepth: foldersBeyondDepth,
+                          fileIdentities: freshIdentities)
         waiting.append(batch)
         return EnqueueResult(batch: batch, addedCount: fresh.count, skippedDuplicateCount: skipped.count,
                              skipped: skipped)
@@ -239,7 +297,8 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
             waiting.append(Batch(id: batch.id, label: batch.label, urls: fresh, enqueuedAt: batch.enqueuedAt,
                                  subfolders: batch.subfolders.filter { kept.contains($0.key) },
                                  flatDotFolders: batch.flatDotFolders.filter { kept.contains($0.key) },
-                                 foldersBeyondDepth: batch.foldersBeyondDepth))
+                                 foldersBeyondDepth: batch.foldersBeyondDepth,
+                                 fileIdentities: batch.fileIdentities.filter { kept.contains($0.key) }))
         }
         if other.isPaused, !isEmpty, !isPaused { pauseReason = other.pauseReason }
     }

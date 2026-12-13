@@ -53,6 +53,9 @@ private final class HTTPResultBox: @unchecked Sendable {
 enum DriveError: Error, LocalizedError, CustomStringConvertible {
     case badURL(String), noResponse, transport(String), http(status: Int, body: String), decode(String), notSignedIn
     case oauthStateMismatch
+    case missingRefreshToken
+    case keychainSaveFailed
+    case keychainDeleteFailed
     var description: String {
         switch self {
         case .badURL(let u): return "bad URL \(u)"
@@ -62,6 +65,9 @@ enum DriveError: Error, LocalizedError, CustomStringConvertible {
         case .decode(let m): return "decode: \(m)"
         case .notSignedIn: return "not signed in to Google Drive"
         case .oauthStateMismatch: return "OAuth redirect state did not match (possible CSRF); sign-in aborted"
+        case .missingRefreshToken: return "Google did not return a refresh token; sign-in was not saved"
+        case .keychainSaveFailed: return "could not save the Google Drive refresh token to the Keychain"
+        case .keychainDeleteFailed: return "could not remove the Google Drive refresh token from the Keychain"
         }
     }
     // Surface the human-readable message through LocalizedError so the UI shows "transport error: …" /

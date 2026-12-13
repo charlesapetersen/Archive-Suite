@@ -1160,6 +1160,50 @@ test("a vault failure is reported, not swallowed") {
     vault.failWrites = false; s.persist(); vault.failDeletes = true; s.clear()
     check(!s.persist(), "failed delete returns false")
 }
+test("S-270: iOS commitSignIn/commitSignOut never announce success when the vault refuses") {
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let s = TokenStore(vault: vault, defaults: ud); s.load()
+    let exp = Date(timeIntervalSinceNow: 3600)
+
+    // Missing refresh token fails closed without altering vault.
+    let noRT = s.commitSignIn(accessToken: "AT0", refreshToken: nil, expiry: exp)
+    check(!noRT.success && noRT.error != nil && !noRT.isSignedIn, "missing refresh token rejected")
+    check(vault.data == nil, "vault untouched on missing refresh token")
+
+    // Refused vault write fails closed without announcing sign-in.
+    vault.failWrites = true
+    let writeFail = s.commitSignIn(accessToken: "AT1", refreshToken: "RT1", expiry: exp)
+    check(!writeFail.success && writeFail.error != nil && !writeFail.isSignedIn, "refused write rejected")
+    let afterWriteFail = TokenStore(vault: vault, defaults: ud); afterWriteFail.load()
+    check(afterWriteFail.refreshToken == nil, "fresh instance sees no token after refused write")
+
+    // Successful save control.
+    vault.failWrites = false
+    let saveOK = s.commitSignIn(accessToken: "AT1", refreshToken: "RT1", expiry: exp)
+    check(saveOK.success && saveOK.error == nil && saveOK.isSignedIn, "successful save reports signed in")
+    let afterSave = TokenStore(vault: vault, defaults: ud); afterSave.load()
+    check(afterSave.refreshToken == "RT1", "fresh instance reads saved refresh token")
+
+    // Refused vault delete fails closed and keeps signed-in state truthful.
+    vault.failDeletes = true
+    let deleteFail = s.commitSignOut()
+    check(!deleteFail.success && deleteFail.error != nil && deleteFail.isSignedIn, "refused delete keeps isSignedIn true")
+    check(s.refreshToken == "RT1", "in-memory token preserved when delete fails")
+    let afterDeleteFail = TokenStore(vault: vault, defaults: ud); afterDeleteFail.load()
+    check(afterDeleteFail.refreshToken == "RT1", "fresh instance still reads token after refused delete")
+
+    // Successful delete control.
+    vault.failDeletes = false
+    let deleteOK = s.commitSignOut()
+    check(deleteOK.success && deleteOK.error == nil && !deleteOK.isSignedIn, "successful delete reports signed out")
+    check(s.refreshToken == nil && vault.data == nil, "tokens cleared and vault deleted")
+    let afterDelete = TokenStore(vault: vault, defaults: ud); afterDelete.load()
+    check(afterDelete.refreshToken == nil, "fresh instance is signed out after successful delete")
+
+    // Already-signed-out control succeeds cleanly.
+    let alreadyOut = s.commitSignOut()
+    check(alreadyOut.success && alreadyOut.error == nil && !alreadyOut.isSignedIn, "already-signed-out control succeeds")
+}
 test("tokens left in UserDefaults by an older build are removed at load, never read") {
     let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
     ud.set("OLD-AT", forKey: "driveAccessToken"); ud.set("OLD-RT", forKey: "driveRefreshToken")

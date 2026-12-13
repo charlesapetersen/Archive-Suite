@@ -876,6 +876,14 @@ extension OCRProcessor {
         initialPendingBatch.outputSubfolders = outputSubfolders.isEmpty ? nil : outputSubfolders   // W47.ct-processor-intake
         initialPendingBatch.resolvedSettings = activeResolvedSettings
         initialPendingBatch.reviewWholeRun = reviewWholeRun
+        let logicalSpreads = Set(catalogueRun?.spreadPairs.flatMap { $0 } ?? [])
+        guard let sourceIdentities = SourceFileIdentity.captureMap(urls: originalFiles, skipping: logicalSpreads) else {
+            statusMessage = "Could not verify source files for the paid-batch journal. No batch requests were sent."
+            batchPollInterrupted = true
+            isProcessing = false
+            return
+        }
+        initialPendingBatch.sourceIdentities = sourceIdentities
         guard let persistedInitialBatch = Self.savePendingBatch(initialPendingBatch) else {
             statusMessage = "Could not create a safe paid-batch journal. No batch requests were sent."
             batchPollInterrupted = true

@@ -285,8 +285,14 @@ private struct DriveSignInStatus: View {
         if auth.isSignedIn {
             Label("Signed in to Google Drive", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green).font(.callout)
-            Button("Sign out of Google Drive", role: .destructive) { auth.signOut() }
+            Button("Sign out of Google Drive", role: .destructive) { _ = auth.signOut() }
                 .font(.caption)
+            if let error = auth.signOutError {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 }

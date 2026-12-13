@@ -638,6 +638,9 @@ class OCRProcessor: ObservableObject {
         /// W49.proc-resume-later-steps: collection identification, Auto-date prefetches, and confirmed review answers
         /// kept across a crash or quit. Outside both fingerprints.
         var postOCRProgress: PostOCRResumeProgress? = nil
+        /// S-275: recorded source file identities (volume/dev/inode + SHA-256) keyed by file index, covered
+        /// by `lifecycleFingerprint` and verified on resume so a replacement archive at the same path is refused.
+        var sourceIdentities: [String: SourceFileIdentity]? = nil
 
         var usesWindowSegmentation: Bool {
             guard enableTagging,
@@ -738,6 +741,7 @@ class OCRProcessor: ObservableObject {
             resolvedSettings = (try? c.decodeIfPresent(ResolvedSettingsSnapshot.self, forKey: .resolvedSettings)) ?? nil
             taggingProgress = (try? c.decodeIfPresent([String: SavedSegmentTags].self, forKey: .taggingProgress)) ?? nil
             postOCRProgress = (try? c.decodeIfPresent(PostOCRResumeProgress.self, forKey: .postOCRProgress)) ?? nil
+            sourceIdentities = try c.decodeIfPresent([String: SourceFileIdentity].self, forKey: .sourceIdentities)
         }
 
         static func parseChunkIDs(_ value: String) -> [String] {
@@ -898,6 +902,9 @@ class OCRProcessor: ObservableObject {
         /// when the user turned it off (owner call 30, W40.fix-processor-resume-reviews). Nil reads as on. A review
         /// choice, not run identity: outside the fingerprint.
         var reviewWholeRun: Bool? = nil
+        /// S-275: recorded source file identities (volume/dev/inode + SHA-256) keyed by file index, covered
+        /// by `PendingRunIdentityV2` and verified on resume so a replacement archive at the same path is refused.
+        var sourceIdentities: [String: SourceFileIdentity]? = nil
     }
 
 

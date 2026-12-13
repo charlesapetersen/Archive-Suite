@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import Foundation
 import AppKit
+import ProcessorCore
 
 /// Headless, $0 self-test of the **Process Files crash-resume manifest** (feature G2), gated by
 /// `BATCHRESUME_TEST=1` (inert in normal use). Uses synthetic files in a temp dir — no OCR, no network,
@@ -893,6 +894,101 @@ enum BatchResumeTestDriver {
             await SegmentationReviewTestDriver.checkPaidBatchResume(in: outDir, check: check)
             await SegmentationReviewTestDriver.checkChatGPTConnectionOnResume(in: outDir, check: check)
             await SegmentationReviewTestDriver.checkClaudeConnectionOnResume(in: outDir, check: check)
+
+            // --- 26: S-275 — Process Files recovery journals refuse a replacement archive or modified source at the same path. ---
+            let s275Dir = tmp.appendingPathComponent("s275", isDirectory: true)
+            let s275Out = s275Dir.appendingPathComponent("out", isDirectory: true)
+            try? fm.createDirectory(at: s275Out, withIntermediateDirectories: true)
+            let s275Source = s275Dir.appendingPathComponent("docA.jpg")
+            try? Data("ARCHIVE_A_BYTES_001".utf8).write(to: s275Source)
+            let s275Identities = SourceFileIdentity.captureMap(urls: [s275Source])
+            check("S-275: captured source identity for scratch archive A", s275Identities?.count == 1)
+
+            // Build self-consistent PendingRun (v2) and PendingBatch (v1) for archive A.
+            let s275Runtime = OCRProcessor.PendingRunSnapshot(
+                schemaVersion: OCRProcessor.PendingRunSnapshot.currentSchemaVersion,
+                config: ResolvedRunConfig(
+                    provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: .low, gateway: nil,
+                    customOCRPrompt: "", imageScale: 0.5, standardImageMB: 4.0, ocrWorkerCount: 1,
+                    taggingMode: .none, mergeDocuments: false, tagVocabulary: [],
+                    reviewRotation: false, outputDirectory: s275Out, rotationMode: .off,
+                    outputImageFile: false, pdfImageMB: 1.5, exportedImageMB: 2.5, textColumns: 1),
+                preGroupedBoundaries: [], preGroupedTypes: [], preGroupedQualities: [],
+                preGroupedYears: [], preGroupedMonths: [], preGroupedSubjects: [])
+            var s275Run = OCRProcessor.PendingRun(
+                provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
+                fileURLs: [s275Source], outputDirectory: s275Out, enableTagging: false,
+                enableCollectionSegmentation: false, confirmCollectionIDs: false,
+                reviewDocumentSegmentation: false, preOCRedInput: false,
+                previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil,
+                startedAt: Date(), gatewayConfig: nil, completedResults: [:],
+                completedOutputPaths: [:], runFingerprint: nil, exportOriginals: false,
+                runtimeConfig: s275Runtime)
+            s275Run.sourceIdentities = s275Identities
+            s275Run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(s275Run)
+
+            var s275Batch = OCRProcessor.PendingBatch(
+                batchId: "batches/s275-1", provider: .gemini, model: LLMProvider.gemini.models[0],
+                thinkingLevel: nil, fileURLs: [s275Source], outputDirectory: s275Out,
+                enableTagging: false, sendPreviousImage: false, submittedAt: Date(),
+                runFingerprint: OCRProcessor.runFingerprint(
+                    files: [s275Source], outputDirectory: s275Out, taggingMode: .automatic,
+                    enableTagging: false, batchMode: true, preserveInputOrder: true),
+                lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
+                submittedChunkIds: ["batches/s275-1"], consumedChunkIds: [],
+                submissionComplete: true, completedResults: [:], completedOutputPaths: [:])
+            s275Batch.sourceIdentities = s275Identities
+            let savedS275Batch = OCRProcessor.savePendingBatch(s275Batch)
+            let savedS275Run = OCRProcessor.savePendingRun(s275Run)
+
+            // Unchanged-input controls.
+            check("S-275: unchanged-input PendingRun is self-consistent",
+                  savedS275Run && OCRProcessor.pendingRunIsSelfConsistent(s275Run))
+            check("S-275: unchanged-input PendingBatch is self-consistent",
+                  savedS275Batch.map { OCRProcessor.pendingBatchIsSelfConsistent($0) } ?? false)
+
+            // Tampered-journal controls (settings changed while source is unchanged).
+            var tamperedS275Run = s275Run
+            tamperedS275Run.sourceIdentities = ["0": SourceFileIdentity(fileIdentity: "tampered", sha256: String(repeating: "0", count: 64))]
+            check("S-275: tampered PendingRun sourceIdentities is rejected",
+                  !OCRProcessor.pendingRunIsSelfConsistent(tamperedS275Run))
+            if var tamperedS275Batch = savedS275Batch {
+                tamperedS275Batch.sourceIdentities = ["0": SourceFileIdentity(fileIdentity: "tampered", sha256: String(repeating: "0", count: 64))]
+                check("S-275: tampered PendingBatch sourceIdentities is rejected",
+                      !OCRProcessor.pendingBatchIsSelfConsistent(tamperedS275Batch))
+            }
+
+            // Changed-bytes-in-place control (same inode, modified bytes).
+            if let fh = try? FileHandle(forWritingTo: s275Source) {
+                try? fh.seek(toOffset: 0)
+                try? fh.write(contentsOf: Data("ARCHIVE_A_INPLACE_!".utf8))
+                try? fh.close()
+            }
+            check("S-275: in-place byte edit rejects PendingRun self-consistency",
+                  !OCRProcessor.pendingRunIsSelfConsistent(s275Run))
+            check("S-275: in-place byte edit rejects PendingBatch self-consistency",
+                  savedS275Batch.map { !OCRProcessor.pendingBatchIsSelfConsistent($0) } ?? false)
+
+            // Replace A's file at the same path with archive B (new inode + new bytes) and invoke Resume actions.
+            let s275StageB = s275Dir.appendingPathComponent("docB.jpg")
+            try? Data("ARCHIVE_B_REPLACEMENT_999".utf8).write(to: s275StageB)
+            _ = try? fm.replaceItemAt(s275Source, withItemAt: s275StageB)
+            check("S-275: replacement archive B rejects PendingRun self-consistency",
+                  !OCRProcessor.pendingRunIsSelfConsistent(s275Run))
+            check("S-275: replacement archive B rejects PendingBatch self-consistency",
+                  savedS275Batch.map { !OCRProcessor.pendingBatchIsSelfConsistent($0) } ?? false)
+
+            let s275Proc = OCRProcessor()
+            await s275Proc.resumeRun(apiKey: "unused-key")
+            check("S-275: resumeRun refuses replacement archive B with source-identity mismatch",
+                  s275Proc.statusMessage.contains("source identity mismatch")
+                  && ((try? fm.contentsOfDirectory(atPath: s275Out.path))?.isEmpty ?? false))
+            await s275Proc.resumeBatch(apiKey: "unused-key")
+            check("S-275: resumeBatch refuses replacement archive B with source-identity mismatch",
+                  s275Proc.statusMessage.contains("source identity mismatch")
+                  && ((try? fm.contentsOfDirectory(atPath: s275Out.path))?.isEmpty ?? false))
+            s275Proc.dismissPendingRun()
+            OCRProcessor.deletePendingBatch()
         }
 
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }

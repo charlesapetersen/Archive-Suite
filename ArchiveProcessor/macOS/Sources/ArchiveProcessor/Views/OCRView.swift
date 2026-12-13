@@ -2271,10 +2271,18 @@ struct OCRView: View {
 
     private func advanceRunQueueIfReady() {
         guard isActive, let next = processor.runQueue.advance(runQueueConditions) else { return }
-        let files = next.urls.filter { FileManager.default.fileExists(atPath: $0.path) }
+        let check = processor.runQueue.checkFiles(for: next)
+        if !check.identityChanged.isEmpty {
+            let changed = check.identityChanged.count
+            let first = check.identityChanged[0].lastPathComponent
+            processor.statusMessage = "Queued batch “\(next.label)” was not started: \(changed) file\(changed == 1 ? "" : "s") "
+                + "changed source identity since being queued (first: \(first)). Re-add the files from the intended archive."
+            return
+        }
+        let files = check.admitted
         replaceFiles(with: [])
-        if files.count < next.urls.count {
-            let gone = next.urls.count - files.count
+        if !check.missing.isEmpty {
+            let gone = check.missing.count
             processor.statusMessage = "Queued batch “\(next.label)”: \(gone) file\(gone == 1 ? " is" : "s are") no longer "
                 + "where \(gone == 1 ? "it was" : "they were") and \(gone == 1 ? "was" : "were") left out."
         }

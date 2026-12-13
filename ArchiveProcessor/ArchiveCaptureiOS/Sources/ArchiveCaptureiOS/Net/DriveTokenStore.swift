@@ -110,6 +110,54 @@ final class TokenStore: @unchecked Sendable {
         lock.withLock { current = stored ?? DriveTokens() }
     }
 
+    /// Outcome of a durable sign-in or sign-out account change (S-270).
+    struct AccountChangeOutcome: Equatable, Sendable {
+        let success: Bool
+        let error: String?
+        let isSignedIn: Bool
+    }
+
+    /// Persists a fresh sign-in exchange before updating in-memory tokens. Fails closed when no
+    /// replacement refresh token was returned or when the vault refuses the write.
+    func commitSignIn(accessToken: String, refreshToken: String?, expiry: Date?) -> AccountChangeOutcome {
+        lock.withLock {
+            let trimmedRefresh = refreshToken?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !trimmedRefresh.isEmpty else {
+                return AccountChangeOutcome(
+                    success: false,
+                    error: "Google did not return a refresh token; sign-in was not saved.",
+                    isSignedIn: current.refreshToken != nil
+                )
+            }
+            let candidate = DriveTokens(accessToken: accessToken, refreshToken: trimmedRefresh, expiry: expiry)
+            guard let data = try? JSONEncoder().encode(candidate), vault.write(data) else {
+                return AccountChangeOutcome(
+                    success: false,
+                    error: "Could not save Google Drive credentials to the Keychain.",
+                    isSignedIn: current.refreshToken != nil
+                )
+            }
+            current = candidate
+            return AccountChangeOutcome(success: true, error: nil, isSignedIn: true)
+        }
+    }
+
+    /// Removes stored credentials from the vault before clearing in-memory tokens. If deletion fails,
+    /// keeps in-memory state aligned with the surviving Keychain record and reports an error.
+    func commitSignOut() -> AccountChangeOutcome {
+        lock.withLock {
+            guard vault.delete() else {
+                return AccountChangeOutcome(
+                    success: false,
+                    error: "Could not remove Google Drive credentials from the Keychain.",
+                    isSignedIn: current.refreshToken != nil
+                )
+            }
+            current = DriveTokens()
+            return AccountChangeOutcome(success: true, error: nil, isSignedIn: false)
+        }
+    }
+
     /// Writes the current tokens, or deletes the item when there are none. False if the Keychain refused, in
     /// which case the tokens still work for this launch but the next one starts signed out (or, after a sign-out
     /// whose delete failed, signed in). Written under the lock so two persists cannot land out of order.

@@ -151,5 +151,82 @@ final class ProcessingQueueStoreTests: XCTestCase {
         XCTAssertNil(store.saveWarning)
         XCTAssertTrue(ProcessingQueueFiles.unowned(in: directory, owned: []).isEmpty)
     }
+
+    @MainActor
+    func testRestoredQueueRefusesReplacementArchiveAtSamePathAndKeepsControls() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("s274-queue-\(UUID().uuidString)", isDirectory: true)
+        let stateDir = root.appendingPathComponent("state", isDirectory: true)
+        let archiveDir = root.appendingPathComponent("archive", isDirectory: true)
+        let otherDir = root.appendingPathComponent("other", isDirectory: true)
+        try fm.createDirectory(at: stateDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: otherDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let targetPath = archiveDir.appendingPathComponent("doc01.jpg")
+        try Data("ARCHIVE_A_CONTENT".utf8).write(to: targetPath)
+
+        // 1. Replacement archive at the same path must be refused by source identity.
+        autoreleasepool {
+            let store = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            store.persist(in: stateDir)
+            let res = store.enqueue([targetPath])
+            XCTAssertEqual(res.addedCount, 1)
+            XCTAssertEqual(res.batch?.fileIdentities[targetPath], ProcessingRunQueue.fileIdentity(targetPath))
+        }
+        let replacementStaging = root.appendingPathComponent("archiveB.jpg")
+        try Data("ARCHIVE_B_REPLACEMENT".utf8).write(to: replacementStaging)
+        _ = try fm.replaceItemAt(targetPath, withItemAt: replacementStaging)
+
+        try autoreleasepool {
+            let reopened = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            reopened.persist(in: stateDir)
+            XCTAssertEqual(reopened.pauseReason, .reopened)
+            reopened.togglePause()
+            let batch = try XCTUnwrap(reopened.advance(.init()))
+            let check = reopened.checkFiles(for: batch)
+            XCTAssertEqual(check.identityChanged, [targetPath], "Replacement archive at same path must be refused.")
+            XCTAssertTrue(check.admitted.isEmpty)
+            XCTAssertTrue(check.missing.isEmpty)
+        }
+
+        // 2. Unchanged-inode control + different-path control: A stays admitted even when B is placed elsewhere.
+        let differentPathB = otherDir.appendingPathComponent("doc01.jpg")
+        try Data("ARCHIVE_B_ELSEWHERE".utf8).write(to: differentPathB)
+        autoreleasepool {
+            let store = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            store.persist(in: stateDir)
+            store.enqueue([targetPath])
+        }
+        try autoreleasepool {
+            let reopened = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            reopened.persist(in: stateDir)
+            reopened.togglePause()
+            let batch = try XCTUnwrap(reopened.advance(.init()))
+            let check = reopened.checkFiles(for: batch)
+            XCTAssertEqual(check.admitted, [targetPath])
+            XCTAssertTrue(check.identityChanged.isEmpty)
+            XCTAssertTrue(check.missing.isEmpty)
+        }
+
+        // 3. Missing-file control: deleting the queued file reports missing, not identityChanged.
+        autoreleasepool {
+            let store = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            store.persist(in: stateDir)
+            store.enqueue([targetPath])
+        }
+        try fm.removeItem(at: targetPath)
+        try autoreleasepool {
+            let reopened = ProcessingQueueStore(identity: ProcessingRunQueue.fileIdentity)
+            reopened.persist(in: stateDir)
+            reopened.togglePause()
+            let batch = try XCTUnwrap(reopened.advance(.init()))
+            let check = reopened.checkFiles(for: batch)
+            XCTAssertEqual(check.missing, [targetPath])
+            XCTAssertTrue(check.admitted.isEmpty)
+            XCTAssertTrue(check.identityChanged.isEmpty)
+        }
+    }
 }
 #endif

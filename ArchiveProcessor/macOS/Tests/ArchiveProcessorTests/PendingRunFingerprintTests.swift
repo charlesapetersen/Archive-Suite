@@ -88,4 +88,68 @@ final class PendingRunFingerprintTests: XCTestCase {
         XCTAssertEqual(pinned, PendingRunFingerprint.sha256Hex(pendingIdentity(paths: ["/archive/b.jpg", "/archive/a.jpg"])))
         XCTAssertNotEqual(pinned, PendingRunFingerprint.sha256Hex(pendingIdentity(paths: ["/archive/a.jpg", "/archive/b.jpg"])))
     }
+
+    func testSourceFileIdentityDetectsReplacementAndInPlaceByteEdits() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("s275-id-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let target = root.appendingPathComponent("page.jpg")
+        try Data("ARCHIVE_A_ORIGINAL_BYTES".utf8).write(to: target)
+
+        let capturedA = try XCTUnwrap(SourceFileIdentity.captureMap(urls: [target]))
+        XCTAssertEqual(capturedA.count, 1)
+        XCTAssertTrue(capturedA["0"]?.isWellFormed == true)
+
+        // Unchanged input control.
+        XCTAssertNil(SourceFileIdentity.mismatch(recorded: capturedA, urls: [target]))
+
+        // Changed bytes in place at the same path (preserving inode).
+        let handle = try FileHandle(forWritingTo: target)
+        try handle.seek(toOffset: 0)
+        try handle.write(contentsOf: Data("ARCHIVE_A_MODIFIED_BYTES".utf8))
+        try handle.close()
+        XCTAssertEqual(SourceFileIdentity.mismatch(recorded: capturedA, urls: [target]), target)
+
+        // Re-capture after in-place edit, then replace with archive B (new inode + new bytes).
+        let capturedEdited = try XCTUnwrap(SourceFileIdentity.captureMap(urls: [target]))
+        XCTAssertNil(SourceFileIdentity.mismatch(recorded: capturedEdited, urls: [target]))
+        let stagingB = root.appendingPathComponent("archiveB.jpg")
+        try Data("ARCHIVE_B_REPLACEMENT_BYTES".utf8).write(to: stagingB)
+        _ = try fm.replaceItemAt(target, withItemAt: stagingB)
+        XCTAssertEqual(SourceFileIdentity.mismatch(recorded: capturedEdited, urls: [target]), target)
+
+        // PendingRunIdentityV2 binds sourceIdentities into the fingerprint.
+        let capturedB = try XCTUnwrap(SourceFileIdentity.captureMap(urls: [target]))
+        func digest(with identities: [String: SourceFileIdentity]?) -> String? {
+            PendingRunFingerprint.sha256Hex(PendingRunIdentityV2(
+                provider: "Gemini",
+                model: ["id": "gemini-3.7-flash"],
+                thinkingLevel: nil,
+                files: [target],
+                outputDirectory: root,
+                enableTagging: false,
+                enableCollectionSegmentation: false,
+                confirmCollectionIDs: false,
+                reviewDocumentSegmentation: false,
+                preOCRedInput: false,
+                previousTextCharCount: 0,
+                sendPreviousImage: false,
+                customPrompt: nil,
+                startedAt: Date(timeIntervalSinceReferenceDate: 1000),
+                gatewayConfig: Optional<[String: String]>.none,
+                localAgent: Optional<[String: String]>.none,
+                legacyExportOriginals: nil,
+                runtimeConfig: Snapshot(),
+                completedResults: [String: [String: String]](),
+                completedOutputPaths: nil,
+                mixedPDFOutcomes: Optional<[[String: String]]>.none,
+                visionPhotoRetryIndices: nil,
+                sourceIdentities: identities
+            ))
+        }
+        XCTAssertNotEqual(digest(with: capturedA), digest(with: capturedB))
+        XCTAssertNotEqual(digest(with: capturedA), digest(with: nil))
+    }
 }

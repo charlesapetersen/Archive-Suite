@@ -74,7 +74,8 @@ extension OCRProcessor {
             completedOutputPaths: run.completedOutputPaths,
             mixedPDFOutcomes: run.mixedPDFOutcomes,
             visionPhotoRetryIndices: run.visionPhotoRetryIndices,
-            facingSpreadDigest: run.facingSpreadDigest
+            facingSpreadDigest: run.facingSpreadDigest,
+            sourceIdentities: run.sourceIdentities
         )
         return PendingRunFingerprint.sha256Hex(identity)
     }
@@ -121,6 +122,7 @@ extension OCRProcessor {
         let enclosureCovers: [String: String]?
         let resultsCollected: Bool?
         let paidRequestLinks: [String: UUID]?
+        let sourceIdentities: [String: SourceFileIdentity]?
 
         struct AnsweredWindow: Encodable {
             let key: WindowKey
@@ -170,6 +172,7 @@ extension OCRProcessor {
             enclosureCovers = batch.enclosureCovers
             resultsCollected = batch.resultsCollected
             paidRequestLinks = batch.paidRequestLinks
+            sourceIdentities = batch.sourceIdentities
         }
     }
 
@@ -576,9 +579,35 @@ extension OCRProcessor {
         jobs = ordered.compactMap { $0 }
     }
 
+    /// S-275: structural validation for persisted source file identities.
+    nonisolated static func sourceIdentitiesAreWellFormed(
+        _ identities: [String: SourceFileIdentity]?,
+        fileCount: Int
+    ) -> Bool {
+        guard let identities else { return true }
+        return identities.allSatisfy { key, value in
+            guard let index = Int(key) else { return false }
+            return key == String(index) && index >= 0 && index < fileCount && value.isWellFormed
+        }
+    }
+
+    /// S-275: returns the first existing source URL whose filesystem identity or bytes no longer match
+    /// the recorded journal identity.
+    nonisolated static func sourceIdentityMismatch(
+        urls: [URL],
+        recorded: [String: SourceFileIdentity]?
+    ) -> URL? {
+        guard let recorded else { return nil }
+        return SourceFileIdentity.mismatch(recorded: recorded, urls: urls)
+    }
+
     /// Recompute a manifest's fingerprint from its own persisted fields before resuming work.
     nonisolated static func pendingRunIsSelfConsistent(_ run: PendingRun) -> Bool {
         if let config = run.runtimeConfig {
+            guard sourceIdentitiesAreWellFormed(run.sourceIdentities, fileCount: run.fileURLs.count),
+                  sourceIdentityMismatch(urls: run.fileURLs, recorded: run.sourceIdentities) == nil else {
+                return false
+            }
             let validResultKeys = run.completedResults.keys.allSatisfy { key in
                 guard let index = Int(key) else { return false }
                 return key == String(index) && index >= 0 && index < run.fileURLs.count
@@ -691,6 +720,8 @@ extension OCRProcessor {
             }
         guard NewspaperBatch.valid(batch.newspaperManifest, parts: batch.newspaperParts, files: batch.fileURLs.count),
               outputPathsAreValid,
+              sourceIdentitiesAreWellFormed(batch.sourceIdentities, fileCount: batch.fileURLs.count),
+              sourceIdentityMismatch(urls: batch.fileURLs, recorded: batch.sourceIdentities) == nil,
               batch.paidRequestLinks?.keys.allSatisfy({ batch.submittedChunkIds.contains($0) }) ?? true,
               batch.resultsCollected != true || (batch.submissionComplete && batch.keepsPostOCRProgress
                   && batch.completedResults.count == batch.fileURLs.count),
@@ -1721,6 +1752,9 @@ extension OCRProcessor {
                 let dateStr = formatter.string(from: pending.submittedAt)
                 let route = Self.directReaderLabel(provider: pending.provider, model: pending.model)
                 pendingBatchInfo = "Pending batch from \(dateStr): \(pending.fileURLs.count) files via \(route)."
+            } else if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
+                NSLog("[ArchiveProcessor] WARNING: pending BATCH source file %@ failed source-identity check; journal preserved.", mismatched.lastPathComponent)
+                pendingBatchInfo = "A pending batch was found, but source file “\(mismatched.lastPathComponent)” changed identity or contents since the batch was submitted. It has NOT been discarded; restore the original archive before resuming."
             } else {
                 // FAIL-SAFE (Finding 4): a batch is a PAID server-side job. If its manifest fails the
                 // self-consistency guard we must NOT silently hide it (the old `= nil`) and must NEVER
@@ -1751,6 +1785,10 @@ extension OCRProcessor {
                 pendingRunInfo = "Interrupted run from \(dateStr): results saved for \(completed)/\(total) files via \(Self.pendingRunRouteLabel(of: pending))."
                     + Self.pendingRunMissingNote(pending)
                 pendingRunBackend = Self.pendingRunBackend(of: pending)
+            } else if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
+                pendingRunBackend = nil
+                NSLog("[ArchiveProcessor] WARNING: pending RUN source file %@ failed source-identity check; journal preserved.", mismatched.lastPathComponent)
+                pendingRunInfo = "An interrupted run was found, but source file “\(mismatched.lastPathComponent)” changed identity or contents since the run started. It has NOT been discarded; restore the original archive before resuming."
             } else {
                 pendingRunBackend = nil
                 NSLog("[ArchiveProcessor] WARNING: pending RUN manifest failed the self-consistency check but is being PRESERVED (kept on disk so its cached results are not lost/re-charged).")
@@ -1942,7 +1980,12 @@ extension OCRProcessor {
     /// Resume polling a previously submitted batch.
     func resumeBatch(apiKey: String) async {
         // Ignore a torn/tampered manifest rather than misapply it (Tier-2 rule e).
-        guard let pending = Self.loadPendingBatch(), Self.pendingBatchIsSelfConsistent(pending) else { return }
+        guard let pending = Self.loadPendingBatch() else { return }
+        if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
+            statusMessage = "Pending batch was not resumed: source file “\(mismatched.lastPathComponent)” changed identity or contents since the batch was submitted (source identity mismatch). Nothing was read or written."
+            return
+        }
+        guard Self.pendingBatchIsSelfConsistent(pending) else { return }
 
         let paid = processPaidRequests(runID: pending.resolvedSettings?.runID, outputDirectory: pending.outputDirectory)
         await paid.run(denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
@@ -2189,7 +2232,12 @@ extension OCRProcessor {
         // Ignore a torn/tampered manifest rather than misapply it (Tier-2 rule e). `resumeRun` replays
         // the manifest's OWN persisted input set + output dir (never the current UI selection), so a
         // stale manifest can never cross-contaminate a different job.
-        guard let pending = Self.loadPendingRun(), Self.pendingRunIsSelfConsistent(pending) else { return }
+        guard let pending = Self.loadPendingRun() else { return }
+        if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
+            statusMessage = "Interrupted run was not resumed: source file “\(mismatched.lastPathComponent)” changed identity or contents since the run started (source identity mismatch). Nothing was read or written."
+            return
+        }
+        guard Self.pendingRunIsSelfConsistent(pending) else { return }
 
         let paid = processPaidRequests(runID: pending.resolvedSettings?.runID, outputDirectory: pending.outputDirectory)
         await paid.run(denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
@@ -4059,6 +4107,15 @@ extension OCRProcessor {
                     pendingRun.facingSpreadDigest = catalogueRun?.spreadPlanDigest()
                     pendingRun.resolvedSettings = activeResolvedSettings
                     pendingRun.reviewWholeRun = reviewWholeRun
+                    let logicalSpreads = Set(catalogueRun?.spreadPairs.flatMap { $0 } ?? [])
+                    guard let sourceIdentities = SourceFileIdentity.captureMap(urls: files, skipping: logicalSpreads) else {
+                        cleanupTempFiles()
+                        activeRunHistory = nil
+                        isProcessing = false
+                        statusMessage = "Could not verify source files for the resume snapshot. No OCR requests were sent."
+                        return
+                    }
+                    pendingRun.sourceIdentities = sourceIdentities
                     if UserDefaults.standard.bool(forKey: DefaultsKeys.visionPhotoRetry),
                        VisionPhotoRetry.supports(pendingRun) {
                         pendingRun.visionPhotoRetryIndices = []

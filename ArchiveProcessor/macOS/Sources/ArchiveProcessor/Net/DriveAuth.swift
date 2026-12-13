@@ -35,15 +35,26 @@ final class DriveAuth: @unchecked Sendable {
         }
     }
 
+    struct TokenVault: Sendable {
+        let save: @Sendable (String) -> Bool
+        let delete: @Sendable () -> Bool
+
+        static let keychain = TokenVault(
+            save: { KeychainHelper.save(account: DriveAuth.refreshTokenAccount, password: $0) },
+            delete: { KeychainHelper.delete(account: DriveAuth.refreshTokenAccount) }
+        )
+    }
+
     private let clientId: String
     private let clientSecret: String
     private let http: HTTPExecuting
+    private let vault: TokenVault
     private let lock = NSLock()
     private var refreshToken: String?
     private var cached: (token: String, expiry: Date)?
 
     init(clientId: String, clientSecret: String, refreshToken: String? = nil,
-         http: HTTPExecuting = URLSessionHTTP()) {
+         http: HTTPExecuting = URLSessionHTTP(), vault: TokenVault = .keychain) {
         // Trim whitespace/newlines: a pasted client id/secret very often carries a trailing space or
         // newline, which Google rejects as `invalid_client` ("client secret is invalid"). Trimming here
         // covers BOTH the interactive sign-in exchange and the autonomous relay-refresh path.
@@ -51,14 +62,19 @@ final class DriveAuth: @unchecked Sendable {
         self.clientSecret = clientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
         self.refreshToken = refreshToken
         self.http = http
+        self.vault = vault
     }
 
-    func signOut() {
-        KeychainHelper.delete(account: Self.refreshTokenAccount)
+    /// Removes the stored refresh token before clearing in-memory credentials. Returns false when the
+    /// Keychain refused to delete the token, keeping in-memory state consistent with what remains persisted.
+    @discardableResult
+    func signOut() -> Bool {
+        guard vault.delete() else { return false }
         lock.withLock {
             cached = nil
             refreshToken = nil
         }
+        return true
     }
 
     /// Refresh only with this watcher's token, even if Settings has since saved another account.
@@ -103,10 +119,7 @@ final class DriveAuth: @unchecked Sendable {
                     completion(.failure(DriveError.oauthStateMismatch)); listener.stop(); return
                 }
                 do {
-                    let tokens = try self.exchange(code: code, verifier: verifier, redirect: "http://127.0.0.1:\(listener.port)")
-                    if let refresh = tokens["refresh_token"] as? String {
-                        _ = KeychainHelper.save(account: Self.refreshTokenAccount, password: refresh)
-                    }
+                    try self.completeSignIn(code: code, verifier: verifier, redirect: "http://127.0.0.1:\(listener.port)")
                     completion(.success(()))
                 } catch { completion(.failure(error)) }
                 listener.stop()
@@ -125,6 +138,26 @@ final class DriveAuth: @unchecked Sendable {
             ]
             if let url = comps.url { NSWorkspace.shared.open(url) }
         } catch { completion(.failure(error)) }
+    }
+
+    /// Exchanges an authorization code for tokens and persists the replacement refresh token.
+    /// Fails closed when Google omits a refresh token or the token vault refuses the write.
+    func completeSignIn(code: String, verifier: String, redirect: String) throws {
+        let tokens = try exchange(code: code, verifier: verifier, redirect: redirect)
+        guard let rawRefresh = tokens["refresh_token"] as? String else {
+            throw DriveError.missingRefreshToken
+        }
+        let refresh = rawRefresh.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !refresh.isEmpty else {
+            throw DriveError.missingRefreshToken
+        }
+        guard vault.save(refresh) else {
+            throw DriveError.keychainSaveFailed
+        }
+        lock.withLock {
+            refreshToken = refresh
+            cached = nil
+        }
     }
 
     private func exchange(code: String, verifier: String, redirect: String) throws -> [String: Any] {

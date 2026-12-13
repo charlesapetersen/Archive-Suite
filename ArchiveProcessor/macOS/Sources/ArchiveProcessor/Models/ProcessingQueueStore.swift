@@ -106,6 +106,13 @@ final class ProcessingQueueStore: ObservableObject {
         queue.advance(conditions)
     }
 
+    func checkFiles(
+        for batch: ProcessingRunQueue.Batch,
+        fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    ) -> ProcessingRunQueue.Batch.AdmissionCheck {
+        batch.checkFiles(fileExists: fileExists, identity: identity)
+    }
+
     func wait(_ conditions: ProcessingRunQueue.AdvanceConditions) -> ProcessingRunQueue.Wait? {
         queue.wait(conditions)
     }
