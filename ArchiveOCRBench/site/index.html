@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #gpt-subscription-ocr-full[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -643,6 +643,19 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Stratum</th><th>Pages</th><th>Route</th><th>Answered</th><th>NES</th><th>NES, answered</th><th>Second score</th><th>Cost</th></tr></thead><tbody id="pub-rows"></tbody></table></div>
     <p class="note" id="pub-pair"></p>
     <p class="note">Pages drawn with a fixed seed from published transcriptions (a quarter cap per collection, with thin-stratum exceptions marked in the manifest), checked against Apple Vision's reading for wrong truth, and frozen before any hosted model read them; the manifest is <code>ArchiveProcessor/segbench-results/bench-corpus/manifest.jsonl</code>. Same prompt, image size and scorer as the 96. Each source keeps its own transcription conventions, so a stratum's score is comparable across routes, not with the 96 or with another stratum. Second score: NES after mapping historical letter forms (long s, ligatures, abbreviation marks) for L5-L8; without diacritics for N1, N3 and N4. Apple Vision runs the app's settings (English, language correction on), so it reads only the Latin-script strata. N4 understates every route twice over: its truth is the main text only, while the prompt asks for everything on the sheet, so a reader that also transcribes the masorah in the margins loses points; and all but one of BiblIA's 132 pages are transcribed without vowel points, which Gemini writes, so for N4 the second score, without marks, is the fairer figure. Gemini's failures were provider errors (HTTP 500 mid-reply, not billed); Qwen's were replies that ran to the 8,192-token limit, mostly repeating a line. Scores only: the page images are not published, whatever their licence allows.</p>
+  </section>
+
+  <section class="panel" id="gpt-subscription-ocr-full" aria-labelledby="gpt-subscription-full-title" hidden>
+    <div class="head"><h2 id="gpt-subscription-full-title">GPT-6.2 Sol on all 895 public pages</h2></div>
+    <p class="note">Sol read the frozen pages through signed-in Codex at low effort with $0 in additional charges. Strict NES gives failed reads zero. The 440-page results use the matching reference subset.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Usable / attempted</th><th scope="col">Strict NES</th><th scope="col">Answered NES</th><th scope="col">Median attempt</th></tr></thead><tbody id="gpt-full-rows"></tbody></table></div>
+    <p class="note" id="gpt-full-timing"></p>
+    <details>
+      <summary>Paired differences by group</summary>
+      <p class="note">Each gap subtracts the comparator’s score from Sol’s on the same pages. Intervals are in percentage points.</p>
+      <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Comparator</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th></tr></thead><tbody id="gpt-full-pairs"></tbody></table></div>
+    </details>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr-full.md">Measurement card and complete group scores</a> · <a href="#gpt-subscription-ocr">Original balanced sample</a></p>
   </section>
 
   <section class="panel" id="vision-language-auto" hidden>
@@ -91846,6 +91859,31 @@ if (subscription) {
     document.getElementById('gpt-subscription-pairs').hidden = false;
   }
   document.getElementById('gpt-subscription-ocr').hidden = false;
+}
+const fullSubscription = DATA.gpt_subscription_ocr_full;
+if (fullSubscription) {
+  const results = fullSubscription.public;
+  const percent = value => value == null ? '–' : (100 * value).toFixed(2) + '%';
+  const point = value => (value >= 0 ? '+' : '') + (100 * value).toFixed(2);
+  const gap = pair => pair ? point(pair.delta) + ' (' + point(pair.lo) + ' to ' + point(pair.hi) + ')' : '–';
+  const appendRow = (id, values) => {
+    const row = document.getElementById(id).insertRow();
+    for (const value of values) row.insertCell().textContent = value;
+  };
+  for (const [key, stats] of Object.entries(results.routes)) {
+    appendRow('gpt-full-rows', [fullSubscription.models[key], stats.answered + ' / ' + stats.attempted,
+      percent(stats.strict_nes), percent(stats.answered_nes), stats.median_seconds.toFixed(1) + ' s']);
+  }
+  for (const [group, stats] of [['All available', results], ...Object.entries(results.strata)]) {
+    for (const [key, pair] of Object.entries(stats.pairs)) {
+      appendRow('gpt-full-pairs', [STRATUM_NAMES[group] || group, fullSubscription.models[key], pair.strict.n,
+        gap(pair.strict), pair.both_answered?.n || 0, gap(pair.both_answered)]);
+    }
+  }
+  const elapsed = (fullSubscription.timing.batch_wall_seconds / 60).toFixed(1);
+  document.getElementById('gpt-full-timing').textContent =
+    fullSubscription.timing.batches_logged + ' logged continuation batches took ' + elapsed + ' minutes elapsed, including concurrent reads.';
+  document.getElementById('gpt-subscription-ocr-full').hidden = false;
 }
 const claudeGateway = DATA.claude_gateway_ocr;
 if (claudeGateway) {

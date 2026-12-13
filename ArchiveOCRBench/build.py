@@ -139,6 +139,7 @@ TIME_LFL = RESULTS / "ocr-time-like-for-like.json"    # W46.ocr-time-like-for-li
 OPEN_SWEEP = HERE / "data" / "open-sweep-20261019.json"  # the open-model sweep's receipts (hand-entered, sourced)
 FAMILY_RERUN = PUBLIC / "family-coverage-rerun-20261130.json"
 GPT_SUBSCRIPTION_OCR = RESULTS / "gpt-subscription-ocr.json"
+GPT_SUBSCRIPTION_OCR_FULL = RESULTS / "gpt-subscription-ocr-full.json"
 GPT_OCR_ASTRA_TERRA = RESULTS / "gpt-ocr-astra-terra.json"
 CLAUDE_GATEWAY_OCR = RESULTS / "gateway-gpt-claude.json"
 FAMILY_RUNS = {
@@ -1245,7 +1246,16 @@ def ocr_scorers():
             "nes": public_run["strict_nes"], "nes_answered": public_run["answered_nes"],
             "note": "Strict NES. See the measurement card below.",
         })
-        out["public895"].sort(key=lambda row: -row["nes"])
+    if GPT_SUBSCRIPTION_OCR_FULL.exists():
+        full = json.loads(GPT_SUBSCRIPTION_OCR_FULL.read_text())["public"]
+        sol = full["routes"]["gpt"]
+        out["public895"].append(dict.fromkeys(SCORER_FIELDS) | {
+            "route": "GPT-6.2 Sol (low)", "family": "ChatGPT subscription",
+            "n": sol["attempted"], "ok": sol["answered"],
+            "nes": sol["strict_nes"], "nes_answered": sol["answered_nes"],
+            "note": "Strict NES. See the full public comparison and measurement card.",
+        })
+    out["public895"].sort(key=lambda row: -row["nes"])
     out["chaos"] = json.loads(CHAOS.read_text()) if CHAOS.exists() else None
     if TRUTH_BIAS.exists():
         tb = json.loads(TRUTH_BIAS.read_text())
@@ -2432,6 +2442,8 @@ def main():
              "licence_freed_rest": licence_freed_rest()}
     if GPT_SUBSCRIPTION_OCR.exists():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
+    if GPT_SUBSCRIPTION_OCR_FULL.exists():
+        built["gpt_subscription_ocr_full"] = json.loads(GPT_SUBSCRIPTION_OCR_FULL.read_text())
     if GPT_OCR_ASTRA_TERRA.exists():
         built["gpt_ocr_astra_terra"] = json.loads(GPT_OCR_ASTRA_TERRA.read_text())
     note_link_pilot = RESULTS / "gpt-note-link-vlm-pilot.json"

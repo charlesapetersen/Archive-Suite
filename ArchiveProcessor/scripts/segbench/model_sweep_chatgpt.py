@@ -118,10 +118,16 @@ class Codex:
         return self
 
     async def __aexit__(self, *_):
-        if self.process.returncode is None:
-            self.process.terminate()
-        await self.process.wait()
-        self.scratch.cleanup()
+        try:
+            self.process.stdin.close()
+            try:
+                await asyncio.wait_for(self.process.wait(), timeout=5)
+            except TimeoutError:
+                if self.process.returncode is None:
+                    self.process.kill()
+                await self.process.wait()
+        finally:
+            self.scratch.cleanup()
 
     async def send(self, value):
         self.process.stdin.write((json.dumps(value) + "\n").encode())

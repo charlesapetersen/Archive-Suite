@@ -203,18 +203,33 @@ async def collect_full(root, limit, batches, workers):
                 batch = pending[start:start + limit]
                 started = time.monotonic()
                 try:
-                    for offset in range(0, len(batch), workers):
-                        await guard.check_usage(included_only=True)
-                        wave = batch[offset:offset + workers]
-                        outcomes = await asyncio.gather(*(asyncio.to_thread(read, job, source)
-                                                          for job, source in wave), return_exceptions=True)
-                        for outcome in outcomes:
-                            if isinstance(outcome, BaseException):
-                                if 'Subscription limit' in str(outcome):
-                                    await guard.check_usage(included_only=True)
-                                raise outcome
+                    await collect_batch(guard, read, batch, workers)
                 finally:
                     print(f'895: batch wall time {time.monotonic() - started:.1f} s', flush=True)
+
+
+async def collect_batch(guard, read, batch, workers):
+    in_flight = set()
+    next_job = 0
+    try:
+        while next_job < len(batch) or in_flight:
+            slots = min(workers - len(in_flight), len(batch) - next_job)
+            if slots:
+                await guard.check_usage(included_only=True)
+                if not any(task.done() for task in in_flight):
+                    for job, source in batch[next_job:next_job + slots]:
+                        in_flight.add(asyncio.create_task(asyncio.to_thread(read, job, source)))
+                    next_job += slots
+            done, in_flight = await asyncio.wait(in_flight, return_when=asyncio.FIRST_COMPLETED)
+            outcomes = [task.exception() for task in done]
+            for outcome in outcomes:
+                if outcome is not None:
+                    if 'Subscription limit' in str(outcome):
+                        await guard.check_usage(included_only=True)
+                    raise outcome
+    finally:
+        if in_flight:
+            await asyncio.gather(*in_flight, return_exceptions=True)
 
 
 def prepare_full():
