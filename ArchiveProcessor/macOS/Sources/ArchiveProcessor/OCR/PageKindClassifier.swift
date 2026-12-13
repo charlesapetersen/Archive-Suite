@@ -108,16 +108,16 @@ extension PageKind {
 enum PageKindClassifier {
     /// The page's kind, or nil when it cannot be told here (no weights, Vision older than macOS 26, a feature print
     /// of another length, an unreadable image). nil means "unknown": the page keeps the run's model. `properties` are
-    /// the image file's (its camera tags tell a photograph) and `tags` its Finder tags (`PageKind.detect`).
-    static func classify(_ image: CGImage, properties: [CFString: Any]? = nil, tags: [String] = [],
+    /// the image file's camera metadata, which tells whether it is a photograph.
+    static func classify(_ image: CGImage, properties: [CFString: Any]? = nil,
                          model: PageKindModel? = PageKindModel.bundled) async -> PageKind? {
-        await classify(image, page: nil, properties: properties, tags: tags, model: model)
+        await classify(image, page: nil, properties: properties, model: model)
     }
 
     /// `page` is the image file `image` was loaded from upright: its Vision passes (the signals and the newspaper
-    /// reading, neither of which depends on the model or the tags) are shared with every other classification of the
+    /// reading, neither of which depends on the model) are shared with every other classification of the
     /// same unchanged file (W49.proc-vision-page-cache; the pre-run classification and the newspaper reader both ask).
-    private static func classify(_ image: CGImage, page: URL?, properties: [CFString: Any]?, tags: [String],
+    private static func classify(_ image: CGImage, page: URL?, properties: [CFString: Any]?,
                                  model: PageKindModel?) async -> PageKind? {
         guard let model else { return nil }
         let measured: PageKindSignals? = if let page {
@@ -147,18 +147,17 @@ enum PageKindClassifier {
             }
             newspaper = read == true
         }
-        return PageKind.detect(classified: call, newspaper: newspaper, tags: tags,
+        return PageKind.detect(classified: call, newspaper: newspaper,
                                photographed: EnginePageKind.isPhotograph(image, properties: properties))
     }
 
-    /// An image file's kind: the image upright, its camera tags and its Finder tags. A PDF's page is classified from
-    /// its rendered image with `classify` (no camera or Finder tags of its own).
+    /// An image file's kind: the image upright and its camera metadata. A PDF's page is classified from
+    /// its rendered image with `classify`.
     static func classify(url: URL, model: PageKindModel? = PageKindModel.bundled) async -> PageKind? {
         guard let image = loadImage(url) else { return nil }
         let properties = CGImageSourceCreateWithURL(url as CFURL, nil)
             .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
-        return await classify(image, page: url, properties: properties,
-                              tags: (try? MacOSTagger.readTags(from: url)) ?? [], model: model)
+        return await classify(image, page: url, properties: properties, model: model)
     }
 
     /// The image at the given path at its own size, upright by its EXIF orientation (as the bench loads it).

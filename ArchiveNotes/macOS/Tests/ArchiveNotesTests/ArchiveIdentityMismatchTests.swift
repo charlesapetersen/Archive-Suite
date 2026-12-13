@@ -14,18 +14,16 @@ import ArchiveNotesCore
 @MainActor
 @Suite("A replaced archive folder is refused for the original archive's links (S-170)")
 struct ArchiveIdentityMismatchTests {
-    private let relative = "Archival Photos/Hoover Institution Archives/Glotzer Papers/Box 17/0002.pdf"
+    private let relative = "Hoover Institution Archives/Glotzer Papers/Box 17/0002.pdf"
 
     /// A marked root with one inky PDF and a container file, so preview, thumbnail, location line and
     /// Zotero sources all have something to read.
     private func makeRoot(at root: URL, name: String) throws -> RootMarker {
-        let box = root.appendingPathComponent(ContainerLookup.mainDirectoryName, isDirectory: true)
-            .appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17", isDirectory: true)
+        let box = root.appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17", isDirectory: true)
         try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
         let marker = RootMarker(guid: UUID(), name: name, kind: .reader, createdAt: Date())
         try JSONEncoder().encode(marker).write(to: root.appendingPathComponent(RootMarker.filename), options: .atomic)
-        let main = root.appendingPathComponent(ContainerLookup.mainDirectoryName, isDirectory: true)
-        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .collection, .box]), root: main,
+        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .collection, .box]), root: root,
                                              expecting: nil)
         try ContainerFileStore.write(ContainerFile(runs: [ContainerRun(start: "0001.pdf", level: .folder, fields:
             ContainerFieldSet([.folder: ContainerValue("Folder 8", source: .user)]))]), directory: box, expecting: nil)

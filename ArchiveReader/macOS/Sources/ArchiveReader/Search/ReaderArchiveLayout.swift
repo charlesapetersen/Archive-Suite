@@ -1,15 +1,11 @@
 import Foundation
 import ArchiveCore
 
-/// The single granted folder that contains the PDF archive and its JPEG partner subtree.
+/// The single folder the user granted to Reader.
 ///
-/// Reader's bookmark must cover the common parent: a bookmark for `Archival Photos` alone cannot open
-/// its sibling `Archival Photos JPEGS`. The caller still scans the granted parent through the normal
-/// Reader pipeline; this value only identifies the MAIN tree used for stem/context matching.
+/// Closed Beta no longer assigns meaning to a folder name or searches for a companion tree by name.
+/// Explicit source links remain usable because they carry their own relative path.
 struct ReaderArchiveLayout: Equatable, Sendable {
-    static let mainDirectoryName = "Archival Photos"
-    static let jpegDirectoryName = "Archival Photos JPEGS"
-
     let grantedRoot: URL
     let mainRoot: URL
     let jpegRoot: URL
@@ -17,16 +13,9 @@ struct ReaderArchiveLayout: Equatable, Sendable {
 
     init(grantedRoot: URL) {
         self.grantedRoot = grantedRoot
-        let mainCandidate = grantedRoot.appendingPathComponent(Self.mainDirectoryName, isDirectory: true)
-        var isDirectory: ObjCBool = false
-        let values = try? mainCandidate.resourceValues(forKeys: [.isSymbolicLinkKey])
-        let containsMainTree = values?.isSymbolicLink == false
-            && FileManager.default.fileExists(atPath: mainCandidate.path, isDirectory: &isDirectory)
-            && isDirectory.boolValue
-        mainRoot = containsMainTree ? mainCandidate : grantedRoot
-        jpegRoot = grantedRoot.appendingPathComponent(Self.jpegDirectoryName, isDirectory: true)
-        needsCommonParentGrant = grantedRoot.lastPathComponent == Self.mainDirectoryName
-            || grantedRoot.lastPathComponent == Self.jpegDirectoryName
+        mainRoot = grantedRoot
+        jpegRoot = grantedRoot
+        needsCommonParentGrant = false
     }
 
     static func isSupportedImage(_ pathExtension: String) -> Bool {

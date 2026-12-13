@@ -218,15 +218,11 @@ colour is the user's choice.**
   each none (the default for a new user) or one of Finder's seven; the chosen colour is written as the
   label beside the token. The Reader's list marker uses its own Options ▸ Item types colour per type, or
   the type's name when none. No app names the type by a colour.
-- **Material made before the tokens.** Before this change the Processor marked the type only with the
-  label (Red = 6 a box, Purple = 3 a folder); on the owner's 5,000-file sample 75 files carry Red and 186
-  Purple, and none a `Box` or `Folder` tag. The Reader keeps, per archive root (app-side, keyed by the
-  root's preference GUID, never in the corpus), which colour meant which type, asked once when a root is
-  chosen and changeable in Options; `DocumentTags.parse(…, colours:)` reads a type from the label through
-  it (`itemTypeFromColour`). The token wins over the colour. Setting a type in the Reader writes the token
-  and clears a label that still reads as another type under that setting, so the file reads as asked;
-  clearing the type clears such a label too. No migration is written: no app output is kept (owner,
-  2026-08-01), and the pre-app corpus is read through the setting rather than rewritten.
+- **Material made before the tokens.** A legacy archive may carry only a Finder label (for example Red or
+  Purple) on an older marker photo. A colour alone is not a type in Reader: it remains display metadata until
+  the adoption tool's reviewed conversion records an explicit `Box` or `Folder` token. `DocumentTags.parse(…, colours:)`
+  remains available to that conversion and to the shared marker-reading primitives, but Reader's normal archive
+  scan uses `.none` and has no per-root colour-to-type preset. No migration is written by the apps.
 - **One vocabulary with the page kinds.** The item type says what a whole file is (a label photo, not a
   document); it is the file-level form of the Classification's `Box` / `Folder`, while `Document Start` /
   `Continuation` say where a document's pages begin and stay page-level. **Kind** (W44, per text page:
@@ -400,9 +396,9 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
 - **Kind (W44.reocr-spec)** is per text page, independent of segmentation Classification. Exact IDs:
   `handwritten`, `typewritten`, `printed`, `forms`; labels Handwritten, Typewritten, Printed, Form or table.
   New output writes the explicit person's choice when supplied to `PDFGenerator.generate(pageKind:)`,
-  otherwise the stored reading kind (`pageReader.readingKind` for a tagged clipping, else `pageReader.kind`),
-  otherwise a validated imported kind. A Clippings Finder tag marks layout. Its PDF Kind
-  keeps the classifier's hand (owner walkthrough, 2026-11-13, option (c)). The four IDs and Reader parser
+  otherwise the stored reading kind (`pageReader.readingKind`, when present, else `pageReader.kind`),
+  otherwise a validated imported kind. Personal Finder tags are not read as page-kind evidence; layout
+  recognition is a classifier concern. The four IDs and Reader parser
   are unchanged. A known classifier kind is written even when it did not change the reader. Missing, invalid (including imported
   `mixed`), repeated or conflicting Kind is unknown, with Core diagnostics; absence is never guessed
   printed. Newspaper/register/script attributes belong to settings, not new Kind IDs. No new classifier

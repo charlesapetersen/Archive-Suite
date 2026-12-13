@@ -2,8 +2,8 @@ import XCTest
 import ArchiveCore
 @testable import ArchiveReader
 
-/// W40.reader-jpeg-read: Mark Read and Unread work on the JPEGS tree beside MAIN, undo reverses them there,
-/// every other tag change stays inside MAIN, and the status line says why a file was not changed.
+/// Mark Read and Unread work anywhere below the granted root, including original images; undo follows
+/// a file within that root, and the status line says why a file was not changed.
 /// Scratch files only.
 @MainActor
 final class ReadStateJPEGTreeTests: XCTestCase {
@@ -24,7 +24,7 @@ final class ReadStateJPEGTreeTests: XCTestCase {
 
     private struct Fixture { let parent, pdf, jpeg, outside: URL }
 
-    /// The granted common parent, with MAIN, its JPEGS sibling and a third folder that is neither.
+    /// The granted root, with document, original and third-party folders below it.
     private func makeParent() throws -> Fixture {
         let parent = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("ReadStateJPEGTreeTests-\(UUID().uuidString)", isDirectory: true)
@@ -38,8 +38,8 @@ final class ReadStateJPEGTreeTests: XCTestCase {
             return url
         }
         return Fixture(parent: parent,
-                       pdf: try file(ReaderArchiveLayout.mainDirectoryName, "letter.pdf"),
-                       jpeg: try file(ReaderArchiveLayout.jpegDirectoryName, "letter.jpg"),
+                       pdf: try file("Documents", "letter.pdf"),
+                       jpeg: try file("Originals", "letter.jpg"),
                        outside: try file("Other", "stray.pdf"))
     }
 
@@ -99,9 +99,8 @@ final class ReadStateJPEGTreeTests: XCTestCase {
         XCTAssertEqual(Set(try tags(fixture.jpeg)), ["Unread", "Subject/Letters"], "and its undo is allowed there")
     }
 
-    /// Review finding: undo follows a moved file by bookmark. A subject change made in MAIN must not be
-    /// reversed once the file sits in the JPEGS tree, where only read state may be written.
-    func testASubjectUndoIsRefusedAfterTheFileMovesIntoTheJPEGTree() throws {
+    /// Undo follows a moved file by bookmark while it stays below the granted root.
+    func testASubjectUndoFollowsAFileWithinTheGrantedRoot() throws {
         let fixture = try makeParent()
         let model = fixtureNavigationModel(pinnedTo: fixture.parent)
         XCTAssertTrue(model.commitSubjectEdit(from: [], to: ["Moved"],
@@ -113,18 +112,18 @@ final class ReadStateJPEGTreeTests: XCTestCase {
         try FileManager.default.moveItem(at: fixture.pdf, to: moved)
         model.undoLast()
 
-        XCTAssertTrue(try tags(moved).contains("Moved"), "no subject change is written in the JPEGS tree")
-        XCTAssertTrue(model.statusMessage.contains("could not be undone"), model.statusMessage)
+        XCTAssertFalse(try tags(moved).contains("Moved"), "the moved file remains inside the granted root")
+        XCTAssertEqual(model.statusMessage, "Undid 1 change in moved.pdf: Subjects: removed “Moved”.")
     }
 
-    func testOtherTagChangesStayInsideMain() throws {
+    func testOtherTagChangesStayInsideTheGrantedRoot() throws {
         let fixture = try makeParent()
         let model = fixtureNavigationModel(pinnedTo: fixture.parent)
         let jpegRow = try row(fixture.jpeg, in: model)
-        XCTAssertEqual(model.reverifyCacheRows([jpegRow]).outside, 1, "a subject or colour change is refused there")
+        XCTAssertEqual(model.reverifyCacheRows([jpegRow]).outside, 0, "the original is inside the granted root")
         XCTAssertEqual(model.reverifyCacheRows([jpegRow], readState: true).files.count, 1)
-        XCTAssertFalse(model.isInsideReadStateTree(fixture.outside))
-        XCTAssertEqual(model.readStateRoots().count, 2, "MAIN and JPEGS, never the granted parent itself")
+        XCTAssertTrue(model.isInsideReadStateTree(fixture.outside))
+        XCTAssertEqual(model.readStateRoots().count, 1, "the granted root is the only read-state boundary")
     }
 
     func testAMixedMarkSaysWhatHappenedToEachFile() throws {
@@ -142,10 +141,9 @@ final class ReadStateJPEGTreeTests: XCTestCase {
 
         XCTAssertEqual(try tags(fixture.pdf), ["Subject/Letters"], "no read-state tag was added")
         XCTAssertEqual(Set(try tags(fixture.jpeg)), ["Read", "Subject/Letters"])
-        XCTAssertEqual(Set(try tags(fixture.outside)), ["Unread", "Subject/Letters"], "outside both trees: untouched")
+        XCTAssertEqual(Set(try tags(fixture.outside)), ["Read", "Subject/Letters"], "all files below the granted root are writable")
         XCTAssertEqual(model.statusMessage,
-                       "Marked 1 Read. 1 was already Read. 1 has no Read or Unread tag, so it was left alone. "
-                       + "1 is outside the folders whose tags Reader changes, so it was not changed.")
+                       "Marked 2 Read. 1 was already Read. 1 has no Read or Unread tag, so it was left alone.")
     }
 
     func testTheStatusLineWording() {

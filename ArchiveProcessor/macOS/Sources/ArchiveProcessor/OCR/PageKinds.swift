@@ -5,7 +5,7 @@ import ProcessorCore
 
 /// The app's one list of page kinds (W42.int-s3, Stage 3 of `execution-plans/integration/00-plan.md`; the rules are
 /// Phase 4's, `execution-plans/processing-review/13-stage-rules/10-kinds-and-routing.md`). The classifier, the
-/// newspaper rule, the Finder tags, the collection interview, routing and the PDF header all speak it.
+/// newspaper rule, the collection interview, routing and the PDF header all speak it.
 ///
 /// Measured per kind in `segbench-results/page-kinds.md` (`scripts/segbench/page_kinds.py`), pinned by
 /// `scripts/test-ocr-page-kind.sh`. Raw values are the settings layer's mix keys and the model guide's kind ids.
@@ -73,20 +73,6 @@ extension PageKindName {
         }
     }
 
-    /// The kind a source file's Finder tags give it, the corpus's own labels: Handwritten, Clippings and Statistics
-    /// (1,304 Statistics, 1,140 Clippings and 286 Handwritten among the corpus photographs' tags). Statistics are
-    /// tables, so forms. Matched without case; a tag's colour suffix (`Name\n6`) is ignored. Clippings wins so its
-    /// layout identity survives other tags; Handwritten then wins over Statistics for an unsure classifier call.
-    /// These labels do not establish confidence or override a sure classifier's reading kind.
-    static func fromFinderTags(_ tags: [String]) -> PageKindName? {
-        let names = Set(tags.map { ($0.split(separator: "\n").first.map(String.init) ?? $0)
-            .trimmingCharacters(in: .whitespaces).lowercased() })
-        if names.contains("clippings") || names.contains("clipping") { return .clippings }
-        if names.contains("handwritten") { return .handwritten }
-        if names.contains("statistics") { return .forms }
-        return nil
-    }
-
     /// A label for any settings mix key, including one not in the list.
     static func label(_ key: String) -> String { PageKindName(rawValue: key)?.label ?? key }
 }
@@ -99,8 +85,6 @@ struct PageKind: Codable, Sendable, Equatable {
         case classifier
         /// The shape of the engine's reading of the page (`EnginePageKind.readNewspaper`).
         case layout
-        /// The source file's Finder tags (`PageKindName.fromFinderTags`).
-        case finderTag = "finder_tag"
     }
 
     let kind: PageKindName
@@ -136,22 +120,11 @@ struct PageKind: Codable, Sendable, Equatable {
     var routingKind: PageKindName { (readingKind ?? kind).routingKind }
     var headerKind: OCRPageKind? { (readingKind ?? kind).headerKind }
 
-    /// Owner, 2026-11-13 walkthrough (c): the classifier picks the reader. Clippings marks the layout kind only;
-    /// Handwritten and Statistics break an unsure call, without lifting its probability over the routing floor.
-    /// Otherwise the newspaper rule then the classifier stand. No classifier (missing weights, an older macOS,
-    /// unreadable image) still gives no kind, whatever the tags, so the run keeps its model.
-    static func detect(classified: PageKind?, newspaper: Bool, tags: [String], photographed: Bool) -> PageKind? {
+    /// The classifier picks the reader. The newspaper shape rule may replace a printed classifier call;
+    /// otherwise the classifier stands. No classifier (missing weights, an older macOS, unreadable image)
+    /// still gives no kind, so the run keeps its model.
+    static func detect(classified: PageKind?, newspaper: Bool, photographed: Bool) -> PageKind? {
         guard let classified else { return nil }
-        if let tagged = PageKindName.fromFinderTags(tags) {
-            if tagged == .clippings {
-                return PageKind(kind: .clippings, confidence: classified.confidence, source: .finderTag,
-                                photographed: photographed, readingKind: classified.kind)
-            }
-            if classified.confidence < PageKindRouting.minimumConfidence {
-                return PageKind(kind: tagged, confidence: classified.confidence, source: .finderTag,
-                                photographed: photographed)
-            }
-        }
         if newspaper {
             return PageKind(kind: .newspapers, confidence: 1, source: .layout, photographed: photographed)
         }
@@ -171,7 +144,6 @@ struct PageKind: Codable, Sendable, Equatable {
         switch source {
         case .classifier: how = "\(Int((confidence * 100).rounded()))%"
         case .layout: how = "by its columns"
-        case .finderTag: how = "Finder tag"
         }
         return "\(kind.label) (\(how))" + (photographed ? ", photographed" : "")
     }

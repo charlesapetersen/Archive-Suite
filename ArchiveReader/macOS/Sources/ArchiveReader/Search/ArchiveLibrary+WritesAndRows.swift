@@ -62,33 +62,19 @@ extension ArchiveLibrary {
 
     /// Set the root's colours and re-read every listed row's type through them. Reads nothing from disk:
     /// each row's raw tags and label are re-parsed as they are.
-    func setRootItemTypeColours(_ colours: ItemTypeColors) {
-        guard rootItemTypeColours != colours else { return }
-        rootItemTypeColours = colours
-        guard !usesCatalogue, !files.isEmpty else { return }
-        commit(files.map { f in
-            (f.path, ArchiveFile(url: f.url, name: f.name, fileType: f.fileType,
-                                 tags: parse(f.tags.raw, f.tags.labelNumber),
-                                 contentModified: f.contentModified,
-                                 contentIdentity: f.contentIdentity, isDataless: f.isDataless,
-                                 provenance: f.provenance))
-        })
-    }
-
     private func parse(_ raw: [String], _ labelNumber: Int?) -> DocumentTags {
-        DocumentTags.parse(raw: raw, labelNumber: labelNumber, colours: rootItemTypeColours)
+        DocumentTags.parse(raw: raw, labelNumber: labelNumber)
     }
 
     func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?) -> ArchiveFile {
-        Self.row(entry, tagNames: tagNames, labelNumber: labelNumber, colours: rootItemTypeColours)
+        Self.row(entry, tagNames: tagNames, labelNumber: labelNumber)
     }
 
-    static func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?,
-                    colours: ItemTypeColors = .none) -> ArchiveFile {
+    static func row(_ entry: CorpusEntry, tagNames: [String], labelNumber: Int?) -> ArchiveFile {
         ArchiveFile(url: entry.url,
                     name: entry.url.lastPathComponent,
                     fileType: shortType(uti: entry.contentTypeIdentifier, url: entry.url),
-                    tags: DocumentTags.parse(raw: tagNames, labelNumber: labelNumber, colours: colours),
+                    tags: DocumentTags.parse(raw: tagNames, labelNumber: labelNumber),
                     // `.contentModificationDateKey`, deliberately: a Finder-tag write changes ctime,
                     // not mtime, so this is the right key for the content-index freshness check and
                     // the wrong one for detecting a tag change (plan §5.12).

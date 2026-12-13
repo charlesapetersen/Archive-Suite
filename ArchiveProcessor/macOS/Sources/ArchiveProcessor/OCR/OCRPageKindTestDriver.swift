@@ -357,16 +357,8 @@ enum OCRPageKindTestDriver {
             check("9 parity pages classified (\(lines.count))", !lines.isEmpty)
         }
 
-        // 10. The one list (W42.int-s3): Finder tags, the newspaper rule, the precedence, routing and the header.
-        check("10 the corpus's tags: Handwritten, Clippings, Statistics; case and colour suffix ignored",
-              PageKindName.fromFinderTags(["handwritten\n6"]) == .handwritten
-              && PageKindName.fromFinderTags(["Clippings"]) == .clippings
-              && PageKindName.fromFinderTags(["STATISTICS", "Q2"]) == .forms
-              && PageKindName.fromFinderTags(["Regis McKenna", "Q1"]) == nil)
-        check("10 a clipping keeps its layout identity with other tags; otherwise Handwritten wins over Statistics",
-              PageKindName.fromFinderTags(["Statistics", "Clippings", "Handwritten"]) == .clippings
-              && PageKindName.fromFinderTags(["Statistics", "Handwritten"]) == .handwritten
-              && PageKindName.fromFinderTags(["Statistics", "Clippings"]) == .clippings)
+        // 10. The one list (W42.int-s3): the newspaper rule, routing and the header. Finder tags are
+        // deliberately not an input to page-kind detection; adoption handles historical labels.
         func pageLines(_ n: Int, width: Double, text: String = "word word") -> [PageLine] {
             (0..<n).map { i in PageLine(text: text, box: CGRect(x: 0.1, y: Double(i) / Double(n + 1), width: width,
                                                                  height: 0.002), confidence: 0.9) }
@@ -381,18 +373,17 @@ enum OCRPageKindTestDriver {
               !EnginePageKind.isNewspaper(lines: pageLines(700, width: 0.1, text: "a b"))
               && EnginePageKind.shape(of: pageLines(10, width: 0.3, text: "abcd")).lines == 10)
         let typed = PageKind(kind: .typewritten, confidence: 0.6)
-        check("10 a Clippings tag keeps the kind, classifier hand and confidence even beside a newspaper call",
-              PageKind.detect(classified: typed, newspaper: true, tags: ["Clippings"], photographed: true)
-              == PageKind(kind: .clippings, confidence: 0.6, source: .finderTag, photographed: true,
-                          readingKind: .typewritten))
+        check("10 a newspaper call wins over the classifier without Finder-tag input",
+              PageKind.detect(classified: typed, newspaper: true, photographed: true)
+              == PageKind(kind: .newspapers, confidence: 1, source: .layout, photographed: true))
         check("10 the newspaper call wins over the classifier's print call",
-              PageKind.detect(classified: typed, newspaper: true, tags: [], photographed: false)
+              PageKind.detect(classified: typed, newspaper: true, photographed: false)
               == PageKind(kind: .newspapers, confidence: 1, source: .layout))
         check("10 otherwise the classifier's call stands, photographed carried as a second axis",
-              PageKind.detect(classified: typed, newspaper: false, tags: ["Q2"], photographed: true)
+              PageKind.detect(classified: typed, newspaper: false, photographed: true)
               == PageKind(kind: .typewritten, confidence: 0.6, source: .classifier, photographed: true))
-        check("10 no classifier call (weights failed, older macOS): no kind, whatever the tags say",
-              PageKind.detect(classified: nil, newspaper: true, tags: ["Handwritten"], photographed: false) == nil)
+        check("10 no classifier call (weights failed, older macOS): no kind",
+              PageKind.detect(classified: nil, newspaper: true, photographed: false) == nil)
         check("10 only a page called printed is read for the newspaper call",
               PageKind.readsForNewspaper(PageKind(kind: .printed, confidence: 0.5))
               && !PageKind.readsForNewspaper(typed) && !PageKind.readsForNewspaper(PageKind(kind: .forms, confidence: 0.9))
@@ -409,17 +400,14 @@ enum OCRPageKindTestDriver {
         for tag in ["Statistics", "Handwritten"] {
             for confidence in [0.79, 0.8, 0.95] {
                 let classified = PageKind(kind: .printed, confidence: confidence)
-                let tagged = PageKind.detect(classified: classified, newspaper: false, tags: [tag], photographed: false)
-                let expected: PageKindName = tag == "Statistics" ? .forms : .handwritten
-                check("10 \(tag) at \(confidence): changes only an unsure kind and never lifts its confidence",
-                      tagged?.kind == (confidence < 0.8 ? expected : .printed)
-                      && tagged?.source == (confidence < 0.8 ? .finderTag : .classifier)
-                      && tagged?.confidence == confidence
-                      && route(tagged) == (confidence < 0.8 ? choose(.printed, confidence) : choose(.printed)))
+                let detected = PageKind.detect(classified: classified, newspaper: false, photographed: false)
+                check("10 historical \(tag) at \(confidence) is ignored by page-kind detection",
+                      detected == classified && detected?.source == .classifier
+                      && route(detected) == choose(.printed, confidence))
             }
-            check("10 a sure newspaper call is unchanged by \(tag)",
+            check("10 a sure newspaper call is unchanged by historical \(tag)",
                   PageKind.detect(classified: PageKind(kind: .printed, confidence: 0.9), newspaper: true,
-                                  tags: [tag], photographed: false)
+                                  photographed: false)
                   == PageKind(kind: .newspapers, confidence: 1, source: .layout))
         }
         // Distinct picks: only the handwritten kind's is used (the two-way split); every other hand keeps the run's model.
@@ -434,39 +422,38 @@ enum OCRPageKindTestDriver {
         let distinctAvailable = Set(distinctModels.map(cand))
         for (hand, expected) in zip(PageKindName.classifierKinds, distinctModels) {
             let clipping = PageKind.detect(classified: PageKind(kind: hand, confidence: 0.9), newspaper: false,
-                                           tags: ["Clippings"], photographed: false)
+                                           photographed: false)
             let pick = PageKindRouting.choose(kind: clipping, guidance: distinctGuide, available: distinctAvailable,
                                               runDefault: runDefault)
             let want = hand == .handwritten ? cand(expected) : runDefault
             check("10 clipping \(hand.rawValue) reaches \(hand == .handwritten ? "its distinct fixture reader" : "the run's model")",
                   pick.provider == want.provider && pick.modelID == want.modelID)
         }
-        // Scratch JPEG -> real OCR seam -> Codable record -> generated two-page PDF. The semantic kind stays
-        // clippings for layout. Every classifier hand keeps its own reader and four-kind header.
+        // Scratch JPEG -> real OCR seam -> Codable record -> generated two-page PDF. Every classifier hand keeps
+        // its own reader and four-kind header.
         await script.set(["anthropic": (200, claudeText), "generativelanguage": (200, geminiText),
                           "openrouter": (200, #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nFORM-TEXT"}}]}"#)])
         for hand in PageKindName.classifierKinds {
             let classified = PageKind(kind: hand, confidence: 0.95)
-            let clipping = PageKind.detect(classified: classified, newspaper: false,
-                                           tags: ["Statistics", "HANDWRITTEN", "Clippings\n6"], photographed: true)
+            let clipping = PageKind.detect(classified: classified, newspaper: false, photographed: true)
             let choice = route(clipping)
-            check("10 a tagged clipping classified \(hand.rawValue) takes that reader and header",
-                  clipping?.kind == .clippings && clipping?.routingKind == hand
+            check("10 a historical-tagged image classified \(hand.rawValue) takes that reader and header",
+                  clipping?.kind == hand && clipping?.routingKind == hand
                   && clipping?.headerKind == hand.headerKind && choice == route(classified))
             var plan = PageReaderPlan()
             plan.pages[PageReaderPlan.key(image)] = .init(kind: clipping, choice: choice)
             let planBack = (try? JSONEncoder().encode(plan)).flatMap { try? JSONDecoder().decode(PageReaderPlan.self, from: $0) }
-            check("10 clipping \(hand.rawValue) survives the frozen plan", planBack == plan)
+            check("10 classified \(hand.rawValue) survives the frozen plan", planBack == plan)
             let result = await ocr(image, planBack ?? .empty)
             let back = (try? JSONEncoder().encode(result)).flatMap { try? JSONDecoder().decode(OCRResult.self, from: $0) }
-            check("10 clipping \(hand.rawValue) records its layout kind and classifier hand through Codable",
-                  result.errorMessage == nil && result.text?.isEmpty == false && back?.pageReader == result.pageReader && result.pageReader?.kind == "clippings"
-                  && result.pageReader?.readingKind == hand
+            check("10 classified \(hand.rawValue) records its kind through Codable",
+                  result.errorMessage == nil && result.text?.isEmpty == false && back?.pageReader == result.pageReader && result.pageReader?.kind == hand.rawValue
+                  && result.pageReader?.readingKind == nil
                   && result.pageReader?.model == PageKindRouting.model(.init(provider: choice.provider, modelID: choice.modelID))?.displayName
-                  && TextLayerRule.kind(explicit: nil, result: result) == .clippings)
+                  && TextLayerRule.kind(explicit: nil, result: result) == hand)
             let pdf = root.appendingPathComponent("clipping-\(hand.rawValue).pdf")
             _ = try? PDFGenerator().generate(imageURL: image, result: back ?? result, model: claude, outputURL: pdf)
-            check("10 clipping \(hand.rawValue) writes its classifier's Kind to a scratch PDF",
+            check("10 classified \(hand.rawValue) writes its Kind to a scratch PDF",
                   PDFHeaderParser.extract(pdf)?.textPages.first?.header?.kind == hand.headerKind)
         }
         let handwrittenClipping = OCRResult(text: "fixture", classification: nil, errorMessage: nil, errorCode: nil,
@@ -476,14 +463,14 @@ enum OCRPageKindTestDriver {
             provider: .appleVision, model: claude, gateway: nil, localAgent: nil)
         check("10 entity safety keeps a clipping's classified handwriting on Vision text",
               entityInput.pageKinds == [.handwritten] && entityInput.textSource == .vision)
-        let unsureClipping = PageKind.detect(classified: typed, newspaper: false, tags: ["Clippings"], photographed: false)
-        check("10 an unsure clipping keeps the run's model, but an explicit reader still wins",
+        let unsureClipping = PageKind.detect(classified: typed, newspaper: false, photographed: false)
+        check("10 an unsure classified page keeps the run's model, but an explicit reader still wins",
               route(unsureClipping).reason == .uncertain
               && route(unsureClipping, override: cand(flash)).reason == .override)
         var unsurePlan = PageReaderPlan()
         unsurePlan.pages[PageReaderPlan.key(image)] = .init(kind: unsureClipping, choice: route(unsureClipping))
         let unsureResult = await ocr(image, unsurePlan)
-        check("10 an unsure clipping is read by the run's model and retains its classifier hand",
+        check("10 an unsure classified page is read by the run's model",
               unsureResult.pageReader?.reason == .uncertain && unsureResult.pageReader?.readingKind == .typewritten
               && unsureResult.text?.contains("CLAUDE-TEXT") == true)
         check("10 a run record from before the source and photographed fields still decodes",
@@ -499,15 +486,15 @@ enum OCRPageKindTestDriver {
         check("10 the file list says where a kind came from",
               PageKind(kind: .newspapers, confidence: 1, source: .layout, photographed: true).summary
               == "Whole newspaper page (by its columns), photographed"
-              && PageKind(kind: .handwritten, confidence: 1, source: .finderTag).summary == "Handwritten (Finder tag)")
+              && PageKind(kind: .handwritten, confidence: 1, source: .classifier).summary == "Handwritten (100%)")
 
         // 11. The measure (W42.int-s3): with OCRPAGEKIND_KINDS_LIST (rows `id <TAB> file <TAB> page [<TAB> tags]`),
-        // classify each page as the app does (an image file with its camera and Finder tags; a PDF page as the run
+        // classify each page as the app does (an image file with its camera metadata; a PDF page as the run
         // renders it) and write `id call source confidence classifier lines wideW photographed untagged seconds
         // engine_newspaper routing untagged_routing header classifier_confidence` rows to
-        // OCRPAGEKIND_KINDS_OUT, which `scripts/segbench/page_kinds.py` scores against the truth. A tags column
-        // ("; "-separated, the truth set's record of the original's tags) stands in for the xattr a cached copy lacks;
-        // `untagged` is the call with no tags at all. Every page gets the engine's newspaper reading here, for its
+        // OCRPAGEKIND_KINDS_OUT, which `scripts/segbench/page_kinds.py` scores against the truth. The optional tags
+        // column is retained in the frozen benchmark input for provenance but is ignored here. `untagged` is a
+        // compatibility output equal to the call. Every page gets the engine's newspaper reading here, for its
         // shape and its seconds; the call reads it only where the app would (`readsForNewspaper`).
         if let list = env["OCRPAGEKIND_KINDS_LIST"], let out = env["OCRPAGEKIND_KINDS_OUT"],
            let rows = try? String(contentsOfFile: list, encoding: .utf8) {
@@ -516,16 +503,14 @@ enum OCRPageKindTestDriver {
                 let f = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
                 guard f.count >= 3, let pageNumber = Int(f[2]) else { continue }
                 let url = URL(fileURLWithPath: f[1])
-                var image: CGImage?, properties: [CFString: Any]?, tags: [String] = []
+                var image: CGImage?, properties: [CFString: Any]?
                 if PageKindStore.isPDF(url) {
                     image = PDFDocument(url: url)?.page(at: pageNumber - 1).flatMap(PDFToImageConverter.renderPageImage)
                 } else {
                     image = PageKindClassifier.loadImage(url)
                     properties = CGImageSourceCreateWithURL(url as CFURL, nil)
                         .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
-                    tags = (try? MacOSTagger.readTags(from: url)) ?? []
                 }
-                if f.count >= 4, !f[3].isEmpty { tags = f[3].components(separatedBy: "; ") }
                 guard let image, let s = await PageKindClassifier.measure(image) else {
                     outRows.append("\(f[0])\tunread"); continue
                 }
@@ -541,8 +526,8 @@ enum OCRPageKindTestDriver {
                 let read = await Task.detached(priority: .utility) { EnginePageKind.readNewspaper(image) }.value
                 let seconds = Date().timeIntervalSince(started)
                 let news = PageKind.readsForNewspaper(call) && read?.isNewspaper == true
-                let k = PageKind.detect(classified: call, newspaper: news, tags: tags, photographed: photo)
-                let bare = PageKind.detect(classified: call, newspaper: news, tags: [], photographed: photo)
+                let k = PageKind.detect(classified: call, newspaper: news, photographed: photo)
+                let bare = k
                 outRows.append([f[0], k?.kind.rawValue ?? "unknown", k?.source.rawValue ?? "-",
                                 String(format: "%.12g", k?.confidence ?? 0), call?.kind.rawValue ?? "unknown",
                                 "\(read?.lines ?? -1)", String(format: "%.3f", read?.wideWidth ?? -1), photo ? "1" : "0",

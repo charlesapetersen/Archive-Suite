@@ -8,8 +8,8 @@ import ArchiveCore
 final class DocumentImageSourceTests: XCTestCase {
     func testOpeningAPDFTileLeavesTheJPEGAndShowsTheClickedScan() throws {
         let parent = FileManager.default.temporaryDirectory.appendingPathComponent("tile-jpeg-\(UUID())")
-        let main = parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName)
-        let jpegs = parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName)
+        let main = parent.appendingPathComponent("Documents")
+        let jpegs = parent.appendingPathComponent("Originals")
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: parent) }
@@ -34,24 +34,22 @@ final class DocumentImageSourceTests: XCTestCase {
         XCTAssertFalse(reader.isShowingJPEG)
         XCTAssertTrue(reader.displayedImagePage?.string?.contains("second scan") == true)
         XCTAssertEqual(preferences.source(rootGUID: target.preferenceGUID,
-                                          relativePath: "\(ReaderArchiveLayout.mainDirectoryName)/letter.pdf"), .jpeg,
+                                          relativePath: "Documents/letter.pdf"), .jpeg,
                        "opening a PDF tile leaves the saved source preference alone")
     }
 
-    func testLayoutUsesCommonParentAndRecognizesOldMainGrant() throws {
+    func testLayoutUsesTheGrantedFolderAsItsSingleRoot() throws {
         let parent = FileManager.default.temporaryDirectory
             .appendingPathComponent("reader-layout-\(UUID().uuidString)", isDirectory: true)
-        let main = parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
+        let main = parent.appendingPathComponent("Documents", isDirectory: true)
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: parent) }
 
         let layout = ReaderArchiveLayout(grantedRoot: parent)
-        XCTAssertEqual(layout.mainRoot, main)
-        XCTAssertEqual(layout.jpegRoot.lastPathComponent, ReaderArchiveLayout.jpegDirectoryName)
+        XCTAssertEqual(layout.mainRoot, parent)
+        XCTAssertEqual(layout.jpegRoot, parent)
         XCTAssertFalse(layout.needsCommonParentGrant)
-        XCTAssertTrue(ReaderArchiveLayout(grantedRoot: main).needsCommonParentGrant)
-        XCTAssertTrue(ReaderArchiveLayout(grantedRoot: layout.jpegRoot).needsCommonParentGrant,
-                      "selecting the JPEGS subtree alone must not make it Reader's writable MAIN")
+        XCTAssertFalse(ReaderArchiveLayout(grantedRoot: main).needsCommonParentGrant)
     }
 
     func testMainContainmentKeepsCanonicallyEquivalentPathsDistinct() {
@@ -85,8 +83,8 @@ final class DocumentImageSourceTests: XCTestCase {
     func testNoJPEGPartnerGivesTheReason() throws {
         let parent = FileManager.default.temporaryDirectory
             .appendingPathComponent("reader-jpeg-reason-\(UUID().uuidString)", isDirectory: true)
-        let main = parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegRoot = parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let main = parent.appendingPathComponent("Documents", isDirectory: true)
+        let jpegRoot = parent.appendingPathComponent("Originals", isDirectory: true)
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: parent) }
@@ -124,7 +122,7 @@ final class DocumentImageSourceTests: XCTestCase {
         XCTAssertTrue(outsideReason?.contains("not inside an open archive") == true, "\(outsideReason ?? "nil")")
 
         let (_, noFolder) = reason(target: target, index: nil)
-        XCTAssertTrue(noFolder?.contains(ReaderArchiveLayout.jpegDirectoryName) == true, "\(noFolder ?? "nil")")
+        XCTAssertTrue(noFolder?.contains("No linked JPEG originals") == true, "\(noFolder ?? "nil")")
 
         let (_, noFile) = reason(target: target, index: index([]))
         XCTAssertTrue(noFile?.contains("no file with this file's name") == true, "\(noFile ?? "nil")")
@@ -148,8 +146,8 @@ final class DocumentImageSourceTests: XCTestCase {
     func testNumberSharedWithOtherJPEGsIsNotAPartner() throws {
         let parent = FileManager.default.temporaryDirectory
             .appendingPathComponent("reader-jpeg-00114-\(UUID().uuidString)", isDirectory: true)
-        let main = parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegRoot = parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let main = parent.appendingPathComponent("Documents", isDirectory: true)
+        let jpegRoot = parent.appendingPathComponent("Originals", isDirectory: true)
         let box = main.appendingPathComponent("Cambridge/YUNG 2 8 Scans LLMed", isDirectory: true)
         try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: parent) }

@@ -90,7 +90,7 @@ enum CorpusConversionTool {
         let turn = clearWinner ? ranked[0] : 0
         let oriented = CIImage(cgImage: image).oriented(turns[turn])
         guard let upright = CIContext(options: [.useSoftwareRenderer: true]).createCGImage(oriented, from: oriented.extent),
-              let kind = await PageKindClassifier.classify(upright, tags: scan.tags, model: model) else {
+              let kind = await PageKindClassifier.classify(upright, model: model) else {
             return Call(kind: "unknown", confidence: 0, clockwise: turn * 90,
                         orientationUncertain: !clearWinner, photographed: false)
         }

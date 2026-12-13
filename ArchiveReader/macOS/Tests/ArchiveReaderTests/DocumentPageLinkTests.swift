@@ -313,12 +313,11 @@ final class DocumentPageLinkTests: XCTestCase {
         XCTAssertEqual(model.openViewerRequest, 0, "but opens no window — that is not what it asked for")
     }
 
-    /// W40.reader-jpeg-read: the owner marks JPEGs Read and Unread, so read state may be written in the JPEGS
-    /// tree under the common-parent grant; every other tag change still stays inside MAIN.
-    func testTagWritesStayInsideMainWhenTheGrantedRootContainsSiblingJPEGs() throws {
+    /// All tag writes are allowed below the folder the user granted, including an originals subfolder.
+    func testTagWritesStayInsideTheGrantedRoot() throws {
         let root = try scratchDir().appendingPathComponent("dual-root-\(UUID().uuidString)", isDirectory: true)
-        let main = root.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegs = root.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let main = root.appendingPathComponent("Documents", isDirectory: true)
+        let jpegs = root.appendingPathComponent("Originals", isDirectory: true)
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         let jpegPDF = jpegs.appendingPathComponent("partner-document.pdf")
@@ -329,18 +328,18 @@ final class DocumentPageLinkTests: XCTestCase {
                                tags: DocumentTags.parse(raw: ["Unread"], labelNumber: nil),
                                contentModified: nil)
 
-        XCTAssertFalse(model.commitSubjectEdit(from: [], to: ["Escaped"], for: file))
+        XCTAssertTrue(model.commitSubjectEdit(from: [], to: ["Escaped"], for: file))
         guard case let .success(tags, _) = TagReading.read(jpegPDF) else {
             return XCTFail("the scratch partner PDF should remain readable")
         }
-        XCTAssertEqual(tags, ["Unread"],
-                       "the common-parent grant must not extend Reader's subject writes into JPEGS")
+        XCTAssertEqual(tags, ["Unread", "Escaped"],
+                       "the granted root includes its originals subfolder")
 
         model.setReadStateInline(.read, for: file)
         guard case let .success(readTags, _) = TagReading.read(jpegPDF) else {
             return XCTFail("the scratch partner PDF should remain readable")
         }
-        XCTAssertEqual(readTags, ["Read"], "read state may be written in JPEGS under the common-parent grant")
+        XCTAssertEqual(readTags, ["Escaped", "Read"], "read state may be written below the granted root")
         try (jpegPDF as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
 
         let jpegRootModel = navModel(root: jpegs)
@@ -348,8 +347,8 @@ final class DocumentPageLinkTests: XCTestCase {
         guard case let .success(tagsAfterJPEGRootSelection, _) = TagReading.read(jpegPDF) else {
             return XCTFail("the scratch partner PDF should remain readable")
         }
-        XCTAssertEqual(tagsAfterJPEGRootSelection, ["Unread"],
-                       "selecting JPEGS directly must still leave its files outside every write lane")
+        XCTAssertEqual(tagsAfterJPEGRootSelection, ["Read"],
+                       "a directly selected subfolder is its own granted root")
     }
 
     func testRevealForTheWrongArchiveRequestsNothing() throws {
@@ -391,7 +390,7 @@ final class DocumentPageLinkTests: XCTestCase {
 
         let root = URL(fileURLWithPath: "/tmp/W23m4-context", isDirectory: true)
         let marker = RootMarker(guid: UUID(), name: "scratch", kind: .reader, createdAt: Date())
-        let jpegRoot = root.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let jpegRoot = root.appendingPathComponent("Originals", isDirectory: true)
         let cleanIndex = JPEGPartnerIndex(jpegRootPath: jpegRoot.path, candidates: [], isClean: true, filesSeen: 0)
         context.update(rootPath: root.path, marker: marker, mainRootPath: root.path,
                        jpegRootPath: jpegRoot.path, jpegPartnerIndex: cleanIndex)
@@ -406,7 +405,7 @@ final class DocumentPageLinkTests: XCTestCase {
         // A root switch replaces the target (never leaves a document window citing the old archive).
         let other = URL(fileURLWithPath: "/tmp/W23m4-other", isDirectory: true)
         let otherMarker = RootMarker(guid: UUID(), name: "other", kind: .reader, createdAt: Date())
-        let otherJPEGRoot = other.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let otherJPEGRoot = other.appendingPathComponent("Originals", isDirectory: true)
         let otherIndex = JPEGPartnerIndex(jpegRootPath: otherJPEGRoot.path, candidates: [], isClean: true, filesSeen: 0)
         context.update(rootPath: other.path, marker: otherMarker, mainRootPath: other.path,
                        jpegRootPath: otherJPEGRoot.path, jpegPartnerIndex: otherIndex)

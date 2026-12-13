@@ -103,7 +103,7 @@ extension NavigationWindowView {
             } else if model.library.jpegPartnerScanStatus == .needsCommonParentGrant {
                 Label("Choose the common folder to enable JPEG partners", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(ReaderColors.warning).lineLimit(1).truncationMode(.tail)
-                    .help("Choose the parent folder containing both Archival Photos and Archival Photos JPEGS.")
+                    .help("Choose the archive folder containing the documents and any explicitly linked originals.")
                     .accessibilityIdentifier("ar.status.jpegNeedsCommonRoot")
             } else if model.library.jpegPartnerScanStatus == .incomplete {
                 Label("JPEG partner status is unknown; rescan to retry", systemImage: "exclamationmark.triangle.fill")

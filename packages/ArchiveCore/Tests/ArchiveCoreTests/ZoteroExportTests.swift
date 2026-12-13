@@ -212,26 +212,25 @@ final class ZoteroExportTests: XCTestCase {
 
     func testGatherReadsTheContainerThroughTheLevelMap() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ZoteroGather-\(UUID().uuidString)")
-        let main = root.appendingPathComponent(ContainerLookup.mainDirectoryName)
-        let folder = main.appendingPathComponent("Hoover").appendingPathComponent("Box 17")
+        let folder = root.appendingPathComponent("Hoover").appendingPathComponent("Box 17")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .box]), root: main, expecting: nil)
+        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .box]), root: root, expecting: nil)
         let file = ContainerFile(runs: [ContainerRun(start: "0002.pdf", level: .folder, fields: ContainerFieldSet(
             [.folder: ContainerValue("Folder 8", source: .user)]))])
         try ContainerFileStore.write(file, directory: folder, expecting: nil)
         let pdf = folder.appendingPathComponent("0003.pdf")
         try Data(#"{"author_name": "A. Writer"}"#.utf8).write(to: folder.appendingPathComponent("0003.json"))
 
-        XCTAssertEqual(ContainerLookup.treeRoot(forGrantedRoot: root).lastPathComponent, ContainerLookup.mainDirectoryName)
-        let source = ZoteroSource.gather(pdf: pdf, lookup: ContainerLookup(treeRoot: main))
+        XCTAssertEqual(ContainerLookup.treeRoot(forGrantedRoot: root), root)
+        let source = ZoteroSource.gather(pdf: pdf, lookup: ContainerLookup(treeRoot: root))
         XCTAssertEqual(source.container[.repository], "Hoover")
         XCTAssertEqual(source.container[.container], "Box 17")
         XCTAssertEqual(source.container[.folder], "Folder 8")
         XCTAssertTrue(source.people.authors.isEmpty, "the retired segment export supplies no facts")
         XCTAssertNil(source.tags, "no file, no tags")
         XCTAssertEqual(ZoteroExport.item(source)["archive_location"] as? String, "Box 17, Folder 8")
-        XCTAssertEqual(ContainerLookup(treeRoot: main).shown(for: root.appendingPathComponent("x.pdf")), [:])
+        XCTAssertEqual(ContainerLookup(treeRoot: root).shown(for: root.appendingPathComponent("x.pdf")), [:])
     }
 
     // MARK: Zotero's own importer

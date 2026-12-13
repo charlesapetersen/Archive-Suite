@@ -207,7 +207,7 @@ extension ArchiveLibrary {
             let resolved = rootResolver?()
             if rootResolver != nil {
                 start(scope: resolved?.url, markerGUID: resolved?.markerGUID,
-                      catalogueInstance: resolved?.catalogueInstance, itemTypeColours: resolved?.itemTypeColours ?? .none)
+                      catalogueInstance: resolved?.catalogueInstance)
             }
             else { requestRootRescan(urgent: true) }   // standalone/test library: safest fallback
             return

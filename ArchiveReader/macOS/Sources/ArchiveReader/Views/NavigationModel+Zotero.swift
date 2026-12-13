@@ -231,12 +231,6 @@ extension NavigationModel {
             folders.append(granted)
             let layout = ReaderArchiveLayout(grantedRoot: granted)
             folders.append(layout.jpegRoot)
-            // The main or JPEG folder granted alone: its sibling (never the whole parent, which may be the home folder).
-            if layout.needsCommonParentGrant {
-                let parent = granted.deletingLastPathComponent()
-                folders.append(parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true))
-                folders.append(parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true))
-            }
         }
         folders.append(contentsOf: archivePrefixes.map { URL(fileURLWithPath: $0, isDirectory: true) })
         return folders

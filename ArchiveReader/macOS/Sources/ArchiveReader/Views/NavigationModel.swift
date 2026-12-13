@@ -572,13 +572,9 @@ final class NavigationModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.objectWillChange.send() } }
             .store(in: &cancellables)
-        // W40.suite-item-types: the root's older-material colours, before its rows are built, and again
-        // whenever the root or either setting changes.
+        // W40.suite-item-types: the display marker colours, before its rows are built, and again whenever
+        // the setting changes.
         applyItemTypePreferences()
-        rootStore.$preferenceGUID
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyItemTypePreferences() } }
-            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: ItemTypePreferences.didChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyItemTypePreferences() } }
@@ -597,13 +593,6 @@ final class NavigationModel: ObservableObject {
             .store(in: &cancellables)
         if let root = rootStore.root {
             startLibrary(root)
-            // A root granted before the question existed is asked once too, after launch; never under a
-            // test host or a fixture root, where nobody is there to answer.
-            if !ArchiveTestHost.isUnitTestHost, !ProcessInfo.processInfo.arguments.contains("-ARUITestRootPath") {
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated { self?.askItemTypeColoursIfNeeded() }
-                }
-            }
         }
         refreshUndoHistory()
     }
@@ -617,34 +606,6 @@ final class NavigationModel: ObservableObject {
     func applyItemTypePreferences() {
         let marker = ItemTypePreferences.markerColours(defaults)
         if marker != itemTypeMarkerColours { itemTypeMarkerColours = marker }
-        let id = rootStore.preferenceGUID
-        let name = rootStore.root?.lastPathComponent
-        // Published on the next turn: the model can be made inside a view update, which may not publish.
-        DispatchQueue.main.async {
-            let active = ActiveRootItemTypes.shared
-            if active.rootID != id { active.rootID = id }
-            if active.rootName != name { active.rootName = name }
-        }
-        for archive in workspaceRoots {
-            guard let root = archive.store.root, archive.library.root == root else { continue }
-            let colours = ItemTypePreferences.rootColours(for: archive.store.preferenceGUID, defaults) ?? .none
-            archive.library.setRootItemTypeColours(colours)
-        }
-    }
-
-    /// Asked once, when the user chooses a root that has no answer yet: older material may carry the
-    /// type only as a Finder colour. The answer is kept app-side, per root; Options ▸ Item types changes it.
-    func askItemTypeColoursIfNeeded() {
-        guard let id = rootStore.preferenceGUID, ItemTypePreferences.rootColours(for: id, defaults) == nil else { return }
-        let alert = NSAlert()
-        alert.messageText = "Did this folder mark box and folder photos with a colour?"
-        alert.informativeText = "Box and Folder items are tagged “Box” and “Folder”. Material made before that "
-            + "may carry only a Finder colour. Nothing is written to your files; you can change this in "
-            + "Settings ▸ Item types."
-        alert.addButton(withTitle: "Red Means Box, Purple Means Folder")
-        alert.addButton(withTitle: "No Colours")
-        let colours: ItemTypeColors = alert.runModal() == .alertFirstButtonReturn ? .redBoxPurpleFolder : .none
-        ItemTypePreferences.setRootColours(colours, for: id, defaults)
     }
 
     /// Retry a root bookmark after an ejection/mount event, then apply the no-timer fallback for a

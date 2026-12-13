@@ -431,8 +431,7 @@ extension DocumentViewerModel {
             return
         }
         guard let index = jpegPartnerIndex else {
-            jpegUnavailableReason = "No JPEG originals yet: the “\(ReaderArchiveLayout.jpegDirectoryName)” folder "
-                + "beside “\(ReaderArchiveLayout.mainDirectoryName)” was not found, or is still being checked."
+            jpegUnavailableReason = "No linked JPEG originals yet, or the original index is still being checked."
             return
         }
         guard index.isClean else {
@@ -446,7 +445,7 @@ extension DocumentViewerModel {
             jpegUnavailableReason = "More than one JPEG has this file's name, so the Reader cannot tell which is its original."
             return
         case .unknown:
-            jpegUnavailableReason = "No JPEG original: this file is not inside “\(ReaderArchiveLayout.mainDirectoryName)”."
+            jpegUnavailableReason = "No linked JPEG original was found for this file."
             return
         case .none:
             jpegUnavailableReason = pinsJPEGPartner

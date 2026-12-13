@@ -272,9 +272,9 @@ container file. Reading is strict: a role this build does not know makes the map
 | `overrides` | Relative path (names joined by `/`, as written) to `{ "role": R, "children": C? }`, for one directory. |
 | `updatedAt` | When the map was confirmed. |
 
-The Reader (`W47.ct-reader-view`) takes as the root of the tree the archive's main folder: the folder the user
-granted, or its "Archival Photos" folder when it holds one. It offers the pre-filled map once per root after the
-root's scan has settled. File ▸ Container Levels… opens the nearest map governing the selected sidebar folder
+The Reader (`W47.ct-reader-view`) takes as the root of the tree the folder the user explicitly granted. It does
+not assign meaning to a folder basename or look for a named sibling tree. It offers the pre-filled map once per
+root after the root's scan has settled. File ▸ Container Levels… opens the nearest map governing the selected sidebar folder
 or, when there is no sidebar folder, the containing folder of one selected file. With no map for that branch, the
 sheet offers a pre-filled map for the main folder. Save writes only the settings file shown in the sheet. A nearer
 map this build cannot read still governs its branch. The branch gets no path values and the editor leaves the map alone.
@@ -394,23 +394,22 @@ prompts for manual entry when the identifier is missing. Every value is source `
 the user confirms it with Save. At Finish each filed marker's run starts at its own PDF in the collection folder.
 Process Files writes label values as proposals for the Reader.
 
-**Backfill** (`ContainerBackfill`, W47.ct-backfill). Route A for material photographed before the apps: the Processor's
-Tools ▸ Read Box and Folder Labels takes a folder the user chooses and walks it as §Route B in Process Files reads a
-tree (hidden folders, packages, links to folders and depths past 12 not entered; photos and PDFs only). A file is a
-marker when its `Box` / `Folder` tag, or its Finder colour under the colours the user gives for older material (Red
-a box and Purple a folder unless changed), names a type; nothing else is read from it but its tags. Each marker is
-read as at capture (§Reading a label): Apple Vision on the photo, or on a PDF's first page rendered to a temporary
-image, never the PDF's text layer; with the user's say-so, GPT 5.6 Luna on the gateway (real money: the estimate,
-about $0.00084 a photo from `ct-read.md`, is shown first, and a read above $7 asks again) or Gemma 3 12B on this Mac.
-Reads are kept app-side (Application Support), keyed by the file's path, size and modification time and by whether a
-model read it, so reading again pays for nothing already read. Each directory's reads become a proposal
-(`propose`: `applyMarkers` on its container file as it is, nothing written), shown as the runs it adds or changes with
-its warnings. A directory is written only when the user accepts it (`accept`): only its
-`.archivesuite/containers.json`, only if that file is still the one the proposal read (else the proposal is made
-again and shown), never one that is newer, unreadable or holds values this build drops, and never through a link or
-outside the chosen folder. The folder names are Route B: when neither the chosen folder nor a folder above it holds
-a level map, the map pre-filled from its tree is offered and written there only on Save. Running it on a real corpus
-is the user's own act from the app.
+**Legacy label conversion.** The former Processor Tools ▸ Read Box and Folder Labels screen was a corpus-specific
+backfill workflow and is retired. The scratch-first adoption tool owns the legacy source-tree conventions,
+Red/Purple interpretation and reviewed conversion of old marker photos. It may use the shared `ContainerBackfill`
+scanner/proposal primitives, but it must identify the legacy inputs explicitly and preserve the review and guarded
+write rules below. The normal apps do not infer `Box` or `Folder` from a Finder colour.
+
+**Capture-time label reading remains.** Route A for a new capture and Route B for Process Files still read a
+`Box`/`Folder` marker as at capture (§Reading a label): Apple Vision on the photo, or on a PDF's first page rendered
+to a temporary image, never the PDF's text layer. With the user's say-so, the configured model route may supply a
+proposal, and the user confirms it before the guarded container write. Reads are kept app-side and each directory's
+proposal is shown with its warnings. A directory is written only when the user accepts it (`accept`): only its
+`.archivesuite/containers.json`, only if that file is still the one the proposal read, never one that is newer,
+unreadable or holds values this build drops, and never through a link or outside the chosen folder. The folder names
+are Route B: when neither the chosen folder nor a folder above it holds a level map, the map pre-filled from its tree
+is offered and written there only on Save. Running the adoption conversion on a real corpus is a separate owner-gated
+operation; ordinary app capture remains the general path.
 
 ## Warnings
 

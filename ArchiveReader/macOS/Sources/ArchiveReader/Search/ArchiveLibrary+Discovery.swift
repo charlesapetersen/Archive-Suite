@@ -13,8 +13,7 @@ extension ArchiveLibrary {
     /// branch set `NSMetadataQueryLocalComputerScope` and was documented "future use" — dead code that
     /// only a Spotlight index could have served, and walking the whole Mac is not something this app
     /// should ever do.
-    func start(scope: URL?, markerGUID: UUID? = nil, catalogueInstance: UUID? = nil,
-               itemTypeColours: ItemTypeColors = .none) {
+    func start(scope: URL?, markerGUID: UUID? = nil, catalogueInstance: UUID? = nil) {
         jpegScanCancellation?.cancel()
         jpegScanCancellation = nil
         jpegScanGeneration &+= 1
@@ -61,7 +60,6 @@ extension ArchiveLibrary {
             markerGUID.map { LibraryIndexRoot(path: LibraryIndexPath(url).value, markerGUID: $0) }
         }
         root = scope
-        rootItemTypeColours = scope == nil ? .none : itemTypeColours
         rootDiscoveryPrefix = scope.map { url in
             // Falls back to the caller's spelling rather than to nil for the same reason the primitive
             // does not probe openability: `realpath` fails only when the path does not resolve at all,
@@ -225,35 +223,7 @@ extension ArchiveLibrary {
         let thread = Thread { [weak self] in
             let holdsScope = scope.startAccessingSecurityScopedResource()
             defer { if holdsScope { scope.stopAccessingSecurityScopedResource() } }
-            let siblings: [String]
-            do {
-                siblings = try FileManager.default.contentsOfDirectory(atPath: scope.path)
-            } catch {
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated {
-                        self?.finishJPEGPartnerScan(nil, status: .incomplete,
-                                                    generation: generation, rootGeneration: rootGeneration)
-                    }
-                }
-                return
-            }
-            guard siblings.contains(ReaderArchiveLayout.jpegDirectoryName) else {
-                let empty = JPEGPartnerIndex(jpegRootPath: jpegRoot.path, candidates: [],
-                                             isClean: true, filesSeen: 0)
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated {
-                        self?.persistAndPublishJPEGPartnerIndex(empty, jpegRoot: jpegRoot,
-                                                                scan: nil, indexRoot: indexRoot,
-                                                                libraryIndex: libraryIndex,
-                                                                generation: generation,
-                                                                rootGeneration: rootGeneration)
-                    }
-                }
-                return
-            }
-            guard let rootPath = CorpusWalker.discoveredPathPrefix(for: scope),
-                  let jpegPath = CorpusWalker.discoveredPathPrefix(for: jpegRoot),
-                  ReaderArchiveLayout.isContained(path: jpegPath, underRootPath: rootPath) else {
+            guard CorpusWalker.discoveredPathPrefix(for: scope) != nil else {
                 DispatchQueue.main.async { [weak self] in
                     self?.finishJPEGPartnerScan(nil, status: .incomplete, generation: generation,
                                                 rootGeneration: rootGeneration)

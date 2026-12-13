@@ -149,12 +149,6 @@ struct ProcessorToolsCommands: Commands {
                     NotificationCenter.default.post(name: .openToolActionRequested, object: ToolsView.ToolAction.testResolution)
                 }
             }
-            Button("Read Box and Folder Labels\u{2026}") {
-                openWindow(id: ToolsView.windowID)
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: .openToolActionRequested, object: ToolsView.ToolAction.readLabels)
-                }
-            }
             Divider()
             Button("Review Catalogue Sync Conflicts…") {
                 NotificationCenter.default.post(name: .reviewCatalogueSyncConflicts, object: nil)

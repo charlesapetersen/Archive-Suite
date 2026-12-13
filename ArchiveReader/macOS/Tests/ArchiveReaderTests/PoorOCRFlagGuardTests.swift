@@ -99,18 +99,18 @@ final class PoorOCRFlagGuardTests: XCTestCase {
             XCTAssertEqual($0 as? ImproveOCRSupport.Problem, .unavailable("it is inside an archive"))
         }
 
-        // Reached through a link, or in the JPEG tree beside a MAIN folder granted alone: still the archive.
+        // Reached through a link or a folder below a granted root: still the archive.
         let link = dir.appendingPathComponent("Link", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: child)
         XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(link))
         grant.clear()
-        let main = dir.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegs = dir.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName + "/Box", isDirectory: true)
+        let main = dir.appendingPathComponent("Documents", isDirectory: true)
+        let jpegs = dir.appendingPathComponent("Originals/Box", isDirectory: true)
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         XCTAssertNil(grant.setRoot(main))
-        XCTAssertThrowsError(try ImproveOCRSupport.shared.connect(jpegs))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: jpegs.appendingPathComponent(ImproveOCRSupportIdentity.file).path))
+        XCTAssertNoThrow(try ImproveOCRSupport.shared.connect(jpegs))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: jpegs.appendingPathComponent(ImproveOCRSupportIdentity.file).path))
         grant.clear()
 
         // A marked folder outside every grant is still refused by the shared marker check.

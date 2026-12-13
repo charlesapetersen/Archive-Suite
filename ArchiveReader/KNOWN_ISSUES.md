@@ -321,8 +321,10 @@ What it does not do, deliberately or not yet:
   same value the Containers list offers, so a collection matches by its title when it has one, else its number. (accepted: as a text rule waits for its index answer; the rule applies once the catalog is built).
 - **The narrowest window scrolls sideways** once Container is shown, as with Capture marker: the default columns
   already take 656 of its 668 pt (`TableColumnFitter`). (accepted: the default columns already fill the narrowest window; a column can be hidden from the header menu).
-- **The tree root is the archive's main folder**: the granted folder, or its "Archival Photos" folder when it holds
-  one (`ReaderArchiveLayout`). Files outside it (the JPEG partner tree) have no container. (accepted: the main folder is the container tree by design, ReaderArchiveLayout; a JPEG original's partner PDF carries its container).
+- **The tree root is the folder the user granted** (`ReaderArchiveLayout`). Reader no longer assigns meaning to
+  `Archival Photos` or `Archival Photos JPEGS` basenames. Explicit original links still carry their own source
+  association, and a JPEG partner's PDF carries the container. (accepted: W49.corpus-legacy-retire; legacy
+  basename interpretation belongs to the adoption tool).
 
 ## Field checks in the Inspector — the limits (W40.reader-field-status, 2026-11-18)
 

@@ -215,8 +215,8 @@ final class ArchiveLinkWriterTests: XCTestCase {
 
     func testPageLinkCarriesOnlyTheCleanlyResolvedJPEGPartner() throws {
         let root = try makeScratchDirectory()
-        let main = root.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegs = root.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let main = root.appendingPathComponent("Documents", isDirectory: true)
+        let jpegs = root.appendingPathComponent("Originals", isDirectory: true)
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         let pdf = main.appendingPathComponent("Box/letter.pdf")
@@ -238,9 +238,9 @@ final class ArchiveLinkWriterTests: XCTestCase {
         guard case let .readerReveal(_, relativePath, page, jpegRelativePath) = parsed else {
             return XCTFail("Expected a reader reveal link")
         }
-        XCTAssertEqual(relativePath, "Archival Photos/Box/letter.pdf")
+        XCTAssertEqual(relativePath, "Documents/Box/letter.pdf")
         XCTAssertEqual(page, 1)
-        XCTAssertEqual(jpegRelativePath, "Archival Photos JPEGS/Box/letter.jpg")
+        XCTAssertEqual(jpegRelativePath, "Originals/Box/letter.jpg")
 
         let incomplete = JPEGPartnerIndex(jpegRootPath: jpegs.path, candidates: [candidate],
                                           isClean: false, filesSeen: 1)

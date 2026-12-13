@@ -16,8 +16,7 @@ extension NavigationModel {
     func resolvedLibraryRoot(_ url: URL, store: RootFolderStore? = nil) -> ResolvedLibraryRoot {
         let store = store ?? rootStore
         return ResolvedLibraryRoot(url: url, markerGUID: store.rootMarker?.guid,
-                                   catalogueInstance: catalogueInstance(for: url),
-                                   itemTypeColours: ItemTypePreferences.rootColours(for: store.preferenceGUID, defaults) ?? .none)
+                                   catalogueInstance: catalogueInstance(for: url))
     }
 
     func configureContentIndex(for root: URL?) {
@@ -37,7 +36,7 @@ extension NavigationModel {
         configureContentIndex(for: url)
         let resolved = resolvedLibraryRoot(url)
         library.start(scope: resolved.url, markerGUID: resolved.markerGUID,
-                      catalogueInstance: resolved.catalogueInstance, itemTypeColours: resolved.itemTypeColours)
+                      catalogueInstance: resolved.catalogueInstance)
         // The tag ledger's Undo and Redo follow the mode at once (W49.reader-catalogue-undo-guard).
         refreshUndoHistory()
     }

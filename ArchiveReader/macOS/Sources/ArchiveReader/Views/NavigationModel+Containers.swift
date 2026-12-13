@@ -40,13 +40,11 @@ struct ReaderContainerLevelsEdit: Identifiable, Sendable {
 }
 
 extension NavigationModel {
-    /// The archive's main folder, where the level map lives, and its path as the library spells paths: the granted
-    /// folder, or its "Archival Photos" folder when it holds one (`ReaderArchiveLayout`).
+    /// The granted archive folder, where the level map lives.
     var containerTree: (url: URL, path: String)? {
         guard let granted = rootStore.root, let prefix = rootStore.discoveredPathPrefix else { return nil }
         let layout = ReaderArchiveLayout(grantedRoot: granted)
-        guard layout.mainRoot != granted else { return (granted, prefix) }
-        return (layout.mainRoot, prefix + "/" + ReaderArchiveLayout.mainDirectoryName)
+        return (layout.mainRoot, prefix)
     }
 
     func containerRow(for path: String) -> ContainerRow? { presentationContainerRows[UTF8Key(path)] }

@@ -220,8 +220,7 @@ the remedy; a folder with no marker anywhere above it carries no sign to detect)
 File ▸ Choose Archive Folder… now writes `.archive-suite-root.json` (kind `reader`) into a folder that has none,
 as the Reader does when a folder is chosen, so the two apps agree on a folder with no step to know. It is
 created once and never rewritten. It is refused, with nothing written, for a folder that holds the notes store
-or is inside it, one inside or holding an archive already granted to Notes, one named like the Reader layout's
-`Archival Photos` or `Archival Photos JPEGS` folder (the Reader's root is the folder holding them), one whose
+or is inside it, one inside or holding an archive already granted to Notes, one whose
 parent carries a marker, and one that cannot be written. The bookmark is made before the file, so a refused
 grant writes nothing. With a link in hand (the preview popover) Notes never creates one: a fresh identity
 could not be the one the link names, so a folder without one is "not the archive this link was copied from".

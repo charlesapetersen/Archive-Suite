@@ -33,9 +33,6 @@ enum ReaderRootGrantRefusal: Equatable, Sendable {
     /// It holds an archive already granted to Notes. An identity there would put that archive inside
     /// another one, and Notes' store check would then refuse any store beneath it.
     case holdsAnotherRoot(URL)
-    /// It is named like the main or JPEG folder of the Reader's layout, whose root is the folder that
-    /// holds both. Giving it an identity would make a second archive inside the real one.
-    case readerLayoutSubfolder(URL)
     /// It holds the notes store, or is inside it. An archive identity there would make the notes
     /// store a folder inside an archive, which Notes then refuses to open at the next launch.
     case overlapsNotesStore(URL)
@@ -72,10 +69,6 @@ enum ReaderRootGrantRefusal: Equatable, Sendable {
         case let .holdsAnotherRoot(url):
             return "“\(url.lastPathComponent)” holds an archive folder already chosen here. "
                 + "Choose the folder Archive Reader opens."
-        case let .readerLayoutSubfolder(url):
-            return "“\(url.lastPathComponent)” looks like a folder inside an archive. Choose the folder "
-                + "that holds it, the one Archive Reader opens. If the Reader opens “\(url.lastPathComponent)” "
-                + "itself, choose it in Archive Reader first."
         case let .overlapsNotesStore(url):
             return "“\(url.lastPathComponent)” holds your Archive Notes store, or is inside it. "
                 + "Choose the folder Archive Reader opens."
@@ -387,11 +380,6 @@ final class ReaderRootStore: ObservableObject {
 
     // MARK: - Private
 
-    /// The two folders of the Reader's archive layout (`ReaderArchiveLayout` in the Reader). The
-    /// Reader's root is the folder that holds them, so a pick of either one in Notes is a subfolder
-    /// of the archive, which the sandbox gives Notes no way to see.
-    nonisolated static let readerLayoutFolderNames: Set<String> = ["archival photos", "archival photos jpegs"]
-
     /// Why a folder with no marker must not be given one. Compared case-folded: APFS is usually
     /// case-insensitive, and refusing one folder too many is safe.
     private func identityRefusal(for target: URL, picked: URL) -> ReaderRootGrantRefusal? {
@@ -408,9 +396,6 @@ final class ReaderRootStore: ObservableObject {
         // Inside an archive already granted here, or (the parent walk below) under any folder whose marker
         // can be seen: the sandbox refuses to list a parent but lets `stat` see its marker (measured,
         // W49.notes-store-format).
-        if Self.readerLayoutFolderNames.contains(target.lastPathComponent.lowercased()) {
-            return .readerLayoutSubfolder(picked)
-        }
         let granted = knownRoots.values.map(canonical)
         if granted.contains(where: { $0 != path && contains($0, path) }) {
             return .insideAnotherRoot(picked)

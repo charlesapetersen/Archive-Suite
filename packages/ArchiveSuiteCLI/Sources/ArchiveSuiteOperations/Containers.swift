@@ -27,8 +27,9 @@ final class Containers {
     init(_ archive: ArchiveView) {
         visibility = archive.visibility
         visiblePDFs = Set(archive.occurrences.map { Data($0.pdf.relative.utf8) })
-        let mainName = ContainerLookup.mainDirectoryName
-        main = (try? visibility.withDirectory(mainName) { _, _ in true }) == true ? mainName : ""
+        // The CLI reads the archive exactly as the caller presented it. Adoption is responsible for
+        // any legacy source-tree mapping before a derived archive reaches this path.
+        main = ""
     }
 
     func shown(_ relative: String) -> [String: String] {

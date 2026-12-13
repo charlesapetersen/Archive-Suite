@@ -92,19 +92,18 @@ final class ItemFieldsFollowTests: XCTestCase {
         XCTAssertTrue(message.contains("item-field file"), message)
     }
 
-    /// The model end to end, under a granted folder that holds an "Archival Photos" main folder: a selection across
-    /// two folders, one of them outside the main folder, is saved for both.
+    /// The model end to end, under a granted folder: a selection across two folders is saved for both.
     func testTheModelSetsAFieldForASelectionUnderTheGrantedFolder() throws {
-        let main = try makeFolder(ReaderArchiveLayout.mainDirectoryName, [])
+        let main = try makeFolder("Documents", [])
         let box = try makeFolder("Box 1", ["a.pdf"], under: main)
         let other = try makeFolder("Loose scans", ["b.pdf"])
         let model = NavigationModel(defaults: fixtureDefaults(pinnedTo: root))
         let prefix = try XCTUnwrap(model.rootStore.discoveredPathPrefix, "precondition: a granted folder")
-        let a = prefix + "/" + ReaderArchiveLayout.mainDirectoryName + "/Box 1/a.pdf"
+        let a = prefix + "/Documents/Box 1/a.pdf"
         let b = prefix + "/Loose scans/b.pdf"
         XCTAssertTrue(model.canEditItemFields(b), "a file outside the main folder can be corrected")
-        XCTAssertNil(ContainerCatalog.split(b, under: try XCTUnwrap(model.containerTree?.path)),
-                     "precondition: it is outside the container tree")
+        XCTAssertNotNil(ContainerCatalog.split(b, under: try XCTUnwrap(model.containerTree?.path)),
+                        "precondition: the granted folder is the container tree")
         XCTAssertFalse(model.canEditItemFields("/elsewhere/c.pdf"))
 
         model.editItemFieldForSelection(.byline, .set("Mary Jones"), paths: [a, b])

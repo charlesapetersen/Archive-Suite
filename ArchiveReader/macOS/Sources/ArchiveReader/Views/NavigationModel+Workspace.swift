@@ -265,7 +265,7 @@ extension NavigationModel {
         entry.configureContentCache()
         let root = resolvedLibraryRoot(url, store: entry.store)
         entry.library.start(scope: root.url, markerGUID: root.markerGUID,
-                            catalogueInstance: root.catalogueInstance, itemTypeColours: root.itemTypeColours)
+                            catalogueInstance: root.catalogueInstance)
     }
 
     /// `syncItemFieldsToIndex` for a workspace archive: one correction sync at a time, the next queued. Two
@@ -375,7 +375,7 @@ extension NavigationModel {
             return
         }
         let tree = ReaderArchiveLayout(grantedRoot: url).mainRoot
-        let path = tree == url ? prefix : prefix + "/" + ReaderArchiveLayout.mainDirectoryName
+        let path = prefix
         let paths = entry.library.files.map(\.path)
         entry.containerBuild = Task { [weak self, weak entry] in
             let build = Task.detached(priority: .utility) {

@@ -93,8 +93,8 @@ final class DocumentViewerNeighbourTests: XCTestCase {
     }
 
     func testTheNextFilesJPEGOriginalIsOpenedAhead() throws {
-        let main = dir.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName)
-        let jpegs = dir.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName)
+        let main = dir.appendingPathComponent("Documents")
+        let jpegs = dir.appendingPathComponent("Originals")
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         let urls = try files(3, in: main)
@@ -111,7 +111,7 @@ final class DocumentViewerNeighbourTests: XCTestCase {
         XCTAssertTrue(waitUntil { viewer.preparedCounts.jpegs == 1 }, "the next file's JPEG is opened ahead")
         viewer.next()
         XCTAssertTrue(viewer.hasJPEGPartner)
-        XCTAssertEqual(viewer.jpegPartnerRelativePath, "\(ReaderArchiveLayout.jpegDirectoryName)/00001.jpg")
+        XCTAssertEqual(viewer.jpegPartnerRelativePath, "Originals/00001.jpg")
         XCTAssertTrue(waitUntil { viewer.preparedCounts.jpegs == 2 }, "the next and the one just left")
         viewer.toggleImageSource()
         XCTAssertTrue(viewer.isShowingJPEG)

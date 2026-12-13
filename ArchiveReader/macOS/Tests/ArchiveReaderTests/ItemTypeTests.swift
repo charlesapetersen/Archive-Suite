@@ -25,7 +25,7 @@ final class ItemTypeTests: XCTestCase {
         return url
     }
 
-    private func read(_ url: URL, colours: ItemTypeColors = .redBoxPurpleFolder) throws -> DocumentTags {
+    private func read(_ url: URL, colours: ItemTypeColors = .none) throws -> DocumentTags {
         guard case let .success(names, label) = TagReading.read(url) else { throw XCTSkip("unreadable") }
         return DocumentTags.parse(raw: names, labelNumber: label, colours: colours)
     }
@@ -35,20 +35,19 @@ final class ItemTypeTests: XCTestCase {
         _ = try TagWriter.apply(delta, to: url)
     }
 
-    /// An older Red box photo, re-typed as a folder: the Folder token is written and the Red label, which
-    /// would still read as a box, is cleared with its token. A subject `box` and the bytes are untouched.
-    func testRetypingAnOlderColourMarkedFileWritesTheTokenAndClearsTheStaleColour() throws {
+    /// A Finder colour is metadata, not a type. A deliberate Reader edit writes the explicit type token and
+    /// preserves the colour and unrelated subject.
+    func testColourMarkedFileGetsAnExplicitTypeTokenWithoutColourInference() throws {
         let url = try makeFile("old-box.pdf", tags: ["Red", "box", "Unread"], label: 6)
         let bytes = try Data(contentsOf: url)
-        XCTAssertEqual(try read(url).itemType, .box, "read through the root's colours")
-        XCTAssertNil(try read(url, colours: .none).itemType, "a colour alone is no type")
+        XCTAssertNil(try read(url).itemType, "a colour alone is no type")
 
         try setType(.folder, on: url)
         let after = try read(url)
         XCTAssertEqual(after.itemType, .folder)
         XCTAssertEqual(after.itemTypeToken, "Folder")
-        XCTAssertEqual(after.labelNumber ?? 0, 0)
-        XCTAssertFalse(after.raw.contains("Red"))
+        XCTAssertEqual(after.labelNumber, 6)
+        XCTAssertTrue(after.raw.contains("Red"))
         XCTAssertTrue(after.raw.contains("box"), "a subject box is not the type")
         XCTAssertEqual(try Data(contentsOf: url), bytes)
     }
@@ -63,15 +62,14 @@ final class ItemTypeTests: XCTestCase {
         XCTAssertTrue(after.raw.contains("Purple"))
     }
 
-    /// Clearing the type removes the token and a colour that still means a type, so the file reads as none;
-    /// a colour that means nothing under the root's setting stays.
-    func testClearingTheTypeRemovesTokenAndTypeColourOnly() throws {
+    /// Clearing the type removes only the explicit type token; a Finder colour remains metadata.
+    func testClearingTheTypeLeavesFinderColourAlone() throws {
         let typed = try makeFile("typed.pdf", tags: ["Red", "Box", "1948"], label: 6)
         try setType(nil, on: typed)
         let t = try read(typed)
         XCTAssertNil(t.itemType)
-        XCTAssertEqual(t.labelNumber ?? 0, 0)
-        XCTAssertEqual(t.raw, ["1948"])
+        XCTAssertEqual(t.labelNumber, 6)
+        XCTAssertEqual(t.raw, ["Red", "1948"])
 
         let green = try makeFile("green.pdf", tags: ["Green", "Folder"], label: 2)
         try setType(nil, on: green)
@@ -80,24 +78,16 @@ final class ItemTypeTests: XCTestCase {
         XCTAssertEqual(g.labelNumber, 2, "the user's own colour, not a type colour, stays")
     }
 
-    /// The per-root answer round-trips, stays absent until given, and is kept per root.
-    func testRootColoursArePerRootAndAbsentUntilAnswered() throws {
+    func testMarkerColoursRemainDisplayOnly() throws {
         let suite = "ItemTypeTests-\(UUID().uuidString)"
         let d = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { d.removePersistentDomain(forName: suite) }
-        let a = UUID(), b = UUID()
-        XCTAssertNil(ItemTypePreferences.rootColours(for: a, d))
-        ItemTypePreferences.setRootColours(.redBoxPurpleFolder, for: a, d)
-        ItemTypePreferences.setRootColours(.none, for: b, d)
-        XCTAssertEqual(ItemTypePreferences.rootColours(for: a, d), .redBoxPurpleFolder)
-        XCTAssertEqual(ItemTypePreferences.rootColours(for: b, d), ItemTypeColors.none)
         XCTAssertEqual(ItemTypePreferences.markerColours(d), ItemTypeColors.none, "no marker colour by default")
         ItemTypePreferences.setMarkerColour(.blue, for: .box, d)
         XCTAssertEqual(ItemTypePreferences.markerColours(d), ItemTypeColors(box: .blue))
     }
 
-    /// The library reads rows through the root's colours, and re-reads them when the answer changes.
-    func testLibraryRowsFollowTheRootColours() throws {
+    func testLibraryRowsDoNotInferTypeFromFinderColour() throws {
         let url = try makeFile("row.pdf", tags: ["Purple"], label: 3)
         let entry = CorpusEntry(url: url, tagNames: ["Purple"], labelNumber: 3,
                                 contentModified: Date(timeIntervalSince1970: 1_000),
@@ -105,8 +95,7 @@ final class ItemTypeTests: XCTestCase {
         let library = ArchiveLibrary()
         library.replaceFilesForTesting([library.row(entry, tagNames: ["Purple"], labelNumber: 3)])
         XCTAssertNil(try XCTUnwrap(library.files.first).itemType)
-        library.setRootItemTypeColours(.redBoxPurpleFolder)
-        XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, .folder)
+        XCTAssertEqual(try XCTUnwrap(library.files.first).tags.raw, ["Purple"])
     }
 
     func testFinderMarkerColoursStayWithTheirArchiveAcrossRescanAndPathRefresh() async throws {
@@ -116,17 +105,17 @@ final class ItemTypeTests: XCTestCase {
         for markersFirst in [true, false] {
             let marked = makeLibrary()
             let unmarked = makeLibrary()
-            let markedRoot = (marked, marker, ItemTypeColors.redBoxPurpleFolder, ItemType.box as ItemType?)
-            let plainRoot = (unmarked, document, ItemTypeColors.none, nil as ItemType?)
+            let markedRoot = (marked, marker, nil as ItemType?)
+            let plainRoot = (unmarked, document, nil as ItemType?)
             let archives = markersFirst ? [markedRoot, plainRoot] : [plainRoot, markedRoot]
             defer { archives.forEach { $0.0.start(scope: nil) } }
 
-            for (library, file, colours, expected) in archives {
-                library.start(scope: file.deletingLastPathComponent(), itemTypeColours: colours)
+            for (library, file, expected) in archives {
+                library.start(scope: file.deletingLastPathComponent())
                 try await waitForSettled(library)
                 XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "initial scan")
             }
-            for (library, file, _, expected) in archives {
+            for (library, file, expected) in archives {
                 reinspect(file, in: library)
                 XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "file reinspection")
                 library.rescan()
@@ -134,7 +123,7 @@ final class ItemTypeTests: XCTestCase {
                 XCTAssertEqual(try XCTUnwrap(library.files.first).itemType, expected, "rescan with both archives open")
             }
 
-            let (remaining, file, _, expected) = archives[0]
+            let (remaining, file, expected) = archives[0]
             archives[1].0.start(scope: nil)
             remaining.rescan()
             try await waitForSettled(remaining)
@@ -154,7 +143,7 @@ final class ItemTypeTests: XCTestCase {
         let cold = ArchiveLibrary(libraryIndexURL: database, catalogueCacheDirectory: nil,
                                   watcherFactory: { _, _ in ItemTypeTestWatcher() })
         defer { cold.start(scope: nil) }
-        cold.start(scope: markerRoot, markerGUID: markerGUID, itemTypeColours: .redBoxPurpleFolder)
+        cold.start(scope: markerRoot, markerGUID: markerGUID)
         try await waitForSettled(cold)
         cold.start(scope: nil)
         await cold.closeLibraryIndexForTesting()
@@ -168,18 +157,13 @@ final class ItemTypeTests: XCTestCase {
             warm.start(scope: nil)
             other.start(scope: nil)
         }
-        warm.start(scope: markerRoot, markerGUID: markerGUID, itemTypeColours: .redBoxPurpleFolder)
+        warm.start(scope: markerRoot, markerGUID: markerGUID)
         other.start(scope: documentRoot)
         try await waitForSettled(other)
         try await wait("a warm row before revalidation") { pending != nil }
         let cached = try XCTUnwrap(warm.files.first)
         XCTAssertTrue(cached.provenance.isCache)
-        XCTAssertEqual(cached.itemType, .box)
-
-        warm.setRootItemTypeColours(ItemTypeColors(folder: .red))
-        let reclassified = try XCTUnwrap(warm.files.first)
-        XCTAssertEqual(reclassified.provenance, cached.provenance)
-        XCTAssertEqual(reclassified.itemType, .folder)
+        XCTAssertNil(cached.itemType)
         reinspect(document, in: other)
         XCTAssertNil(try XCTUnwrap(other.files.first).itemType)
 
@@ -189,7 +173,7 @@ final class ItemTypeTests: XCTestCase {
         try await waitForSettled(warm)
         let revalidated = try XCTUnwrap(warm.files.first)
         XCTAssertFalse(revalidated.provenance.isCache)
-        XCTAssertEqual(revalidated.itemType, .folder)
+        XCTAssertNil(revalidated.itemType)
 
         other.start(scope: nil)
         warm.start(scope: documentRoot)

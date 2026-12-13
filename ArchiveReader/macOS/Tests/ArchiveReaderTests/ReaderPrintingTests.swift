@@ -66,8 +66,8 @@ final class ReaderPrintingTests: XCTestCase {
 
     /// The document window prints the JPEG original while it is shown, else the PDF; Open in Default App, the PDF.
     func testTheDocumentWindowPrintsTheShownFile() throws {
-        let main = dir.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName)
-        let jpegs = dir.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName)
+        let main = dir.appendingPathComponent("Documents")
+        let jpegs = dir.appendingPathComponent("Originals")
         try FileManager.default.createDirectory(at: main, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegs, withIntermediateDirectories: true)
         let pdf = main.appendingPathComponent("letter.pdf")

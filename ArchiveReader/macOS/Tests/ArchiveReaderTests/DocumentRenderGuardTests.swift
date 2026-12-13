@@ -126,8 +126,8 @@ final class DocumentRenderGuardTests: XCTestCase {
     @MainActor
     func testLinkedJPEGPartnerRendersAndPreferenceRestores() throws {
         let parent = makeTempDir("jpeg-partner")
-        let mainRoot = parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true)
-        let jpegRoot = parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)
+        let mainRoot = parent.appendingPathComponent("Documents", isDirectory: true)
+        let jpegRoot = parent.appendingPathComponent("Originals", isDirectory: true)
         try FileManager.default.createDirectory(at: mainRoot, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: jpegRoot, withIntermediateDirectories: true)
         let sourcePDF = try makeTwoPagePDF()
@@ -189,7 +189,7 @@ final class DocumentRenderGuardTests: XCTestCase {
         let pinned = DocumentViewerModel(persists: false, thumbnailer: nil)
         pinned.updateArchiveContext(target: target, index: duplicateIndex)
         pinned.load(DocumentSelection(filePaths: [pdf.path],
-                                      jpegRelativePath: "Archival Photos JPEGS/Collection B/two-page.jpg",
+                                      jpegRelativePath: "Originals/Collection B/two-page.jpg",
                                       pinsJPEGPartner: true))
         XCTAssertTrue(pinned.hasJPEGPartner,
                       "an exact partner in the durable link must survive a globally ambiguous stem")

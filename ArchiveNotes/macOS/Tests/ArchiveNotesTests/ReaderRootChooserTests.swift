@@ -226,13 +226,13 @@ struct ReaderRootChooserTests {
         }
     }
 
-    @Test("A folder holding a granted archive, or a Reader layout subfolder, is refused, nothing written")
+    @Test("A folder holding a granted archive or one of its subfolders is refused, nothing written")
     func pickingAroundAnArchiveIsRefused() async throws {
         let outer = try makePlainFolder("holds-archive")
         defer { try? FileManager.default.removeItem(at: outer) }
         let archive = outer.appendingPathComponent("Archive", isDirectory: true)
-        let main = archive.appendingPathComponent("Archival Photos", isDirectory: true)
-        let jpegs = archive.appendingPathComponent("Archival Photos JPEGS", isDirectory: true)
+        let main = archive.appendingPathComponent("Documents", isDirectory: true)
+        let jpegs = archive.appendingPathComponent("Originals", isDirectory: true)
         for dir in [main, jpegs] {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         }
@@ -242,9 +242,9 @@ struct ReaderRootChooserTests {
         try await ScratchDefaults.with { defaults in
             let store = ReaderRootStore(defaults: defaults)
             store.notesStoreFolder = { nil }
-            // Not yet granted: the name alone refuses the main and JPEG folders.
+            // The folder names carry no policy; the containing archive marker is what refuses them.
             for sub in [main, jpegs] {
-                #expect(store.grantRoot(sub, createIdentity: true).refusal == .readerLayoutSubfolder(sub))
+                #expect(store.grantRoot(sub, createIdentity: true).refusal == .insideAnotherRoot(sub))
             }
             #expect(store.grantRoot(archive, createIdentity: true).marker?.guid == marker.guid)
             #expect(store.grantRoot(outer, createIdentity: true).refusal == .holdsAnotherRoot(outer))

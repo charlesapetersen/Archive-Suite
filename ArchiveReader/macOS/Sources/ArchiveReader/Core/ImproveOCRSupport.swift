@@ -213,10 +213,7 @@ final class ImproveOCRArchive: @unchecked Sendable {
         let granted = lock.withLock { [_root].compactMap { $0 } + Array(_grants.values) }
         return granted.flatMap { root -> [URL] in
             let layout = ReaderArchiveLayout(grantedRoot: root)
-            guard layout.needsCommonParentGrant else { return [root, layout.jpegRoot] }
-            let parent = root.deletingLastPathComponent()
-            return [root, parent.appendingPathComponent(ReaderArchiveLayout.mainDirectoryName, isDirectory: true),
-                    parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true)]
+            return [root]
         }
     }
 

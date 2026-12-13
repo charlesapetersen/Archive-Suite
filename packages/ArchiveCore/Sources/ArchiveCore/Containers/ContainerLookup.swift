@@ -33,14 +33,9 @@ public final class ContainerLookup {
         self.directoryURL = directoryURL
     }
 
-    /// The tree a granted Reader root holds: its `Archival Photos` folder when it has one, else the root itself
-    /// (the Reader's `ReaderArchiveLayout.mainRoot`).
-    public static let mainDirectoryName = "Archival Photos"
+    /// Container metadata is rooted at the folder the user explicitly granted.
     public static func treeRoot(forGrantedRoot root: URL) -> URL {
-        let main = root.appendingPathComponent(mainDirectoryName, isDirectory: true)
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: main.path, isDirectory: &isDirectory) && isDirectory.boolValue
-            ? main : root
+        root
     }
 
     /// The directory below `treeRoot` (top first) and the name of `file`, by path components; nil outside the tree.

@@ -2,14 +2,13 @@ import SwiftUI
 import ArchiveCore
 
 /// Standalone diagnostic tools (opened from the Tools menu bar item): compare OCR
-/// output across models, test how image resolution affects OCR, view history, and read box/folder labels.
+/// output across models, test how image resolution affects OCR, and view history.
 struct ToolsView: View {
     static let windowID = "tools"
 
     enum ToolAction: String {
         case compareModels
         case testResolution
-        case readLabels
     }
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
     @AppStorage(DefaultsKeys.selectedThinking) private var selectedThinking: ThinkingLevel = .low
@@ -43,7 +42,6 @@ struct ToolsView: View {
     @State private var isRunningResolutionTest = false
 
     @State private var showHistory = false
-    @State private var showContainerBackfill = false
 
     @State private var showModelSelectionSheet = false
     @State private var showModelTestDropSheet = false
@@ -96,17 +94,6 @@ struct ToolsView: View {
                     disabled: false
                 ) { showHistory = true }
 
-                toolCard(
-                    title: "Read Box and Folder Labels",
-                    systemImage: "archivebox",
-                    detail: "For a folder photographed before Archive Processor: read its box and folder photos and propose "
-                        + "each document's box and folder, accepted folder by folder. Free with Apple Vision; a model "
-                        + "for titles is optional.",
-                    buttonTitle: "Read Labels in a Folder…",
-                    disabled: false
-                ) { showContainerBackfill = true }
-                .accessibilityIdentifier("ap.tools.backfill")
-
                 Spacer()
             }
             .padding(24)
@@ -124,8 +111,6 @@ struct ToolsView: View {
                 if !apiKey.isEmpty && (!useGateway || currentGatewayConfig != nil) && !isRunningResolutionTest {
                     showResolutionDropSheet = true
                 }
-            case .readLabels:
-                showContainerBackfill = true
             }
         }
         // Stay in sync when the provider / gateway / key is changed in the Settings window while the Tools
@@ -134,9 +119,6 @@ struct ToolsView: View {
         // publishes it, and `selectedModel` re-reads on the resulting render.
         .onChange(of: selectedProvider) { _, _ in reloadKey() }
         .onChange(of: useGateway) { _, _ in reloadKey() }
-        .sheet(isPresented: $showContainerBackfill) {
-            ContainerBackfillSheet(makeModel: Self.backfillModel) { showContainerBackfill = false }
-        }
         .sheet(isPresented: $showHistory) {
             ProcessingHistoryView()
         }
@@ -214,24 +196,6 @@ struct ToolsView: View {
             }
             .padding(8)
         }
-    }
-
-    /// A new window's model; under a UI test, on the test's scratch folder with canned reads.
-    @MainActor private static func backfillModel() -> ContainerBackfillModel {
-        let model = ContainerBackfillModel()
-#if DEBUG
-        if ProcessorUITestConfiguration.backfillFakeReads {
-            model.readOverride = { marker in
-                let n = Int(marker.fileName.prefix { $0.isNumber }) ?? 0
-                let fields: ContainerFieldSet = marker.type == .box
-                    ? ContainerFieldSet([.container: ContainerValue("Box \(n)", source: .label, reader: "uitest")])
-                    : ContainerFieldSet([.folder: ContainerValue("\(n)", source: .label, reader: "uitest")])
-                return ContainerBackfillCache.Entry(fields: fields, text: "")
-            }
-        }
-        if let folder = ProcessorUITestConfiguration.backfillFolder { model.choose(folder) }
-#endif
-        return model
     }
 
     // MARK: Run logic (moved from OCRView; standalone OCR calls)

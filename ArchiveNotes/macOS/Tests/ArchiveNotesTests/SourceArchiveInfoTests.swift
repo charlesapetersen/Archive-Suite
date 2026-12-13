@@ -1,6 +1,6 @@
 // SourceArchiveInfoTests.swift — W47.ct-zotero: a source block's archival location and its "Copy for Zotero".
 //
-// Every root is a temporary Reader-shaped folder with a marker, an "Archival Photos" tree, a level map, a container
+// Every root is a temporary Reader-shaped folder with a marker, a level map and a container
 // file and an obsolete segment sidecar. Nothing outside it is read, and only the exact path a link names is.
 
 import Testing
@@ -18,12 +18,11 @@ struct SourceArchiveInfoTests {
     private func makeRoot() throws -> (root: URL, marker: RootMarker, pdf: URL) {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("SourceArchiveInfo-\(UUID().uuidString)", isDirectory: true)
-        let main = root.appendingPathComponent(ContainerLookup.mainDirectoryName, isDirectory: true)
-        let box = main.appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17", isDirectory: true)
+        let box = root.appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17", isDirectory: true)
         try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
         let marker = RootMarker(guid: UUID(), name: "Scratch Reader", kind: .reader, createdAt: Date())
         try JSONEncoder().encode(marker).write(to: root.appendingPathComponent(RootMarker.filename), options: .atomic)
-        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .collection, .box]), root: main,
+        try ContainerFileStore.writeLevelMap(ContainerLevelMap(levels: [.repository, .collection, .box]), root: root,
                                              expecting: nil)
         try ContainerFileStore.write(ContainerFile(runs: [ContainerRun(start: "0001.pdf", level: .folder, fields:
             ContainerFieldSet([.folder: ContainerValue("Folder 8", source: .user)]))]), directory: box, expecting: nil)
@@ -49,7 +48,7 @@ struct SourceArchiveInfoTests {
             .url.absoluteString, display: "0002.pdf — p. 1", page: 1)
     }
 
-    private let relative = "Archival Photos/Hoover Institution Archives/Glotzer Papers/Box 17/0002.pdf"
+    private let relative = "Hoover Institution Archives/Glotzer Papers/Box 17/0002.pdf"
 
     @Test("The chip's line is the repository, collection and location; Copy for Zotero carries every gathered field")
     func lineAndExport() async throws {
@@ -170,8 +169,7 @@ struct SourceArchiveInfoTests {
         try FileManager.default.moveItem(at: fixture.root, to: moved)
         defer { try? FileManager.default.removeItem(at: moved) }
         _ = store.grantRoot(moved)
-        let movedCompanion = moved.appendingPathComponent(ContainerLookup.mainDirectoryName)
-            .appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17")
+        let movedCompanion = moved.appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17")
             .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: "0002.pdf"))
         #expect(try #require(await info.zoteroSources(for: source)).first?.people.recipients == ["Record Recipient"])
         try FileManager.default.removeItem(at: movedCompanion)
@@ -189,7 +187,7 @@ struct SourceArchiveInfoTests {
         let info = SourceArchiveInfo(rootStore: store)
         #expect(await info.zoteroJSON(for: anchor(fixture.marker, relative)) == nil, "the root is not granted")
         _ = store.grantRoot(fixture.root)
-        #expect(await info.containerLine(for: anchor(fixture.marker, "Archival Photos/moved/0002.pdf")) == nil)
+        #expect(await info.containerLine(for: anchor(fixture.marker, "moved/0002.pdf")) == nil)
         #expect(await info.zoteroJSON(for: anchor(fixture.marker, "../outside.pdf")) == nil)
         #expect(await info.zoteroJSON(for: SourceAnchor(link: "https://example.com/x.pdf")) == nil)
     }
