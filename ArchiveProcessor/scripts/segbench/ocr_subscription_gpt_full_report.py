@@ -127,6 +127,7 @@ def markdown(result):
     public = result['public']
     owner = result['owner']
     timing = result['timing']
+    chinese = public['strata']['N5']
     lines = [
         '# GPT-6.2 Sol subscription OCR on the full public benchmark',
         '',
@@ -150,6 +151,13 @@ def markdown(result):
         '',
         'NES is normalized character edit similarity. Strict NES gives unparseable replies zero. Answered NES '
         'averages usable replies. Seconds measure each route’s saved attempt and include its own tool overhead.',
+        '',
+        f"Sol’s strict gap was {gap(public['pairs']['gemini']['strict'])} points against Gemini 3.7 Flash and "
+        f"{gap(public['pairs']['hydrogen']['strict'])} points against Hydrogen, with 95% paired intervals. "
+        f"On N5 Chinese print, the strict gap against Hydrogen was "
+        f"{gap(chinese['pairs']['hydrogen']['strict'])} points. Hydrogen answered "
+        f"{chinese['routes']['hydrogen']['answered']} of {chinese['routes']['hydrogen']['attempted']} pages. "
+        f"The gap on pages both answered was {gap(chinese['pairs']['hydrogen']['both_answered'])} points.",
         '',
         f"The Codex attempts sum to {public['routes']['gpt']['attempt_wall_seconds_sum'] / 60:.1f} minutes of individual CLI "
         f"wall time. The {timing['batches_logged']} logged continuation batches took "

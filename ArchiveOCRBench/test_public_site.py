@@ -229,9 +229,18 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(len(subscription[0]["strata"]), 15)
         self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"], hydrogen["paired_vs_38_on_440"])
         self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"]["n"], 418)
-        self.assertEqual(len(corpus["open_sweep"]), len(full_sweep) + len(hosted) + len(subscription))
+        full_sol = self.internal["gpt_subscription_ocr_full"]["public"]
+        sol_rows = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6.2 Sol (low)"]
+        self.assertEqual(len(sol_rows), 1)
+        self.assertEqual((sol_rows[0]["nes"], sol_rows[0]["pages"], sol_rows[0]["answered"]),
+                         (full_sol["routes"]["gpt"]["strict_nes"], 895, 895))
+        self.assertEqual(sol_rows[0]["strata"], {
+            key: row["routes"]["gpt"]["strict_nes"] for key, row in full_sol["strata"].items()
+        })
+        expected_sweep = full_sweep + hosted + subscription + sol_rows
+        self.assertEqual(len(corpus["open_sweep"]), len(expected_sweep))
         self.assertEqual(self.public["summary"]["best_public"]["nes"],
-                         max(row["nes"] for row in full_sweep + hosted + subscription))
+                         max(row["nes"] for row in expected_sweep))
         self.assertEqual(len(corpus["references"]), len({row["route"] for row in source["rows"]}))
         self.assertEqual(self.public["summary"]["best_mac"]["nes"], max(row["nes"] for row in self.public["mac_local"]))
         if self.internal["ovis_mac_summary"]:

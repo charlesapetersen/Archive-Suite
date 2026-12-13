@@ -360,7 +360,7 @@ def public_corpus(public, scorers, vision, names, *, sol_run=None):
     if sol_run:
         sol = sol_run["routes"]["gpt"]
         models.append({
-            "name": "GPT-6.2 Sol (low, ChatGPT subscription)", "mode": "cloud",
+            "name": "GPT-6.2 Sol (low)", "mode": "cloud",
             "nes": sol["strict_nes"], "answered": sol["answered"], "pages": sol["attempted"],
             "original": None, "gpu_minutes": None,
             "strata": {key: row["routes"]["gpt"]["strict_nes"] for key, row in sol_run["strata"].items()},

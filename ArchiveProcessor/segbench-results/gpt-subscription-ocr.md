@@ -52,3 +52,26 @@ where Gemini failed four reads. The public difference on pages both routes answe
 - **Comparison.** Both routes use the same frozen JPEG bytes and benchmark transcription prompt. Saved GPT replies match the model, low effort, image and prompt fingerprints. The matched Gemini requests also verify against the frozen inputs. The GPT collector ran one image per ephemeral, read-only Codex process (continuation CLI 0.171.0-alpha.13), with a transcription-only instruction. The local wait limit rose from 300 to 900 seconds after a Chinese print page timed out and a repeat saved its reply in 297 seconds. Codex controls its system instructions and generation limits. The Gemini gateway used temperature zero, low reasoning and an 8,192-token cap. Both routes use the benchmark parser and the same per-stratum scorer. Run the collector’s `compare` command to rebuild the aggregate from the private caches.
 - **Noise.** The owner panel treats differences under 0.49 NES points or with a paired interval across zero as ties. This run scores one saved GPT reply per page. The public sample has no measured rerun threshold. The paired intervals resample pages and reflect page-to-page variation under these test conditions. See [rerun measurements](ocr-rerun-noise.md).
 - **Scope.** This comparison measures the two configured routes on the owner panel and the balanced public sample. Full public-set accuracy would require reading the remaining 745 pages. The benchmark tables show subscription accuracy and wall time. There is no metered per-page subscription price for the price charts.
+
+## Reproducing the original sample
+
+Use the original scorer from commit `3c29710ab` and the private owner reference backup
+`ocr-truth/truth-before-20261205-durable-errors/` in the rehearsal cache. The current scorer handles standalone
+block markers differently, and the owner corrected four transcriptions after this report. The historical
+references, scorer and matching saved replies reproduce the original aggregates exactly.
+
+Prepare the public JPEGs offline with `ocr_subscription_gpt.py prepare-full` under the suite’s heavy-work lock.
+In a temporary directory, write `ArchiveProcessor/scripts/segbench/ocr_panel_score.py` from that commit as
+`ocr_panel_score.py` and make a `truth` symlink to the reference backup. Put the temporary directory ahead of
+`ArchiveProcessor/scripts/segbench` on `PYTHONPATH` and run this with the scoring dependencies installed.
+
+```python
+from pathlib import Path
+import ocr_panel
+import ocr_panel_score
+import ocr_subscription_gpt as gpt
+
+ocr_panel.TRUTH = Path(ocr_panel_score.__file__).parent
+gpt.gateway.CACHE = gpt.FULL
+print(gpt.report(gpt.ROOT, compare=True))
+```

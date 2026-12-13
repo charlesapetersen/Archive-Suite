@@ -55263,6 +55263,28 @@
     "note": "Strict NES. See the measurement card below."
    },
    {
+    "route": "GPT-6.2 Sol (low)",
+    "family": "ChatGPT subscription",
+    "n": 895,
+    "ok": 895,
+    "nes": 0.7860516659536391,
+    "nes_answered": 0.7860516659536391,
+    "added_rate": null,
+    "rewritten_rate": null,
+    "cmer": null,
+    "nb_overall": null,
+    "nb_bowF1": null,
+    "nb_gap": null,
+    "suspect_rate": null,
+    "suspect_precision": null,
+    "suspect_recall": null,
+    "order_edit": null,
+    "order_pages": null,
+    "markup_pages": null,
+    "markup_mean_lift": null,
+    "note": "Strict NES. See the full public comparison and measurement card."
+   },
+   {
     "route": "gemini3.7-flash-gw",
     "family": "gateway",
     "n": 895,
@@ -86534,6 +86556,1446 @@
      }
     }
    }
+  }
+ },
+ "gpt_subscription_ocr_full": {
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "additional_charges_usd": 0,
+  "models": {
+   "gpt": "GPT-6.2 Sol (low)",
+   "gemini": "Gemini 3.7 Flash",
+   "hydrogen": "Gemini 4 Hydrogen (Low)",
+   "gemini3.8-flash": "Gemini 3.8 Flash",
+   "qwen3-vl-235b": "Qwen3-VL 235B"
+  },
+  "owner": {
+   "gpt": {
+    "eligible": 96,
+    "attempted": 96,
+    "answered": 95,
+    "strict_nes": 0.9482685980839757,
+    "answered_nes": 0.9582503728006492,
+    "median_seconds": 9.922
+   },
+   "gemini": {
+    "attempted": 96,
+    "answered": 96,
+    "strict_nes": 0.9672819739931267,
+    "answered_nes": 0.9672819739931267
+   },
+   "strict_difference": {
+    "n": 96,
+    "delta": -0.019013375909150934,
+    "p": 0.036396360363963605,
+    "lo": -0.04570239161280143,
+    "hi": -0.0016544805782651231
+   },
+   "both_answered_difference": {
+    "n": 95,
+    "delta": -0.008687200918720942,
+    "p": 0.07139286071392861,
+    "lo": -0.02109113721405179,
+    "hi": -0.000373450890469776
+   },
+   "strata": {
+    "S0": {
+     "gpt": {
+      "attempted": 96,
+      "answered": 95,
+      "strict_nes": 0.9482685980839757,
+      "answered_nes": 0.9582503728006492
+     },
+     "gemini": {
+      "attempted": 96,
+      "answered": 96,
+      "strict_nes": 0.9672819739931267,
+      "answered_nes": 0.9672819739931267
+     }
+    }
+   }
+  },
+  "public": {
+   "routes": {
+    "gpt": {
+     "attempted": 895,
+     "answered": 895,
+     "strict_nes": 0.7860516659536391,
+     "answered_nes": 0.7860516659536391,
+     "median_seconds": 11.294,
+     "attempt_wall_seconds_sum": 14426.118
+    },
+    "gemini": {
+     "attempted": 895,
+     "answered": 879,
+     "strict_nes": 0.768724744128996,
+     "answered_nes": 0.7827174584703657,
+     "median_seconds": 8.195,
+     "attempt_wall_seconds_sum": 10281.531
+    },
+    "hydrogen": {
+     "attempted": 895,
+     "answered": 891,
+     "strict_nes": 0.7955021139273333,
+     "answered_nes": 0.799073391655402,
+     "median_seconds": 11.71,
+     "attempt_wall_seconds_sum": 12431.25
+    },
+    "gemini3.8-flash": {
+     "attempted": 440,
+     "answered": 419,
+     "strict_nes": 0.7028494696895992,
+     "answered_nes": 0.7380758154258321,
+     "median_seconds": 6.6485,
+     "attempt_wall_seconds_sum": 4223.672
+    },
+    "qwen3-vl-235b": {
+     "attempted": 440,
+     "answered": 365,
+     "strict_nes": 0.5155528912194723,
+     "answered_nes": 0.6214884168125147,
+     "median_seconds": 48.9005,
+     "attempt_wall_seconds_sum": 58962.309
+    }
+   },
+   "pairs": {
+    "gemini": {
+     "strict": {
+      "n": 895,
+      "delta": 0.017326921824643016,
+      "p": 0.00039996000399960006,
+      "lo": 0.008278120345599264,
+      "hi": 0.026901540735950025
+     },
+     "both_answered": {
+      "n": 879,
+      "delta": 0.008758499457612283,
+      "p": 0.0382961703829617,
+      "lo": 0.000698339620737511,
+      "hi": 0.016813090595813134
+     }
+    },
+    "hydrogen": {
+     "strict": {
+      "n": 895,
+      "delta": -0.009450447973694204,
+      "p": 0.021597840215978402,
+      "lo": -0.017419944976153227,
+      "hi": -0.0011210063817895788
+     },
+     "both_answered": {
+      "n": 891,
+      "delta": -0.012951352275957121,
+      "p": 0.00039996000399960006,
+      "lo": -0.02043065917785769,
+      "hi": -0.005607260776271639
+     }
+    },
+    "gemini3.8-flash": {
+     "strict": {
+      "n": 440,
+      "delta": 0.07124399574136223,
+      "p": 9.999000099990002e-05,
+      "lo": 0.051945519882919844,
+      "hi": 0.0924335752377134
+     },
+     "both_answered": {
+      "n": 419,
+      "delta": 0.03163042754318824,
+      "p": 9.999000099990002e-05,
+      "lo": 0.01985009641307251,
+      "hi": 0.04345010725148071
+     }
+    },
+    "qwen3-vl-235b": {
+     "strict": {
+      "n": 440,
+      "delta": 0.25854057421148907,
+      "p": 9.999000099990002e-05,
+      "lo": 0.23511456827086147,
+      "hi": 0.2829993953991697
+     },
+     "both_answered": {
+      "n": 365,
+      "delta": 0.1828771706132561,
+      "p": 9.999000099990002e-05,
+      "lo": 0.16441584399069042,
+      "hi": 0.20144866042413162
+     }
+    }
+   },
+   "strata": {
+    "L1": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9144709735298645,
+       "answered_nes": 0.9144709735298645,
+       "median_seconds": 8.3935,
+       "attempt_wall_seconds_sum": 679.544
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9122205942008427,
+       "answered_nes": 0.9122205942008427,
+       "median_seconds": 7.7735,
+       "attempt_wall_seconds_sum": 652.631
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9376682817785936,
+       "answered_nes": 0.9376682817785936,
+       "median_seconds": 9.995000000000001,
+       "attempt_wall_seconds_sum": 831.98
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.0022503793290217593,
+        "p": 0.867013298670133,
+        "lo": -0.021462981065585567,
+        "hi": 0.027337270599566355
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.0022503793290217593,
+        "p": 0.867013298670133,
+        "lo": -0.021462981065585567,
+        "hi": 0.027337270599566355
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.023197308248729193,
+        "p": 0.011698830116988301,
+        "lo": -0.04181747409669621,
+        "hi": -0.006377080535106802
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.023197308248729193,
+        "p": 0.011698830116988301,
+        "lo": -0.04181747409669621,
+        "hi": -0.006377080535106802
+       }
+      }
+     }
+    },
+    "L2": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8126558312697146,
+       "answered_nes": 0.8126558312697146,
+       "median_seconds": 8.68,
+       "attempt_wall_seconds_sum": 799.21
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8024651202161841,
+       "answered_nes": 0.8024651202161841,
+       "median_seconds": 5.5725,
+       "attempt_wall_seconds_sum": 567.323
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8157908352342186,
+       "answered_nes": 0.8157908352342186,
+       "median_seconds": 11.010000000000002,
+       "attempt_wall_seconds_sum": 963.54
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.010190711053530562,
+        "p": 0.3093690630936906,
+        "lo": -0.008420864007258645,
+        "hi": 0.029399450487861474
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.010190711053530562,
+        "p": 0.3093690630936906,
+        "lo": -0.008420864007258645,
+        "hi": 0.029399450487861474
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.0031350039645039575,
+        "p": 0.7483251674832517,
+        "lo": -0.020516956564104023,
+        "hi": 0.016015280236205697
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.0031350039645039575,
+        "p": 0.7483251674832517,
+        "lo": -0.020516956564104023,
+        "hi": 0.016015280236205697
+       }
+      }
+     }
+    },
+    "L3": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.951275678817747,
+       "answered_nes": 0.951275678817747,
+       "median_seconds": 7.825,
+       "attempt_wall_seconds_sum": 656.047
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9592113090663018,
+       "answered_nes": 0.9592113090663018,
+       "median_seconds": 5.5835,
+       "attempt_wall_seconds_sum": 469.183
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 79,
+       "strict_nes": 0.9519085089672805,
+       "answered_nes": 0.9639579837643347,
+       "median_seconds": 9.605,
+       "attempt_wall_seconds_sum": 818.1
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": -0.007935630248554792,
+        "p": 0.09679032096790322,
+        "lo": -0.017403901915671045,
+        "hi": 0.0012719957034043202
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.007935630248554792,
+        "p": 0.09679032096790322,
+        "lo": -0.017403901915671045,
+        "hi": 0.0012719957034043202
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.0006328301495335268,
+        "p": 0.9978002199780022,
+        "lo": -0.019987390340812976,
+        "hi": 0.02952829390551755
+       },
+       "both_answered": {
+        "n": 79,
+        "delta": -0.01320071847230202,
+        "p": 0.0012998700129987,
+        "lo": -0.022452773512384037,
+        "hi": -0.0053505341791946414
+       }
+      }
+     }
+    },
+    "L4": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.7787119158756435,
+       "answered_nes": 0.7787119158756435,
+       "median_seconds": 8.9255,
+       "attempt_wall_seconds_sum": 732.374
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8322060019090698,
+       "answered_nes": 0.8322060019090698,
+       "median_seconds": 4.905,
+       "attempt_wall_seconds_sum": 478.032
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.858454714818109,
+       "answered_nes": 0.858454714818109,
+       "median_seconds": 11.16,
+       "attempt_wall_seconds_sum": 936.74
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": -0.05349408603342626,
+        "p": 0.007499250074992501,
+        "lo": -0.09365044996271302,
+        "hi": -0.016035520489068127
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.05349408603342626,
+        "p": 0.007499250074992501,
+        "lo": -0.09365044996271302,
+        "hi": -0.016035520489068127
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.0797427989424654,
+        "p": 9.999000099990002e-05,
+        "lo": -0.11620996135310084,
+        "hi": -0.04663658868585968
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.0797427989424654,
+        "p": 9.999000099990002e-05,
+        "lo": -0.11620996135310084,
+        "hi": -0.04663658868585968
+       }
+      }
+     }
+    },
+    "L5": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.6760476898560268,
+       "answered_nes": 0.6760476898560268,
+       "median_seconds": 22.3155,
+       "attempt_wall_seconds_sum": 2310.833
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.6434234024446508,
+       "answered_nes": 0.6434234024446508,
+       "median_seconds": 14.032,
+       "attempt_wall_seconds_sum": 1484.299
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.67412729621361,
+       "answered_nes": 0.67412729621361,
+       "median_seconds": 17.285,
+       "attempt_wall_seconds_sum": 1652.01
+      },
+      "gemini3.8-flash": {
+       "attempted": 80,
+       "answered": 79,
+       "strict_nes": 0.6317088635963242,
+       "answered_nes": 0.6397051783253915,
+       "median_seconds": 12.336,
+       "attempt_wall_seconds_sum": 1286.382
+      },
+      "qwen3-vl-235b": {
+       "attempted": 80,
+       "answered": 69,
+       "strict_nes": 0.5409205601541425,
+       "answered_nes": 0.627154272642484,
+       "median_seconds": 81.425,
+       "attempt_wall_seconds_sum": 10988.381
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.032624287411375984,
+        "p": 9.999000099990002e-05,
+        "lo": 0.016514125160147865,
+        "hi": 0.04746422455196072
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.032624287411375984,
+        "p": 9.999000099990002e-05,
+        "lo": 0.016514125160147865,
+        "hi": 0.04746422455196072
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": 0.0019203936424167524,
+        "p": 0.8397160283971603,
+        "lo": -0.011619075361057472,
+        "hi": 0.012075914354361155
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.0019203936424167524,
+        "p": 0.8397160283971603,
+        "lo": -0.011619075361057472,
+        "hi": 0.012075914354361155
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 80,
+        "delta": 0.04433882625970258,
+        "p": 9.999000099990002e-05,
+        "lo": 0.021883940789167354,
+        "hi": 0.07365540723256295
+       },
+       "both_answered": {
+        "n": 79,
+        "delta": 0.03300958213101482,
+        "p": 9.999000099990002e-05,
+        "lo": 0.01841703422338934,
+        "hi": 0.04640741492225879
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 80,
+        "delta": 0.13512712970188429,
+        "p": 9.999000099990002e-05,
+        "lo": 0.09828212498900221,
+        "hi": 0.17661856318898644
+       },
+       "both_answered": {
+        "n": 69,
+        "delta": 0.08336370459237946,
+        "p": 9.999000099990002e-05,
+        "lo": 0.06180507926931186,
+        "hi": 0.10464833604814214
+       }
+      }
+     }
+    },
+    "L6": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8814525175286541,
+       "answered_nes": 0.8814525175286541,
+       "median_seconds": 12.595500000000001,
+       "attempt_wall_seconds_sum": 1065.386
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 76,
+       "strict_nes": 0.8186526818223987,
+       "answered_nes": 0.8617396650762092,
+       "median_seconds": 9.103000000000002,
+       "attempt_wall_seconds_sum": 786.721
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9059896359834171,
+       "answered_nes": 0.9059896359834171,
+       "median_seconds": 12.39,
+       "attempt_wall_seconds_sum": 1025.32
+      },
+      "gemini3.8-flash": {
+       "attempted": 80,
+       "answered": 68,
+       "strict_nes": 0.7287121577343623,
+       "answered_nes": 0.8573084208639555,
+       "median_seconds": 5.4805,
+       "attempt_wall_seconds_sum": 513.596
+      },
+      "qwen3-vl-235b": {
+       "attempted": 80,
+       "answered": 67,
+       "strict_nes": 0.47716698569798954,
+       "answered_nes": 0.5697516247140174,
+       "median_seconds": 35.414500000000004,
+       "attempt_wall_seconds_sum": 9993.443
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.0627998357062553,
+        "p": 0.0007999200079992001,
+        "lo": 0.02250429279388599,
+        "hi": 0.11388737583134871
+       },
+       "both_answered": {
+        "n": 76,
+        "delta": 0.017418173061703037,
+        "p": 0.0112988701129887,
+        "lo": 0.004092551972510847,
+        "hi": 0.03114241821240887
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.024537118454762998,
+        "p": 9.999000099990002e-05,
+        "lo": -0.04011480471990804,
+        "hi": -0.01182540747089669
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.024537118454762998,
+        "p": 9.999000099990002e-05,
+        "lo": -0.04011480471990804,
+        "hi": -0.01182540747089669
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 80,
+        "delta": 0.15274035979429185,
+        "p": 9.999000099990002e-05,
+        "lo": 0.08324753334262273,
+        "hi": 0.22912888762383274
+       },
+       "both_answered": {
+        "n": 68,
+        "delta": 0.013170845599620545,
+        "p": 0.030996900309969003,
+        "lo": 0.0006761128608671977,
+        "hi": 0.02432131298781155
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 80,
+        "delta": 0.40428553183066446,
+        "p": 9.999000099990002e-05,
+        "lo": 0.3606952534312262,
+        "hi": 0.44992174791908573
+       },
+       "both_answered": {
+        "n": 67,
+        "delta": 0.33295516822121113,
+        "p": 9.999000099990002e-05,
+        "lo": 0.3022871221164897,
+        "hi": 0.3621661499638612
+       }
+      }
+     }
+    },
+    "L7": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.6198443398052363,
+       "answered_nes": 0.6198443398052363,
+       "median_seconds": 10.810500000000001,
+       "attempt_wall_seconds_sum": 1097.273
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.5848300001194862,
+       "answered_nes": 0.5848300001194862,
+       "median_seconds": 8.342500000000001,
+       "attempt_wall_seconds_sum": 848.347
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.5874264706477123,
+       "answered_nes": 0.5874264706477123,
+       "median_seconds": 10.905,
+       "attempt_wall_seconds_sum": 973.97
+      },
+      "gemini3.8-flash": {
+       "attempted": 80,
+       "answered": 78,
+       "strict_nes": 0.5795307510693497,
+       "answered_nes": 0.5943905139172817,
+       "median_seconds": 5.5344999999999995,
+       "attempt_wall_seconds_sum": 601.579
+      },
+      "qwen3-vl-235b": {
+       "attempted": 80,
+       "answered": 66,
+       "strict_nes": 0.42529073710093196,
+       "answered_nes": 0.5155039237587054,
+       "median_seconds": 26.8615,
+       "attempt_wall_seconds_sum": 10311.206
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.035014339685750184,
+        "p": 0.0029997000299970002,
+        "lo": 0.012835636461607892,
+        "hi": 0.0579118935161194
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.035014339685750184,
+        "p": 0.0029997000299970002,
+        "lo": 0.012835636461607892,
+        "hi": 0.0579118935161194
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": 0.032417869157524135,
+        "p": 0.005699430056994301,
+        "lo": 0.010611658523830326,
+        "hi": 0.0567330591993382
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.032417869157524135,
+        "p": 0.005699430056994301,
+        "lo": 0.010611658523830326,
+        "hi": 0.0567330591993382
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 80,
+        "delta": 0.040313588735886696,
+        "p": 0.004199580041995801,
+        "lo": 0.012946487620395764,
+        "hi": 0.07045053476131843
+       },
+       "both_answered": {
+        "n": 78,
+        "delta": 0.02576301015884024,
+        "p": 0.015398460153984602,
+        "lo": 0.004177920443932557,
+        "hi": 0.04565261764472036
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 80,
+        "delta": 0.19455360270430444,
+        "p": 9.999000099990002e-05,
+        "lo": 0.15217119568256957,
+        "hi": 0.24062249236031694
+       },
+       "both_answered": {
+        "n": 66,
+        "delta": 0.12773708748626475,
+        "p": 9.999000099990002e-05,
+        "lo": 0.09715256797222262,
+        "hi": 0.16179868245657894
+       }
+      }
+     }
+    },
+    "L8": {
+     "routes": {
+      "gpt": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9038798811739889,
+       "answered_nes": 0.9038798811739889,
+       "median_seconds": 10.493,
+       "attempt_wall_seconds_sum": 863.335
+      },
+      "gemini": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.8982611308821271,
+       "answered_nes": 0.8982611308821271,
+       "median_seconds": 7.117,
+       "attempt_wall_seconds_sum": 695.124
+      },
+      "hydrogen": {
+       "attempted": 80,
+       "answered": 80,
+       "strict_nes": 0.9089911038520381,
+       "answered_nes": 0.9089911038520381,
+       "median_seconds": 12.129999999999999,
+       "attempt_wall_seconds_sum": 1019.28
+      },
+      "gemini3.8-flash": {
+       "attempted": 80,
+       "answered": 78,
+       "strict_nes": 0.8777877256505034,
+       "answered_nes": 0.9002951032312856,
+       "median_seconds": 5.2425,
+       "attempt_wall_seconds_sum": 483.276
+      },
+      "qwen3-vl-235b": {
+       "attempted": 80,
+       "answered": 79,
+       "strict_nes": 0.8669834806876462,
+       "answered_nes": 0.8779579551267302,
+       "median_seconds": 27.488,
+       "attempt_wall_seconds_sum": 3160.677
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 80,
+        "delta": 0.005618750291861726,
+        "p": 0.23507649235076492,
+        "lo": -0.003359663165761963,
+        "hi": 0.014895318389515407
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": 0.005618750291861726,
+        "p": 0.23507649235076492,
+        "lo": -0.003359663165761963,
+        "hi": 0.014895318389515407
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 80,
+        "delta": -0.005111222678049286,
+        "p": 0.049295070492950704,
+        "lo": -0.0105030022179798,
+        "hi": -0.0005600674104870903
+       },
+       "both_answered": {
+        "n": 80,
+        "delta": -0.005111222678049286,
+        "p": 0.049295070492950704,
+        "lo": -0.0105030022179798,
+        "hi": -0.0005600674104870903
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 80,
+        "delta": 0.026092155523485355,
+        "p": 0.025197480251974803,
+        "lo": 0.0032525174745873823,
+        "hi": 0.059566490679052266
+       },
+       "both_answered": {
+        "n": 78,
+        "delta": 0.0066001720324332085,
+        "p": 0.10418958104189581,
+        "lo": -0.001408238390397568,
+        "hi": 0.014194296789795379
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 80,
+        "delta": 0.03689640048634269,
+        "p": 9.999000099990002e-05,
+        "lo": 0.016272303937730957,
+        "hi": 0.06578070324865251
+       },
+       "both_answered": {
+        "n": 79,
+        "delta": 0.025732881087566127,
+        "p": 9.999000099990002e-05,
+        "lo": 0.013397130734487384,
+        "hi": 0.040560868928562324
+       }
+      }
+     }
+    },
+    "L9": {
+     "routes": {
+      "gpt": {
+       "attempted": 15,
+       "answered": 15,
+       "strict_nes": 0.9422702692305212,
+       "answered_nes": 0.9422702692305212,
+       "median_seconds": 64.456,
+       "attempt_wall_seconds_sum": 1016.665
+      },
+      "gemini": {
+       "attempted": 15,
+       "answered": 15,
+       "strict_nes": 0.9680717549001244,
+       "answered_nes": 0.9680717549001244,
+       "median_seconds": 29.153,
+       "attempt_wall_seconds_sum": 565.094
+      },
+      "hydrogen": {
+       "attempted": 15,
+       "answered": 15,
+       "strict_nes": 0.9257146058857934,
+       "answered_nes": 0.9257146058857934,
+       "median_seconds": 38.39,
+       "attempt_wall_seconds_sum": 634.78
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 15,
+        "delta": -0.025801485669603327,
+        "p": 0.8966103389661034,
+        "lo": -0.1035735412399319,
+        "hi": 0.02131293171683013
+       },
+       "both_answered": {
+        "n": 15,
+        "delta": -0.025801485669603327,
+        "p": 0.8966103389661034,
+        "lo": -0.1035735412399319,
+        "hi": 0.02131293171683013
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 15,
+        "delta": 0.016555663344727845,
+        "p": 0.8736126387361264,
+        "lo": -0.06601188027514308,
+        "hi": 0.06546680288940396
+       },
+       "both_answered": {
+        "n": 15,
+        "delta": 0.016555663344727845,
+        "p": 0.8736126387361264,
+        "lo": -0.06601188027514308,
+        "hi": 0.06546680288940396
+       }
+      }
+     }
+    },
+    "N1": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.792703113610687,
+       "answered_nes": 0.792703113610687,
+       "median_seconds": 13.7225,
+       "attempt_wall_seconds_sum": 552.713
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 39,
+       "strict_nes": 0.7824933970365673,
+       "answered_nes": 0.8025573302939151,
+       "median_seconds": 8.5535,
+       "attempt_wall_seconds_sum": 397.044
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.8596982481834412,
+       "answered_nes": 0.8596982481834412,
+       "median_seconds": 11.63,
+       "attempt_wall_seconds_sum": 474.97
+      },
+      "gemini3.8-flash": {
+       "attempted": 40,
+       "answered": 37,
+       "strict_nes": 0.7465647761878873,
+       "answered_nes": 0.8070970553382566,
+       "median_seconds": 5.285,
+       "attempt_wall_seconds_sum": 280.148
+      },
+      "qwen3-vl-235b": {
+       "attempted": 40,
+       "answered": 32,
+       "strict_nes": 0.4482966248711616,
+       "answered_nes": 0.5603707810889521,
+       "median_seconds": 37.207,
+       "attempt_wall_seconds_sum": 5749.453
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": 0.010209716574119754,
+        "p": 0.8114188581141886,
+        "lo": -0.035812729094528435,
+        "hi": 0.07051850324414448
+       },
+       "both_answered": {
+        "n": 39,
+        "delta": -0.013162832499230576,
+        "p": 0.407959204079592,
+        "lo": -0.04288657819955404,
+        "hi": 0.01763937785819337
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": -0.06699513457275418,
+        "p": 0.00019998000199980003,
+        "lo": -0.09715304287675147,
+        "hi": -0.03961769846702232
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": -0.06699513457275418,
+        "p": 0.00019998000199980003,
+        "lo": -0.09715304287675147,
+        "hi": -0.03961769846702232
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 40,
+        "delta": 0.04613833742279967,
+        "p": 0.22177782221777823,
+        "lo": -0.01623502143934867,
+        "hi": 0.12058808075594891
+       },
+       "both_answered": {
+        "n": 37,
+        "delta": -0.011679063283542217,
+        "p": 0.46005399460054,
+        "lo": -0.04182343006078004,
+        "hi": 0.018254257159817315
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 40,
+        "delta": 0.3444064887395254,
+        "p": 9.999000099990002e-05,
+        "lo": 0.2708114505035721,
+        "hi": 0.42360848129781886
+       },
+       "both_answered": {
+        "n": 32,
+        "delta": 0.24806154767374725,
+        "p": 9.999000099990002e-05,
+        "lo": 0.19900277993523802,
+        "hi": 0.30365613127921
+       }
+      }
+     }
+    },
+    "N2": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.23692747420584118,
+       "answered_nes": 0.23692747420584118,
+       "median_seconds": 11.833,
+       "attempt_wall_seconds_sum": 515.753
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 30,
+       "strict_nes": 0.24009289623382318,
+       "answered_nes": 0.3201238616450976,
+       "median_seconds": 9.1045,
+       "attempt_wall_seconds_sum": 368.276
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.24584591600473857,
+       "answered_nes": 0.24584591600473857,
+       "median_seconds": 11.184999999999999,
+       "attempt_wall_seconds_sum": 469.51
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": -0.0031654220279820205,
+        "p": 0.9079092090790921,
+        "lo": -0.05916110848703378,
+        "hi": 0.05463323986175832
+       },
+       "both_answered": {
+        "n": 30,
+        "delta": -0.08493625448376561,
+        "p": 0.0014998500149985001,
+        "lo": -0.1292132768423218,
+        "hi": -0.038857374065978084
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": -0.008918441798897414,
+        "p": 0.6220377962203779,
+        "lo": -0.04495447687467604,
+        "hi": 0.023036899792996456
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": -0.008918441798897414,
+        "p": 0.6220377962203779,
+        "lo": -0.04495447687467604,
+        "hi": 0.023036899792996456
+       }
+      }
+     }
+    },
+    "N3": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.8799758665865416,
+       "answered_nes": 0.8799758665865416,
+       "median_seconds": 21.1555,
+       "attempt_wall_seconds_sum": 871.485
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 39,
+       "strict_nes": 0.8962126665066281,
+       "answered_nes": 0.9191924784683366,
+       "median_seconds": 14.9925,
+       "attempt_wall_seconds_sum": 605.588
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 39,
+       "strict_nes": 0.9056515533502997,
+       "answered_nes": 0.9288733880515895,
+       "median_seconds": 11.600000000000001,
+       "attempt_wall_seconds_sum": 490.87
+      },
+      "gemini3.8-flash": {
+       "attempted": 40,
+       "answered": 39,
+       "strict_nes": 0.887858301401676,
+       "answered_nes": 0.9106238988735138,
+       "median_seconds": 6.4955,
+       "attempt_wall_seconds_sum": 310.083
+      },
+      "qwen3-vl-235b": {
+       "attempted": 40,
+       "answered": 37,
+       "strict_nes": 0.47889218446369497,
+       "answered_nes": 0.5177212805012918,
+       "median_seconds": 68.371,
+       "attempt_wall_seconds_sum": 4303.103
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": -0.01623679992008661,
+        "p": 0.624937506249375,
+        "lo": -0.04598512192349687,
+        "hi": 0.030517036630465556
+       },
+       "both_answered": {
+        "n": 39,
+        "delta": -0.03628026715328986,
+        "p": 9.999000099990002e-05,
+        "lo": -0.04906813022516989,
+        "hi": -0.025050846963438914
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": -0.025675686763758178,
+        "p": 0.3852614738526147,
+        "lo": -0.060139518081675766,
+        "hi": 0.028970100615978118
+       },
+       "both_answered": {
+        "n": 39,
+        "delta": -0.04927457234908095,
+        "p": 9.999000099990002e-05,
+        "lo": -0.06455398267052863,
+        "hi": -0.03642033162729549
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 40,
+        "delta": -0.007882434815134436,
+        "p": 0.9418058194180582,
+        "lo": -0.036445091364696994,
+        "hi": 0.03816346916342397
+       },
+       "both_answered": {
+        "n": 39,
+        "delta": -0.027711687558467115,
+        "p": 9.999000099990002e-05,
+        "lo": -0.03960942763828791,
+        "hi": -0.017208621188335983
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 40,
+        "delta": 0.4010836821228466,
+        "p": 9.999000099990002e-05,
+        "lo": 0.36660661489780094,
+        "hi": 0.4425788971893091
+       },
+       "both_answered": {
+        "n": 37,
+        "delta": 0.3690006765058307,
+        "p": 9.999000099990002e-05,
+        "lo": 0.35336488486511525,
+        "hi": 0.38498287837404116
+       }
+      }
+     }
+    },
+    "N4": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.6799002828155349,
+       "answered_nes": 0.6799002828155349,
+       "median_seconds": 19.567,
+       "attempt_wall_seconds_sum": 884.868
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.4864931886149102,
+       "answered_nes": 0.4864931886149102,
+       "median_seconds": 22.826999999999998,
+       "attempt_wall_seconds_sum": 1026.983
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.6433468199405393,
+       "answered_nes": 0.6433468199405393,
+       "median_seconds": 17.915,
+       "attempt_wall_seconds_sum": 758.19
+      },
+      "gemini3.8-flash": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.46144209289494853,
+       "answered_nes": 0.46144209289494853,
+       "median_seconds": 16.77,
+       "attempt_wall_seconds_sum": 748.608
+      },
+      "qwen3-vl-235b": {
+       "attempted": 40,
+       "answered": 15,
+       "strict_nes": 0.12316946679791933,
+       "answered_nes": 0.32845191146111824,
+       "median_seconds": 376.97,
+       "attempt_wall_seconds_sum": 14456.046
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": 0.19340709420062474,
+        "p": 9.999000099990002e-05,
+        "lo": 0.11460479090428081,
+        "hi": 0.2724083647572112
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": 0.19340709420062474,
+        "p": 9.999000099990002e-05,
+        "lo": 0.11460479090428081,
+        "hi": 0.2724083647572112
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": 0.03655346287499559,
+        "p": 0.41315868413158685,
+        "lo": -0.05082065582700981,
+        "hi": 0.1225962342727109
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": 0.03655346287499559,
+        "p": 0.41315868413158685,
+        "lo": -0.05082065582700981,
+        "hi": 0.1225962342727109
+       }
+      },
+      "gemini3.8-flash": {
+       "strict": {
+        "n": 40,
+        "delta": 0.2184581899205864,
+        "p": 0.00019998000199980003,
+        "lo": 0.13050522391878022,
+        "hi": 0.3032754559540762
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": 0.2184581899205864,
+        "p": 0.00019998000199980003,
+        "lo": 0.13050522391878022,
+        "hi": 0.3032754559540762
+       }
+      },
+      "qwen3-vl-235b": {
+       "strict": {
+        "n": 40,
+        "delta": 0.5567308160176155,
+        "p": 9.999000099990002e-05,
+        "lo": 0.47355110236641274,
+        "hi": 0.6348184130894803
+       },
+       "both_answered": {
+        "n": 15,
+        "delta": 0.4423690299904195,
+        "p": 0.00019998000199980003,
+        "lo": 0.29309483693932475,
+        "hi": 0.5821245351370428
+       }
+      }
+     }
+    },
+    "N5": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.8808336574412263,
+       "answered_nes": 0.8808336574412263,
+       "median_seconds": 13.2285,
+       "attempt_wall_seconds_sum": 1880.311
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.8400156523500071,
+       "answered_nes": 0.8400156523500071,
+       "median_seconds": 8.6585,
+       "attempt_wall_seconds_sum": 1057.971
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 38,
+       "strict_nes": 0.8204782323405798,
+       "answered_nes": 0.8636612972006102,
+       "median_seconds": 12.82,
+       "attempt_wall_seconds_sum": 921.17
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": 0.040818005091219245,
+        "p": 0.1521847815218478,
+        "lo": -0.010865747724326866,
+        "hi": 0.09581485281731775
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": 0.040818005091219245,
+        "p": 0.1521847815218478,
+        "lo": -0.010865747724326866,
+        "hi": 0.09581485281731775
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": 0.06035542510064652,
+        "p": 0.067993200679932,
+        "lo": 0.0042268537755077,
+        "hi": 0.12966183218826616
+       },
+       "both_answered": {
+        "n": 38,
+        "delta": 0.032095375289931206,
+        "p": 0.2675732426757324,
+        "lo": -0.010806662292866434,
+        "hi": 0.08927332528729952
+       }
+      }
+     }
+    },
+    "N6": {
+     "routes": {
+      "gpt": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.6875366243776455,
+       "answered_nes": 0.6875366243776455,
+       "median_seconds": 11.59,
+       "attempt_wall_seconds_sum": 500.32099999999997
+      },
+      "gemini": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.6893409597346808,
+       "answered_nes": 0.6893409597346808,
+       "median_seconds": 6.058,
+       "attempt_wall_seconds_sum": 278.915
+      },
+      "hydrogen": {
+       "attempted": 40,
+       "answered": 40,
+       "strict_nes": 0.6964823571073516,
+       "answered_nes": 0.6964823571073516,
+       "median_seconds": 11.379999999999999,
+       "attempt_wall_seconds_sum": 460.82
+      }
+     },
+     "pairs": {
+      "gemini": {
+       "strict": {
+        "n": 40,
+        "delta": -0.0018043353570352887,
+        "p": 0.698030196980302,
+        "lo": -0.009534076569659222,
+        "hi": 0.004366226989912325
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": -0.0018043353570352887,
+        "p": 0.698030196980302,
+        "lo": -0.009534076569659222,
+        "hi": 0.004366226989912325
+       }
+      },
+      "hydrogen": {
+       "strict": {
+        "n": 40,
+        "delta": -0.008945732729706163,
+        "p": 0.0018998100189981002,
+        "lo": -0.016379257761625247,
+        "hi": -0.0030514247132033103
+       },
+       "both_answered": {
+        "n": 40,
+        "delta": -0.008945732729706163,
+        "p": 0.0018998100189981002,
+        "lo": -0.016379257761625247,
+        "hi": -0.0030514247132033103
+       }
+      }
+     }
+    }
+   }
+  },
+  "timing": {
+   "batches_logged": 31,
+   "batch_wall_seconds": 3644.5
   }
  },
  "gpt_ocr_astra_terra": {

@@ -62,9 +62,9 @@ What the bench has measured, as one page you can read and share. It has seven pa
    from `ArchiveProcessor/segbench-results/bench-corpus/` (`routes.csv`, `routes-paired.json`, `manifest.jsonl`),
    written by `scripts/segbench/corpus/routes.py report` (W43.corpus-build). The frozen inventory now has
    **895 pages in fifteen strata**, adding English handwriting, typescripts, registers, newspapers, Cyrillic,
-   Chinese and Devanagari (W43.corpus-build-more). The **455 added pages have no hosted reference scores**;
-   those readings are deferred to W43.sweep, except Gemini 3.7 Flash through the gateway, which read all 895
-   (W46.ocr-gemini37-895-paid; `gemini37-public.md`, and its rows in the scorer tables). Part 7 shows the inventory separately from the original results. Below it, the open-weight models read on FarmShare on all 895 pages, native-prompt and panel-prompt routes
+   Chinese and Devanagari (W43.corpus-build-more). The original hosted reference routes cover 440 pages.
+   Gemini 3.7 Flash, Gemini 4 Hydrogen and GPT-6.2 Sol cover all 895. Part 7 shows the inventory separately
+   from the original results. Below it, the open-weight models read on FarmShare on all 895 pages, native-prompt and panel-prompt routes
    labelled apart, a review baseline (`open-sweep-20261019.csv`, written by `corpus/farmshare_expanded_report.py`;
    receipts in `data/open-sweep-20261019.json`), and the open models built for the hardest scripts (`specialists.csv`, written by
    `corpus/specialists.py report`, W43.script-specialists). Page-level image-hash overlap between CHURRO-DS's
@@ -265,6 +265,11 @@ Gemini 3.7 Flash on the 96 owner attempts and a matched public sample of 150 pag
 It shows answer counts, accuracy, paired gaps and Codex timing. The subscription runs incurred $0 in
 additional charges. The 150-page sample stays in its own table, and the Codex runs have no metered price
 for the price charts. [Measurement card](../ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.md)
+
+The full public comparison in part 7 uses all 895 frozen pages. It shows Sol’s coverage and timing,
+strict and answered NES, and paired differences against Gemini 3.7 Flash and Gemini 4 Hydrogen.
+Gemini 3.8 Flash and Qwen3-VL 235B use the matched 440-page reference subset. The public accuracy
+chart and heatmap include the full Sol run. [Measurement card and group scores](../ArchiveProcessor/segbench-results/gpt-subscription-ocr-full.md)
 
 The printed note reference pilot in part 3 compares GPT-6.2 Astra, GPT-6.1 Terra and Gemini 4 Neon on the
 same 81 development pages. It reports marker recall and links that match by source page and destination type

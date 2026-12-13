@@ -2572,8 +2572,8 @@ if (PB) {
   const total = Object.values(PB.strata).reduce((a, s) => a + s.pages, 0);
   const measured = Object.values(PB.strata).reduce((a, s) => a + s.reference_pages, 0);
   document.getElementById('pub-lede').textContent = total + ' pages in ' + Object.keys(PB.strata).length +
-    ' strata of public transcriptions. Two paid reference routes and three FarmShare Qwen models have read the original ' + measured +
-    ' pages; the remaining ' + (total - measured) + ' are frozen with hosted readings deferred to the pre-release sweep. Apple Vision supplies a free sanity check on the Latin-script pages. The original run cost $' +
+    ' strata of public transcriptions. Two hosted reference routes and three FarmShare Qwen models read the original ' + measured +
+    ' pages. The full-set comparisons below cover all ' + total + ' pages. Apple Vision supplies a free sanity check on the Latin-script pages. The original run cost $' +
     PB.paired.spent.toFixed(2) + ' as booked, an upper bound: seven calls cut off mid-run are booked at a ceiling.';
   document.getElementById('pub-inventory-rows').innerHTML = Object.entries(PB.strata).map(([id, s]) =>
     '<tr><td>' + id + ' · ' + STRATUM_NAMES[id] + '</td><td>' + s.pages + '</td><td>' + s.reference_pages +
