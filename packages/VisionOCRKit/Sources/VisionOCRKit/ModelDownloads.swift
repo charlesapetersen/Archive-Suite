@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import os
 
 /// The accurate mode's downloads (C57, `ocr-integrate-settings` is-downloads): the shared runtime,
 /// the layout model and each model reader, fetched the first time a reader that needs them is
@@ -161,7 +162,9 @@ enum ModelDownloads {
         /// revision, the layout model's directory exists. A model cached at another revision is
         /// fetched again and replaces it: the pinned one is what the table measured.
         func installed(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
-            let url = ModelRuntime.home(environment).appendingPathComponent(plan.destination)
+            let home = ModelRuntime.home(environment)
+            ModelDownloads.restoreReplaced(for: plan, home: home)
+            let url = home.appendingPathComponent(plan.destination)
             switch plan {
             case .hub(_, let revision, _):
                 return FileManager.default.fileExists(atPath: url.appendingPathComponent("snapshots/\(revision)").path)
@@ -221,22 +224,81 @@ enum ModelDownloads {
         accurateMode ? reader.needs(kind).filter { !$0.installed(environment) } : []
     }
 
+    /// Staging directories owned by an in-flight `install` in this process, so `restoreReplaced`
+    /// and `sweep` never interfere with an active download.
+    private static let activeStaging = OSAllocatedUnfairLock<Set<String>>(initialState: [])
+
+    private static func beginStaging(_ url: URL) {
+        activeStaging.withLock { _ = $0.insert(url.standardizedFileURL.path) }
+    }
+
+    private static func endStaging(_ url: URL) {
+        activeStaging.withLock { _ = $0.remove(url.standardizedFileURL.path) }
+    }
+
+    private static func isActiveStaging(_ url: URL) -> Bool {
+        activeStaging.withLock { $0.contains(url.standardizedFileURL.path) }
+    }
+
+    /// Restores an interrupted replacement for `plan`'s destination if nothing is currently at the
+    /// final path (S-280). Leaves a concurrent winner, any unrelated live download, and any failed
+    /// restore intact so a retry can still recover the working copy.
+    static func restoreReplaced(
+        for plan: Plan, home: URL,
+        restore: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) {
+        let fm = FileManager.default
+        let destination = home.appendingPathComponent(plan.destination)
+        guard (try? fm.attributesOfItem(atPath: destination.path)) == nil else { return }
+        let parent = destination.deletingLastPathComponent()
+        let keptName = replacedPrefix + destination.lastPathComponent
+        for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(".download-") {
+            let staging = parent.appendingPathComponent(name)
+            guard !isActiveStaging(staging) else { continue }
+            let kept = staging.appendingPathComponent(keptName)
+            guard (try? fm.attributesOfItem(atPath: kept.path)) != nil else { continue }
+            do {
+                try restore(kept, destination)
+            } catch {
+                // Keep staging intact so a subsequent retry can restore the working copy.
+                continue
+            }
+            let remaining = (try? fm.contentsOfDirectory(atPath: staging.path)) ?? []
+            if !remaining.contains(where: { $0.hasPrefix(replacedPrefix) }) {
+                try? fm.removeItem(at: staging)
+            }
+            return
+        }
+    }
+
     /// Removes staging an earlier download left when the app quit or crashed under it. Run before
     /// the first download of a launch, when none can be in use. A copy that download had moved aside
-    /// to replace goes back first if nothing took its place (S-185).
-    static func sweep(home: URL) {
+    /// to replace goes back first if nothing took its place (S-185). If restoring that copy fails,
+    /// staging is preserved so a retry can recover it (S-280).
+    static func sweep(
+        home: URL,
+        restore: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) {
         let fm = FileManager.default
         for dir in ["", "Models", "Models/hub"] {
             let parent = home.appendingPathComponent(dir)
             for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(".download-") {
                 let staging = parent.appendingPathComponent(name)
+                guard !isActiveStaging(staging) else { continue }
+                var keptAny = false
                 for kept in (try? fm.contentsOfDirectory(atPath: staging.path)) ?? [] where kept.hasPrefix(replacedPrefix) {
                     let destination = parent.appendingPathComponent(String(kept.dropFirst(replacedPrefix.count)))
                     if (try? fm.attributesOfItem(atPath: destination.path)) == nil {
-                        try? fm.moveItem(at: staging.appendingPathComponent(kept), to: destination)
+                        do {
+                            try restore(staging.appendingPathComponent(kept), destination)
+                        } catch {
+                            keptAny = true
+                        }
                     }
                 }
-                try? fm.removeItem(at: staging)
+                if !keptAny {
+                    try? fm.removeItem(at: staging)
+                }
             }
         }
     }
@@ -260,7 +322,8 @@ enum ModelDownloads {
     /// final move into place; the tests pass one that fails.
     static func install(_ plan: Plan, home: URL, source: Source,
                         progress: @escaping @Sendable (Int64) -> Void = { _ in },
-                        place: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) })
+                        place: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) },
+                        restore: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) })
         async throws {
         let fm = FileManager.default
         let destination = home.appendingPathComponent(plan.destination)
@@ -275,7 +338,14 @@ enum ModelDownloads {
         // Staged on the destination's volume, so the final move is a rename.
         let staging = parent.appendingPathComponent(".download-\(UUID().uuidString)")
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-        defer { try? fm.removeItem(at: staging) }
+        beginStaging(staging)
+        var keepStagingForRecovery = false
+        defer {
+            endStaging(staging)
+            if !keepStagingForRecovery {
+                try? fm.removeItem(at: staging)
+            }
+        }
 
         let built: URL
         switch plan {
@@ -324,7 +394,11 @@ enum ModelDownloads {
             try place(built, destination)
         } catch {
             if hadCopy, (try? fm.attributesOfItem(atPath: destination.path)) == nil {
-                try? fm.moveItem(at: replaced, to: destination)
+                do {
+                    try restore(replaced, destination)
+                } catch {
+                    keepStagingForRecovery = true
+                }
             }
             throw error
         }

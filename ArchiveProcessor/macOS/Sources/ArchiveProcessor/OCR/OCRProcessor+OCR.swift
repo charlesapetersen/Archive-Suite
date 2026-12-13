@@ -1472,15 +1472,19 @@ extension OCRProcessor {
                                         imageURL: entry.url, previousImageURL: fallbackPreviousImage ? entry.previousURL : nil,
                                         customPrompt: fallbackPrompt, imageScale: fallbackScale)).detail
                                     var note = first.newspaperLayout
-                                    let extra = (note?.estimatedExtraCost ?? 0) + standardCost
+                                    let wholeAttempts = max(1, whole.providerRequestCount ?? 1)
+                                    let wholeCost = standardCost * Double(wholeAttempts)
+                                    let extra = (note?.estimatedExtraCost ?? 0) + wholeCost
                                     note?.estimatedExtraCost = extra
                                     if let n = note {
-                                        note = NewspaperLayoutRecord(regions: n.regions, requests: n.requests + 1,
+                                        note = NewspaperLayoutRecord(regions: n.regions, requests: n.requests + wholeAttempts,
                                             coverage: n.coverage, filled: n.filled, fallback: n.fallback,
-                                            estimatedExtraCost: n.estimatedExtraCost, standardFallbackCost: standardCost)
+                                            estimatedExtraCost: n.estimatedExtraCost, standardFallbackCost: wholeCost)
                                     }
                                     if !countAttempt {
-                                        newspaperSpend?.add(standardCost, id: spendID, source: entry.url, baseAllowance: false)
+                                        newspaperSpend?.add(wholeCost, id: spendID, source: entry.url, baseAllowance: false)
+                                    } else if wholeAttempts > 1 {
+                                        newspaperSpend?.add(standardCost * Double(wholeAttempts - 1), id: UUID(), source: entry.url, baseAllowance: false)
                                     }
                                     let spendIDs = (note?.spendIDs ?? []) + [spendID]
                                     note?.spendIDs = spendIDs
@@ -2347,7 +2351,17 @@ extension OCRProcessor {
         // Override rotation with the detected correction when OCR produced text and a
         // correction was found; otherwise keep the LLM prompt's parsed rotation.
         var merged = mergeRotation(into: resolved, verdict: await rotationCorrection)
-        if let routedRecord { merged.pageReader = routedRecord }
+        if var routedRecord {
+            if merged.secondReader == nil, let count = merged.providerRequestCount, count > 1,
+               let singleCost = routedRecord.estimatedCost {
+                routedRecord = PageReaderRecord(
+                    kind: routedRecord.kind, confidence: routedRecord.confidence, reason: routedRecord.reason,
+                    provider: routedRecord.provider, model: routedRecord.model,
+                    estimatedCost: singleCost * Double(count), replacedCost: routedRecord.replacedCost,
+                    readingKind: routedRecord.readingKind)
+            }
+            merged.pageReader = routedRecord
+        }
         // W47.wh-read-flag-readers: another reader's page is flagged when it disagrees with Vision past its own cut. A
         // page a model on this Mac read is flagged by that model's rule, as on a run through its gateway.
         let fellBack = routedRecord?.reason == .localFailed

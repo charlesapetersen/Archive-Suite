@@ -307,8 +307,140 @@ enum RunQuitResumeContract {
         await queueHoldsAfterStop(root: root) { check($0, $1, $2) }
         await mixedRouteWaits(root: root, gate: gate) { check($0, $1, $2) }
         await unreadablePendingRunPreservedOnStart(root: root, gate: gate) { check($0, $1, $2) }
+        await reviewStopConfirmationMatchesRecovery(root: root, gate: gate) { check($0, $1, $2) }
         await batchSubmissionWaits(root: root, quits: quits) { check($0, $1, $2) }
         finish(results)
+    }
+
+    /// W49.proc-s278-verify (S-278): `ReviewStopButton` must match the run's actual recovery state.
+    /// A fresh `preOCRedInput` run has no `PendingRun` recovery record when it reaches Confirm Box & Folder
+    /// Labels, so Stop must NOT promise "Resume Run" or that pages already read are kept; a journalled
+    /// ordinary run DOES keep its `PendingRun` and exposes Resume Run. Keep Working leaves both reviews active.
+    private static func reviewStopConfirmationMatchesRecovery(
+        root: URL, gate: Gate, check report: (String, Bool, String) -> Void
+    ) async {
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") { report(name, ok, detail) }
+        let fm = FileManager.default
+        let dir = root.appendingPathComponent("s278", isDirectory: true)
+        let preOut = dir.appendingPathComponent("pre-out", isDirectory: true)
+        let ordOut = dir.appendingPathComponent("ord-out", isDirectory: true)
+        try? fm.createDirectory(at: preOut, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: ordOut, withIntermediateDirectories: true)
+
+        let manifest = OCRProcessor.pendingRunURL
+        let catalogue = OCRProcessor.pendingCatalogueURL
+        try? fm.removeItem(at: manifest)
+        try? fm.removeItem(at: catalogue)
+        defer {
+            try? fm.removeItem(at: manifest)
+            try? fm.removeItem(at: catalogue)
+        }
+
+        let boxJPEG = dir.appendingPathComponent("box-photo.jpg")
+        let prePDF = dir.appendingPathComponent("box-preocred.pdf")
+        guard makeJPEG(boxJPEG, shade: 0.4) else {
+            check("S-278 scratch JPEG created", false); return
+        }
+        let model = LLMModel.geminiModels[0]
+        let boxResult = OCRResult(text: "Box 12\nCorrespondence", classification: .boxLabel,
+                                  errorMessage: nil, errorCode: nil)
+        do {
+            _ = try PDFGenerator().generateOutput(imageURL: boxJPEG, result: boxResult, model: model, outputURL: prePDF)
+        } catch {
+            check("S-278 pre-OCRed searchable PDF generated", false, error.localizedDescription)
+            return
+        }
+
+        let defaults = UserDefaults.standard
+        let previousArguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = previousArguments
+        arguments[DefaultsKeys.taggingModeRaw] = TaggingMode.automatic.rawValue
+        arguments[DefaultsKeys.segmentationApproach] = SegmentationApproach.manual.rawValue
+        arguments[DefaultsKeys.rotationModeRaw] = RotationMode.off.rawValue
+        arguments[DefaultsKeys.reviewRotation] = false
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(previousArguments, forName: UserDefaults.argumentDomain) }
+        let segCtx = SegmentationContext(previousTextCharCount: 0, sendPreviousImage: false,
+                                         customPrompt: nil, imageScale: 1)
+
+        // 1. Fresh pre-OCRed run reaching Confirm Box & Folder Labels (no PendingRun created).
+        let pre = OCRProcessor()
+        pre.taggingMode = .automatic
+        pre.rotationMode = .off
+        let preTask = Task {
+            await pre.startProcessing(
+                files: [prePDF], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "test-key",
+                outputDirectory: preOut, batchMode: false, enableTagging: true,
+                enableCollectionSegmentation: true, confirmCollectionIDs: false,
+                reviewDocumentSegmentation: false, reviewFreshDocumentSegmentation: false,
+                preOCRedInput: true, segmentationContext: segCtx)
+        }
+        pre.processingTask = preTask
+        let preReachedReview = await waitFor { pre.awaitingBoxFolderConfirmation }
+        check("S-278 pre-OCRed run reaches Confirm Box & Folder Labels without PendingRun",
+              preReachedReview && pre.activePendingRun == nil && pre.activePendingBatch == nil && pre.activePendingMixedPDF == nil,
+              "awaiting=\(pre.awaitingBoxFolderConfirmation), pendingRun=\(pre.activePendingRun != nil)")
+        // Keep Working control: not calling cancel() leaves the review waiting.
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        check("S-278 Keep Working keeps pre-OCRed review open", pre.awaitingBoxFolderConfirmation && pre.isProcessing)
+
+        let preStopText = ReviewStopButton.informativeText(for: pre)
+        pre.cancel()
+        await preTask.value
+        _ = await waitFor { !pre.isProcessing }
+        pre.checkForPendingBatch()
+        check("S-278 stopping pre-OCRed run leaves no Resume control",
+              pre.pendingRunBackend == nil && pre.pendingBatchInfo == nil && pre.pendingMixedPDFInfo == nil,
+              "pendingRunBackend=\(String(describing: pre.pendingRunBackend)), pendingRunInfo=\(pre.pendingRunInfo ?? "nil")")
+        check("S-278 pre-OCRed Stop confirmation does not promise Resume Run",
+              !preStopText.contains("Resume Run carries on") && !preStopText.contains("pages already read are kept")
+                  && preStopText.contains("no saved recovery record"),
+              "got: \(preStopText)")
+        pre.dismissPendingRun()
+
+        // 2. Journalled ordinary run reaching Confirm Box & Folder Labels (PendingRun exists).
+        try? fm.removeItem(at: manifest)
+        try? fm.removeItem(at: catalogue)
+        let savedTransport = NetworkSession.testTransport
+        defer { NetworkSession.testTransport = savedTransport }
+        NetworkSession.testTransport = { request in
+            let body = #"{"candidates":[{"content":{"parts":[{"text":"[box_label]\nBox 12"}]},"finishReason":"STOP"}]}"#
+            let resp = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Type": "application/json"])!
+            return (Data(body.utf8), resp)
+        }
+        let ord = OCRProcessor()
+        ord.taggingMode = .automatic
+        ord.rotationMode = .off
+        let ordTask = Task {
+            await ord.startProcessing(
+                files: [boxJPEG], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "test-key",
+                outputDirectory: ordOut, batchMode: false, enableTagging: true,
+                enableCollectionSegmentation: true, confirmCollectionIDs: false,
+                reviewDocumentSegmentation: false, reviewFreshDocumentSegmentation: false,
+                preOCRedInput: false, segmentationContext: segCtx)
+        }
+        ord.processingTask = ordTask
+        let ordReachedReview = await waitFor { ord.awaitingBoxFolderConfirmation }
+        check("S-278 ordinary run reaches Confirm Box & Folder Labels with PendingRun",
+              ordReachedReview && ord.activePendingRun != nil,
+              "awaiting=\(ord.awaitingBoxFolderConfirmation), pendingRun=\(ord.activePendingRun != nil)")
+        // Keep Working control: not calling cancel() leaves the review waiting.
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        check("S-278 Keep Working keeps ordinary review open", ord.awaitingBoxFolderConfirmation && ord.isProcessing)
+
+        let ordStopText = ReviewStopButton.informativeText(for: ord)
+        ord.cancel()
+        await ordTask.value
+        _ = await waitFor { !ord.isProcessing }
+        ord.checkForPendingBatch()
+        check("S-278 stopping ordinary run exposes Resume Run",
+              ord.pendingRunInfo != nil,
+              "pendingRunInfo=\(ord.pendingRunInfo ?? "nil")")
+        check("S-278 ordinary Stop confirmation names Resume Run",
+              ordStopText.contains("Resume Run") && ordStopText.contains("pages already read are kept"),
+              "got: \(ordStopText)")
+        ord.dismissPendingRun()
     }
 
     /// W49.proc-s277-verify (S-277): an unreadable pending_run.json (e.g. a retired pre-1.0 `finder_tag`

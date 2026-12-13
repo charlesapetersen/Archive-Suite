@@ -242,15 +242,16 @@ struct OCRCascade: Codable, Equatable, Sendable {
                         customPrompt: customPrompt, imageScale: imageScale, costScale: costScale)
                 }
                 if read.text != nil {
+                    let attempts = max(1, read.providerRequestCount ?? 1)
                     let reader = SecondReader(
                         provider: route.provenanceProvider, model: route.provenanceModel, firstCode: firstCode,
-                        estimatedCost: CostEstimator.secondReaderPageCost(model: target, imageScale: costScale),
+                        estimatedCost: CostEstimator.secondReaderPageCost(model: target, imageScale: costScale) * Double(attempts),
                         trigger: trigger, firstReader: firstLabel, modelID: target.id)
                     NSLog("[OCR] \(imageURL.lastPathComponent): read by \(reader.summary)")
                     var escalated = OCRResult(text: read.text, classification: read.classification,
                                      rotationDegrees: read.rotationDegrees, errorMessage: nil, errorCode: nil,
                                      enclosure: read.enclosure, secondReader: reader, newspaperLayout: NewspaperLayoutRecord.combining(read.newspaperLayout, after: incurredLayout),
-                                     readPoorly: read.readPoorly)
+                                     readPoorly: read.readPoorly, providerRequestCount: first.providerRequestCount)
                     escalated.newspaperReadWhole = read.newspaperReadWhole
                     return escalated
                 }

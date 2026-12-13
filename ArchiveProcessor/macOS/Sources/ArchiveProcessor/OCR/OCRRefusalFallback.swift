@@ -152,8 +152,9 @@ enum OCRRefusalFallback {
                 continue
             }
             if result.text != nil {
+                let attempts = max(1, result.providerRequestCount ?? 1)
                 let cost = route.localAgent == nil
-                    ? CostEstimator.secondReaderPageCost(model: route.model, imageScale: costScale) : 0
+                    ? CostEstimator.secondReaderPageCost(model: route.model, imageScale: costScale) * Double(attempts) : 0
                 let reader = SecondReader(provider: route.provenanceProvider, model: route.provenanceModel,
                                           firstCode: refused.errorCode ?? "?", estimatedCost: cost,
                                           modelID: route.localAgent == nil ? route.model.id : nil)
@@ -161,7 +162,7 @@ enum OCRRefusalFallback {
                 var second = OCRResult(text: result.text, classification: result.classification,
                                  rotationDegrees: result.rotationDegrees, errorMessage: nil, errorCode: nil,
                                  enclosure: result.enclosure, secondReader: reader, newspaperLayout: NewspaperLayoutRecord.combining(result.newspaperLayout, after: incurredLayout),
-                                 readPoorly: result.readPoorly)
+                                 readPoorly: result.readPoorly, providerRequestCount: refused.providerRequestCount)
                 second.newspaperReadWhole = result.newspaperReadWhole
                 return second
             }
@@ -200,16 +201,18 @@ enum OCRRefusalFallback {
                                             thinkingLevel: nil, localAgent: localAgent)
         let countFailure = await spending?.hasMonthlyLimit == true
         var hasText = false
+        var attempts = 1
         defer {
             // Successful reads carry their price in SecondReader. The ledger still needs a line for
             // an attempted read with no text, or a later Resume buys it again at the same balance.
             if countFailure && !hasText && price > 0 {
-                spending?.add(price, id: UUID(), source: imageURL, baseAllowance: false)
+                spending?.add(price * Double(attempts), id: UUID(), source: imageURL, baseAllowance: false)
             }
         }
         let reading = try await reader.read(PageReaderInput(
             imageURL: imageURL, previousText: previousText, previousImageURL: previousImageURL,
             customPrompt: customPrompt, imageScale: imageScale, costScale: costScale)).detail
+        attempts = max(1, reading.providerRequestCount ?? 1)
         hasText = reading.text != nil
         return reading
     }

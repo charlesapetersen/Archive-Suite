@@ -72,6 +72,10 @@ public enum HandPlacer {
     /// A failure or a cancel leaves nothing half installed.
     public static func download(environment: [String: String] = ProcessInfo.processInfo.environment,
                                 progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+        if isInstalled(environment) {
+            progress(1)
+            return
+        }
         let plan = ModelDownloads.Item.hands.plan
         // No `ModelDownloads.sweep` here: a reader's download may be staging beside this one (the review of
         // W42.int-s5-hands); a staging folder a crash leaves is swept by the host's next reader download.

@@ -1024,15 +1024,36 @@ extension OCRProcessor {
             return
         }
 #endif
-        let run = snapshot.makeRun(
-            succeeded: succeeded, secondReaders: jobs.compactMap { $0.result?.secondReader },
-            pageReaders: jobs.compactMap { $0.result?.pageReader },
-            rotationUnsure: jobs.filter { $0.result?.rotationUnsure == true }.count,
+        let run = Self.makeHistoryRun(
+            snapshot: snapshot,
+            results: jobs.compactMap(\.result),
+            succeeded: succeeded,
             readPoorly: FlaggedOCRPage.pages(in: jobs).count,
-            layouts: jobs.compactMap { $0.result?.newspaperLayout },
             failedPhotoRereads: jobs.filter { $0.status == .succeeded && $0.result?.visionPhotoRetryFailed == true }.count)
         ProcessingHistoryStore.shared.record(run)
         activeRunHistory = nil
+    }
+
+    nonisolated static func makeHistoryRun(
+        snapshot: RunHistorySnapshot,
+        results: [OCRResult],
+        succeeded: Int,
+        readPoorly: Int = 0,
+        failedPhotoRereads: Int = 0
+    ) -> ProcessingRun {
+        let extraProviderRequests = results.reduce(0) { total, result in
+            guard result.pageReader?.isRouted != true else { return total }
+            return total + max(0, (result.providerRequestCount ?? 1) - 1)
+        }
+        return snapshot.makeRun(
+            succeeded: succeeded,
+            secondReaders: results.compactMap(\.secondReader),
+            pageReaders: results.compactMap(\.pageReader),
+            rotationUnsure: results.filter { $0.rotationUnsure == true }.count,
+            readPoorly: readPoorly,
+            layouts: results.compactMap(\.newspaperLayout),
+            failedPhotoRereads: failedPhotoRereads,
+            extraProviderRequests: extraProviderRequests)
     }
 
     /// The run summary's last line: the counts, and how many pages a second reader read (W41.app-ocr-default-fu1).

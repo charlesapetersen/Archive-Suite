@@ -179,7 +179,8 @@ struct RunHistorySnapshot {
     /// before any call, the safe side for a monthly limit. A paid batch retains its entire region reserve even
     /// when no original page has aggregated: these requests are paid independently of local result collection.
     func spentSoFar(readSources: Set<URL>, secondReaders: [SecondReader] = [],
-                    pageReaders: [PageReaderRecord] = [], layouts: [NewspaperLayoutRecord] = []) -> Double {
+                    pageReaders: [PageReaderRecord] = [], layouts: [NewspaperLayoutRecord] = [],
+                    extraProviderRequests: Int = 0) -> Double {
         var part = self
         let pdfRead = pdfHalfRead ? pdfSources : pdfSources.filter { readSources.contains($0) }
         let images = min(readSources.subtracting(pdfSources).count, max(0, fileCount - pdfFileCount))
@@ -188,14 +189,24 @@ struct RunHistorySnapshot {
         part.fileCount = pdfRead.count + images
         let unreported = newspaperSpend.unreported(layouts: layouts, baseSources: readSources,
                                                    allPDFPagesRead: pdfHalfRead)
+        let extraRequestsCost = extraProviderRequestCost(count: extraProviderRequests)
         guard part.fileCount > 0 || newspaperBatchExtraCost > 0 || !secondReaders.isEmpty
-                || !pageReaders.isEmpty || !layouts.isEmpty || unreported > 0 else { return 0 }
+                || !pageReaders.isEmpty || !layouts.isEmpty || unreported > 0 || extraRequestsCost > 0 else { return 0 }
         let base = part.fileCount > 0 ? part.estimatedCost : newspaperBatchExtraCost
         let extra = secondReaders.reduce(0) { $0 + ($1.estimatedCost ?? 0) }
             + pageReaders.filter(\.isRouted).reduce(0) { $0 + ($1.estimatedCost ?? 0) - ($1.replacedCost ?? 0) }
             + layouts.reduce(0) { $0 + (newspaperBatchExtraCost > 0
                 ? ($1.standardFallbackCost ?? 0) : ($1.estimatedExtraCost ?? 0)) }
+            + extraRequestsCost
         return max(0, base + extra + unreported)
+    }
+
+    /// Cost of additional provider requests made by the run's own model beyond the one base request per page
+    /// (e.g. a Qwen loop/cut-off reread where `providerRequestCount == 2`, S-279).
+    private func extraProviderRequestCost(count: Int) -> Double {
+        guard count > 0, localAgent == nil, gatewayConfig == nil, visionTextModel == nil, !preOCRedInput else { return 0 }
+        return Double(count) * PageKindRouting.pagePrice(
+            model, imageScale: imageScale, sendPreviousImage: sendPreviousImage, contextCharCount: contextCharCount)
     }
 
     /// The run's rotation calls went to the gateway's model (W46.rotation-default).
@@ -235,7 +246,7 @@ struct RunHistorySnapshot {
     /// the one whole-page request already counted by the base or second-reader estimate.
     func makeRun(succeeded: Int, secondReaders: [SecondReader] = [], pageReaders: [PageReaderRecord] = [],
                  rotationUnsure: Int = 0, readPoorly: Int = 0, layouts: [NewspaperLayoutRecord] = [],
-                 failedPhotoRereads: Int = 0) -> ProcessingRun {
+                 failedPhotoRereads: Int = 0, extraProviderRequests: Int = 0) -> ProcessingRun {
         let ok = max(0, min(succeeded, fileCount))
         let secondReaderCost = secondReaders.reduce(0) { $0 + ($1.estimatedCost ?? 0) }
         let routed = pageReaders.filter(\.isRouted)
@@ -244,6 +255,7 @@ struct RunHistorySnapshot {
         // fallbacks are additional; synchronous runs still add every extra reading recorded by their layout.
         let layoutCost = layouts.reduce(0) { $0 + (newspaperBatchExtraCost > 0
             ? ($1.standardFallbackCost ?? 0) : ($1.estimatedExtraCost ?? 0)) }
+        let extraRequestsCost = extraProviderRequestCost(count: extraProviderRequests)
         return ProcessingRun(
             date: startedAt,
             providerLabel: providerLabel,
@@ -253,7 +265,7 @@ struct RunHistorySnapshot {
             failed: fileCount - ok,
             batchMode: batchMode,
             modeLabel: modeLabel,
-            cost: max(0, estimatedCost + secondReaderCost + routedCost + layoutCost
+            cost: max(0, estimatedCost + secondReaderCost + routedCost + layoutCost + extraRequestsCost
                       + newspaperSpend.unreported(layouts: layouts, baseSources: nil)) + labelDollars,
             secondReaderPages: secondReaders.isEmpty ? nil : secondReaders.count,
             kindRoutedPages: routed.isEmpty ? nil : routed.count,

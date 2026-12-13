@@ -234,6 +234,124 @@ enum OpenRouterTestDriver {
             check("6 a normal page has no retry penalty", false, "no request")
         }
         check("6 a normal page does not claim a retry", normal?.providerRequestCount == nil)
+
+        await s279HistoryAndRefusalRereadChecks(wire: wire, image: image, route: route)
+    }
+
+    /// W49.proc-s279-verify (S-279): Processing History must account for both paid requests when the
+    /// Qwen loop/cut-off reread fires on (1) a direct Qwen page, (2) a Gemini refusal recovered by Qwen,
+    /// and (3) the batch refusal collector parity path (`OCRCascade.resolve` with `refusalFallback: true`).
+    private static func s279HistoryAndRefusalRereadChecks(wire: Wire, image: URL, route: OpenRouterRoute) async {
+        let cutOff = #"{"choices":[{"finish_reason":"length","message":{"content":"[document_start]\nHalf a page"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        let success = #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nRecovered page"}}],"usage":{"prompt_tokens":100,"completion_tokens":50}}"#
+        let root = image.deletingLastPathComponent()
+
+        // 1. Direct Qwen page: cut-off then success (2 requests) vs 1-request control.
+        let directPrice = PageKindRouting.pagePrice(route.model, imageScale: 1.0, sendPreviousImage: false, contextCharCount: 0)
+        let directSnapshot = RunHistorySnapshot(
+            startedAt: Date(), provider: .openrouter, gatewayConfig: nil, localAgent: nil,
+            imageTokenProvider: nil, model: route.model, visionTextProvider: nil, visionTextModel: nil,
+            batchMode: false, enableTagging: false, enableCollectionSegmentation: false,
+            preOCRedInput: false, reOCRMultiPagePDF: false, mixedReOCR: false,
+            sendPreviousImage: false, contextCharCount: 0, imageScale: 1.0, rotationMode: .off, fileCount: 1)
+
+        wire.requests = []
+        wire.queuedReplies = [cutOff, success]
+        let retryLedger = SettingsLayerStore(directory: root.appendingPathComponent("s279-direct-retry-\(UUID().uuidString)"))
+        let retryDirect = await PaidRequests(outputDirectory: nil, store: retryLedger).run(denyDataCollection: false) {
+            await OCRProcessor.performOCRCall(
+                imageURL: image, provider: .openrouter, model: route.model, thinkingLevel: nil, apiKey: "test-key",
+                previousText: nil, previousImageURL: nil, rotationMode: .off, standardImageMB: 10,
+                cascade: .off, refusalFallback: false, checksReading: false)
+        }
+
+        wire.requests = []
+        wire.queuedReplies = [success]
+        let controlLedger = SettingsLayerStore(directory: root.appendingPathComponent("s279-direct-ctrl-\(UUID().uuidString)"))
+        let controlDirect = await PaidRequests(outputDirectory: nil, store: controlLedger).run(denyDataCollection: false) {
+            await OCRProcessor.performOCRCall(
+                imageURL: image, provider: .openrouter, model: route.model, thinkingLevel: nil, apiKey: "test-key",
+                previousText: nil, previousImageURL: nil, rotationMode: .off, standardImageMB: 10,
+                cascade: .off, refusalFallback: false, checksReading: false)
+        }
+
+        check("S-279 direct Qwen meter doubles on reread",
+              controlLedger.spentThisMonthUSD() > 0
+                  && abs(retryLedger.spentThisMonthUSD() - 2 * controlLedger.spentThisMonthUSD()) < 1e-12,
+              "retry=\(retryLedger.spentThisMonthUSD()) control=\(controlLedger.spentThisMonthUSD())")
+        let directRetryRun = OCRProcessor.makeHistoryRun(snapshot: directSnapshot, results: [retryDirect], succeeded: 1)
+        let directControlRun = OCRProcessor.makeHistoryRun(snapshot: directSnapshot, results: [controlDirect], succeeded: 1)
+        check("S-279 direct Qwen History estimate adds the reread request",
+              directPrice > 0 && abs((directRetryRun.cost - directControlRun.cost) - directPrice) < 1e-12,
+              "retry=\(directRetryRun.cost) control=\(directControlRun.cost) delta=\(directRetryRun.cost - directControlRun.cost) want=\(directPrice)")
+
+        // 2. Gemini refusal recovered by Qwen: cut-off then success (2 requests) vs 1-request control.
+        let gemini = LLMModel.geminiModels[0]
+        let qwenRoute = OCRRefusalFallback.Route(provider: .openrouter, model: route.model, apiKey: "test-key", localAgent: nil)
+        let refused = OCRResult(text: nil, classification: nil, errorMessage: "Recitation", errorCode: "RECITATION")
+        let secondPrice = CostEstimator.secondReaderPageCost(model: route.model, imageScale: 1.0)
+        let geminiSnapshot = RunHistorySnapshot(
+            startedAt: Date(), provider: .gemini, gatewayConfig: nil, localAgent: nil,
+            imageTokenProvider: nil, model: gemini, visionTextProvider: nil, visionTextModel: nil,
+            batchMode: false, enableTagging: false, enableCollectionSegmentation: false,
+            preOCRedInput: false, reOCRMultiPagePDF: false, mixedReOCR: false,
+            sendPreviousImage: false, contextCharCount: 0, imageScale: 1.0, rotationMode: .off, fileCount: 1)
+
+        wire.requests = []
+        wire.queuedReplies = [cutOff, success]
+        let refusalRetryLedger = SettingsLayerStore(directory: root.appendingPathComponent("s279-refusal-retry-\(UUID().uuidString)"))
+        let refusalRetry = await PaidRequests(outputDirectory: nil, store: refusalRetryLedger).run(denyDataCollection: false) {
+            await OCRRefusalFallback.readRefusedPage(
+                refused, imageURL: image, previousText: nil, previousImageURL: nil, customPrompt: nil,
+                imageScale: 1.0, costScale: 1.0, available: [qwenRoute])
+        }
+
+        wire.requests = []
+        wire.queuedReplies = [success]
+        let refusalControlLedger = SettingsLayerStore(directory: root.appendingPathComponent("s279-refusal-ctrl-\(UUID().uuidString)"))
+        let refusalControl = await PaidRequests(outputDirectory: nil, store: refusalControlLedger).run(denyDataCollection: false) {
+            await OCRRefusalFallback.readRefusedPage(
+                refused, imageURL: image, previousText: nil, previousImageURL: nil, customPrompt: nil,
+                imageScale: 1.0, costScale: 1.0, available: [qwenRoute])
+        }
+
+        check("S-279 refusal Qwen meter doubles on reread",
+              refusalControlLedger.spentThisMonthUSD() > 0
+                  && abs(refusalRetryLedger.spentThisMonthUSD() - 2 * refusalControlLedger.spentThisMonthUSD()) < 1e-12,
+              "retry=\(refusalRetryLedger.spentThisMonthUSD()) control=\(refusalControlLedger.spentThisMonthUSD())")
+        let refusalRetryRun = OCRProcessor.makeHistoryRun(snapshot: geminiSnapshot, results: [refusalRetry], succeeded: 1)
+        let refusalControlRun = OCRProcessor.makeHistoryRun(snapshot: geminiSnapshot, results: [refusalControl], succeeded: 1)
+        check("S-279 refusal Qwen History estimate adds the reread request",
+              secondPrice > 0 && abs((refusalRetryRun.cost - refusalControlRun.cost) - secondPrice) < 1e-12,
+              "retry=\(refusalRetryRun.cost) control=\(refusalControlRun.cost) delta=\(refusalRetryRun.cost - refusalControlRun.cost) want=\(secondPrice)")
+
+        // 3. Batch refusal collector parity check (`OCRCascade.resolve` with `refusalFallback: true`).
+        let batchSnapshot = RunHistorySnapshot(
+            startedAt: Date(), provider: .gemini, gatewayConfig: nil, localAgent: nil,
+            imageTokenProvider: nil, model: gemini, visionTextProvider: nil, visionTextModel: nil,
+            batchMode: true, enableTagging: false, enableCollectionSegmentation: false,
+            preOCRedInput: false, reOCRMultiPagePDF: false, mixedReOCR: false,
+            sendPreviousImage: false, contextCharCount: 0, imageScale: 1.0, rotationMode: .off, fileCount: 1)
+
+        wire.requests = []
+        wire.queuedReplies = [cutOff, success]
+        let batchRetry = await OCRCascade.resolve(
+            refused, cascade: .off, provider: .gemini, model: gemini, refusalFallback: true,
+            imageURL: image, previousText: nil, previousImageURL: nil, customPrompt: nil,
+            imageScale: 1.0, costScale: 1.0, visionSettings: .default, refusalRoutes: [qwenRoute])
+
+        wire.requests = []
+        wire.queuedReplies = [success]
+        let batchControl = await OCRCascade.resolve(
+            refused, cascade: .off, provider: .gemini, model: gemini, refusalFallback: true,
+            imageURL: image, previousText: nil, previousImageURL: nil, customPrompt: nil,
+            imageScale: 1.0, costScale: 1.0, visionSettings: .default, refusalRoutes: [qwenRoute])
+
+        let batchRetryRun = OCRProcessor.makeHistoryRun(snapshot: batchSnapshot, results: [batchRetry], succeeded: 1)
+        let batchControlRun = OCRProcessor.makeHistoryRun(snapshot: batchSnapshot, results: [batchControl], succeeded: 1)
+        check("S-279 batch refusal collector parity adds the reread request",
+              secondPrice > 0 && abs((batchRetryRun.cost - batchControlRun.cost) - secondPrice) < 1e-12,
+              "retry=\(batchRetryRun.cost) control=\(batchControlRun.cost) delta=\(batchRetryRun.cost - batchControlRun.cost) want=\(secondPrice)")
     }
 
     private static func body(_ request: URLRequest) -> [String: Any]? {

@@ -27,12 +27,29 @@ func confirmDiscardRun(_ message: String, discard: () -> Void) {
 struct ReviewStopButton: View {
     let processor: OCRProcessor
 
+    @MainActor
+    static func informativeText(for processor: OCRProcessor) -> String {
+        let lead = "Changes you have not confirmed in this review are lost. "
+        if processor.activePendingRun != nil {
+            return lead + "The pages already read are kept, and Resume Run carries on from them."
+        }
+        let collectingPaidBatchLater = processor.activeBatch == nil
+            && processor.activePendingBatch?.effectiveChunkIds.isEmpty == false
+            && (processor.monthlySpend != nil || processor.activePendingBatch?.keepsPostOCRProgress == true)
+        if collectingPaidBatchLater {
+            return lead + "The collected batch readings are kept, and Resume Batch carries on from them."
+        }
+        if processor.activePendingMixedPDF != nil {
+            return lead + "The pages already read are kept, and Resume PDFs carries on from them."
+        }
+        return lead + "This run has no saved recovery record, so stopping ends it without Resume Run."
+    }
+
     var body: some View {
         Button("Stop") {
             let alert = NSAlert()
             alert.messageText = "Stop this run?"
-            alert.informativeText = "Changes you have not confirmed in this review are lost. "
-                + "The pages already read are kept, and Resume Run carries on from them."
+            alert.informativeText = Self.informativeText(for: processor)
             alert.alertStyle = .warning
             alert.addButton(withTitle: "Keep Working")   // first button = default (Return)
             alert.addButton(withTitle: "Stop Run")
