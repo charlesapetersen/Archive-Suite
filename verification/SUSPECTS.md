@@ -3281,3 +3281,67 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Workaround used:** the original journal was saved under the conversion state's `remount-quarantine-20261212/`, and only its four device fields were rewritten to the current device, so the filer's own recovery could finish the pair. No other file was touched.
 - **Would confirm or clear it:** on a scratch disk image, file a pair with a boundary stop after `journalFlushed`, detach and reattach the image so its device number changes, then call `recoverPair`. It is confirmed if recovery throws `operationMismatch`, and also check `recoverPair` on a completed receipt. A fix should still refuse a different directory: compare inode, birth time and the volume's UUID rather than `st_dev`.
 - **Status:** `open` — verification queued as `W50.rc3-core-s263-verify`.
+
+### S-264 · Notes can export or print the last saved text after an editor save fails
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `NoteExportFlow.export` and `print` discard `EditorFlushRegistry.flushAll()`. `NotesModel.exportSources(for:)` reloads each selected item from the store.
+- **Suspected behaviour:** If a pending edit cannot save but the previous Markdown remains readable, Export reports success for the old text and Print prepares the same old text. The derivative can be shared as if it contains the visible edit. The existing export warning covers failed reads, so it misses this case.
+- **Would confirm or clear it:** Put different markers in the saved body and pending editor text in a scratch library. Refuse the selected editor save while keeping the saved body readable and export to a writable folder. Check the output body and status. Control for successful flush, a failed flush of an unrelated editor, and a genuine read failure. Check Print at the same handoff without sending a physical print job.
+- **Status:** `open` — verification queued as `W50.rc3-notes-s264-verify`.
+
+### S-265 · Android can delete an unsent photo after its gallery backup failed to publish
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `PhoneBackup.saveJpegToGallery` ignores the MediaStore `update` row count when clearing `IS_PENDING` on API 29 and later. `CaptureViewModel.performDelete` passes that result to `retireCaptureFile` and reports the gallery copy.
+- **Suspected behaviour:** If the provider accepts the JPEG bytes but changes zero rows, the helper reports success even though there is no published gallery photo. Save to gallery & delete can remove the sole local copy of an unsent page. The rollback covers thrown failures, so a zero-row result reaches a different branch than S-228.
+- **Would confirm or clear it:** Use a fake MediaStore provider on API 29+ that inserts a pending row and accepts the bytes but returns zero on publication. Confirm Save to gallery & delete for an unsent scratch photo. Check the source JPEG, gallery visibility and message. Compare with a one-row update and a thrown publication failure. Also check the ordinary Save to phone count.
+- **Status:** `open` — verification queued as `W50.rc3-comp-s265-verify`.
+
+### S-266 · Both phones can resend a photo after Clear appears to finish
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** Android `CaptureViewModel` handles `StoreOperation.Clear` and adopts untracked JPEGs in its initializer. iOS `CaptureViewModel.clearSession` and `restore(manifestWasStale:)` have the same unchecked JPEG removal and orphan recovery.
+- **Suspected behaviour:** The photo subdirectory can refuse removal while the session manifest in its parent clears. Both phones can show an empty queue and report zero pending. With no stale manifest to require review, a paired relaunch can adopt the remaining JPEG under a new segment and upload a page the operator deliberately cleared.
+- **Would confirm or clear it:** Use scratch state and a paired test receiver. Refuse one JPEG removal while allowing manifest removal, choose Clear, and record the queue and heartbeat. Restore normal access without touching the JPEG and restart. Check that the cleared page is not sent automatically. Run on both companions and compare clean Clear and failed manifest removal (S-224).
+- **Status:** `open` — verification queued as `W50.rc3-comp-s266-verify`.
+
+### S-267 · Improve OCR History can permit removal while the catalogue recovery record is unreadable
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `ReOCRHistory.entries` uses `try?` to load `ReOCRJob.Record` and maps a published journal without the record to `.accepted` with `catalogueUnsettled == false`. `ReOCRHistory.remove` trusts that entry. `ImproveOCRView` reports Removed.
+- **Suspected behaviour:** After a PDF publication whose catalogue move is pending, an unreadable operation record can make History offer and complete removal of the kept original and the files needed for recovery. The existing guard refuses removal while the readable record names that pending move.
+- **Would confirm or clear it:** Extend `ReOCRCatalogueTestDriver` case 19d on scratch copies. Keep the published journal readable and temporarily refuse only the operation record read. Keep the read refusal in force through Remove's recheck and check the recovery bytes. Compare with the readable pending record and a healthy settled removable operation.
+- **Status:** `open` — verification queued as `W50.rc3-proc-s267-verify`.
+
+### S-268 · A partial merged table CSV can replace all the page CSVs
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `OCRProcessor.performDocumentMerging` in `OCRProcessor+Tagging.swift` reads page CSVs with `compactMap { try? … }`. A successful write of the remaining rows sets `mergedCSVWritten` and the non-catalogue path then removes all owned page CSVs.
+- **Suspected behaviour:** One failed source CSV read can produce an apparently successful merged CSV containing only the readable pages. The unread page CSV can be deleted with the others and the read failure never reaches the final table-export warning. S-084 and S-085 concerned omission of an entire CSV through filing or resume.
+- **Would confirm or clear it:** Merge two scratch pages with distinct rows in their owned CSVs. Refuse one CSV read once while leaving the normal merge destination and cleanup writable. Assert the final status, rows and surviving component bytes. Compare with a complete merge and a page that legitimately generated no table.
+- **Status:** `open` — verification queued as `W50.rc3-proc-s268-verify`.
+
+### S-269 · Process Files can say source tags were copied after reading them failed
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `OCRProcessor.copySourceTagsFromInputPDFs`, `writeOutput` and `resumeRun` use `try?` for source-tag reads. `recordOutputWrite` only records a reported write result. `completeRun` appends “Source tags copied.” when the option is on.
+- **Suspected behaviour:** An unreadable source tag list is treated like a genuinely untagged input. The output can lack date, subject, quality or classification tags with an affirmative success summary. The catalogue writer can receive the same empty set. This is a read failure before the existing output tag-write warning can run.
+- **Would confirm or clear it:** Use a tagged scratch PDF and refuse only its source-tag read after input validation. Exercise Copy Source Tags through Process Files and the saved-run route and inspect the output tags, the catalogue fields when enabled, and the final warning. Keep readable tagged and genuinely untagged controls.
+- **Status:** `open` — verification queued as `W50.rc3-proc-s269-verify`.
+
+### S-270 · Drive sign-in or sign-out can look complete when the account change did not persist
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** Mac `DriveAuth.signIn` returns success after an absent refresh token or an ignored Keychain save result. `DriveAuth.signOut` discards the delete result and `SettingsCaptureTab` still reports “Signed out.” iOS `DriveAuth.signOut` logs a failed token deletion and sets `isSignedIn = false`.
+- **Suspected behaviour:** The Mac can report a new sign-in without saving a usable account for the relay. Both Mac and iPhone can report sign-out while the previous refresh token remains available to a later relay or app launch. S-114 concerns the separate client secret save and S-122 concerns reloading credentials after a successful change.
+- **Would confirm or clear it:** Use synthetic responses and a temporary token-vault double. Exercise a Mac successful exchange with no replacement token and a refused save, then refuse refresh-token deletion on Mac and iOS. Check the announced result and what a fresh relay or app instance reads. Include successful save/delete and already-signed-out controls.
+- **Status:** `open` — verification queued as `W50.rc3-proc-s270-verify`.
+
+### S-271 · Command-line archive and Notes searches can present incomplete results as complete
+
+- **Raised:** 2026-12-12 · `W50.rc3-variant-silent-success` · S2 source suspect at `01e05c777` (Codex gpt-6.2-sol).
+- **Where:** `ArchiveView.indexedText` and `readText` turn failed PDF text reads into an empty body with a health code, but `ArchiveView.search` discards that code in its reply. `NotesView.readableItem` returns nil on `.unavailable` or `.tooLarge` and `NotesView.search` skips that occurrence.
+- **Suspected behaviour:** A visible file whose contents cannot be read can disappear from a normal CLI or MCP search reply without an incomplete-result indication. Snapshot checks catch changes to the inventory, but a stable decode or size failure can pass them. A caller can take an empty reply as proof that its search term occurs nowhere in the selected scope.
+- **Would confirm or clear it:** Query one unique term on scratch scopes through the CLI and MCP. For Archive use an inventoried password-locked PDF with a unique body term. For Notes place one filesystem-readable Markdown file with invalid UTF-8 inside a canonical item folder, leaving it discoverable. Compare against the valid note with the same term. Compare the replies with healthy hits, real zero hits, a PDF that genuinely has no OCR, and an excluded item. Preserve the existing exclusion contract.
+- **Status:** `open` — verification queued as `W50.rc3-suite-s271-verify`.
