@@ -60,7 +60,7 @@ and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 - The export replaces an existing file's bytes in place, because the sandbox grants the chosen file and no sibling
   to rename over it. A write that fails partway, such as on a full disk, can leave an earlier export at that name
   damaged; exporting again rewrites it. A chosen file that is a link, or has a second name, is refused.
-  (queued: W50.rc3-bound-write)
+  (accepted: the save panel grants access to the chosen file only, so W50.rc3-bound-write kept the descriptor-bound write)
 
 ## FIXED (W50.rc2-reader-s148-verify, 2026-12-07) — A temporary PDF read failure could leave it missing from OCR search
 

@@ -52,6 +52,10 @@ ALLOW=(
   # W46.date-route-header: the dating-route test (DEBUG only) puts a custom attribute on its scratch output, so it
   # can prove OutputFileSafety.replaceGeneratedOutput keeps it. Its Finder tags go through MacOSTagger.
   "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Tagging/DateRouteTestDriver.swift${SEP}_ = setxattr(pdf.path, \"com.archivesuite.test\", \"kept\", 4, 0, XATTR_NOFOLLOW)"
+  # S-261: mark the staged backup JPEG until its manifest entry is durable. Pin both the call and the
+  # attribute name so a change to the private recovery marker requires another review.
+  "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift${SEP}if setxattr(tempURL.path, Self.awaitingManifestAttribute, nil, 0, 0, XATTR_NOFOLLOW) == 0 {"
+  "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift${SEP}nonisolated private static let awaitingManifestAttribute = \"org.archivesuite.capture.awaiting-manifest\""
 )
 
 PASS=0
@@ -76,13 +80,13 @@ if ! find "$SRC" -name '*.swift' -type f -print -quit | grep -q .; then
   exit 1
 fi
 
-# A stale allowance is an unreviewed hole: the writer was moved, changed, or deleted and a future matching
-# write could inherit an approval that nobody revisited.
+# Require one exact trimmed line. A changed, removed, or duplicated write must be reviewed again.
 for allowed in "${ALLOW[@]}"; do
   allowed_path="${allowed#*"$SEP"}"; allowed_path="${allowed_path%%"$SEP"*}"
   allowed_line="${allowed##*"$SEP"}"
-  if [ ! -f "$allowed_path" ] || ! grep -qF -- "$allowed_line" "$allowed_path"; then
-    echo "✗ STALE write allowance — this audited write no longer exists as written"
+  if [ ! -f "$allowed_path" ] ||
+     [ "$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' "$allowed_path" | grep -cxF -- "$allowed_line")" != 1 ]; then
+    echo "✗ STALE write allowance — expected exactly one instance of this audited line"
     echo "    $allowed_path"
     echo "    $allowed_line"
     no

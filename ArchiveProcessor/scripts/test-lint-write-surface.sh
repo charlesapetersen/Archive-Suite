@@ -63,6 +63,21 @@ SWIFT
 expect 1 'a planted raw setxattr fails' 'PlantedRawXattr.swift'
 
 fresh_tree
+/usr/bin/perl -pi -e 's/org\.archivesuite\.capture\.awaiting-manifest/com.apple.metadata:_kMDItemUserTags/' \
+  "$SCRATCH/$SRC/Capture/CaptureSession.swift"
+expect 1 'changing the audited capture marker to a Finder tag makes its allowance stale' 'STALE write allowance'
+
+fresh_tree
+/usr/bin/perl -pi -e 's/setxattr\(tempURL\.path, Self\.awaitingManifestAttribute/setxattr(finalURL.path, Self.awaitingManifestAttribute/' \
+  "$SCRATCH/$SRC/Capture/CaptureSession.swift"
+expect 2 'changing the audited capture marker destination is stale and flagged as a new site' 'STALE write allowance'
+
+fresh_tree
+/usr/bin/perl -pi -e '$_ .= $_ if /if setxattr\(tempURL\.path, Self\.awaitingManifestAttribute/' \
+  "$SCRATCH/$SRC/Capture/CaptureSession.swift"
+expect 1 'duplicating the audited capture marker call fails' 'expected exactly one instance'
+
+fresh_tree
 cat >> "$SCRATCH/$SRC/OCR/PDFGenerator.swift" <<'SWIFT'
 
 func plantedPDFWrite(_ outputURL: URL) {

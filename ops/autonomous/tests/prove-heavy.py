@@ -564,41 +564,60 @@ echo "gate-rc=$GATE_RC"
                                 '*) exec /usr/sbin/sysctl "$@" ;; esac\n')
                 calm.chmod(0o755)
                 share_state = root / "share state"
+                # The manager does not treat "sleep 3" as a job kind. Use named scripts with short labels
+                # so the history matches regardless of the length and spaces in the scratch path.
+                release = root / "release-share-holder"
+                (root / "share-holder.sh").write_text('while [ ! -f release-share-holder ]; do sleep .05; done\n')
+                holder_command = ["/bin/sh", "share-holder.sh"]
+                nested_command = ["/bin/sh", "share-nest.sh"]
                 # The second job nests a heavy-run inside itself: it must find its own token in owner.2.json.
-                nest = root / "nest.sh"
-                nest.write_text("exec %s %s --state %s run -- sleep 1\n" % (shlex.quote(sys.executable),
-                                                                           shlex.quote(str(HELPER)),
-                                                                           shlex.quote(str(share_state))))
-                nested = [sys.executable, str(HELPER), "--state", str(share_state), "run", "--", "/bin/sh", str(nest)]
+                (root / "share-nest.sh").write_text(
+                    f"exec {shlex.quote(sys.executable)} {shlex.quote(str(HELPER))} "
+                    f'--state {shlex.quote(str(share_state))} run -- /bin/test -f "$SHARE_EXPECTED_OWNER"\n'
+                )
                 with jobs.open("a") as f:   # three small runs of each kind, so both have an expected peak
-                    for label in ("sleep 3", " ".join(nested[6:])[:120]):
+                    for command in (holder_command, nested_command):
                         for _ in range(3):
-                            f.write(json.dumps({"label": label, "project": "archive-suite",
+                            f.write(json.dumps({"label": " ".join(command), "project": "archive-suite",
                                                 "tree_footprint_peak_mb": 50}) + "\n")
                 share_env = dict(env, AGENT_MANAGER_HEAVY_LOCK=str(manager), AGENT_MANAGER_STATE=str(mstate),
                                  AGENT_MANAGER_REGISTRY=str(registry), HEAVY_LOCK_SYSCTL=str(calm))
 
-                def pair(on):
+                def start_share(command, ready, **extra):
+                    p = subprocess.Popen([sys.executable, str(HELPER), "--state", str(share_state),
+                                          "--ready", str(ready), "run", "--", *command],
+                                         cwd=root, env=dict(share_env, **extra), stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, text=True)
+                    children.append(p)
+                    return p
+
+                for on in (True, False):
                     registry.write_text(json.dumps({"projects": [{"name": "Archive Suite",
                                                                   "policy": {"heavy_share": on}}]}))
-                    first = subprocess.Popen([sys.executable, str(HELPER), "--state", str(share_state), "run", "--",
-                                              "sleep", "3"], env=share_env, stdout=subprocess.PIPE,
-                                             stderr=subprocess.PIPE, text=True)
-                    children.append(first)
-                    until(lambda: (share_state / "owner.json").exists(), 20)
-                    t0 = time.monotonic()
-                    second = subprocess.run(nested, env=share_env, capture_output=True, text=True, timeout=60)
-                    took, beside = time.monotonic() - t0, first.poll() is None
-                    first.communicate(timeout=30)
-                    return second, beside, took
-                second, beside, took = pair(True)
-                check(second.returncode == 0 and beside and took < 2.8,
-                      "with heavy_share on, a second job that fits runs beside the holder in slot 2, and nests there")
-                check(not (share_state / "owner.2.json").exists() and not (share_state / "owner.json").exists(),
-                      "both slots' owner records are gone once their jobs end")
-                second, beside, took = pair(False)
-                check(second.returncode == 0 and not beside and took >= 2.5,
-                      "with heavy_share off, the second job waits for the holder as before")
+                    first_ready = root / f"share-first-{on}"
+                    second_ready = root / f"share-second-{on}"
+                    release.unlink(missing_ok=True)
+                    first = start_share(holder_command, first_ready)
+                    try:
+                        assert until(first_ready.exists), "sharing fixture did not acquire slot 1"
+                        expected_owner = share_state / ("owner.2.json" if on else "owner.json")
+                        second = start_share(nested_command, second_ready, SHARE_EXPECTED_OWNER=str(expected_owner))
+                        if on:
+                            finish(second)
+                            check(second_ready.exists() and first.poll() is None and (share_state / "owner.json").is_file(),
+                                  "with heavy_share on, a second job that fits runs beside the holder in slot 2, and nests there")
+                        else:
+                            check(until(lambda: any((share_state / "waiters").glob("*.json")))
+                                  and not second_ready.exists() and second.poll() is None,
+                                  "with heavy_share off, the second job waits for the holder as before")
+                    finally:
+                        release.touch()
+                    finish(first)
+                    if not on:
+                        finish(second)
+                        assert second_ready.exists(), "waiting job did not acquire slot 1 after release"
+                    check(not (share_state / "owner.2.json").exists() and not (share_state / "owner.json").exists(),
+                          "both slots' owner records are gone once their jobs end")
                 # Slot 2 names a live session whose supervisor is gone (its kernel lock is free): no job may start
                 # in slot 1 beside it, as the single slot always waited for such a session.
                 registry.write_text(json.dumps({"projects": [{"name": "Archive Suite", "policy": {"heavy_share": True}}]}))

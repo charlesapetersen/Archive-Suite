@@ -90,7 +90,9 @@ acquire heavy ownership before the VM lock, whose age never evicts a live owner.
 
 `tests/prove-heavy.sh` drives scratch contention, nesting, failure/cancellation/crash, copied-token
 refusal, the real watchdog and gate timer, and the GUI/sandbox boundaries without launching an app or
-VM. It is a health-gate step. Set `AUTONOMOUS_HEAVY_STATE` to scratch for standalone harness runs.
+VM. The sharing proof uses short command labels for its scratch history and checks admission and waiting
+against a holder that stays live until explicitly released. It is a health-gate step.
+Set `AUTONOMOUS_HEAVY_STATE` to scratch for standalone harness runs.
 Source changes take effect at the next owner restart; sessions never alter installed runtime state.
 
 Hold time (efficiency plan, 2026-10-07): each held job appends `start, end, seconds held, holder, command` to
