@@ -39,8 +39,8 @@ struct ReOCRHistory {
         var canRemove: Bool {
             if catalogueUnsettled { return false }
             return switch state {
-            case .accepted, .restoredEarlier, .undone, .rejected, .unreadable, .undecided: true
-            case .interrupted: false
+            case .accepted, .restoredEarlier, .undone, .rejected, .undecided: true
+            case .interrupted, .unreadable: false
             }
         }
     }
@@ -48,12 +48,15 @@ struct ReOCRHistory {
     enum Failure: Error, Equatable, CustomStringConvertible {
         case notRemovable
         case catalogueUnsettled
+        case unreadableRecord
         case removeFailed(String)
         var description: String {
             switch self {
             case .notRemovable: "this change was stopped during publication; relaunch the Processor to settle it first"
             case .catalogueUnsettled:
                 "its catalogue record is not moved to this version of the file yet; relaunch the Processor to retry it first"
+            case .unreadableRecord:
+                "its operation record could not be read; restore access to it before removing the kept copy"
             case .removeFailed(let why): "the kept copy could not be removed (\(why))"
             }
         }
@@ -69,20 +72,35 @@ struct ReOCRHistory {
             guard let journal = try? writer.read(id) else {
                 return Entry(id: id, file: folder, date: .distantPast, state: .unreadable, bytes: size)
             }
-            let record = try? writer.readRecord(ReOCRJob.Record.self, named: ReOCRJob.Record.file, for: id)
+            let recordResult = Result { try writer.readRecord(ReOCRJob.Record.self, named: ReOCRJob.Record.file, for: id) }
             let state: Entry.State
+            let catalogueUnsettled: Bool
             switch journal.phase {
-            case .rejected: state = .rejected
-            case .prepared: state = .undecided
-            case .acceptReady: state = .interrupted
+            case .rejected:
+                state = .rejected
+                catalogueUnsettled = false
+            case .prepared:
+                state = .undecided
+                catalogueUnsettled = false
+            case .acceptReady:
+                state = .interrupted
+                catalogueUnsettled = false
             case .published:
-                if let restores = record?.restores { state = .restoredEarlier(restores) }
-                else if let by = record?.restoredBy { state = .undone(by: by) }
-                else { state = .accepted }
+                if case .success(let record) = recordResult {
+                    if let restores = record.restores { state = .restoredEarlier(restores) }
+                    else if let by = record.restoredBy { state = .undone(by: by) }
+                    else { state = .accepted }
+                    catalogueUnsettled = record.catalogue != nil && record.restoredBy == nil
+                        && record.catalogueOutcome?.isSettled != true
+                } else {
+                    // Fail closed (S-267): without a readable record, a published operation may still owe
+                    // launch recovery a pending catalogue move, so never treat it as settled/removable.
+                    state = .unreadable
+                    catalogueUnsettled = false
+                }
             }
-            let unsettled = record.map { $0.catalogue != nil && $0.restoredBy == nil && $0.catalogueOutcome?.isSettled != true }
-            return Entry(id: id, file: URL(fileURLWithPath: journal.targetPath), date: journal.created, state: state, bytes: size,
-                         catalogueUnsettled: journal.phase == .published && unsettled == true)
+            return Entry(id: id, file: URL(fileURLWithPath: journal.targetPath), date: journal.created, state: state,
+                         bytes: size, catalogueUnsettled: catalogueUnsettled)
         }
         .sorted { $0.date > $1.date }
     }
@@ -92,6 +110,7 @@ struct ReOCRHistory {
     /// Removes one decided operation's kept copy and records: after this its text can no longer be put back from here.
     func remove(_ id: UUID) throws {
         guard let entry = entries().first(where: { $0.id == id }) else { throw Failure.notRemovable }
+        guard entry.state != .unreadable else { throw Failure.unreadableRecord }
         guard !entry.catalogueUnsettled else { throw Failure.catalogueUnsettled }
         guard entry.canRemove else { throw Failure.notRemovable }
         if entry.state == .undecided, let journal = try? writer.read(id) {

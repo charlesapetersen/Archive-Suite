@@ -837,6 +837,224 @@ enum ProcessFilesTagWarningTestDriver {
         check("...and that surviving \"Red\" is NOT promoted back to the box label",
               labelOf(docPDF) == 0)
 
+        // --- 9. S-269: Copy Source Tags must report unreadable source tags instead of silent success. ---
+        do {
+            let s269Dir = tmp.appendingPathComponent("s269", isDirectory: true)
+            let stateRoot = s269Dir.appendingPathComponent("state", isDirectory: true)
+            try? fm.createDirectory(at: stateRoot, withIntermediateDirectories: true)
+            let savedEnv = ["BATCHRESUME_TEST", "ARCHIVEPROC_TEST_STATE_ROOT", "TEXTLAYER_TEST"]
+                .map { ($0, ProcessInfo.processInfo.environment[$0]) }
+            setenv("BATCHRESUME_TEST", "1", 1)
+            setenv("ARCHIVEPROC_TEST_STATE_ROOT", stateRoot.path, 1)
+            setenv("TEXTLAYER_TEST", "1", 1)
+            defer {
+                for (k, v) in savedEnv { if let v { setenv(k, v, 1) } else { unsetenv(k) } }
+            }
+
+            func runChmod(_ args: [String]) -> Bool {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/bin/chmod")
+                p.arguments = args
+                do { try p.run(); p.waitUntilExit(); return p.terminationStatus == 0 } catch { return false }
+            }
+            func denyReadExtAttr(_ url: URL) -> Bool {
+                runChmod(["+a", "everyone deny readextattr", url.path])
+            }
+            func clearACL(_ url: URL) {
+                _ = runChmod(["-N", url.path])
+            }
+            func makeTaggedPDF(_ name: String, tags: [String], in dir: URL) -> URL {
+                try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                let u = dir.appendingPathComponent(name)
+                writeOnePagePDF(u)
+                if !tags.isEmpty {
+                    _ = OCRProcessor.writeOutputTags(tags, to: u, stampUnread: false)
+                }
+                return u
+            }
+
+            let srcDir = s269Dir.appendingPathComponent("inputs", isDirectory: true)
+            try? fm.createDirectory(at: srcDir, withIntermediateDirectories: true)
+            let sampleImg = makeJPEG("page.jpg", in: srcDir)
+            let model = LLMModel.appleVisionModels[0]
+            let sampleOCR = OCRResult(text: "Archive letter text.", classification: .documentStart,
+                                      errorMessage: nil, errorCode: nil)
+
+            // 9a. Process Files (`writeOutput` + `recordOutputWrite` + `completeRun` with catalogue enabled):
+            // refused source-tag read after input validation, vs readable tagged and genuinely untagged controls.
+            let deniedPDF = makeTaggedPDF("denied.pdf", tags: ["1948", "Correspondence", "Q2"], in: srcDir)
+            let readablePDF = makeTaggedPDF("readable.pdf", tags: ["1948", "Correspondence", "Q2"], in: srcDir)
+            let untaggedPDF = makeTaggedPDF("untagged.pdf", tags: [], in: srcDir)
+            let aclApplied = denyReadExtAttr(deniedPDF)
+            defer { clearACL(deniedPDF) }
+            check("S-269 fixture: denied PDF stays readable as a PDF while refusing only tag xattr reads",
+                  aclApplied && PDFDocument(url: deniedPDF)?.pageCount == 1
+                    && (try? MacOSTagger.readTags(from: deniedPDF)) == nil)
+
+            func runWriteOutputRoute(name: String, source: URL) async -> (processor: OCRProcessor, outDir: URL, workingTags: [String], filedPDF: URL?, companion: CatalogueRecord?) {
+                let outDir = s269Dir.appendingPathComponent("write-\(name)", isDirectory: true)
+                try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
+                try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+                let p = OCRProcessor()
+                defer {
+                    p.catalogueRunLease = nil
+                    try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+                }
+                p.taggingMode = .copySource
+                p.passSourceTags = true
+                p.rotationMode = .off
+                p.jobs = [OCRJob(sourceURL: source)]
+                p.jobs[0].status = .succeeded
+                p.jobs[0].result = sampleOCR
+                _ = await p.beginCatalogueRun(outputRoot: outDir, sources: [source])
+                let dest = p.catalogueRun?.workingRoot.appendingPathComponent(source.lastPathComponent)
+                    ?? outDir.appendingPathComponent(source.lastPathComponent)
+                let req = p.outputWriteRequest(imageURL: sampleImg, source: source, outputURL: dest,
+                                               result: sampleOCR, model: model, runConfig: nil)
+                let written = OCRProcessor.writeOutput(req)
+                p.recordOutputWrite(written, request: req, jobIndex: 0)
+                let workingTags = tagsOf(dest)
+                await p.completeRun(.init(outputDirectory: outDir, enableTagging: false,
+                                          enableCollectionSegmentation: false, preOCRed: false,
+                                          exportingImages: false, stampsUnread: false,
+                                          incrementalSkipped: 0, clearsPendingRun: false))
+                let filedPDF = outDir.appendingPathComponent(source.lastPathComponent)
+                let compURL = outDir.appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: source.lastPathComponent))
+                let comp = (try? Data(contentsOf: compURL)).flatMap { try? CatalogueRecord(json: $0) }
+                return (p, outDir, workingTags, fm.fileExists(atPath: filedPDF.path) ? filedPDF : nil, comp)
+            }
+
+            let deniedRun = await runWriteOutputRoute(name: "denied", source: deniedPDF)
+            check("S-269 writeOutput: refused source-tag read leaves output untagged, warns in status, and does NOT claim Source tags copied",
+                  deniedRun.filedPDF != nil
+                    && deniedRun.workingTags.isEmpty
+                    && deniedRun.companion?.documents.first?.fields?.subjects == nil
+                    && deniedRun.processor.statusMessage.contains("denied.pdf")
+                    && !deniedRun.processor.statusMessage.contains("Source tags copied."))
+
+            let readableRun = await runWriteOutputRoute(name: "readable", source: readablePDF)
+            let readableCompSubjects: [String]? = {
+                if case .value(let v) = readableRun.companion?.documents.first?.fields?.subjects?.current { return v }
+                return nil
+            }()
+            check("S-269 writeOutput control: readable tagged PDF copies tags to output and catalogue and reports Source tags copied",
+                  readableRun.filedPDF != nil
+                    && Set(readableRun.workingTags) == Set(["1948", "Correspondence", "Q2"])
+                    && readableCompSubjects == ["Correspondence"]
+                    && readableRun.processor.statusMessage.contains("Source tags copied.")
+                    && !readableRun.processor.statusMessage.contains("⚠️"))
+
+            let untaggedRun = await runWriteOutputRoute(name: "untagged", source: untaggedPDF)
+            check("S-269 writeOutput control: genuinely untagged PDF produces no warning and reports Source tags copied",
+                  untaggedRun.filedPDF != nil
+                    && untaggedRun.workingTags.isEmpty
+                    && untaggedRun.processor.statusMessage.contains("Source tags copied.")
+                    && !untaggedRun.processor.statusMessage.contains("⚠️"))
+
+            // 9b. Pre-OCRed Process Files (`copySourceTagsFromInputPDFs` + `completeRun`):
+            let preOut = s269Dir.appendingPathComponent("preocred-denied", isDirectory: true)
+            try? fm.createDirectory(at: preOut, withIntermediateDirectories: true)
+            let preOutputPDF = preOut.appendingPathComponent("denied.pdf")
+            writeOnePagePDF(preOutputPDF)
+            let preProc = OCRProcessor()
+            preProc.taggingMode = .copySource
+            preProc.passSourceTags = true
+            preProc.jobs = [OCRJob(sourceURL: deniedPDF)]
+            preProc.jobs[0].status = .succeeded
+            preProc.outputURLMap[deniedPDF] = preOutputPDF
+            preProc.copySourceTagsFromInputPDFs([deniedPDF])
+            await preProc.completeRun(.init(outputDirectory: preOut, enableTagging: false,
+                                            enableCollectionSegmentation: false, preOCRed: true,
+                                            exportingImages: false, stampsUnread: false,
+                                            incrementalSkipped: 0, clearsPendingRun: false))
+            check("S-269 copySourceTagsFromInputPDFs: refused read warns and does NOT claim Source tags copied",
+                  tagsOf(preOutputPDF).isEmpty
+                    && preProc.statusMessage.contains("denied.pdf")
+                    && !preProc.statusMessage.contains("Source tags copied."))
+
+            let preReadOut = s269Dir.appendingPathComponent("preocred-readable", isDirectory: true)
+            try? fm.createDirectory(at: preReadOut, withIntermediateDirectories: true)
+            let preReadOutputPDF = preReadOut.appendingPathComponent("readable.pdf")
+            writeOnePagePDF(preReadOutputPDF)
+            let preReadProc = OCRProcessor()
+            preReadProc.taggingMode = .copySource
+            preReadProc.passSourceTags = true
+            preReadProc.jobs = [OCRJob(sourceURL: readablePDF)]
+            preReadProc.jobs[0].status = .succeeded
+            preReadProc.outputURLMap[readablePDF] = preReadOutputPDF
+            preReadProc.copySourceTagsFromInputPDFs([readablePDF])
+            await preReadProc.completeRun(.init(outputDirectory: preReadOut, enableTagging: false,
+                                                enableCollectionSegmentation: false, preOCRed: true,
+                                                exportingImages: false, stampsUnread: false,
+                                                incrementalSkipped: 0, clearsPendingRun: false))
+            check("S-269 copySourceTagsFromInputPDFs control: readable tagged PDF copies tags and reports Source tags copied",
+                  Set(tagsOf(preReadOutputPDF)) == Set(["1948", "Correspondence", "Q2"])
+                    && preReadProc.statusMessage.contains("Source tags copied.")
+                    && !preReadProc.statusMessage.contains("⚠️"))
+
+            // 9c. Saved-run route (`resumeRun` with cached completed result & taggingMode = .copySource):
+            func runResumeRoute(name: String, source: URL) async -> (processor: OCRProcessor, outPDF: URL, companion: CatalogueRecord?) {
+                let outDir = s269Dir.appendingPathComponent("resume-\(name)", isDirectory: true)
+                try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
+                try? fm.removeItem(at: OCRProcessor.pendingRunURL)
+                try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+                let outPDF = outDir.appendingPathComponent(source.lastPathComponent)
+                writeOnePagePDF(outPDF)
+                let seed = OCRProcessor()
+                seed.taggingMode = .copySource
+                seed.passSourceTags = true
+                seed.rotationMode = .off
+                var cfg = SessionProcessingConfig.fromProcessFilesRunStart()
+                cfg.taggingMode = .copySource
+                cfg.rotationMode = .off
+                cfg.mergeDocuments = false
+                cfg.visionTextLLM = nil
+                var run = OCRProcessor.PendingRun(
+                    provider: .appleVision, model: model, thinkingLevel: nil,
+                    fileURLs: [source], outputDirectory: outDir,
+                    enableTagging: TaggingMode.copySource.enablesTagging, enableCollectionSegmentation: false,
+                    confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
+                    previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
+                    gatewayConfig: nil, completedResults: ["0": sampleOCR], runFingerprint: nil, exportOriginals: false,
+                    localAgent: nil,
+                    runtimeConfig: seed.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil, runConfig: cfg))
+                run.completedOutputPaths = ["0": outPDF.path]
+                run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(run)
+                _ = OCRProcessor._testWritePendingRun(run, to: OCRProcessor.pendingRunURL)
+                let resumed = OCRProcessor()
+                defer {
+                    resumed.catalogueRunLease = nil
+                    try? fm.removeItem(at: OCRProcessor.pendingRunURL)
+                    try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+                }
+                await resumed.resumeRun(apiKey: "")
+                let finalPDF = resumed.outputURLMap[source] ?? outPDF
+                let compURL = finalPDF.deletingLastPathComponent()
+                    .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: finalPDF.lastPathComponent))
+                let comp = (try? Data(contentsOf: compURL)).flatMap { try? CatalogueRecord(json: $0) }
+                return (resumed, finalPDF, comp)
+            }
+
+            let resumeDenied = await runResumeRoute(name: "denied", source: deniedPDF)
+            check("S-269 resumeRun: refused source-tag read leaves output untagged, warns, and does NOT claim Source tags copied",
+                  tagsOf(resumeDenied.outPDF).isEmpty
+                    && resumeDenied.companion?.documents.first?.fields?.subjects == nil
+                    && resumeDenied.processor.statusMessage.contains("denied.pdf")
+                    && !resumeDenied.processor.statusMessage.contains("Source tags copied."))
+
+            let resumeReadable = await runResumeRoute(name: "readable", source: readablePDF)
+            let resumeCompSubjects: [String]? = {
+                if case .value(let v) = resumeReadable.companion?.documents.first?.fields?.subjects?.current { return v }
+                return nil
+            }()
+            check("S-269 resumeRun control: readable tagged PDF copies tags to output/catalogue and reports Source tags copied",
+                  (Set(tagsOf(resumeReadable.outPDF)) == Set(["1948", "Correspondence", "Q2"])
+                    || resumeCompSubjects == ["Correspondence"])
+                    && Set(resumeReadable.processor.jobs.first?.appliedTags ?? []) == Set(["1948", "Correspondence", "Q2"])
+                    && resumeReadable.processor.statusMessage.contains("Source tags copied.")
+                    && !resumeReadable.processor.statusMessage.contains("⚠️"))
+        }
+
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }
         let report = (passed ? "ALL PASS\n" : "SOME FAILED\n") + results.joined(separator: "\n") + "\n"
         let outPath = ProcessInfo.processInfo.environment["PROCESSFILES_TAGWARN_TEST_OUT"]

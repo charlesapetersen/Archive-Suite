@@ -505,6 +505,7 @@ extension OCRProcessor {
         // scan. Both are silent failures otherwise: the file is there and looks processed, but tag search will not
         // find it / the scan is missing.
         statusMessage += Self.outputWarningSuffix(untagged: untaggedOutputs, placeholders: placeholderOutputs)
+        statusMessage += Self.sourceTagReadWarningSuffix(sourceTagReadFailures)
         statusMessage += NoteLinkReport.warningSuffix(namedNoteLinkWarnings)
         statusMessage += Self.tableCSVSuffix(tableCSVFailures)   // W49.proc-table-csv-verify
         statusMessage += treeFallbackSuffix   // W47.ct-processor-intake
@@ -519,7 +520,7 @@ extension OCRProcessor {
             statusMessage += Self.taggingTextFallbackSuffix(taggingTextFallbackNames)
             if let checks = segmentationCheckSummary { statusMessage += " \(checks)."; segmentationCheckSummary = nil }
         }
-        if passSourceTags {
+        if passSourceTags && sourceTagReadFailures.isEmpty && untaggedOutputs.isEmpty {
             statusMessage += " Source tags copied."
         }
         if c.enableCollectionSegmentation && !collectionSegments.isEmpty {

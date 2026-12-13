@@ -67,6 +67,8 @@ struct OutputWriteOutcome: Sendable {
     var tags: [String]?
     /// nil: no tag write was attempted here (every mode but copy-source tags them later).
     var tagWriteOK: Bool?
+    /// nil: no source-tag read was attempted here (copy-source mode sets true/false; S-269).
+    var sourceTagReadOK: Bool?
     var imagePage: PDFGenerator.ImagePageOutcome?
     var layer: TextLayerOutcome?
     var formFallback: String?

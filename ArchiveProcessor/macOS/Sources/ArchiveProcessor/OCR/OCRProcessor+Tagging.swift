@@ -199,6 +199,11 @@ extension OCRProcessor {
         untaggedOutputs = Self.updatedOutputWarnings(untaggedOutputs,
                                                      name: source.lastPathComponent, present: !succeeded)
     }
+    /// Record (or clear) whether reading an input's Finder tags succeeded in Copy Source Tags mode (S-269).
+    func recordSourceTagRead(succeeded: Bool, forSource source: URL) {
+        sourceTagReadFailures = Self.updatedOutputWarnings(sourceTagReadFailures,
+                                                           name: source.lastPathComponent, present: !succeeded)
+    }
     /// Record (or clear) whether one input's output PDF holds the placeholder image page rather than the
     /// scan (W23.h5-fu). Same self-healing semantics: a regen that embeds the image clears it.
     func recordImagePage(_ outcome: PDFGenerator.ImagePageOutcome, forSource source: URL) {
@@ -265,6 +270,7 @@ extension OCRProcessor {
     func forgetOutputWarnings(forSources sources: [URL]) {
         let gone = Set(sources.map { $0.lastPathComponent })
         untaggedOutputs.removeAll { gone.contains($0) }
+        sourceTagReadFailures.removeAll { gone.contains($0) }
         placeholderOutputs.removeAll { gone.contains($0) }
         textPageOnlyOutputs.removeAll { gone.contains($0.name) }
         searchableFormNotes.removeAll { gone.contains($0.name) }
@@ -276,6 +282,7 @@ extension OCRProcessor {
     /// Reset both records at the start of a run.
     func clearOutputWarnings() {
         untaggedOutputs = []
+        sourceTagReadFailures = []
         placeholderOutputs = []
         textPageOnlyOutputs = []
         searchableFormNotes = []
@@ -328,6 +335,14 @@ extension OCRProcessor {
                     + " touched; re-run \(n == 1 ? "it" : "them") to get the image into the archive."
         }
         return suffix
+    }
+    /// End-of-run warning for inputs whose Finder tags could not be read in Copy Source Tags mode (S-269).
+    nonisolated static func sourceTagReadWarningSuffix(_ failed: [String]) -> String {
+        guard !failed.isEmpty else { return "" }
+        let n = failed.count
+        return " ⚠️ Source tags could NOT be read for \(n) file\(n == 1 ? "" : "s")"
+            + " (\(namesForWarning(failed))) — \(n == 1 ? "its" : "their") output was left without copied"
+            + " source tags. Check source file permissions and re-run \(n == 1 ? "it" : "them")."
     }
     /// Use the shortest distinguishing input path when another input shares the filename, even if
     /// that input had no warnings. The input stays recognizable after the output is moved or renamed.
@@ -2880,26 +2895,43 @@ extension OCRProcessor {
                     }
                 }
 
-                // W49.proc-table-csv-verify (S-085): one CSV for the merged document, its pages' tables in page order, read
-                // only from CSVs this run wrote: in a catalogue run's working folder, or ones it recorded writing. In a
-                // catalogue run the pages' CSVs stay in the working folder and only the merged document's is filed;
-                // outside one, a page's CSV goes with its PDF. Any other file of a page CSV's name is not read or touched.
+                // W49.proc-table-csv-verify (S-085, S-268): one CSV for the merged document, its pages' tables in
+                // page order, read only from CSVs this run wrote: in a catalogue run's working folder, or ones it
+                // recorded writing. A read failure on any component CSV aborts the CSV merge so no partial merged
+                // CSV replaces the component files; all owned page CSVs survive and the failure is reported.
                 let pageCSVs = sourcePDFs.map(TableCSVExporter.csvURL(for:)).filter {
                     catalogueRun?.contains($0) == true || writtenTableCSVs.contains($0)
                 }
                 var mergedCSVWritten = false
-                if exportsTablesAsCSV,
-                   let combined = TableCSVExporter.combine(pageCSVs.compactMap { try? String(contentsOf: $0, encoding: .utf8) }) {
-                    let mergedCSV = TableCSVExporter.csvURL(for: mergedURL)
-                    switch Self.writeCSV(combined, beside: mergedURL,
-                                         owned: catalogueRun?.contains(mergedCSV) == true || writtenTableCSVs.contains(mergedCSV)) {
-                    case .written:
-                        writtenTableCSVs.insert(mergedCSV)
-                        mergedCSVWritten = true
-                    case .failed(let reason):
+                if exportsTablesAsCSV {
+                    var pageCSVTexts: [String] = []
+                    var readFailure: String?
+                    for csv in pageCSVs {
+                        do {
+                            pageCSVTexts.append(try String(contentsOf: csv, encoding: .utf8))
+                        } catch {
+                            let isMissingUnowned = !writtenTableCSVs.contains(csv)
+                                && Self.isAbsentRegularFile(csv, error: error)
+                            if isMissingUnowned { continue }
+                            readFailure = "could not read \(csv.lastPathComponent): \(error.localizedDescription)"
+                            break
+                        }
+                    }
+                    if let reason = readFailure {
                         tableCSVFailures.removeAll { $0.name == segment.pdfURLs[0].lastPathComponent }
                         tableCSVFailures.append((segment.pdfURLs[0].lastPathComponent, reason))
-                    case .noTable: break
+                    } else if let combined = TableCSVExporter.combine(pageCSVTexts) {
+                        let mergedCSV = TableCSVExporter.csvURL(for: mergedURL)
+                        switch Self.writeCSV(combined, beside: mergedURL,
+                                             owned: catalogueRun?.contains(mergedCSV) == true || writtenTableCSVs.contains(mergedCSV)) {
+                        case .written:
+                            writtenTableCSVs.insert(mergedCSV)
+                            mergedCSVWritten = true
+                        case .failed(let reason):
+                            tableCSVFailures.removeAll { $0.name == segment.pdfURLs[0].lastPathComponent }
+                            tableCSVFailures.append((segment.pdfURLs[0].lastPathComponent, reason))
+                        case .noTable: break
+                        }
                     }
                 }
                 // Retire component PDFs ONLY after tag transfer returned successfully. A read/write/
@@ -2950,6 +2982,18 @@ extension OCRProcessor {
             }
         }
     }
+    /// True only when `error` is a missing-file error and `lstat` confirms nothing (not even a dangling symlink)
+    /// exists at `url`. Used inside a catalogue run's working folder to distinguish a page that legitimately
+    /// generated no table CSV from an unreadable or corrupt CSV file (S-268).
+    private nonisolated static func isAbsentRegularFile(_ url: URL, error: Error) -> Bool {
+        let nsError = error as NSError
+        let isNoSuchFile = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+        guard isNoSuchFile else { return false }
+        var st = stat()
+        return lstat(url.path, &st) != 0 && errno == ENOENT
+    }
+
     /// Normalize a free-text month to the SPEC Month tag (e.g. "3" or "03" → "3 March").
     /// Returns nil for empty/blank input; passes through unrecognized values unchanged.
     nonisolated static func normalizeMonth(_ raw: String) -> String? {

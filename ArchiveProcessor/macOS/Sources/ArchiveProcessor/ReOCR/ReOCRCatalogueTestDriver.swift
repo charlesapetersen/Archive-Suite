@@ -141,6 +141,33 @@ enum ReOCRCatalogueTestDriver {
         do { try history.remove(doneD.journal.operationID); check("19d Remove is refused while the move is pending", false) }
         catch { check("19d Remove is refused while the move is pending",
                       (error as? ReOCRHistory.Failure) == .catalogueUnsettled, "\(error)") }
+
+        // S-267: Keep the published journal readable and refuse only the operation record read through Remove's recheck.
+        let opFolder = d.job.writer.versionsRoot.appendingPathComponent(doneD.journal.operationID.uuidString, isDirectory: true)
+        let recordURL = opFolder.appendingPathComponent(ReOCRJob.Record.file)
+        let backupURL = d.job.writer.backupURL(doneD.journal.operationID)
+        let recordBytesBefore = try Data(contentsOf: recordURL)
+        let backupBytesBefore = try Data(contentsOf: backupURL)
+        try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: recordURL.path)
+        let unreadableEntry = history.entries().first { $0.id == doneD.journal.operationID }
+        check("19d S-267 unreadable published operation record fails closed in History",
+              unreadableEntry?.state == .unreadable && unreadableEntry?.canRestore == false
+                && unreadableEntry?.canRemove == false,
+              "\(String(describing: unreadableEntry))")
+        do {
+            try history.remove(doneD.journal.operationID)
+            check("19d S-267 Remove is refused while the operation record is unreadable", false, "remove succeeded")
+        } catch {
+            check("19d S-267 Remove is refused while the operation record is unreadable",
+                  (error as? ReOCRHistory.Failure) == .unreadableRecord, "\(error)")
+        }
+        if fm.fileExists(atPath: recordURL.path) {
+            try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: recordURL.path)
+        }
+        check("19d S-267 kept original and pending recovery record bytes survive refused remove",
+              (try? Data(contentsOf: recordURL)) == recordBytesBefore
+                && (try? Data(contentsOf: backupURL)) == backupBytesBefore)
+
         try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: companion.path)
         let recoveries = d.job.recover()
         check("19d recovery reports the move", recoveries.first { $0.operationID == doneD.journal.operationID }?.catalogue == .updated,
@@ -152,6 +179,15 @@ enum ReOCRCatalogueTestDriver {
         let recovered = try facts(reader(d.dir)).pair.record
         check("19d launch recovery moves the record", identity(d.file)?.contentRevision == recovered.contentRevision
               && recovered.contentRevision != dIdentity?.contentRevision, "\(recovered.contentRevision)")
+        // Healthy settled removable control: once recovery has settled the catalogue move, Remove succeeds.
+        do {
+            try history.remove(doneD.journal.operationID)
+            check("19d S-267 healthy settled operation removes cleanly",
+                  !fm.fileExists(atPath: opFolder.path)
+                    && history.entries().first { $0.id == doneD.journal.operationID } == nil)
+        } catch {
+            check("19d S-267 healthy settled operation removes cleanly", false, "\(error)")
+        }
     }
 }
 #endif

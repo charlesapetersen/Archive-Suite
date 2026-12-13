@@ -225,10 +225,16 @@ extension OCRProcessor {
     /// this path requires regardless of the run's mode.
     func copySourceTagsFromInputPDFs(_ files: [URL]) {
         for (index, url) in files.enumerated() {
-            guard let sourceTags = try? MacOSTagger.readTags(from: url), !sourceTags.isEmpty,
-                  let outputURL = outputURLMap[url] else { continue }
-            tagOutput(sourceTags, at: outputURL, source: url, stampUnread: false)
-            jobs[index].appliedTags = sourceTags
+            guard let outputURL = outputURLMap[url] else { continue }
+            do {
+                let sourceTags = try MacOSTagger.readTags(from: url)
+                recordSourceTagRead(succeeded: true, forSource: url)
+                guard !sourceTags.isEmpty else { continue }
+                tagOutput(sourceTags, at: outputURL, source: url, stampUnread: false)
+                jobs[index].appliedTags = sourceTags
+            } catch {
+                recordSourceTagRead(succeeded: false, forSource: url)
+            }
         }
     }
 
@@ -1977,11 +1983,19 @@ extension OCRProcessor {
                                              formFallback: output.formFallback, compression: output.compression,
                                              compressedNote: output.compressedNote,
                                              noteLinks: output.noteLinks, noteScan: output.noteScan)
-            if r.copySourceTags, let sourceTags = try? MacOSTagger.readTags(from: r.source), !sourceTags.isEmpty {
-                // Copy-source pass-through (verbatim, label untouched) — see the note at the
-                // sibling pre-OCRed site. `copySourceTags` implies `.copySource`.
-                outcome.tagWriteOK = OCRProcessor.writeOutputTags(sourceTags, to: r.outputURL, stampUnread: false)
-                outcome.tags = sourceTags
+            if r.copySourceTags {
+                do {
+                    let sourceTags = try MacOSTagger.readTags(from: r.source)
+                    outcome.sourceTagReadOK = true
+                    if !sourceTags.isEmpty {
+                        // Copy-source pass-through (verbatim, label untouched) — see the note at the
+                        // sibling pre-OCRed site. `copySourceTags` implies `.copySource`.
+                        outcome.tagWriteOK = OCRProcessor.writeOutputTags(sourceTags, to: r.outputURL, stampUnread: false)
+                        outcome.tags = sourceTags
+                    }
+                } catch {
+                    outcome.sourceTagReadOK = false
+                }
             }
             if r.exportTablesAsCSV {
                 outcome.tableCSV = writeTableCSV(text: r.result.text, beside: r.outputURL,
@@ -2054,6 +2068,9 @@ extension OCRProcessor {
             let held = deferredOutputs.removeValue(forKey: r.outputURL)?.tags
             if let tags = written.tags, let jobIndex {
                 jobs[jobIndex].appliedTags = tags
+            }
+            if let sourceTagReadOK = written.sourceTagReadOK {
+                recordSourceTagRead(succeeded: sourceTagReadOK, forSource: sourceURL)
             }
             if let tagWriteOK = written.tagWriteOK {
                 recordTagWrite(succeeded: tagWriteOK, forSource: sourceURL)

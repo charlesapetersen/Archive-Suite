@@ -2511,10 +2511,16 @@ extension OCRProcessor {
                 if !failedRegenURLs.contains(r.outputURL) {
                     outputURLMap[r.sourceURL] = r.outputURL
                     if passSourceTags {
-                        if let sourceTags = try? MacOSTagger.readTags(from: r.sourceURL), !sourceTags.isEmpty {
-                            // Copy-source pass-through on resume: verbatim, label untouched.
-                            tagOutput(sourceTags, at: r.outputURL, source: r.sourceURL, stampUnread: false)
-                            jobs[r.index].appliedTags = sourceTags
+                        do {
+                            let sourceTags = try MacOSTagger.readTags(from: r.sourceURL)
+                            recordSourceTagRead(succeeded: true, forSource: r.sourceURL)
+                            if !sourceTags.isEmpty {
+                                // Copy-source pass-through on resume: verbatim, label untouched.
+                                tagOutput(sourceTags, at: r.outputURL, source: r.sourceURL, stampUnread: false)
+                                jobs[r.index].appliedTags = sourceTags
+                            }
+                        } catch {
+                            recordSourceTagRead(succeeded: false, forSource: r.sourceURL)
                         }
                     }
                 }
@@ -4472,6 +4478,12 @@ extension OCRProcessor {
             lines.append("Input files whose output was written WITHOUT Finder tags"
                        + " (tag search will not find it):")
             for name in untaggedOutputs { lines.append("  \u{2022} \(name)") }
+        }
+        if !sourceTagReadFailures.isEmpty {
+            lines.append("")
+            lines.append("Input files whose source Finder tags could NOT be read"
+                       + " (output was left without copied source tags):")
+            for name in sourceTagReadFailures { lines.append("  \u{2022} \(name)") }
         }
         if !placeholderOutputs.isEmpty {
             lines.append("")

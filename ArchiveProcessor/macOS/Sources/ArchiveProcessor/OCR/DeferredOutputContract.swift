@@ -601,6 +601,94 @@ enum DeferredOutputContract {
               "\(plainParts.map(\.lastPathComponent)) → \(plainMerged?.lastPathComponent ?? "nil"); \(csvs(in: csvPlainOut))"
                 + " — \(cp.statusMessage)")
 
+        // S-268: Refusing one owned page CSV read during merge must NOT write a partial merged CSV, must NOT delete
+        // any component page CSV, and must record the read failure in tableCSVFailures.
+        let csvS268FailOut = root.appendingPathComponent("csv-s268-fail", isDirectory: true)
+        try? fm.createDirectory(at: csvS268FailOut, withIntermediateDirectories: true)
+        let cFail = OCRProcessor()
+        cFail.taggingMode = .none
+        cFail.rotationMode = .off
+        cFail.activeResolvedSettings = csvOn
+        cFail.jobs = csvPair.map { OCRJob(sourceURL: $0) }
+        for i in 0..<2 {
+            _ = await cFail.handleOCRResult(table(i + 3, i == 0 ? .documentStart : .documentContinuation),
+                                            index: i, jobID: cFail.jobs[i].id, url: csvPair[i], model: model,
+                                            outputDirectory: csvS268FailOut, runConfig: config)
+        }
+        let s268CSV3 = csvS268FailOut.appendingPathComponent("p03.csv")
+        let s268CSV4 = csvS268FailOut.appendingPathComponent("p04.csv")
+        let s268CSV3Bytes = try? Data(contentsOf: s268CSV3)
+        let s268CSV4Bytes = try? Data(contentsOf: s268CSV4)
+        try? fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: s268CSV4.path)
+        await cFail.performDocumentMerging(files: csvPair, outputDirectory: csvS268FailOut, runConfig: config)
+        if fm.fileExists(atPath: s268CSV4.path) {
+            try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: s268CSV4.path)
+        }
+        let s268MergedPDF = cFail.outputURLMap[csvPair[0]]
+        check("S-268: an unreadable page CSV preserves all component CSVs, writes no partial merged CSV, and records failure",
+              s268MergedPDF != nil
+                && csvText(beside: s268MergedPDF) == nil
+                && s268CSV3Bytes != nil && (try? Data(contentsOf: s268CSV3)) == s268CSV3Bytes
+                && s268CSV4Bytes != nil && (try? Data(contentsOf: s268CSV4)) == s268CSV4Bytes
+                && cFail.tableCSVFailures.map(\.name) == ["p03.jpg"]
+                && OCRProcessor.tableCSVSuffix(cFail.tableCSVFailures).contains("p03.jpg"),
+              "csvs=\(csvs(in: csvS268FailOut)) failures=\(cFail.tableCSVFailures) merged=\(String(describing: csvText(beside: s268MergedPDF)))")
+
+        // S-268 controls: (1) complete merge outside a catalogue run combines both pages and retires component CSVs;
+        // (2) inside a catalogue run, a page that legitimately generated no table does not trigger a read failure.
+        let csvS268CompleteOut = root.appendingPathComponent("csv-s268-complete", isDirectory: true)
+        try? fm.createDirectory(at: csvS268CompleteOut, withIntermediateDirectories: true)
+        let cComplete = OCRProcessor()
+        cComplete.taggingMode = .none
+        cComplete.rotationMode = .off
+        cComplete.activeResolvedSettings = csvOn
+        cComplete.jobs = csvPair.map { OCRJob(sourceURL: $0) }
+        for i in 0..<2 {
+            _ = await cComplete.handleOCRResult(table(i + 3, i == 0 ? .documentStart : .documentContinuation),
+                                                index: i, jobID: cComplete.jobs[i].id, url: csvPair[i], model: model,
+                                                outputDirectory: csvS268CompleteOut, runConfig: config)
+        }
+        await cComplete.performDocumentMerging(files: csvPair, outputDirectory: csvS268CompleteOut, runConfig: config)
+        let completeMerged = cComplete.outputURLMap[csvPair[0]]
+        check("S-268 control: complete merge combines both pages' rows and retires component CSVs cleanly",
+              csvText(beside: completeMerged) == "Item,Amount\nPaper 3,30\nInk 3,35\nPaper 4,40\nInk 4,45\n"
+                && csvs(in: csvS268CompleteOut) == ["p03_merged.csv"]
+                && cComplete.tableCSVFailures.isEmpty,
+              "csvs=\(csvs(in: csvS268CompleteOut)) failures=\(cComplete.tableCSVFailures)")
+
+        let csvS268NoTableOut = root.appendingPathComponent("csv-s268-notable", isDirectory: true)
+        try? fm.createDirectory(at: csvS268NoTableOut, withIntermediateDirectories: true)
+        let cNoTable = OCRProcessor()
+        cNoTable.taggingMode = .none
+        cNoTable.rotationMode = .off
+        cNoTable.activeResolvedSettings = csvOn
+        if await cNoTable.beginCatalogueRun(outputRoot: csvS268NoTableOut, sources: csvPair),
+           let noTableRun = pendingRun(cNoTable, files: csvPair, output: csvS268NoTableOut, settings: csvOn) {
+            cNoTable.activePendingRun = noTableRun
+            cNoTable.jobs = csvPair.map { OCRJob(sourceURL: $0) }
+            cNoTable.defersOutputWrites = true
+            let noTableReadings = [OCRResult(text: "Page 3 has no table.", classification: .documentStart,
+                                             errorMessage: nil, errorCode: nil),
+                                   table(4, .documentContinuation)]
+            for i in 0..<2 {
+                _ = await cNoTable.handleOCRResult(noTableReadings[i], index: i, jobID: cNoTable.jobs[i].id,
+                                                   url: csvPair[i], model: model, outputDirectory: csvS268NoTableOut,
+                                                   runConfig: config)
+            }
+            await cNoTable.materializeDeferredOutputs()
+            await cNoTable.performDocumentMerging(files: csvPair, outputDirectory: csvS268NoTableOut, runConfig: config)
+            let moves = await cNoTable.finishCatalogueRun(organizing: false, preOCRed: false, exportingImages: false,
+                                                          stampsUnread: false)
+            check("S-268 control: catalogue merge with a legitimate no-table page succeeds without false warning",
+                  moves?.count == 1
+                    && csvText(beside: moves?.values.first) == "Item,Amount\nPaper 4,40\nInk 4,45\n"
+                    && cNoTable.tableCSVFailures.isEmpty,
+                  "csvs=\(csvs(in: csvS268NoTableOut)) failures=\(cNoTable.tableCSVFailures)")
+        } else {
+            check("S-268 control: catalogue merge with a legitimate no-table page succeeds without false warning", false)
+        }
+        endRun(cNoTable)
+
         // S-116: use real note scans and catalogue filing on both exits that keep components.
         let notePair = [notePage, input.appendingPathComponent("notes-sibling.jpg")]
         do {

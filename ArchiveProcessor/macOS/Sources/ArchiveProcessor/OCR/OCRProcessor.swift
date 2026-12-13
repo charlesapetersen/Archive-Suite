@@ -408,6 +408,9 @@ class OCRProcessor: ObservableObject {
     /// Maintained by `recordTagWrite(succeeded:forSource:)`: a later successful re-write clears the
     /// entry, so a rotation-regen or review retry self-heals the record.
     var untaggedOutputs: [String] = []
+    /// Inputs whose source Finder tags could not be read in Copy Source Tags mode (S-269).
+    /// Self-heals on a later successful read; cleared on run start and review exclusion.
+    var sourceTagReadFailures: [String] = []
     /// W23.h5-fu — the INPUT files whose output PDF carries the visible PLACEHOLDER image page instead
     /// of the scan (`PDFGenerator.ImagePageOutcome.placeholder`). Unlike Live Capture this path never
     /// trashes the source image, so nothing is lost — but "didn't throw" is not "the scan is in there",
