@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from threading import Lock
 import time
 
 from PIL import Image
@@ -27,6 +28,7 @@ CODEX = "gpt-6.2-sol"
 GEMINI = "gemini-4-hydrogen-low"
 LOCAL_ARMS = ("shipped-c1", "shipped-c3", "seed-47")
 SHIPPED_DIGEST = "e4e00067fe029b179a7d184695b5871a2abbd26e3e879493fc2061b3682b4463"
+THUMBNAIL_LOCK = Lock()
 
 
 def collections(panel, with_text=False):
@@ -85,7 +87,9 @@ def gemini(prompt, directory, files):
 
 
 def request_cloud(panel, route, col, start, end):
-    prompt, thumbs, nums = cues.build_request("codex" if route == "codex" else "claude", col, start, end)
+    # Adjacent windows share thumbnails. Finish caching them before another worker can open them.
+    with THUMBNAIL_LOCK:
+        prompt, thumbs, nums = cues.build_request("codex" if route == "codex" else "claude", col, start, end)
     prompt = c3_prompt(prompt)
     if route == "gemini":
         prompt += "\nUse only the listed files."
