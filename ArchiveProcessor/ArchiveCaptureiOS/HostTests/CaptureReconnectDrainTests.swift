@@ -78,6 +78,7 @@ private struct CaptureReconnectDrainTests {
             try await verifyClearSurvivingJpeg()
             try await verifyCleanClear()
             try await verifyFailedManifestRemoval()
+            try await verifyS286RestoreMissingNotice()
         }
         catch {
             print("  [FAIL] \(error)")
@@ -308,6 +309,87 @@ private struct CaptureReconnectDrainTests {
             throw CheckFailed("S-224 control expected manifest to stay on read-only parent")
         }
         print("S-266 iOS S-224 failed manifest removal control passed")
+    }
+
+    private static func verifyS286RestoreMissingNotice() async throws {
+        func restoreWarning(for missingItems: [CapturedItem]) throws -> String? {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("s286-\(UUID())")
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let store = SessionStore(url: dir.appendingPathComponent("session.json"), photoDirectory: dir)
+            let suite = "s286-\(UUID())"
+            let defaults = UserDefaults(suiteName: suite)!
+            defer { defaults.removePersistentDomain(forName: suite) }
+
+            let heldURL = dir.appendingPathComponent("img_held.jpg")
+            try minimalJPEG.write(to: heldURL)
+            let held = CapturedItem(id: 99, fileURL: heldURL, groupId: "gheld", seq: 99, type: .document, state: .pending)
+            let snap = SessionStore.Snapshot(
+                items: missingItems + [held],
+                seq: 99,
+                nextId: 100,
+                groupId: "gnext",
+                pendingTagGroupId: nil,
+                endedSegments: [SessionStore.EndedSeg(group: "gdoc", quality: "Q2", year: 1968, month: 3, seqs: "1,2,3")]
+            )
+            precondition(store.save(snap))
+            let receiver = RecordingReceiver()
+            let model = CaptureViewModel(store: store, defaults: defaults, transport: receiver)
+            return model.restoreWarning
+        }
+
+        let dummyDir = URL(fileURLWithPath: "/tmp/s286-missing")
+        func missingPage(id: Int64, seq: Int, state: UploadState, needsResend: Bool? = nil, quality: String? = nil) -> CapturedItem {
+            CapturedItem(id: id, fileURL: dummyDir.appendingPathComponent("img_\(id).jpg"),
+                         groupId: "gdoc", seq: seq, type: .document, quality: quality,
+                         state: state, needsResend: needsResend)
+        }
+
+        // 1. Uploaded page with updated tags awaiting resend (confirmed Mac copy, missing local metadata update)
+        let metadataWarning = try restoreWarning(for: [
+            missingPage(id: 1, seq: 1, state: .uploaded, needsResend: true, quality: "Q3")
+        ])
+        let expectedMetadata = "1 photo from the last session already reached the Mac, but its local file is gone so its updated metadata could not be resent. Review its tags on the Mac; no retake is needed."
+        guard metadataWarning == expectedMetadata else {
+            throw CheckFailed("S-286 uploaded+needsResend mismatch:\n  got:      \(String(describing: metadataWarning))\n  expected: \(expectedMetadata)")
+        }
+
+        // 2. Never-sent page
+        let neverSentWarning = try restoreWarning(for: [
+            missingPage(id: 2, seq: 2, state: .pending)
+        ])
+        let expectedNeverSent = "1 photo from the last session is no longer on this phone and never reached the Mac. Retake it if the document is still at hand."
+        guard neverSentWarning == expectedNeverSent else {
+            throw CheckFailed("S-286 pending mismatch:\n  got:      \(String(describing: neverSentWarning))\n  expected: \(expectedNeverSent)")
+        }
+
+        // 3. Lost acknowledgment (failed / uploading)
+        let unconfirmedWarning = try restoreWarning(for: [
+            missingPage(id: 3, seq: 3, state: .failed),
+            missingPage(id: 4, seq: 4, state: .uploading)
+        ])
+        let expectedUnconfirmed = "2 photos from the last session are no longer on this phone, and receipt on the Mac could not be confirmed. Check the Mac before retaking them."
+        guard unconfirmedWarning == expectedUnconfirmed else {
+            throw CheckFailed("S-286 unconfirmed mismatch:\n  got:      \(String(describing: unconfirmedWarning))\n  expected: \(expectedUnconfirmed)")
+        }
+
+        // 4. Mixed + already-confirmed control
+        let mixedWarning = try restoreWarning(for: [
+            missingPage(id: 1, seq: 1, state: .pending),
+            missingPage(id: 2, seq: 2, state: .failed),
+            missingPage(id: 3, seq: 3, state: .uploaded, needsResend: true, quality: "Q3"),
+            missingPage(id: 4, seq: 4, state: .uploaded, needsResend: nil)
+        ])
+        let expectedMixed = [
+            expectedNeverSent,
+            "1 photo from the last session is no longer on this phone, and receipt on the Mac could not be confirmed. Check the Mac before retaking it.",
+            expectedMetadata
+        ].joined(separator: "\n\n")
+        guard mixedWarning == expectedMixed else {
+            throw CheckFailed("S-286 mixed mismatch:\n  got:      \(String(describing: mixedWarning))\n  expected: \(expectedMixed)")
+        }
+
+        print("S-286 iOS restore missing-photo notice passed")
     }
 
     private struct CheckFailed: Error, CustomStringConvertible {

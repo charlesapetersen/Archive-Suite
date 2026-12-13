@@ -517,9 +517,37 @@ struct CaptureQueue {
     struct Restored {
         /// Confirmed on the Mac before the app stopped: the caller deletes their files.
         let dropped: [CapturedItem]
-        /// Listed in the session but their photo is gone from disk: nothing to send, so skipped. The caller
-        /// tells the operator, since these pages never reached the Mac.
+        /// Listed in the session with work still owed, but their photo is gone from disk: nothing to send, so
+        /// skipped. May include never-sent pages, unconfirmed transfers, or confirmed Mac copies awaiting a
+        /// local metadata resend (`state == .uploaded && needsResend == true`).
         let missing: [CapturedItem]
+    }
+
+    /// S-253 / S-286: summarize restored items whose local JPEG is gone, distinguishing never-sent pages,
+    /// unconfirmed transfers (interrupted or lost acknowledgment), and confirmed Mac copies whose updated
+    /// metadata could not be resent. Mirrors Android's `restoreMissingWarning`.
+    static func restoreMissingWarning(for missing: [CapturedItem]) -> String? {
+        var neverSent = 0
+        var unconfirmed = 0
+        var metadataOnly = 0
+        for item in missing {
+            switch item.state {
+            case .pending: neverSent += 1
+            case .uploading, .failed: unconfirmed += 1
+            case .uploaded: if item.needsResend == true { metadataOnly += 1 }
+            }
+        }
+        var parts: [String] = []
+        if neverSent > 0 {
+            parts.append("\(neverSent) photo\(neverSent == 1 ? "" : "s") from the last session \(neverSent == 1 ? "is" : "are") no longer on this phone and never reached the Mac. Retake \(neverSent == 1 ? "it" : "them") if the document is still at hand.")
+        }
+        if unconfirmed > 0 {
+            parts.append("\(unconfirmed) photo\(unconfirmed == 1 ? "" : "s") from the last session \(unconfirmed == 1 ? "is" : "are") no longer on this phone, and receipt on the Mac could not be confirmed. Check the Mac before retaking \(unconfirmed == 1 ? "it" : "them").")
+        }
+        if metadataOnly > 0 {
+            parts.append("\(metadataOnly) photo\(metadataOnly == 1 ? "" : "s") from the last session already reached the Mac, but \(metadataOnly == 1 ? "its local file is" : "their local files are") gone so \(metadataOnly == 1 ? "its" : "their") updated metadata could not be resent. Review \(metadataOnly == 1 ? "its" : "their") tags on the Mac; no retake is needed.")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
     /// Load a persisted session. Items whose photo file is gone are skipped and reported (as Android's

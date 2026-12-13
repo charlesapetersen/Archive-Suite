@@ -356,6 +356,34 @@ test("S-226: a lost page the Mac already received, or a lost last page, keeps th
     check(emptied.reportableHeartbeatCount == 0, "and holds nothing")
 }
 
+test("S-286: restoreMissingWarning distinguishes confirmed metadata resends, unconfirmed transfers, and never-sent pages") {
+    func item(_ id: Int64, state: UploadState, needsResend: Bool? = nil) -> CapturedItem {
+        CapturedItem(id: id, fileURL: url("m\(id)"), groupId: "gdoc", seq: Int(id), type: .document,
+                     state: state, needsResend: needsResend)
+    }
+    check(CaptureQueue.restoreMissingWarning(for: []) == nil, "empty list raises no warning")
+    check(CaptureQueue.restoreMissingWarning(for: [item(1, state: .uploaded)]) == nil,
+          "already-uploaded photo without resend raises no warning")
+
+    let metadataPlural = CaptureQueue.restoreMissingWarning(for: [
+        item(1, state: .uploaded, needsResend: true),
+        item(2, state: .uploaded, needsResend: true)
+    ])
+    check(metadataPlural == "2 photos from the last session already reached the Mac, but their local files are gone so their updated metadata could not be resent. Review their tags on the Mac; no retake is needed.",
+          "plural confirmed metadata-only warning: \(String(describing: metadataPlural))")
+
+    let unconfirmedSingle = CaptureQueue.restoreMissingWarning(for: [item(3, state: .uploading)])
+    check(unconfirmedSingle == "1 photo from the last session is no longer on this phone, and receipt on the Mac could not be confirmed. Check the Mac before retaking it.",
+          "singular unconfirmed warning: \(String(describing: unconfirmedSingle))")
+
+    let neverSentPlural = CaptureQueue.restoreMissingWarning(for: [
+        item(4, state: .pending),
+        item(5, state: .pending)
+    ])
+    check(neverSentPlural == "2 photos from the last session are no longer on this phone and never reached the Mac. Retake them if the document is still at hand.",
+          "plural never-sent warning: \(String(describing: neverSentPlural))")
+}
+
 test("removeConfirmed keeps the open segment's pages and checks identity and state") {
     var q = makeQueue()
     let a = q.addDocument(fileURL: url("a"))

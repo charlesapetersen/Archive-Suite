@@ -136,6 +136,40 @@ internal fun CapturedItem.prepareDeferredResend(): CapturedItem =
 internal fun CapturedItem.normalizeForRestore(): CapturedItem =
     if (state == UploadState.UPLOADING || needsResend) prepareDeferredResend() else this
 
+/** S-253 / S-286: summarize photos listed in a restored session whose local JPEG is gone.
+ *  Distinguishes never-sent pages, unconfirmed transfers (interrupted or lost acknowledgment),
+ *  and pages already confirmed on the Mac whose local metadata resend was lost. Mirrors iOS. */
+internal fun restoreMissingWarning(missing: Iterable<CapturedItem>): String? {
+    var neverSent = 0
+    var unconfirmed = 0
+    var metadataOnly = 0
+    for (item in missing) {
+        when (item.state) {
+            UploadState.PENDING -> neverSent++
+            UploadState.UPLOADING, UploadState.FAILED -> unconfirmed++
+            UploadState.UPLOADED -> if (item.needsResend) metadataOnly++
+        }
+    }
+    val parts = mutableListOf<String>()
+    if (neverSent > 0) {
+        parts += "$neverSent photo${if (neverSent == 1) "" else "s"} from the last session " +
+            "${if (neverSent == 1) "is" else "are"} no longer on this phone and never reached the Mac. " +
+            "Retake ${if (neverSent == 1) "it" else "them"} if the document is still at hand."
+    }
+    if (unconfirmed > 0) {
+        parts += "$unconfirmed photo${if (unconfirmed == 1) "" else "s"} from the last session " +
+            "${if (unconfirmed == 1) "is" else "are"} no longer on this phone, and receipt on the Mac could not be confirmed. " +
+            "Check the Mac before retaking ${if (unconfirmed == 1) "it" else "them"}."
+    }
+    if (metadataOnly > 0) {
+        parts += "$metadataOnly photo${if (metadataOnly == 1) "" else "s"} from the last session " +
+            "already reached the Mac, but ${if (metadataOnly == 1) "its local file is" else "their local files are"} " +
+            "gone so ${if (metadataOnly == 1) "its" else "their"} updated metadata could not be resent. " +
+            "Review ${if (metadataOnly == 1) "its" else "their"} tags on the Mac; no retake is needed."
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString("\n\n")
+}
+
 /** Camera callbacks are asynchronous. A token captured at shutter time is valid only for that session. */
 internal fun captureStartToken(generation: Long, isClearing: Boolean): Long? =
     generation.takeUnless { isClearing }

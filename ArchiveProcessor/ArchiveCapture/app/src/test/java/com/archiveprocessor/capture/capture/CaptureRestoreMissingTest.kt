@@ -35,9 +35,16 @@ class CaptureRestoreMissingTest {
         error("Timed out waiting for $what")
     }
 
-    private fun page(seq: Int, group: String, state: UploadState, onDisk: Boolean) = CapturedItem(
+    private fun page(
+        seq: Int,
+        group: String,
+        state: UploadState,
+        onDisk: Boolean,
+        needsResend: Boolean = false,
+        quality: String? = null
+    ) = CapturedItem(
         seq.toLong(), File(dir, "img_$seq.jpg").apply { if (onDisk) writeBytes(byteArrayOf(1, 2, 3)) },
-        group, seq, GroupType.DOCUMENT, state = state
+        group, seq, GroupType.DOCUMENT, quality = quality, state = state, needsResend = needsResend
     )
 
     /** Ended segment "gdoc" lost unsent page 2; the tag sheet was open on "gheld", whose page is still here. */
@@ -60,10 +67,64 @@ class CaptureRestoreMissingTest {
 
     @Test fun lostPagesAreCountedInThePlural() {
         val vm = relaunch(listOf(page(2, "gdoc", UploadState.PENDING, onDisk = false),
-            page(3, "gdoc", UploadState.FAILED, onDisk = false)))
+            page(3, "gdoc", UploadState.PENDING, onDisk = false)))
         waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "1" }
         assertEquals("2 photos from the last session are no longer on this phone and never reached the Mac. " +
             "Retake them if the document is still at hand.", vm.restoreWarning)
+    }
+
+    @Test fun s286_uploadedMetadataResendDoesNotAskForRetake() {
+        val vm = relaunch(listOf(
+            page(2, "gdoc", UploadState.UPLOADED, onDisk = false, needsResend = true, quality = "Q3")
+        ))
+        waitUntil("restored") { vm.items.isNotEmpty() }
+        assertEquals(
+            "1 photo from the last session already reached the Mac, but its local file is gone so its updated metadata could not be resent. " +
+                "Review its tags on the Mac; no retake is needed.",
+            vm.restoreWarning
+        )
+        // S-226 control: confirmed Mac copy stays in the ended segment roster.
+        assertEquals("1,2,3", store.load()?.endedSegments?.singleOrNull()?.seqs)
+    }
+
+    @Test fun s286_lostAcknowledgmentReportsUnconfirmedReceipt() {
+        val vmFailed = relaunch(listOf(page(2, "gdoc", UploadState.FAILED, onDisk = false)))
+        waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "1,3" }
+        assertEquals(
+            "1 photo from the last session is no longer on this phone, and receipt on the Mac could not be confirmed. " +
+                "Check the Mac before retaking it.",
+            vmFailed.restoreWarning
+        )
+
+        val vmUploading = relaunch(listOf(
+            page(2, "gdoc", UploadState.UPLOADING, onDisk = false),
+            page(3, "gdoc", UploadState.FAILED, onDisk = false)
+        ))
+        waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "1" }
+        assertEquals(
+            "2 photos from the last session are no longer on this phone, and receipt on the Mac could not be confirmed. " +
+                "Check the Mac before retaking them.",
+            vmUploading.restoreWarning
+        )
+    }
+
+    @Test fun s286_mixedMissingCategoriesAreDistinguished() {
+        val vm = relaunch(listOf(
+            page(1, "gdoc", UploadState.PENDING, onDisk = false),
+            page(2, "gdoc", UploadState.FAILED, onDisk = false),
+            page(3, "gdoc", UploadState.UPLOADED, onDisk = false, needsResend = true, quality = "Q3"),
+            page(4, "gdoc", UploadState.UPLOADED, onDisk = false, needsResend = false)
+        ))
+        waitUntil("amended roster saved") { store.load()?.endedSegments?.singleOrNull()?.seqs == "3" }
+        assertEquals(
+            "1 photo from the last session is no longer on this phone and never reached the Mac. " +
+                "Retake it if the document is still at hand.\n\n" +
+                "1 photo from the last session is no longer on this phone, and receipt on the Mac could not be confirmed. " +
+                "Check the Mac before retaking it.\n\n" +
+                "1 photo from the last session already reached the Mac, but its local file is gone so its updated metadata could not be resent. " +
+                "Review its tags on the Mac; no retake is needed.",
+            vm.restoreWarning
+        )
     }
 
     @Test fun nothingMissingRaisesNoWarning() {

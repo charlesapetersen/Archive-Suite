@@ -835,8 +835,8 @@ final class CaptureViewModel: ObservableObject {
             savedSession = SavedCaptureSession(snap)
             // The core restores ended-but-unacked segments (their signal is re-sent below, still gated on all
             // their pages being uploaded), drops items already confirmed on the Mac except the current segment's
-            // untagged document pages, and re-opens the tag card only if the app stopped mid-tagging. A listed photo
-            // whose file is gone is skipped and reported: it never reached the Mac and has to be retaken.
+            // untagged document pages, and re-opens the tag card only if the app stopped mid-tagging. Listed photos
+            // whose files are gone are skipped and summarized by receipt certainty (S-286).
             let restored = queue.restore(snap) { FileManager.default.fileExists(atPath: $0.fileURL.path) }
             for item in restored.dropped { try? FileManager.default.removeItem(at: item.fileURL) }
             dropped = Set(restored.dropped.map(\.fileURL.lastPathComponent))
@@ -853,10 +853,7 @@ final class CaptureViewModel: ObservableObject {
             }
             if !restored.missing.isEmpty || !restored.dropped.isEmpty || clearedChanged { persist() }
             if !items.isEmpty { statusMessage = "Restored \(items.count) photo(s) from last session" }
-            if !restored.missing.isEmpty {
-                let n = restored.missing.count
-                restoreWarning = "\(n) photo\(n == 1 ? "" : "s") from the last session \(n == 1 ? "is" : "are") no longer on this phone and never reached the Mac. Retake \(n == 1 ? "it" : "them") if the document is still at hand."
-            }
+            restoreWarning = CaptureQueue.restoreMissingWarning(for: restored.missing)
         }
         // Self-heal orphans: photos on disk the session doesn't list (a crash between writing a photo and saving the
         // session, or a session file that could not be read) would otherwise never be shown, sent or cleaned up.
