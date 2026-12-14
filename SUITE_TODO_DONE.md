@@ -22887,3 +22887,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-external-retest-20261213-s2 — Retest KITAB-Bench Arabic OCR and layout [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: bench) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
   Both subscription models scored 40 external pages. GPT-6.2 Sol Low and Gemini 4 Hydrogen Low scored 3.75% and 1.68% CER on HistoricalBooks, and 70.98% and 62.69% mAP at 50% overlap on the BCE layout sample. Hydrogen declined six Hindawi transcriptions. Published aggregate comparisons in Global Scripts & Eras. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions. [Measurement card](ArchiveProcessor/segbench-results/external-benchmark-retest.md#slice-2--kitab-bench-arabic-ocr-and-layout--2026-12-13).
   <!-- /W52.bench-external-retest-20261213-s2 -->
+
+- [x] **W52.bench-lang-script-expand-20261213-wave2-hydrogen — Score Gemini 4 Hydrogen Low on 160 frozen Wave 2 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
+  Scored all 160 pages across E3, E4, E5 and E7, with text on 160/160. Strict NES was E3 95.66%, E4 98.77%, E5 99.40%, E7 97.50%. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave2-hydrogen-20261213.md).
+  <!-- /W52.bench-lang-script-expand-20261213-wave2-hydrogen -->

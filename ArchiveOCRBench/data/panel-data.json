@@ -40863,6 +40863,94 @@
      0.9490089636043022,
      0.9580113664106786
     ]
+   },
+   {
+    "stratum": "E3",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9565554881713407,
+    "nes_answered": 0.9565554881713407,
+    "word_f1": 0.9787975892961172,
+    "cer": 0.04384469263001253,
+    "nes_ci95": [
+     0.9305559864997178,
+     0.9772600195381912
+    ],
+    "chars_read": 46607,
+    "truth_chars": 58609,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "E4",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9877266993912063,
+    "nes_answered": 0.9877266993912063,
+    "word_f1": 0.9501896838284853,
+    "cer": 0.012410176771526595,
+    "nes_ci95": [
+     0.9843546194515808,
+     0.990599784287623
+    ],
+    "chars_read": 54183,
+    "truth_chars": 64620,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "E5",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9940493024296512,
+    "nes_answered": 0.9940493024296512,
+    "word_f1": 0.9738085534262618,
+    "cer": 0.006005858231947852,
+    "nes_ci95": [
+     0.9925546443696107,
+     0.9952551247419016
+    ],
+    "chars_read": 96997,
+    "truth_chars": 112519,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "E7",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9749595410293592,
+    "nes_answered": 0.9749595410293592,
+    "word_f1": 0.9309507972092634,
+    "cer": 0.02604125184774389,
+    "nes_ci95": [
+     0.9679709132395011,
+     0.9790220343259413
+    ],
+    "chars_read": 60801,
+    "truth_chars": 70369,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
    }
   ],
   "specialists": [
@@ -55751,8 +55839,8 @@
      "x": 249.88,
      "y": 130.07,
      "best_cloud": {
-      "nes": 95.53,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "nes": 95.66,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": null,
      "cloud_local_gap": null,
@@ -55786,8 +55874,8 @@
      "x": 492.71,
      "y": 111.57,
      "best_cloud": {
-      "nes": 98.38,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "nes": 98.77,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": null,
      "cloud_local_gap": null,
@@ -55900,8 +55988,8 @@
      "x": 544.85,
      "y": 68.21,
      "best_cloud": {
-      "nes": 97.34,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "nes": 97.5,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": null,
      "cloud_local_gap": null,
