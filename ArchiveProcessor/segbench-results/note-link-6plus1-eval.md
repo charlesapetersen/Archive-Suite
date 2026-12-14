@@ -8,7 +8,7 @@
 - The combined blind Claude Sonnet 5.5 reference SHA-256 was `3fb3abc3a9fc3b5eb9eba5faa78adfc52e3ee46ca822f91cc59ee1006d2a78ea`. The disjointness receipt was `02125969c3cc8b6f546610206488b560337fda70492cec379d295a29efab626b`. Each PDF digest matched its prepared input, frozen reference manifest and Vision evidence receipt. Per-book references matched the combined freeze. The disjointness receipt checked work identity, bibliographic metadata and PDF hashes, with zero collisions and zero training pages available for a pixel overlap check. [Reference validation](note-link-6plus1-claude-ref-summary.md)
 - Whole-book Vision evidence and prepared PDF bytes were shared by all arms. The pinned matcher was `55edf6f250c3b33f5d70c5b4bbf5920a503c7b82`. The fixed matcher was from `85f895b36ed2262758f576923a5ab98394a18f96`. V2 used the byte-verified frozen 4-bit `Qwen3-VL-4B-Instruct` model, config `b0567d9c06f9c5476ad1357465d9cd2fc8995ca20b2f15c8c7ee7010b3e9643d`, Tier B3 tiling and greedy generation. Target mode uses numbered backmatter targets. All mode routes all readable pages, with the frozen tile-pruning rules applied.
 - The primary scores require an unambiguous, size-limited click box on the glyph and the specified physical page and note-start line after scratch-PDF write and reopen. Exact counts are reference identities. Wrong counts cover emitted clicks on sampled pages and every click anywhere in the no-notes control. Links on unsampled pages of note books are counted in emission totals without a correctness judgment. Vision losses compare reference identities. PDF count, source geometry and destinations were checked on reopen.
-- Whole-book active time includes staged splitting and capture, model work, and the scored Swift and PDF replay. Mac lock waits are excluded. A resumed batch whose timing receipt was interrupted contributes only its saved inference times. Target/all share model replies only where the rendered crop job is identical on the same prepared PDF. Per-arm timings include shared work, with batch overhead apportioned by tiles. Across both V2 modes, all 3,147 target-mode tiles were included in the 19,567 all-page jobs. Each completed shared crop is read from cache by the second arm. V2 peak is the model worker's lifetime physical footprint. Vision replay peak is the largest measured process RSS in the cached-evidence replay. The capture peak and isolated combined app-plus-worker memory remain unmeasured.
+- Whole-book active time includes staged splitting and capture, model work, and the scored Swift and PDF replay. Mac lock waits are excluded. A resumed batch whose timing receipt was interrupted contributes only its saved inference times. Target/all share model replies only where the rendered crop job is identical on the same prepared PDF. Per-arm timings include shared work, with batch overhead apportioned by tiles. The 3,147 target tiles are an exact crop subset of the 19,567 all-page jobs. The second arm reads each completed shared crop from cache. V2 peak is the model worker's lifetime physical footprint. Vision replay peak is the largest measured process RSS in the cached-evidence replay. The capture peak and isolated combined app-plus-worker memory remain unmeasured.
 
 ## Strict endnote scores
 
@@ -16,15 +16,16 @@
 |---|---|---|---|---|---|---|---|
 | Pinned Vision | 10/71 (14.08%) | 25/35 (71.43%) | 0 | 0 / 0 | 0 | 8.13 | 0.00–21.43% |
 | Fixed Vision | 10/71 (14.08%) | 25/35 (71.43%) | 0 | 0 / 0 | 0 | 8.83 | 0.00–21.43% |
-| V2 targets | 8/54 in 2/7 books | 24/32 | 0 | 0 / 0 | — | — | — |
+| V2 targets | 13/70 in 6/7 books | 24/37 | 0 | 0 / 0 | 0 | — | — |
 | V2 all | 0/7 books | — | — | — | — | — | — |
 
-A row with fewer than seven books gives only the exact and wrong counts for finished books. Pooled intervals resample the six note books as clusters (10,000 draws, seed 52) and keep the per-book reference counts. The ship thresholds use the observed percentages. The 49-reference book accounts for 69.01% of the pooled reference; per-book rows show where gains came from.
+A row with fewer than seven books gives counts for finished books only. Pooled intervals resample the six note books as clusters (10,000 draws, seed 52) and keep the per-book reference counts. The ship thresholds use the observed percentages. The 49-reference book accounts for 69.01% of the pooled reference; per-book rows show where gains came from.
 
 | Book | Arm | Exact | Sampled wrong | Duplicates | Lost pinned / fixed | Whole PDF links | Routed pages / tiles | Active min | Peak GB |
 |---|---|---|---|---|---|---|---|---|---|
 | 1col-1 | Pinned Vision | 0/7 | 0/0 | 0 | 0 / 0 | 0 | — | 0.78 | 0.086 |
 | 1col-1 | Fixed Vision | 0/7 | 0/0 | 0 | 0 / 0 | 0 | — | 0.86 | 0.085 |
+| 1col-1 | V2 targets | 0/7 | 0/0 | 0 | 0 / 0 | 0 | 0 / 0 | 0.96 | — |
 | 1col-2 | Pinned Vision | 0/5 | 1/1 | 0 | 0 / 0 | 2 | — | 1.21 | 0.084 |
 | 1col-2 | Fixed Vision | 0/5 | 1/1 | 0 | 0 / 0 | 2 | — | 1.28 | 0.083 |
 | 1col-2 | V2 targets | 0/5 | 0/0 | 0 | 0 / 0 | 0 | 18 / 216 | 5.49 | 4.655 |
@@ -32,17 +33,20 @@ A row with fewer than seven books gives only the exact and wrong counts for fini
 | 1col-3 | Fixed Vision | 0/1 | 0/0 | 0 | 0 / 0 | 0 | — | 1.73 | 0.092 |
 | 1col-4 | Pinned Vision | 0/4 | 0/0 | 0 | 0 / 0 | 0 | — | 0.97 | 0.102 |
 | 1col-4 | Fixed Vision | 0/4 | 0/0 | 0 | 0 / 0 | 0 | — | 1.11 | 0.101 |
+| 1col-4 | V2 targets | 0/4 | 0/0 | 0 | 0 / 0 | 0 | 0 / 0 | 1.31 | — |
 | 2up-1 (6IUPGATG) | Pinned Vision | 8/49 | 24/32 | 0 | 0 / 0 | 600 | — | 1.73 | 0.107 |
 | 2up-1 (6IUPGATG) | Fixed Vision | 8/49 | 24/32 | 0 | 0 / 0 | 600 | — | 1.87 | 0.108 |
 | 2up-1 (6IUPGATG) | V2 targets | 8/49 | 24/32 | 0 | 0 / 0 | 600 | 0 / 0 | 2.20 | — |
 | 2up-2 | Pinned Vision | 2/5 | 0/2 | 0 | 0 / 0 | 22 | — | 0.97 | 0.077 |
 | 2up-2 | Fixed Vision | 2/5 | 0/2 | 0 | 0 / 0 | 22 | — | 1.02 | 0.077 |
+| 2up-2 | V2 targets | 5/5 | 0/5 | 0 | 0 / 0 | 38 | 53 / 639 | 13.96 | 4.692 |
 | Control | Pinned Vision | — | 0/0 | 0 | 0 / 0 | 0 | — | 0.94 | 0.076 |
 | Control | Fixed Vision | — | 0/0 | 0 | 0 / 0 | 0 | — | 0.96 | 0.078 |
+| Control | V2 targets | — | 0/0 | 0 | 0 / 0 | 0 | 0 / 0 | 0.98 | — |
 
 ## Notes recognition on the seven PDFs
 
-All page indices are zero-based prepared PDF indices. The chapter-scoped counts come from the router. The page-range matcher can emit links without building a chapter-scoped target map.
+All page indices are zero-based prepared PDF indices. The chapter-scoped counts come from the router. It found the Notes section in all six note books. The page-range matcher can emit links without building a chapter-scoped target map. Across the panel, Vision located a line at 71/71 reference destinations and a correct parsed label at 64/71. Repairing the seven remaining labels recovered 0/71 exact clicks in the fixed Vision arm.
 
 | Book | Prepared pages | Opener index | Matcher strategy | Chapter-scoped definitions | Labelled starts | Finding |
 |---|---|---|---|---|---|---|
@@ -63,6 +67,8 @@ The noisy copy is at indices 287–324 and the clean copy at 326–363. All 38 p
 | Pinned Vision | 8 | 24 | 23 | 31 | 1 |
 | Fixed Vision | 8 | 24 | 23 | 31 | 1 |
 | V2 targets | 8 | 24 | 23 | 31 | 1 |
+
+For both Vision arms, the sensitivity changes the pooled score from 10/71 to 33/71 exact (46.48%) and from 25/35 to 2/35 wrong (5.71%). Both sensitivity measures still miss the ship bars.
 
 ## Routing and tile coverage before model inference
 
@@ -111,8 +117,12 @@ These columns count reference identities that pass each observed stage. They are
 | 2up-2 | Fixed Vision | 5 | 5 | 5 | 5 | — | — | — | — | — | — | 2 | 2 | 2 | 2 |
 | Control | Fixed Vision | 0 | 0 | 0 | 0 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
 | Pooled | Fixed Vision | 71 | 71 | 71 | 64 | — | — | — | — | — | — | 44 | 10 | 10 | 10 |
+| 1col-1 | V2 targets | 7 | 7 | 7 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 |
 | 1col-2 | V2 targets | 5 | 5 | 5 | 5 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 0 | 0 | 0 |
+| 1col-4 | V2 targets | 4 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | 2up-1 (6IUPGATG) | V2 targets | 49 | 49 | 49 | 47 | 0 | 0 | 0 | 0 | 0 | 0 | 37 | 8 | 8 | 8 |
+| 2up-2 | V2 targets | 5 | 5 | 5 | 5 | 4 | 3 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 |
+| Control | V2 targets | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ### Oracle substitutions
 
@@ -121,14 +131,18 @@ Definition-only repairs use the frozen first-line label and add the first line i
 | Book | Arm | Actual | Definition oracle | Body oracle | Both |
 |---|---|---|---|---|---|
 | 1col-1 | Fixed Vision | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 1col-1 | V2 targets | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | 1col-2 | Fixed Vision | 0 / 1 | 0 / 1 | 3 / 0 | 3 / 0 |
 | 1col-2 | V2 targets | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | 1col-3 | Fixed Vision | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | 1col-4 | Fixed Vision | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 1col-4 | V2 targets | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | 2up-1 (6IUPGATG) | Fixed Vision | 8 / 24 | 8 / 24 | 10 / 34 | 10 / 34 |
 | 2up-1 (6IUPGATG) | V2 targets | 8 / 24 | 8 / 24 | 10 / 34 | 10 / 34 |
 | 2up-2 | Fixed Vision | 2 / 0 | 2 / 0 | 5 / 0 | 5 / 0 |
+| 2up-2 | V2 targets | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 |
 | Control | Fixed Vision | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Control | V2 targets | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 | Input arm | Substituted stage | Exact gained | Exact lost | Exact after | Wrong after |
 |---|---|---|---|---|---|
@@ -136,13 +150,13 @@ Definition-only repairs use the frozen first-line label and add the first line i
 | Fixed Vision | body | 8 | 0 | 18/71 | 34/52 |
 | Fixed Vision | definitions-plus-body | 8 | 0 | 18/71 | 34/52 |
 
-The route substitution adds all-mode model evidence only on excluded reference pages where both model arms have finished. Tile coverage is scored from the rendered crop receipts. Localization, ink and deduplication substitutions insert the exact marker for eligible losses at that stage and rerun the downstream matcher and writer. The pairing substitution supplies the right destination for available source markers and applies the production-equivalent scratch annotation geometry. The fully specified writer/readback oracle scores 71/71, 0 wrong on these PDFs.
+The route substitution adds all-mode model evidence only on excluded reference pages where both model arms have finished. Tile coverage is scored from the rendered crop receipts. Localization, ink and deduplication substitutions count eligible losses at each stage, insert the ideal marker into merged evidence and rerun matching and writing. These tests measure the benefit if the missing marker reached the matcher. The pairing substitution supplies the reference source and destination for already localized markers lacking a strict pair, then applies the same scratch annotation geometry. The fully specified writer/readback oracle scores 71/71, 0 wrong on these PDFs.
 
 | First observed loss among missed exact clicks | V2 targets | V2 all |
 |---|---|---|
 | dedupe or merge | 1 | 0 |
-| pairing or wrong geometry/destination | 32 | 0 |
-| route | 13 | 0 |
+| pairing or wrong geometry/destination | 36 | 0 |
+| route | 20 | 0 |
 
 The first-loss counts apply to actual missed references and can differ from causal gains. A label can look correct locally but never enter a usable book-level definition map. The substitution measures how many exact links that intervention recovers with the other measured evidence held fixed.
 
@@ -156,12 +170,14 @@ The screen uses the same 44 diagnostic footnote crops and 95 references as the [
 | qwen3-vl-8b-4bit | 44 | 16 | — | 0 | 16 | 4/20 | — | 254.0 |
 | qwen3-vl-8b-4bit-ocr | 44 | 36 | — | 1 | 25 | 4/29 | — | 785.5 |
 | paddle-ocr | 44 | 28 | 17 | 0 | 20 | 2/22 | 2.460 | 231.1 |
-| lighton-ocr | 0 saved, score pending | — | — | — | — | — | — | — |
-| qwen4-4bit-box | 24 saved, score pending | — | — | — | — | — | — | — |
+| lighton-ocr | 12 saved, score pending | — | — | — | — | — | — | — |
+| qwen4-4bit-box | 44 | 3 | 1 | 0 | 15 | 0/15 | 5.100 | 427.6 |
 | qwen9-box | 0 saved, score pending | — | — | — | — | — | — | — |
 | qwen9-ocr | 0 saved, score pending | — | — | — | — | — | — | — |
 | qwen35-4b-ocr | 24 saved, score pending | — | — | — | — | — | — | — |
 | falcon-ocr | 0 saved, score pending | — | — | — | — | — | — | — |
+
+The six exploratory Qwen3-VL-4B BF16 replies were saved before memory pressure interrupted that route. The 4-bit zero-shot run is the required Qwen3-VL-4B comparison. Gemma 3 12B is a downloadable folder-label reader outside the prescribed Part A set. Its prior whole-page OCR screen scored 52.5 on the 96-page panel. [Gemma OCR results](ocr-gemma3-12b.md)
 
 The perfect-definition intervention held frozen body detections and matcher code fixed. It raised `fresh-sym-2` from 7/41 to 29/41 and `fresh-2up-1` from 12/54 to 27/54. Pooled, that is **19/95 → 56/95, +37 exact, +38.95 percentage points, 0 lost and 0 wrong**. The intervention relabelled 69 references and supplied eight first-line boxes where Vision geometry fell outside the matching tolerance. Relabelling existing lines alone achieved 52/95 exact, a gain of 33 clicks or 34.74 points. Supplying missing or misaligned first-line geometry recovered four more. This headroom is attributable to reading the definitions before matching.
 
@@ -175,9 +191,9 @@ The perfect-definition intervention held frozen body detections and matcher code
 
 | Localizer mode | Full books scored | Tile replies available / planned |
 |---|---:|---:|
-| V2 targets | 2/7 | 553/3,147 |
-| V2 all | 0/7 | 553/19,567 |
+| V2 targets | 6/7 | 919/3,147 |
+| V2 all | 0/7 | 919/19,567 |
 
-Full reader scores still due for `lighton-ocr`, `qwen4-4bit-box`, `qwen9-box`, `qwen9-ocr`.
+Full reader scores still due for `lighton-ocr`, `qwen9-box`, `qwen9-ocr`.
 
 The private resume directory is `~/Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-def-and-router/numbered-endnotes/eval-85f895b36/`. It holds the per-click outcomes, tile replies, oracle traces and lock logs. The cached regressions passed 18 Swift tests and 43 Python tests, with one Python skip. Public Qwen model weights were read from the verified copy on `/Volumes/Archive Test`.
