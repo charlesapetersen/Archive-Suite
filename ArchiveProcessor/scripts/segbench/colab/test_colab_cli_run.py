@@ -2,6 +2,8 @@
 """Offline $0 unit tests for colab_cli_run.py (fake google-colab-cli stub)."""
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -9,6 +11,9 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import colab_cli_run
 
 HERE = Path(__file__).resolve().parent
 CLI_RUN = HERE / "colab_cli_run.py"
@@ -117,6 +122,38 @@ raise SystemExit(0)
         calls = self.calls_log.read_text().splitlines()
         self.assertTrue(any(c.startswith("exec ") and "run_pack_remote.py" in c for c in calls), calls)
         self.assertIn("stop -s as-demo-pack", calls)
+
+    def test_pack_upload_recovers_from_contents_404(self) -> None:
+        payload = bytes(range(256)) * 12
+        (self.pack_dir / "binary.dat").write_bytes(payload)
+        remote_content = self.root / "remote-content"
+        remote_content.mkdir()
+        remote_root = remote_content / "ArchiveSuite-Colab"
+
+        def exec_in_scratch(_colab_bin, _session, code, **_kwargs):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                exec(code.replace("Path('/content')", f"Path({str(remote_content)!r})"), {})
+            return subprocess.CompletedProcess([], 0, output.getvalue(), "")
+
+        upload_404 = subprocess.CompletedProcess(
+            ["colab", "upload", "-s", "demo"], 1,
+            "[colab] Upload failed: File or directory not found: content/_up_pk-demo-pack_0000.part\n", "",
+        )
+        with (
+            patch.object(colab_cli_run, "CHUNK_BYTES", 4096),
+            patch.object(colab_cli_run, "EXEC_UPLOAD_BYTES", 1024),
+            patch.object(colab_cli_run, "run_cmd", return_value=upload_404) as run,
+            patch.object(colab_cli_run, "exec_code", side_effect=exec_in_scratch) as remote_exec,
+            patch.object(colab_cli_run.time, "sleep"),
+        ):
+            colab_cli_run.upload_pack_to_session("colab", "demo", self.dest, "demo-pack", str(remote_root))
+
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][-1], "content/_up_pk-demo-pack_0000.part")
+        self.assertGreater(remote_exec.call_count, 3)
+        self.assertEqual((remote_root / "packs" / "demo-pack" / "binary.dat").read_bytes(), payload)
+        self.assertEqual(list(remote_content.glob("_up_*")), [])
 
 
 if __name__ == "__main__":

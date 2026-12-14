@@ -31,6 +31,7 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -49,6 +50,7 @@ DEFAULT_DRIVE_ROOT = "/content/drive/MyDrive/ArchiveSuite-Colab"
 VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
 SINGLE_SHAPE_GPUS = {"L4", "G4"}
 CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
+EXEC_UPLOAD_BYTES = 4 * 1024 * 1024  # Bound each base64-encoded kernel message.
 
 
 def find_colab_bin() -> str:
@@ -180,6 +182,46 @@ def stop_session(colab_bin: str, session: str, *, verify_retries: int = 3, poll_
     return False
 
 
+def upload_chunk_via_contents(colab_bin: str, session: str, local_chunk: Path) -> bool:
+    """Upload a /content chunk, returning False if the CLI reports a Contents API 404."""
+    proc = run_cmd(
+        [colab_bin, "upload", "-s", session, str(local_chunk), f"content/{local_chunk.name}"],
+        check=False,
+        capture=True,
+        timeout=180,
+    )
+    if proc.returncode == 0:
+        print(proc.stdout, end="", flush=True)
+        return True
+    # The CLI prints the runtime proxy URL, including its token, on other HTTP errors.
+    output = "\n".join((proc.stdout, proc.stderr)).strip()
+    output = re.sub(r"(colab-runtime-proxy-token=)[^&\s]+", r"\1[redacted]", output)
+    if output:
+        print(output, file=sys.stderr, flush=True)
+    if any(line.startswith("[colab] Upload failed: File or directory not found:") for line in output.splitlines()):
+        return False
+    raise subprocess.CalledProcessError(proc.returncode, proc.args, output=output)
+
+
+def upload_chunk_via_exec(colab_bin: str, session: str, chunk_name: str, data: bytes) -> None:
+    """Write a tar chunk to /content through the kernel when the Contents API returns 404."""
+    for offset in range(0, len(data), EXEC_UPLOAD_BYTES):
+        encoded = base64.b64encode(data[offset:offset + EXEC_UPLOAD_BYTES]).decode("ascii")
+        # Overwrite at fixed offsets so a retry can safely replay a partially written chunk.
+        mode = "r+b" if offset else "wb"
+        code = (
+            "from base64 import b64decode\n"
+            "from pathlib import Path\n"
+            f"with (Path('/content') / {chunk_name!r}).open({mode!r}) as out:\n"
+            f"    out.seek({offset})\n"
+            f"    out.write(b64decode({encoded!r}))\n"
+            "print('UPLOAD_CHUNK_OK', flush=True)\n"
+        )
+        proc = exec_code(colab_bin, session, code, timeout=45, capture=True)
+        if "UPLOAD_CHUNK_OK" not in proc.stdout.splitlines():
+            raise RuntimeError(f"Colab kernel did not confirm writing {chunk_name} at byte {offset}")
+
+
 def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
     local_pack = dest / "packs" / pack_name
     if not local_pack.is_dir():
@@ -190,20 +232,27 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
         chunk_names: list[str] = []
         total_bytes = 0
         buf = bytearray()
+        use_contents_api = True
 
         def flush_chunk(data: bytes) -> None:
-            nonlocal total_bytes
+            nonlocal total_bytes, use_contents_api
             idx = len(chunk_names)
             chunk_name = f"_up_{slug}_{idx:04d}.part"
             chunk_local = Path(tmpdir) / chunk_name
-            chunk_local.write_bytes(data)
+            if use_contents_api:
+                chunk_local.write_bytes(data)
             try:
                 for attempt in range(4):
                     try:
-                        run_cmd(
-                            [colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"],
-                            timeout=180,
-                        )
+                        if use_contents_api:
+                            use_contents_api = upload_chunk_via_contents(colab_bin, session, chunk_local)
+                            if not use_contents_api:
+                                # The CLI uses server-relative Contents paths. exec starts the kernel
+                                # and writes to the absolute /content path the extractor reads.
+                                print("Colab Contents upload returned 404. Sending remaining chunks through the kernel.",
+                                      flush=True)
+                        if not use_contents_api:
+                            upload_chunk_via_exec(colab_bin, session, chunk_name, data)
                         break
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
