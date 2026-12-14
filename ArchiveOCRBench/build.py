@@ -2097,6 +2097,204 @@ def tag_subset_charts(routes, extra, inputs, op, regions, regions_gw, layout_pho
     return out
 
 
+def build_world_era(built: dict) -> dict:
+    """W52.bench-world-era-pane: organize frozen 895, captured extension strata, and open corpus gaps
+    by world region/script and historical era, pairing best cloud/frontier vs. best local/open-weight
+    performance from the same panel-data sources."""
+    pub = built.get("public") or {}
+    regions = [
+        {"id": "west_europe_americas", "label": "Western Europe & Americas"},
+        {"id": "central_eastern_europe", "label": "Central & Eastern Europe"},
+        {"id": "mena", "label": "Middle East & North Africa"},
+        {"id": "east_asia", "label": "East Asia"},
+        {"id": "south_asia", "label": "South Asia"},
+        {"id": "se_asia_other", "label": "Southeast Asia & Other"},
+    ]
+    eras = [
+        {"id": "pre1500", "label": "Pre-1500 (Medieval)"},
+        {"id": "1500_1750", "label": "1500–1750 (Early Modern)"},
+        {"id": "1750_1900", "label": "1750–1900 (18th–19th c.)"},
+        {"id": "1900_1960", "label": "1900–1960 (20th c.)"},
+    ]
+    region_labels = {r["id"]: r["label"] for r in regions}
+    era_labels = {e["id"]: e["label"] for e in eras}
+
+    # Metadata catalogue for frozen 895, extension strata, and planned open gaps.
+    # Captured extension strata read page counts, languages, eras, and kinds live from extension_coverage.
+    catalogue = {
+        "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
+        "L2": ("west_europe_americas", "1750_1900", "1700–1850", "Latin", "English", "Handwritten manuscripts", "frozen_895", ""),
+        "L3": ("west_europe_americas", "1900_1960", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
+        "L4": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English / European", "Ledgers, forms & tables", "frozen_895", "Flat-text NES does not score table cell alignment."),
+        "L5": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Dutch & Romance", "Medieval archival hands", "frozen_895", ""),
+        "L6": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Kurrent)", "German", "Kurrent & secretary hands", "frozen_895", ""),
+        "L7": ("west_europe_americas", "pre1500", "Pre-1600", "Latin", "Latin & vernaculars", "Medieval charters", "frozen_895", ""),
+        "L8": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Fraktur)", "German / European", "Early print & Fraktur", "frozen_895", ""),
+        "L9": ("west_europe_americas", "1750_1900", "1850–1920", "Latin", "English", "Microfilm newspapers", "frozen_895", "Whole-page reading order diverges from word accuracy on multi-column layouts."),
+        "N1": ("mena", "1750_1900", "Historical", "Arabic", "Arabic", "Handwritten manuscripts", "frozen_895", ""),
+        "N2": ("central_eastern_europe", "1500_1750", "Early 1700s", "Cyrillic", "Russian", "Handwritten manuscripts", "frozen_895", ""),
+        "N3": ("central_eastern_europe", "1500_1750", "c. 1500", "Greek", "Greek", "Minuscule handwriting", "frozen_895", ""),
+        "N4": ("mena", "pre1500", "1207–1482", "Hebrew", "Hebrew", "Medieval book hands", "frozen_895", "Reference omits marginalia and vowel points; second score without marks is fairer."),
+        "N5": ("east_asia", "1900_1960", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
+        "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
+        "E1": ("west_europe_americas", "1500_1750", "1623", "Latin", "English", "Early Modern letterpress (long s)", "extension", ""),
+        "E2": ("west_europe_americas", "1750_1900", "1792–1818", "Latin", "English", "18th–19th c. letterpress books", "extension", ""),
+        "E3": ("west_europe_americas", "1900_1960", "20th century", "Latin", "English", "Degraded carbon typescripts & forms", "gap", "Planned extension stratum."),
+        "E4": ("west_europe_americas", "1750_1900", "1789–1904", "Latin", "French & Italian", "Printed pamphlets, journals & novels", "extension", ""),
+        "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", ""),
+        "E6": ("mena", "1900_1960", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
+        "E7": ("central_eastern_europe", "1750_1900", "1893–1908", "Cyrillic", "Russian", "Pre-reform printed books & pamphlets", "extension", ""),
+        "E8": ("central_eastern_europe", "1750_1900", "1899–1927", "Greek", "Greek", "Polytonic printed books", "extension", ""),
+        "E9": ("mena", "1750_1900", "1820–1926", "Hebrew", "Hebrew", "Printed books (1–2 columns)", "extension", ""),
+        "E10": ("east_asia", "1750_1900", "Pre-1950", "Chinese / Devanagari", "Chinese & Hindi", "Pre-1950 vertical Chinese & handwritten Devanagari", "gap", "Planned extension stratum."),
+        "L10": ("central_eastern_europe", "1750_1900", "1891–1908", "Latin", "Polish", "Printed memoirs & fiction", "extension", ""),
+        "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
+        "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
+        "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
+        "N10": ("south_asia", "1750_1900", "19th–20th c.", "Arabic (Nastaliq)", "Urdu", "Historical Nastaliq print, newspapers & MSS", "gap", "Planned extension stratum."),
+        "N11": ("south_asia", "1750_1900", "19th–20th c.", "Bengali / Tamil", "Bengali & Tamil", "Historical print, newspapers & MSS", "gap", "Planned extension stratum."),
+        "N12": ("se_asia_other", "1750_1900", "19th–20th c.", "Thai / Chữ Nôm / Latin", "Thai & Vietnamese", "Historical print & manuscripts", "gap", "Planned extension stratum."),
+        "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
+    }
+
+    # Pre-index frozen 895 cloud and local/open scores by stratum.
+    cloud_by_stratum: dict[str, list[tuple[float, str]]] = {}
+    local_by_stratum: dict[str, list[tuple[float, str]]] = {}
+
+    hydrogen = (built.get("ocr_scorers") or {}).get("hydrogen_public") or {}
+    for sid, row in (hydrogen.get("by_stratum") or {}).items():
+        if row.get("strict_h2") is not None:
+            cloud_by_stratum.setdefault(sid, []).append((round(100 * row["strict_h2"], 2), "Gemini 4 Hydrogen (low)"))
+        if row.get("strict_37") is not None:
+            cloud_by_stratum.setdefault(sid, []).append((round(100 * row["strict_37"], 2), "Gemini 3.7 Flash"))
+
+    sol_strata = ((built.get("gpt_subscription_ocr_full") or {}).get("public") or {}).get("strata") or {}
+    for sid, row in sol_strata.items():
+        val = ((row.get("routes") or {}).get("gpt") or {}).get("strict_nes")
+        if val is not None:
+            cloud_by_stratum.setdefault(sid, []).append((round(100 * val, 2), "GPT-6.2 Sol (low)"))
+
+    luna_groups = (((built.get("gpt_luna_ocr") or {}).get("sets") or {}).get("895") or {}).get("groups") or {}
+    for sid, row in luna_groups.items():
+        val = ((row.get("routes") or {}).get("gpt") or {}).get("strict_nes")
+        if val is not None:
+            cloud_by_stratum.setdefault(sid, []).append((round(100 * val, 2), "GPT-6 Luna (low)"))
+
+    for row in pub.get("rows") or []:
+        sid = row.get("stratum")
+        if not sid or sid == "all" or row.get("nes") is None:
+            continue
+        score = round(100 * row["nes"], 2)
+        if row.get("route") == "gemini":
+            cloud_by_stratum.setdefault(sid, []).append((score, "Gemini 3.8 Flash"))
+        elif row.get("route") == "vision":
+            local_by_stratum.setdefault(sid, []).append((score, "Apple Vision"))
+
+    open_sweep_routes = (pub.get("open_sweep") or {}).get("routes") or {}
+    for row in (pub.get("open_sweep") or {}).get("rows") or []:
+        if row.get("subset") != "full895" or row.get("stratum") == "all" or row.get("nes") is None:
+            continue
+        sid = row["stratum"]
+        rid = row["route"]
+        label = (open_sweep_routes.get(rid) or {}).get("name") or rid
+        local_by_stratum.setdefault(sid, []).append((round(100 * row["nes"], 2), label))
+
+    # Aggregate extension coverage and scores dynamically.
+    ext_cov_by_stratum: dict[str, list[dict]] = {}
+    for row in pub.get("extension_coverage") or []:
+        ext_cov_by_stratum.setdefault(row["stratum"], []).append(row)
+
+    local_tokens = ("apple vision", "mac", "mlx", "local", "paddleocr", "qwen3-vl", "qwen3.5", "lighton", "ovis", "churro")
+    for row in pub.get("extension_scores") or []:
+        sid = row.get("stratum")
+        if not sid or row.get("nes") is None:
+            continue
+        score = round(100 * row["nes"], 2)
+        reader = row.get("reader") or ""
+        if any(tok in reader.lower() for tok in local_tokens):
+            local_by_stratum.setdefault(sid, []).append((score, reader))
+        else:
+            cloud_by_stratum.setdefault(sid, []).append((score, reader))
+
+    frozen_strata = pub.get("strata") or {}
+    items = []
+    for sid, (region, era, period_detail, script, languages, kind, default_corpus, note) in catalogue.items():
+        if sid in frozen_strata:
+            pages = int(frozen_strata[sid].get("pages") or 0)
+            corpus = "frozen_895"
+        elif sid in ext_cov_by_stratum:
+            cov_rows = ext_cov_by_stratum[sid]
+            pages = sum(int(r.get("pages") or 0) for r in cov_rows)
+            corpus = "extension"
+        else:
+            pages = 0
+            corpus = default_corpus
+
+        best_cloud_pair = max(cloud_by_stratum.get(sid, []), key=lambda x: x[0], default=None)
+        best_local_pair = max(local_by_stratum.get(sid, []), key=lambda x: x[0], default=None)
+        best_cloud = {"nes": best_cloud_pair[0], "reader": best_cloud_pair[1]} if best_cloud_pair else None
+        best_local = {"nes": best_local_pair[0], "reader": best_local_pair[1]} if best_local_pair else None
+        gap = round(best_cloud["nes"] - best_local["nes"], 2) if (best_cloud and best_local) else None
+
+        if pages == 0:
+            status, verdict = "gap", "gap"
+        elif best_cloud and best_local:
+            status = "scored"
+            if max(best_cloud["nes"], best_local["nes"]) < 75:
+                verdict = "both_struggle"
+            elif best_local["nes"] >= 85 or (best_cloud["nes"] - best_local["nes"]) <= 5:
+                verdict = "local_ready"
+            else:
+                verdict = "cloud_leads"
+        elif best_cloud:
+            status = "scored"
+            verdict = "both_struggle" if best_cloud["nes"] < 75 else "awaiting_local"
+        elif best_local:
+            status = "scored"
+            verdict = "both_struggle" if best_local["nes"] < 75 else "local_ready"
+        else:
+            status, verdict = "frozen_unscored", "frozen_unscored"
+
+        items.append({
+            "id": sid,
+            "corpus": corpus,
+            "status": status,
+            "region": region,
+            "region_label": region_labels[region],
+            "era": era,
+            "era_label": era_labels[era],
+            "period_detail": period_detail,
+            "script": script,
+            "languages": languages,
+            "kind": kind,
+            "pages": pages,
+            "best_cloud": best_cloud,
+            "best_local": best_local,
+            "cloud_local_gap": gap,
+            "verdict": verdict,
+            "note": note,
+        })
+
+    captured = [i for i in items if i["pages"] > 0]
+    gaps = [i for i in items if i["pages"] == 0]
+    return {
+        "regions": regions,
+        "eras": eras,
+        "items": items,
+        "summary": {
+            "captured_strata": len(captured),
+            "captured_pages": sum(i["pages"] for i in captured),
+            "frozen_pages": sum(i["pages"] for i in captured if i["corpus"] == "frozen_895"),
+            "extension_pages": sum(i["pages"] for i in captured if i["corpus"] == "extension"),
+            "open_gaps": len(gaps),
+            "local_ready": sum(1 for i in captured if i["verdict"] == "local_ready"),
+            "cloud_leads": sum(1 for i in captured if i["verdict"] == "cloud_leads"),
+            "both_struggle": sum(1 for i in captured if i["verdict"] == "both_struggle"),
+            "awaiting_local": sum(1 for i in captured if i["verdict"] == "awaiting_local"),
+        },
+    }
+
+
 def main():
     check = "--check" in sys.argv[1:]
     inputs = json.loads(INPUTS.read_text())
@@ -2466,6 +2664,8 @@ def main():
     built["scorable_photos"] = table_after((RESULTS / "ocr-scorable-photos.md").read_text(), "## Matched accuracy")
     if CLAUDE_GATEWAY_OCR.exists():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
+    if built.get("public"):
+        built["public"]["world_era"] = build_world_era(built)
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
     inline_data = json.dumps(built, indent=0, separators=(",", ":")).replace("</", "<\\/")
     page = TEMPLATE.read_text().replace("__DATA__", inline_data)

@@ -196,6 +196,28 @@ th[aria-sort=descending] button::after { content: " ↓"; }
 .collection { min-width: 0; padding: 11px; background: var(--tile0); border: 1px solid var(--light-tan); }
 .collection strong { display: block; font-size: .93rem; line-height: 1.3; margin: 3px 0 6px; }
 .collection small { color: var(--dim); font-size: .81rem; }
+.we-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; margin-bottom: .9rem; font-family: var(--sans); }
+.we-pill { border: 1px solid var(--dark-tan); border-radius: 4em; background: var(--surface); color: var(--ink); padding: .34rem .8rem; font: 600 .78rem/1.2 var(--sans); cursor: pointer; }
+.we-pill[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #fff; }
+.we-pill:hover { border-color: var(--orange); }
+.we-matrix td { vertical-align: top; min-width: 148px; }
+.we-cell { display: flex; flex-wrap: wrap; gap: 5px; }
+.we-badge { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--dark-tan); padding: 3px 7px; font: 600 .74rem/1.2 var(--mono); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
+.we-badge.local_ready { background: rgba(34,159,226,.16); border-color: var(--blue); }
+.we-badge.cloud_leads { background: rgba(206,79,37,.13); border-color: var(--orange); }
+.we-badge.awaiting_local { background: rgba(154,85,18,.14); border-color: #9a5512; }
+.we-badge.both_struggle { background: rgba(180,35,24,.18); border-color: #b42318; }
+.we-badge.gap { background: transparent; border-style: dashed; color: var(--dim); }
+.we-badge[aria-pressed="true"] { outline: 2px solid var(--orange); outline-offset: 1px; }
+.we-tag { display: inline-block; padding: 2px 7px; font: 700 .7rem/1.2 var(--sans); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--dark-tan); white-space: nowrap; }
+.we-tag.local_ready { background: rgba(34,159,226,.16); border-color: var(--blue); }
+.we-tag.cloud_leads { background: rgba(206,79,37,.13); border-color: var(--orange); }
+.we-tag.awaiting_local { background: rgba(154,85,18,.14); border-color: #9a5512; }
+.we-tag.both_struggle { background: rgba(180,35,24,.18); border-color: #b42318; }
+.we-tag.gap { border-style: dashed; color: var(--dim); }
+.we-legend { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin: .4rem 0 .85rem; font: 600 .78rem/1.3 var(--sans); color: var(--dim); }
+.we-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.we-swatch { width: 12px; height: 12px; border: 1px solid var(--dark-tan); display: inline-block; }
 details { border-top: 1px solid var(--rule); }
 summary { display: flex; align-items: center; gap: .55rem; width: fit-content; padding: .55rem .15rem; cursor: pointer; list-style: none; font: 700 .9rem/1.35 var(--sans); }
 summary::-webkit-details-marker { display: none; }
@@ -250,7 +272,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="mast-actions">
       <nav class="mast-nav" aria-label="Sections">
         <a href="#overview">Overview</a><a href="#reading-room">Reading-Room Photos</a>
-        <a href="#published-collections">Published Collections</a><a href="#methodology">Methodology</a>
+        <a href="#published-collections">Published Collections</a><a href="#world-era">Scripts &amp; Eras</a><a href="#methodology">Methodology</a>
       </nav>
       <button class="theme" id="theme" type="button" aria-label="Toggle dark theme" aria-pressed="false">Dark mode</button>
     </div>
@@ -273,6 +295,9 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     </button>
     <button id="published-collections-tab" type="button" role="tab" aria-selected="false" aria-controls="published-collections" tabindex="-1">
       <strong>Published Historical Collections</strong><span>895 pages across 15 scripts &amp; eras · public benchmarks</span>
+    </button>
+    <button id="world-era-tab" type="button" role="tab" aria-selected="false" aria-controls="world-era" tabindex="-1">
+      <strong>Global Scripts &amp; Eras</strong><span>Coverage &amp; local vs. cloud performance by region and century</span>
     </button>
   </div>
   <noscript><p class="note">Enable JavaScript to use the charts and tables.</p></noscript>
@@ -476,6 +501,50 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <h3>Dating Published Documents</h3><p class="note" id="published-date-note"></p>
         <div class="chart"><canvas id="public-date-plot" role="img" aria-label="Share of exact years found for published historical documents"></canvas></div>
         <details><summary>Show published dating table</summary><div id="public-date-table"></div></details>
+      </article>
+    </section>
+  </section>
+  <section id="world-era" role="tabpanel" aria-labelledby="world-era-tab" tabindex="0" hidden>
+    <p class="lede">Organizes the frozen 895-page benchmark and the expanding public extension strata by world region, script, and historical era—showing where coverage is captured versus still open, and where local or open-weight readers already match cloud frontier models versus where cloud readers still lead or all readers struggle.</p>
+    <div class="kpis" id="world-era-kpis" aria-label="Global scripts and eras summary"></div>
+    <section class="chapter" id="world-era-grid-section" aria-labelledby="world-era-grid-title">
+      <div class="section-heading"><h2 id="world-era-grid-title">Coverage &amp; Performance Matrix by Region and Era</h2>
+        <p>Click any stratum badge to filter the comparison table below. Dashed badges mark planned open gaps not yet frozen.</p>
+      </div>
+      <article class="card">
+        <div class="we-legend" aria-label="Status legend">
+          <span><i class="we-swatch" style="background:rgba(34,159,226,.22);border-color:var(--blue)"></i>Local / open ready (≥85% or within 5 pts of cloud)</span>
+          <span><i class="we-swatch" style="background:rgba(206,79,37,.16);border-color:var(--orange)"></i>Cloud leads (&gt;5 pts ahead)</span>
+          <span><i class="we-swatch" style="background:rgba(154,85,18,.16);border-color:#9a5512"></i>Cloud scored · awaiting local sweep</span>
+          <span><i class="we-swatch" style="background:rgba(180,35,24,.2);border-color:#b42318"></i>Both struggle (&lt;75% best score)</span>
+          <span><i class="we-swatch" style="border-style:dashed"></i>Open corpus gap</span>
+        </div>
+        <div class="scroll"><table class="we-matrix" id="world-era-matrix"></table></div>
+      </article>
+    </section>
+    <section class="chapter" id="world-era-detail" aria-labelledby="world-era-detail-title">
+      <div class="section-heading"><h2 id="world-era-detail-title">Local vs. Cloud Performance by Stratum</h2>
+        <p>Filter by world region, historical era, or coverage status. Extension strata are scored separately from the frozen 895-page baseline.</p>
+      </div>
+      <article class="card">
+        <div class="we-filters" id="world-era-region-pills" role="group" aria-label="Filter by world region"></div>
+        <div class="controls">
+          <label for="world-era-era-filter">Era</label>
+          <select id="world-era-era-filter"><option value="all">All eras</option></select>
+          <label for="world-era-status-filter">Status</label>
+          <select id="world-era-status-filter">
+            <option value="all">All strata</option>
+            <option value="captured">Captured &amp; scored</option>
+            <option value="gap">Open gaps only</option>
+            <option value="local_ready">Local / open ready</option>
+            <option value="cloud_leads">Cloud leads</option>
+            <option value="both_struggle">Hardest (&lt;75%)</option>
+          </select>
+          <button type="button" class="we-pill" id="world-era-reset">Reset filters</button>
+        </div>
+        <p class="note" id="world-era-count" aria-live="polite"></p>
+        <div id="world-era-table"></div>
+        <p class="note">Scores reflect character edit similarity (NES) on each stratum's own published reference conventions and are comparable across readers within a stratum rather than directly across different scripts. Vertical Meiji Japanese (N7) cloud and Mac figures from subscription/local runs remain subject to app-route verification.</p>
       </article>
     </section>
   </section>
@@ -1425,7 +1494,120 @@ if (overlap.overlap_895 != null) {
   get("overlap-note").textContent = `CHURRO-DS test images match ${overlap.overlap_895} of the ${overlap.bench_pages} pages in the published collections (${overlap.overlap_440} in the earlier set and ${overlap.overlap_455} in the added set). The matrix includes all of them. Keep that overlap in mind when comparing CHURRO-3B with other readers.`;
 }
 
-const paneIds = ["reading-room", "published-collections"];
+const worldEra = corpus.world_era;
+let weRegion = "all", weEra = "all", weStatus = "all", weSelected = null;
+const weVerdictLabel = {
+  local_ready: "Local ready",
+  cloud_leads: "Cloud leads",
+  awaiting_local: "Awaiting local",
+  both_struggle: "Both struggle",
+  gap: "Open gap",
+  frozen_unscored: "Frozen",
+};
+function renderWorldEra() {
+  if (!worldEra) return;
+  const s = worldEra.summary || {};
+  const kpiHost = get("world-era-kpis");
+  if (kpiHost && !kpiHost.childElementCount) {
+    kpiHost.innerHTML = [
+      ["Captured corpus", `${number(s.captured_pages || 0)} pages`, `${s.captured_strata || 0} strata (${number(s.frozen_pages || 0)} frozen + ${number(s.extension_pages || 0)} extension)`],
+      ["Open corpus gaps", `${s.open_gaps || 0} planned strata`, "Urdu Nastaliq, Bengali/Tamil, Thai/Vietnamese, pre-1950 Chinese, degraded typescripts"],
+      ["Local / open ready", `${s.local_ready || 0} strata`, "Best local/open reader ≥85% or within 5 pts of cloud"],
+      ["Cloud leads / hardest", `${s.cloud_leads || 0} cloud leads · ${s.both_struggle || 0} <75%`, `${s.awaiting_local || 0} extension strata awaiting local sweep`],
+    ].map(([label, value, detail]) => `<div class="kpi"><span class="kpi-label">${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></div>`).join("");
+  }
+  const eraSel = get("world-era-era-filter");
+  if (eraSel && eraSel.options.length === 1) {
+    for (const era of worldEra.eras || []) {
+      const opt = document.createElement("option");
+      opt.value = era.id;
+      opt.textContent = era.label;
+      eraSel.append(opt);
+    }
+  }
+  const pillsHost = get("world-era-region-pills");
+  if (pillsHost && !pillsHost.childElementCount) {
+    for (const reg of [{id: "all", label: "All regions"}, ...(worldEra.regions || [])]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "we-pill";
+      btn.dataset.region = reg.id;
+      btn.textContent = reg.label;
+      btn.setAttribute("aria-pressed", String(reg.id === weRegion));
+      btn.addEventListener("click", () => { weRegion = reg.id; weSelected = null; renderWorldEra(); });
+      pillsHost.append(btn);
+    }
+  } else if (pillsHost) {
+    for (const btn of pillsHost.querySelectorAll("button")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.region === weRegion));
+    }
+  }
+  const matrix = get("world-era-matrix");
+  if (matrix) {
+    const head = `<thead><tr><th scope="col">World region</th>${(worldEra.eras || []).map(e => `<th scope="col">${esc(e.label)}</th>`).join("")}</tr></thead>`;
+    const body = `<tbody>${(worldEra.regions || []).map(r => {
+      const cells = (worldEra.eras || []).map(e => {
+        const matched = (worldEra.items || []).filter(item => item.region === r.id && item.era === e.id);
+        if (!matched.length) return `<td><span style="color:var(--dim)">—</span></td>`;
+        return `<td><div class="we-cell">${matched.map(item => {
+          const top = item.best_cloud || item.best_local;
+          const scoreTxt = item.status === "gap" ? "gap" : (top ? `${top.nes.toFixed(0)}%` : `${item.pages}p`);
+          const pressed = weSelected === item.id ? ' aria-pressed="true"' : "";
+          const tip = `${item.id}: ${item.languages} (${item.script}) — ${item.kind}`;
+          return `<button type="button" class="we-badge ${esc(item.verdict)}" data-stratum="${esc(item.id)}" title="${esc(tip)}"${pressed}>${esc(item.id)} · ${esc(scoreTxt)}</button>`;
+        }).join("")}</div></td>`;
+      }).join("");
+      return `<tr><th scope="row">${esc(r.label)}</th>${cells}</tr>`;
+    }).join("")}</tbody>`;
+    matrix.innerHTML = head + body;
+    for (const btn of matrix.querySelectorAll("button[data-stratum]")) {
+      btn.addEventListener("click", () => {
+        const sid = btn.dataset.stratum;
+        weSelected = weSelected === sid ? null : sid;
+        renderWorldEra();
+      });
+    }
+  }
+  const filtered = (worldEra.items || []).filter(item => {
+    if (weSelected && item.id !== weSelected) return false;
+    if (weRegion !== "all" && item.region !== weRegion) return false;
+    if (weEra !== "all" && item.era !== weEra) return false;
+    if (weStatus === "captured" && item.status === "gap") return false;
+    if (weStatus === "gap" && item.status !== "gap") return false;
+    if (["local_ready", "cloud_leads", "both_struggle"].includes(weStatus) && item.verdict !== weStatus) return false;
+    return true;
+  });
+  const countEl = get("world-era-count");
+  if (countEl) {
+    const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
+    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${weSelected ? ` · filtered to ${weSelected}` : ""}.`;
+  }
+  const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : "—";
+  showTable("world-era-table", [
+    ["Stratum", row => row.id],
+    ["Region", row => row.region_label],
+    ["Script / language", row => `${row.script} (${row.languages})`],
+    ["Era", row => row.period_detail],
+    ["Material", row => row.kind],
+    ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],
+    ["Best cloud / frontier", row => fmtPick(row.best_cloud)],
+    ["Best local / open", row => fmtPick(row.best_local)],
+    ["Cloud − local", row => row.cloud_local_gap == null ? "—" : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true],
+    ["Status", row => weVerdictLabel[row.verdict] || row.verdict],
+  ], filtered, {label: "Global scripts and eras performance comparison"});
+}
+if (get("world-era-era-filter")) {
+  get("world-era-era-filter").addEventListener("change", event => { weEra = event.target.value; weSelected = null; renderWorldEra(); });
+  get("world-era-status-filter").addEventListener("change", event => { weStatus = event.target.value; weSelected = null; renderWorldEra(); });
+  get("world-era-reset").addEventListener("click", () => {
+    weRegion = "all"; weEra = "all"; weStatus = "all"; weSelected = null;
+    get("world-era-era-filter").value = "all";
+    get("world-era-status-filter").value = "all";
+    renderWorldEra();
+  });
+}
+
+const paneIds = ["reading-room", "published-collections", "world-era"];
 let activePane = "reading-room";
 function redrawCharts() {
   if (activePane === "reading-room") {
@@ -1438,7 +1620,7 @@ function redrawCharts() {
     drawDating("date-plot", hand.dating.rows, row => row.exact);
     drawDating("trace-plot", hand.dating_traceable.filter(row => row.exact?.[1] === hand.dating.rows[0]?.exact?.[1]),
       row => row.exact, 6);
-  } else {
+  } else if (activePane === "published-collections") {
     drawPublicAccuracy();
     drawNews();
     drawLanguage();
@@ -1446,6 +1628,8 @@ function redrawCharts() {
     drawTeaching();
     drawTunes();
     drawDating("public-date-plot", hand.dating_public.rows, row => row.year);
+  } else if (activePane === "world-era") {
+    renderWorldEra();
   }
 }
 function activatePane(id) {
@@ -1469,7 +1653,12 @@ for (const [index, id] of paneIds.entries()) {
   const button = get(id + "-tab");
   button.addEventListener("click", () => selectPane(id));
   button.addEventListener("keydown", event => {
-    const target = {Home: paneIds[0], End: paneIds.at(-1), ArrowLeft: paneIds[1 - index], ArrowRight: paneIds[1 - index]}[event.key];
+    const target = {
+      Home: paneIds[0],
+      End: paneIds.at(-1),
+      ArrowLeft: paneIds[(index + paneIds.length - 1) % paneIds.length],
+      ArrowRight: paneIds[(index + 1) % paneIds.length],
+    }[event.key];
     if (!target) return;
     event.preventDefault();
     selectPane(target, true);
@@ -1509,7 +1698,7 @@ theme.addEventListener("click", () => {
 });
 showTheme();
 const initialTarget = revealAnchor();
-if (initialTarget && activePane === "published-collections") {
+if (initialTarget && activePane !== "reading-room") {
   requestAnimationFrame(() => initialTarget.scrollIntoView({behavior: "instant"}));
 } else {
   redrawCharts();

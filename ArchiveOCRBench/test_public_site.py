@@ -175,7 +175,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(by_id["benchmark-tabs"][1].get("role"), "tablist")
         self.assertEqual(by_id["benchmark-tabs"][1].get("aria-label"), "Choose a benchmark set")
         for pane, title in (("reading-room", "Reading-Room Photographs"),
-                            ("published-collections", "Published Historical Collections")):
+                            ("published-collections", "Published Historical Collections"),
+                            ("world-era", "Global Scripts &amp; Eras")):
             with self.subTest(pane=pane):
                 tag, attrs = by_id[pane]
                 self.assertEqual((tag, attrs.get("role")), ("section", "tabpanel"))
@@ -185,6 +186,15 @@ class PublicPageTests(unittest.TestCase):
                 self.assertEqual((tab_tag, tab_attrs.get("role")), ("button", "tab"))
                 self.assertEqual(tab_attrs.get("aria-controls"), pane)
                 self.assertIn(f"<strong>{title}</strong>", self.html)
+        world_era = self.public["public_corpus"]["world_era"]
+        self.assertIsNotNone(world_era)
+        self.assertGreaterEqual(len(world_era["regions"]), 5)
+        self.assertEqual(len(world_era["eras"]), 4)
+        self.assertEqual(world_era["summary"]["frozen_pages"], 895)
+        self.assertGreater(world_era["summary"]["extension_pages"], 0)
+        self.assertGreater(world_era["summary"]["open_gaps"], 0)
+        self.assertTrue(any(row["status"] == "gap" for row in world_era["items"]))
+        self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
         self.assertNotIn("checked", by_id["show-lower"][1])
         self.assertEqual(by_id["methodology"][0], "footer")
         self.assertIn("Methodology &amp; Honest Limitations", self.html)

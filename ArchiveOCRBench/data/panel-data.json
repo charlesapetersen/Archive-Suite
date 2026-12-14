@@ -54499,6 +54499,824 @@
    "assembly_seconds_under": 0.001,
    "cost_usd": 0,
    "fallback": false
+  },
+  "world_era": {
+   "regions": [
+    {
+     "id": "west_europe_americas",
+     "label": "Western Europe & Americas"
+    },
+    {
+     "id": "central_eastern_europe",
+     "label": "Central & Eastern Europe"
+    },
+    {
+     "id": "mena",
+     "label": "Middle East & North Africa"
+    },
+    {
+     "id": "east_asia",
+     "label": "East Asia"
+    },
+    {
+     "id": "south_asia",
+     "label": "South Asia"
+    },
+    {
+     "id": "se_asia_other",
+     "label": "Southeast Asia & Other"
+    }
+   ],
+   "eras": [
+    {
+     "id": "pre1500",
+     "label": "Pre-1500 (Medieval)"
+    },
+    {
+     "id": "1500_1750",
+     "label": "1500\u20131750 (Early Modern)"
+    },
+    {
+     "id": "1750_1900",
+     "label": "1750\u20131900 (18th\u201319th c.)"
+    },
+    {
+     "id": "1900_1960",
+     "label": "1900\u20131960 (20th c.)"
+    }
+   ],
+   "items": [
+    {
+     "id": "L1",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1800\u20131950",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Handwritten letters & diaries",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 93.65,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 92.14,
+      "reader": "infinity-parser2-pro"
+     },
+     "cloud_local_gap": 1.51,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "L2",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1700\u20131850",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Handwritten manuscripts",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 81.56,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 80.03,
+      "reader": "infinity-parser2-pro"
+     },
+     "cloud_local_gap": 1.53,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "L3",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_1960",
+     "era_label": "1900\u20131960 (20th c.)",
+     "period_detail": "1900\u20131960",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Typescripts & telegrams",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 95.79,
+      "reader": "Gemini 3.7 Flash"
+     },
+     "best_local": {
+      "nes": 96.03,
+      "reader": "qwen3.6-27b"
+     },
+     "cloud_local_gap": -0.24,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "L4",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1800\u20131950",
+     "script": "Latin",
+     "languages": "English / European",
+     "kind": "Ledgers, forms & tables",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 85.85,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 69.98,
+      "reader": "qwen3.5-27b"
+     },
+     "cloud_local_gap": 15.87,
+     "verdict": "cloud_leads",
+     "note": "Flat-text NES does not score table cell alignment."
+    },
+    {
+     "id": "L5",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "pre1500",
+     "era_label": "Pre-1500 (Medieval)",
+     "period_detail": "1217\u20131500",
+     "script": "Latin",
+     "languages": "Dutch & Romance",
+     "kind": "Medieval archival hands",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 67.6,
+      "reader": "GPT-6.2 Sol (low)"
+     },
+     "best_local": {
+      "nes": 62.78,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 4.82,
+     "verdict": "both_struggle",
+     "note": ""
+    },
+    {
+     "id": "L6",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1500\u20131900",
+     "script": "Latin (Kurrent)",
+     "languages": "German",
+     "kind": "Kurrent & secretary hands",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 91.42,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 69.45,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 21.97,
+     "verdict": "cloud_leads",
+     "note": ""
+    },
+    {
+     "id": "L7",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "pre1500",
+     "era_label": "Pre-1500 (Medieval)",
+     "period_detail": "Pre-1600",
+     "script": "Latin",
+     "languages": "Latin & vernaculars",
+     "kind": "Medieval charters",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 61.98,
+      "reader": "GPT-6.2 Sol (low)"
+     },
+     "best_local": {
+      "nes": 53.85,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 8.13,
+     "verdict": "both_struggle",
+     "note": ""
+    },
+    {
+     "id": "L8",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1500\u20131900",
+     "script": "Latin (Fraktur)",
+     "languages": "German / European",
+     "kind": "Early print & Fraktur",
+     "pages": 80,
+     "best_cloud": {
+      "nes": 93.49,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 92.61,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 0.88,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "L9",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1850\u20131920",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Microfilm newspapers",
+     "pages": 15,
+     "best_cloud": {
+      "nes": 96.81,
+      "reader": "Gemini 3.7 Flash"
+     },
+     "best_local": {
+      "nes": 96.8,
+      "reader": "mineru25-pro"
+     },
+     "cloud_local_gap": 0.01,
+     "verdict": "local_ready",
+     "note": "Whole-page reading order diverges from word accuracy on multi-column layouts."
+    },
+    {
+     "id": "N1",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "Historical",
+     "script": "Arabic",
+     "languages": "Arabic",
+     "kind": "Handwritten manuscripts",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 85.97,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 69.19,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 16.78,
+     "verdict": "cloud_leads",
+     "note": ""
+    },
+    {
+     "id": "N2",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "Early 1700s",
+     "script": "Cyrillic",
+     "languages": "Russian",
+     "kind": "Handwritten manuscripts",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 24.58,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 27.06,
+      "reader": "xiaomi-ocr-0"
+     },
+     "cloud_local_gap": -2.48,
+     "verdict": "both_struggle",
+     "note": ""
+    },
+    {
+     "id": "N3",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "c. 1500",
+     "script": "Greek",
+     "languages": "Greek",
+     "kind": "Minuscule handwriting",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 90.57,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 84.7,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 5.87,
+     "verdict": "cloud_leads",
+     "note": ""
+    },
+    {
+     "id": "N4",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "pre1500",
+     "era_label": "Pre-1500 (Medieval)",
+     "period_detail": "1207\u20131482",
+     "script": "Hebrew",
+     "languages": "Hebrew",
+     "kind": "Medieval book hands",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 67.99,
+      "reader": "GPT-6.2 Sol (low)"
+     },
+     "best_local": {
+      "nes": 57.88,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": 10.11,
+     "verdict": "both_struggle",
+     "note": "Reference omits marginalia and vowel points; second score without marks is fairer."
+    },
+    {
+     "id": "N5",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1900_1960",
+     "era_label": "1900\u20131960 (20th c.)",
+     "period_detail": "Modern (36/40)",
+     "script": "Chinese",
+     "languages": "Chinese",
+     "kind": "Printed books & pages",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 88.08,
+      "reader": "GPT-6.2 Sol (low)"
+     },
+     "best_local": {
+      "nes": 91.12,
+      "reader": "mineru25-pro"
+     },
+     "cloud_local_gap": -3.04,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "N6",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1890\u20131955",
+     "script": "Devanagari",
+     "languages": "Hindi / Sanskrit",
+     "kind": "Printed books",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 69.65,
+      "reader": "Gemini 4 Hydrogen (low)"
+     },
+     "best_local": {
+      "nes": 91.97,
+      "reader": "churro-3b"
+     },
+     "cloud_local_gap": -22.32,
+     "verdict": "local_ready",
+     "note": ""
+    },
+    {
+     "id": "E1",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1623",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Early Modern letterpress (long s)",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 99.54,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E2",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1792\u20131818",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "18th\u201319th c. letterpress books",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 98.14,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E3",
+     "corpus": "gap",
+     "status": "gap",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_1960",
+     "era_label": "1900\u20131960 (20th c.)",
+     "period_detail": "20th century",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Degraded carbon typescripts & forms",
+     "pages": 0,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Planned extension stratum."
+    },
+    {
+     "id": "E4",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1789\u20131904",
+     "script": "Latin",
+     "languages": "French & Italian",
+     "kind": "Printed pamphlets, journals & novels",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 98.38,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E5",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1878\u20131929",
+     "script": "Latin",
+     "languages": "German",
+     "kind": "Antiqua book print",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 99.41,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E6",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1900_1960",
+     "era_label": "1900\u20131960 (20th c.)",
+     "period_detail": "1915\u20131926",
+     "script": "Arabic",
+     "languages": "Arabic",
+     "kind": "Printed books",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 95.13,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E7",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1893\u20131908",
+     "script": "Cyrillic",
+     "languages": "Russian",
+     "kind": "Pre-reform printed books & pamphlets",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 97.34,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E8",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1899\u20131927",
+     "script": "Greek",
+     "languages": "Greek",
+     "kind": "Polytonic printed books",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 97.33,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E9",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1820\u20131926",
+     "script": "Hebrew",
+     "languages": "Hebrew",
+     "kind": "Printed books (1\u20132 columns)",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 97.35,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "E10",
+     "corpus": "gap",
+     "status": "gap",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "Pre-1950",
+     "script": "Chinese / Devanagari",
+     "languages": "Chinese & Hindi",
+     "kind": "Pre-1950 vertical Chinese & handwritten Devanagari",
+     "pages": 0,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Planned extension stratum."
+    },
+    {
+     "id": "L10",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1891\u20131908",
+     "script": "Latin",
+     "languages": "Polish",
+     "kind": "Printed memoirs & fiction",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 97.73,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "N7",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1877\u20131884 (Meiji)",
+     "script": "Japanese",
+     "languages": "Japanese",
+     "kind": "Vertical print spreads",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 84.16,
+      "reader": "Claude Sonnet 5.5 (subscription, claude -p)"
+     },
+     "best_local": {
+      "nes": 75.11,
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+     },
+     "cloud_local_gap": 9.05,
+     "verdict": "cloud_leads",
+     "note": "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."
+    },
+    {
+     "id": "N8",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1831\u20131907 (Qajar)",
+     "script": "Arabic (Perso-Arabic)",
+     "languages": "Persian",
+     "kind": "Lithographed newspapers, pamphlets & Nastaliq",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 87.32,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": ""
+    },
+    {
+     "id": "N9",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "c. 1897\u20131923",
+     "script": "Hangul / Hanja",
+     "languages": "Korean",
+     "kind": "Historical print & woodblock spreads",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 74.77,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": ""
+    },
+    {
+     "id": "N10",
+     "corpus": "gap",
+     "status": "gap",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "19th\u201320th c.",
+     "script": "Arabic (Nastaliq)",
+     "languages": "Urdu",
+     "kind": "Historical Nastaliq print, newspapers & MSS",
+     "pages": 0,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Planned extension stratum."
+    },
+    {
+     "id": "N11",
+     "corpus": "gap",
+     "status": "gap",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "19th\u201320th c.",
+     "script": "Bengali / Tamil",
+     "languages": "Bengali & Tamil",
+     "kind": "Historical print, newspapers & MSS",
+     "pages": 0,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Planned extension stratum."
+    },
+    {
+     "id": "N12",
+     "corpus": "gap",
+     "status": "gap",
+     "region": "se_asia_other",
+     "region_label": "Southeast Asia & Other",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "19th\u201320th c.",
+     "script": "Thai / Ch\u1eef N\u00f4m / Latin",
+     "languages": "Thai & Vietnamese",
+     "kind": "Historical print & manuscripts",
+     "pages": 0,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Planned extension stratum."
+    },
+    {
+     "id": "N13",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "16th century",
+     "script": "Syriac",
+     "languages": "Classical Syriac",
+     "kind": "Handwritten manuscript (\u00d6NB Cod. Syr. 1)",
+     "pages": 40,
+     "best_cloud": {
+      "nes": 16.58,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Single-manuscript sample; vowel dots omitted in reference."
+    }
+   ],
+   "summary": {
+    "captured_strata": 28,
+    "captured_pages": 1415,
+    "frozen_pages": 895,
+    "extension_pages": 520,
+    "open_gaps": 5,
+    "local_ready": 7,
+    "cloud_leads": 5,
+    "both_struggle": 6,
+    "awaiting_local": 10
+   }
   }
  },
  "ocr_scorers": {

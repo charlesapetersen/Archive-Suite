@@ -64,6 +64,18 @@ th { font-weight: 600; color: var(--fg); }
 .part { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 22px; }
 .part h2 { font-size: 1.6rem; }
 tr.pick td { color: var(--fg); font-weight: 600; }
+.we-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.we-bar select, .we-bar button { font: inherit; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.we-cell { display: flex; flex-wrap: wrap; gap: 4px; white-space: normal; }
+.we-badge { font: 11px/1.3 var(--mono); padding: 2px 6px; border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: var(--fg); cursor: pointer; }
+.we-badge.local_ready { border-color: #229fe2; background: rgba(34,159,226,.14); }
+.we-badge.cloud_leads { border-color: #ce4f25; background: rgba(206,79,37,.14); }
+.we-badge.awaiting_local { border-color: #9a5512; background: rgba(154,85,18,.14); }
+.we-badge.both_struggle { border-color: #b42318; background: rgba(180,35,24,.18); }
+.we-badge.gap { border-style: dashed; color: var(--muted); }
+.we-badge[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+#pub-world-era td { white-space: normal; text-align: left; vertical-align: top; }
+#pub-world-era td.num, #pub-world-era th.num { text-align: right; white-space: nowrap; }
 footer { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 18px; }
 footer p { font-size: 13px; }
 @media (max-width: 520px) { .plot { height: 360px; } h1 { font-size: 1.6rem; } section.panel { padding: 16px 12px 12px; } }
@@ -637,6 +649,27 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th>Stratum</th><th>Reader</th><th>Setting</th><th>Pages with text</th><th>NES</th><th>Characters read</th><th>Search terms found</th></tr></thead><tbody id="pub-extension-score-rows"></tbody></table></div>
       <p class="note">Apple Vision reads horizontal Japanese but returned no lines for the vertical columns of N7's Meiji print; the few characters it found are stray marks. Report: <code>ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md</code>. PaddleOCR-VL 1.6, run on a Mac, reads the columns in order; much of its remaining gap is old character forms and variant kana that the published reference modernizes. Report: <code>ArchiveProcessor/segbench-results/bench-corpus/ext-n7-paddleocr-vl.md</code>.</p>
     </div>
+  </section>
+  <section class="panel" id="pub-world-era" hidden>
+    <div class="head"><h2>Global scripts &amp; eras coverage and performance</h2><span class="meta" id="pub-world-era-meta"></span></div>
+    <p class="note">Organizes the frozen 895 and extension strata (<code>manifest-ext-v1.jsonl</code>) by world region, script, and historical era, comparing best cloud/frontier against best local/open-weight performance and highlighting open corpus gaps. Click any badge in the grid to filter the table.</p>
+    <div class="tbl"><table id="pub-world-era-matrix"></table></div>
+    <div class="we-bar">
+      <label>Region <select id="pub-we-region"><option value="all">All regions</option></select></label>
+      <label>Era <select id="pub-we-era"><option value="all">All eras</option></select></label>
+      <label>Status <select id="pub-we-status">
+        <option value="all">All strata</option>
+        <option value="captured">Captured &amp; scored</option>
+        <option value="gap">Open gaps only</option>
+        <option value="local_ready">Local / open ready</option>
+        <option value="cloud_leads">Cloud leads</option>
+        <option value="both_struggle">Hardest (&lt;75%)</option>
+      </select></label>
+      <button type="button" id="pub-we-reset">Reset</button>
+      <span class="meta" id="pub-we-count"></span>
+    </div>
+    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Region</th><th>Script / language</th><th>Era</th><th>Material</th><th class="num">Pages</th><th>Best cloud</th><th>Best local / open</th><th class="num">Gap</th><th>Status</th></tr></thead><tbody id="pub-world-era-rows"></tbody></table></div>
+    <p class="note">Pass 22 note: N7 vertical-Japanese Claude Sonnet 5.5 and Qwen3-VL 8B scores come from subscription/Mac runs pending app-route OpenRouter verification.</p>
   </section>
   <section class="panel" id="pub-table">
     <div class="head"><h2>By stratum</h2><span class="meta" id="pub-meta"></span></div>
@@ -55349,6 +55382,824 @@ true,
 "assembly_seconds_under":0.001,
 "cost_usd":0,
 "fallback":false
+},
+"world_era":{
+"regions":[
+{
+"id":"west_europe_americas",
+"label":"Western Europe & Americas"
+},
+{
+"id":"central_eastern_europe",
+"label":"Central & Eastern Europe"
+},
+{
+"id":"mena",
+"label":"Middle East & North Africa"
+},
+{
+"id":"east_asia",
+"label":"East Asia"
+},
+{
+"id":"south_asia",
+"label":"South Asia"
+},
+{
+"id":"se_asia_other",
+"label":"Southeast Asia & Other"
+}
+],
+"eras":[
+{
+"id":"pre1500",
+"label":"Pre-1500 (Medieval)"
+},
+{
+"id":"1500_1750",
+"label":"1500\u20131750 (Early Modern)"
+},
+{
+"id":"1750_1900",
+"label":"1750\u20131900 (18th\u201319th c.)"
+},
+{
+"id":"1900_1960",
+"label":"1900\u20131960 (20th c.)"
+}
+],
+"items":[
+{
+"id":"L1",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1800\u20131950",
+"script":"Latin",
+"languages":"English",
+"kind":"Handwritten letters & diaries",
+"pages":80,
+"best_cloud":{
+"nes":93.65,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":92.14,
+"reader":"infinity-parser2-pro"
+},
+"cloud_local_gap":1.51,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"L2",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1700\u20131850",
+"script":"Latin",
+"languages":"English",
+"kind":"Handwritten manuscripts",
+"pages":80,
+"best_cloud":{
+"nes":81.56,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":80.03,
+"reader":"infinity-parser2-pro"
+},
+"cloud_local_gap":1.53,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"L3",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1900_1960",
+"era_label":"1900\u20131960 (20th c.)",
+"period_detail":"1900\u20131960",
+"script":"Latin",
+"languages":"English",
+"kind":"Typescripts & telegrams",
+"pages":80,
+"best_cloud":{
+"nes":95.79,
+"reader":"Gemini 3.7 Flash"
+},
+"best_local":{
+"nes":96.03,
+"reader":"qwen3.6-27b"
+},
+"cloud_local_gap":-0.24,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"L4",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1800\u20131950",
+"script":"Latin",
+"languages":"English / European",
+"kind":"Ledgers, forms & tables",
+"pages":80,
+"best_cloud":{
+"nes":85.85,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":69.98,
+"reader":"qwen3.5-27b"
+},
+"cloud_local_gap":15.87,
+"verdict":"cloud_leads",
+"note":"Flat-text NES does not score table cell alignment."
+},
+{
+"id":"L5",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"pre1500",
+"era_label":"Pre-1500 (Medieval)",
+"period_detail":"1217\u20131500",
+"script":"Latin",
+"languages":"Dutch & Romance",
+"kind":"Medieval archival hands",
+"pages":80,
+"best_cloud":{
+"nes":67.6,
+"reader":"GPT-6.2 Sol (low)"
+},
+"best_local":{
+"nes":62.78,
+"reader":"churro-3b"
+},
+"cloud_local_gap":4.82,
+"verdict":"both_struggle",
+"note":""
+},
+{
+"id":"L6",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"1500\u20131900",
+"script":"Latin (Kurrent)",
+"languages":"German",
+"kind":"Kurrent & secretary hands",
+"pages":80,
+"best_cloud":{
+"nes":91.42,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":69.45,
+"reader":"churro-3b"
+},
+"cloud_local_gap":21.97,
+"verdict":"cloud_leads",
+"note":""
+},
+{
+"id":"L7",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"pre1500",
+"era_label":"Pre-1500 (Medieval)",
+"period_detail":"Pre-1600",
+"script":"Latin",
+"languages":"Latin & vernaculars",
+"kind":"Medieval charters",
+"pages":80,
+"best_cloud":{
+"nes":61.98,
+"reader":"GPT-6.2 Sol (low)"
+},
+"best_local":{
+"nes":53.85,
+"reader":"churro-3b"
+},
+"cloud_local_gap":8.13,
+"verdict":"both_struggle",
+"note":""
+},
+{
+"id":"L8",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"1500\u20131900",
+"script":"Latin (Fraktur)",
+"languages":"German / European",
+"kind":"Early print & Fraktur",
+"pages":80,
+"best_cloud":{
+"nes":93.49,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":92.61,
+"reader":"churro-3b"
+},
+"cloud_local_gap":0.88,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"L9",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1850\u20131920",
+"script":"Latin",
+"languages":"English",
+"kind":"Microfilm newspapers",
+"pages":15,
+"best_cloud":{
+"nes":96.81,
+"reader":"Gemini 3.7 Flash"
+},
+"best_local":{
+"nes":96.8,
+"reader":"mineru25-pro"
+},
+"cloud_local_gap":0.01,
+"verdict":"local_ready",
+"note":"Whole-page reading order diverges from word accuracy on multi-column layouts."
+},
+{
+"id":"N1",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"Historical",
+"script":"Arabic",
+"languages":"Arabic",
+"kind":"Handwritten manuscripts",
+"pages":40,
+"best_cloud":{
+"nes":85.97,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":69.19,
+"reader":"churro-3b"
+},
+"cloud_local_gap":16.78,
+"verdict":"cloud_leads",
+"note":""
+},
+{
+"id":"N2",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"Early 1700s",
+"script":"Cyrillic",
+"languages":"Russian",
+"kind":"Handwritten manuscripts",
+"pages":40,
+"best_cloud":{
+"nes":24.58,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":27.06,
+"reader":"xiaomi-ocr-0"
+},
+"cloud_local_gap":-2.48,
+"verdict":"both_struggle",
+"note":""
+},
+{
+"id":"N3",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"c. 1500",
+"script":"Greek",
+"languages":"Greek",
+"kind":"Minuscule handwriting",
+"pages":40,
+"best_cloud":{
+"nes":90.57,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":84.7,
+"reader":"churro-3b"
+},
+"cloud_local_gap":5.87,
+"verdict":"cloud_leads",
+"note":""
+},
+{
+"id":"N4",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"pre1500",
+"era_label":"Pre-1500 (Medieval)",
+"period_detail":"1207\u20131482",
+"script":"Hebrew",
+"languages":"Hebrew",
+"kind":"Medieval book hands",
+"pages":40,
+"best_cloud":{
+"nes":67.99,
+"reader":"GPT-6.2 Sol (low)"
+},
+"best_local":{
+"nes":57.88,
+"reader":"churro-3b"
+},
+"cloud_local_gap":10.11,
+"verdict":"both_struggle",
+"note":"Reference omits marginalia and vowel points; second score without marks is fairer."
+},
+{
+"id":"N5",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"east_asia",
+"region_label":"East Asia",
+"era":"1900_1960",
+"era_label":"1900\u20131960 (20th c.)",
+"period_detail":"Modern (36/40)",
+"script":"Chinese",
+"languages":"Chinese",
+"kind":"Printed books & pages",
+"pages":40,
+"best_cloud":{
+"nes":88.08,
+"reader":"GPT-6.2 Sol (low)"
+},
+"best_local":{
+"nes":91.12,
+"reader":"mineru25-pro"
+},
+"cloud_local_gap":-3.04,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"N6",
+"corpus":"frozen_895",
+"status":"scored",
+"region":"south_asia",
+"region_label":"South Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1890\u20131955",
+"script":"Devanagari",
+"languages":"Hindi / Sanskrit",
+"kind":"Printed books",
+"pages":40,
+"best_cloud":{
+"nes":69.65,
+"reader":"Gemini 4 Hydrogen (low)"
+},
+"best_local":{
+"nes":91.97,
+"reader":"churro-3b"
+},
+"cloud_local_gap":-22.32,
+"verdict":"local_ready",
+"note":""
+},
+{
+"id":"E1",
+"corpus":"extension",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"1623",
+"script":"Latin",
+"languages":"English",
+"kind":"Early Modern letterpress (long s)",
+"pages":40,
+"best_cloud":{
+"nes":99.54,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E2",
+"corpus":"extension",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1792\u20131818",
+"script":"Latin",
+"languages":"English",
+"kind":"18th\u201319th c. letterpress books",
+"pages":40,
+"best_cloud":{
+"nes":98.14,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E3",
+"corpus":"gap",
+"status":"gap",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1900_1960",
+"era_label":"1900\u20131960 (20th c.)",
+"period_detail":"20th century",
+"script":"Latin",
+"languages":"English",
+"kind":"Degraded carbon typescripts & forms",
+"pages":0,
+"best_cloud":null,
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"gap",
+"note":"Planned extension stratum."
+},
+{
+"id":"E4",
+"corpus":"extension",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1789\u20131904",
+"script":"Latin",
+"languages":"French & Italian",
+"kind":"Printed pamphlets, journals & novels",
+"pages":40,
+"best_cloud":{
+"nes":98.38,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E5",
+"corpus":"extension",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1878\u20131929",
+"script":"Latin",
+"languages":"German",
+"kind":"Antiqua book print",
+"pages":40,
+"best_cloud":{
+"nes":99.41,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E6",
+"corpus":"extension",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1900_1960",
+"era_label":"1900\u20131960 (20th c.)",
+"period_detail":"1915\u20131926",
+"script":"Arabic",
+"languages":"Arabic",
+"kind":"Printed books",
+"pages":40,
+"best_cloud":{
+"nes":95.13,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E7",
+"corpus":"extension",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1893\u20131908",
+"script":"Cyrillic",
+"languages":"Russian",
+"kind":"Pre-reform printed books & pamphlets",
+"pages":40,
+"best_cloud":{
+"nes":97.34,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E8",
+"corpus":"extension",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1899\u20131927",
+"script":"Greek",
+"languages":"Greek",
+"kind":"Polytonic printed books",
+"pages":40,
+"best_cloud":{
+"nes":97.33,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E9",
+"corpus":"extension",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1820\u20131926",
+"script":"Hebrew",
+"languages":"Hebrew",
+"kind":"Printed books (1\u20132 columns)",
+"pages":40,
+"best_cloud":{
+"nes":97.35,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"E10",
+"corpus":"gap",
+"status":"gap",
+"region":"east_asia",
+"region_label":"East Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"Pre-1950",
+"script":"Chinese / Devanagari",
+"languages":"Chinese & Hindi",
+"kind":"Pre-1950 vertical Chinese & handwritten Devanagari",
+"pages":0,
+"best_cloud":null,
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"gap",
+"note":"Planned extension stratum."
+},
+{
+"id":"L10",
+"corpus":"extension",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1891\u20131908",
+"script":"Latin",
+"languages":"Polish",
+"kind":"Printed memoirs & fiction",
+"pages":40,
+"best_cloud":{
+"nes":97.73,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"N7",
+"corpus":"extension",
+"status":"scored",
+"region":"east_asia",
+"region_label":"East Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1877\u20131884 (Meiji)",
+"script":"Japanese",
+"languages":"Japanese",
+"kind":"Vertical print spreads",
+"pages":40,
+"best_cloud":{
+"nes":84.16,
+"reader":"Claude Sonnet 5.5 (subscription, claude -p)"
+},
+"best_local":{
+"nes":75.11,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+},
+"cloud_local_gap":9.05,
+"verdict":"cloud_leads",
+"note":"Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."
+},
+{
+"id":"N8",
+"corpus":"extension",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1831\u20131907 (Qajar)",
+"script":"Arabic (Perso-Arabic)",
+"languages":"Persian",
+"kind":"Lithographed newspapers, pamphlets & Nastaliq",
+"pages":40,
+"best_cloud":{
+"nes":87.32,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":""
+},
+{
+"id":"N9",
+"corpus":"extension",
+"status":"scored",
+"region":"east_asia",
+"region_label":"East Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"c. 1897\u20131923",
+"script":"Hangul / Hanja",
+"languages":"Korean",
+"kind":"Historical print & woodblock spreads",
+"pages":40,
+"best_cloud":{
+"nes":74.77,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"both_struggle",
+"note":""
+},
+{
+"id":"N10",
+"corpus":"gap",
+"status":"gap",
+"region":"south_asia",
+"region_label":"South Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"19th\u201320th c.",
+"script":"Arabic (Nastaliq)",
+"languages":"Urdu",
+"kind":"Historical Nastaliq print, newspapers & MSS",
+"pages":0,
+"best_cloud":null,
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"gap",
+"note":"Planned extension stratum."
+},
+{
+"id":"N11",
+"corpus":"gap",
+"status":"gap",
+"region":"south_asia",
+"region_label":"South Asia",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"19th\u201320th c.",
+"script":"Bengali / Tamil",
+"languages":"Bengali & Tamil",
+"kind":"Historical print, newspapers & MSS",
+"pages":0,
+"best_cloud":null,
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"gap",
+"note":"Planned extension stratum."
+},
+{
+"id":"N12",
+"corpus":"gap",
+"status":"gap",
+"region":"se_asia_other",
+"region_label":"Southeast Asia & Other",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"19th\u201320th c.",
+"script":"Thai / Ch\u1eef N\u00f4m / Latin",
+"languages":"Thai & Vietnamese",
+"kind":"Historical print & manuscripts",
+"pages":0,
+"best_cloud":null,
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"gap",
+"note":"Planned extension stratum."
+},
+{
+"id":"N13",
+"corpus":"extension",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"16th century",
+"script":"Syriac",
+"languages":"Classical Syriac",
+"kind":"Handwritten manuscript (\u00d6NB Cod. Syr. 1)",
+"pages":40,
+"best_cloud":{
+"nes":16.58,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"both_struggle",
+"note":"Single-manuscript sample; vowel dots omitted in reference."
+}
+],
+"summary":{
+"captured_strata":28,
+"captured_pages":1415,
+"frozen_pages":895,
+"extension_pages":520,
+"open_gaps":5,
+"local_ready":7,
+"cloud_leads":5,
+"both_struggle":6,
+"awaiting_local":10
+}
 }
 },
 "ocr_scorers":{
@@ -95196,6 +96047,85 @@ if (PB?.extension_scores?.length) {
     }
   }
   document.getElementById('pub-extension-scores').hidden = false;
+}
+if (PB?.world_era?.items?.length) {
+  const WE = PB.world_era;
+  const s = WE.summary || {};
+  document.getElementById('pub-world-era-meta').textContent =
+    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} pages) · ${s.open_gaps || 0} open gaps`;
+  const regSel = document.getElementById('pub-we-region');
+  const eraSel = document.getElementById('pub-we-era');
+  const stSel = document.getElementById('pub-we-status');
+  for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
+  for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
+  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Both struggle', gap: 'Open gap', frozen_unscored: 'Frozen' };
+  let picked = null;
+  function renderSiteWorldEra() {
+    const mat = document.getElementById('pub-world-era-matrix');
+    mat.innerHTML = '';
+    const thead = mat.createTHead().insertRow();
+    thead.insertCell().outerHTML = '<th>World region</th>';
+    for (const e of WE.eras || []) thead.insertCell().outerHTML = `<th>${e.label}</th>`;
+    const tb = mat.createTBody();
+    for (const r of WE.regions || []) {
+      const tr = tb.insertRow();
+      tr.insertCell().textContent = r.label;
+      for (const e of WE.eras || []) {
+        const td = tr.insertCell();
+        const matches = WE.items.filter(it => it.region === r.id && it.era === e.id);
+        if (!matches.length) { td.textContent = '—'; continue; }
+        const wrap = document.createElement('div');
+        wrap.className = 'we-cell';
+        for (const it of matches) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'we-badge ' + it.verdict;
+          const top = it.best_cloud || it.best_local;
+          btn.textContent = it.status === 'gap' ? `${it.id} · gap` : `${it.id} · ${top ? top.nes.toFixed(0) + '%' : it.pages + 'p'}`;
+          btn.title = `${it.id}: ${it.languages} (${it.script}) — ${it.kind}`;
+          if (picked === it.id) btn.setAttribute('aria-pressed', 'true');
+          btn.addEventListener('click', () => { picked = picked === it.id ? null : it.id; renderSiteWorldEra(); });
+          wrap.append(btn);
+        }
+        td.append(wrap);
+      }
+    }
+    const rows = WE.items.filter(it => {
+      if (picked && it.id !== picked) return false;
+      if (regSel.value !== 'all' && it.region !== regSel.value) return false;
+      if (eraSel.value !== 'all' && it.era !== eraSel.value) return false;
+      if (stSel.value === 'captured' && it.status === 'gap') return false;
+      if (stSel.value === 'gap' && it.status !== 'gap') return false;
+      if (['local_ready', 'cloud_leads', 'both_struggle'].includes(stSel.value) && it.verdict !== stSel.value) return false;
+      return true;
+    });
+    document.getElementById('pub-we-count').textContent = `${rows.length} of ${WE.items.length} strata`;
+    const body = document.getElementById('pub-world-era-rows');
+    body.innerHTML = '';
+    const fmt = p => p ? `${p.nes.toFixed(1)}% · ${p.reader}` : '—';
+    for (const it of rows) {
+      const tr = body.insertRow();
+      const cells = [
+        it.id, it.region_label, `${it.script} (${it.languages})`, it.period_detail, it.kind,
+        it.pages ? String(it.pages) : 'gap', fmt(it.best_cloud), fmt(it.best_local),
+        it.cloud_local_gap == null ? '—' : `${it.cloud_local_gap >= 0 ? '+' : ''}${it.cloud_local_gap.toFixed(1)}`,
+        verdictNames[it.verdict] || it.verdict,
+      ];
+      cells.forEach((val, idx) => {
+        const td = tr.insertCell();
+        td.textContent = val;
+        if (idx === 5 || idx === 8) td.className = 'num';
+      });
+    }
+  }
+  regSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
+  eraSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
+  stSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
+  document.getElementById('pub-we-reset').addEventListener('click', () => {
+    regSel.value = 'all'; eraSel.value = 'all'; stSel.value = 'all'; picked = null; renderSiteWorldEra();
+  });
+  renderSiteWorldEra();
+  document.getElementById('pub-world-era').hidden = false;
 }
 const STRATUM_NAMES = { L1: 'English letters and diaries', L2: 'English manuscripts, 1700-1850', L3: 'Typescripts and telegrams',
   L4: 'Ledgers and forms', L5: 'Dutch and Romance archival hands', L6: 'German Kurrent', L7: 'Charters before 1600',

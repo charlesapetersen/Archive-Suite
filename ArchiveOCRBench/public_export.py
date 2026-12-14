@@ -415,6 +415,43 @@ def public_corpus(public, scorers, vision, names, *, sol_run=None, luna_run=None
         "churro_overlap": select(public.get("churro_overlap") or {}, "churro_test_pages", "bench_pages",
                                  "overlap_895", "overlap_440", "overlap_455", "exact_bytes", "perceptual", "by_stratum"),
         "vision_language_auto": vision_rows,
+        "world_era": export_world_era(public.get("world_era")),
+    }
+
+
+def export_world_era(world_era):
+    if not world_era:
+        return None
+    def clean_pick(pick):
+        if not pick:
+            return None
+        return {"nes": pick["nes"], "reader": sanitize_route_name(sanitize_text(pick["reader"]))}
+    return {
+        "regions": [{"id": r["id"], "label": sanitize_text(r["label"])} for r in world_era.get("regions", [])],
+        "eras": [{"id": e["id"], "label": sanitize_text(e["label"])} for e in world_era.get("eras", [])],
+        "summary": dict(world_era.get("summary") or {}),
+        "items": [
+            {
+                "id": item["id"],
+                "corpus": item["corpus"],
+                "status": item["status"],
+                "region": item["region"],
+                "region_label": sanitize_text(item["region_label"]),
+                "era": item["era"],
+                "era_label": sanitize_text(item["era_label"]),
+                "period_detail": sanitize_text(item["period_detail"]),
+                "script": sanitize_text(item["script"]),
+                "languages": sanitize_text(item["languages"]),
+                "kind": sanitize_text(item["kind"]),
+                "pages": item["pages"],
+                "best_cloud": clean_pick(item.get("best_cloud")),
+                "best_local": clean_pick(item.get("best_local")),
+                "cloud_local_gap": item.get("cloud_local_gap"),
+                "verdict": item["verdict"],
+                "note": sanitize_text(item.get("note") or ""),
+            }
+            for item in world_era.get("items", [])
+        ],
     }
 
 
