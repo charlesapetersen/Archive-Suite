@@ -41153,6 +41153,88 @@
     "status_counts": {
      "ok": 40
     }
+   },
+   {
+    "stratum": "N13",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 7,
+    "nes": 0.022462264428257387,
+    "word_f1": 0.0005574174072723973,
+    "chars_read": 4498,
+    "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 7,
+     "cap": 33
+    },
+    "nes_ci95": [
+     0.0078695194192319,
+     0.03975895428378518
+    ]
+   },
+   {
+    "stratum": "L10",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9760601454684015,
+    "word_f1": 0.9551188039315253,
+    "chars_read": 25385,
+    "truth_chars": 30453,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9705350238461187,
+     0.981308366941961
+    ]
+   },
+   {
+    "stratum": "N13",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 4,
+    "nes": 0.01316752815746608,
+    "word_f1": 0.0002127659574468085,
+    "chars_read": 1153,
+    "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 4,
+     "cap": 36
+    },
+    "nes_ci95": [
+     0.0019210799584631372,
+     0.02751616613749092
+    ]
+   },
+   {
+    "stratum": "L10",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9549675506176218,
+    "word_f1": 0.8131517376257769,
+    "chars_read": 25908,
+    "truth_chars": 30453,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.950806369655098,
+     0.9590030359055274
+    ]
    }
   ],
   "specialists": [
@@ -56375,9 +56457,12 @@
       "nes": 97.73,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 97.61,
+      "reader": "LightOnOCR-3 4B (Colab L4)"
+     },
+     "cloud_local_gap": 0.12,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -56623,8 +56708,11 @@
       "nes": 16.58,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
+     "best_local": {
+      "nes": 2.25,
+      "reader": "LightOnOCR-3 4B (Colab L4)"
+     },
+     "cloud_local_gap": 14.33,
      "verdict": "both_struggle",
      "note": "Single-manuscript sample; vowel dots omitted in reference."
     },
@@ -56772,10 +56860,10 @@
     "frozen_pages": 895,
     "extension_pages": 920,
     "open_gaps": 0,
-    "local_ready": 10,
+    "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 9,
-    "awaiting_local": 14
+    "awaiting_local": 13
    }
   }
  },
