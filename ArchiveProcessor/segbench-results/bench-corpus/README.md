@@ -1266,3 +1266,37 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N32 
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n32-telugu-print-freeze--2026-12-14) ·
 [Measurement card](ext-n32-gpt-6.2-sol.md).
+
+### N33 — Gurmukhi print, 1896
+
+The 40 pages come from *Sabha Shingar* (*Qissa Hatim Tai*), a Hindustani
+telling of Hatim Tai's adventures printed in Gurmukhi. The title page (PDF
+leaf 2) names the Mufid-i-Am Press and Munshi Gulab Singh & Sons, Lahore,
+1896. Punjabi Wikisource credits the Municipal Library, Patiala, for the
+scan of the public-domain edition and marks it PD-India. The 1896 edition
+is also in the U.S. public domain. The transcriptions on Punjabi
+Wikisource are CC BY-SA 4.0.
+[Scan and rights](https://pa.wikisource.org/wiki/Special:PermanentLink/242288) ·
+[Edition index](https://pa.wikisource.org/wiki/Special:PermanentLink/243361) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content) ·
+[U.S. public-domain terms](https://guides.library.cornell.edu/copyright/publicdomain).
+
+Download the original PDF as `sb.pdf` and `pa.parquet` into the scratch
+directory. The generator verifies both SHA-256s. The freeze used Poppler
+26.07.0 to render the full PDF leaves as PNG at 1,600 pixels on the longer
+edge. The manifest records one-based PDF and Wikisource leaf numbers and
+the image and cleaned UTF-8 text digests. Each asset is reproducible
+offline after the downloads.
+[Original PDF](https://upload.wikimedia.org/wikisource/pa/7/72/%E0%A8%B8%E0%A8%AD%E0%A8%BE_%E0%A8%B8%E0%A8%BC%E0%A8%BF%E0%A9%B0%E0%A8%97%E0%A8%BE%E0%A8%B0.pdf) ·
+[Pinned Wikisource snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/resolve/c4212543644de27c08779061f1b5bbc79715477a/pa.parquet).
+
+```bash
+scratch=/tmp/w52-newstratum5-stage
+python3 ArchiveProcessor/scripts/segbench/corpus/n33_gurmukhi_print.py \
+  --source "$scratch" --output "$scratch/pages" --manifest "$scratch/n33-draw.jsonl"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N33 --stage-root "$scratch"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N33 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n33-gurmukhi-print-freeze--2026-12-14) ·
+[Measurement card](ext-n33-gpt-6.2-sol.md).
