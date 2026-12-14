@@ -43,9 +43,10 @@ MAX_LINE = 4096
 # the guest disk, with its repo-relative inputs linked to the read-only checkout.
 STAGE_PROJECT = """
 from pathlib import Path
-import shutil, sys
+import json, shutil, sys
 
-repo, root, relative = map(Path, sys.argv[1:])
+repo, root, relative = map(Path, sys.argv[1:4])
+dd = Path(sys.argv[4]) if len(sys.argv) > 4 else None
 app, platform, project = relative.parts
 (root / "packages").symlink_to(repo / "packages", target_is_directory=True)
 for parent, child in [(Path(app), platform), (Path(app) / platform, project)]:
@@ -55,6 +56,25 @@ for parent, child in [(Path(app), platform), (Path(app) / platform, project)]:
         if entry.name != child:
             (target / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
 shutil.copytree(repo / relative, root / relative)
+ws_state = (dd / "SourcePackages" / "workspace-state.json") if dd else None
+resolved = root / relative / "project.xcworkspace" / "xcshareddata" / "swiftpm" / "Package.resolved"
+if ws_state and ws_state.is_file() and not resolved.is_file():
+    deps = json.loads(ws_state.read_text()).get("object", {}).get("dependencies", [])
+    pins = []
+    for dep in deps:
+        ref = dep.get("packageRef") or {}
+        st = (dep.get("state") or {}).get("checkoutState") or {}
+        if ref.get("kind") == "remoteSourceControl" and ref.get("identity") and ref.get("location") and st.get("revision"):
+            pin_state = {"revision": st["revision"]}
+            if st.get("version"):
+                pin_state["version"] = st["version"]
+            elif st.get("branch"):
+                pin_state["branch"] = st["branch"]
+            pins.append({"identity": ref["identity"], "kind": "remoteSourceControl", "location": ref["location"], "state": pin_state})
+    if pins:
+        resolved.parent.mkdir(parents=True, exist_ok=True)
+        resolved.write_text(json.dumps({"pins": pins, "version": 2}, indent=2) + "\\n")
+        print("PINNED_OFFLINE")
 """
 
 
@@ -250,15 +270,18 @@ class Exploration:
         self.app_path = self.fields["appbundle"]
         dd = self.fields["dd"]
         build_root = self.scratch / "build"
-        guest(shlex.join(["mkdir", str(build_root)]) + "; "
-              + shlex.join(["python3", "-c", STAGE_PROJECT, GUEST_REPO, str(build_root), project]))
+        staged = guest(shlex.join(["mkdir", str(build_root)]) + "; "
+                       + shlex.join(["python3", "-c", STAGE_PROJECT, GUEST_REPO, str(build_root), project, dd]))
         print(f"Building {scheme} in {VM}…", flush=True)
         # Write the full build log to the output share rather than streaming through vsock.
-        build = shlex.join([
+        build_args = [
             "xcodebuild", "-project", str(build_root / project), "-scheme", scheme,
             "-configuration", "Debug", "-derivedDataPath", dd,
-            "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO", "build",
-        ])
+        ]
+        if "PINNED_OFFLINE" in staged:
+            build_args.append("-disableAutomaticPackageResolution")
+        build_args += ["CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO", "build"]
+        build = shlex.join(build_args)
         (self.out / "guest.txt").write_text(guest("sw_vers; xcodebuild -version") + "\n", encoding="utf-8")
         try:
             guest(f"{build} > '/Volumes/My Shared Files/out/build.log' 2>&1; test -d {shlex.quote(self.app_path)}",
@@ -356,6 +379,7 @@ class Exploration:
         else:
             preparations = [
                 [str(REPO / "ArchiveProcessor/scripts/bootstrap-pdfium.sh")],
+                [str(REPO / "ArchiveProcessor/scripts/bootstrap-libusb.sh")],
                 [sys.executable, str(REPO / "ArchiveProcessor/scripts/bundle-compression-tools.py"),
                  "--prepare-debug-qpdf", str(REPO / "ArchiveProcessor/macOS/Vendor/catalogue-debug-tools")],
             ]

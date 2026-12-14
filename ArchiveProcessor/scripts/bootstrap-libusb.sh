@@ -8,6 +8,17 @@ SHA=fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
 TARBALL="libusb-$VERSION.tar.bz2"
 SOURCE="${ARCHIVE_LIBUSB_SOURCE:-$DEST/$TARBALL}"
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
+SDK_VER="$(xcrun --sdk macosx --show-sdk-build-version 2>/dev/null || printf '%s' "$SDK")"
+CLANG_VER="$(xcrun clang --version | head -n 1)"
+SCRIPT_SHA="$(shasum -a 256 "$0" | awk '{print $1}')"
+# Cache outputs within the worktree, keyed by the verified source and the selected SDK/toolchain.
+KEY="$(printf '%s\n' "$SHA" "$SDK_VER" "$CLANG_VER" "$SCRIPT_SHA" | shasum -a 256 | awk '{print $1}')"
+if [ -f "$DEST/lib/libusb.a" ] && [ -f "$DEST/include/libusb.h" ] && [ -f "$DEST/COPYING" ] &&
+    [ -f "$DEST/artifacts.sha256" ] &&
+    (cd "$DEST" && shasum -a 256 -c artifacts.sha256 >/dev/null 2>&1) &&
+    { [ "$(cat "$DEST/build-key" 2>/dev/null || true)" = "$KEY" ] || [ ! -w "$DEST" ]; }; then
+    exit 0
+fi
 mkdir -p "$DEST/lib" "$DEST/include"
 WORK="$(mktemp -d /private/tmp/archive-libusb.XXXXXXXX)"
 STAGE="$(mktemp -d "$DEST/.stage.XXXXXXXX")"
@@ -27,8 +38,6 @@ if [ "$SOURCE" != "$DEST/$TARBALL" ] && ! cmp -s "$SOURCE" "$DEST/$TARBALL"; the
     cp "$SOURCE" "$STAGE/$TARBALL"
     mv "$STAGE/$TARBALL" "$DEST/$TARBALL"
 fi
-# Cache outputs within the worktree, keyed by the verified source and the selected SDK/toolchain.
-KEY="$(printf '%s\n' "$SHA" "$SDK" "$(xcrun clang --version)" "$(shasum -a 256 "$0")" | shasum -a 256)"
 if [ ! -f "$DEST/lib/libusb.a" ] || [ ! -f "$DEST/include/libusb.h" ] || [ ! -f "$DEST/COPYING" ] ||
     [ "$(cat "$DEST/build-key" 2>/dev/null || true)" != "$KEY" ] ||
     ! (cd "$DEST" && shasum -a 256 -c artifacts.sha256 >/dev/null 2>&1); then
