@@ -85,6 +85,18 @@ public struct AppDiagnosticsInfo: Equatable, Sendable {
         buildKind != .publicRelease
     }
 
+    /// Quick Start guide URL for a specific app section in `docs/QUICK_START.md` (S-294).
+    public static func quickStartURL(
+        repository: String = AppDiagnosticsInfo.defaultRepositoryURL,
+        anchor: String? = nil
+    ) -> URL? {
+        let base = "\(repository)/blob/main/docs/QUICK_START.md"
+        if let anchor, !anchor.isEmpty {
+            return URL(string: "\(base)#\(anchor)")
+        }
+        return URL(string: base)
+    }
+
     /// GitHub new-issue URL prefilled with app/version/SHA/macOS and sections for tester reports.
     public func bugReportURL(repository: String = AppDiagnosticsInfo.defaultRepositoryURL) -> URL? {
         guard var components = URLComponents(string: "\(repository)/issues/new") else { return nil }
@@ -135,6 +147,15 @@ public enum AppDiagnostics {
         pb.clearContents()
         pb.setString(text, forType: .string)
         log.info("Copied diagnostics info to clipboard")
+    }
+
+    public static func openQuickStartGuide(
+        repository: String = AppDiagnosticsInfo.defaultRepositoryURL,
+        anchor: String? = nil
+    ) {
+        guard let url = AppDiagnosticsInfo.quickStartURL(repository: repository, anchor: anchor) else { return }
+        log.info("Opening Quick Start guide")
+        NSWorkspace.shared.open(url)
     }
 
     public static func openBugReport(
@@ -261,14 +282,28 @@ public enum AppDiagnostics {
 
 /// Unified Help / Feedback / Diagnostics menu shared across Archive Reader, Archive Notes, and Archive Processor.
 public struct DiagnosticsCommands: Commands {
-    private let repositoryURL: String
+    public nonisolated static let quickStartTitle = "Quick Start Guide"
+    public nonisolated static let processorGuideAnchor = "1-make-a-searchable-pdf-in-archive-processor"
+    public nonisolated static let readerGuideAnchor = "2-open-the-pdf-and-copy-its-page-link-in-archive-reader"
+    public nonisolated static let notesGuideAnchor = "3-write-a-note-with-a-source-in-archive-notes"
 
-    public init(repositoryURL: String = AppDiagnosticsInfo.defaultRepositoryURL) {
+    private let repositoryURL: String
+    private let guideAnchor: String?
+
+    public init(
+        repositoryURL: String = AppDiagnosticsInfo.defaultRepositoryURL,
+        guideAnchor: String? = nil
+    ) {
         self.repositoryURL = repositoryURL
+        self.guideAnchor = guideAnchor
     }
 
     public var body: some Commands {
         CommandGroup(replacing: .help) {
+            Button(Self.quickStartTitle) {
+                AppDiagnostics.openQuickStartGuide(repository: repositoryURL, anchor: guideAnchor)
+            }
+            Divider()
             Button("Report a Bug / Send Feedback…") {
                 AppDiagnostics.openBugReport(repository: repositoryURL)
             }

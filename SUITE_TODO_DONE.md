@@ -22662,3 +22662,24 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W50.beta-cold-read — Context-free reading of the invitation and Quick Start from the DMG [M]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
   Consolidated two independent context-free cold-read passes (Gemini + Codex `gpt-6.2-sol`) on clean `archive-gui-runner` Tart VMs with `ArchiveSuite-1.0.0-local.1-local-test.dmg` (`1.0.0-local.1 (5286)` at `ffb1833bf`). Wrote evidence report [`verification/evidence/beta/W50.beta-cold-read.md`](verification/evidence/beta/W50.beta-cold-read.md), fixed all wording/docs findings directly in `release/BETA_INVITE.md` and `docs/QUICK_START.md`, verified `Help ▸ Report a Bug / Send Feedback…` on `-local.1` matches `W50.beta-report-button` (`AppDiagnostics.swift`), and filed 5 confirmed app/UI suspects (`S-290`–`S-294`) queued as `W50.beta-cold-read-s290-verify`..`W50.beta-cold-read-s294-verify`.
   <!-- /W50.beta-cold-read -->
+
+
+- [x] **W50.beta-cold-read-s290-verify — Verify & fix spurious "Printed note links may be incomplete" warning on Quick Start broadside (`S-290`) [S · S2]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-290: `PrintedNoteLinks.read` and `locatorBoxes` now fall back from `.accurate` to `.fast` Vision on non-cancellation errors so healthy scans on non-ANE/VM hosts do not emit spurious `"PDF page 1 could not be read"` warnings while preserving unread-page warnings when both fail; `TEXTLAYER_CATALOGUE_ONLY=notelinks test-text-layer.sh` ALL PASS.
+  <!-- /W50.beta-cold-read-s290-verify -->
+
+- [x] **W50.beta-cold-read-s291-verify — Verify & fix Reader `Copy Archive Link to This Page` targeting page 2 after `⌘F` (`S-291`) [S · S3]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-291: `DocumentViewerModel` now records `paneBeforeFind` when `applyCurrentMatch()` transiently shifts focus to the text pane and restores it in `endFind()` unless the user explicitly clicked/focused a pane, so `Copy Archive Link to This Page` targets scan page 1 after Find dismissal; `ArchiveReaderTests` 1264 executed, 11 skipped, 0 failures.
+  <!-- /W50.beta-cold-read-s291-verify -->
+
+- [x] **W50.beta-cold-read-s292-verify — Verify & fix Processor OCR Failures sheet wording, Apple Vision key hint, and pluralization (`S-292`) [S · S3]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-292: added `OCRFailurePresentation` in `ProcessorCore` and wired `VisionClient`, `OCRRetrySheet`, `OCRProcessor+Pipeline`, and `ProcessableItemRow` to replace raw `Foundation._GenericObjCError` with plain-English wording, omit `Settings › Accounts` / API-key hints for Apple Vision failures, and use proper singular/plural (`1 file` / `Retry 1 File` vs `2 files` / `Retry 2 Files`); `ArchiveProcessorUnit` 197 executed, 2 skipped, 0 failures.
+  <!-- /W50.beta-cold-read-s292-verify -->
+
+- [x] **W50.beta-cold-read-s293-verify — Verify & fix Archive Notes Blockquote toolbar button `"Lyrics"` accessibility label (`S-293`) [S · S4]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-293: `FormattingToolbar` now sets explicit tooltip-matching `.accessibilityLabel(...)` values via `ToggleButtonSpec` (specifically `"Blockquote"` for `an.editor.toolbar.quote`, overriding SF Symbol `text.quote`'s default `"Lyrics"` label); `ArchiveNotesUnit` green.
+  <!-- /W50.beta-cold-read-s293-verify -->
+
+- [x] **W50.beta-cold-read-s294-verify — Verify & unify Help menus across Processor, Reader, and Notes (`S-294`) [S · S3]** · §Closed Beta operations and the 1.1 fold-in — W50.beta · SHIPPED 2026-12-13 (this commit)
+  Confirmed and fixed S-294: unified `DiagnosticsCommands` (`ArchiveCoreUI`) so Processor, Reader, and Notes all offer `Help ▸ Quick Start Guide` linking to each app's section of `docs/QUICK_START.md`, removed Processor's developer-facing `Help ▸ Handbook` (`REFERENCE.md`) while keeping `Run History`, and added `AppDiagnosticsTests` regressions (6/6 pass).
+  <!-- /W50.beta-cold-read-s294-verify -->

@@ -1,3 +1,4 @@
+import ProcessorCore
 import SwiftUI
 
 // MARK: - OCR Retry Sheet
@@ -15,7 +16,7 @@ struct OCRRetrySheet: View {
                     Text("OCR Failures")
                         .font(.title2)
                         .fontWeight(.semibold)
-                    Text("\(processor.failedFileIndices.count) file(s) failed to produce OCR text. Retry reuses the run's original backend, or continue without them.")
+                    Text(OCRFailurePresentation.retrySummary(failedCount: processor.failedFileIndices.count))
                         .font(.caption)
                         .foregroundStyle(.primary)
                 }
@@ -87,7 +88,7 @@ struct OCRRetrySheet: View {
 
                 Spacer()
 
-                Button("Retry \(processor.failedFileIndices.count) File(s)") {
+                Button(OCRFailurePresentation.retryButtonTitle(failedCount: processor.failedFileIndices.count)) {
                     processor.retryFailedFiles()
                 }
                 .prominentButtonStyle()

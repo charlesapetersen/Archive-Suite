@@ -16,13 +16,15 @@ extension PrintedNoteLinks {
 
     /// Accurate Vision reads headings and note text (skipped when `cachedLines` is reused from OCR/TextLayer).
     /// Fast Vision locates individual superscript characters. Capped at 280 DPI / 3,200 px.
-    static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil, findNotes: Bool = true) throws -> Page? {
+    static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil, findNotes: Bool = true,
+                     recognize: ((CGImage, VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation])? = nil) throws -> Page? {
         if !findNotes, let cachedLines, !cachedLines.isEmpty {
             guard let geometry = geometry(of: page) else { return nil }
             return Page(index: index, lines: cachedLines, markers: [], raisedLabels: [], toPDF: geometry.toPDF)
         }
         guard let rendered = raster(page) else { return nil }
-        return try read(rendered.image, index: index, toPDF: rendered.toPDF, cachedLines: cachedLines, findNotes: findNotes)
+        return try read(rendered.image, index: index, toPDF: rendered.toPDF, cachedLines: cachedLines, findNotes: findNotes,
+                        recognize: recognize)
     }
 
     private struct ScanGeometry {
@@ -68,7 +70,7 @@ extension PrintedNoteLinks {
         return (image, geometry.toPDF)
     }
 
-    private static func observations(_ image: CGImage, mode: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
+    static func observations(_ image: CGImage, mode: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
         try Task.checkCancellation()
         let request = VNRecognizeTextRequest()
         request.revision = VNRecognizeTextRequestRevision3
@@ -79,12 +81,29 @@ extension PrintedNoteLinks {
         return request.results ?? []
     }
 
+    private static func accurateOrFastObservations(
+        _ image: CGImage,
+        recognize: (CGImage, VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] = observations
+    ) throws -> [VNRecognizedTextObservation] {
+        do {
+            return try recognize(image, .accurate)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // S-290: environments where .accurate Vision fails (e.g., VMs without a Neural Engine or
+            // transient e5rt failures) can still read printed lines with .fast Vision rather than
+            // emitting a spurious "PDF page 1 could not be read" warning on healthy single-page scans.
+            try Task.checkCancellation()
+            return try recognize(image, .fast)
+        }
+    }
+
     /// Re-read only detected index pages for substring geometry. Use a matching Vision line near
     /// the original box, including when cached OCR came from the image before PDF assembly.
     static func locatorBoxes(on page: CGPDFPage, for spans: [PrintedNavigation.SourceSpan],
                              lineToPage: CGAffineTransform) throws -> [CGRect?] {
         guard let rendered = raster(page) else { return spans.map { _ in nil } }
-        let lines = try observations(rendered.image, mode: .accurate).compactMap { observation in
+        let lines = try accurateOrFastObservations(rendered.image).compactMap { observation in
             observation.topCandidates(1).first.map { (text: $0, box: readingBox(observation.boundingBox)) }
         }
         let byText = Dictionary(grouping: lines, by: { $0.text.string })
@@ -102,12 +121,14 @@ extension PrintedNoteLinks {
     }
 
     static func read(_ image: CGImage, index: Int, toPDF: CGAffineTransform = .identity,
-                     cachedLines: [Line]? = nil, findNotes: Bool = true) throws -> Page {
+                     cachedLines: [Line]? = nil, findNotes: Bool = true,
+                     recognize: ((CGImage, VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation])? = nil) throws -> Page {
+        let recognize = recognize ?? observations
         let lines: [Line]
         if let cachedLines, !cachedLines.isEmpty {
             lines = cachedLines
         } else {
-            lines = try observations(image, mode: .accurate).compactMap { observation -> Line? in
+            lines = try accurateOrFastObservations(image, recognize: recognize).compactMap { observation -> Line? in
                 guard let text = observation.topCandidates(1).first?.string else { return nil }
                 let box = readingBox(observation.boundingBox)
                 guard box.width > 0, box.height > 0 else { return nil }
@@ -118,7 +139,7 @@ extension PrintedNoteLinks {
 
         var body: [Site] = []
         var leading: [Site] = []
-        for observation in try observations(image, mode: .fast) {
+        for observation in try recognize(image, .fast) {
             guard let candidate = observation.topCandidates(1).first,
                   observation.topRight.x > observation.topLeft.x,
                   abs(observation.topRight.y - observation.topLeft.y) < observation.boundingBox.height * 0.5 else { continue }

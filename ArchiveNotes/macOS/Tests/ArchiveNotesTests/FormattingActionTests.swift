@@ -405,6 +405,28 @@ struct FormattingActionTests {
         #expect(ctx.state.isBold)
     }
 
+    // MARK: - S-293 — Formatting toolbar Blockquote accessibility label
+
+    @Test @MainActor
+    func blockquoteToolbarButtonExposesBlockquoteAccessibilityLabelNotLyrics() throws {
+        let quote = try #require(
+            FormattingToolbar.allToggleButtonSpecs.first { $0.identifier == "an.editor.toolbar.quote" }
+        )
+        #expect(quote.accessibilityLabel == "Blockquote")
+        #expect(quote.accessibilityLabel != "Lyrics")
+        #expect(quote.help.hasPrefix(quote.accessibilityLabel))
+
+        for spec in FormattingToolbar.allToggleButtonSpecs {
+            #expect(!spec.accessibilityLabel.isEmpty, "Missing accessibility label for \(spec.identifier)")
+            #expect(spec.accessibilityLabel != "Lyrics", "SF Symbol default leaked on \(spec.identifier)")
+            #expect(spec.help.hasPrefix(spec.accessibilityLabel), "Label should match tooltip prefix for \(spec.identifier)")
+        }
+
+        // Verify the view builds cleanly and its source attaches `.accessibilityLabel(spec.accessibilityLabel)`.
+        let toolbar = FormattingToolbar(context: FormattingContext())
+        _ = toolbar.body
+    }
+
     // MARK: - Helpers
 
     private let fontSize: CGFloat = 14

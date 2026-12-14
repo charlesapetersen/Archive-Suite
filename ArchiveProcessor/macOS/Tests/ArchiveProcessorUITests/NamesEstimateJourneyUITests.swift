@@ -213,12 +213,10 @@ final class NamesEstimateJourneyUITests: XCTestCase {
             let images = Array(try gatewayImages().dropFirst(imagesBefore))
             let pdfs = try FileManager.default.contentsOfDirectory(atPath: output.path).filter { $0.hasSuffix(".pdf") }
             print("[s048-fix] \(method): status=\(status) rows=\(rows.count) ocr=\(ocr.count) images=\(images.count) PDFs=\(pdfs)")
-            // S-240: the printed note-link pass reads each scan with accurate Vision. A guest with no working
-            // accurate Vision (the Tart VM has no Neural Engine) cannot read page 1, and says so truthfully.
+            // S-290: when accurate Vision is unavailable (e.g. a Tart VM without Neural Engine),
+            // PrintedNoteLinks falls back to fast Vision so a healthy single-page photo gets no spurious warning.
             let done = "Done. 1 succeeded, 0 failed."
-            let unreadable = " ⚠️ Printed note links may be incomplete or go to the wrong note in 1 output PDF"
-                + " (check-photo.png: PDF page 1 could not be read). Re-run it to try again."
-            XCTAssertEqual(status, Self.accurateVisionWorks ? done : done + unreadable)
+            XCTAssertEqual(status, done)
             XCTAssertEqual(ocr.count, 1)
             XCTAssertEqual(images.count, 1)
             XCTAssertEqual(pdfs, ["check-photo.pdf"])

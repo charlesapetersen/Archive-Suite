@@ -430,4 +430,56 @@ final class DocumentPageLinkTests: XCTestCase {
         XCTAssertNotNil(context.target?.rootPath)
         XCTAssertEqual(context.target?.marker?.guid, guid)
     }
+
+    // MARK: - S-291 — Copy Archive Link after ⌘F dismissal targets the scan page
+
+    func testCopyArchiveLinkAfterFindDismissalTargetsScanPage() async throws {
+        let root = try scratchDir()
+        let url = root.appendingPathComponent("broadside.pdf")
+        // Single-scan processed PDF: page 1 is an image-only scan (no text layer), page 2 is extracted OCR text.
+        XCTAssertTrue(TestPDFBuilder.write(pages: ["", "Extracted text.\nGovernment of the people, by the people."], to: url))
+        let model = load(url)
+        XCTAssertEqual(model.pairCount, 1)
+        XCTAssertEqual(model.pair, 0)
+        XCTAssertEqual(model.focusedPane, .left)
+        XCTAssertEqual(model.focusedPageNumber, 1)
+
+        // ⌘F search hits the extracted text page (moves focus transiently to .right), then user dismisses Find.
+        model.beginFind()
+        model.findQuery = "people"
+        model.performFind()
+        XCTAssertEqual(model.findTotal, 2)
+        XCTAssertEqual(model.focusedPane, .right, "while Find is active, focus highlights the pane with the match")
+        model.endFind()
+
+        // Dismissing Find restores the scan pane so Copy Archive Link to This Page targets PDF page 1 (matching "1 of 1").
+        XCTAssertEqual(model.focusedPane, .left, "dismissing Find restores scan-pane focus")
+        XCTAssertEqual(model.focusedPageNumber, 1, "Copy Archive Link to This Page must cite scan page 1 after Find dismissal")
+        let item = await model.archivePageLink(target: target(root: root))
+        let text = try XCTUnwrap(item?.string(forType: .string))
+        let parsed = DurableLink(url: try XCTUnwrap(URL(string: text)))
+        guard case .readerReveal(_, _, let page, _) = parsed else {
+            return XCTFail("expected readerReveal link, got \(String(describing: parsed))")
+        }
+        XCTAssertEqual(page, 1, "copied link must preview scan page 1, not extracted-text page 2")
+
+        // Control: an explicit user click/focus on the text pane before Find is preserved after Find dismissal.
+        model.focusPane(.right)
+        model.beginFind()
+        model.findQuery = "people"
+        model.performFind()
+        model.endFind()
+        XCTAssertEqual(model.focusedPane, .right, "explicit text-pane focus before Find is preserved")
+        XCTAssertEqual(model.focusedPageNumber, 2)
+
+        // Control: an explicit user click/focus on the text pane during Find is preserved after Find dismissal.
+        model.focusPane(.left)
+        model.beginFind()
+        model.findQuery = "people"
+        model.performFind()
+        model.paneTookFocus(.right)
+        model.endFind()
+        XCTAssertEqual(model.focusedPane, .right, "explicit text-pane click during Find is preserved")
+        XCTAssertEqual(model.focusedPageNumber, 2)
+    }
 }

@@ -247,7 +247,7 @@ final class ProcessorUITests: XCTestCase {
             let slug = mode.lowercased()
 
             menuBar.menuBarItems["Help"].click()
-            for title in ["Handbook", "Copy Diagnostics Info", "Export Logs…", "Report a Bug / Send Feedback…"] {
+            for title in ["Quick Start Guide", "Copy Diagnostics Info", "Export Logs…", "Report a Bug / Send Feedback…"] {
                 XCTAssertTrue(helpItems[title].exists, "Help offers \(title)")
                 XCTAssertTrue(helpItems[title].isEnabled, "Help enables \(title)")
             }
@@ -262,8 +262,8 @@ final class ProcessorUITests: XCTestCase {
 
             if mode == "Light" {
                 menuBar.menuBarItems["Help"].click()
-                helpItems["Handbook"].click()
-                XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 12), "Handbook opens the default browser")
+                helpItems["Quick Start Guide"].click()
+                XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 12), "Quick Start Guide opens the default browser")
                 app.activate()
             }
             menuBar.menuBarItems["Help"].click()

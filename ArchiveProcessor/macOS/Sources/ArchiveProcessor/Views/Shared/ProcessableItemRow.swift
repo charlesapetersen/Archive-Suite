@@ -1,5 +1,6 @@
 import SwiftUI
 import ArchiveCoreUI
+import ProcessorCore
 
 // MARK: - Shared status badge (Files SF-symbol set ⇄ Live colored dot)
 
@@ -254,7 +255,7 @@ struct ProcessableItemRow: View {
         case .noOutput, .incompleteOutput:
             return "Why skipped: no usable PDF was written. Click this row to retry or view details."
         case .provider:
-            return "Why failed: the reader returned an error. Click this row to retry, adjust rotation, or check your key in Settings › Accounts."
+            return OCRFailurePresentation.providerRemediationHint(errorCode: errorCode, errorMessage: errorMessage)
         }
     }
 

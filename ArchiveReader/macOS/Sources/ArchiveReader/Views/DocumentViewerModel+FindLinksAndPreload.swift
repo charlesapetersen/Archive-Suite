@@ -89,6 +89,12 @@ extension DocumentViewerModel {
         refreshFindPublished()
         leftController.clearFind()
         rightController.clearFind()
+        if let previousPane = paneBeforeFind {
+            paneBeforeFind = nil
+            if previousPane == .left || textPage != nil || embeddedText != nil {
+                focusedPane = previousPane
+            }
+        }
     }
 
     /// Find-bar status: "3 of 12" / "No matches", shown only once the *current* query has been searched
@@ -136,7 +142,13 @@ extension DocumentViewerModel {
         // Move the focus border (not keyboard focus — the find field keeps that) only when the focused
         // pane does not show the hit, preferring the text page. Set last: `setPair` pulls focus off a
         // text pane that doesn't exist, and a pane holding the hit always does.
-        if !loc.holds(focusedPane) { focusedPane = loc.right != nil ? .right : .left }
+        if !loc.holds(focusedPane) {
+            let nextPane: Pane = loc.right != nil ? .right : .left
+            if paneBeforeFind == nil, nextPane != focusedPane {
+                paneBeforeFind = focusedPane
+            }
+            focusedPane = nextPane
+        }
     }
 
     /// What the extracted-text pane highlights: the searched query's matches on the image page as PDFKit
@@ -254,6 +266,7 @@ extension DocumentViewerModel {
         cloudState = nil
         pageAfterDownload = nil
         showingAllPages = false
+        paneBeforeFind = nil
         pair = 0   // an ordinary open can restore a saved pair once the page count is known
         tagStatus = nil
         let outgoing = current.map { (document: $0, loaded: loaded, page: jpegPartnerPage, partner: loadedPartner) }

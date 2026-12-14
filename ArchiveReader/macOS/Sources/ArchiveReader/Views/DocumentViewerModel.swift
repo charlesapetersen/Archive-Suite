@@ -283,6 +283,9 @@ final class DocumentViewerModel: ObservableObject {
     /// Which pane keyboard focus / zoom acts on. ⌘↑/⌘↓ zoom this pane; ⌘⌥←/→ switch it.
     enum Pane: Sendable, Equatable { case left, right }
     @Published var focusedPane: Pane = .left
+    /// Pane that held focus before Find transiently moved it to highlight a match (S-291).
+    /// Restored on `endFind()` unless the user explicitly focused a pane in the meantime.
+    var paneBeforeFind: Pane?
 
     // MARK: Back and Forward (W40.reader-back-forward)
 
@@ -475,6 +478,7 @@ final class DocumentViewerModel: ObservableObject {
 
     /// Move keyboard focus to a pane (so ↑/↓ scroll it and ⌘↑/⌘↓ zoom it).
     func focusPane(_ p: Pane) {
+        paneBeforeFind = nil
         focusedPane = p
         if p == .right, !hasTextPage { textController.focus() } else { controller(p).focus() }
     }
@@ -482,6 +486,7 @@ final class DocumentViewerModel: ObservableObject {
     /// the zoom keys follow it (owner's Reader session 2, row 7: a click in the text pane left the border on
     /// the image). W40.fix-reader-doc-keys-focus.
     func paneTookFocus(_ p: Pane) {
+        paneBeforeFind = nil
         if focusedPane != p { focusedPane = p }
     }
     func zoomFocusedIn()  { focusedPane == .left ? leftController.zoomIn() : zoomTextIn() }

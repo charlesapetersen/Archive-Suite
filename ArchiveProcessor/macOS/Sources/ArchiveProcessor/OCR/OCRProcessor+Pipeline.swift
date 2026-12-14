@@ -4267,7 +4267,7 @@ extension OCRProcessor {
         failedFileIndices = jobs.indices.filter { jobs[$0].status == .failed }.sorted()
         guard !failedFileIndices.isEmpty else { return .continueWithout }
 
-        statusMessage = "\(failedFileIndices.count) file(s) failed OCR. Review and retry or continue."
+        statusMessage = OCRFailurePresentation.statusFailedSummary(failedCount: failedFileIndices.count)
         awaitingRetryDecision = true
 
         return await withCheckedContinuation { continuation in

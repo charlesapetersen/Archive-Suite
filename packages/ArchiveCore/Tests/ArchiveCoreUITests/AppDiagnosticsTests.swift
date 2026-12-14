@@ -77,4 +77,45 @@ struct AppDiagnosticsTests {
         #expect(output.contains("Version:"))
         #expect(output.contains("macOS:"))
     }
+
+    @Test
+    func quickStartURLTargetsQuickStartGuideNotReferenceMarkdown() throws {
+        let base = try #require(AppDiagnosticsInfo.quickStartURL())
+        #expect(base.absoluteString == "https://github.com/charlesapetersen/Archive-Suite/blob/main/docs/QUICK_START.md")
+        #expect(!base.absoluteString.contains("REFERENCE.md"))
+
+        for anchor in [
+            DiagnosticsCommands.processorGuideAnchor,
+            DiagnosticsCommands.readerGuideAnchor,
+            DiagnosticsCommands.notesGuideAnchor,
+        ] {
+            let url = try #require(AppDiagnosticsInfo.quickStartURL(anchor: anchor))
+            #expect(url.fragment == anchor)
+            #expect(url.path.hasSuffix("/docs/QUICK_START.md"))
+        }
+    }
+
+    @Test
+    func quickStartAnchorsMatchHeadingsInQuickStartDoc() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // ArchiveCoreUITests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // ArchiveCore
+            .deletingLastPathComponent() // packages
+            .deletingLastPathComponent() // repo root
+        let quickStart = try String(contentsOf: repoRoot.appendingPathComponent("docs/QUICK_START.md"), encoding: .utf8)
+        let anchors = Set(quickStart
+            .split(separator: "\n")
+            .filter { $0.hasPrefix("## ") }
+            .map { line -> String in
+                let heading = line.dropFirst(3).lowercased()
+                let cleaned = heading.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) || $0 == " " || $0 == "-" }
+                return String(String.UnicodeScalarView(cleaned))
+                    .split(separator: " ")
+                    .joined(separator: "-")
+            })
+        #expect(anchors.contains(DiagnosticsCommands.processorGuideAnchor))
+        #expect(anchors.contains(DiagnosticsCommands.readerGuideAnchor))
+        #expect(anchors.contains(DiagnosticsCommands.notesGuideAnchor))
+    }
 }

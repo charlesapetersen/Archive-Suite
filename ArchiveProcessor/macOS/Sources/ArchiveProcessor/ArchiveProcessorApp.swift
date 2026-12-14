@@ -91,7 +91,7 @@ struct ArchiveProcessorApp: App {
             ProcessingCommands()
             ProcessorNavigationCommands()
             ProcessorToolsCommands()
-            DiagnosticsCommands()
+            DiagnosticsCommands(guideAnchor: DiagnosticsCommands.processorGuideAnchor)
             UpdateCheckCommands()
             ProcessorHelpCommands()
         }
@@ -130,13 +130,9 @@ struct ArchiveProcessorApp: App {
 
 private struct ProcessorHelpCommands: Commands {
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openURL) private var openURL
 
     var body: some Commands {
         CommandGroup(before: .help) {
-            Button("Handbook") {
-                openURL(Handbook.Section.handbook.url)
-            }
             Button("Run History") {
                 openWindow(id: ProcessingHistoryView.windowID)
             }

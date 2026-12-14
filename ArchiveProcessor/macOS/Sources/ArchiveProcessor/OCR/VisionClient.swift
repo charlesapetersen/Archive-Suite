@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 import Vision
 import ImageIO
 import Darwin
@@ -99,7 +100,10 @@ struct VisionClient: Sendable {
         case .imageLoadFailed: throw OCRError.imageLoadFailed
         case .requestFailed(let message):
             return OCRResult(text: nil, classification: nil,
-                             errorMessage: "Apple Vision could not read this image: \(message)",
+                             errorMessage: OCRFailurePresentation.visionRequestErrorMessage(
+                                 for: message,
+                                 usesFastRecognition: settings.usesFastRecognition
+                             ),
                              errorCode: "vision_request_failed")
         }
     }

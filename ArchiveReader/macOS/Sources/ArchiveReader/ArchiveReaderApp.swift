@@ -68,7 +68,7 @@ struct ArchiveReaderApp: App {
         }
         .commands {
             ArchiveReaderCommands(router: deepLinkRouter)
-            DiagnosticsCommands()
+            DiagnosticsCommands(guideAnchor: DiagnosticsCommands.readerGuideAnchor)
             UpdateCheckCommands()
         }
 

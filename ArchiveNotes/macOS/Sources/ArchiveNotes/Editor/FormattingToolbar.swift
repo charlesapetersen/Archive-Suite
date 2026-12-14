@@ -3,6 +3,27 @@ import ArchiveNotesCore
 
 /// Formatting toolbar shown above the editor, reflecting and driving the current formatting state.
 struct FormattingToolbar: View {
+    struct ToggleButtonSpec: Equatable {
+        let identifier: String
+        let systemImage: String
+        let accessibilityLabel: String
+        let help: String
+    }
+
+    static let boldSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.bold", systemImage: "bold", accessibilityLabel: "Bold", help: "Bold (⌘B)")
+    static let italicSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.italic", systemImage: "italic", accessibilityLabel: "Italic", help: "Italic (⌘I)")
+    static let underlineSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.underline", systemImage: "underline", accessibilityLabel: "Underline", help: "Underline (⌘U)")
+    static let highlightSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.highlight", systemImage: "highlighter", accessibilityLabel: "Highlight", help: "Highlight (⇧⌘H)")
+    static let linkSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.link", systemImage: "link", accessibilityLabel: "Link", help: "Link (⌘K)")
+    static let bulletSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.bullet", systemImage: "list.bullet", accessibilityLabel: "Bulleted List", help: "Bulleted List (⌥⌘U)")
+    static let numberedSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.numbered", systemImage: "list.number", accessibilityLabel: "Numbered List", help: "Numbered List (⌥⌘O)")
+    static let blockquoteSpec = ToggleButtonSpec(identifier: "an.editor.toolbar.quote", systemImage: "text.quote", accessibilityLabel: "Blockquote", help: "Blockquote (⌥⌘Q)")
+
+    static let allToggleButtonSpecs: [ToggleButtonSpec] = [
+        boldSpec, italicSpec, underlineSpec, highlightSpec, linkSpec,
+        bulletSpec, numberedSpec, blockquoteSpec
+    ]
+
     @ObservedObject var context: FormattingContext
 
     var body: some View {
@@ -25,31 +46,11 @@ struct FormattingToolbar: View {
 
     private var inlineGroup: some View {
         Group {
-            toggleButton(systemImage: "bold", active: context.state.isBold,
-                         identifier: "an.editor.toolbar.bold",
-                         help: "Bold (⌘B)") {
-                context.toggleBold()
-            }
-            toggleButton(systemImage: "italic", active: context.state.isItalic,
-                         identifier: "an.editor.toolbar.italic",
-                         help: "Italic (⌘I)") {
-                context.toggleItalic()
-            }
-            toggleButton(systemImage: "underline", active: context.state.isUnderline,
-                         identifier: "an.editor.toolbar.underline",
-                         help: "Underline (⌘U)") {
-                context.toggleUnderline()
-            }
-            toggleButton(systemImage: "highlighter", active: context.state.isHighlight,
-                         identifier: "an.editor.toolbar.highlight",
-                         help: "Highlight (⇧⌘H)") {
-                context.toggleHighlight()
-            }
-            toggleButton(systemImage: "link", active: context.state.hasLink,
-                         identifier: "an.editor.toolbar.link",
-                         help: "Link (⌘K)") {
-                context.insertLink()
-            }
+            toggleButton(Self.boldSpec, active: context.state.isBold) { context.toggleBold() }
+            toggleButton(Self.italicSpec, active: context.state.isItalic) { context.toggleItalic() }
+            toggleButton(Self.underlineSpec, active: context.state.isUnderline) { context.toggleUnderline() }
+            toggleButton(Self.highlightSpec, active: context.state.isHighlight) { context.toggleHighlight() }
+            toggleButton(Self.linkSpec, active: context.state.hasLink) { context.insertLink() }
         }
     }
 
@@ -84,24 +85,9 @@ struct FormattingToolbar: View {
 
     private var blockGroup: some View {
         Group {
-            toggleButton(systemImage: "list.bullet",
-                         active: context.state.isUnorderedList,
-                         identifier: "an.editor.toolbar.bullet",
-                         help: "Bulleted List (⌥⌘U)") {
-                context.toggleUnorderedList()
-            }
-            toggleButton(systemImage: "list.number",
-                         active: context.state.isOrderedList,
-                         identifier: "an.editor.toolbar.numbered",
-                         help: "Numbered List (⌥⌘O)") {
-                context.toggleOrderedList()
-            }
-            toggleButton(systemImage: "text.quote",
-                         active: context.state.isBlockquote,
-                         identifier: "an.editor.toolbar.quote",
-                         help: "Blockquote (⌥⌘Q)") {
-                context.toggleBlockquote()
-            }
+            toggleButton(Self.bulletSpec, active: context.state.isUnorderedList) { context.toggleUnorderedList() }
+            toggleButton(Self.numberedSpec, active: context.state.isOrderedList) { context.toggleOrderedList() }
+            toggleButton(Self.blockquoteSpec, active: context.state.isBlockquote) { context.toggleBlockquote() }
         }
     }
 
@@ -153,20 +139,20 @@ struct FormattingToolbar: View {
 
     // MARK: - Helpers
 
-    private func toggleButton(systemImage: String,
+    private func toggleButton(_ spec: ToggleButtonSpec,
                                active: Bool,
-                               identifier: String,
-                               help: String,
                                action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemImage)
+            Image(systemName: spec.systemImage)
                 .frame(width: 24, height: 24)
         }
         .buttonStyle(.borderless)
         .background(active ? Color.accentColor.opacity(0.15) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         // The owner's notes-2 session (row 5): the icons had no names. The shortcut is the Format menu's.
-        .help(help)
-        .accessibilityIdentifier(identifier)
+        // S-293: explicit accessibilityLabel overrides SF Symbol defaults (e.g. text.quote -> "Lyrics").
+        .help(spec.help)
+        .accessibilityLabel(spec.accessibilityLabel)
+        .accessibilityIdentifier(spec.identifier)
     }
 }

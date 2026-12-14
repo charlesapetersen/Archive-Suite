@@ -268,6 +268,27 @@ extension TextLayerTestDriver {
             }
             check("S-240: a scan whose first read fails once is read again, with no warning",
                   !transient.report.hasWarning && failedOnce == [0, 2, 4], "warning = \(transient.report.details() ?? "none")")
+            // S-290: a single-page broadside with no footnotes must not warn "PDF page 1 could not be read" when
+            // .accurate Vision is unavailable (e.g. VM without Neural Engine) while .fast Vision reads the page cleanly.
+            let broadside = try generated([source])
+            let fastFallback = try PDFNoteLinkWriter.linkedCandidate(stagingCopy(broadside), budget: PDFChildBudget()) { scan, index in
+                try PrintedNoteLinks.read(scan, index: index) { image, mode in
+                    if mode == .accurate {
+                        throw NSError(domain: "Foundation._GenericObjCError", code: 0)
+                    }
+                    return try PrintedNoteLinks.observations(image, mode: mode)
+                }
+            }
+            check("S-290: fallback to fast Vision avoids spurious unread-page warning when accurate Vision fails",
+                  !fastFallback.report.hasWarning && fastFallback.report.unreadPages.isEmpty,
+                  "warning = \(fastFallback.report.details() ?? "none")")
+            let bothFail = try PDFNoteLinkWriter.linkedCandidate(stagingCopy(broadside), budget: PDFChildBudget()) { scan, index in
+                try PrintedNoteLinks.read(scan, index: index) { _, _ in
+                    throw NSError(domain: "Foundation._GenericObjCError", code: 0)
+                }
+            }
+            check("S-290 control: when both accurate and fast Vision fail, page 1 is still reported unread",
+                  bothFail.report.unreadPages == [1], "unread = \(bothFail.report.unreadPages)")
             let recorder = OCRProcessor()
             let input = URL(fileURLWithPath: "/tmp/memo.jpg")
             recorder.recordNoteLinks(incomplete.report, forSource: input)
