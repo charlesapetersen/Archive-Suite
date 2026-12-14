@@ -22,6 +22,8 @@ CLASSIFY_BATCH = 96
 CLASSIFY_TIMEOUT = 360
 NATIVE_TIMEOUT = 1800
 ASSEMBLY_SECONDS_PER_PAGE = 120
+ASSEMBLY_BULK_SECONDS_PER_PAGE = 12
+ASSEMBLY_MAX_TIMEOUT = 10800
 
 
 def read_checkpoint(state):
@@ -37,7 +39,8 @@ def native(tool, state, operation, value):
         attempts = 1
         if operation == "assemble":
             pages = max(1, len(value.get("pages", ())))
-            timeout = min(NATIVE_TIMEOUT, ASSEMBLY_SECONDS_PER_PAGE * pages)
+            ceiling = max(NATIVE_TIMEOUT, min(ASSEMBLY_MAX_TIMEOUT, ASSEMBLY_BULK_SECONDS_PER_PAGE * pages))
+            timeout = min(ceiling, ASSEMBLY_SECONDS_PER_PAGE * pages)
             retry_paths = (request.parent, Path(value["root"]))
             retry_identity = tuple(identity(path) for path in retry_paths)
             attempts = 2

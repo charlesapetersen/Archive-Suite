@@ -52,6 +52,19 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual([call.kwargs["timeout"] for call in run.call_args_list], [NATIVE_TIMEOUT] * 2)
             self.assertEqual(list(state.iterdir()), [])
 
+    def test_native_assembly_scales_timeout_for_very_large_books(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory).resolve()
+            seen = []
+
+            def run(command, *, capture_output, timeout):
+                seen.append(timeout)
+                return subprocess.CompletedProcess(command, 0, stdout=b'{"physicalPages": 1330}', stderr=b"")
+
+            with patch("pages.subprocess.run", side_effect=run):
+                native("scratch", state, "assemble", {"root": str(state), "pages": [{}] * 665})
+            self.assertEqual(seen, [665 * 12])
+
     def test_native_assembly_requires_revalidation_if_the_destination_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory).resolve()
