@@ -40497,6 +40497,19 @@
     "terms": 0
    },
    {
+    "stratum": "N16",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9074256007544321,
+    "word_f1": 0.8253760591473636,
+    "chars_read": 19390,
+    "truth_chars": 22881,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
     "stratum": "N27",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -56420,7 +56433,7 @@
     {
      "id": "N16",
      "corpus": "extension",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "central_eastern_europe",
      "region_label": "Central & Eastern Europe",
      "era": "1900_present",
@@ -56442,10 +56455,13 @@
      "lat": 47.23139,
      "x": 572.56,
      "y": 105.54,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 90.74,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
      "best_local": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "One Armenian diaspora edition with proofread Armenian Wikisource references."
     },
     {
@@ -56492,7 +56508,7 @@
     "local_ready": 10,
     "cloud_leads": 5,
     "both_struggle": 6,
-    "awaiting_local": 13
+    "awaiting_local": 14
    }
   }
  },
