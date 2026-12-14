@@ -22903,3 +22903,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261214-n27-sol — Score GPT-6.2 Sol on the Popol Wuj manuscript [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
   Exact GPT-6.2 Sol at low effort scored 89.64% NES and 68.45% word F1, with text on 40/40. Verified every cached request and reproduced the aggregate. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n27-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261214-n27-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261214-n16 — Freeze Armenian poetry in print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Added 40 verified pairs from Shushanik Kurghinian’s 1907 *The Bells of Dawn* to reach 800 extension pages. Preserved the 895 baseline and 760 earlier extension rows byte for byte. Found zero duplicate pages in the earlier corpus or overlap candidates in the pinned CHURRO-DS metadata and text. Rebuilt Part 7 and World/Eras and passed all 13 public-site tests. Used 0 Colab compute units, zero Colab GPU calls, zero Mac-heavy-lock acquisitions and $0 API spend. [Freeze and overlap audit](execution-plans/items/W52.bench-lang-script-expand.md#n16-armenian-print-freeze--2026-12-14).
+  <!-- /W52.bench-lang-script-expand-20261214-n16 -->

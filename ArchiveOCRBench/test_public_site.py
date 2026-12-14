@@ -217,6 +217,11 @@ class PublicPageTests(unittest.TestCase):
                           popol_wuj["medium"], popol_wuj["countries"]),
                          (40, "extension", "mesoamerica", "1500_1750", "handwriting", ["GT"]))
         self.assertIn("Chichicastenango, Guatemala", popol_wuj["place"])
+        armenian_print = next(row for row in world_era["items"] if row["id"] == "N16")
+        self.assertEqual((armenian_print["pages"], armenian_print["corpus"], armenian_print["era"],
+                          armenian_print["medium"], armenian_print["countries"]),
+                         (40, "extension", "1900_present", "print", ["RU"]))
+        self.assertIn("Nakhichevan-on-Don", armenian_print["place"])
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)

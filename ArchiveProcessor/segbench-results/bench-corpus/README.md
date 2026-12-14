@@ -625,3 +625,26 @@ elements and their contents. Collapse whitespace within each line and drop
 empty lines. Join the K’iche’ lines with LF, append a blank line, then append the
 Spanish lines and a final LF. Encode the result as UTF-8 and compare both
 SHA-256 hashes with the frozen N27 row.
+
+### N16 · Armenian poetry in print, 1907
+
+N16 contains the first 40 pages of poetry in Shushanik Kurghinian’s *The Bells
+of Dawn*, fascicle I, printed at Serovbe Avagian’s press in Nakhichevan-on-Don.
+The National Library of Armenia facsimile is public domain according to its
+Wikimedia Commons record. The Armenian Wikisource contributors’ revisions
+are available under CC BY-SA 4.0. Every manifest row links to its exact
+transcription revision. [Scan and rights record](https://commons.wikimedia.org/wiki/Special:Redirect/page/152364989) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+The rehearsal cache retains the PDF and Wikisource API receipt as
+`bench-corpus/extension-v1/sources/N16/kurghinian.pdf` and `pinned-revisions.json`.
+To reconstruct the receipt, collect the 40 revision IDs from the N16
+`item_url` values in the manifest and request them together using the
+Armenian Wikisource MediaWiki API with `action=query`, `format=json`,
+`formatversion=2`, `prop=revisions`, `rvprop=ids|content`, `rvslots=main`
+and pipe-separated `revids`. To reconstruct the page pairs, pass the PDF,
+revision receipt and a scratch output folder to
+[`n16_kurghinian.py`](../../scripts/segbench/corpus/n16_kurghinian.py).
+Use Poppler 26.07.0 to reproduce the full-page 144 dpi PNGs and verify
+both SHA-256 hashes against the manifest. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n16-armenian-print-freeze--2026-12-14)
+documents the reference convention and overlap checks.

@@ -40204,6 +40204,14 @@
     "pages": 40
    },
    {
+    "stratum": "N16",
+    "language": "Armenian",
+    "script": "Armn",
+    "era": "1907",
+    "kind": "Printed poetry",
+    "pages": 40
+   },
+   {
     "stratum": "N27",
     "language": "K\u2019iche\u2019 and Spanish",
     "script": "Latn",
@@ -56410,6 +56418,37 @@
      "note": "Single-manuscript sample; vowel dots omitted in reference."
     },
     {
+     "id": "N16",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1907",
+     "script": "Armenian",
+     "languages": "Armenian",
+     "kind": "Printed poetry (The Bells of Dawn)",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "RU"
+     ],
+     "place": "Nakhichevan-on-Don (now part of Rostov-on-Don, Russia)",
+     "place_precision": "provenance",
+     "place_basis": "The bilingual imprint in Shushanik Kurghinian\u2019s 1907 The Bells of Dawn names Serovbe Avagian\u2019s press in Nakhichevan-on-Don. The pin is at the former town.",
+     "lon": 39.75694,
+     "lat": 47.23139,
+     "x": 572.56,
+     "y": 105.54,
+     "best_cloud": null,
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "One Armenian diaspora edition with proofread Armenian Wikisource references."
+    },
+    {
      "id": "N27",
      "corpus": "extension",
      "status": "scored",
@@ -56445,10 +56484,10 @@
     }
    ],
    "summary": {
-    "captured_strata": 34,
-    "captured_pages": 1655,
+    "captured_strata": 35,
+    "captured_pages": 1695,
     "frozen_pages": 895,
-    "extension_pages": 760,
+    "extension_pages": 800,
     "open_gaps": 0,
     "local_ready": 10,
     "cloud_leads": 5,
