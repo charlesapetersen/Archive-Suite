@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n8-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N8",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.8731859604187608,
+   "word_f1": 0.798158559287754,
+   "chars_read": 53102,
+   "truth_chars": 67400,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 15.302999999999999,
+  "total_min": 11.6,
+  "output_tokens": 27571
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "farman-001",
+    "ok": true,
+    "chars": 1114,
+    "nes": 0.18627450980392157,
+    "word_f1": 0.3247863247863248,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-007",
+    "ok": true,
+    "chars": 560,
+    "nes": 0.9730496453900709,
+    "word_f1": 0.965034965034965,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-008",
+    "ok": true,
+    "chars": 631,
+    "nes": 0.9446640316205533,
+    "word_f1": 0.9151515151515152,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-009",
+    "ok": true,
+    "chars": 584,
+    "nes": 0.9644970414201184,
+    "word_f1": 0.8913857677902621,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-011",
+    "ok": true,
+    "chars": 599,
+    "nes": 0.9734748010610079,
+    "word_f1": 0.9652996845425867,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-012",
+    "ok": true,
+    "chars": 629,
+    "nes": 0.929757343550447,
+    "word_f1": 0.9342105263157895,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-013",
+    "ok": true,
+    "chars": 555,
+    "nes": 0.9215406562054208,
+    "word_f1": 0.9562289562289562,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-014",
+    "ok": true,
+    "chars": 698,
+    "nes": 0.9134502923976608,
+    "word_f1": 0.9050279329608939,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-016",
+    "ok": true,
+    "chars": 610,
+    "nes": 0.9141689373297003,
+    "word_f1": 0.8888888888888888,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-017",
+    "ok": true,
+    "chars": 705,
+    "nes": 0.9208899876390606,
+    "word_f1": 0.9155844155844156,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-018",
+    "ok": true,
+    "chars": 634,
+    "nes": 0.9334170854271356,
+    "word_f1": 0.9404388714733543,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-019",
+    "ok": true,
+    "chars": 681,
+    "nes": 0.8958333333333334,
+    "word_f1": 0.8632218844984803,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-021",
+    "ok": true,
+    "chars": 624,
+    "nes": 0.9588159588159588,
+    "word_f1": 0.954248366013072,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-022",
+    "ok": true,
+    "chars": 577,
+    "nes": 0.9097320169252469,
+    "word_f1": 0.8972602739726028,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-023",
+    "ok": true,
+    "chars": 524,
+    "nes": 0.9095092024539877,
+    "word_f1": 0.9056603773584906,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-024",
+    "ok": true,
+    "chars": 509,
+    "nes": 0.970679012345679,
+    "word_f1": 0.9642857142857143,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-027",
+    "ok": true,
+    "chars": 736,
+    "nes": 0.9051948051948052,
+    "word_f1": 0.8145695364238411,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-031",
+    "ok": true,
+    "chars": 576,
+    "nes": 0.9008746355685131,
+    "word_f1": 0.8701754385964913,
+    "terms": 0
+   },
+   {
+    "page": "kalameh-033",
+    "ok": true,
+    "chars": 492,
+    "nes": 0.5912897822445562,
+    "word_f1": 0.36666666666666664,
+    "terms": 0
+   },
+   {
+    "page": "sharaf04-002",
+    "ok": true,
+    "chars": 1682,
+    "nes": 0.9266666666666666,
+    "word_f1": 0.7899159663865546,
+    "terms": 0
+   },
+   {
+    "page": "sharaf04-003",
+    "ok": true,
+    "chars": 700,
+    "nes": 0.8452914798206278,
+    "word_f1": 0.7055393586005831,
+    "terms": 0
+   },
+   {
+    "page": "sharaf04-004",
+    "ok": true,
+    "chars": 1084,
+    "nes": 0.92902767920511,
+    "word_f1": 0.8366013071895425,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-063",
+    "ok": true,
+    "chars": 2248,
+    "nes": 0.8693221523410203,
+    "word_f1": 0.7316666666666667,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-065",
+    "ok": true,
+    "chars": 2290,
+    "nes": 0.8899755501222494,
+    "word_f1": 0.7813310285220397,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-068",
+    "ok": true,
+    "chars": 2239,
+    "nes": 0.9166666666666666,
+    "word_f1": 0.8283917340521114,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-072",
+    "ok": true,
+    "chars": 2349,
+    "nes": 0.8412228796844181,
+    "word_f1": 0.7739984882842026,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-073",
+    "ok": true,
+    "chars": 1609,
+    "nes": 0.8763092269326683,
+    "word_f1": 0.7090216010165185,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-075",
+    "ok": true,
+    "chars": 2181,
+    "nes": 0.868995633187773,
+    "word_f1": 0.7336860670194003,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-077",
+    "ok": true,
+    "chars": 2156,
+    "nes": 0.8720674486803519,
+    "word_f1": 0.7393617021276596,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-080",
+    "ok": true,
+    "chars": 2080,
+    "nes": 0.8454475899005356,
+    "word_f1": 0.6954851104707013,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-085",
+    "ok": true,
+    "chars": 2152,
+    "nes": 0.8840472673559823,
+    "word_f1": 0.7214022140221402,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-088",
+    "ok": true,
+    "chars": 2018,
+    "nes": 0.8468,
+    "word_f1": 0.6617647058823529,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-094",
+    "ok": true,
+    "chars": 2244,
+    "nes": 0.8748216833095578,
+    "word_f1": 0.7577639751552795,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-098",
+    "ok": true,
+    "chars": 2336,
+    "nes": 0.8561151079136691,
+    "word_f1": 0.745674740484429,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-107",
+    "ok": true,
+    "chars": 1774,
+    "nes": 0.8854586129753915,
+    "word_f1": 0.7847826086956522,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-115",
+    "ok": true,
+    "chars": 1759,
+    "nes": 0.8501138952164009,
+    "word_f1": 0.7688787185354691,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-122",
+    "ok": true,
+    "chars": 2535,
+    "nes": 0.8282670009401442,
+    "word_f1": 0.7486792452830189,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-132",
+    "ok": true,
+    "chars": 2058,
+    "nes": 0.8641221374045802,
+    "word_f1": 0.7050228310502283,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-139",
+    "ok": true,
+    "chars": 1857,
+    "nes": 0.8732993197278911,
+    "word_f1": 0.7338444687842278,
+    "terms": 0
+   },
+   {
+    "page": "vaqaye-157",
+    "ok": true,
+    "chars": 1713,
+    "nes": 0.8662873399715505,
+    "word_f1": 0.7354037267080745,
+    "terms": 0
+   }
+  ]
+ }
+}
