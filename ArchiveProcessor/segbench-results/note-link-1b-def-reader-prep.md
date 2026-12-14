@@ -2,7 +2,40 @@
 
 **Trigger confirmed.** The frozen 44-crop diagnostic recovered 37 additional exact clicks under the definition oracle (19/95 → 56/95, zero wrong). The three requested readers topped out at 17/95 grounded starts. [Trigger record](note-link-6plus1-eval.md#gate-record) and [Dec 27 plan §4](../../execution-plans/colab-dec27-finetune-plan.md#4-priority-1b-conditional-multi-task-note-definition-reader-lora-cap-450-cu).
 
-**Local result.** The synthetic L4 rehearsal passed offline preflight. The archival dataset remains **UNVERIFIED**, with zero admitted rows. The archival 1B-0 and standalone 1B-1 packs await independently reviewed first-line labels, complete historical validation coverage, and the sealed v3 shelf. No Colab calls, CU, Mac heavy lock, or weights were used in this prep.
+**1B-0 result.** The synthetic Colab L4 run completed all 40 optimizer steps and returned the adapter, resume checkpoint, processor files and Torch predictions. Shift stability and task separation both fell short on the generated controls. The result verifies the training and download path. The archival 1B-1 dataset remains **UNVERIFIED**, with zero admitted rows.
+
+## 1B-0 Colab L4 receipt · 2026-12-14
+
+The downloaded `results/w52-1b-0-definition-smoke/` receipt reports `COMPLETED`, with 40/40 steps and the input ID from the offline freeze. The operator reported **0.21 CU** for the run. The recipe and both prompt hashes matched the frozen pack, and all four downloaded processor files matched the manifest. The pinned 4B model used a rank-16 Task B adapter, BF16 and seed 42. Mean masked reply loss was 0.33414 over the training run.
+
+| Torch diagnostic | Result |
+|---|---|
+| Generated validation | 5/6 starts correct, 1 wrong relabel, 0/2 negative false positives, 0 invalid responses |
+| Translation | 2/12 within 4 source pixels on every box edge after undoing the crop shift. All 12 produced a parsed box, and one changed its label. Both stable boxes came from the −25 px horizontal, +17 px vertical shift. |
+| Identical image under both prompts | 0/6 passed. All six image grids matched. Task A gave a spurious `14` on the five images where Task B recovered the start. On the remaining image Task A returned `[]`, and Task B missed the expected label. |
+
+The 32 prediction records cover eight validation images, six unshifted parent images, 12 shifted images, and six Task A reruns. Validation and shift counts were recomputed from those records. The smoke adapter received Task B training only. The paired prompts expose residual task confusion and leave the later dual-prompt and Torch–MLX–matcher checks open.
+
+| Downloaded receipt | SHA-256 |
+|---|---|
+| `run_status.json` | `6ff4a6ec554bd7d9849e01d7fb3d923b8187af57be44a3768c3882090372417d` |
+| `training-metrics.json` | `d320f1c9814d48c416447192fa82ed8cbcb3c48ac2b7dc0ecfbd2f6758f35f05` |
+| `definition-reader.json` | `86e047767022afa8db27740ce6e244a6d2d21a3b9c8a1c01de7cb64aedf88485` |
+| `torch-predictions.jsonl` | `7aabc8085ee4d3e1c57710d68315e503bed87436871389d5381774d999e57b05` |
+
+## 1B-1 archival candidate intake · 2026-12-14
+
+The 66 registered v2 training families all overlapped a historical exclusion or an earlier teacher pilot. A provisional reserve was drawn from additional local Zotero works after excluding those 66 families and comparing attachment keys and aliases, normalized titles, DOI, ISBN and PDF SHA-256 against the populated holdouts. The source registry records a whole-work split, physical PDF page and scan side. Images contain an unscaled slice of the original PDF rendered to RGB at 144 dpi. Embedded PDF text helped find likely starts and hard negatives. It supplies no labels to the blind review manifests.
+
+The first sampling pass produced 2,200 train and 265 validation crops. The expanded screen against all **1,570 prepared pages across the seven live 6+1 works** flagged visually similar parent pages for 504 train and 33 validation crops. The second selection applies that full page screen before a crop can enter the review manifests. The cutoff is at most six differing bits in the 64-bit perceptual fingerprint. It excludes near-matches conservatively, including cases where similar page layout may account for the match.
+
+The refilled review inventory contains **2,200 train crops from 15 works and 265 validation crops from three different works**. The validation allocation is 89, 89 and 87. Geometry and embedded-text hints allocated 1,540 likely starts and 660 possible hard negatives to train, and 185 and 80 to validation. The blind manifests omit those hints. The private handoff is `1b1-candidates-full-screen/REVIEW.md` under the Archive Test pack root.
+
+The final read-back reproduced all **2,465 PNGs byte-for-byte** from the pinned source PDFs. Work-family separation passed. PNG SHA-256, decoded RGB SHA-256 and perceptual fingerprints cleared **583,000 train–validation crop pairs**, **136,290 train–validation parent-page pairs**, and **1,486,790 parent-page pairs against the live 6+1 set**. The covered frozen crop exports, including the 44 diagnostic crops and the 400-crop 1A-1 validation checkpoint, also cleared. The private `source-read-back-balanced.json` receipt has SHA-256 `e5e382fd18d56001a2dcd394972ba8e14819bf2f9c0395d28902d171c46c40e8`.
+
+The frozen 60 B13 parity rows occur byte-for-byte in the 72-crop 1A-0 validation export used for the pixel screen. The separate v3 sealed shelf still has zero of the plan's 12 registered works, and 70 of the 177 historical v2 validation crops are available. Full holdout disjointness and final training admission remain **UNVERIFIED**.
+
+This intake used zero Gemini calls, Colab calls, CU and Mac heavy-lock acquisitions, with $0 API spend. All candidate images, input identities, fingerprints and temporary test files stayed on Archive Test.
 
 ## Pack and audit
 
@@ -14,9 +47,9 @@ Private staging root is `/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52
 | Validation | 8 | 6 | 2 |
 | Translated views of six train crops | 12 | 12 | 0 |
 
-The validation set contains six identical-image controls with separate Task A and Task B answer contracts. The offline fixture checks both expected answers and all 12 crop translations. Torch generation, MLX generation, and matcher parity for a trained adapter remain unmeasured.
+The validation set contains six identical-image controls with separate Task A and Task B answer contracts. Offline preflight checks both expected answers and all 12 crop translations. MLX generation and matcher parity for the adapter remain unmeasured.
 
-The archival scout retained seven quarantined crops from five source-verified works, with one visually boxed start and six hard negatives. It checked 25 nonempty work pools and performed **7,322** pixel comparisons using byte SHA-256, decoded-RGB SHA-256, and dHash distance ≤6. The comparisons covered the 44 diagnostic crops, 72 frozen 1A-0 validation crops, the 400-crop 1A-1 validation checkpoint, 70 recovered historical v2 validation crops, and the 6+1 endnote source exports, including the live additions. They found zero pixel collisions within the covered exports. Each of the seven crops had a work-family match in the earlier teacher pilots. All seven stay outside the pack. The frozen 177-strip historical v2 validation export is incomplete and the sealed v3 shelf contains zero registered works. The audit therefore cannot establish zero leak for a real dataset.
+The initial archival scout retained seven quarantined crops from five source-verified works, with one visually boxed start and six hard negatives. It checked 25 nonempty work pools and performed **7,322** pixel comparisons using byte SHA-256, decoded-RGB SHA-256, and dHash distance ≤6. The comparisons covered the 44 diagnostic crops, 72 frozen 1A-0 validation crops, the 400-crop 1A-1 validation checkpoint, 70 recovered historical v2 validation crops, and the 6+1 endnote source exports, including the live additions. They found zero pixel collisions within the covered exports. Each of the seven crops had a work-family match in the earlier teacher pilots. All seven remain quarantined.
 
 | Artifact | SHA-256 |
 |---|---|
@@ -43,7 +76,7 @@ smoke='w52-1b-0-definition-smoke'
 python3 -B "$colab_dir/note_def_pack.py" preflight "$pack_root/packs/$smoke"
 ```
 
-The following commands are staged for a later authorized L4 slice. Reserve against the plan’s ceiling rate of 3.00 CU/hour, including setup, upload, result transfer and teardown. The smoke command sets a 30-minute remote execution bound and checks for a checkpoint at an optimizer boundary after 1,100 seconds of trainer time. Charge smoke and any resumption to the 4.00 CU 1B-0 ceiling within the total 45.00 CU cap. Forecast each resumption from measured slice costs before dispatch.
+The commands below document the smoke launch and resume procedure. The first slice has completed and its downloaded receipt is above. The smoke command sets a 30-minute remote execution bound and checks for a checkpoint at an optimizer boundary after 1,100 seconds of trainer time.
 
 ```bash
 # First synthetic rehearsal slice.
@@ -69,4 +102,12 @@ TMPDIR="$pack_root/tmp" python3 -B "$colab_dir/colab_cli_run.py" run w52-1b-1-de
 
 Preserve future adapter, processor files, recipe, checkpoints and receipts on Archive Test (CrashPlan) and private Google Drive. Verify both copies and an empty-cache restoration before archival closure.
 
-**Verification.** The staged pack passed checkout-driven and self-contained offline preflight. The cached pinned Qwen processor encoded six sample inputs on CPU using the local Transformers 5.22.1 environment. Both prompts produced identical image grids on each sample and distinct token sequences. The local Python suite ran 76 checks with one dependency-based skip. `lint-known-issues.sh` passed.
+**Verification.** The staged pack passed checkout-driven and self-contained offline preflight. The cached pinned Qwen processor encoded six sample inputs on CPU using the local Transformers 5.22.1 environment. Both prompts produced identical image grids on each sample and distinct token sequences. The original local Python suite ran 76 checks with one dependency-based skip. The receipt follow-up passed all 43 offline Colab tests and all 15 preflight tests. The preflight suite ran in the installed Torch and PEFT environment so the numerical adapter check executed.
+
+## Measurement card
+
+- **Truth.** The generated glyphs, boxes, hard-negative images and pixel translations are defined by the frozen smoke fixture. Archival candidate hints come from page geometry and embedded PDF text. First-line truth requires independent review of the raster crops.
+- **Selection.** The smoke fixture froze before training. Its 12 shifted images derive from six training images. The eight validation images are separately generated, with six reused under the Task A prompt.
+- **Comparison.** Torch used the pinned checkpoint and processor for both tasks. Same-image grid equality was verified on all six controls. MLX and matcher parity remain open.
+- **Noise.** Counts use all 8 validation images, 12 shifted views and 6 prompt pairs. No repeat run or interval was measured.
+- **Scope.** The run exercises the trainer, artifacts and diagnostic scoring. Archival accuracy, production link recovery and the standalone promotion bars remain unmeasured.
