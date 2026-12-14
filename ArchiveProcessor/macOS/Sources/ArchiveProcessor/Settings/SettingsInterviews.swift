@@ -1,3 +1,4 @@
+import ProcessorCore
 import Foundation
 import PDFKit
 
@@ -586,6 +587,12 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         }
     }
 
+    var writingProfile: WritingProfile {
+        WritingProfile(languages: languages, midpoint: periodMiddle, kurrent: latinForms.contains(.kurrent),
+                       fraktur: latinForms.contains(.fraktur), vertical: verticalText,
+                       nonLatin: scriptShares.values.contains { $0 > 0 })
+    }
+
     /// Document-kind shares before pages are allocated to script-specific test sets.
     var documentKindShares: [String: Double] {
         // Unmeasured kinds given as more than 100% in all are read as shares of the whole.
@@ -624,19 +631,12 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
                 if let id = s.stratum { strata[id, default: 0] += 100 * v / max(100, nonLatin) }
             }
         }
-        let mid = periodMiddle
-        let langs = Set(languages)
-        var hands: [String] = []
-        if let mid, mid < 1600 { hands.append("L7") }
-        if let mid, (1600...1850).contains(mid), !langs.isDisjoint(with: ["nl", "es", "pt"]) { hands.append("L5") }
-        if latinForms.contains(.kurrent) || (langs.contains("de") && mid.map { (1500...1900).contains($0) } == true) {
-            hands.append("L6")
-        }
+        let hands = writingProfile.handSamples
         if let h = kinds["handwritten"], h > 0, !hands.isEmpty {
             kinds["handwritten"] = nil
             for id in hands { strata[id, default: 0] += h / Double(hands.count) }
         }
-        if let p = kinds["printed"], p > 0, latinForms.contains(.fraktur) || (mid.map { $0 < 1700 } == true) {
+        if let p = kinds["printed"], p > 0, writingProfile.earlyPrint {
             kinds["printed"] = nil
             strata["L8", default: 0] += p
         }

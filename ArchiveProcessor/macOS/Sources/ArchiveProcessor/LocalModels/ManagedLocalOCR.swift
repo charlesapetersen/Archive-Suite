@@ -168,6 +168,12 @@ final class ManagedItemFieldsText: ObservableObject {
         installation = Task {
             defer { installation = nil }
             do {
+#if DEBUG
+                if ProcessorUITestConfiguration.standsInManagedDownload {
+                    state = .installing("Downloading Qwen3.5 4B…", 0)
+                    try await Task.sleep(for: .seconds(24 * 3600))
+                }
+#endif
                 try await supervisor.install(Self.model) { step in
                     guard case .installing = self.state else { return }
                     self.state = switch step {

@@ -37,6 +37,7 @@ struct SettingsProcessingTab: View {
     @State private var keyed: Set<LLMProvider> = []
     @State private var segmentationRoutes = SegmentationRoutes.none
     @State private var showGeneralInterview = false
+    @State private var showFeatures = false
     @State private var showNewProject = false
     @State private var newProjectName = ""
     @State private var interview: SettingsAdvisor.Target?
@@ -64,6 +65,14 @@ struct SettingsProcessingTab: View {
                 } header: {
                     HelpLabel("Workflow preset", help: "A preset fills the choices below. You can change those choices afterwards. The highlighted preset matches your current choices.")
                 }
+                Section {
+                    WorkflowCard(title: "Accuracy & Cost Advisor", summary: scope.resolver.advisorSummary,
+                                 symbol: "slider.horizontal.3", identifier: "ap.settings.advisorCard") {
+                        interview = scope.effectiveScope == .collection
+                            ? scope.folder.map(SettingsAdvisor.Target.collection) ?? .general : .general
+                    }
+                    .id(SettingsSearchDestination.advisor)
+                }
                 AdvancedInUseBanner(showAdvanced: showAdvanced).id(defaultsTick)
                 readingSection
                 documentsSection
@@ -78,7 +87,6 @@ struct SettingsProcessingTab: View {
             }
             Divider()
             SettingsEstimateFooter()
-                .id(SettingsSearchDestination.advisor)
         }
         .onAppear {
             reloadKeys()
@@ -89,6 +97,7 @@ struct SettingsProcessingTab: View {
         // The Advanced groups' keys are plain defaults another tab writes: count them again on any change.
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in defaultsTick += 1 }
+        .sheet(isPresented: $showFeatures) { FeatureChoicesView { showFeatures = false } }
         .sheet(isPresented: $showGeneralInterview) { GeneralInterviewView { showGeneralInterview = false } }
     }
 
@@ -241,11 +250,13 @@ struct SettingsProcessingTab: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 4)
             }
-            LabeledContent("Quick Start") {
+            LabeledContent("Setup") {
                 Button("Open Quick Start…") { showGeneralInterview = true }
                     .accessibilityIdentifier("ap.settings.setupQuestions")
+                Button("Feature Choices…") { showFeatures = true }
+                    .accessibilityIdentifier("ap.settings.featureChoices")
             }
-            .help("Choose Fast & Free on this Mac, Higher Accuracy on this Mac, or Cloud AI with an API key.")
+            .help("Choose readers, subscriptions or API keys in Quick Start. Choose grouping, tagging, rotation and naming in Feature Choices.")
             .id(SettingsSearchDestination.setup)
         }
     }

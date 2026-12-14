@@ -57,7 +57,7 @@ final class ProcessorScalePerfTests: XCTestCase {
 
         let baseline = footprintMiB()
         var intake: [ContainerTree.Entry] = []
-        let discoverySeconds = try seconds {
+        let discoverySeconds = seconds {
             intake = ContainerTree.files(in: root) { $0.pathExtension.lowercased() == "jpg" }
         }
         XCTAssertEqual(intake.count, pageCount)
@@ -68,7 +68,7 @@ final class ProcessorScalePerfTests: XCTestCase {
             return (entry.url, relative)
         })
         var queue = ProcessingRunQueue()
-        let enqueueSeconds = try seconds {
+        let enqueueSeconds = seconds {
             let result = queue.enqueue(urls: urls, subfolders: subfolders,
                                        identity: ProcessingRunQueue.pathIdentity)
             XCTAssertEqual(result.addedCount, pageCount)

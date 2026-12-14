@@ -616,6 +616,7 @@ enum SettingsSheetTestDriver {
         check("7 the after-training points render (\(kitInk) dark px)", kitInk > 20_000)
         let dark = renderedInk(SettingsAdvisorPage(model: free, tab: .advisor), saveAs: "free-advisor-dark", dark: true)
         check("7 dark appearance renders (\(dark) light px)", dark > 20_000)
+        checkQuickStart()
         let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
         check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
         var compared = false
@@ -986,6 +987,40 @@ enum SettingsSheetTestDriver {
             for a in c.alternatives { dump.append("  alt: \(a.name) (\(a.family)): \(a.figure), \(a.cost)") }
             dump.append("  options: " + c.options.map { $0.name + ($0.blocked.map { " (\($0))" } ?? "") }.joined(separator: "; "))
             dump.append("  evidence: \(c.evidence)")
+        }
+    }
+
+    private static func checkQuickStart() {
+        var layer = SettingsLayer(kind: .general, name: "Scratch")
+        layer.set(.hours, .double(5), source: .setByUser(Date()))
+        let before = layer
+        var draft = QuickStartMaterial(layer)
+        draft.apply(to: &layer)
+        check("Quick Start leaves untouched Advisor answers alone", layer == before)
+        draft.choose(.japanese)
+        draft.answers.verticalText = true
+        draft.answers.languages = ["other"]
+        draft.from = "18x8"
+        check("Quick Start rejects an incomplete year", !draft.valid)
+        draft.from = "1868"
+        draft.to = "1912"
+        draft.apply(to: &layer)
+        let resolver = SettingsResolver(general: layer)
+        let next = SettingsAdvisor.draft(.general, base: resolver, pages: 1000).answers
+        check("Quick Start supplies the Advisor writing step without replacing limits",
+              next.scriptShares[.japanese] == 100 && next.verticalText && next.periodMiddle == 1890
+                && next.languages == ["other"] && next.hours == 5)
+        let summary = resolver.advisorSummary
+        check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
+        let card = WorkflowCard(title: "Accuracy & Cost Advisor", summary: summary,
+                                symbol: "slider.horizontal.3", identifier: "test") {}
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            check("Quick Start writing and warning render in \(suffix)",
+                  renderedInk(QuickStartWritingView(material: .constant(draft)).frame(width: 560),
+                              saveAs: "onboard-writing-\(suffix)", dark: dark) > 500)
+            check("Sidebar card renders in \(suffix)",
+                  renderedInk(card.frame(width: 300), saveAs: "onboard-card-\(suffix)", dark: dark) > 250)
         }
     }
 

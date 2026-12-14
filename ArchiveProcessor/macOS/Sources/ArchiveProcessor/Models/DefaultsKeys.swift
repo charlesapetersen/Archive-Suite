@@ -135,6 +135,7 @@ enum DefaultsKeys {
     // Onboarding / key wizard
     static let hasSeenKeyOnboarding = "hasSeenKeyOnboarding"
     static let keychainExplained = "keychainExplained"
+    static let pendingSetupPart = "pendingSetupPart"
     /// The general interview (W46.settings-interviews) has been shown once, answered or skipped.
     static let hasSeenGeneralInterview = "hasSeenGeneralInterview"
     /// W49.proc-settings-redesign-core: Settings › Advanced › "Offer lower-scoring and experimental choices" — the

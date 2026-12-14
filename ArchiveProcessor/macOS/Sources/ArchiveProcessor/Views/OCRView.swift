@@ -806,7 +806,7 @@ struct OCRView: View {
             }
         }
         .sheet(item: $collectionInterview) { target in
-            SettingsAdvisorSheet(target: target, files: droppedFiles, pages: max(1, droppedFiles.count)) { _ in collectionInterview = nil }
+            SettingsAdvisorSheet(target: target, files: droppedFiles, pages: droppedFiles.isEmpty ? 1000 : droppedFiles.count) { _ in collectionInterview = nil }
         }
         .sheet(isPresented: $processor.awaitingCollectionConfirmation) {
             CollectionReviewSheet(processor: processor)
@@ -921,9 +921,11 @@ struct OCRView: View {
     private var setupPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Archive Processor")
-                    .font(.title2)
-                    .fontWeight(.semibold)
+                // Keep both cards in the scrolling area. Run controls have their own reserved space.
+                SidebarWorkflowCards(output: outputDirectory, reader: setupReaderSummary) {
+                    collectionInterview = outputDirectory.map { .collection($0) } ?? .general
+                }
+                .disabled(processor.isProcessing || isInReviewMode || startingMigration)
 
                 // Pending batch resume
                 if let info = processor.pendingBatchInfo {
@@ -1105,7 +1107,7 @@ struct OCRView: View {
             return usesSystemReader ? "macOS on-device model" : "Apple Vision (this Mac)"
         }
         if useLocalAgent {
-            return "\(localAgentTool.displayName) (CLI)"
+            return localAgentTool == .codex ? "ChatGPT (Codex CLI)" : localAgentTool.displayName
         }
         if useGateway {
             if let managed = ManagedOCRModel(rawValue: gatewayManagedModel) {

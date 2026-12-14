@@ -298,6 +298,11 @@ enum CollectionSettingsFile {
 final class SettingsLayerStore: ObservableObject {
     static let shared: SettingsLayerStore = {
 #if DEBUG
+        // Each simulated first launch needs its own blank interview and Advisor answers.
+        if ProcessorUITestConfiguration.showsGeneralInterview && KeychainHelper.isHeadlessTestMode {
+            return SettingsLayerStore(directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent("processor-onboarding-\(UUID())", isDirectory: true))
+        }
         if MoneyJourneyFixture.monthlyLimit != nil {
             return SettingsLayerStore(directory: MoneyJourneyFixture.directory.appendingPathComponent("state"))
         }

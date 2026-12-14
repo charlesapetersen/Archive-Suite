@@ -13,7 +13,7 @@ struct SettingsSearchDestination: Hashable {
     }
 
     static let keepPages = Self(.processing, "Keep pages on this Mac", "privacy offline local stay cloud upload subscription")
-    static let setup = Self(.processing, "This Mac and how you work", "setup questions interview preferences onboarding limits")
+    static let setup = Self(.processing, "This Mac and how you work", "setup questions interview preferences onboarding limits quick start feature choices")
     static let presets = Self(.processing, "Workflow presets", "fast and free local HD cloud cluster")
     static let scope = Self(.processing, "Collection and project settings", "scope general defaults editing inherited override")
     static let reading = Self(.processing, "Reader", "OCR Apple Vision handwriting page languages cloud text-only judgment")

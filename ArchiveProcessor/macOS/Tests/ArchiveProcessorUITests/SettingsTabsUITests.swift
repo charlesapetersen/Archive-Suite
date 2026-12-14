@@ -918,6 +918,14 @@ final class SettingsTabsUITests: XCTestCase {
         app.buttons["ap.generalInterview.save"].firstMatch.click()
         XCTAssertTrue(quickStartTitle.waitForNonExistence(timeout: 5))
 
+        let advisorSkip = app.buttons["ap.advisor.cancel"].firstMatch
+        XCTAssertTrue(advisorSkip.waitForExistence(timeout: 5))
+        advisorSkip.click()
+        let featuresSkip = app.buttons["ap.features.skip"].firstMatch
+        XCTAssertTrue(featuresSkip.waitForExistence(timeout: 5))
+        featuresSkip.click()
+        XCTAssertTrue(featuresSkip.waitForNonExistence(timeout: 5))
+
         // 2. Main Window: Process Files (2-segment mode picker, Setup summary, 2-line Cost Estimate)
         XCTAssertFalse(main.radioButtons["Tools"].exists, "Tools tab must be demoted to menu bar")
         XCTAssertTrue(main.buttons["ap.ocr.openSettings"].firstMatch.waitForExistence(timeout: 5))

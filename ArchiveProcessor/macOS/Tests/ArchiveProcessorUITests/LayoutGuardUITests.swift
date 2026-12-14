@@ -53,10 +53,20 @@ final class LayoutGuardUITests: XCTestCase {
         XCTAssertTrue(visibleInScreenCoordinates.insetBy(dx: -2, dy: -2).contains(initial),
                       "the opened window must fit the usable display: \(initial) in \(visibleInScreenCoordinates)")
         assertVisible(start, in: window)
+        for id in ["ap.ocr.preset", "ap.ocr.advisor"] {
+            assertVisible(window.buttons[id], in: window)
+        }
 
-        let small = LayoutGuard.dragCorner(of: window, to: CGPoint(x: initial.minX + 660, y: initial.minY + 390))
-        XCTAssertLessThan(small.height, initial.height - 100, "the window needs a usable smaller size")
+        // macOS can restore the previous test's minimum frame. Grow it first so the
+        // shrink assertion still proves a real resize on consecutive runs.
+        let large = initial.height < 630
+            ? LayoutGuard.dragCorner(of: window, to: CGPoint(x: initial.maxX, y: initial.minY + 680))
+            : initial
         assertVisible(start, in: window)
+        let small = LayoutGuard.dragCorner(of: window, to: CGPoint(x: large.minX + 660, y: large.minY + 390))
+        XCTAssertLessThan(small.height, large.height - 100, "the window needs a usable smaller size")
+        assertVisible(start, in: window)
+        try capture(window, "onboarding-sidebar-minimum-window")
 
         let status = window.staticTexts["ap.ocr.activeStatus"]
         let scroll = window.scrollViews["ap.files.scroll"]
