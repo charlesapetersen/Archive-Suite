@@ -40400,6 +40400,168 @@
     "truth_chars": 14757,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "N7",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7490388527221854,
+    "word_f1": 0.8559391820840213,
+    "chars_read": 14629,
+    "truth_chars": 15347,
+    "terms_found": 3,
+    "terms": 4,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.7004904163910143,
+     0.7857352189455555
+    ]
+   },
+   {
+    "stratum": "E1",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy; E1 long s folded",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9879887871563735,
+    "word_f1": 0.9675356310127811,
+    "chars_read": 166756,
+    "truth_chars": 205324,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9863666963953794,
+     0.9894932371409827
+    ]
+   },
+   {
+    "stratum": "E2",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9600190698825811,
+    "word_f1": 0.9021189306652371,
+    "chars_read": 37452,
+    "truth_chars": 46336,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.957005135409434,
+     0.9630312202034992
+    ]
+   },
+   {
+    "stratum": "E6",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 37,
+    "nes": 0.873035876446302,
+    "word_f1": 0.7507661861025113,
+    "chars_read": 42325,
+    "truth_chars": 56119,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 37,
+     "cap": 3
+    },
+    "nes_ci95": [
+     0.781770912926328,
+     0.9429389775973867
+    ]
+   },
+   {
+    "stratum": "N7",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 38,
+    "nes": 0.6178829181446214,
+    "word_f1": 0.6695108338265456,
+    "chars_read": 11387,
+    "truth_chars": 15347,
+    "terms_found": 3,
+    "terms": 4,
+    "status_counts": {
+     "ok": 38,
+     "cap": 2
+    },
+    "nes_ci95": [
+     0.5059745993183378,
+     0.7217617248507876
+    ]
+   },
+   {
+    "stratum": "E1",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy; E1 long s folded",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9676033303663344,
+    "word_f1": 0.8706574182728104,
+    "chars_read": 166997,
+    "truth_chars": 205324,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9663036315058103,
+     0.9689091591597498
+    ]
+   },
+   {
+    "stratum": "E2",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9712795123925227,
+    "word_f1": 0.8850531395151593,
+    "chars_read": 38480,
+    "truth_chars": 46336,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9646275081038641,
+     0.9779300643689158
+    ]
+   },
+   {
+    "stratum": "E6",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9535895404278024,
+    "word_f1": 0.8422477651617047,
+    "chars_read": 45363,
+    "truth_chars": 56119,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9490089636043022,
+     0.9580113664106786
+    ]
    }
   ],
   "specialists": [
@@ -54954,9 +55116,12 @@
       "nes": 99.54,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 98.8,
+      "reader": "LightOnOCR-3 4B (Colab L4)"
+     },
+     "cloud_local_gap": 0.74,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -54976,9 +55141,12 @@
       "nes": 98.14,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 97.13,
+      "reader": "OvisOCR3 (Colab L4)"
+     },
+     "cloud_local_gap": 1.01,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -55061,9 +55229,12 @@
       "nes": 95.13,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 95.36,
+      "reader": "OvisOCR3 (Colab L4)"
+     },
+     "cloud_local_gap": -0.23,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -55328,10 +55499,10 @@
     "frozen_pages": 895,
     "extension_pages": 560,
     "open_gaps": 4,
-    "local_ready": 7,
+    "local_ready": 10,
     "cloud_leads": 5,
     "both_struggle": 6,
-    "awaiting_local": 10
+    "awaiting_local": 7
    }
   }
  },

@@ -22824,3 +22824,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-n10 — Freeze N10 historical Urdu Nastaliq print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · Completed 2026-12-13 (this commit).
   Froze 40 Nastaliq pages from two public-domain book scans with pinned, proofread Urdu Wikisource references. Verified the image and text SHA-256 hashes and rebuilt ArchiveOCRBench Part 7. The extension now has 560 pages and the original 895-page manifest retains its SHA-256. The slice used 0 Colab compute units and no Mac-heavy lock. [Freeze audit](execution-plans/items/W52.bench-lang-script-expand.md#n10-urdu-nastaliq-print-freeze--2026-12-13).
   <!-- /W52.bench-lang-script-expand-20261213-n10 -->
+
+- [x] **W52.bench-lang-script-expand-20261213-wave1-l4a — Record partial Compact L4 OCR Wave 1 Batch 1 measurements [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
+  LightOnOCR-3 4B and OvisOCR3 each finished all 160 frozen scans across N7, E1, E2 and E6. The Mac scored 320 model-page pairs (315 uncapped nonempty) and 12 replies from incomplete panels. The Colab meter recorded 3.53 CU across 3 sessions, with zero active assignments after teardown. A third full reader remains pending. Rebuilt Part 7. [Measurement cards](ArchiveProcessor/segbench-results/bench-corpus/ext-wave1-l4a-20261213.md).
+  <!-- /W52.bench-lang-script-expand-20261213-wave1-l4a -->
