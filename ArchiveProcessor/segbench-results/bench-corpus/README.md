@@ -156,6 +156,35 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inp
 Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
 verify the reconstructed assets against the manifest hashes.
 
+### E5 · German Antiqua print, 1878 and 1929
+
+E5 contains 20 pages each from the sixth edition of Liebig’s *Chemische Briefe* (1878) and
+the fourth edition of Wegener’s *Die Entstehung der Kontinente und Ozeane* (1929). Commons
+marks the scans public domain. Each page has a pinned German Wikisource revision with
+two-proofreader validation. Credit the Wikisource contributors under CC BY-SA 4.0.
+[E5 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#e5-german-antiqua-freeze--2026-12-13).
+
+The JPEG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E5/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The Commons renditions, revision receipts and
+overlap audits are under `bench-corpus/extension-v1/sources/E5/`.
+
+To reconstruct E5, use the Commons filenames and the page-to-revision map in
+[`e5_wikisource_german.py`](../../scripts/segbench/corpus/e5_wikisource_german.py).
+Save the original Wikimedia thumbnail response (960 pixels wide for Liebig, 500 for Wegener)
+as `<page_id>.jpg`, for example `liebig-008.jpg`. The cached
+`commons-rights-and-image-audit.json` lists the exact rendition URLs and hashes.
+Fetch each revision using the German Wikisource API with
+`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2&revids=<revision>`.
+Save the returned page object with its `title` and single `revisions` entry as
+`<page_id>.wiki.json`. With mwparserfromhell 0.7.3, run
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e5_wikisource_german.py "$e5_inputs" "$e5_derived"
+```
+
+Combine the E5 draw with the other frozen draw rows before running `sample.py keep-extension`
+to verify the reconstructed pairs against both manifest hashes.
+
 ### E6 · Arabic printed books, 1915 and 1926
 
 E6 contains 20 pages each from Muṣṭafā Badawī Shītī's *Iṣlāḥ niẓām al-naqd fī Miṣr* (1915) and

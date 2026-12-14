@@ -22730,3 +22730,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-external-survey-20261213 — Historical OCR benchmark survey, Pass 1 [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: bench) (uses: light) · Completed 2026-12-13 (this commit).
   Published [the survey](ArchiveProcessor/segbench-results/external-benchmark-survey.md) with comparable findings, reuse decisions and CHURRO-DS source notes. Prioritized an E1/E2 memorisation probe and an N13 Syriac source audit. The standing survey remains open for future passes.
   <!-- /W52.bench-external-survey-20261213 -->
+
+- [x] **W52.bench-lang-script-expand-20261213-e5 — Freeze E5 German Antiqua print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · Completed 2026-12-13 (this commit).
+  Froze 40 public-domain German Antiqua book pages from 1878 and 1929 for Priority 2A Wave 3, with pinned twice-proofread German Wikisource references. Verified all cached checksums and checked 23,382 CHURRO-DS transcriptions and 120 dev/test images with zero page matches. The [E5 audit](execution-plans/items/W52.bench-lang-script-expand.md#e5-german-antiqua-freeze--2026-12-13) records attribution, reference conventions and overlap coverage. Source verification used local Tesseract. No LLM or Colab use.
+  <!-- /W52.bench-lang-script-expand-20261213-e5 -->
