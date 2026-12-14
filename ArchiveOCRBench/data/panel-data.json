@@ -40308,6 +40308,14 @@
     "pages": 40
    },
    {
+    "stratum": "N22",
+    "language": "Gujarati",
+    "script": "Gujr",
+    "era": "1923\u20131929",
+    "kind": "Book print",
+    "pages": 40
+   },
+   {
     "stratum": "N23",
     "language": "Thai",
     "script": "Thai",
@@ -40751,6 +40759,19 @@
     "word_f1": 0.04849362297354152,
     "chars_read": 24030,
     "truth_chars": 47143,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N22",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Gujarati body text prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9805716185237492,
+    "word_f1": 0.9510376215809128,
+    "chars_read": 43765,
+    "truth_chars": 43754,
     "terms_found": 0,
     "terms": 0
    },
@@ -57681,6 +57702,40 @@
      "note": "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."
     },
     {
+     "id": "N22",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1923 and 1929",
+     "script": "Gujarati",
+     "languages": "Gujarati",
+     "kind": "Printed histories of labour and tax resistance",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "IN"
+     ],
+     "place": "Ahmedabad, Gujarat, India",
+     "place_precision": "provenance",
+     "place_basis": "The imprints of both Mahadevbhai Desai books name Ahmedabad as the place of publication. The pin marks that city, using GeoNames entry 1279233.",
+     "lon": 72.58727,
+     "lat": 23.02579,
+     "x": 665.01,
+     "y": 178.28,
+     "best_cloud": {
+      "nes": 98.06,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios."
+    },
+    {
      "id": "N23",
      "corpus": "extension",
      "status": "scored",
@@ -57819,15 +57874,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 47,
-    "captured_pages": 2175,
+    "captured_strata": 48,
+    "captured_pages": 2215,
     "frozen_pages": 895,
-    "extension_pages": 1280,
+    "extension_pages": 1320,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 13,
-    "awaiting_local": 18
+    "awaiting_local": 19
    }
   }
  },

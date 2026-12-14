@@ -802,6 +802,36 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e16_histori_korpus.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e16-indonesian-newspaper-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement card](ext-e16-gpt-6.2-sol.md).
 
+### N22 · Gujarati book print (1923–1929)
+
+N22 pairs 20 pages each from Mahadevbhai Desai's *Ek Dharmayuddha*,
+on the Ahmedabad mill strike, and *Bardoli Satyagrahno Itihas*, on
+the Bardoli tax resistance. Wikimedia Commons credits the Gandhi
+Heritage Portal and marks the editions as public domain in India
+and the United States. Gujarati Wikisource contributors supplied
+the validated transcriptions under CC BY-SA 4.0. The public benchmark
+provides source links, manifest hashes and scores.
+[1923 edition](https://commons.wikimedia.org/wiki/File:Amdavad_na_Milmajuroni_Ladat_no_Itihas.pdf) ·
+[1929 edition](https://commons.wikimedia.org/wiki/File:Bardoli_Satyagrahno_Itihas.pdf) ·
+[Pinned transcription snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/blob/c4212543644de27c08779061f1b5bbc79715477a/gu.parquet).
+
+Save the Commons originals as `amdavad.pdf` and `bardoli.pdf` and the
+pinned snapshot as `gu.parquet`. The builder checks all three source
+digests, extracts the original page JPEGs with Poppler `pdfimages -j`,
+and flattens markup in the validated body text. It uses PDF page numbers,
+which can differ from the printed folios. Compare the rebuilt image
+and reference digests with the N22 rows in `manifest-ext-v1.jsonl`.
+Use a Python environment with Pillow and PyArrow and put `pdfimages`
+on `PATH`. The verified rebuild used Poppler 26.07.0.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n22_gujarati_print.py \
+  --source "$n22_source" --output "$n22_output" --manifest "$n22_manifest"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n22-gujarati-book-print-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement card](ext-n22-gpt-6.2-sol.md).
+
 ### N23 · Thai diplomatic print (1923)
 
 N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived

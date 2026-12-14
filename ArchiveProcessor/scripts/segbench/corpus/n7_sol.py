@@ -32,12 +32,26 @@ TEXT:
 <the transcription>"""
 
 
+N22_PROMPT = """This is a full scanned page from a historical Gujarati book.
+Transcribe the main printed text in Gujarati, preserving the original spelling, punctuation and Gujarati digits.
+Keep headings that appear within the main text. Omit running heads, folio numbers, and the scan watermark.
+Use [illegible] for unreadable words. Do not translate, modernise, or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
+PROMPTS = {'E16': E16_PROMPT, 'N22': N22_PROMPT}
+SETTINGS = {'E16': 'Newspaper articles prompt, low effort', 'N22': 'Gujarati body text prompt, low effort'}
+
+
 def extension_pages(stratum):
     root = extension.kept_root() / stratum
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E13', 'E16', 'L15', 'N13', 'N27', 'N28') or (
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E13', 'E16', 'L15', 'N13', 'N22', 'N27', 'N28') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
             suffix = '.jpg' if is_jpeg else '.png'
@@ -60,7 +74,7 @@ def receipt(cache, row, image):
 
 
 async def run(rows, stratum, cache):
-    prompt = E16_PROMPT if stratum == 'E16' else PROMPT
+    prompt = PROMPTS.get(stratum, PROMPT)
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (cache / 'collect.lock').open('a+') as lock:
         try:
@@ -106,7 +120,7 @@ def report(rows, stratum, cache):
     import ocr_panel_score as score
 
     stem = f'ext-{stratum.lower()}-gpt-6.2-sol'
-    prompt = E16_PROMPT if stratum == 'E16' else PROMPT
+    prompt = PROMPTS.get(stratum, PROMPT)
     terms = TERMS if stratum == 'N7' else ()
     scored, receipts = [], []
     for row, image, truth in rows:
@@ -127,7 +141,7 @@ def report(rows, stratum, cache):
                        **score.score(reference, text, 'extension-v1')})
     result = score.aggregate(scored)
     times = [reply['seconds'] for reply in receipts]
-    setting = 'Newspaper articles prompt, low effort' if stratum == 'E16' else 'Panel prompt, low effort'
+    setting = SETTINGS.get(stratum, 'Panel prompt, low effort')
     if stratum == 'E1':
         setting += ', long s scored as s'
     row = {'stratum': stratum, 'reader': 'GPT-6.2 Sol (Codex subscription)',
@@ -153,7 +167,7 @@ if __name__ == '__main__':
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N15', 'N16', 'N20', 'N21',
-                                 'N23', 'N25', 'N27', 'N28'),
+                                 'N22', 'N23', 'N25', 'N27', 'N28'),
                         default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':

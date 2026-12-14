@@ -363,6 +363,21 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "E16" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(indonesian_sol["pages"], 40)
         self.assertEqual(indonesian_sol["setting"], "Newspaper articles prompt, low effort")
+        gujarati = next(row for row in world_era["items"] if row["id"] == "N22")
+        self.assertEqual((gujarati["pages"], gujarati["corpus"], gujarati["region"], gujarati["era"],
+                          gujarati["medium"], gujarati["countries"], gujarati["place"]),
+                         (40, "extension", "south_asia", "1900_present", "print", ["IN"],
+                          "Ahmedabad, Gujarat, India"))
+        gujarati_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "N22")
+        self.assertEqual((gujarati_coverage["language"], gujarati_coverage["script"],
+                          gujarati_coverage["era"], gujarati_coverage["kind"], gujarati_coverage["pages"]),
+                         ("Gujarati", "Gujr", "1923–1929", "Book print", 40))
+        gujarati_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                            if row["stratum"] == "N22" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((gujarati_sol["pages"], gujarati_sol["setting"]),
+                         (40, "Gujarati body text prompt, low effort"))
+        self.assertGreaterEqual(gujarati["best_cloud"]["nes"], round(100 * gujarati_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

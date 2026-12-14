@@ -2176,6 +2176,7 @@ def build_world_era(built: dict) -> dict:
         "N16": ("central_eastern_europe", "1900_present", "1907", "Armenian", "Armenian", "Printed poetry (The Bells of Dawn)", "extension", "One Armenian diaspora edition with proofread Armenian Wikisource references."),
         "N20": ("south_asia", "1750_1900", "1840", "Tamil and Latin", "Tamil and English", "Printed vocabulary and dialogues", "extension", "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."),
         "N21": ("himalayas_tibetan_plateau", "1900_present", "1978–1979 (1897 blocks)", "Tibetan (Uchen)", "Tibetan", "Woodblock facsimiles", "extension", "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."),
+        "N22": ("south_asia", "1900_present", "1923 and 1929", "Gujarati", "Gujarati", "Printed histories of labour and tax resistance", "extension", "Twenty pages each from Mahadevbhai Desai’s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios."),
         "N23": ("se_asia_other", "1900_present", "1923", "Thai", "Thai", "Printed diplomatic records", "extension", "A Bangkok edition of records of the 1850–1851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."),
         "N25": ("se_asia_other", "1900_present", "1922 and 1927", "Javanese (Aksara Jawa)", "Javanese", "Printed books", "extension", "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."),
         "N27": ("mesoamerica", "1500_1750", "c. 1701–1703", "Latin", "K’iche’ and Spanish", "Bilingual colonial manuscript (Popol Wuj)", "extension", "The reference reads the K’iche’ column first, then the historical Spanish column. The manuscript and transcription are publicly available."),
@@ -2286,6 +2287,7 @@ def build_world_era(built: dict) -> dict:
         "N16": ["RU"],
         "N20": ["IN"],
         "N21": ["CN", "IN"],
+        "N22": ["IN"],
         "N23": ["TH"],
         "N25": ["ID"],
         "N27": ["GT"],
@@ -2337,7 +2339,7 @@ def build_world_era(built: dict) -> dict:
         "E12": "newspaper", "E15": "typescript", "E16": "newspaper",
         "L10": "print", "L13": "print", "L15": "handwriting", "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N15": "handwriting",
-        "N16": "print", "N20": "print", "N21": "print", "N23": "print", "N25": "print",
+        "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print",
         "N27": "handwriting", "N28": "handwriting",
     }
 

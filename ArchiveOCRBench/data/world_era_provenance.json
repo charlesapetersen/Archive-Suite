@@ -309,6 +309,13 @@
       "precision": "regional_anchor",
       "basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978–1979. The pin marks the source printing tradition."
     },
+    "N22": {
+      "lon": 72.58727,
+      "lat": 23.02579,
+      "place": "Ahmedabad, Gujarat, India",
+      "precision": "provenance",
+      "basis": "The imprints of both Mahadevbhai Desai books name Ahmedabad as the place of publication. The pin marks that city, using GeoNames entry 1279233."
+    },
     "N23": {
       "lon": 100.5018,
       "lat": 13.7563,

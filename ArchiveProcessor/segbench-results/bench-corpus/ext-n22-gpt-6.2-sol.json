@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n22-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N22",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Gujarati body text prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9805716185237492,
+   "word_f1": 0.9510376215809128,
+   "chars_read": 43765,
+   "truth_chars": 43754,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 11.527999999999999,
+  "total_min": 8.1,
+  "output_tokens": 23137
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "amdavad-022",
+    "ok": true,
+    "chars": 887,
+    "nes": 0.9731543624161074,
+    "word_f1": 0.9287469287469288,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-023",
+    "ok": true,
+    "chars": 910,
+    "nes": 0.9667519181585678,
+    "word_f1": 0.9176470588235294,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-024",
+    "ok": true,
+    "chars": 943,
+    "nes": 0.9852941176470589,
+    "word_f1": 0.9660194174757282,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-025",
+    "ok": true,
+    "chars": 884,
+    "nes": 0.9843971631205674,
+    "word_f1": 0.9625668449197861,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-026",
+    "ok": true,
+    "chars": 925,
+    "nes": 0.9852348993288591,
+    "word_f1": 0.9552238805970149,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-027",
+    "ok": true,
+    "chars": 975,
+    "nes": 0.9868766404199475,
+    "word_f1": 0.9709762532981531,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-028",
+    "ok": true,
+    "chars": 960,
+    "nes": 0.984251968503937,
+    "word_f1": 0.945273631840796,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-029",
+    "ok": true,
+    "chars": 979,
+    "nes": 0.9782886334610472,
+    "word_f1": 0.9443099273607748,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-030",
+    "ok": true,
+    "chars": 894,
+    "nes": 0.9648648648648649,
+    "word_f1": 0.9041769041769042,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-031",
+    "ok": true,
+    "chars": 930,
+    "nes": 0.975130890052356,
+    "word_f1": 0.9569377990430622,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-032",
+    "ok": true,
+    "chars": 995,
+    "nes": 0.9734848484848485,
+    "word_f1": 0.9282296650717703,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-033",
+    "ok": true,
+    "chars": 957,
+    "nes": 0.9702842377260982,
+    "word_f1": 0.905940594059406,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-034",
+    "ok": true,
+    "chars": 907,
+    "nes": 0.9802631578947368,
+    "word_f1": 0.941747572815534,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-035",
+    "ok": true,
+    "chars": 810,
+    "nes": 0.9762258543833581,
+    "word_f1": 0.9333333333333333,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-036",
+    "ok": true,
+    "chars": 938,
+    "nes": 0.9844559585492227,
+    "word_f1": 0.9530516431924883,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-037",
+    "ok": true,
+    "chars": 922,
+    "nes": 0.9620418848167539,
+    "word_f1": 0.8878048780487805,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-038",
+    "ok": true,
+    "chars": 941,
+    "nes": 0.988296488946684,
+    "word_f1": 0.964824120603015,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-040",
+    "ok": true,
+    "chars": 909,
+    "nes": 0.9731182795698925,
+    "word_f1": 0.95260663507109,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-041",
+    "ok": true,
+    "chars": 979,
+    "nes": 0.9699248120300752,
+    "word_f1": 0.9023255813953488,
+    "terms": 0
+   },
+   {
+    "page": "amdavad-042",
+    "ok": true,
+    "chars": 963,
+    "nes": 0.9768041237113402,
+    "word_f1": 0.9391727493917275,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-032",
+    "ok": true,
+    "chars": 1242,
+    "nes": 0.9832677165354331,
+    "word_f1": 0.9537366548042705,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-033",
+    "ok": true,
+    "chars": 1254,
+    "nes": 0.989423076923077,
+    "word_f1": 0.9639794168096055,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-034",
+    "ok": true,
+    "chars": 1184,
+    "nes": 0.9819639278557114,
+    "word_f1": 0.9688073394495413,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-035",
+    "ok": true,
+    "chars": 1187,
+    "nes": 0.9813857290589452,
+    "word_f1": 0.9607843137254902,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-036",
+    "ok": true,
+    "chars": 1281,
+    "nes": 0.9873663751214772,
+    "word_f1": 0.9737827715355806,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-039",
+    "ok": true,
+    "chars": 1319,
+    "nes": 0.9846743295019157,
+    "word_f1": 0.96415770609319,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-040",
+    "ok": true,
+    "chars": 1138,
+    "nes": 0.9822916666666667,
+    "word_f1": 0.9789674952198852,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-041",
+    "ok": true,
+    "chars": 1184,
+    "nes": 0.9838709677419355,
+    "word_f1": 0.9906890130353817,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-042",
+    "ok": true,
+    "chars": 1309,
+    "nes": 0.9902912621359223,
+    "word_f1": 0.9657794676806084,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-043",
+    "ok": true,
+    "chars": 1220,
+    "nes": 0.9669902912621359,
+    "word_f1": 0.9647495361781077,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-044",
+    "ok": true,
+    "chars": 1248,
+    "nes": 0.9921875,
+    "word_f1": 0.9760589318600368,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-045",
+    "ok": true,
+    "chars": 1258,
+    "nes": 0.9823874755381605,
+    "word_f1": 0.9340866290018832,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-046",
+    "ok": true,
+    "chars": 1197,
+    "nes": 0.9868951612903226,
+    "word_f1": 0.9563567362428842,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-047",
+    "ok": true,
+    "chars": 1181,
+    "nes": 0.9799398194583752,
+    "word_f1": 0.9581056466302368,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-053",
+    "ok": true,
+    "chars": 1261,
+    "nes": 0.9863414634146341,
+    "word_f1": 0.9888059701492538,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-054",
+    "ok": true,
+    "chars": 1316,
+    "nes": 0.9882468168462292,
+    "word_f1": 0.9714285714285714,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-055",
+    "ok": true,
+    "chars": 1267,
+    "nes": 0.9745676500508647,
+    "word_f1": 0.9191489361702128,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-060",
+    "ok": true,
+    "chars": 1257,
+    "nes": 0.9931906614785992,
+    "word_f1": 0.981549815498155,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-061",
+    "ok": true,
+    "chars": 1330,
+    "nes": 0.9884057971014493,
+    "word_f1": 0.9700374531835206,
+    "terms": 0
+   },
+   {
+    "page": "bardoli-067",
+    "ok": true,
+    "chars": 1524,
+    "nes": 0.9800319488817891,
+    "word_f1": 0.9395770392749244,
+    "terms": 0
+   }
+  ]
+ }
+}
