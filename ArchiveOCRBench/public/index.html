@@ -1813,30 +1813,27 @@ function renderWorldEra() {
   const s = worldEra.summary || {};
   const kpiHost = get("world-era-kpis");
   if (kpiHost && !kpiHost.childElementCount) {
-    kpiHost.innerHTML = [
-      ["Captured corpus", `${number(s.captured_pages || 0)} pages`, `${s.captured_strata || 0} strata (${number(s.frozen_pages || 0)} frozen + ${number(s.extension_pages || 0)} extension)`],
-      ["Open corpus gaps", `${s.open_gaps || 0} planned strata`, "Urdu Nastaliq, Bengali/Tamil, Thai/Vietnamese, pre-1950 Chinese, degraded typescripts"],
-      ["Local / open ready", `${s.local_ready || 0} strata`, "Best local/open reader ≥85% or within 5 pts of cloud"],
-      ["Cloud leads / hardest", `${s.cloud_leads || 0} cloud leads · ${s.both_struggle || 0} <75%`, `${s.awaiting_local || 0} extension strata awaiting local sweep`],
-    ].map(([label, value, detail]) => `<div class="kpi"><span class="kpi-label">${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></div>`).join("");
+    renderKPIs("world-era-kpis", [
+      ["Captured corpus", `${number(s.captured_pages || 0)} pages`, `${s.captured_strata || 0} strata`, `${number(s.frozen_pages || 0)} frozen + ${number(s.extension_pages || 0)} extension`],
+      ["Open corpus gaps", `${s.open_gaps || 0} strata`, "Planned expansion", "Urdu, Bengali/Tamil, Thai/Vietnamese, pre-1950 Chinese, typescripts"],
+      ["Local / open ready", `${s.local_ready || 0} strata`, "Strong local parity", "Best local/open reader ≥85% or within 5 pts of cloud"],
+      ["Cloud leads / hardest", `${s.cloud_leads || 0} · ${s.both_struggle || 0}`, "Cloud ahead · <75% best", `${s.awaiting_local || 0} extension strata awaiting local sweep`],
+    ]);
   }
   const eraSel = get("world-era-era-filter");
   if (eraSel && eraSel.options.length === 1) {
     for (const era of worldEra.eras || []) {
-      const opt = document.createElement("option");
+      const opt = node("option", era.label);
       opt.value = era.id;
-      opt.textContent = era.label;
       eraSel.append(opt);
     }
   }
   const pillsHost = get("world-era-region-pills");
   if (pillsHost && !pillsHost.childElementCount) {
     for (const reg of [{id: "all", label: "All regions"}, ...(worldEra.regions || [])]) {
-      const btn = document.createElement("button");
+      const btn = node("button", reg.label, "we-pill");
       btn.type = "button";
-      btn.className = "we-pill";
       btn.dataset.region = reg.id;
-      btn.textContent = reg.label;
       btn.setAttribute("aria-pressed", String(reg.id === weRegion));
       btn.addEventListener("click", () => { weRegion = reg.id; weSelected = null; renderWorldEra(); });
       pillsHost.append(btn);
@@ -1848,28 +1845,48 @@ function renderWorldEra() {
   }
   const matrix = get("world-era-matrix");
   if (matrix) {
-    const head = `<thead><tr><th scope="col">World region</th>${(worldEra.eras || []).map(e => `<th scope="col">${esc(e.label)}</th>`).join("")}</tr></thead>`;
-    const body = `<tbody>${(worldEra.regions || []).map(r => {
-      const cells = (worldEra.eras || []).map(e => {
+    matrix.replaceChildren();
+    const theadRow = matrix.createTHead().insertRow();
+    const h0 = node("th", "World region");
+    h0.scope = "col";
+    theadRow.append(h0);
+    for (const e of worldEra.eras || []) {
+      const th = node("th", e.label);
+      th.scope = "col";
+      theadRow.append(th);
+    }
+    const tbody = matrix.createTBody();
+    for (const r of worldEra.regions || []) {
+      const tr = tbody.insertRow();
+      const rh = node("th", r.label);
+      rh.scope = "row";
+      tr.append(rh);
+      for (const e of worldEra.eras || []) {
+        const td = tr.insertCell();
         const matched = (worldEra.items || []).filter(item => item.region === r.id && item.era === e.id);
-        if (!matched.length) return `<td><span style="color:var(--dim)">—</span></td>`;
-        return `<td><div class="we-cell">${matched.map(item => {
+        if (!matched.length) {
+          const empty = node("span", dash);
+          empty.style.color = "var(--dim)";
+          td.append(empty);
+          continue;
+        }
+        const cell = node("div", null, "we-cell");
+        for (const item of matched) {
           const top = item.best_cloud || item.best_local;
           const scoreTxt = item.status === "gap" ? "gap" : (top ? `${top.nes.toFixed(0)}%` : `${item.pages}p`);
-          const pressed = weSelected === item.id ? ' aria-pressed="true"' : "";
-          const tip = `${item.id}: ${item.languages} (${item.script}) — ${item.kind}`;
-          return `<button type="button" class="we-badge ${esc(item.verdict)}" data-stratum="${esc(item.id)}" title="${esc(tip)}"${pressed}>${esc(item.id)} · ${esc(scoreTxt)}</button>`;
-        }).join("")}</div></td>`;
-      }).join("");
-      return `<tr><th scope="row">${esc(r.label)}</th>${cells}</tr>`;
-    }).join("")}</tbody>`;
-    matrix.innerHTML = head + body;
-    for (const btn of matrix.querySelectorAll("button[data-stratum]")) {
-      btn.addEventListener("click", () => {
-        const sid = btn.dataset.stratum;
-        weSelected = weSelected === sid ? null : sid;
-        renderWorldEra();
-      });
+          const btn = node("button", `${item.id} · ${scoreTxt}`, "we-badge " + item.verdict);
+          btn.type = "button";
+          btn.dataset.stratum = item.id;
+          btn.title = `${item.id}: ${item.languages} (${item.script}) — ${item.kind}`;
+          if (weSelected === item.id) btn.setAttribute("aria-pressed", "true");
+          btn.addEventListener("click", () => {
+            weSelected = weSelected === item.id ? null : item.id;
+            renderWorldEra();
+          });
+          cell.append(btn);
+        }
+        td.append(cell);
+      }
     }
   }
   const filtered = (worldEra.items || []).filter(item => {
@@ -1886,7 +1903,7 @@ function renderWorldEra() {
     const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
     countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${weSelected ? ` · filtered to ${weSelected}` : ""}.`;
   }
-  const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : "—";
+  const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
   showTable("world-era-table", [
     ["Stratum", row => row.id],
     ["Region", row => row.region_label],
@@ -1896,8 +1913,8 @@ function renderWorldEra() {
     ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],
     ["Best cloud / frontier", row => fmtPick(row.best_cloud)],
     ["Best local / open", row => fmtPick(row.best_local)],
-    ["Cloud − local", row => row.cloud_local_gap == null ? "—" : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true],
-    ["Status", row => weVerdictLabel[row.verdict] || row.verdict],
+    ["Cloud − local", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true],
+    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict)],
   ], filtered, {label: "Global scripts and eras performance comparison"});
 }
 if (get("world-era-era-filter")) {
