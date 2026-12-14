@@ -1236,3 +1236,33 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N31 
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n31-kannada-print-freeze--2026-12-14) ·
 [Measurement card](ext-n31-gpt-6.2-sol.md).
+
+### N32 — Telugu print, 1916
+
+The 40 pages come from V. Sreenivasa Rao’s *Vruksha Sastramu* (*Botany*),
+published by the Vijnana Chandrika Mandali in Madras in 1916. Wikimedia
+Commons credits Rajasekhar1961 for uploading the Internet Archive scan and
+lists it under CC BY-SA 3.0. Telugu Wikisource contributors release their
+page transcriptions under CC BY-SA 4.0.
+[Scan and rights](https://commons.wikimedia.org/w/index.php?title=File:VrukshaSastramu.djvu&oldid=1122824505) ·
+[Telugu Wikisource index](https://te.wikisource.org/w/index.php?title=Index:VrukshaSastramu.djvu&oldid=250174) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+Download the original DjVu as `vruksha.djvu` and the pinned `te.parquet`
+snapshot into the scratch directory. The generator verifies both SHA-256s.
+The freeze used DjVuLibre 3.5.30 and Pillow 12.1.1. The manifest records
+one-based leaf numbers and digests for the full-page PNGs and cleaned
+UTF-8 texts. Each is reproducible offline after the two downloads.
+[Original DjVu](https://upload.wikimedia.org/wikipedia/commons/5/51/VrukshaSastramu.djvu) ·
+[Pinned Wikisource snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/resolve/c4212543644de27c08779061f1b5bbc79715477a/te.parquet).
+
+```bash
+scratch=/tmp/w52-newstratum4-stage
+python3 ArchiveProcessor/scripts/segbench/corpus/n32_telugu_print.py \
+  --source "$scratch" --output "$scratch/pages" --manifest "$scratch/n32-draw.jsonl"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N32 --stage-root "$scratch"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N32 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n32-telugu-print-freeze--2026-12-14) ·
+[Measurement card](ext-n32-gpt-6.2-sol.md).

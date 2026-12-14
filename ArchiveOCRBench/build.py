@@ -2188,6 +2188,7 @@ def build_world_era(built: dict) -> dict:
         "N29": ("south_asia", "1750_1900", "1868", "Malayalam", "Malayalam", "Printed chronicle", "extension", "Forty pages of the second edition of Keralolpatti, printed in Mangalore. Validated Malayalam Wikisource references cover the body, section headings and printed footnotes."),
         "N30": ("south_asia", "1900_present", "1927", "Odia", "Odia", "Printed folk tales", "extension", "Forty pages of the sixth edition of Kathalahari, printed at the Dutta Press in Cuttack. Validated Odia Wikisource references cover body text, verse and printed footnotes."),
         "N31": ("south_asia", "1900_present", "1920", "Kannada", "Kannada", "Printed history", "extension", "Forty pages of V. B. Alur’s Karnataka Gatavaibhava, published in Dharwad. Validated Kannada Wikisource references preserve historical spelling and quotations in the printed language."),
+        "N32": ("south_asia", "1900_present", "1916", "Telugu", "Telugu", "Printed textbook", "extension", "Forty pages of V. Sreenivasa Rao’s Vruksha Sastramu, a Telugu botany textbook published in Madras. Validated Telugu Wikisource references preserve historical spelling and in-body headings."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2305,6 +2306,7 @@ def build_world_era(built: dict) -> dict:
         "N29": ["IN"],
         "N30": ["IN"],
         "N31": ["IN"],
+        "N32": ["IN"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2354,7 +2356,7 @@ def build_world_era(built: dict) -> dict:
         "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print",
-        "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print",
+        "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
     }
 
     frozen_strata = pub.get("strata") or {}

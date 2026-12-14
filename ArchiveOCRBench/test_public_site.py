@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_560)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_455)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_600)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_495)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -448,6 +448,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((kannada_sol["pages"], kannada_sol["setting"]),
                          (40, "Kannada body text and quotations prompt, low effort"))
         self.assertEqual(kannada["best_cloud"]["nes"], round(100 * kannada_sol["nes"], 2))
+        telugu = next(row for row in world_era["items"] if row["id"] == "N32")
+        self.assertEqual((telugu["pages"], telugu["region"], telugu["era"], telugu["medium"],
+                          telugu["countries"], telugu["place"]),
+                         (40, "south_asia", "1900_present", "print", ["IN"], "Madras (Chennai), India"))
+        telugu_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                               if row["stratum"] == "N32")
+        self.assertEqual((telugu_coverage["language"], telugu_coverage["script"], telugu_coverage["pages"]),
+                         ("Telugu", "Telu", 40))
+        telugu_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "N32" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((telugu_sol["pages"], telugu_sol["with_text"], telugu_sol["setting"]),
+                         (40, 40, "Telugu body text and headings prompt, low effort"))
+        self.assertEqual(telugu["best_cloud"]["nes"], round(100 * telugu_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

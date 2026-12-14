@@ -385,6 +385,13 @@
       "place": "Dharwad, Karnataka, India",
       "precision": "provenance",
       "basis": "The second edition’s title page (DjVu leaf 6, Wikimedia Commons revision 1104200223) identifies V. B. Alur as author and publisher in Dharwad in 1920. Coordinates are the city point in GeoNames record 1272818."
+    },
+    "N32": {
+      "lon": 80.27847,
+      "lat": 13.08784,
+      "place": "Madras (Chennai), India",
+      "precision": "provenance",
+      "basis": "The title page (DjVu leaf 3, Wikimedia Commons revision 1122824505) gives Madras and 1916 and names the Vijnana Chandrika Mandali as publisher. Coordinates are the Chennai city point in GeoNames record 1264527."
     }
   }
 }

@@ -40404,6 +40404,14 @@
     "pages": 40
    },
    {
+    "stratum": "N32",
+    "language": "Telugu",
+    "script": "Telu",
+    "era": "1916",
+    "kind": "Book print",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -40950,6 +40958,19 @@
     "word_f1": 0.8616642556051041,
     "chars_read": 48039,
     "truth_chars": 47950,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N32",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Telugu body text and headings prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8433462386195746,
+    "word_f1": 0.4285776476098905,
+    "chars_read": 30711,
+    "truth_chars": 30359,
     "terms_found": 0,
     "terms": 0
    },
@@ -58314,18 +58335,52 @@
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of V. B. Alur\u2019s Karnataka Gatavaibhava, published in Dharwad. Validated Kannada Wikisource references preserve historical spelling and quotations in the printed language."
+    },
+    {
+     "id": "N32",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1916",
+     "script": "Telugu",
+     "languages": "Telugu",
+     "kind": "Printed textbook",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "IN"
+     ],
+     "place": "Madras (Chennai), India",
+     "place_precision": "provenance",
+     "place_basis": "The title page (DjVu leaf 3, Wikimedia Commons revision 1122824505) gives Madras and 1916 and names the Vijnana Chandrika Mandali as publisher. Coordinates are the Chennai city point in GeoNames record 1264527.",
+     "lon": 80.27847,
+     "lat": 13.08784,
+     "x": 688.16,
+     "y": 208.4,
+     "best_cloud": {
+      "nes": 84.33,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty pages of V. Sreenivasa Rao\u2019s Vruksha Sastramu, a Telugu botany textbook published in Madras. Validated Telugu Wikisource references preserve historical spelling and in-body headings."
     }
    ],
    "summary": {
-    "captured_strata": 54,
-    "captured_pages": 2455,
+    "captured_strata": 55,
+    "captured_pages": 2495,
     "frozen_pages": 895,
-    "extension_pages": 1560,
+    "extension_pages": 1600,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 14,
-    "awaiting_local": 24
+    "awaiting_local": 25
    }
   }
  },
