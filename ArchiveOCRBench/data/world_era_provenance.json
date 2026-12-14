@@ -274,6 +274,13 @@
       "precision": "regional_anchor",
       "basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)"
     },
+    "N15": {
+      "lon": 7.7,
+      "lat": 11.066,
+      "place": "Northern Nigeria (Zaria)",
+      "precision": "regional_anchor",
+      "basis": "Ajami Handwritten Text Recognition Dataset v2 and Boston University’s Infiraji catalogue connect Aliyu Namangi and the Infiraji tradition to Zaria. Coordinates follow Getty TGN 7000504. The photographed copy is undated."
+    },
     "N16": {
       "lon": 39.75694,
       "lat": 47.23139,

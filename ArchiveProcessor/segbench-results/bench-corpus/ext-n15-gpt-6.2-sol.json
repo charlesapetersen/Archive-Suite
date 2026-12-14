@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n15-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N15",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.09424539747003015,
+   "word_f1": 0.002797156598488452,
+   "chars_read": 24455,
+   "truth_chars": 28786,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 14.961,
+  "total_min": 10.4,
+  "output_tokens": 22914
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "infiraji-4-003",
+    "ok": true,
+    "chars": 611,
+    "nes": 0.18950930626057527,
+    "word_f1": 0.07547169811320754,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-004",
+    "ok": true,
+    "chars": 557,
+    "nes": 0.11451612903225805,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-006",
+    "ok": true,
+    "chars": 673,
+    "nes": 0.0842391304347826,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-007",
+    "ok": true,
+    "chars": 286,
+    "nes": 0.05841121495327106,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-008",
+    "ok": true,
+    "chars": 803,
+    "nes": 0.08437856328392246,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-009",
+    "ok": true,
+    "chars": 687,
+    "nes": 0.10643889618922475,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-011",
+    "ok": true,
+    "chars": 805,
+    "nes": 0.08049886621315194,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-012",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.1027287319422151,
+    "word_f1": 0.0196078431372549,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-013",
+    "ok": true,
+    "chars": 583,
+    "nes": 0.0860719874804382,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-014",
+    "ok": true,
+    "chars": 607,
+    "nes": 0.0785498489425982,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-015",
+    "ok": true,
+    "chars": 852,
+    "nes": 0.08387096774193548,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-016",
+    "ok": true,
+    "chars": 821,
+    "nes": 0.07580824972129319,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-017",
+    "ok": true,
+    "chars": 361,
+    "nes": 0.0875576036866359,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-018",
+    "ok": true,
+    "chars": 358,
+    "nes": 0.068075117370892,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-019",
+    "ok": true,
+    "chars": 609,
+    "nes": 0.08258258258258255,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-020",
+    "ok": true,
+    "chars": 730,
+    "nes": 0.08510638297872342,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-021",
+    "ok": true,
+    "chars": 295,
+    "nes": 0.08237986270022879,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-022",
+    "ok": true,
+    "chars": 579,
+    "nes": 0.089622641509434,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-023",
+    "ok": true,
+    "chars": 616,
+    "nes": 0.07898658718330853,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-024",
+    "ok": true,
+    "chars": 767,
+    "nes": 0.08114558472553701,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-025",
+    "ok": true,
+    "chars": 791,
+    "nes": 0.0910138248847926,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-026",
+    "ok": true,
+    "chars": 659,
+    "nes": 0.10447761194029848,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-028",
+    "ok": true,
+    "chars": 793,
+    "nes": 0.08170310701956274,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-029",
+    "ok": true,
+    "chars": 768,
+    "nes": 0.08551068883610446,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-030",
+    "ok": true,
+    "chars": 718,
+    "nes": 0.08805031446540879,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-031",
+    "ok": true,
+    "chars": 650,
+    "nes": 0.19145569620253167,
+    "word_f1": 0.01680672268907563,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-033",
+    "ok": true,
+    "chars": 393,
+    "nes": 0.11013215859030834,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-034",
+    "ok": true,
+    "chars": 722,
+    "nes": 0.1074074074074074,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-035",
+    "ok": true,
+    "chars": 316,
+    "nes": 0.07415730337078652,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-036",
+    "ok": true,
+    "chars": 495,
+    "nes": 0.10442477876106193,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-037",
+    "ok": true,
+    "chars": 705,
+    "nes": 0.09043927648578809,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-038",
+    "ok": true,
+    "chars": 277,
+    "nes": 0.05747126436781613,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-039",
+    "ok": true,
+    "chars": 661,
+    "nes": 0.09178082191780823,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-040",
+    "ok": true,
+    "chars": 673,
+    "nes": 0.0803814713896458,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-041",
+    "ok": true,
+    "chars": 738,
+    "nes": 0.080545229244114,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-042",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.0963665086887836,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-043",
+    "ok": true,
+    "chars": 682,
+    "nes": 0.10133333333333339,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-044",
+    "ok": true,
+    "chars": 612,
+    "nes": 0.11306901615271658,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-045",
+    "ok": true,
+    "chars": 580,
+    "nes": 0.11503067484662577,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "infiraji-4-046",
+    "ok": true,
+    "chars": 488,
+    "nes": 0.1045871559633027,
+    "word_f1": 0.0,
+    "terms": 0
+   }
+  ]
+ }
+}

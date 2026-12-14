@@ -964,3 +964,34 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l15_danish_parish.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l15-danish-parish-register-freeze--2026-12-14).
+
+### N15 — Hausa Ajami poetry
+
+The draw uses original PNGs of forty full pages from Aliyu Namangi’s
+*Infiraji 4*, a 20th-century work from northern Nigeria. The copy's exact
+date is unknown. The scans and manual ALTO transcriptions are credited to
+Oreen Yousuf, Elhadji Djibril Diagne, Abdulmalik Aminu, Musa Salih
+Muhamamd, Bashir Usman, Mustapha Kurfi Hashim, Joakim Nivre, Beata
+Megyesi and Christian Høgel, *Ajami Handwritten Text Recognition Dataset*
+v2, [Zenodo 20392539](https://zenodo.org/records/20392539), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The catalogue for a different volume documents the Zaria connection.
+[Boston University NEH Ajami](https://sites.bu.edu/nehajami/the-four-languages/hausa/hausa-manuscripts/infiraji-1-majidu/).
+
+Fetch only `Hausa/Infiraji 4/manual/` from `Hausa.zip`, whose deposited
+MD5 is `16a4453e6a8192c88b6a071bcb79e2d9`. The selected ZIP members
+passed the archive's CRC checks. Take scans 3–46 except 5 (absent) and
+10, 27 and 32 (nonempty ALTO annotations out of vertical order). Scans
+1 and 2 are introductory material. The extraction keeps source spelling,
+diacritics and page numerals, omits empty annotations and joins lines
+with normalized whitespace. The manifest records the exact member
+paths and SHA-256 digests for the PNG, ALTO and extracted UTF-8 reference.
+Reconstruct the draw from the cached source members with Python and Pillow.
+
+```bash
+n15_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-n15"
+n15_replay_dir="$(mktemp -d)"
+python3 ArchiveProcessor/scripts/segbench/corpus/n15_hausa_ajami.py \
+  "$n15_cache/source-receipts" "$n15_replay_dir"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n15-hausa-ajami-poetry-freeze--2026-12-14).

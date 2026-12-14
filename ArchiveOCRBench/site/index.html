@@ -41167,6 +41167,14 @@ true,
 "pages":40
 },
 {
+"stratum":"N15",
+"language":"Hausa",
+"script":"Arab",
+"era":"20th century",
+"kind":"Handwritten Ajami poetry",
+"pages":40
+},
+{
 "stratum":"N16",
 "language":"Armenian",
 "script":"Armn",
@@ -41577,6 +41585,19 @@ true,
 "word_f1":0.12903484798027948,
 "chars_read":26228,
 "truth_chars":35339,
+"terms_found":0,
+"terms":0
+},
+{
+"stratum":"N15",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.09424539747003015,
+"word_f1":0.002797156598488452,
+"chars_read":24455,
+"truth_chars":28786,
 "terms_found":0,
 "terms":0
 },
@@ -56726,6 +56747,10 @@ true,
 "label":"Middle East & North Africa"
 },
 {
+"id":"west_africa",
+"label":"West Africa"
+},
+{
 "id":"east_asia",
 "label":"East Asia"
 },
@@ -58209,6 +58234,40 @@ true,
 "note":"Single-manuscript sample; vowel dots omitted in reference."
 },
 {
+"id":"N15",
+"corpus":"extension",
+"status":"scored",
+"region":"west_africa",
+"region_label":"West Africa",
+"era":"1900_present",
+"era_label":"1900\u2013Present (20th\u201321st c.)",
+"period_detail":"20th century (copy undated)",
+"script":"Arabic (Ajami)",
+"languages":"Hausa",
+"kind":"Handwritten poetry",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":40,
+"countries":[
+"NG"
+],
+"place":"Northern Nigeria (Zaria)",
+"place_precision":"regional_anchor",
+"place_basis":"Ajami Handwritten Text Recognition Dataset v2 and Boston University\u2019s Infiraji catalogue connect Aliyu Namangi and the Infiraji tradition to Zaria. Coordinates follow Getty TGN 7000504. The photographed copy is undated.",
+"lon":7.7,
+"lat":11.066,
+"x":500.01,
+"y":214.52,
+"best_cloud":{
+"nes":9.42,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"both_struggle",
+"note":"Forty pages of Aliyu Namangi\u2019s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases."
+},
+{
 "id":"N16",
 "corpus":"extension",
 "status":"scored",
@@ -58450,14 +58509,14 @@ true,
 }
 ],
 "summary":{
-"captured_strata":45,
-"captured_pages":2095,
+"captured_strata":46,
+"captured_pages":2135,
 "frozen_pages":895,
-"extension_pages":1200,
+"extension_pages":1240,
 "open_gaps":0,
 "local_ready":11,
 "cloud_leads":5,
-"both_struggle":11,
+"both_struggle":12,
 "awaiting_local":18
 }
 }

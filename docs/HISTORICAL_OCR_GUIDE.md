@@ -78,6 +78,12 @@ sequence similarity and 65.89% word F1. Check names and dates against
 the scans before using the readings in a family history or dataset.
 [ArchiveOCRBench L15, measured 2026-12-14](../ArchiveProcessor/segbench-results/bench-corpus/ext-l15-gpt-6.2-sol.md).
 
+**Hausa Ajami poetry.** On 40 photographed pages of Aliyu Namangi’s
+*Infiraji 4*, GPT-6.2 Sol reached 9.42% character sequence similarity
+and 0.28% word F1. Removing combining marks raised similarity to 11.40%.
+Use a manually checked sample before relying on keyword search for similar
+material. [ArchiveOCRBench N15, measured 2026-12-14](../ArchiveProcessor/segbench-results/bench-corpus/ext-n15-gpt-6.2-sol.md).
+
 ---
 
 ## A 4-step verification workflow for historians
