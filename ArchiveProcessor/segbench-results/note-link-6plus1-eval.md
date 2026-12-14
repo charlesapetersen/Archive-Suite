@@ -203,3 +203,47 @@ The generation cap was reached on 2/44 LightOnOCR crops, 7/44 Qwen box crops, an
 | V2 all | 0/7 | 919/19,567 |
 
 The private resume directory is `~/Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-def-and-router/numbered-endnotes/eval-85f895b36/`. It holds the per-click outcomes, tile replies, oracle traces and lock logs. The cached regressions passed 18 Swift tests and 43 Python tests, with one Python skip. Public Qwen model weights were read from the verified copy on `/Volumes/Archive Test`.
+
+## Deterministic Swift follow-up
+
+The CPU replay verified the prepared PDF, Vision evidence and frozen reference hashes. It ran the Swift
+router on Vision evidence before scoring against the reference. Tile coverage uses the frozen all-page
+crop plan restricted to the routed physical pages. Strict links went through the scratch PDF writer and
+were scored after reopening the output. This follow-up used 0 Colab CU, 0 Colab calls, 0 Gemini or Claude
+calls and 0 MLX inference.
+
+| Book | Pages routed before → after | References on those pages | Exact label offered | References under a tile |
+|---|---:|---:|---:|---:|
+| 1col-1 | 0 → 176 | 0 → 7 / 7 | 0 → 2 | 0 → 7 |
+| 1col-2 | 18 → 18 | 3 → 3 / 5 | 3 → 3 | 3 → 3 |
+| 1col-3 | 166 → 282 | 0 → 1 / 1 | 0 → 1 | 0 → 1 |
+| 1col-4 | 0 → 237 | 0 → 4 / 4 | 0 → 3 | 0 → 4 |
+| 2up-1 (6IUPGATG) | 0 → 276 | 0 → 49 / 49 | 0 → 13 | 0 → 49 |
+| 2up-2 | 53 → 53 | 4 → 4 / 5 | 3 → 3 | 4 → 4 |
+| Control | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| **Pooled** | **237 → 1,042** | **7 → 68 / 71** | **6 → 25** | **7 → 68** |
+
+- **1col-1.** The Notes subsections have title-only headings and restart their numbering. The old
+  chapter matcher identified zero blocks and its single-sequence fallback kept a three-entry chain
+  beginning at 10, which failed the requirement for a sequence starting near 1. The router now offers
+  the visible numbers when assignment is unresolved. Pairing still needs evidence that ties a note to
+  the right part of the book.
+- **1col-4.** Standalone-folio parsing found just one body folio. Vision read the other folios together
+  with their running titles. The page-range matcher now reads and checks those folios, and uses the
+  actual Notes opener near the first range. The chapter fallback had rejected the title conflicts.
+- **2up-1.** The page-range path could pair clicks but supplied no numbered targets to the V2 router.
+  Each definition now offers eligible folios where a missing glyph could still be found. A repeated
+  Notes opener, matching range headers and similar OCR text identify the duplicate section. The
+  matcher uses the copy with more observed note starts for a single coherent reading order.
+- **1col-3.** A full-width prose line referring to an earlier chapter split a valid chapter at page 231.
+  Checking the surrounding line geometry kept the chapter together and routed the reference with label 9.
+
+Planned tiles increased from 3,147 to 13,689 out of 19,567 all-page tiles. The no-notes control routed
+zero pages and emitted zero links. The unchanged Vision glyphs produced 32/71 strict clicks after
+reopening, up from 10/71. Wrong clicks fell from 25/35 to 9/41. In 6IUPGATG the strict score rose from
+8/49 to 29/49. Eight clicks formerly counted as exact now go to the corresponding first line in
+the other copy. With the previously frozen alternate-copy line map, the book scores 37/49 with zero
+wrong, up from 31/49 with one wrong. Across the panel the same comparison is 33/71 → 40/71 with one
+wrong click after the fix. In that residual case, Vision read the body glyph 3 as 8 and the matcher
+sent it to the printed note 8. The wider route increases tile work if V2 inference is run. The CPU replay
+measures coverage and Vision pairing, and the model's post-fix exact-click result remains open.

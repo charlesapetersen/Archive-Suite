@@ -98,6 +98,10 @@ public enum PrintedNoteLinks {
     public static func find(in pages: [Page], unread: Set<Int> = []) -> [Link] {
         let ordered = pages.sorted { $0.index < $1.index }
         let notes = bookNotes(in: ordered, unread: unread)
+        return links(in: ordered, notes: notes)
+    }
+
+    private static func links(in ordered: [Page], notes: Endnotes?) -> [Link] {
         let local = footnoteBody(ordered, notes).flatMap { page in
             footnotes(in: page).compactMap { marker, note -> Link? in
                 guard notes?.labelsByBodyPage[page.index]?.contains(marker.label) != true else { return nil }
@@ -116,7 +120,7 @@ public enum PrintedNoteLinks {
     public static func unlinkedTargets(in pages: [Page], unread: Set<Int> = []) -> [Int: Set<Label>] {
         let ordered = pages.sorted { $0.index < $1.index }
         let notes = bookNotes(in: ordered, unread: unread)
-        let links = find(in: pages, unread: unread)
+        let links = links(in: ordered, notes: notes)
         let byIndex = Dictionary(ordered.map { ($0.index, $0) }, uniquingKeysWith: { first, _ in first })
         var linked: [Int: Set<Label>] = [:]
         for link in links {
@@ -145,8 +149,8 @@ public enum PrintedNoteLinks {
                 if !open.isEmpty { targets[page.index, default: []].formUnion(open) }
             }
         }
-        if let notes, !notes.backmatterScopes.isEmpty {
-            for (index, labels) in scopedTargets(notes.backmatterScopes) {
+        if let notes, notes.backmatterOpener != nil {
+            for (index, labels) in backmatterTargets(notes) {
                 targets[index, default: []].formUnion(labels)
             }
             return targets
@@ -187,7 +191,15 @@ public enum PrintedNoteLinks {
         let scopes = notes?.backmatterScopes ?? []
         return BackmatterRouting(startsAtPage: notes?.backmatterOpener,
                                  mappedDefinitions: scopes.reduce(0) { $0 + $1.definitions.count },
-                                 unlinkedTargets: scopedTargets(scopes))
+                                 unlinkedTargets: notes.map(backmatterTargets) ?? [:])
+    }
+
+    private static func backmatterTargets(_ notes: Endnotes) -> [Int: Set<Label>] {
+        var targets = scopedTargets(notes.backmatterScopes)
+        for (index, labels) in notes.unresolvedBackmatterTargets {
+            targets[index, default: []].formUnion(labels)
+        }
+        return targets
     }
 
     private static func scopedTargets(_ scopes: [BackmatterScope]) -> [Int: Set<Label>] {
@@ -471,6 +483,7 @@ public enum PrintedNoteLinks {
         var unknownBackmatter = false
         var backmatterOpener: Int?
         var backmatterScopes: [BackmatterScope] = []
+        var unresolvedBackmatterTargets: [Int: Set<Label>] = [:]
         /// Pages holding a per-article Notes section; their own numbers are note starts, not footnote markers.
         var notesPages: Set<Int> = []
     }
@@ -546,12 +559,12 @@ public enum PrintedNoteLinks {
 
     private static func endnotes(in pages: [Page]) -> Endnotes? {
         let (isTwoUp, logical) = splitLogicalPages(in: pages)
-        if let ranged = pageRangeEndnotes(in: pages, isTwoUp: isTwoUp, logical: logical) {
-            // W49.proc-endnote-neon-fixes (G3): only short-circuit if pageRangeEndnotes actually linked markers.
-            if !ranged.links.isEmpty { return ranged }
+        let ranged = pageRangeEndnotes(in: pages, isTwoUp: isTwoUp, logical: logical)
+        if let ranged, !ranged.links.isEmpty {
+            return ranged
         }
         if let articles = articleEndnotes(in: pages), !articles.links.isEmpty { return articles }
-        guard let opener = findBackmatterOpener(in: logical) else { return nil }
+        guard let opener = findBackmatterOpener(in: logical) else { return ranged }
         let startLogical = opener.logicalIdx
         let openerY = opener.openerY
         let startPageIndex = logical[startLogical].page.index
@@ -568,18 +581,39 @@ public enum PrintedNoteLinks {
         // Collect flat backmatter sites and chaptered blocks from logical[startLogical...].
         let backLogical = Array(logical[startLogical...])
         let preferBare = sectionPrefersBareAnchors(in: backLogical, openerY: openerY, isTwoUp: isTwoUp)
+        let flatSites = flatNoteSites(in: backLogical, openerY: openerY, isTwoUp: isTwoUp, preferBare: preferBare)
+
+        // Recognizing note starts gives the marker pass something to look for even when the
+        // document has too little evidence to assign those starts to a chapter or emit links.
+        func routeUnresolved(_ sites: [(Page, Site)], through body: [LogicalPage], in result: inout Endnotes) {
+            let labels = Set(sites.map(\.1.label).filter { $0.number != nil })
+            guard !labels.isEmpty else { return }
+            for lp in body {
+                result.labelsByBodyPage[lp.page.index, default: []].formUnion(labels)
+                result.unresolvedBackmatterTargets[lp.page.index, default: []].formUnion(labels)
+            }
+        }
 
         // Helper for single-sequence / article-wide / continuous-book-wide endnote linking.
         func linkSingleSequence() -> Endnotes {
-            var singleNotes = flatNoteSites(in: backLogical, openerY: openerY, isTwoUp: isTwoUp, preferBare: preferBare)
-            let possible = Set(singleNotes.map(\.1.label))
-            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(possible) }
+            var singleResult = result
+            let possible = Set(flatSites.map(\.1.label))
+            for lp in bodyLogical { singleResult.labelsByBodyPage[lp.page.index, default: []].formUnion(possible) }
+            let openerPage = logical[startLogical].page
+            let openerMarkers = openerPage.markers.filter { $0.label.number != nil && $0.box.maxY < openerY }
+            let openerHasBody = !openerMarkers.isEmpty || openerPage.lines.contains {
+                $0.box.minY >= 0.12 && $0.box.maxY < openerY && $0.box.width >= 0.25
+            }
             // LIS on backmatter anchors so 1 stray wrapped number ("15 May") never aborts the whole article.
-            singleNotes = longestIncreasingSites(singleNotes)
+            var singleNotes = longestIncreasingSites(flatSites)
             guard singleNotes.count >= 2,
                   let firstNum = singleNotes.first?.1.label.number, firstNum <= 3,
                   singleNotes.last?.1.label.number != nil else {
-                return result
+                routeUnresolved(flatSites, through: bodyLogical, in: &singleResult)
+                if openerHasBody {
+                    routeUnresolved(flatSites, through: [logical[startLogical]], in: &singleResult)
+                }
+                return singleResult
             }
             var markers: [(Page, Site)] = bodyLogical.flatMap { lp -> [(Page, Site)] in
                 let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
@@ -589,10 +623,7 @@ public enum PrintedNoteLinks {
                 }
             }
             // Include markers above the opener heading on the opener logical page itself.
-            let openerPage = logical[startLogical].page
-            markers += openerPage.markers
-                .filter { $0.label.number != nil && $0.box.maxY < openerY }
-                .map { (openerPage, $0) }
+            markers += openerMarkers.map { (openerPage, $0) }
 
             let bodyNums = Set(markers.compactMap(\.1.label.number))
             singleNotes = interpolateMissingAnchors(in: singleNotes, bodyLabels: bodyNums)
@@ -600,19 +631,20 @@ public enum PrintedNoteLinks {
             let inRange = markers.filter { targets[$0.1.label] != nil }
             let matched = resolveBodyMarkersLIS(inRange)
             let accepted = matched.count >= 2 && matched.count * 2 >= inRange.count ? matched : []
-            result.links += accepted.compactMap { page, marker -> Link? in
+            singleResult.links += accepted.compactMap { page, marker -> Link? in
                 targets[marker.label].map { link(marker, page, $0.1, $0.0) }
             }
-            let scope = BackmatterScope(bodyPages: Set(bodyLogical.map(\.page.index)).sorted(),
+            let bodyPages = bodyLogical.map(\.page.index) + (openerHasBody ? [openerPage.index] : [])
+            let scope = BackmatterScope(bodyPages: Set(bodyPages).sorted(),
                                         definitions: Set(targets.keys),
                                         linked: accepted.map { ($0.0.index, $0.1.label) })
-            var singleResult = result
             singleResult.backmatterScopes = [scope]
             return singleResult
         }
 
         if chapters.isEmpty {
-            return linkSingleSequence()
+            let single = linkSingleSequence()
+            return single.links.isEmpty ? ranged ?? single : single
         }
 
         var blocks = noteBlocks(in: backLogical, openerY: openerY, isTwoUp: isTwoUp, chapters: chapters, preferBare: preferBare)
@@ -622,15 +654,7 @@ public enum PrintedNoteLinks {
         if blocks.isEmpty || isContinuousAcrossBlocks(blocks) {
             let singleAttempt = linkSingleSequence()
             if !singleAttempt.links.isEmpty { return singleAttempt }
-            if blocks.isEmpty { result.backmatterScopes = singleAttempt.backmatterScopes }
-        }
-
-        guard !blocks.isEmpty else {
-            let labels = Set(backLogical.flatMap { lp in
-                lp.page.lines.compactMap { anchor($0, in: lp.page, allowRaised: false)?.label }
-            })
-            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(labels) }
-            return result
+            if blocks.isEmpty { return ranged ?? singleAttempt }
         }
 
         // Clean each backmatter block with LIS so 1 OCR glitch never nukes an 80-note chapter.
@@ -685,11 +709,8 @@ public enum PrintedNoteLinks {
         )
 
         if aligned.isEmpty {
-            let labels = Set(backLogical.flatMap { lp in
-                lp.page.lines.compactMap { anchor($0, in: lp.page, allowRaised: false)?.label }
-            })
-            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(labels) }
-            return result
+            routeUnresolved(flatSites + blocks.flatMap(\.sites), through: bodyLogical, in: &result)
+            return ranged ?? result
         }
 
         for (ci, bi) in aligned {
@@ -700,7 +721,10 @@ public enum PrintedNoteLinks {
             let possible = Set(notes.map(\.1.label))
             for lp in slice { result.labelsByBodyPage[lp.page.index, default: []].formUnion(possible) }
             guard !notes.isEmpty,
-                  let firstNum = notes.first?.1.label.number, firstNum <= 3 else { continue }
+                  let firstNum = notes.first?.1.label.number, firstNum <= 3 else {
+                routeUnresolved(notes, through: slice, in: &result)
+                continue
+            }
             let targets = Dictionary(notes.map { ($0.1.label, $0) }, uniquingKeysWith: { first, _ in first })
             let inRange = markers.filter { targets[$0.1.label] != nil }
             let matched = resolveBodyMarkersLIS(inRange)
@@ -722,7 +746,13 @@ public enum PrintedNoteLinks {
                                                           definitions: Set(targets.keys),
                                                           linked: accepted.map { ($0.0.index, $0.1.label) }))
         }
-        return result
+        let alignedChapters = Set(aligned.map(\.0))
+        let alignedBlocks = Set(aligned.map(\.1))
+        let unmatchedSites = blocks.indices.filter { !alignedBlocks.contains($0) }.flatMap { blocks[$0].sites }
+        let unmatchedBody = chapterPageSlices.indices.filter { !alignedChapters.contains($0) }
+            .flatMap { chapterPageSlices[$0] }
+        routeUnresolved(unmatchedSites, through: unmatchedBody, in: &result)
+        return result.links.isEmpty ? ranged ?? result : result
     }
 
     /// W52.proc-note-link-def-and-router: a journal issue or an edited volume in which each piece ends with its
@@ -995,7 +1025,7 @@ public enum PrintedNoteLinks {
             for i in lines.indices {
                 let line = lines[i]
                 guard (0.06...0.52).contains(line.box.minY), isolated(i, in: lines) else { continue }
-                if let (key, title) = sectionHeading(line.text) {
+                if let (key, title) = sectionHeading(line.text), !insideProse(i, in: lines) {
                     let fullTitle = title.isEmpty ? nextTitleLines(after: i, in: lines, medianHeight: medH) : title
                     return Chapter(key: key, title: fullTitle, startLogical: offset, isBareNumberOpener: false)
                 }
@@ -1013,6 +1043,25 @@ public enum PrintedNoteLinks {
                 }
             }
             return nil
+        }
+    }
+
+    /// Loose line spacing can make every line of a paragraph pass the isolation test.
+    /// A full-width line on the same baseline grid as the prose above and below it
+    /// can start with "Chapter Four" while continuing the surrounding paragraph.
+    private static func insideProse(_ index: Int, in lines: [Line]) -> Bool {
+        guard index >= 2, index + 2 < lines.count else { return false }
+        let row = lines[index].box
+        let neighbors = [lines[index - 2].box, lines[index - 1].box,
+                         lines[index + 1].box, lines[index + 2].box]
+        guard row.width >= 0.45,
+              neighbors.allSatisfy({ abs($0.minX - row.minX) <= 0.025 }),
+              neighbors[1...2].allSatisfy({ abs($0.maxX - row.maxX) <= 0.05 })
+        else { return false }
+        let step = (neighbors[3].midY - neighbors[0].midY) / 4
+        return step > 0 && neighbors.enumerated().allSatisfy { i, box in
+            let offset = CGFloat(i < 2 ? i - 2 : i - 1)
+            return abs(box.midY - row.midY - offset * step) <= step * 0.22
         }
     }
 
@@ -1223,6 +1272,14 @@ public enum PrintedNoteLinks {
     /// W49.proc-endnote-links-recovery + W49.proc-endnote-neon-fixes: align backmatter endnotes
     /// organized by running page-range headers ("Notes to pp. 8–11") using per-page folios,
     /// interpolated garbled headers, 2-col backmatter splitting, ±1 folio slack, and gap interpolation.
+    private struct RangedNote {
+        let logicalIndex: Int
+        let range: ClosedRange<Int>
+        let page: Page
+        let site: Site
+        let observed: Bool
+    }
+
     private static func pageRangeEndnotes(
         in pages: [Page],
         isTwoUp: Bool,
@@ -1232,146 +1289,201 @@ public enum PrintedNoteLinks {
 
         // P0.1: scan from logical.count / 5 (not / 2) so notes starting before 50% are never sliced off.
         let scanStart = max(1, logical.count / 5)
-        var rangedPages: [(logicalIdx: Int, range: ClosedRange<Int>)] = []
+        var rangeByIndex: [Int: ClosedRange<Int>] = [:]
         for idx in scanStart..<logical.count {
             let p = logical[idx].page
             let topLines = p.lines.filter { $0.box.minY < 0.14 }
             if let rng = topLines.compactMap({ notesPageRange($0.text) }).first {
-                rangedPages.append((idx, rng))
+                rangeByIndex[idx] = rng
             }
         }
-        guard rangedPages.count >= 3, let firstRanged = rangedPages.first else { return nil }
+        let rangedIndices = rangeByIndex.keys.sorted()
+        guard rangedIndices.count >= 3, let firstRanged = rangedIndices.first else { return nil }
 
-        var backStart = firstRanged.logicalIdx
-        if backStart > 0 {
-            let prev = logical[backStart - 1].page
-            if prev.lines.contains(where: { isOpenerHeading($0.text) }) {
-                backStart -= 1
+        func notesHeadingIndex(beforeOrAt first: Int) -> Int? {
+            (max(scanStart, first - 2)...first).reversed().first { index in
+                let lines = logical[index].page.lines
+                return lines.indices.contains { i in
+                    let line = lines[i]
+                    return line.box.minY >= 0.10 && isOpenerHeading(line.text) && isolatedOpener(i, in: lines)
+                }
             }
         }
+        let backStart = notesHeadingIndex(beforeOrAt: firstRanged) ?? firstRanged
         let bodyLogical = Array(logical[..<backStart])
 
         // R1: collect per-page known folios and global fallback offset.
-        let knownFolios: [(slot: Int, folio: Int)] = bodyLogical.compactMap { lp in
+        let printedFolios: [(slot: Int, folio: Int)] = bodyLogical.compactMap { lp in
             pageFolio(in: lp.page).map { (lp.slot, $0) }
         }
-        let diffs = knownFolios.map { $0.folio - $0.slot }.sorted()
+        let diffs = printedFolios.map { $0.folio - $0.slot }.sorted()
         guard diffs.count >= 5 else { return nil }
         let globalOffset = diffs[diffs.count / 2]
         let agreeing = diffs.filter { abs($0 - globalOffset) <= 1 }.count
         guard agreeing * 5 >= diffs.count * 2 else { return nil }
 
-        // Compute per-page folio using printed folio directly when sane, else nearest known folio's local offset.
+        // A misread folio cannot corroborate its own offset. Outside the dominant run,
+        // require neighbouring folios to support a local change (for example after a plate).
+        let knownFolios = printedFolios.filter { candidate in
+            let offset = candidate.folio - candidate.slot
+            if abs(offset - globalOffset) <= 2 { return true }
+            return printedFolios.filter { other in
+                other.slot != candidate.slot && abs(other.slot - candidate.slot) <= 8 &&
+                    abs(other.folio - other.slot - offset) <= 1
+            }.count >= 2
+        }
         func resolvedFolio(for lp: LogicalPage) -> Int {
-            let nearest = knownFolios.min(by: { abs($0.slot - lp.slot) < abs($1.slot - lp.slot) })
-            if let printed = pageFolio(in: lp.page) {
-                // Guard against OCR misread folio (e.g. 5000 on p.10) by checking neighbors if available.
-                if let nearest,
-                   abs((printed - lp.slot) - (nearest.folio - nearest.slot)) <= 12 {
-                    return printed
-                }
-                if abs((printed - lp.slot) - globalOffset) <= 12 {
-                    return printed
-                }
-            }
-            if let nearest {
-                return lp.slot + (nearest.folio - nearest.slot)
-            }
-            return lp.slot + globalOffset
+            let nearest = knownFolios.min { abs($0.slot - lp.slot) < abs($1.slot - lp.slot) }
+            return lp.slot + (nearest.map { $0.folio - $0.slot } ?? globalOffset)
         }
 
         // Collect all body marker numbers for gap interpolation.
         let allBodyMarkerNums = Set(bodyLogical.flatMap { $0.page.markers.compactMap(\.label.number) })
 
-        // R2: build rangeByIdx with interpolation for missing/garbled running headers.
-        let rangeByIdx = Dictionary(uniqueKeysWithValues: rangedPages.map { ($0.logicalIdx, $0.range) })
-        let sortedRangedIdx = rangedPages.map(\.logicalIdx).sorted()
+        func section(start: Int) -> Range<Int> {
+            let end = logical.indices.dropFirst(start + 1).first { idx in
+                let lines = logical[idx].page.lines
+                return lines.indices.contains { i in
+                    let line = lines[i]
+                    return line.box.minY < 0.35 && isStopSectionHeading(line.text) && isolated(i, in: lines)
+                } || (rangeByIndex[idx] == nil && notesHeadingIndex(beforeOrAt: idx) == idx)
+            } ?? logical.count
+            return start..<end
+        }
 
-        let backSlice = Array(logical[backStart...])
-        let preferBare = sectionPrefersBareAnchors(in: backSlice, openerY: 0, isTwoUp: isTwoUp)
-
-        var backAnchors: [(logicalIdx: Int, range: ClosedRange<Int>, page: Page, site: Site, ordinal: Int)] = []
-        var ordinal = 0
-        for idx in backStart..<logical.count {
-            let p = logical[idx].page
-            if idx > backStart, p.lines.contains(where: {
-                $0.box.minY < 0.35 && isStopSectionHeading($0.text)
-            }) {
-                break
-            }
-            let rng: ClosedRange<Int>
-            if let explicit = rangeByIdx[idx] {
-                rng = explicit
-            } else if idx == backStart, let firstRng = rangeByIdx[firstRanged.logicalIdx] {
-                rng = 1...firstRng.upperBound
-            } else if let prevIdx = sortedRangedIdx.last(where: { $0 < idx }),
-                      let nextIdx = sortedRangedIdx.first(where: { $0 > idx }),
-                      let prevRng = rangeByIdx[prevIdx],
-                      let nextRng = rangeByIdx[nextIdx],
-                      prevRng.upperBound <= nextRng.lowerBound + 2 {
-                // R2: interpolate garbled/missing running header between prev and next ranged pages.
-                let lo = min(prevRng.upperBound, nextRng.lowerBound)
-                let hi = max(prevRng.upperBound, nextRng.lowerBound)
-                rng = lo...hi
-            } else {
-                continue
-            }
-            // R5: on 1-up books whose backmatter Notes are 2-column, split columns before extracting anchors!
-            let cols = isTwoUp ? [p] : splitColumnsSafe(in: p)
-            for col in cols {
-                let rawSites = backmatterAnchors(in: col, fromY: 0.08, preferBare: preferBare).map { (p, $0) }
-                let interp = interpolateMissingAnchors(in: rawSites, bodyLabels: allBodyMarkerNums)
-                for (_, site) in interp {
-                    backAnchors.append((idx, rng, p, site, ordinal))
-                    ordinal += 1
+        func anchors(in section: Range<Int>) -> [RangedNote] {
+            let indices = rangedIndices.filter { section.contains($0) }
+            guard let first = indices.first, let firstRange = rangeByIndex[first] else { return [] }
+            let preferBare = sectionPrefersBareAnchors(in: Array(logical[section]), openerY: 0, isTwoUp: isTwoUp)
+            return section.flatMap { idx -> [RangedNote] in
+                let p = logical[idx].page
+                let rng: ClosedRange<Int>
+                if let explicit = rangeByIndex[idx] {
+                    rng = explicit
+                } else if idx < first {
+                    rng = 1...firstRange.upperBound
+                } else if let prev = indices.last(where: { $0 < idx }).flatMap({ rangeByIndex[$0] }),
+                          let next = indices.first(where: { $0 > idx }).flatMap({ rangeByIndex[$0] }),
+                          prev.upperBound <= next.lowerBound + 2 {
+                    // Interpolate only inside this copy of the section.
+                    rng = min(prev.upperBound, next.lowerBound)...max(prev.upperBound, next.lowerBound)
+                } else {
+                    return []
+                }
+                let cols = isTwoUp ? [p] : splitColumnsSafe(in: p)
+                return cols.flatMap { col in
+                    let header = col.lines.first { $0.box.minY < 0.14 && notesPageRange($0.text) != nil }
+                    let raw = backmatterAnchors(in: col, fromY: header?.box.maxY ?? 0.08, preferBare: preferBare)
+                        .filter { $0.label.number != nil }.map { (p, $0) }
+                    return interpolateMissingAnchors(in: raw, bodyLabels: allBodyMarkerNums).map { _, site in
+                        RangedNote(logicalIndex: idx, range: rng, page: p, site: site,
+                                   observed: raw.contains { $0.1 == site })
+                    }
                 }
             }
+        }
+
+        let original = section(start: backStart)
+        let originalRanged = rangedIndices.filter { original.contains($0) }
+        guard originalRanged.count >= 3 else { return nil }
+        var backAnchors = anchors(in: original)
+        // A repeated range alone can be a range shared by adjacent note pages. Require a
+        // separate Notes opener, aligned ranges, and matching OCR across the whole copy.
+        for index in rangedIndices where index >= original.upperBound && rangeByIndex[index] == rangeByIndex[firstRanged] {
+            guard let start = notesHeadingIndex(beforeOrAt: index), start >= original.upperBound,
+                  start < index else { continue }
+            let copy = section(start: start)
+            let offset = start - original.lowerBound
+            guard originalRanged.filter({ copy.contains($0 + offset) &&
+                      rangeByIndex[$0] == rangeByIndex[$0 + offset] }).count * 5 >= originalRanged.count * 4,
+                  equivalentNotesCopies(original, copy, in: logical) else { continue }
+            let candidate = anchors(in: copy)
+            // Keep one complete reading order. Prefer the copy with more observed note starts.
+            func visibleStarts(_ notes: [RangedNote]) -> Int {
+                Set(notes.filter(\.observed).map { [$0.logicalIndex, $0.site.label.number ?? 0] }).count
+            }
+            if visibleStarts(candidate) > visibleStarts(backAnchors) { backAnchors = candidate }
         }
         guard !backAnchors.isEmpty else { return nil }
 
         var result = Endnotes(startsAtPage: logical[backStart].page.index)
+        result.backmatterOpener = result.startsAtPage
+        var candidatePages = Array(repeating: Set<Int>(), count: backAnchors.count)
+        var pairedPages = Array(repeating: Set<Int>(), count: backAnchors.count)
         var lastPageMaxOrdinal = -1
         for lp in bodyLogical {
             let folio = resolvedFolio(for: lp)
             guard folio >= 1 else { continue }
-            var covering = backAnchors.filter { $0.range.contains(folio) }
+            var covering = backAnchors.indices.filter { backAnchors[$0].range.contains(folio) }
             if covering.isEmpty {
                 // R3: ±1 folio slack when a publisher running-head has a 1-page gap.
-                covering = backAnchors.filter { ($0.range.lowerBound - 1)...($0.range.upperBound + 1) ~= folio }
+                covering = backAnchors.indices.filter {
+                    let range = backAnchors[$0].range
+                    return (range.lowerBound - 1)...(range.upperBound + 1) ~= folio
+                }
             }
             guard !covering.isEmpty else { continue }
-            result.labelsByBodyPage[lp.page.index, default: []].formUnion(covering.map(\.site.label))
+            result.labelsByBodyPage[lp.page.index, default: []].formUnion(covering.map { backAnchors[$0].site.label })
+            for ordinal in covering { candidatePages[ordinal].insert(lp.page.index) }
             let cutoff = footnoteStart(in: lp.page).map { lp.page.lines[$0].box.minY } ?? 1
             let bodyMarkers = lp.page.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }
             guard !bodyMarkers.isEmpty else { continue }
+            let markersByLabel = Dictionary(grouping: bodyMarkers, by: \.label)
+            let definitionsByLabel = Dictionary(grouping: covering) { backAnchors[$0].site.label }
 
             var candidates: [(marker: Site, page: Page, site: Site, ordinal: Int)] = []
             var runningMinOrd = lastPageMaxOrdinal
             for m in bodyMarkers {
-                let hits = covering.filter { $0.site.label == m.label }
-                if hits.count == 1, let hit = hits.first {
-                    candidates.append((m, hit.page, hit.site, hit.ordinal))
-                    if hit.ordinal > runningMinOrd { runningMinOrd = hit.ordinal }
-                } else if hits.count > 1 {
+                guard let hits = definitionsByLabel[m.label] else { continue }
+                let ordinal: Int?
+                if hits.count == 1 {
+                    // A single printed definition cannot choose between two plausible glyphs.
+                    guard markersByLabel[m.label]?.count == 1 else { continue }
+                    ordinal = hits.first
+                } else {
                     // R3: disambiguate boundary-folio overlap / mid-page chapter restart by ordinal monotonicity.
-                    let after = hits.filter { $0.ordinal > runningMinOrd }
-                    if let best = after.min(by: { $0.ordinal < $1.ordinal }) {
-                        candidates.append((m, best.page, best.site, best.ordinal))
-                        runningMinOrd = best.ordinal
-                    }
+                    ordinal = hits.first { $0 > runningMinOrd }
                 }
+                guard let ordinal else { continue }
+                let hit = backAnchors[ordinal]
+                candidates.append((m, hit.page, hit.site, ordinal))
+                runningMinOrd = max(runningMinOrd, ordinal)
             }
             guard !candidates.isEmpty else { continue }
             // R4: LIS over backmatter ordinal so 1 skewed/misread marker never nukes the whole half-page.
             let kept = longestIncreasingByOrdinal(candidates)
             for item in kept {
                 result.links.append(link(item.marker, lp.page, item.site, item.page))
+                pairedPages[item.ordinal].insert(lp.page.index)
             }
             if let mx = kept.map(\.ordinal).max() {
                 lastPageMaxOrdinal = max(lastPageMaxOrdinal, mx)
             }
         }
+        // A range identifies candidate folios, so a click on one folio cannot rule out a
+        // missing glyph on the other folios. Keep those candidates available to the router.
+        result.backmatterScopes = backAnchors.indices.map { ordinal in
+            BackmatterScope(bodyPages: candidatePages[ordinal].subtracting(pairedPages[ordinal]).sorted(),
+                            definitions: [backAnchors[ordinal].site.label], linked: [])
+        }
         return result
+    }
+
+    private static func equivalentNotesCopies(_ original: Range<Int>, _ copy: Range<Int>,
+                                              in logical: [LogicalPage]) -> Bool {
+        guard abs(original.count - copy.count) <= 1 else { return false }
+        func words(in index: Int) -> Set<String> {
+            Set(logical[index].page.lines.flatMap { titleKey($0.text).split(separator: " ") }
+                .filter { $0.count >= 3 }.map(String.init))
+        }
+        let pairs = zip(original, copy)
+        let corroborated = pairs.filter { first, second in
+            let a = words(in: first)
+            let b = words(in: second)
+            let inCommon = a.intersection(b).count
+            return inCommon >= 12 && inCommon * 5 >= max(a.count, b.count) * 3
+        }.count
+        return corroborated * 5 >= original.count * 4
     }
 
     private static func longestIncreasingByOrdinal(
@@ -1429,7 +1541,19 @@ public enum PrintedNoteLinks {
             guard let n = Int(trimmed), (1...9999).contains(n), String(n) == trimmed else { return nil }
             return n
         }
-        return candidates.count == 1 ? candidates.first : nil
+        if candidates.count == 1 { return candidates.first }
+        guard candidates.isEmpty else { return nil }
+        // Vision may keep the folio and the running title in one line. Use only a
+        // number at a line edge high on the page, and validate it against the folio run.
+        for line in page.lines.prefix(while: { $0.box.minY < 0.14 }) {
+            let text = line.text.trimmingCharacters(in: .whitespaces)
+            let match = text.wholeMatch(of: #/([1-9][0-9]{0,3})\s+\p{L}[^0-9]*/#)
+                ?? text.wholeMatch(of: #/([1-9][0-9]{0,3})\s*[/|]\s*\p{L}[^0-9]*/#)
+            if let match, let folio = Int(match.1) { return folio }
+            if let match = text.wholeMatch(of: #/[^0-9]*\p{L}\s+(?:[/|]\s*)?([1-9][0-9]{0,3})/#),
+               let folio = Int(match.1) { return folio }
+        }
+        return nil
     }
 
     /// W49.proc-endnote-neon-fixes (A1): section-level style voting between strict ("1. Text")

@@ -169,6 +169,17 @@ note 2 in the second. The router now keeps the chapter boundaries from the Notes
 nine-page book routes the three candidate pages in chapter 2 and retains all five baseline links.
 The untouched-book measurement remains open under W52.proc-note-link-def-and-router.
 
+## FIXED in printed endnote routing and pairing (2026-12-14)
+
+The numbered-endnote router lost usable note starts when chapter assignment failed or when the matcher
+used printed page ranges. The router now offers visible numbers even when chapter assignments are
+unresolved. It also reads folios attached to running titles and uses those folios to route to
+page-range endnotes. The matcher checks unexpected folios against their neighbours and uses one
+corroborated copy of a repeated Notes section, preferring the copy with more readable starts. It also
+checks the surrounding lines before taking a prose mention of a chapter as a new heading.
+[Cached Vision replay](segbench-results/note-link-6plus1-eval.md#deterministic-swift-follow-up)
+(accepted: fixed in W52.proc-note-link-def-and-router)
+
 ## Experimental LoRA-400 boxes miss printed note glyphs (2026-12-06)
 
 The cached model found 98/98 labels on the right page. With the corrected matcher, its raw boxes produced 86 wrong clicks and zero exact links on the scored pages. The development scorer's same-page/off-page check can count a misplaced click with the wrong note destination as correct. The follow-up uses exact click and destination scoring and tests high-resolution glyph recovery. [Localization plan](../execution-plans/items/W52.proc-note-link-vlm-localize.md) (queued: W52.proc-note-link-vlm-localize)
