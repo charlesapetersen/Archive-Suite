@@ -890,3 +890,43 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e12_republican_gazette.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e12-republican-chinese-gazette-freeze--2026-12-14).
+
+### L13 — Buenos Aires scientific periodical (1893)
+
+Forty full-page scans from volume I of Eduardo Ladislao Holmberg's
+*Revista del Jardín Zoológico de Buenos Ayres*. The draw takes ten
+pages apiece from the January through April 1893 issues. The printed
+folios are 5–14, 46–55, 78–87 and 112–121. They include municipal
+regulations, site reports, scientific prose, chemical analyses and
+zoological inventories. Eight pages contain tables, of which four
+are predominantly inventory tables.
+[Academy catalogue](https://repositorio.anh.org.ar/handle/anh/15) ·
+[Volume and imprint](https://es.wikisource.org/wiki/Revista_del_Jard%C3%ADn_Zool%C3%B3gico_de_Buenos_Ayres/Tomo_I).
+
+The Academia Nacional de la Historia de la República Argentina supplied
+the facsimiles to Commons, which marks them public domain.
+The validated Spanish Wikisource references carry CC BY-SA 4.0.
+Credit contributors through the pinned per-page revisions. The references
+preserve historical spellings, printed folios, five printed footnotes,
+and table text in row order. Formatting rules and line-wrap hyphens
+represented as soft hyphens are removed.
+[Issue I rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1194438577) ·
+[Issue II rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1078554119) ·
+[Issue III rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1078554214) ·
+[Issue IV rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1250772037) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+The private cache holds the four pinned PDFs, validated revision
+receipts, and rights records. Each [manifest row](manifest-ext-v1.jsonl)
+records the scanned page number, printed folio, licensed sources, and
+SHA-256 digests for the PDF, 1,900-pixel-long-edge scan and UTF-8
+reference. With Poppler 26.07.0, Pillow and mwparserfromhell installed,
+reconstruct from the repository root with
+
+```bash
+l13_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l13"
+python3 ArchiveProcessor/scripts/segbench/corpus/l13_buenos_ayres.py \
+  "$l13_cache/source-receipts" "$l13_cache/extension-v1/kept/L13"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l13-buenos-aires-periodical-freeze--2026-12-14).

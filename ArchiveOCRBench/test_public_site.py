@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_120)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_015)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_160)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_055)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -336,6 +336,15 @@ class PublicPageTests(unittest.TestCase):
                            if row["stratum"] == "E12" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(gazette_sol["pages"], 40)
         self.assertGreaterEqual(gazette["best_cloud"]["nes"], round(100 * gazette_sol["nes"], 2))
+        buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
+        self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
+                          buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
+                         (40, "extension", "south_america", "1750_1900", "print", ["AR"]))
+        self.assertEqual(buenos_aires["place"], "Buenos Aires, Argentina")
+        buenos_aires_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                                if row["stratum"] == "L13" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(buenos_aires_sol["pages"], 40)
+        self.assertGreaterEqual(buenos_aires["best_cloud"]["nes"], round(100 * buenos_aires_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

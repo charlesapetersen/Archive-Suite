@@ -137,7 +137,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
-                        choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E12', 'E13', 'E15', 'L10',
+                        choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E12', 'E13', 'E15',
+                                 'L10', 'L13',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N16', 'N20', 'N21',
                                  'N23', 'N25', 'N27', 'N28'),
                         default='N7')

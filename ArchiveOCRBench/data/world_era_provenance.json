@@ -211,6 +211,13 @@
       "precision": "provenance",
       "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
     },
+    "L13": {
+      "lon": -58.383,
+      "lat": -34.6,
+      "place": "Buenos Aires, Argentina",
+      "precision": "provenance",
+      "basis": "The 1893 volume gives Buenos Ayres as the place of publication. The pin uses the Argentine geographic institute's city coordinates as listed by UNGEGN."
+    },
     "N7": {
       "lon": 139.6917,
       "lat": 35.6895,
