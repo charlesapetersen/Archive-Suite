@@ -26,7 +26,8 @@ def extension_pages(stratum):
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            suffix = '.jpg' if stratum == 'E5' or (stratum == 'N8' and row['page_id'] == 'farman-001') else '.png'
+            is_jpeg = stratum in ('E1', 'E5') or (stratum == 'N8' and row['page_id'] == 'farman-001')
+            suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
 
@@ -102,13 +103,20 @@ def report(rows, stratum, cache):
         text = (sol.gateway.G.parsed(reply) or {}).get('text') or ''
         joined = ''.join(text.split())
         page = row['page_id']
+        reference = truth.read_text()
+        # The Bodleian edition transcribes long s as ordinary s. Keep f distinct.
+        if stratum == 'E1':
+            reference, text = reference.replace('ſ', 's'), text.replace('ſ', 's')
         scored.append({'page': page, 'ok': bool(text), 'chars': len(joined),
                        'terms': sum(term in joined for target, term in terms if target == page),
-                       **score.score(truth.read_text(), text, 'extension-v1')})
+                       **score.score(reference, text, 'extension-v1')})
     result = score.aggregate(scored)
     times = [reply['seconds'] for reply in receipts]
+    setting = 'Panel prompt, low effort'
+    if stratum == 'E1':
+        setting += ', long s scored as s'
     row = {'stratum': stratum, 'reader': 'GPT-6.2 Sol (Codex subscription)',
-           'setting': 'Panel prompt, low effort', 'pages': result['n'], 'with_text': result['ok'],
+           'setting': setting, 'pages': result['n'], 'with_text': result['ok'],
            'nes': result['nes'], 'word_f1': result['word_f1'],
            'chars_read': sum(page['chars'] for page in scored),
            'truth_chars': sum(row['truth_chars'] for row, _, _ in rows),
@@ -126,7 +134,8 @@ def report(rows, stratum, cache):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('run', 'report'))
-    parser.add_argument('--stratum', choices=('E4', 'E5', 'N7', 'E6', 'E7', 'N8', 'E8', 'E9', 'N9', 'L10'), default='N7')
+    parser.add_argument('--stratum', choices=('E1', 'E4', 'E5', 'N7', 'E6', 'E7', 'N8', 'E8', 'E9', 'N9', 'L10'),
+                        default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':
         raise SystemExit('This runner requires exact gpt-6.2-sol with low effort.')
