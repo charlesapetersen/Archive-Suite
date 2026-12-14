@@ -1794,3 +1794,43 @@ and footnote markers omitted. Check all 80 digests against
 `manifest-ext-v1.jsonl`. The
 [subscription runner](../../scripts/segbench/corpus/n7_sol.py)
 can score the frozen pages offline from the saved replies.
+
+### L17 — isiXhosa newspaper print from Qonce (1884–1885)
+
+L17 covers 40 complete interior newspaper pages from 35 issues of
+*Imvo Zabantsundu*, published in Qonce (then King William’s Town).
+It uses the Cory Library facsimiles and the converted text of the
+IsiXhosa Intellectual Traditions Digital Archive (Jacques P. de Wet,
+Amandla Ngwendu and Jonathan Schoots), both curated by the Five Hundred
+Year Archive on EMANDULO. The source records specify CC BY-NC-ND 4.0.
+The evaluation used working copies and publishes the source identifiers,
+hashes and scores. Accessed 2026-12-14. [EMANDULO collection](https://emandulo.apc.uct.ac.za/metadata/Imvo/index.html) ·
+[IsiXIT project method](https://aclanthology.org/2023.rail-1.7/) ·
+[Licence](https://creativecommons.org/licenses/by-nc-nd/4.0/).
+
+Each row pins both PDF digests, the scan frame, the page rectangle in that
+frame, the reference PDF page, and the boundaries used to read the five
+reference columns. The 3 June 1885 text PDF has the two interior folios in
+reverse order. The manifest identifies them by printed folio and points to
+the matching reference PDF page. The reference retains advertisements,
+notices and incidental English along with the isiXhosa text. The long side
+of each input is 2,400 pixels. The facsimiles show uneven exposure and
+sometimes bleed-through. The text edition may also preserve or introduce
+spacing and spelling discrepancies.
+
+To reconstruct the evaluation inputs, download each distinct issue pair
+using the manifest’s `image_url` and `reference_url` without their page
+fragments. Save the PDFs as `source/<issue_date>-scan.pdf` and
+`source/<issue_date>-reference.pdf` under the scratch directory. Use
+Poppler 26.07.0 and Pillow 13.0.0 to reproduce the renders and check all
+80 frozen file digests.
+
+```sh
+stage=/tmp/w52-wave5a-africa3-stage
+corpus=ArchiveProcessor/scripts/segbench/corpus
+python3 "$corpus/l17_imvo_newspaper.py" \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l17-qonce-isixhosa-newspaper-freeze--2026-12-14) ·
+[Sol measurement card](ext-l17-gpt-6.2-sol.md).

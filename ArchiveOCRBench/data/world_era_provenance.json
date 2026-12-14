@@ -288,6 +288,13 @@
       "precision": "provenance",
       "basis": "The 1916–1917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates."
     },
+    "L17": {
+      "lon": 27.4,
+      "lat": -32.8833,
+      "place": "Qonce, South Africa",
+      "precision": "provenance",
+      "basis": "The Imvo Zabantsundu masthead and the archive catalogue give King William’s Town, now Qonce, as the place of publication. Getty Thesaurus of Geographic Names record 1093231 supplies the city coordinates."
+    },
     "L27": {
       "lon": 24.93545,
       "lat": 60.16952,

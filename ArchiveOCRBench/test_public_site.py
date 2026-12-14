@@ -349,6 +349,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((swahili_score["pages"], swahili_score["setting"]),
                          (40, "Historical Swahili body text prompt, low effort"))
         self.assertEqual(swahili["best_cloud"]["nes"], round(100 * swahili_score["nes"], 2))
+        imvo = next(row for row in world_era["items"] if row["id"] == "L17")
+        self.assertEqual((imvo["pages"], imvo["corpus"], imvo["region"], imvo["era"],
+                          imvo["medium"], imvo["countries"], imvo["place"], imvo["place_precision"]),
+                         (40, "extension", "southern_africa", "1750_1900", "newspaper", ["ZA"],
+                          "Qonce, South Africa", "provenance"))
+        imvo_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                             if row["stratum"] == "L17")
+        self.assertEqual((imvo_coverage["language"], imvo_coverage["script"], imvo_coverage["pages"]),
+                         ("isiXhosa", "Latin", 40))
+        imvo_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                       if row["stratum"] == "L17")
+        self.assertEqual((imvo_score["pages"], imvo_score["setting"]),
+                         (40, "isiXhosa newspaper column prompt, low effort"))
+        self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_score["nes"], 2))
         helsinki = next(row for row in world_era["items"] if row["id"] == "L27")
         self.assertEqual((helsinki["pages"], helsinki["corpus"], helsinki["region"], helsinki["era"],
                           helsinki["medium"], helsinki["countries"], helsinki["place"], helsinki["place_precision"]),
