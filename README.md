@@ -52,6 +52,8 @@ The [five-minute Quick Start](docs/QUICK_START.md) uses a small Library of Congr
 to make a searchable PDF, open it in Reader and cite it in Notes.
 The [showcase mini-archives](docs/showcase-mini-archives/README.md) add Civil War correspondence,
 French constitutional dates, and a footnoted historical essay with a starter Notes library.
+For help choosing a reader for historical print, handwriting, newspapers, tables, or non-Latin
+scripts, see [Reading Historical Sources with AI](docs/HISTORICAL_OCR_GUIDE.md).
 
 ## Bring an existing archive
 

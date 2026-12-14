@@ -54,6 +54,8 @@ Keep the 895-page baseline frozen. For each candidate, record the holding instit
 
 ## Pass 2 · Zero-audit external benchmarks (2026-12-13)
 
+> **Model-vintage caveat (owner, 2026-12-13):** Published external benchmarks typically lag frontier models by **6–18 months** (e.g., CHURRO-DS and KITAB-Bench evaluated 2025 Gemini 2.5 / GPT-4-era models; GlotOCR Bench, METATR, and WildHandBench evaluated early/mid-2026 Gemini 3.1 / GPT-4.1-era models). Frontier models in late 2026 (Gemini 4, Claude 5.5, GPT-6.2) have improved substantially on many of these tasks. **Do not treat external benchmarks' absolute accuracy figures as current frontier ceilings.** Borrow their *durable failure taxonomies, script-risk flags, and evaluation designs*, and rely on `ArchiveOCRBench` to measure today's frontier and Mac-local routes directly.
+
 The benchmarks below are surveyed specifically for **zero-audit borrowing**: we do **not** import their images into `ArchiveOCRBench`, so no license clearing or CHURRO-DS hash audit is required. Instead, we borrow their published findings, failure taxonomies, script-coverage maps, and evaluation ideas (with citation) to strengthen Archive Processor's intake wizard, user guidance, and `ArchiveOCRBench` design.
 
 | Benchmark | Scope & published findings | Zero-audit Borrow / Skip |

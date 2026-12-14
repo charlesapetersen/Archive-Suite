@@ -19,7 +19,9 @@ drive. The sample includes the Library of Congress credits.
 
 1. Open **Archive Processor**. In **Quick Start**, **Fast & Free on this Mac** is already selected —
    click **Save** (or **Skip: free, on this Mac**).
-   On a fresh setup, this uses Apple Vision to recognize text without an account.
+   On a fresh setup, this uses Apple Vision to recognize text without an account. For handwriting,
+   newspapers, tables, or non-Latin scripts in your own collections, see
+   [Reading Historical Sources with AI](HISTORICAL_OCR_GUIDE.md) to pick the right reader.
 2. In **Process Files**, click **Add Files…** and open **01 Gettysburg Address - printed
    broadside.jpg** from **Scans**. Under **Output Folder**, click **Choose…** and select
    **Practice Archive**.

@@ -1,6 +1,8 @@
 # Reading Historical Sources with AI: A Practical Guide for Historians
 
-*A plain-language introduction to how Archive Processor reads historical scans, what still goes wrong in 2026, and how to pick the right reader for your collection.*
+*A plain-language introduction to how Archive Processor reads historical scans, what still goes wrong, and how to pick the right reader for your collection.*
+
+> **Living guide & model-vintage note (updated 2026-12-13):** AI vision models improve quickly, and published academic benchmarks typically lag the current frontier by **6–18 months** (for example, 2025–mid-2026 studies below tested Gemini 2.5/3.1 and GPT-4/4.1-era models, whereas late-2026 frontier models such as Gemini 4, Claude 5.5, and GPT-6.2 are substantially stronger on many scripts and hands). Treat external benchmark percentages here as **illustrations of durable failure modes**—not permanent ceilings—and check [ArchiveOCRBench](../ArchiveOCRBench/README.md) for current measurements on today's Mac-local and cloud readers. This guide is updated regularly as new benchmark waves land.
 
 For full benchmark tables and citations behind the numbers below, see [ArchiveOCRBench](../ArchiveOCRBench/README.md) and the [External Historical OCR Benchmark Survey](../ArchiveProcessor/segbench-results/external-benchmark-survey.md).
 
@@ -18,7 +20,7 @@ Modern **Vision-Language Models (VLMs)**—both the local models Archive Process
 
 ### 1. Silent modernization and "Prior-Driven Errors"
 Because AI models are trained to produce fluent text, they often **guess what a word "should" be** instead of transcribing what is actually on the page.
-- **Evidence:** On real-world handwriting (including historical archives), **WildHandBench** (`arXiv:2608.22959`, 2026) found that **63% to 91% of AI model errors** were *Prior-Driven Errors*—fluent guesses driven by language expectations—compared with **49%** for human transcribers, even when the best model's overall score (71.9%) looked close to the human baseline (77.1%).
+- **Evidence:** On real-world handwriting (including historical archives), **WildHandBench** (`arXiv:2608.22959`, Aug 2026, testing mid-2026 models led by Gemini 3.1 Pro) found that **63% to 91% of AI model errors** were *Prior-Driven Errors*—fluent guesses driven by language expectations—compared with **49%** for human transcribers, even when the best tested model's overall score (71.9%) looked close to the human baseline (77.1%). Newer frontier models reduce total errors, but the tendency to guess fluent words on ambiguous ink remains a core structural risk to check for.
 - **What it looks like in your sources:** Archaic spellings (`publick` → `public`, long `ſ` → `s`), unfamiliar surnames, place names, or non-standard punctuation get quietly "fixed" into modern English, French, or German. As practitioner studies (*Reading the Archive by Machine*, 2026; Mark Humphries' *Generative History*) show, a page can look clean and grammatical while hiding subtle orthographic changes.
 - **What to do:** Never treat a smooth transcription of a pre-1850 document or a handwritten letter as a diplomatic edition without spot-checking proper nouns, dates, and archaic spellings against the scan in Archive Reader.
 
@@ -36,8 +38,8 @@ Historical newspapers, encyclopedias, and pamphlets rarely flow in a single colu
 Built-in Mac OCR and many general models are strongest on horizontal Latin-alphabet text and modern high-resource print. Accuracy drops sharply on vertical layouts and scripts with less training data.
 - **Evidence:**
   - On **ArchiveOCRBench N7** (1877–1884 Japanese vertical print), Apple Vision read almost nothing (**0.29% NES**, 61 of 15,347 characters), whereas local `PaddleOCR-VL` reached **75.1%** and cloud models (`Claude Sonnet`, `GPT-6.2 Sol`) reached **82.5%–82.7%**.
-  - Across **158 Unicode scripts**, **GlotOCR Bench** (`arXiv:2604.12978`, 2026) showed that most frontier and open-weight models only handle **10 to 30 scripts** reliably and can hallucinate unrelated characters on the rest.
-  - On Arabic documents with marginalia, calligraphy, and numerals (**KITAB-Bench**, ACL 2025, 8,809 samples), even strong VLMs struggle with complex layouts (~65% PDF-to-Markdown accuracy).
+  - Across **158 Unicode scripts**, **GlotOCR Bench** (`arXiv:2604.12978`, Apr 2026, testing early-2026 models such as Gemini 3.1 Flash-Lite and GPT-4.1) showed that most frontier and open-weight models handled **10 to 30 scripts** reliably and hallucinated unrelated characters on lower-resource scripts. Newer frontier models cover more scripts, but the long-tail drop-off still makes a 5-page pilot essential for uncommon historical scripts.
+  - On Arabic documents with marginalia, calligraphy, and numerals (**KITAB-Bench**, ACL 2025, 8,809 samples, testing 2025-era VLMs), complex layout and PDF-to-Markdown conversion stalled around **~65%** even where newer models now score much higher on clean Arabic book print (`E6`: 95.1% NES for GPT-6.2 Sol).
 - **What to do:** Do not use Apple Vision for vertical East Asian print, pre-modern non-Latin manuscripts, or lower-resource scripts. Use a capable cloud reader (or a verified local/specialist route) and test 3–5 sample pages first.
 
 ### 5. Tables, ledgers, census sheets, and printed forms
