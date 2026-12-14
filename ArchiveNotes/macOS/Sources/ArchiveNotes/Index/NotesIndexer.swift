@@ -56,6 +56,11 @@ final class NotesIndexer: ObservableObject {
 
     /// Published so `NotesModel` can surface a degraded index instead of a clean "Ready".
     @Published private(set) var failure: Failure?
+    /// Reads that failed after the index opened, by table and scope (S-295). Each stays reported
+    /// until the same read succeeds; re-opening or a finished pass does not clear it.
+    private var failedReads: [NotesIndex.IndexRead: String] = [:]
+    /// What `failure` held before the first failed read (e.g. a pass's `.incomplete`), restored once all clear.
+    private var failureBeforeFailedReads: Failure?
 
     private let index: NotesIndex
     private let diagnosticLog: @Sendable (String) -> Void
@@ -186,13 +191,36 @@ final class NotesIndexer: ObservableObject {
     /// Full-text search -> matching item UUIDs in **bm25 relevance order**.
     func search(_ query: String) async -> [UUID] {
         guard await openForQuery() else { return [] }
-        return await index.search(query)
+        return await checkedRead { $0.search(query) }.value
     }
 
     /// Load an ItemSummary by UUID from the index (no .md read needed).
     func summary(for id: UUID) async -> ItemSummary? {
         guard await openForQuery() else { return nil }
-        return await index.summary(for: id)
+        return await checkedRead { $0.summary(for: id) }.value
+    }
+
+    /// Runs a read on the opened `index` and reports any SQLite read failure as `unavailable` (S-295).
+    /// Returns `(value, failed)` where `failed` is `true` if any read inside `body` failed.
+    func checkedRead<T: Sendable>(_ body: @Sendable (isolated NotesIndex) -> T) async -> (value: T, failed: Bool) {
+        let (value, reads) = await index.checkedRead(body)
+        guard !reads.isEmpty else { return (value, false) }
+        let wasFailing = !failedReads.isEmpty
+        var latest: String?
+        for (read, message) in reads {
+            failedReads[read] = message
+            if let message { latest = message }
+        }
+        if !failedReads.isEmpty {
+            if !wasFailing {
+                if case .unavailable = failure { failureBeforeFailedReads = nil } else { failureBeforeFailedReads = failure }
+            }
+            if let latest { setFailure(.unavailable(detail: "index read failed: \(latest)")) }
+        } else if wasFailing {
+            setFailure(failureBeforeFailedReads)
+            failureBeforeFailedReads = nil
+        }
+        return (value, latest != nil)
     }
 
     /// The SQLite message out of a `NotesIndex.IndexError`, for a `Failure`'s detail. Internal because
@@ -215,7 +243,8 @@ final class NotesIndexer: ObservableObject {
     func openForQuery() async -> Bool {
         do {
             try await index.open()
-            if case .unavailable = failure { setFailure(nil) }   // it opened; that claim is now false
+            // A failed read stays reported until the same read succeeds again (S-295).
+            if case .unavailable = failure, failedReads.isEmpty { setFailure(nil) }
             return true
         } catch {
             setFailure(.unavailable(detail: Self.failureDetail(error)))
@@ -402,7 +431,8 @@ final class NotesIndexer: ObservableObject {
     private func finish(_ gen: Int, _ outcome: Outcome = .ok) {
         guard gen == generation else { return }
         // A completed pass replaces the earlier health verdict with any failures it encountered.
-        setFailure(outcome.failure)
+        // A read that failed after opening is not answered by a pass that may have skipped every row (S-295).
+        if failedReads.isEmpty { setFailure(outcome.failure) } else { failureBeforeFailedReads = outcome.failure }
         task = nil
         if let next = pending { pending = nil; launch(next) }
         else { progress = nil; markSettled() }

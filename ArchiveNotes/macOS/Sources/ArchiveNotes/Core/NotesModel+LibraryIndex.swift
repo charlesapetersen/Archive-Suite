@@ -25,7 +25,13 @@ extension NotesModel {
             }
             return
         }
-        let items = await index.allSummaries()
+        let (items, failed) = await checkedIndexRead(index) { $0.allSummaries() }
+        if failed {
+            if let noteStore {
+                replaceItems(await noteStore.allItemSummaries())
+            }
+            return
+        }
         replaceItems(items)
     }
 
@@ -211,9 +217,9 @@ extension NotesModel {
         } else {
             do {
                 try await index.open()
-                // It opened, so an `unavailable` claim is now false. An `incomplete` one still stands — a
-                // successful open says nothing about rows a previous pass failed to write.
-                if case .unavailable = indexFailure { adoptIndexFailure(nil) }
+                // It opened, so an `unavailable` claim is now false unless a read is still failing (S-295).
+                // An `incomplete` claim still stands — a successful open says nothing about rows a previous pass failed to write.
+                if case .unavailable = indexFailure, failedIndexReads.isEmpty { adoptIndexFailure(nil) }
                 opened = true
             } catch {
                 adoptIndexFailure(.unavailable(detail: NotesIndexer.failureDetail(error)))
@@ -221,13 +227,44 @@ extension NotesModel {
             }
         }
         guard opened else { return nil }
+        var isUnavailableNow = false
+        if case .unavailable = indexer?.failure ?? indexFailure { isUnavailableNow = true }
         // Also when only the folders are still the read-only mirror: bootstrap's open failed but the
         // driver's has since succeeded, so `wasUnavailable` never saw the dead index. Once only: a
         // reload that failed is reported, not retried on every keystroke.
-        if wasUnavailable || (organization.isReadOnlyMirror && !mirrorReloadFailed) {
+        if (wasUnavailable && !isUnavailableNow) || (organization.isReadOnlyMirror && !mirrorReloadFailed) {
             scheduleIndexRepopulationAfterRecovery()
         }
         return index
+    }
+
+    /// Runs a read on the opened `index` through `NotesIndex.checkedRead`, updating `indexFailure`
+    /// and the sidebar banner if SQLite failed to prepare or step the read (S-295).
+    private func checkedIndexRead<T: Sendable>(_ index: NotesIndex,
+                                               _ body: @Sendable (isolated NotesIndex) -> T) async -> (value: T, failed: Bool) {
+        if let indexer {
+            let result = await indexer.checkedRead(body)
+            adoptIndexFailure(indexer.failure)
+            return result
+        }
+        let (value, reads) = await index.checkedRead(body)
+        guard !reads.isEmpty else { return (value, false) }
+        let wasFailing = !failedIndexReads.isEmpty
+        var latest: String?
+        for (read, message) in reads {
+            failedIndexReads[read] = message
+            if let message { latest = message }
+        }
+        if !failedIndexReads.isEmpty {
+            if !wasFailing {
+                if case .unavailable = indexFailure { failureBeforeIndexReads = nil } else { failureBeforeIndexReads = indexFailure }
+            }
+            if let latest { adoptIndexFailure(.unavailable(detail: "index read failed: \(latest)")) }
+        } else if wasFailing {
+            adoptIndexFailure(failureBeforeIndexReads)
+            failureBeforeIndexReads = nil
+        }
+        return (value, latest != nil)
     }
 
     /// The in-flight post-recovery rebuild, so a test can await it rather than sleep on a task the query
@@ -303,12 +340,12 @@ extension NotesModel {
     func search(_ query: String) async -> [UUID] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
         guard let index = await openIndexForQuery() else { return [] }
-        return await index.search(query)
+        return await checkedIndexRead(index) { $0.search(query) }.value
     }
 
     func searchRanked(_ query: String, historicalSpelling: Bool) async -> NotesIndex.RankedSearch {
         guard let index = await openIndexForQuery() else { return .init(ids: [], excerpts: [:]) }
-        return await index.searchRanked(query, historicalSpelling: historicalSpelling)
+        return await checkedIndexRead(index) { $0.searchRanked(query, historicalSpelling: historicalSpelling) }.value
     }
 
     /// The items an Advanced Search text rule's FTS5 expression matches (W40.notes-advanced-search), through
@@ -316,7 +353,7 @@ extension NotesModel {
     func search(expression: String, historicalSpelling: Bool = false) async -> [UUID] {
         guard !expression.isEmpty else { return [] }
         guard let index = await openIndexForQuery() else { return [] }
-        return await index.search(expression: expression, historicalSpelling: historicalSpelling)
+        return await checkedIndexRead(index) { $0.search(expression: expression, historicalSpelling: historicalSpelling) }.value
     }
 
     /// The index's answers for every text rule of `search`, by rule id.

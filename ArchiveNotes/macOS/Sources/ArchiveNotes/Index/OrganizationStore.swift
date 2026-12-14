@@ -48,6 +48,10 @@ enum OrganizationError: Error, LocalizedError, Equatable {
     case outsideOrganizationWrite
     case pendingMirrorSave
     case conflictingMirrorChanges
+    /// `organization.json` exists on disk but could not be decoded (corrupt JSON, unsupported schema,
+    /// truncated sync copy) while the index has no folders yet (S-296). Refuse to overwrite it with
+    /// an empty seeded graph; `load` falls back to read-only mode and writes nothing.
+    case unreadableMirror
 
     var errorDescription: String? {
         switch self {
@@ -65,6 +69,8 @@ enum OrganizationError: Error, LocalizedError, Equatable {
             return "The library has a pending folder save. Let Notes finish saving on the Mac that made the changes, then try again."
         case .conflictingMirrorChanges:
             return "Folder changes on disk conflict with changes saved only in this Mac’s index. Both copies were kept."
+        case .unreadableMirror:
+            return "organization.json couldn’t be read, so the library’s folders were left untouched."
         case .readOnlyWhileIndexUnavailable:
             return "Folders can't be changed while the search index is unavailable."
         }
@@ -250,6 +256,11 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         let dbFolders = try await index.allFolders()
         let disk = try lease.appState()
         let snapshot = disk.snapshot
+        // S-296: an organization.json that is present on disk (non-empty revision) but undecodable
+        // must never be overwritten with an empty three-folder graph on a fresh index.
+        if snapshot == nil, !disk.revision.isEmpty, dbFolders.isEmpty {
+            throw OrganizationError.unreadableMirror
+        }
         let recovery = try MirrorPublication.Recovery.read(at: index.organizationRecoveryURL)
         let pending = try lease.hasPendingAppChanges()
         agentVersion = try await index.organizationAgentVersion()

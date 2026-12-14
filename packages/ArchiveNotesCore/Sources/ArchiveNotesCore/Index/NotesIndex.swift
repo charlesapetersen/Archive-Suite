@@ -18,6 +18,8 @@ public actor NotesIndex {
     private let url: URL
     /// Keep the cutoff after Put Back so older in-flight rows cannot become valid again.
     private var lastDeletion: [UUID: ContinuousClock.Instant] = [:]
+    /// The reads made within the current `checkedRead`, each with the SQLite message if it failed (S-295).
+    private var reads: [(read: IndexRead, failure: String?)] = []
 
     private let TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -563,31 +565,44 @@ public actor NotesIndex {
         let fragments = fullHighlight
             ? "highlight(fts, 3, ?1, ?2), highlight(fts, 0, ?1, ?2), highlight(fts, 1, ?1, ?2), highlight(fts, 2, ?1, ?2)"
             : "snippet(fts, -1, ?1, ?2, ?3, ?4)"
-        if !rows.isEmpty, let stmt = prepare("SELECT \(fragments) FROM fts WHERE fts MATCH ?5 AND rowid = ?6;") {
-            defer { sqlite3_finalize(stmt) }
-            bindText(stmt, 1, SearchExcerpt.openMark)
-            bindText(stmt, 2, SearchExcerpt.closeMark)
-            if !fullHighlight {
-                bindText(stmt, 3, SearchExcerpt.ellipsis)
-                sqlite3_bind_int(stmt, 4, Int32(SearchExcerpt.tokenCount))
-            }
-            bindText(stmt, 5, match)
-            let deadline = DispatchTime.now() + .milliseconds(250)
-            for row in rows.prefix(100) {
-                guard !Task.isCancelled, DispatchTime.now() < deadline else { break }
-                sqlite3_reset(stmt)
-                sqlite3_bind_int64(stmt, 6, row.rowID)
-                guard stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW else { continue }
-                for column in 0..<sqlite3_column_count(stmt) {
-                    guard let text = sqlite3_column_text(stmt, column) else { continue }
-                    let marked = String(decoding: UnsafeBufferPointer(start: text, count: Int(sqlite3_column_bytes(stmt, column))),
-                                        as: UTF8.self)
-                    let snippet = fullHighlight ? SearchExcerpt.excerpt(fromFullHighlight: marked) : marked
-                    let segments = SearchExcerpt.segments(from: snippet)
-                    if SearchExcerpt.hasMatch(segments) {
-                        excerpts[row.id] = segments
+        if !rows.isEmpty {
+            let snippetRead = IndexRead(table: .snippets, key: match)
+            if let stmt = prepareRead("SELECT \(fragments) FROM fts WHERE fts MATCH ?5 AND rowid = ?6;", snippetRead) {
+                defer { sqlite3_finalize(stmt) }
+                bindText(stmt, 1, SearchExcerpt.openMark)
+                bindText(stmt, 2, SearchExcerpt.closeMark)
+                if !fullHighlight {
+                    bindText(stmt, 3, SearchExcerpt.ellipsis)
+                    sqlite3_bind_int(stmt, 4, Int32(SearchExcerpt.tokenCount))
+                }
+                bindText(stmt, 5, match)
+                let deadline = DispatchTime.now() + .milliseconds(250)
+                var snippetFailed = false
+                for row in rows.prefix(100) {
+                    guard !Task.isCancelled, DispatchTime.now() < deadline else { break }
+                    sqlite3_reset(stmt)
+                    sqlite3_bind_int64(stmt, 6, row.rowID)
+                    let rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
+                    if rc == SQLITE_ROW {
+                        for column in 0..<sqlite3_column_count(stmt) {
+                            guard let text = sqlite3_column_text(stmt, column) else { continue }
+                            let marked = String(decoding: UnsafeBufferPointer(start: text, count: Int(sqlite3_column_bytes(stmt, column))),
+                                                as: UTF8.self)
+                            let snippet = fullHighlight ? SearchExcerpt.excerpt(fromFullHighlight: marked) : marked
+                            let segments = SearchExcerpt.segments(from: snippet)
+                            if SearchExcerpt.hasMatch(segments) {
+                                excerpts[row.id] = segments
+                                break
+                            }
+                        }
+                    } else if rc != SQLITE_DONE {
+                        finishRead(rc, snippetRead)
+                        snippetFailed = true
                         break
                     }
+                }
+                if !snippetFailed, !Task.isCancelled {
+                    finishRead(SQLITE_DONE, snippetRead)
                 }
             }
         }
@@ -598,16 +613,20 @@ public actor NotesIndex {
         guard !match.isEmpty, !Task.isCancelled else { return [] }
         let order = "ORDER BY bm25(fts, 10.0, 6.0, 3.0, 1.0)"
         let sql = "SELECT rowid, id FROM fts WHERE fts MATCH ? \(order)" + (limit == nil ? ";" : " LIMIT ?;")
-        guard let stmt = prepare(sql) else { return [] }
+        let read = IndexRead(table: .fts, key: match)
+        guard let stmt = prepareRead(sql, read) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, match)
         if let limit { sqlite3_bind_int64(stmt, 2, Int64(limit)) }
         var rows: [(Int64, UUID)] = []
-        while !Task.isCancelled, stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
+        var rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
+        while !Task.isCancelled, rc == SQLITE_ROW {
             if let c = sqlite3_column_text(stmt, 1), let uuid = UUID(uuidString: String(cString: c)) {
                 rows.append((sqlite3_column_int64(stmt, 0), uuid))
             }
+            rc = stepSearch(stmt, historicalSpelling: historicalSpelling)
         }
+        if !Task.isCancelled { finishRead(rc, read) }
         return rows
     }
 
@@ -619,17 +638,26 @@ public actor NotesIndex {
 
     /// Load an ItemSummary for a specific UUID from the items table.
     public func summary(for id: UUID) -> ItemSummary? {
-        guard let stmt = prepare("""
+        let read = IndexRead(table: .items, key: id.uuidString)
+        guard let stmt = prepareRead("""
             SELECT id, title, kind, date, date_precision, date_uncertain,
                    sort_date, quality, created, modified, mtime, managed_tags, source_count, roundup,
                    sent_with, sent_with_uncertain, display_calendar
             FROM items WHERE id = ?;
-            """) else { return nil }
+            """, read) else { return nil }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, id.uuidString)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
-        guard var summary = readSummaryRow(stmt) else { return nil }
+        let rc = sqlite3_step(stmt)
+        guard rc == SQLITE_ROW else {
+            finishRead(rc, read)
+            return nil
+        }
+        guard var summary = readSummaryRow(stmt) else {
+            finishRead(SQLITE_DONE, read)
+            return nil
+        }
         summary.additionalDates = additionalDates(for: id)[id] ?? []
+        finishRead(SQLITE_DONE, read)
         return summary
     }
 
@@ -637,15 +665,20 @@ public actor NotesIndex {
     /// browser to render the list without touching `.md` files. Ordering is left to the UI
     /// (`NotesSort`); rows that fail to decode (corrupt UUID) are skipped rather than aborting.
     public func allSummaries() -> [ItemSummary] {
-        guard let stmt = prepare("""
+        let read = IndexRead(table: .items, key: "all")
+        guard let stmt = prepareRead("""
             SELECT id, title, kind, date, date_precision, date_uncertain,
                    sort_date, quality, created, modified, mtime, managed_tags, source_count, roundup,
                    sent_with, sent_with_uncertain, display_calendar
             FROM items;
-            """) else { return [] }
+            """, read) else { return [] }
         defer { sqlite3_finalize(stmt) }
         // Step the items cursor first so both reads share the same SQLite snapshot.
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return [] }
+        var rc = sqlite3_step(stmt)
+        guard rc == SQLITE_ROW else {
+            finishRead(rc, read)
+            return []
+        }
         var out: [ItemSummary] = []
         var dates = additionalDates()
         repeat {
@@ -653,30 +686,40 @@ public actor NotesIndex {
                 row.additionalDates = dates.removeValue(forKey: row.id) ?? []
                 out.append(row)
             }
-        } while sqlite3_step(stmt) == SQLITE_ROW
+            rc = sqlite3_step(stmt)
+        } while rc == SQLITE_ROW
+        finishRead(rc, read)
         return out
     }
 
     /// One query for the entire list, or a UUID-keyed lookup for one summary.
     private func additionalDates(for id: UUID? = nil) -> [UUID: [DateValue]] {
         let scope = id == nil ? "" : "WHERE uuid = ?"
-        guard let stmt = prepare("""
+        let read = IndexRead(table: .itemDates, key: id?.uuidString ?? "all")
+        guard let stmt = prepareRead("""
             SELECT uuid, date, precision, uncertain FROM item_dates \(scope) ORDER BY uuid, position;
-            """) else { return [:] }
+            """, read) else { return [:] }
         defer { sqlite3_finalize(stmt) }
         if let id { bindText(stmt, 1, id.uuidString) }
         var dates: [UUID: [DateValue]] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        var rc = sqlite3_step(stmt)
+        while rc == SQLITE_ROW {
             guard let uuid = sqlite3_column_text(stmt, 0).flatMap({ UUID(uuidString: String(cString: $0)) }),
                   let wire = sqlite3_column_text(stmt, 1).map({ String(cString: $0) }),
                   let precision = sqlite3_column_text(stmt, 2).flatMap({
                       Item.DatePrecision(rawValue: String(cString: $0))
-                  }) else { continue }
+                  }) else {
+                rc = sqlite3_step(stmt)
+                continue
+            }
             let date = precision == .decade && wire.hasSuffix("s") ? String(wire.dropLast()) : wire
-            guard let value = DateValue(date: date, precision: precision,
-                                        uncertain: sqlite3_column_int(stmt, 3) != 0) else { continue }
-            dates[uuid, default: []].append(value)
+            if let value = DateValue(date: date, precision: precision,
+                                     uncertain: sqlite3_column_int(stmt, 3) != 0) {
+                dates[uuid, default: []].append(value)
+            }
+            rc = sqlite3_step(stmt)
         }
+        finishRead(rc, read)
         return dates
     }
 
@@ -1151,6 +1194,44 @@ public actor NotesIndex {
         bind(stmt)
         let rc = sqlite3_step(stmt)
         guard rc == SQLITE_DONE || rc == SQLITE_ROW else { throw IndexError.sql(lastMessage) }
+    }
+
+    /// One index read: the table and query scope it ran (S-295).
+    public struct IndexRead: Hashable, Sendable {
+        public enum Table: Hashable, Sendable { case fts, snippets, items, itemDates }
+        public let table: Table
+        public let key: String
+
+        public init(table: Table, key: String = "") {
+            self.table = table
+            self.key = key
+        }
+    }
+
+    /// Runs `body`'s reads and returns, with their result, each read and the SQLite message of one
+    /// that failed after the index opened (S-295): a statement that could not be prepared, or a step
+    /// that ended in an error rather than at the last row. An expression FTS5 rejects as written is
+    /// a genuine zero-hit answer, not a failure.
+    public func checkedRead<T: Sendable>(_ body: @Sendable (isolated NotesIndex) -> T)
+        -> (value: T, reads: [(read: IndexRead, failure: String?)]) {
+        reads = []
+        defer { reads = [] }
+        let value = body(self)
+        return (value, reads)
+    }
+
+    private func prepareRead(_ sql: String, _ read: IndexRead) -> OpaquePointer? {
+        let stmt = prepare(sql)
+        if stmt == nil { reads.append((read, lastMessage)) }
+        return stmt
+    }
+
+    private func finishRead(_ rc: Int32, _ read: IndexRead) {
+        let message = lastMessage
+        let rejected = (read.table == .fts || read.table == .snippets)
+            && rc == SQLITE_ERROR
+            && (message.hasPrefix("fts5: syntax error") || message.hasPrefix("no such column"))
+        reads.append((read, rc == SQLITE_DONE || rejected ? nil : message))
     }
 
     private func prepare(_ sql: String) -> OpaquePointer? {

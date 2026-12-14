@@ -109,6 +109,9 @@ final class NotesModel: ObservableObject {
     /// index recovers — and *only* it. Without this, a recovered index either left a false "unavailable"
     /// banner up for the rest of the session or cleared a line some other failure had posted.
     var postedIndexMessage: String?
+    /// Failed reads on a driver-less model's index (mirrors `NotesIndexer.failedReads`, S-295).
+    var failedIndexReads: [NotesIndex.IndexRead: String] = [:]
+    var failureBeforeIndexReads: NotesIndexer.Failure?
     /// Set when the folders shown read-only from `organization.json` could not be loaded into the
     /// recovered index, so the query path stops rescheduling that reload (W40.fix-notes-index-failure-empty).
     var mirrorReloadFailed = false
