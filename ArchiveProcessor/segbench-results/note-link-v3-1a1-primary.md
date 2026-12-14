@@ -1,6 +1,35 @@
 # Priority 1A-1 · Primary Unified Localizer v3
 
-## Priority 1A-1 · L4 pack preparation · 2026-12-14 PT
+## Resumed L4 pack preparation · 2026-12-14 PT
+
+The unseen validation archive reached **400/400 reviewed crops** from 155 works. This pass added **151** crops, retained all 249 prior rows, and verified the **60 frozen parity rows byte for byte**. The pack has **323/3,500 reviewed training crops** from all 45 eligible training works, an increase of 177. The checkpoint remains `PARTIAL_NOT_DISPATCHABLE`.
+
+| Rare validation label | Distinct printed marks | Source works | More needed to reach 20 |
+|---|---:|---:|---:|
+| `*` | 37 | 20 | 0 |
+| `†` | 38 | 9 | 0 |
+| `‡` | 12 | 4 | 8 |
+| `§` | 3 | 3 | 17 |
+
+The 45 eligible works are reserved for training. Validation additions came from the separate validation roster. The 400-row selection kept the earlier rows and prioritized scarce symbols, layout coverage, and seeded audit crops. The private reserve retains 22 additional reviewed rows. Repeated appearances of the same mark on one physical page count once. Printed source context distinguishes explanatory table notes from regression significance marks and ordinary section citations.
+
+The intake verified the registered source SHA-256 values and work-family separation. The candidate firewall covered 449 training and 750 validation crops and quarantined 10 crops whose parent pages matched the training pilot. PNG SHA-256, decoded RGB SHA-256 and perceptual dHash at Hamming distance ≤6 cleared all **129,200** reviewed train–validation comparisons and **48,924** comparisons of each new validation crop against the earlier rows and other additions. The available exports include 70 recovered historical v2 strips and the reserved pool fingerprints. The complete 177-strip v2 export remains unavailable and the sealed v3 shelf has no registered works.
+
+The archive checksum and trainer input preflight passed. The Qwen3 coordinate round trip checked 115 training and 252 validation boxes. A separate re-render reproduced the parent and crop hashes for 180 reviewed rows, including all 151 validation additions. 35 of those additions contain a rare symbol. The focused CPU dataset suite passed 32 tests and 31 subtests. The offline resume check verified 1,189 eligible candidate checkpoints with 212 pending teacher calls. `lint-known-issues.sh` passed.
+
+Signed-in `gpt-6.2-sol` and `gemini-4-hydrogen-medium` made 886 calls this pass, yielding 439 valid Sol replies and 438 valid Hydrogen replies. Measured Gemini weekly use was 52% at the start, peaked at **54%**, and ended at 54% across 120 observations. The lowest recorded internal free space during labeling was 50.4 GB. Pack data and scratch files stayed on Archive Test. The pass used **0.00 CU, zero Colab calls, and zero Mac heavy-lock acquisitions**.
+
+The full pack still needs 3,177 reviewed training crops, the remaining rare validation marks, the sealed holdout, a passing strict 8-bit B13 receipt, and a second verified archive location. The full training pack ID has yet to be issued. `W52.proc-note-link-def-and-router` stays open. [Gate 2 and B13 results](note-link-v3-1a0-gate2.md)
+
+| Private receipt | SHA-256 |
+|---|---|
+| Resumed crop and split verification | `20a28e158e9888951f1ee040acd5090c081a2724c8ced1d0ebd9bd4e125a2959` |
+| Candidate work and image firewall | `100cbc967d362931549fea9e32cb8779cf6828f008d12857667aa6e60dc45af2` |
+| Source-pixel reproduction | `37591e7313ca8512cb7a76b416698d4e3f8a6edbc52e419a4a2e65cb3cf4a23c` |
+| Reviewed archive checksum manifest | `914bc43597ddad713d0fc7838be969acecaa14fbe4b6b352a2e46ce1da4f8fc7` |
+| Teacher and quota receipt | `5317fb977632c762c8cc7f0a0c66d5b8cdecdb5f1fe7467ef47b528a68e8c779` |
+
+## First L4 pack preparation pass · 2026-12-14 PT
 
 **The 3 pt component calibration passed. The full scale-up gate remains open.** The offline checkpoint contains **146 reviewed training crops**, **249/400 reviewed validation crops** and the exact **60-row parity subset**. The training count includes 48 audited Pass 2 crops. The validation count includes the original 72 and 177 additions. The training volume and rare-symbol coverage remain below the full-pack requirements. The checkpoint is marked `PARTIAL_NOT_DISPATCHABLE`.
 
