@@ -89,10 +89,10 @@ def subscribe():
     return env
 
 
-def read_page(image, prompt, env, *, included_only=False, scratch=None):
+def read_page(image, prompt, env, *, included_only=False, scratch=None, suffix='.jpg'):
     with tempfile.TemporaryDirectory(prefix='archive-ocr-page-', dir=scratch) as folder:
         temp = Path(folder)
-        page = temp / 'page.jpg'
+        page = temp / f'page{suffix}'
         answer = temp / 'answer.txt'
         page.write_bytes(image)
         command = [CODEX, 'exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check',
@@ -135,7 +135,8 @@ def collect_image(dest, job, image, prompt, env, *, included_only=False, scratch
     data = image.read_bytes()
     if hashlib.sha256(data).hexdigest() != job['sha256']:
         raise SystemExit('Frozen image checksum differs.')
-    raw, duration, usage = read_page(data, prompt, env, included_only=included_only, scratch=scratch)
+    raw, duration, usage = read_page(data, prompt, env, included_only=included_only, scratch=scratch,
+                                    suffix=image.suffix)
     dest.parent.mkdir(exist_ok=True, mode=0o700)
     with tempfile.NamedTemporaryFile(mode='w', dir=dest.parent, delete=False) as pending:
         json.dump({**fingerprint(prompt, job), 'raw': raw, 'seconds': duration, 'usage': usage}, pending)

@@ -2460,7 +2460,7 @@ if (PB?.extension_scores?.length) {
   for (const r of PB.extension_scores) {
     const tr = table.insertRow();
     for (const value of [r.stratum, r.reader, r.setting, r.with_text + '/' + r.pages, (100 * r.nes).toFixed(2) + '%',
-      r.chars_read.toLocaleString() + ' of ' + r.truth_chars.toLocaleString(), r.terms_found + '/' + r.terms]) {
+      r.chars_read.toLocaleString() + ' of ' + r.truth_chars.toLocaleString(), r.terms ? r.terms_found + '/' + r.terms : '—']) {
       tr.insertCell().textContent = value;
     }
   }

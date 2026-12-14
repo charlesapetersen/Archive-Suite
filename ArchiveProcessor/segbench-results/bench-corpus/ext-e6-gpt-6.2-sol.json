@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-e6-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E6",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9512738457700627,
+   "word_f1": 0.8110243555979231,
+   "chars_read": 45632,
+   "truth_chars": 56119,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 11.410499999999999,
+  "total_min": 7.7,
+  "output_tokens": 21649
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "money-005",
+    "ok": true,
+    "chars": 833,
+    "nes": 0.9398058252427185,
+    "word_f1": 0.8092783505154639,
+    "terms": 0
+   },
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1098,
+    "nes": 0.9484536082474226,
+    "word_f1": 0.7658730158730159,
+    "terms": 0
+   },
+   {
+    "page": "money-007",
+    "ok": true,
+    "chars": 1115,
+    "nes": 0.9618488628026413,
+    "word_f1": 0.7983870967741935,
+    "terms": 0
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1115,
+    "nes": 0.946980854197349,
+    "word_f1": 0.7536842105263157,
+    "terms": 0
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 909,
+    "nes": 0.9472743521000894,
+    "word_f1": 0.7621359223300971,
+    "terms": 0
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1072,
+    "nes": 0.9507948523845572,
+    "word_f1": 0.8065173116089613,
+    "terms": 0
+   },
+   {
+    "page": "money-014",
+    "ok": true,
+    "chars": 1021,
+    "nes": 0.9387755102040817,
+    "word_f1": 0.7723577235772358,
+    "terms": 0
+   },
+   {
+    "page": "money-015",
+    "ok": true,
+    "chars": 1059,
+    "nes": 0.9522003034901365,
+    "word_f1": 0.7897838899803536,
+    "terms": 0
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1034,
+    "nes": 0.9471191791633781,
+    "word_f1": 0.7543859649122807,
+    "terms": 0
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1099,
+    "nes": 0.941783345615328,
+    "word_f1": 0.753968253968254,
+    "terms": 0
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1084,
+    "nes": 0.9465763732129421,
+    "word_f1": 0.7606837606837606,
+    "terms": 0
+   },
+   {
+    "page": "money-024",
+    "ok": true,
+    "chars": 896,
+    "nes": 0.9395306859205776,
+    "word_f1": 0.7722772277227723,
+    "terms": 0
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.9439818319454958,
+    "word_f1": 0.7564102564102564,
+    "terms": 0
+   },
+   {
+    "page": "money-026",
+    "ok": true,
+    "chars": 1097,
+    "nes": 0.9521002210759028,
+    "word_f1": 0.7875243664717348,
+    "terms": 0
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 989,
+    "nes": 0.9334975369458128,
+    "word_f1": 0.7428571428571429,
+    "terms": 0
+   },
+   {
+    "page": "money-032",
+    "ok": true,
+    "chars": 1039,
+    "nes": 0.9387274155538099,
+    "word_f1": 0.7182795698924731,
+    "terms": 0
+   },
+   {
+    "page": "money-033",
+    "ok": true,
+    "chars": 1079,
+    "nes": 0.9581151832460733,
+    "word_f1": 0.8093385214007782,
+    "terms": 0
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 978,
+    "nes": 0.96,
+    "word_f1": 0.8119266055045872,
+    "terms": 0
+   },
+   {
+    "page": "money-035",
+    "ok": true,
+    "chars": 1015,
+    "nes": 0.9345047923322684,
+    "word_f1": 0.7466666666666667,
+    "terms": 0
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1037,
+    "nes": 0.9532117367168913,
+    "word_f1": 0.7692307692307693,
+    "terms": 0
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1409,
+    "nes": 0.9636258660508084,
+    "word_f1": 0.8720379146919431,
+    "terms": 0
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1054,
+    "nes": 0.9595645412130638,
+    "word_f1": 0.8385650224215246,
+    "terms": 0
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1329,
+    "nes": 0.9569230769230769,
+    "word_f1": 0.8373702422145328,
+    "terms": 0
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1392,
+    "nes": 0.9695371997656708,
+    "word_f1": 0.8919382504288165,
+    "terms": 0
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1345,
+    "nes": 0.9647844565877353,
+    "word_f1": 0.8398692810457516,
+    "terms": 0
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1298,
+    "nes": 0.9681449094316052,
+    "word_f1": 0.8581436077057794,
+    "terms": 0
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 978,
+    "nes": 0.957990115321252,
+    "word_f1": 0.8629213483146068,
+    "terms": 0
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1386,
+    "nes": 0.9654161781946072,
+    "word_f1": 0.8859934853420195,
+    "terms": 0
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1338,
+    "nes": 0.968039336201598,
+    "word_f1": 0.8505338078291815,
+    "terms": 0
+   },
+   {
+    "page": "opinions-024",
+    "ok": true,
+    "chars": 1456,
+    "nes": 0.958803611738149,
+    "word_f1": 0.8019639934533551,
+    "terms": 0
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1249,
+    "nes": 0.9692408376963351,
+    "word_f1": 0.875,
+    "terms": 0
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1207,
+    "nes": 0.9633649932157395,
+    "word_f1": 0.8911290322580645,
+    "terms": 0
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1147,
+    "nes": 0.9558089807555239,
+    "word_f1": 0.8583333333333333,
+    "terms": 0
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1398,
+    "nes": 0.9506172839506173,
+    "word_f1": 0.845360824742268,
+    "terms": 0
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1307,
+    "nes": 0.9586983729662077,
+    "word_f1": 0.8752260397830018,
+    "terms": 0
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 803,
+    "nes": 0.9531568228105907,
+    "word_f1": 0.8448275862068966,
+    "terms": 0
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1361,
+    "nes": 0.9317365269461078,
+    "word_f1": 0.7718120805369127,
+    "terms": 0
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1255,
+    "nes": 0.9383517196625568,
+    "word_f1": 0.8215613382899628,
+    "terms": 0
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1013,
+    "nes": 0.927536231884058,
+    "word_f1": 0.8123515439429929,
+    "terms": 0
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1252,
+    "nes": 0.9343302990897269,
+    "word_f1": 0.8644688644688645,
+    "terms": 0
+   }
+  ]
+ }
+}

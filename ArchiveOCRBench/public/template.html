@@ -976,7 +976,7 @@ if (corpus.extension_scores?.length) {
     ["Pages with text", row => `${number(row.with_text)} of ${number(row.pages)}`, true],
     ["NES", row => `${(100 * row.nes).toFixed(2)}%`, true],
     ["Characters read", row => `${number(row.chars_read)} of ${number(row.truth_chars)}`, true],
-    ["Search terms found", row => `${number(row.terms_found)} of ${number(row.terms)}`, true],
+    ["Search terms found", row => row.terms ? `${number(row.terms_found)} of ${number(row.terms)}` : "—", true],
   ], corpus.extension_scores, {label: "Public OCR extension scores"});
   get("extension-scores").hidden = false;
 }

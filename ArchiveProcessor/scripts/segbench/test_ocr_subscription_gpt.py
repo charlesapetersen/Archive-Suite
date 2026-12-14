@@ -55,7 +55,7 @@ class FullCollectionTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(guard.check_usage.await_count, 3)
                 for check in guard.check_usage.await_args_list:
                     self.assertEqual(check.kwargs, {'included_only': True})
-                read_page.assert_called_once_with(data, prompt, {}, included_only=True, scratch=None)
+                read_page.assert_called_once_with(data, prompt, {}, included_only=True, scratch=None, suffix='.jpg')
 
             self.assertEqual(saved.read_bytes(), prior)
             self.assertEqual(gpt.saved_reply(gpt.destination(root, '895', jobs[1]),

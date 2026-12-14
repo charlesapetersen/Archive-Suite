@@ -40968,6 +40968,19 @@ true,
 ],
 "extension_scores":[
 {
+"stratum":"E6",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9512738457700627,
+"word_f1":0.8110243555979231,
+"chars_read":45632,
+"truth_chars":56119,
+"terms_found":0,
+"terms":0
+},
+{
 "stratum":"N7",
 "reader":"Apple Vision",
 "setting":"Japanese named",
@@ -95027,7 +95040,7 @@ if (PB?.extension_scores?.length) {
   for (const r of PB.extension_scores) {
     const tr = table.insertRow();
     for (const value of [r.stratum, r.reader, r.setting, r.with_text + '/' + r.pages, (100 * r.nes).toFixed(2) + '%',
-      r.chars_read.toLocaleString() + ' of ' + r.truth_chars.toLocaleString(), r.terms_found + '/' + r.terms]) {
+      r.chars_read.toLocaleString() + ' of ' + r.truth_chars.toLocaleString(), r.terms ? r.terms_found + '/' + r.terms : '—']) {
       tr.insertCell().textContent = value;
     }
   }
