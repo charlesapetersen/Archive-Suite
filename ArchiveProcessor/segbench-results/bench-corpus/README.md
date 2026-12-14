@@ -456,6 +456,24 @@ and running title where printed, flattens the published text in its original ord
 and saves NFC UTF-8 with a final newline. Verify both SHA-256 hashes against the
 manifest before scoring.
 
+### N11 — Bengali print, 1887 and 1894
+
+N11 pairs 20 leaves of *Hitadeep* (1887) with 20 leaves of *Katha-chatustay*
+(1894), both published in Calcutta. Scans come from the Digital Library of
+India via Wikimedia Commons and are marked public domain. The Bengali
+Wikisource references are CC BY-SA 4.0. Each page ID ends in the one-based PDF
+leaf, and each `item_url` pins that leaf's validated Wikisource revision.
+[Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n11-bengali-print-freeze--2026-12-13).
+
+The bench cache keeps the 40 full-page PNG and UTF-8 pairs in
+`extension-v1/kept/N11/`. The PDFs, pinned wikitext records, source receipt,
+audit summaries and `stage.py` are in `extension-v1/sources/N11/`. Rebuild
+from that source folder with Python, `mwparserfromhell`, Pillow and Poppler
+26.07.0. Run `python3 stage.py . <output directory outside Git>` with
+`pdftoppm` on PATH. The script rasterizes each leaf at 1,280 pixels wide,
+flattens the transcription in reading order and writes NFC UTF-8 with a final
+newline. Check both SHA-256 hashes against the manifest before scoring.
+
 ## The reference routes (2026-10-17)
 
 The 96's prompt, 2400 px inputs and scorer, through the panel's write-ahead ledger. NES %, failures scored 0;

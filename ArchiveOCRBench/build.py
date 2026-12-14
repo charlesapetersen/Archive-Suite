@@ -2152,7 +2152,7 @@ def build_world_era(built: dict) -> dict:
         "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
         "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
         "N10": ("south_asia", "1900_1960", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
-        "N11": ("south_asia", "1750_1900", "19th–20th c.", "Bengali / Tamil", "Bengali & Tamil", "Historical print, newspapers & MSS", "gap", "Planned extension stratum."),
+        "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
         "N12": ("se_asia_other", "1750_1900", "19th–20th c.", "Thai / Chữ Nôm / Latin", "Thai & Vietnamese", "Historical print & manuscripts", "gap", "Planned extension stratum."),
         "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
     }
