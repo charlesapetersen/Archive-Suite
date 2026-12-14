@@ -42549,6 +42549,58 @@ true,
 }
 },
 {
+"stratum":"N9",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":17,
+"nes":0.3076739087575254,
+"word_f1":0.3485024201027444,
+"chars_read":4450,
+"truth_chars":14757,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"ok":17,
+"cap":23
+},
+"nes_ci95":[
+0.1933800449319355,
+0.4277238823102022
+],
+"word_f1_ci95":[
+0.2231155943795499,
+0.477375739442871
+],
+"looped_capped":19
+},
+{
+"stratum":"N10",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":31,
+"nes":0.446905904236005,
+"word_f1":0.24475870584745762,
+"chars_read":31527,
+"truth_chars":46611,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"ok":31,
+"cap":9
+},
+"nes_ci95":[
+0.35930527678482327,
+0.5308889985536474
+],
+"word_f1_ci95":[
+0.18880901640573053,
+0.3000819611074402
+],
+"looped_capped":9
+},
+{
 "stratum":"N13",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -58667,8 +58719,11 @@ true,
 "nes":74.77,
 "reader":"GPT-6.2 Sol (Codex subscription)"
 },
-"best_local":null,
-"cloud_local_gap":null,
+"best_local":{
+"nes":30.77,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+},
+"cloud_local_gap":44.0,
 "verdict":"both_struggle",
 "note":""
 },
@@ -58702,9 +58757,12 @@ true,
 "nes":90.81,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)"
 },
-"best_local":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"best_local":{
+"nes":44.69,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+},
+"cloud_local_gap":46.12,
+"verdict":"cloud_leads",
 "note":"Two editions with proofread Urdu Wikisource references."
 },
 {
@@ -59303,9 +59361,9 @@ true,
 "extension_pages":1600,
 "open_gaps":0,
 "local_ready":11,
-"cloud_leads":5,
+"cloud_leads":6,
 "both_struggle":14,
-"awaiting_local":25
+"awaiting_local":24
 }
 }
 },
