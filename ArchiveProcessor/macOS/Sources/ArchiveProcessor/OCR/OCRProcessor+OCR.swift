@@ -1703,6 +1703,7 @@ extension OCRProcessor {
                 scanDetector: scanDetector, postCorrection: postCorrection
             )
 
+            guard !Task.isCancelled else { return }
             // If timed out, retry once without context
             if Self.isTimeoutError(result), reserveMonthlyImage(url, runConfig: runConfig, retry: true) {
                 statusMessage = "OCR \(index + 1)/\(total)… retrying after timeout"
@@ -1730,14 +1731,15 @@ extension OCRProcessor {
                 to: result, previousText: contextText,
                 customPrompt: segmentationContext.customPrompt, configuration: visionTextLLM)
 
+            guard !Task.isCancelled else { return }
             // A page that Stop cut short (a call cancelled, or one waiting for the Claude plan's window) is not recorded, so
             // Resume reads it in its main pass instead of taking it as already tried (W41.app-claude-plan-reading).
-            if (Task.isCancelled || monthlyStopMessage != nil) && result.text == nil { return }
+            if monthlyStopMessage != nil && result.text == nil { return }
             if result.errorCode == OpenRouterRoute.unavailableModelCode,
                stopForUnavailableOpenRouterModel(provider: provider, model: model, knownUnavailable: true) { return }
             guard await handleOCRResult(
                 result, index: index, jobID: jobID, url: url, model: model,
-                outputDirectory: outputDirectory, runConfig: runConfig) else { return }
+                outputDirectory: outputDirectory, runConfig: runConfig), !Task.isCancelled else { return }
             previousText = result.text
             previousImageURL = url
 
@@ -1844,7 +1846,7 @@ extension OCRProcessor {
                 guard !Task.isCancelled else { group.cancelAll(); return }
                 guard await handleOCRResult(
                     reading, index: index, jobID: jobID, url: url, model: model,
-                    outputDirectory: outputDirectory, runConfig: runConfig) else {
+                    outputDirectory: outputDirectory, runConfig: runConfig), !Task.isCancelled else {
                     group.cancelAll()
                     return
                 }
@@ -1942,6 +1944,9 @@ extension OCRProcessor {
         }
         // Move heavy PDF generation + tag I/O off the main actor (M3 perf fix). The MainActor
         // suspends at the await but is free to service UI events while the work runs on .utility.
+        // An immediate write keeps the lease even if Stop releases the image-reading pass's reference.
+        let lease = catalogueRunLease
+        defer { withExtendedLifetime(lease) {} }
         let written = await PDFGenerator.runWorker(priority: .utility) { Self.writeOutput(request) }
         // W16.bat9 — the same window as the sweep's loop, one frame down. The detached write above is the
         // longest suspension in this function (seconds, for a real page), and `jobs` can be emptied or

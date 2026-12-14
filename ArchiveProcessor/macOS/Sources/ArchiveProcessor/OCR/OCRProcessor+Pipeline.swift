@@ -1944,14 +1944,21 @@ extension OCRProcessor {
     /// Dismiss a pending run notification.
     func dismissPendingRun() {
         guard !isProcessing else { return }
+        pendingRunDismissError = nil
         do {
             let lease = try ProcessorCatalogueRun.Lease(journal: Self.pendingCatalogueURL)
             defer { withExtendedLifetime(lease) {} }
-            if try !setAsideCatalogueRecovery(requestedJournal: Self.pendingRunURL) { Self.deletePendingRun() }
+            if try !setAsideCatalogueRecovery(requestedJournal: Self.pendingRunURL),
+               Self.workingOutputOccupied(Self.pendingRunURL) {
+                try FileManager.default.removeItem(at: Self.pendingRunURL)
+            }
             activePendingRun = nil
             checkForPendingBatch()
+        } catch CatalogueWriter.Failure.busy {
+            pendingRunDismissError = "The run is still in use. Wait for processing to finish, then try Dismiss again."
         } catch {
-            statusMessage = "The run recovery files are still active. \(error.localizedDescription)"
+            ProcessorLog.pipeline.error("Could not dismiss interrupted run: \(error.localizedDescription, privacy: .private)")
+            pendingRunDismissError = "Could not dismiss the run. Its recovery files are still saved."
         }
     }
 
@@ -1994,7 +2001,7 @@ extension OCRProcessor {
         activePendingRun = nil
         activePendingBatch = nil
         activePendingMixedPDF = nil
-        statusMessage = "Catalogue recovery records kept in \(recovery.path)."
+        ProcessorLog.pipeline.notice("Catalogue recovery records kept in \(recovery.lastPathComponent, privacy: .public) at \(recovery.path, privacy: .private)")
         return true
     }
 
@@ -2231,7 +2238,8 @@ extension OCRProcessor {
     /// `readWithoutClusterText` is the operator's answer to `institutionalComputeResumePrompt`: read the pages of a
     /// run whose cluster folder is gone with the run's model.
     func resumeRun(apiKey: String, readWithoutClusterText: Bool = false) async {
-        guard !isProcessing else { return }
+        guard !isProcessing, !catalogueStopUnwinding else { return }
+        pendingRunDismissError = nil
         if let run = Self.savedCatalogueRun(), run.files != nil {
             isProcessing = true
             defer { isProcessing = false }
@@ -2796,7 +2804,7 @@ extension OCRProcessor {
                     guard !Task.isCancelled else { group.cancelAll(); return }
                     guard await handleOCRResult(
                         reading, index: index, jobID: jobID, url: fileURLs[index], model: model,
-                        outputDirectory: outputDirectory, runConfig: runConfig) else {
+                        outputDirectory: outputDirectory, runConfig: runConfig), !Task.isCancelled else {
                         group.cancelAll()
                         return
                     }
@@ -2855,6 +2863,7 @@ extension OCRProcessor {
                     scanDetector: scanDetector, postCorrection: postCorrection
                 )
 
+                guard !Task.isCancelled else { return }
                 if Self.isTimeoutError(result), reserveMonthlyImage(url, runConfig: runConfig, retry: true) {
                     statusMessage = "OCR \(alreadyCompleted + attempt + 1)/\(totalFiles)… retrying after timeout"
                     result = await Self.performOCRCall(
@@ -2877,14 +2886,15 @@ extension OCRProcessor {
                     to: result, previousText: previousText,
                     customPrompt: segmentationContext.customPrompt, configuration: visionTextLLM)
 
+                guard !Task.isCancelled else { return }
                 // A page that Stop cut short (a call cancelled, or one waiting for the Claude plan's window) is not recorded, so
                 // Resume reads it in its main pass instead of taking it as already tried (W41.app-claude-plan-reading).
-                if (Task.isCancelled || monthlyStopMessage != nil) && result.text == nil { return }
+                if monthlyStopMessage != nil && result.text == nil { return }
                 if result.errorCode == OpenRouterRoute.unavailableModelCode,
                    stopForUnavailableOpenRouterModel(provider: provider, model: model, knownUnavailable: true) { return }
                 guard await handleOCRResult(
                     result, index: index, jobID: jobID, url: url, model: model,
-                    outputDirectory: outputDirectory, runConfig: runConfig) else { return }
+                    outputDirectory: outputDirectory, runConfig: runConfig), !Task.isCancelled else { return }
                 progress = Double(alreadyCompleted + attempt + 1) / Double(totalFiles) * 0.7
                 statusMessage = "OCR \(alreadyCompleted + attempt + 1)/\(totalFiles) complete"
             }
@@ -3239,6 +3249,26 @@ extension OCRProcessor {
         statusMessage = pageDrainMessage
     }
 
+    /// Claim the run before its first suspension so a second Start or Resume cannot replace the task Stop cancels.
+    func scheduleProcessing(_ operation: @escaping @MainActor () async -> Void) {
+        guard canScheduleProcessing else { return }
+        let id = UUID()
+        scheduledProcessingID = id
+        processingTask = Task {
+            defer {
+                if scheduledProcessingID == id {
+                    processingTask = nil
+                    scheduledProcessingID = nil
+                }
+            }
+            await operation()
+        }
+    }
+
+    var canScheduleProcessing: Bool {
+        processingTask == nil && scheduledProcessingID == nil && !catalogueStopUnwinding
+    }
+
     /// Stop scheduling pages if the frozen direct reader leaves the listing. Keep the recovery record and let
     /// requests already in flight finish. A page refused before it had a client stays unread in the record.
     @discardableResult
@@ -3347,6 +3377,22 @@ extension OCRProcessor {
         let interruptedRun = processingTask
         processingTask?.cancel()
         processingTask = nil
+        if catalogueRunLease != nil {
+            if let interruptedRun {
+                catalogueStopUnwinding = true
+                Task {
+                    await interruptedRun.value
+                    catalogueStopUnwinding = false
+                }
+            }
+            // A journaled image pass defers its PDFs and checks cancellation before accepting another reading.
+            // Its reader may take time to return, but Dismiss can already set the saved run aside. A PDF writer,
+            // mixed PDF pass or batch submission retains its lease through the end of its work.
+            if interruptedRun != nil, ocrPhaseActive, drainablePassKind == .pages, activePendingRun != nil,
+               activePendingMixedPDF == nil, defersOutputWrites {
+                catalogueRunLease = nil
+            }
+        }
         activeRunHistory = nil
         if activePendingMixedPDF != nil, interruptedRun != nil {
             mixedPDFCancellationUnwinding = true
@@ -4363,7 +4409,7 @@ extension OCRProcessor {
         }
         let previousOutput = outputURLMap[source]
         if standalone {
-            guard !isProcessing else { return false }
+            guard !isProcessing, canScheduleProcessing else { return false }
             guard SearchableArchival.isAvailable else {
                 statusMessage = "Retry needs the PDF preparation tool. The existing files are intact."
                 return false
@@ -4383,7 +4429,8 @@ extension OCRProcessor {
         let paid = PaidRequests.context ?? processPaidRequests(runID: activeResolvedSettings?.runID,
                                                                outputDirectory: outputDirectory)
         if standalone { paidRequestScope = paid }
-        let succeeded = await paid.run(denyDataCollection: denyDataCollection) {
+        let succeeded = await paid.run(denyDataCollection: denyDataCollection) { [weak lease = catalogueRunLease] in
+            guard lease != nil, lease === catalogueRunLease else { return false }
             let ocrURL = imageURL ?? PDFToImageConverter.imageURL(for: source)
             defer {
                 if imageURL == nil, ocrURL != source { try? FileManager.default.removeItem(at: ocrURL) }
@@ -4409,6 +4456,7 @@ extension OCRProcessor {
                 // read, and an imported page matches its institutional-computing text again by its bytes (Tier-2 review).
                 visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: nil, newspaperSpend: newspaperSpend,
                 scanDetector: scanDetector, postCorrection: postCorrection)
+            guard !Task.isCancelled, lease != nil, lease === catalogueRunLease else { return false }
             if result.errorCode == OpenRouterRoute.unavailableModelCode, !Task.isCancelled {
                 guard jobs.indices.contains(index), jobs[index].id == jobID else { return false }
                 jobs[index].status = previousStatus
@@ -4436,6 +4484,7 @@ extension OCRProcessor {
                 to: result, previousText: nil, customPrompt: effectiveRunConfig.customOCRPrompt,
                 configuration: effectiveRunConfig.provider == .appleVision
                     ? effectiveRunConfig.visionTextLLM : nil)
+            guard !Task.isCancelled, lease != nil, lease === catalogueRunLease else { return false }
             if monthlyStopMessage != nil, result.text == nil {
                 if jobs.indices.contains(index), jobs[index].id == jobID { jobs[index].status = previousStatus }
                 return false

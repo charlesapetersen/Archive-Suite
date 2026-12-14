@@ -26,7 +26,7 @@ class OCRProcessor: ObservableObject {
             runActive: isProcessing,
             runHeld: awaitingFinalReview || awaitingManualTagging || awaitingManualSegTag || awaitingDocumentReview
                 || awaitingFlaggedReview || awaitingRetryDecision || awaitingCollectionConfirmation
-                || awaitingBoxFolderConfirmation,
+                || awaitingBoxFolderConfirmation || catalogueStopUnwinding || scheduledProcessingID != nil,
             draining: drainingPages,
             recoveryPending: pendingBatchInfo != nil || pendingRunInfo != nil || pendingMixedPDFInfo != nil)
     }
@@ -374,6 +374,9 @@ class OCRProcessor: ObservableObject {
     var defersOutputWrites = false
     var catalogueRun: ProcessorCatalogueRun?
     var catalogueRunLease: ProcessorCatalogueRun.Lease?
+    /// Stop can release a read-only pass's lease before its reader returns. Keep this window's run state
+    /// reserved until the cancelled task finishes its own cleanup.
+    @Published var catalogueStopUnwinding = false
     var completedFacingSpreads: [URL: [URL]] = [:]
     @Published var facingSpreadProposal: FacingSpreadProposal?
     var facingSpreadChoice: FacingSpreadProposal.Choice?
@@ -454,6 +457,7 @@ class OCRProcessor: ObservableObject {
     /// set alongside `currentGateway` and read at the client-construction sites, which prefer it when set.
     var currentLocalAgent: LocalAgentConfig?
     var processingTask: Task<Void, Never>?
+    @Published var scheduledProcessingID: UUID?
 
     /// Stored batch context for cancellation
     struct BatchContext: Sendable {
@@ -931,6 +935,7 @@ class OCRProcessor: ObservableObject {
 
 
     @Published var pendingRunInfo: String?
+    @Published var pendingRunDismissError: String?
     /// The backend the interrupted run recorded (W40.fix-processor-resume-run-key). `resumeRun` replays the
     /// record's own backend, so the Interrupted Run box asks for that backend's key, not the one the field holds.
     /// Set beside `pendingRunInfo` by `checkForPendingBatch`; nil when the record cannot be verified.

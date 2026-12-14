@@ -411,7 +411,10 @@ struct OCRView: View {
         if let reason = pendingRunResumeBlockReason { return reason }
         switch processor.pendingRunBackend {
         case .localAgent: return "No API key is needed. Click Resume to continue with the CLI configured for this run."
-        case .gateway: return "Click Resume to continue through the gateway with its saved key."
+        case .gateway(let gateway):
+            return gateway.isLocalModel
+                ? "Click Resume to continue with the model on this Mac."
+                : "Click Resume to continue through the gateway with its saved key."
         case .appleVision: return "Click Resume to continue with Apple Vision."
         case .direct, nil: return "Click Resume to continue processing remaining files."
         }
@@ -608,8 +611,12 @@ struct OCRView: View {
                 .padding()
 
             filePanel
+                .frame(minWidth: 420)
                 .padding()
         }
+#if DEBUG
+        .task { await ProcessorUITestConfiguration.driveProgressLayout(processor) }
+#endif
         .onAppear {
             refreshKeyAvailability()
             // Read under a headless test launch too: KeychainHelper answers from the test's stand-in keys there, and
@@ -896,8 +903,11 @@ struct OCRView: View {
     private var controlPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             setupPanel
-            Divider()
-            runControls
+            if !processor.isProcessing && !isInReviewMode {
+                Divider()
+                runControls
+                    .layoutPriority(1)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .importInstitutionalComputeRequested)) { _ in
             guard !SheetGuard.sheetIsUp, !processor.isProcessing, !isImportingClusterText else { return }
@@ -949,15 +959,23 @@ struct OCRView: View {
                             Text(pendingRunResumeCaption)
                                 .font(.caption2)
                                 .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("ap.ocr.pendingRunCaption")
                             HStack {
                                 Button("Resume Run") { resumePendingRun() }
                                     .prominentButtonStyle()
-                                    .disabled(processor.isProcessing || pendingRunResumeBlockReason != nil)
+                                    .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
                                     .accessibilityIdentifier("ap.ocr.resumeRun")
                                 Button("Dismiss") { processor.dismissPendingRun() }
                                     .buttonStyle(.bordered)
                                     .disabled(processor.isProcessing)
+                                    .accessibilityIdentifier("ap.ocr.dismissRun")
+                            }
+                            if let error = processor.pendingRunDismissError {
+                                Label(error, systemImage: "exclamationmark.triangle")
+                                    .font(.caption)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("ap.ocr.dismissRunError")
                             }
                         }
                         .padding(4)
@@ -1415,13 +1433,6 @@ struct OCRView: View {
                     }
                 }
             }
-
-            if processor.isProcessing || isInReviewMode {
-                // W49.proc-stop-saves-inflight: in the OCR pass the first press waits for the pages being read.
-                Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
-            }
         }
     }
 
@@ -1457,7 +1468,8 @@ struct OCRView: View {
 
     /// Both Start and ⌘R use the same checks and the same explanation.
     private var canStartProcessing: Bool {
-        !processor.isProcessing && collectionInterview == nil && startBlockedReason == nil
+        !processor.isProcessing && !isInReviewMode && processor.canScheduleProcessing
+            && collectionInterview == nil && startBlockedReason == nil
     }
 
     /// The first unmet Start condition. While a run is going, the Cancel control takes its place.
@@ -1467,6 +1479,7 @@ struct OCRView: View {
         if processor.pendingBatchInfo != nil { return "Resume or dismiss the pending batch above first." }
         if processor.pendingRunInfo != nil { return "Resume or dismiss the interrupted run above first." }
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
+        if processor.catalogueStopUnwinding { return "Waiting for the stopped run to finish closing." }
         if checkingInputLocation { return "Checking the selected files’ location…" }
         if startingMigration { return "Verifying the staged Migration Kit images…" }
         if isImportingClusterText { return "Reading institutional computing folder…" }
@@ -1542,8 +1555,9 @@ struct OCRView: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .accessibilityIdentifier("ap.files.repeatNote")
             }
-            if processor.isProcessing {
-                runProgress
+            if processor.isProcessing || isInReviewMode {
+                activeRunProgress
+                    .layoutPriority(1)
             }
             if showsFileFilter {
                 NavigationFilter("Filter Files", query: $fileQuery, focus: $fileFilterFocused,
@@ -1600,6 +1614,7 @@ struct OCRView: View {
                     runSummary
                 }
             }
+            .accessibilityIdentifier("ap.files.scroll")
         }
         .task(id: migrationRequest) {
             await refreshMigrationPreview(for: migrationRequest)
@@ -1671,7 +1686,9 @@ struct OCRView: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     if showStatus {
-                        runProgress
+                        ProgressView(value: processor.progress)
+                        Text(processor.statusMessage)
+                            .fixedSize(horizontal: false, vertical: true)
                         if processor.didCompleteRun {
                             verticalScriptWarning
                             flaggedOCRWarning
@@ -1687,11 +1704,26 @@ struct OCRView: View {
         }
     }
 
-    private var runProgress: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ProgressView(value: processor.progress)
-            Text(processor.statusMessage)
-                .fixedSize(horizontal: false, vertical: true)
+    private var activeRunProgress: some View {
+        let status = processor.drainingPages ? processor.pageDrainMessage : processor.statusMessage
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ProgressView(value: processor.progress)
+                        .accessibilityIdentifier("ap.ocr.activeProgress")
+                    // The finalizer changes both the verb and filename for each PDF. Reserve the same
+                    // height throughout so wrapping cannot repeatedly resize the Files scroll view.
+                    Text(status)
+                        .lineLimit(2, reservesSpace: true)
+                        .help(status)
+                        .accessibilityIdentifier("ap.ocr.activeStatus")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
+                    .buttonStyle(.bordered)
+                    .fixedSize()
+                    .accessibilityIdentifier("ap.ocr.cancelRun")
+            }
             if processor.isProcessing { PlanPauseCaption() }
         }
         .font(.caption)
@@ -2452,6 +2484,7 @@ struct OCRView: View {
     }
 
     private func resumePendingBatch() {
+        guard processor.canScheduleProcessing else { return }
         let apiKey = readAPIKey()
         guard !apiKey.isEmpty else { reportUnreadableAPIKey(); return }
         if let urls = processor.pendingBatchFileURLs {
@@ -2467,12 +2500,13 @@ struct OCRView: View {
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        processor.processingTask = Task {
+        processor.scheduleProcessing {
             await processor.resumeBatch(apiKey: apiKey)
         }
     }
 
     private func resumePendingRun(readWithoutClusterText: Bool = false) {
+        guard processor.canScheduleProcessing else { return }
         let apiKey: String
         if case .direct = processor.pendingRunBackend {
             guard pendingRunResumeBlockReason == nil else { return }
@@ -2495,15 +2529,16 @@ struct OCRView: View {
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        processor.processingTask = Task {
+        processor.scheduleProcessing {
             await processor.resumeRun(apiKey: key, readWithoutClusterText: readWithoutClusterText)
         }
     }
 
     private func resumePendingMixedPDF(readWithoutClusterText: Bool = false) {
+        guard processor.canScheduleProcessing else { return }
         if let urls = processor.pendingMixedPDFFileURLs { replaceFilesForResume(urls) }
         let apiKey = standInAPIKey ?? "" // The resume record resolves its own provider's saved key.
-        processor.processingTask = Task {
+        processor.scheduleProcessing {
             await processor.resumeMixedPDF(apiKey: apiKey, keyProvider: effectiveProvider,
                                            readWithoutClusterText: readWithoutClusterText)
         }
@@ -2731,7 +2766,7 @@ struct OCRView: View {
         let gateway = currentGatewayConfig
         let chatGPTWindowRoute = segmentationChatGPTRoute
         startingMigration = isMigrationIntake
-        processor.processingTask = Task {
+        processor.scheduleProcessing {
             defer { startingMigration = false }
             await processor.startProcessing(
                 files: droppedFiles,

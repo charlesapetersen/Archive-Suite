@@ -86,6 +86,8 @@ struct ArchiveProcessorApp: App {
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)
+        .defaultSize(width: 1000, height: 680)
+        .windowResizability(.contentMinSize)
         .commands {
             ProcessorFileCommands()
             ProcessingCommands()

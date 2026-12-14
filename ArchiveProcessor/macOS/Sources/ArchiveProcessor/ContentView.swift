@@ -315,8 +315,8 @@ struct ContentView: View {
                 }
             }
         }
-        .frame(minWidth: 900, minHeight: 700)
-        .background(MainWindowIdentifierSetter(identifier: Self.windowID))
+        .frame(minWidth: 820, minHeight: 480, maxHeight: .infinity)
+        .background(MainWindowSetup(identifier: Self.windowID))
         .windowNavigation([
             .showSection(0): { mode = .files },
             .showSection(1): { mode = .live },
@@ -346,15 +346,26 @@ struct ContentView: View {
     }
 }
 
-/// Tags the main Process Files NSWindow with a stable identifier so secondary windows
-/// (like the Migration Wizard) can bring the exact main window forward without guessing.
-private struct MainWindowIdentifierSetter: NSViewRepresentable {
+/// Identifies the main window for the Migration Wizard and fits a restored frame to the current display.
+private struct MainWindowSetup: NSViewRepresentable {
     let identifier: String
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
-            view.window?.identifier = NSUserInterfaceItemIdentifier(identifier)
+            guard let window = view.window else { return }
+            window.identifier = NSUserInterfaceItemIdentifier(identifier)
+            // The scene's default size applies to new windows. A saved frame from a larger display
+            // may otherwise put the sidebar footer below the Dock after switching to a laptop screen.
+            guard !window.styleMask.contains(.fullScreen),
+                  let visible = (window.screen ?? NSScreen.main)?.visibleFrame,
+                  !visible.contains(window.frame) else { return }
+            var frame = window.frame
+            frame.size.width = min(frame.width, visible.width)
+            frame.size.height = min(frame.height, visible.height)
+            frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+            window.setFrame(frame, display: true)
         }
         return view
     }

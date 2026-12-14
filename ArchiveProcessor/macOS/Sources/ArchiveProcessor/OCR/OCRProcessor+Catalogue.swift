@@ -18,6 +18,7 @@ extension OCRProcessor {
                            keepPreservationCopies: Bool? = nil,
                            migration: StagedMigrationBatch? = nil,
                            confirmResume: () -> Bool = { true }) async -> Bool {
+        guard !catalogueStopUnwinding else { return false }
         do {
             let lease = try ProcessorCatalogueRun.Lease(journal: Self.pendingCatalogueURL)
             guard confirmResume() else {

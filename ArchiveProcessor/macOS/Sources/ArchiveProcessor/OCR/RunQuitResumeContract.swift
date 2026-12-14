@@ -271,16 +271,54 @@ enum RunQuitResumeContract {
         await gate.close()
         let requestsBeforeStopNow = await gate.count()
         let fifth = OCRProcessor()
-        let fifthRun = Task { await fifth.resumeRun(apiKey: "test-key") }
-        fifth.processingTask = fifthRun
+        fifth.scheduleProcessing { await fifth.resumeRun(apiKey: "test-key") }
+        let fifthRun = fifth.processingTask
+        let scheduledRun = fifth.scheduledProcessingID
+        let duplicate = QuitCount()
+        fifth.scheduleProcessing { duplicate.value += 1 }
+        check("a second launch cannot replace the task that Stop will cancel",
+              scheduledRun != nil && fifth.scheduledProcessingID == scheduledRun)
         _ = await waitFor { await gate.count() > requestsBeforeStopNow }
         fifth.requestStop()
         let waiting = fifth.drainingPages
         fifth.requestStop()
         check("Stop Now stops at once while the page is still out", waiting && !fifth.drainingPages
               && !fifth.isProcessing && fm.fileExists(atPath: manifest.path) && quits.value == 2)
+        let catalogueJournal = OCRProcessor.pendingCatalogueURL
+        let catalogueBeforeDismiss = try? Data(contentsOf: catalogueJournal)
+        let runBeforeDismiss = try? Data(contentsOf: manifest)
+        // Another window can own the lease. A failed Dismiss must leave both journals and show an error
+        // on the card. First prove the other window really acquired the lease while the reader was still out.
+        do {
+            let otherWindow = try ProcessorCatalogueRun.Lease(journal: catalogueJournal)
+            fifth.dismissPendingRun()
+            check("a busy Dismiss reports on the card and preserves the recovery files",
+                  fifth.pendingRunInfo != nil && fifth.pendingRunDismissError?.contains("still in use") == true
+                  && (try? Data(contentsOf: catalogueJournal)) == catalogueBeforeDismiss
+                  && (try? Data(contentsOf: manifest)) == runBeforeDismiss)
+            withExtendedLifetime(otherWindow) {}
+        } catch {
+            check("another window can take the lease immediately after Stop Now", false, error.localizedDescription)
+        }
+        let stoppedStatus = fifth.statusMessage
+        fifth.dismissPendingRun()
+        let archived = ((try? fm.contentsOfDirectory(at: stateRoot, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("catalogue-recovery-") }
+        check("Dismiss succeeds on the same processor before the stopped reader returns",
+              catalogueBeforeDismiss != nil && runBeforeDismiss != nil && fifth.pendingRunInfo == nil
+              && fifth.pendingRunDismissError == nil && !fm.fileExists(atPath: manifest.path)
+              && !fm.fileExists(atPath: catalogueJournal.path))
+        check("Dismiss preserves both recovery records without showing their internal path",
+              archived.count == 1 && archived.contains { recovery in
+                  (try? Data(contentsOf: recovery.appendingPathComponent(catalogueJournal.lastPathComponent))) == catalogueBeforeDismiss
+                  && (try? Data(contentsOf: recovery.appendingPathComponent(manifest.lastPathComponent))) == runBeforeDismiss
+              } && fifth.statusMessage == stoppedStatus && !fifth.statusMessage.contains("catalogue-recovery-"))
         await gate.release()
-        await fifthRun.value
+        await fifthRun?.value
+        _ = await waitFor { !fifth.catalogueStopUnwinding }
+        check("the cancelled reader does not resurrect the dismissed run",
+              fifth.canScheduleProcessing && duplicate.value == 0 && !fm.fileExists(atPath: manifest.path)
+              && !fm.fileExists(atPath: catalogueJournal.path))
 
         // 7. Outside the main pass there is nothing in flight to wait for.
         let idle = OCRProcessor()

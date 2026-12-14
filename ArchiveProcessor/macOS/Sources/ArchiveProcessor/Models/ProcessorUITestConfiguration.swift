@@ -300,15 +300,41 @@ enum ProcessorUITestConfiguration {
         isActive && arguments.contains("-APUITestManualSegTag")
     }
     /// Shows the Interrupted Run box for a synthetic record (W40.fix-processor-resume-run-key):
-    /// `-APUITestPendingRun localAgent` or `-APUITestPendingRun <provider rawValue>`. Nothing is written to the
+    /// `-APUITestPendingRun localAgent`, `managed`, or a provider raw value. Nothing is written to the
     /// pending-run file, so Resume Run finds no record and does nothing; the test reads only the box.
     static var syntheticPendingRun: (info: String, backend: OCRProcessor.PendingRunBackend)? {
         guard isActive, let index = arguments.firstIndex(of: "-APUITestPendingRun"),
               arguments.indices.contains(index + 1) else { return nil }
         let value = arguments[index + 1]
         if value == "localAgent" { return ("Interrupted run (UI test): results saved for 0/2 files via the Local Agent.", .localAgent) }
+        if value == "managed" {
+            let model = ManagedOCRModel.qwen35_9B
+            let gateway = GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: model.rawValue,
+                                        displayName: model.pick.displayName, inputCostPer1M: 0, outputCostPer1M: 0,
+                                        localModel: true, managedModel: model.rawValue)
+            return ("Interrupted run via \(gateway.displayName).", .gateway(gateway))
+        }
         guard let provider = LLMProvider(rawValue: value) else { return nil }
         return ("Interrupted run (UI test): results saved for 0/2 files via \(provider.rawValue).", .direct(provider))
+    }
+
+    /// Lets the off-screen layout test hold each progress stage long enough to measure the real view.
+    @MainActor
+    static func driveProgressLayout(_ processor: OCRProcessor) async {
+        guard isActive, KeychainHelper.isHeadlessTestMode,
+              let statusFile = urlValue(after: "-APUITestProgressLayout") else { return }
+        while !FileManager.default.fileExists(atPath: statusFile.path) {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
+        processor.isProcessing = true
+        processor.progress = 0.7
+        _ = processor.beginDrainablePass()
+        while processor.isProcessing && !Task.isCancelled {
+            if let stage = try? String(contentsOf: statusFile, encoding: .utf8), stage != processor.statusMessage {
+                processor.statusMessage = stage
+            }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
     }
     static var droppedURL: URL? {
         if let path = urlValue(after: "-APUITestDroppedPath") { return path }

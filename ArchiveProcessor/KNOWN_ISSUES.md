@@ -2,6 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Process Files controls, interrupted runs, and searchable-text progress in Beta 2
+
+- Cancel and Stop Now sit beside the Files progress bar and the stopping message. The smaller window minimum, fitted restored window and scrollable setup keep Start visible. The progress text reserves two lines, so changing the PDF filename or write stage keeps the Files list in place. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
+- Stop Now releases the catalogue lock as soon as a stopped image-reading pass can no longer write. Dismiss shows a problem on the Interrupted Run card if recovery files are still in use. Dismiss keeps the recovery records and reports their location in diagnostics. The card describes a saved local reader as a model on this Mac. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
+
 ## FIXED (2026-12-14) — The iOS release archive required development provisioning
 
 - Automatic signing now archives the iOS release unsigned and signs it at export. The export plist uses lowercase `signingStyle` values, as Xcode expects. [Beta 2 TestFlight receipt](../verification/evidence/core/W50.beta2-cut.md#ios-archive-capture-testflight) (accepted: fixed by W50.beta2-cut)
