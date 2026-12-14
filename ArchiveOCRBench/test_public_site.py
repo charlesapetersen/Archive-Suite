@@ -469,6 +469,34 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row.get("x") is not None and row.get("y") is not None and row.get("place") for row in world_era["items"]))
         self.assertTrue(all(row.get("medium") and row.get("medium_label") for row in world_era["items"]))
 
+    def test_world_map_deep_zoom_and_hoca_label_budget_are_public(self):
+        # Keep the generated page's interaction contract in step with the source template.
+        for page in (self.global_html,):
+            with self.subTest(page="global.html"):
+                self.assertIn("const MAP_W = 960, MAP_H = 440, WE_MAX_ZOOM = 36", page)
+                self.assertIn("newZoom = weClamp(newZoom, 1, 36)", page)
+                self.assertIn("targetZoom = weClamp(targetZoom, 1, 36)", page)
+                self.assertIn("weZoom.zoom >= 35.99", page)
+                self.assertIn("WE_DOUBLE_ZOOM = 1.8", page)
+                self.assertIn('ev.shiftKey ? weZoom.zoom / WE_DOUBLE_ZOOM : weZoom.zoom * WE_DOUBLE_ZOOM', page)
+                self.assertIn('ev.key === "0"', page)
+                self.assertIn("up to 36×", page)
+
+                self.assertIn("function syncZoomLabels(svg)", page)
+                self.assertIn("const maxLbl = weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6)", page)
+                self.assertIn("const screenPx = Math.min(15, 11 + (weZoom.zoom - 2.4) * 0.7)", page)
+                self.assertIn("const candidates = weZoom.markers.filter", page)
+                self.assertIn('candidate.el.classList.toggle("we-label-hover", active)', page)
+                self.assertIn('leader.setAttribute("class", "we-locus-leader")', page)
+                self.assertNotIn("const showShort = weZoom.zoom >= 1.5", page)
+
+                self.assertIn('const factor = weClamp(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0025)), 0.7, 1.45)', page)
+                self.assertIn("zoomAround(weZoom.zoom * pendingFactor", page)
+                self.assertIn("syncMapZoom(true)", page)
+                self.assertIn("syncZoomLabels(weZoom.svg)", page)
+                self.assertIn("svg.setAttribute(\"viewBox\", `${weZoom.x.toFixed(2)}", page)
+                self.assertIn("weZoom.markers = []", page)
+
     def test_new_model_flows_through_without_allowlist(self):
         original = copy.deepcopy(self.internal)
         future_id = "future-whole-page-2027"
