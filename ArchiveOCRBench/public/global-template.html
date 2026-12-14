@@ -289,10 +289,14 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; font-family: var(--sans); }
 .we-control-label { font: 700 .74rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-right: .2rem; }
 
-.we-land-path { fill: #e6dfd2; stroke: rgba(90,80,68,.38); stroke-width: .7; vector-effect: non-scaling-stroke; pointer-events: none; }
-[data-theme="dark"] .we-land-path { fill: #302c27; stroke: rgba(237,228,213,.22); }
-.we-hist-border { fill: none; stroke: rgba(115,72,38,.62); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
-[data-theme="dark"] .we-hist-border { stroke: rgba(232,178,128,.48); }
+.we-land-path { fill: #e6dfd2; stroke: rgba(90,80,68,.42); stroke-width: .7; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-land-path { fill: #302c27; stroke: rgba(237,228,213,.24); }
+.we-land-path.is-backdrop { fill: #efe9de; stroke: none; }
+[data-theme="dark"] .we-land-path.is-backdrop { fill: #26231f; stroke: none; }
+.we-contemp-border { fill: none; stroke: rgba(115,72,38,.5); stroke-width: .75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-contemp-border { stroke: rgba(232,178,128,.38); }
+.we-hist-polity { fill: #e3dbcd; stroke: rgba(115,72,38,.58); stroke-width: .85; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-hist-polity { fill: #332e29; stroke: rgba(232,178,128,.45); }
 .we-map-wrap { cursor: grab; user-select: none; }
 .we-map-wrap.is-dragging { cursor: grabbing; }
 .we-zoom-bar { position: absolute; top: 10px; right: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; background: var(--tan); border: 1px solid var(--dark-tan); font: 600 .75rem/1 var(--mono); white-space: nowrap; }
@@ -1031,15 +1035,17 @@ function renderWorldMap() {
   if (get("we-era-readout")) get("we-era-readout").textContent = eraStop.full;
   if (get("we-era-slider")) get("we-era-slider").value = String(weEraStops.indexOf(eraStop));
   const eraBorderCaption = {
-    all: "Basemap: Natural Earth 50m physical coastlines only (all eras combined).",
-    pre1500: "Representative historical boundaries: c. 1400 (materials span pre-1500; aourednik/historical-basemaps, GPLv3).",
-    "1500_1750": "Representative historical boundaries: c. 1650 (materials span 1500–1750; aourednik/historical-basemaps, GPLv3).",
-    "1750_1900": "Representative historical boundaries: c. 1880 (materials span 1750–1900; aourednik/historical-basemaps, GPLv3).",
-    "1900_present": "Representative historical boundaries: c. 1960 (materials span 1900–present; aourednik/historical-basemaps, GPLv3).",
+    all: "Basemap: Natural Earth 50m coastlines and contemporary polity boundaries (Public Domain; all eras combined).",
+    pre1500: "Representative historical polities: c. 1400 (materials span pre-1500; aourednik/historical-basemaps, GPLv3).",
+    "1500_1750": "Representative historical polities: c. 1650 (materials span 1500–1750; aourednik/historical-basemaps, GPLv3).",
+    "1750_1900": "Representative historical polities: c. 1880 (materials span 1750–1900; aourednik/historical-basemaps, GPLv3).",
+    "1900_present": "Representative historical polities: c. 1960 (materials span 1900–present; aourednik/historical-basemaps, GPLv3).",
   };
   if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
+  const landPath = svg.querySelector(".we-land-path");
+  if (landPath) landPath.classList.toggle("is-backdrop", weEra !== "all");
   for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
-    layer.style.display = (weEra === "all" || layer.dataset.era !== weEra) ? "none" : "";
+    layer.style.display = (layer.dataset.era === weEra) ? "" : "none";
   }
 
   const ticksHost = get("we-slider-ticks");
