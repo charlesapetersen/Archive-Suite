@@ -29,6 +29,7 @@ struct AdvisorProgress: View {
             }
         }
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel("Step \(step.rawValue + 1) of \(AdvisorWizard.Step.allCases.count), \(label(step))")
         .accessibilityIdentifier("ap.advisor.progress")
     }
@@ -56,7 +57,7 @@ struct AdvisorMaterialChoices: View {
                 GridRow { choice(.newspapers, "Newspaper pages"); choice(.clippings, "Clippings") }
             }
             Text("Choosing several kinds gives each an equal share. You can adjust the percentages in Advanced.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.primary.opacity(0.78))
         }
     }
 
@@ -101,7 +102,7 @@ struct AdvisorRecommendation: View {
                         Text(total.label)
                         Text(total.value).fontWeight(.semibold).monospacedDigit()
                         if let detail = total.detail {
-                            Text(detail).font(.callout).foregroundStyle(.secondary)
+                            Text(detail).font(.callout).foregroundStyle(.primary.opacity(0.78))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

@@ -180,7 +180,7 @@ struct SettingsAdvisorSheet: View {
                 Text(launch == .firstLaunch ? "Part 2 of 3 · Accuracy & Cost Advisor" : "Accuracy & Cost Advisor")
                     .font(.headline)
                 Text(SettingsAdvisor.title(target, projectName: projectName))
-                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .foregroundStyle(.primary.opacity(0.78)).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
             if wizard.advancedTab != nil {
@@ -312,7 +312,7 @@ struct SettingsAdvisorSheet: View {
                     TextField("Pages", text: Binding(get: { pageInput ?? String(draft.pages) }, set: { pageInput = $0 }))
                         .frame(width: 100)
                         .accessibilityIdentifier("ap.advisor.pages")
-                    Text("For this estimate only").foregroundStyle(.secondary)
+                    Text("For this estimate only").foregroundStyle(.primary.opacity(0.78))
                 }
             }
             GridRow {
@@ -328,7 +328,7 @@ struct SettingsAdvisorSheet: View {
                         TextField(current, text: Binding(get: { budgetInput ?? "" }, set: { budgetInput = $0 }))
                             .frame(width: 100).accessibilityLabel("Most to spend in US dollars")
                             .accessibilityIdentifier("ap.advisor.budget")
-                        Text("USD · Leave blank to keep your limit").foregroundStyle(.secondary)
+                        Text("USD · Leave blank to keep your limit").foregroundStyle(.primary.opacity(0.78))
                     }
                 }
             }
@@ -357,7 +357,7 @@ struct SettingsAdvisorSheet: View {
         }
         .labelsHidden().pickerStyle(.segmented).frame(maxWidth: 420)
         .accessibilityIdentifier("ap.advisor.preference")
-        Text("Lower cost and less time allow up to one point less accuracy.").foregroundStyle(.secondary)
+        Text("Lower cost and less time allow up to one point less accuracy.").foregroundStyle(.primary.opacity(0.78))
     }
 
     // MARK: Inputs
@@ -631,9 +631,11 @@ struct SettingsAdvisorSheet: View {
             Text("Approximate years")
             TextField("from", value: derives(\.periodFrom, .period), format: .number.grouping(.never))
                 .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
+                .accessibilityLabel("Start year")
             Text("to")
             TextField("to", value: derives(\.periodTo, .period), format: .number.grouping(.never))
                 .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
+                .accessibilityLabel("End year")
         }
         SheetDisclosure("Languages: \(languageSummary)") {
             VStack(alignment: .leading, spacing: 2) {
