@@ -79,12 +79,12 @@ separate. W43.sweep prices all deferred runs and obtains the owner's approval fi
 its extension coverage table by stratum, language, script, period and document type. The accuracy tables
 continue to use their original samples.
 
-For each new stratum, keep the image and UTF-8 transcription in the bench cache. Verify each transcription
-against its source image and record the licence for both. Record the training and evaluation sets checked
-for image overlap, which hash methods were used, and any known coverage gaps in the stratum's audit.
-The extension freeze checks exact image hashes against the 895 and the other extension rows. A training-set
-audit also needs hashes from that training set. `churro_overlap.py` provides exact-byte, exact-pixel and
-perceptual comparisons for the CHURRO-DS images it can access.
+For each new stratum, keep the image and UTF-8 transcription in the bench cache and record the licence
+for both. For open-license datasets borrowed from external benchmarks, use the published image–reference
+pairs and document their transcription conventions and known training use. Verify the SHA-256 hashes of
+both cached files. The extension freeze checks exact image hashes against the 895 and the other extension
+rows. For additional overlap checks, `churro_overlap.py` provides exact-byte, exact-pixel and perceptual
+comparisons for the CHURRO-DS images it can access.
 
 Supply a JSONL draw with the existing `sample.py` metadata (`source`, `collection`, `page_id`, `stratum`,
 `item_url`, `licence`, `convention`, `contamination`, `publish_image`, `script`, `era`, `kind`, `over_cap`),
@@ -420,6 +420,24 @@ second verifies the derived files against the frozen manifest and restores the k
 python3 ArchiveProcessor/scripts/segbench/corpus/n7_meiji.py "$n7_inputs" "$n7_derived"
 python3 ArchiveProcessor/scripts/segbench/corpus/sample.py keep-extension "$n7_derived/draw.jsonl"
 ```
+
+### N13 · 16th-century Syriac manuscript
+
+N13 contains 40 JPEG page scans from the Austrian National Library's ÖNB Cod. Syr. 1, a single manuscript
+in Serto script. The published PAGE XML and scans come from HTR Winter School 2024, version 1.0.0.
+The catalogue lists CC BY 4.0 and the project repository supplies CC BY-SA 4.0. The cached files carry
+the project's CC BY-SA 4.0 attribution. [Zenodo release](https://doi.org/10.5281/zenodo.14714089) ·
+[Project licence](https://github.com/HTR-School-Vienna/2024--Syriac/blob/main/LICENSE.md) ·
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+In the bench cache, `extension-v1/kept/N13/` holds the original JPEGs, original PAGE XML and the UTF-8
+text used for scoring. To reconstruct a pair, take `images/<page_id>.jpg` from `images.zip` and
+`page/<page_id>.xml` from `page.zip` at Zenodo record 14714089. The XML names the corresponding JPEG.
+Use `corpus/common.py`'s `page_xml_text` on the raw XML bytes and encode the result as UTF-8, with no
+added newline. Keep the published region order, line text, punctuation and selected diacritics. The
+reference includes annotated marginalia and folio numbers. It omits vowel dots and dots of hardening
+and softening. Verify the JPEG and UTF-8 SHA-256 hashes against the N13 rows before scoring.
+[N13 freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n13-syriac-manuscript-freeze--2026-12-13).
 
 ## The reference routes (2026-10-17)
 
