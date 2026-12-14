@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_720)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_615)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_760)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_655)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -500,6 +500,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((coptic_sol["pages"], coptic_sol["with_text"], coptic_sol["setting"]),
                          (40, 40, "Sahidic Coptic body columns prompt, low effort"))
         self.assertEqual(coptic["best_cloud"]["nes"], round(100 * coptic_sol["nes"], 2))
+        slavonic = next(row for row in world_era["items"] if row["id"] == "N35")
+        self.assertEqual((slavonic["pages"], slavonic["region"], slavonic["era"], slavonic["medium"],
+                          slavonic["countries"], slavonic["place"], slavonic["place_precision"]),
+                         (40, "central_eastern_europe", "pre1500", "handwriting", ["BG"],
+                          "Veliki Preslav, Bulgaria", "regional_anchor"))
+        slavonic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "N35")
+        self.assertEqual((slavonic_coverage["language"], slavonic_coverage["script"], slavonic_coverage["pages"]),
+                         ("Old Church Slavonic", "Cyrs", 40))
+        slavonic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                            if row["stratum"] == "N35" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((slavonic_sol["pages"], slavonic_sol["setting"]),
+                         (40, "Old Church Slavonic main column prompt, low effort"))
+        self.assertEqual(slavonic["best_cloud"]["nes"], round(100 * slavonic_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

@@ -1380,3 +1380,56 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n26_coptic_print.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n26-sahidic-coptic-print-freeze--2026-12-14) ·
 [Measurement card](ext-n26-gpt-6.2-sol.md).
+
+### N35 — Old Church Slavonic in Old Cyrillic
+
+Forty manuscript sides from the *Codex Suprasliensis*, copied in the
+late tenth or early eleventh century in the Preslav literary tradition.
+The National and University Library of Slovenia holds the sampled
+portion as Cod. Kop. 2. The script is Old Cyrillic (`Cyrs`), the
+historical variant used in the manuscript, distinct from the modern
+Cyrillic (`Cyrl`) rows in the extension.
+[Holding record](https://www.dlib.si/details/URN:NBN:SI:DOC-2YSFUWUS) ·
+[Codex Suprasliensis Project](https://suprasliensis.obdurodon.org/).
+
+The Commons PDF is marked public domain and contains one photographic
+scan per side. The reference is the CC BY 1.0 *Corpus
+Cyrillo-Methodianum Helsingiense* release, based on Sergei Severyanov's
+edition with some readings checked against the Bulgarian Academy of
+Sciences facsimile. Its line IDs specify the manuscript part, folio,
+side and line. Folio 38 follows folio 88 in the edition's reading order.
+The PDF keeps the folio numbers in ascending order. Every chosen PDF
+image was matched to the same named folio image in the Codex
+Suprasliensis Project via geometrically consistent visual features.
+The project's displayed main text was used as an alignment check.
+[Scan and rights](https://commons.wikimedia.org/w/index.php?title=File:Codex_Suprasliensis_(Kopitar%27s_Collection).pdf&oldid=1126410773) ·
+[Transcription release and licence](https://research.fi/en/results/dataset/1c14e81e-786d-4735-88f3-2b22b7711741) ·
+[Transcription codes](https://www.kielipankki.fi/download/ccmh-src/www/suprasliensis.html) ·
+[Folio map](https://suprasliensis.obdurodon.org/foliation.html).
+
+The draw takes 40 evenly spaced positions from 218 eligible interior
+sides in edition order. Eligibility requires 29–31 consecutively
+numbered lines, at least 600 letters and a body expressible with the
+documented transcription keys. The manifest lists the selected sides
+in PDF order. Each image uses the full embedded JPEG scan, decoded into
+RGB PNG without resampling. The UTF-8 reference preserves historical
+letters, abbreviated letter sequences and main-column punctuation.
+It keeps editorial word spacing, joins line-end hyphenations within
+each page and omits supralinear marks. The ordinary and single-letter
+forms of uk are represented as `оу` and `ꙋ`.
+
+Save the pinned PDF as `suprasl.pdf` and the CCMH reference as
+`suprasliensis.txt` in the staging directory. Run the reconstruction
+from the repository root. The recorded hashes use Poppler 26.07.0 and
+Pillow 12.1.1.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n35_suprasliensis.py \
+  --scan /tmp/w52-newstratum8-stage/suprasl.pdf \
+  --reference /tmp/w52-newstratum8-stage/suprasliensis.txt \
+  --output /tmp/w52-newstratum8-stage/pages \
+  --frozen ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n35-old-cyrillic-manuscript-freeze--2026-12-14) ·
+[Measurement card](ext-n35-gpt-6.2-sol.md).

@@ -40449,6 +40449,14 @@
     "pages": 40
    },
    {
+    "stratum": "N35",
+    "language": "Old Church Slavonic",
+    "script": "Cyrs",
+    "era": "Late 10th\u2013early 11th century",
+    "kind": "Parchment manuscript",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -41047,6 +41055,19 @@
     "word_f1": 0.9891540214101189,
     "chars_read": 84565,
     "truth_chars": 84551,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N35",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Old Church Slavonic main column prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7624220683660601,
+    "word_f1": 0.47627712412296586,
+    "chars_read": 34109,
+    "truth_chars": 33851,
     "terms_found": 0,
     "terms": 0
    },
@@ -58750,18 +58771,52 @@
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages from the Caernarfon reprint of Robert Jones\u2019s Drych yr Amseroedd, a history of religious dissent in Wales. Validated Welsh Wikisource references retain historical spelling and diacritics."
+    },
+    {
+     "id": "N35",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "pre1500",
+     "era_label": "Pre-1500 (Medieval)",
+     "period_detail": "Late 10th\u2013early 11th century",
+     "script": "Old Cyrillic",
+     "languages": "Old Church Slavonic",
+     "kind": "Handwritten saints\u2019 lives and liturgical readings",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "BG"
+     ],
+     "place": "Veliki Preslav, Bulgaria",
+     "place_precision": "regional_anchor",
+     "place_basis": "The Codex Suprasliensis Project dates the manuscript to the late tenth or early eleventh century and links it to the Preslav literary school. GeoNames 727987 anchors that tradition at Veliki Preslav. The forty scanned sides are from Cod. Kop. 2 at the National and University Library of Slovenia.",
+     "lon": 26.81667,
+     "lat": 43.16667,
+     "x": 543.75,
+     "y": 117.62,
+     "best_cloud": {
+      "nes": 76.24,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty sides from the Ljubljana portion of the Codex Suprasliensis. The folio-aligned reference preserves historical letters and abbreviations. The pin anchors the Preslav literary tradition."
     }
    ],
    "summary": {
-    "captured_strata": 58,
-    "captured_pages": 2615,
+    "captured_strata": 59,
+    "captured_pages": 2655,
     "frozen_pages": 895,
-    "extension_pages": 1720,
+    "extension_pages": 1760,
     "open_gaps": 0,
     "local_ready": 14,
     "cloud_leads": 7,
     "both_struggle": 14,
-    "awaiting_local": 23
+    "awaiting_local": 24
    }
   }
  },

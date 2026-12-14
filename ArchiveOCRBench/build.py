@@ -2192,6 +2192,7 @@ def build_world_era(built: dict) -> dict:
         "N32": ("south_asia", "1900_present", "1916", "Telugu", "Telugu", "Printed textbook", "extension", "Forty pages of V. Sreenivasa Rao’s Vruksha Sastramu, a Telugu botany textbook published in Madras. Validated Telugu Wikisource references preserve historical spelling and in-body headings."),
         "N33": ("south_asia", "1750_1900", "1896", "Gurmukhi", "Hindustani", "Printed tale", "extension", "Forty pages from the Lahore edition of Sabha Shingar, a telling of Hatim Tai’s adventures in Gurmukhi. Validated Punjabi Wikisource references preserve the historical text."),
         "N34": ("west_europe_americas", "1750_1900", "Late 19th century", "Latin", "Welsh", "Printed religious history", "extension", "Forty pages from the Caernarfon reprint of Robert Jones’s Drych yr Amseroedd, a history of religious dissent in Wales. Validated Welsh Wikisource references retain historical spelling and diacritics."),
+        "N35": ("central_eastern_europe", "pre1500", "Late 10th–early 11th century", "Old Cyrillic", "Old Church Slavonic", "Handwritten saints’ lives and liturgical readings", "extension", "Forty sides from the Ljubljana portion of the Codex Suprasliensis. The folio-aligned reference preserves historical letters and abbreviations. The pin anchors the Preslav literary tradition."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2313,6 +2314,7 @@ def build_world_era(built: dict) -> dict:
         "N32": ["IN"],
         "N33": ["PK"],
         "N34": ["GB"],
+        "N35": ["BG"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2363,7 +2365,7 @@ def build_world_era(built: dict) -> dict:
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
-        "N33": "print", "N34": "print",
+        "N33": "print", "N34": "print", "N35": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

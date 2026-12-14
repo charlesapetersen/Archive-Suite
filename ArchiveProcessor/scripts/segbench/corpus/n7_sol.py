@@ -164,9 +164,25 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+N35_PROMPT = """This is one page of an early Cyrillic manuscript in Old Church Slavonic.
+Transcribe only the main column in reading order. Use early Cyrillic Unicode letters such as ѣ,
+ѧ, ѩ, ѫ, ѭ, ꙗ, ꙑ, ꙁ, ѥ, і and ѵ where they occur. Use lowercase throughout.
+Preserve the spelling and use a middle dot for a written point.
+Use ordinary word spaces, join words broken across lines on this page, and keep partial words at
+page boundaries. Use the forms оу for the two-letter uk and ꙋ for the single-letter uk.
+Omit supralinear marks, editorial hyphens, marginal writing and later folio numbers.
+Keep the letters of abbreviations unexpanded. Use [illegible] for unreadable words.
+Do not translate, modernize or fill in missing text. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: handwritten
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
-           'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT}
+           'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
+           'N35': N35_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
@@ -177,7 +193,8 @@ SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper
             'N31': 'Kannada body text and quotations prompt, low effort',
             'N32': 'Telugu body text and headings prompt, low effort',
             'N33': 'Gurmukhi body text and verse prompt, low effort',
-            'N34': 'Welsh body text and headings prompt, low effort'}
+            'N34': 'Welsh body text and headings prompt, low effort',
+            'N35': 'Old Church Slavonic main column prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
@@ -312,7 +329,8 @@ if __name__ == '__main__':
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
-                                 'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34'),
+                                 'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
+                                 'N35'),
                         default='N7')
     parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()
