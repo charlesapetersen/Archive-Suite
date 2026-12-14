@@ -140,6 +140,7 @@ OPEN_SWEEP = HERE / "data" / "open-sweep-20261019.json"  # the open-model sweep'
 FAMILY_RERUN = PUBLIC / "family-coverage-rerun-20261130.json"
 GPT_SUBSCRIPTION_OCR = RESULTS / "gpt-subscription-ocr.json"
 GPT_SUBSCRIPTION_OCR_FULL = RESULTS / "gpt-subscription-ocr-full.json"
+GPT_LUNA_OCR = RESULTS / "gpt-6-luna-subscription-ocr.json"
 GPT_OCR_ASTRA_TERRA = RESULTS / "gpt-ocr-astra-terra.json"
 CLAUDE_GATEWAY_OCR = RESULTS / "gateway-gpt-claude.json"
 FAMILY_RUNS = {
@@ -1254,6 +1255,14 @@ def ocr_scorers():
             "n": sol["attempted"], "ok": sol["answered"],
             "nes": sol["strict_nes"], "nes_answered": sol["answered_nes"],
             "note": "Strict NES. See the full public comparison and measurement card.",
+        })
+    if GPT_LUNA_OCR.exists():
+        luna = json.loads(GPT_LUNA_OCR.read_text())["sets"]["895"]["routes"]["gpt"]
+        out["public895"].append(dict.fromkeys(SCORER_FIELDS) | {
+            "route": "GPT-6 Luna (low)", "family": "ChatGPT subscription",
+            "n": luna["attempted"], "ok": luna["answered"],
+            "nes": luna["strict_nes"], "nes_answered": luna["answered_nes"],
+            "note": "See the matched Luna comparison and measurement card.",
         })
     out["public895"].sort(key=lambda row: -row["nes"])
     out["chaos"] = json.loads(CHAOS.read_text()) if CHAOS.exists() else None
@@ -2444,6 +2453,8 @@ def main():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
     if GPT_SUBSCRIPTION_OCR_FULL.exists():
         built["gpt_subscription_ocr_full"] = json.loads(GPT_SUBSCRIPTION_OCR_FULL.read_text())
+    if GPT_LUNA_OCR.exists():
+        built["gpt_luna_ocr"] = json.loads(GPT_LUNA_OCR.read_text())
     if GPT_OCR_ASTRA_TERRA.exists():
         built["gpt_ocr_astra_terra"] = json.loads(GPT_OCR_ASTRA_TERRA.read_text())
     note_link_pilot = RESULTS / "gpt-note-link-vlm-pilot.json"

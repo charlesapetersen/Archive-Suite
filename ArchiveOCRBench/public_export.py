@@ -293,7 +293,7 @@ def gpu_results(hardware):
     return throughput, {"runs": news, "references": references}
 
 
-def public_corpus(public, scorers, vision, names, *, sol_run=None):
+def public_corpus(public, scorers, vision, names, *, sol_run=None, luna_run=None):
     strata = {
         key: {
             "title": STRATA.get(key, key),
@@ -357,13 +357,16 @@ def public_corpus(public, scorers, vision, names, *, sol_run=None):
             "original": None, "gpu_minutes": None,
             "strata": {key: row["strict_h2"] for key, row in hydrogen["by_stratum"].items()},
         })
-    if sol_run:
-        sol = sol_run["routes"]["gpt"]
+    for name, run, grouping in (("GPT-6.2 Sol (low)", sol_run, "strata"),
+                                ("GPT-6 Luna (low)", luna_run, "groups")):
+        if not run:
+            continue
+        route = run["routes"]["gpt"]
         models.append({
-            "name": "GPT-6.2 Sol (low)", "mode": "cloud",
-            "nes": sol["strict_nes"], "answered": sol["answered"], "pages": sol["attempted"],
+            "name": name, "mode": "cloud",
+            "nes": route["strict_nes"], "answered": route["answered"], "pages": route["attempted"],
             "original": None, "gpu_minutes": None,
-            "strata": {key: row["routes"]["gpt"]["strict_nes"] for key, row in sol_run["strata"].items()},
+            "strata": {key: row["routes"]["gpt"]["strict_nes"] for key, row in run[grouping].items()},
         })
     refs = defaultdict(dict)
     for row in public.get("rows", []):
@@ -811,7 +814,8 @@ def build_public_payload(built: dict) -> dict:
     mac = mac_comparison(built, routes, scores)
     corpus = public_corpus(built.get("public") or {}, built.get("ocr_scorers") or {},
                            built.get("vision_language_auto") or {}, names,
-                           sol_run=(built.get("gpt_subscription_ocr_full") or {}).get("public"))
+                           sol_run=(built.get("gpt_subscription_ocr_full") or {}).get("public"),
+                           luna_run=(built.get("gpt_luna_ocr") or {}).get("sets", {}).get("895"))
     throughput, news = gpu_results(built.get("farmshare") or {})
     reruns, methods = methodology(built, corpus)
     overall = scores["overall"]

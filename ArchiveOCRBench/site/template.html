@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #gpt-subscription-ocr-full[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #gpt-subscription-ocr-full[hidden], #gpt-luna-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -122,7 +122,7 @@ footer p { font-size: 13px; }
       <p class="note">Each reader column gives strict NES and the number of usable replies.</p>
       <div class="tbl"><table><thead><tr id="gpt-subscription-strata-header"><th scope="col">Group</th><th scope="col">Pages</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
     </details>
-    <p class="note"><a id="gpt-subscription-card" href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a></p>
+    <p class="note"><a id="gpt-subscription-card" href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a><span id="gpt-luna-link" hidden> · <a href="#gpt-luna-ocr">Full Luna comparison</a></span></p>
   </section>
 
   <section class="panel" id="claude-gateway-ocr" aria-labelledby="claude-gateway-title" hidden>
@@ -656,6 +656,18 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Comparator</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th></tr></thead><tbody id="gpt-full-pairs"></tbody></table></div>
     </details>
     <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr-full.md">Measurement card and complete group scores</a> · <a href="#gpt-subscription-ocr">Original balanced sample</a></p>
+  </section>
+
+  <section class="panel" id="gpt-luna-ocr" aria-labelledby="gpt-luna-title" hidden>
+    <div class="head"><h2 id="gpt-luna-title">GPT-6 Luna on both full sets</h2></div>
+    <p class="note">Low effort through signed-in Codex, with $0 in additional charges. Usable replies passed the transcription parser. Strict NES gives unparseable replies zero. Median attempt times include route-specific overhead.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Set</th><th scope="col">Reader</th><th scope="col">Usable / attempted</th><th scope="col">Strict NES</th><th scope="col">Answered NES</th><th scope="col">Median attempt</th></tr></thead><tbody id="gpt-luna-rows"></tbody></table></div>
+    <details>
+      <summary>Paired differences by group</summary>
+      <p class="note">Each gap subtracts the comparator’s NES from Luna’s on the same pages. Intervals are in percentage points.</p>
+      <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Comparator</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th><th scope="col">Median time gap</th></tr></thead><tbody id="gpt-luna-pairs"></tbody></table></div>
+    </details>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-6-luna-subscription-ocr.md">Measurement card and complete group scores</a></p>
   </section>
 
   <section class="panel" id="vision-language-auto" hidden>
@@ -2519,6 +2531,35 @@ if (fullSubscription) {
   document.getElementById('gpt-full-timing').textContent =
     fullSubscription.timing.batches_logged + ' logged continuation batches took ' + elapsed + ' minutes elapsed, including concurrent reads.';
   document.getElementById('gpt-subscription-ocr-full').hidden = false;
+}
+const lunaOcr = DATA.gpt_luna_ocr;
+if (lunaOcr) {
+  const signed = (value, digits) => (value >= 0 ? '+' : '') + value.toFixed(digits);
+  const points = value => signed(100 * value, 2);
+  const gap = pair => pair ? points(pair.delta) + ' (' + points(pair.lo) + ' to ' + points(pair.hi) + ')' : '–';
+  const percent = value => value == null ? '–' : (100 * value).toFixed(2) + '%';
+  const appendRow = (body, values) => {
+    const row = body.insertRow();
+    for (const value of values) row.insertCell().textContent = value;
+  };
+  const routeRows = document.getElementById('gpt-luna-rows');
+  const pairRows = document.getElementById('gpt-luna-pairs');
+  for (const [set, label] of [[96, 'Owner panel'], [895, 'Public corpus']]) {
+    const cohort = lunaOcr.sets[set];
+    for (const [key, stats] of Object.entries(cohort.routes)) {
+      appendRow(routeRows, [label, lunaOcr.models[key], stats.answered + ' / ' + stats.attempted,
+        percent(stats.strict_nes), percent(stats.answered_nes), stats.median_seconds.toFixed(1) + ' s']);
+    }
+    for (const [group, stats] of [['All pages', cohort], ...Object.entries(cohort.groups)]) {
+      for (const [key, pair] of Object.entries(stats.pairs)) {
+        appendRow(pairRows, [label + ' · ' + (STRATUM_NAMES[group] || group), lunaOcr.models[key], pair.strict.n,
+          gap(pair.strict), pair.both_answered?.n || 0, gap(pair.both_answered),
+          signed(pair.median_attempt_difference_seconds, 1) + ' s']);
+      }
+    }
+  }
+  document.getElementById('gpt-luna-ocr').hidden = false;
+  document.getElementById('gpt-luna-link').hidden = false;
 }
 const claudeGateway = DATA.claude_gateway_ocr;
 if (claudeGateway) {

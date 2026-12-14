@@ -237,7 +237,15 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(sol_rows[0]["strata"], {
             key: row["routes"]["gpt"]["strict_nes"] for key, row in full_sol["strata"].items()
         })
-        expected_sweep = full_sweep + hosted + subscription + sol_rows
+        full_luna = self.internal["gpt_luna_ocr"]["sets"]["895"]
+        luna, = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6 Luna (low)"]
+        stats = full_luna["routes"]["gpt"]
+        self.assertEqual((luna["nes"], luna["pages"], luna["answered"]),
+                         (stats["strict_nes"], 895, stats["answered"]))
+        self.assertEqual(luna["strata"], {
+            key: row["routes"]["gpt"]["strict_nes"] for key, row in full_luna["groups"].items()
+        })
+        expected_sweep = full_sweep + hosted + subscription + sol_rows + [luna]
         self.assertEqual(len(corpus["open_sweep"]), len(expected_sweep))
         self.assertEqual(self.public["summary"]["best_public"]["nes"],
                          max(row["nes"] for row in expected_sweep))
