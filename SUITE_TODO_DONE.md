@@ -22879,3 +22879,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-external-retest-20261213-s1 — Retest ICDAR 2026 Medieval handwriting [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: bench) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
   Both subscription models read the same 40 external pages and 2,611 supplied lines. GPT-6.2 Sol Low scored 22.80% CER and Gemini 4 Hydrogen Low scored 26.83%. Held the external results outside the frozen 895. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions. [Measurement card](ArchiveProcessor/segbench-results/external-benchmark-retest.md).
   <!-- /W52.bench-external-retest-20261213-s1 -->
+
+- [x] **W52.bench-lang-script-expand-20261213-wave1-sonnet55-checkpoint — Checkpoint Claude Sonnet 5.5 Medium on frozen Wave 1 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Checkpoint recorded 2026-12-13 (this commit).
+  Saved and scored 91/160 pages. The collector reached its weekly subscription reserve. The guard pauses dispatch when 10% or less of the weekly allowance remains. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave1-sonnet55-20261213.md).
+  <!-- /W52.bench-lang-script-expand-20261213-wave1-sonnet55-checkpoint -->
