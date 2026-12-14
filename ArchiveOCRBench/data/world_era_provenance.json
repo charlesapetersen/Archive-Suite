@@ -448,6 +448,13 @@
       "place": "Manila, Philippines",
       "precision": "provenance",
       "basis": "The 1911 title page names I. R. Morales at Liwasang Miranda, Quiapo, Manila. Duke University Libraries' scan and Project Gutenberg ebook 47629 preserve the imprint. GeoNames 1701668 supplies the Manila coordinates."
+    },
+    "N45": {
+      "lon": -15.87532,
+      "lat": 14.86229,
+      "place": "Touba, Senegal",
+      "precision": "regional_anchor",
+      "basis": "The British Library catalogue of EAP334/14/1 records the Kayre family's home in Touba as the original's location. GeoNames 2244322 supplies the city coordinates."
     }
   }
 }

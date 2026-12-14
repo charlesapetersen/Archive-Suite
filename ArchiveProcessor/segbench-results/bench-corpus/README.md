@@ -1583,3 +1583,45 @@ rg '"stratum": "N39"' ArchiveProcessor/segbench-results/bench-corpus/manifest-ex
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n39-tagalog-literary-print-freeze--2026-12-14) ·
 [Measurement card](ext-n39-gpt-6.2-sol.md).
+
+### N45 — Wolof Ajami poetry
+
+N45 uses forty full pages from *Yeneen mbindum Serigne Mor Kayre*,
+a collection of Wolof Ajami poems whose texts are dated 1903–1907.
+The British Library describes 74 copies by an unidentified scribe and
+two autograph pages. The pin marks Touba, Senegal, where the Kayre
+family holds the manuscript.
+[British Library, EAP334/14/1](https://searcharchives.bl.uk/catalog/040-002501009) ·
+[GeoNames 2244322](https://www.geonames.org/2244322/touba.html).
+
+Oreen Yousuf and colleagues released the original page images and
+manually transcribed ALTO files in the *Ajami Handwritten Text
+Recognition Dataset* v2. A Wolof Ajami specialist transcribed the
+pages and a second reader reviewed the text. The deposit is CC BY
+4.0 and the scans come from the British Library’s Endangered Archives
+Programme and the Kayre family. The benchmark publishes the identifiers,
+checksums and scores.
+[Dataset and licence](https://zenodo.org/records/20392539) ·
+[Transcription protocol](https://aclanthology.org/2026.lrec-1.253/).
+
+For reconstruction, extract `Wolof/Yeneen mbindum Serigne Mor Kayre/manual/`
+from the deposited `Wolof.zip` (MD5 `94bead235f1ebf305699e89e7c7b1697`).
+The directory occupies byte offsets 22,171,612,622 through
+22,344,437,522 of the ZIP, so a range-capable ZIP reader can extract
+it without downloading the 23.4 GB archive. The ZIP CRC checks apply
+to each member. The manifest pins the specific original PNG and ALTO
+members by SHA-256.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n45_wolof_ajami.py \
+  <manual-folder> <scratch-folder>
+```
+
+The draw takes forty evenly spaced positions from the single-column
+pages with substantial, vertically ordered manual text. The references
+preserve Wolof Ajami letters and vowel marks, numerals, and Arabic
+phrases. Blank annotations are omitted. The archived PNGs are used
+byte for byte.
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n45-wolof-ajami-poetry-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement](ext-n45-gpt-6.2-sol.md).

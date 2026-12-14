@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_920)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_815)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_960)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_855)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -570,6 +570,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((tagalog_score["pages"], tagalog_score["with_text"], tagalog_score["setting"]),
                          (40, 40, "Historical Tagalog body text prompt, low effort"))
         self.assertEqual(tagalog["best_cloud"]["nes"], round(100 * tagalog_score["nes"], 2))
+        wolof = next(row for row in world_era["items"] if row["id"] == "N45")
+        self.assertEqual((wolof["pages"], wolof["region"], wolof["era"], wolof["medium"],
+                          wolof["countries"], wolof["place"], wolof["place_precision"]),
+                         (40, "west_africa", "1900_present", "handwriting", ["SN"],
+                          "Touba, Senegal", "regional_anchor"))
+        wolof_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                              if row["stratum"] == "N45")
+        self.assertEqual((wolof_coverage["language"], wolof_coverage["script"], wolof_coverage["pages"]),
+                         ("Wolof", "Arabic", 40))
+        wolof_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                           if row["stratum"] == "N45" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((wolof_score["pages"], wolof_score["setting"]),
+                         (40, "Wolof Ajami manuscript prompt, low effort"))
+        self.assertEqual(wolof["best_cloud"]["nes"], round(100 * wolof_score["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
