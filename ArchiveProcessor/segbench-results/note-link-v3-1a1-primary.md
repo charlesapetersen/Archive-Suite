@@ -1,5 +1,56 @@
 # Priority 1A-1 · Primary Unified Localizer v3
 
+## Priority 1A-1 · L4 pack preparation · 2026-12-14 PT
+
+**The 3 pt component calibration passed. The full scale-up gate remains open.** The offline checkpoint contains **146 reviewed training crops**, **249/400 reviewed validation crops** and the exact **60-row parity subset**. The training count includes 48 audited Pass 2 crops. The validation count includes the original 72 and 177 additions. The training volume and rare-symbol coverage remain below the full-pack requirements. The checkpoint is marked `PARTIAL_NOT_DISPATCHABLE`.
+
+| Stage | Training | Additional unseen validation |
+|---|---:|---:|
+| Rendered candidates | 310 from 45 works | 550 from 149 works |
+| Two replies saved | 121 | 272 |
+| Two valid replies | 121 | 264 |
+| Passed automatic consensus before pixel review and final quarantine | 104 | 221 |
+| Reviewed and admitted this slice | 98 | 177 |
+| Remaining to fresh-cohort floor | 3,354 to 3,500 | 151 to 400 |
+
+| Rare symbol | Distinct reviewed train marks | Original validation | Reviewed validation additions | Validation total | Still needed |
+|---|---:|---:|---:|---:|---:|
+| `*` | 2 | 7 | 7 | 14 | 6 |
+| `†` | 0 | 3 | 3 | 6 | 14 |
+| `‡` | 1 | 0 | 4 | 4 | 16 |
+| `§` | 0 | 1 | 0 | 1 | 19 |
+
+The sampler used independent seeded body crops, PDF text geometry and raster proposals. Parent-page review established whether table symbols linked to explanations and distinguished section-sign references from section citations. True marks outside the 3 pt pairing limit remained in the review ledger. Regression significance symbols, section citations, footnote openers and rotated table fragments did not count as positive examples. Repeated appearances of the same mark on one physical page were counted once.
+
+| Validation stratum | Reviewed total | Additions |
+|---|---:|---:|
+| anchor | 146 | 133 |
+| footnote | 11 | 0 |
+| multicol | 14 | 0 |
+| split | 15 | 0 |
+| symbols | 55 | 44 |
+| worn | 8 | 0 |
+
+The intake verified all 45 eligible training works and the registered identities and source SHA-256s of the newly sampled validation works. Image read-back checked PNG SHA-256, decoded RGB SHA-256 and dHash at distance ≤6. It covered the frozen validation sets, 70 recovered historical validation strips, both teacher pilots, the dry-run fixture and the exported fingerprints from nine populated source pools. It quarantined **10 candidate crops** after the pilot parent-page screen. The reviewed archive covers **45 training works** and **93 validation works**. It passed all **36,354** training–validation image-pair comparisons and the trainer's input preflight. The original `cc83b3fd` pack with all 177 historical v2 validation strips was unavailable to this slice. The sealed v3 shelf had zero registered works. The full pack still needs the remaining independently reviewed validation and training rows, rare-symbol support, and final gate receipts.
+
+`gpt-6.2-sol` and `gemini-4-hydrogen-medium` used signed-in subscriptions for **786 calls**, yielding **387 valid Sol** and **385 valid Hydrogen** replies. Gemini weekly use started at 47%, peaked at **51%**, and ended at 51% across 133 measurements in 2,817 seconds. The labeling run ended at 01:23 PT after reaching the time reserved for final verification. This slice used **0.00 CU, zero Colab calls, and zero Mac heavy-lock acquisitions**. All new large artifacts stayed on Archive Test. The internal SSD measurements remained above 45 GB and the final split audit recorded 58.3 GB free.
+
+The frozen independent Gate 2 validator passed. The prior strict 8-bit B13 receipt records a schema failure, and this offline stage did not issue a replacement receipt. The CPU note-link suite recorded **163 tests and 172 subtests passed, one skipped**. A separate source re-render reproduced the parent and crop hashes for 36 reviewed crops across the sampled strata. The Qwen3 `norm1000` round trip reconstructed 57 training and 149 validation target boxes. The largest edge errors were 0.086 pt and 0.096 pt respectively. The first three decoded training targets were checked against the source pixels. `lint-known-issues.sh` passed. [Gate 2 and B13 results](note-link-v3-1a0-gate2.md)
+
+The private checkpoint at `/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.note-link-v3-1a1-pack/` contains the audited image tar, exact parity rows, model replies, completion and split audits, review sheets, pinned L4 recipe, trainer and resume commands. The image tar is local and has a verified checksum manifest. Full-pack identity and two-location archival remain pending. `W52.proc-note-link-def-and-router` stays open.
+
+| Private receipt | SHA-256 |
+|---|---|
+| Frozen Pass 2 replay summary | `5e6256d45ac2bce1f4a2e2bbc38b5e56ec24f846075da97759f8721a73c9b970` |
+| Final candidate manifest | `a3713445a30fdd99f2ad1ca0dd5879b7b057e851668895e9eef1458944d8446f` |
+| Work and image verification | `574cbec1ded2f61280e6c173ed912c5d743d03a45a629ebfd13fe5a51cf59d06` |
+| Source-pixel reproduction | `47e071fa6c2aadb9acb0d6529097d7621d9f71d1c87d43eaec430873dfcff1ac` |
+| Offline checkpoint receipt | `0e79cb4578cf6203836372fb0b9803d6ca9abd634e84e07947d22e88c2fdda59` |
+| Reviewed archive checksum manifest | `3ce34ac2293637b617613a578de3efb7791e045cfc4b505659bd30d5a1816340` |
+| Gemini quota measurements | `5f629debbebc43708d47e2d2a0b3475110e098e39b3d1a7acf4ead0152f4a822` |
+| Teacher-run receipt | `d9b62e2299e7ed311a36f2ea6d1bd21edbe22801e22e758b285ca862ba573103` |
+| Initial teacher-run receipt | `c4bda9eb02f168be1d2b22112ddc4f61e1aeaa10b840dd669b5c686741452988` |
+
 ## Pass 2 replay · Connected-component ink boxes · 2026-12-14 PT
 
 **The pixel check passed for the 3 pt consensus subset. Full scale-up remains open.** The frozen replies contain 38 correctly read marks. Twenty-four same-label pairs meet the 3 pt center limit and produce complete ink boxes in 23 of the 35 positive crops. Inspection of all 24 overlays confirmed that the consensus box landed on the intended mark. The other 14 pairs remain outside the center limit. Whole-crop agreement remains 48/60, including 25 empty pairs.
