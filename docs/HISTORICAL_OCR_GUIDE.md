@@ -48,6 +48,7 @@ Built-in Mac OCR and many general models are strongest on horizontal Latin-alpha
 ### 5. Tables, ledgers, census sheets, and printed forms
 Standard OCR scores measure text as a flat stream of words, which hides broken column alignment. A ledger where every digit is right but shifted one column left is useless for quantitative history.
 - **Evidence:** **WildHandBench** (2026) found roughly **40% structural mismatch** on handwritten tables, and **socOCRbench** (Harvard, 2026) explicitly pairs text accuracy with table-structure scoring (`TEDS`) for historical census sheets, logbooks, and administrative forms.
+- In the December 14, 2026 **ArchiveOCRBench E15** trial, GPT-6.2 Sol Low scored **81.70% NES** on nine Pentagon Papers typescript pages with tables and **99.56%** on the other 31 pages. Word F1 stayed near **98%** in both groups. Check the order of the treaty passages and the association between labels and figures before citing a comparison or exporting a table. [Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-e15-gpt-6.2-sol.md).
 - **What to do:** Treat automated extraction of dense ledgers and handwritten tables as a first pass. Verify column alignment on a sample before exporting or aggregating numbers.
 
 ### 6. Human disagreement and "diplomatic vs. normalized" ground truth

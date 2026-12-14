@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-e15-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E15",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9553786821026284,
+   "word_f1": 0.9781589581392034,
+   "chars_read": 81695,
+   "truth_chars": 96699,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 15.991999999999999,
+  "total_min": 10.9,
+  "output_tokens": 24343
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "scan-04",
+    "ok": true,
+    "chars": 2405,
+    "nes": 0.9986057859881492,
+    "word_f1": 0.996742671009772,
+    "terms": 0
+   },
+   {
+    "page": "scan-05",
+    "ok": true,
+    "chars": 2346,
+    "nes": 0.9985855728429985,
+    "word_f1": 0.99375,
+    "terms": 0
+   },
+   {
+    "page": "scan-06",
+    "ok": true,
+    "chars": 2423,
+    "nes": 0.9961898164184274,
+    "word_f1": 0.9836779107725789,
+    "terms": 0
+   },
+   {
+    "page": "scan-07",
+    "ok": true,
+    "chars": 1072,
+    "nes": 0.9945011783189317,
+    "word_f1": 0.9772151898734177,
+    "terms": 0
+   },
+   {
+    "page": "scan-08",
+    "ok": true,
+    "chars": 659,
+    "nes": 1.0,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "scan-09",
+    "ok": true,
+    "chars": 666,
+    "nes": 0.7057256990679095,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "scan-10",
+    "ok": true,
+    "chars": 2125,
+    "nes": 0.9960443037974683,
+    "word_f1": 0.9775,
+    "terms": 0
+   },
+   {
+    "page": "scan-11",
+    "ok": true,
+    "chars": 2347,
+    "nes": 0.9942734430923408,
+    "word_f1": 0.9694224235560589,
+    "terms": 0
+   },
+   {
+    "page": "scan-12",
+    "ok": true,
+    "chars": 2102,
+    "nes": 0.9931726907630523,
+    "word_f1": 0.9673202614379085,
+    "terms": 0
+   },
+   {
+    "page": "scan-13",
+    "ok": true,
+    "chars": 2375,
+    "nes": 0.9953933380581148,
+    "word_f1": 0.9795918367346939,
+    "terms": 0
+   },
+   {
+    "page": "scan-14",
+    "ok": true,
+    "chars": 2540,
+    "nes": 0.9947019867549669,
+    "word_f1": 0.9715489989462592,
+    "terms": 0
+   },
+   {
+    "page": "scan-15",
+    "ok": true,
+    "chars": 2353,
+    "nes": 0.9971821063754843,
+    "word_f1": 0.9875776397515528,
+    "terms": 0
+   },
+   {
+    "page": "scan-16",
+    "ok": true,
+    "chars": 2310,
+    "nes": 0.9960072595281306,
+    "word_f1": 0.9795918367346939,
+    "terms": 0
+   },
+   {
+    "page": "scan-17",
+    "ok": true,
+    "chars": 2729,
+    "nes": 0.9932370119889333,
+    "word_f1": 0.965183752417795,
+    "terms": 0
+   },
+   {
+    "page": "scan-18",
+    "ok": true,
+    "chars": 2723,
+    "nes": 0.9922287845819087,
+    "word_f1": 0.959917780061665,
+    "terms": 0
+   },
+   {
+    "page": "scan-19",
+    "ok": true,
+    "chars": 2637,
+    "nes": 0.9936588459099556,
+    "word_f1": 0.9792694965449161,
+    "terms": 0
+   },
+   {
+    "page": "scan-20",
+    "ok": true,
+    "chars": 2524,
+    "nes": 0.9966799468791501,
+    "word_f1": 0.981404958677686,
+    "terms": 0
+   },
+   {
+    "page": "scan-21",
+    "ok": true,
+    "chars": 2432,
+    "nes": 0.9707501720578114,
+    "word_f1": 0.9777777777777777,
+    "terms": 0
+   },
+   {
+    "page": "scan-22",
+    "ok": true,
+    "chars": 1390,
+    "nes": 0.3609958506224067,
+    "word_f1": 0.9587628865979382,
+    "terms": 0
+   },
+   {
+    "page": "scan-23",
+    "ok": true,
+    "chars": 2099,
+    "nes": 0.8980891719745223,
+    "word_f1": 0.9679012345679012,
+    "terms": 0
+   },
+   {
+    "page": "scan-24",
+    "ok": true,
+    "chars": 2514,
+    "nes": 0.9966931216931217,
+    "word_f1": 0.983218163869694,
+    "terms": 0
+   },
+   {
+    "page": "scan-25",
+    "ok": true,
+    "chars": 2548,
+    "nes": 0.9953886693017128,
+    "word_f1": 0.9813664596273292,
+    "terms": 0
+   },
+   {
+    "page": "scan-26",
+    "ok": true,
+    "chars": 2608,
+    "nes": 0.9967835316822129,
+    "word_f1": 0.9818913480885312,
+    "terms": 0
+   },
+   {
+    "page": "scan-27",
+    "ok": true,
+    "chars": 1688,
+    "nes": 0.9950666008880118,
+    "word_f1": 0.972972972972973,
+    "terms": 0
+   },
+   {
+    "page": "scan-28",
+    "ok": true,
+    "chars": 2355,
+    "nes": 0.9907703230386936,
+    "word_f1": 0.9790055248618784,
+    "terms": 0
+   },
+   {
+    "page": "scan-29",
+    "ok": true,
+    "chars": 2321,
+    "nes": 0.9963728690605731,
+    "word_f1": 0.9803468208092485,
+    "terms": 0
+   },
+   {
+    "page": "scan-30",
+    "ok": true,
+    "chars": 2269,
+    "nes": 0.9959213941416388,
+    "word_f1": 0.9681227863046045,
+    "terms": 0
+   },
+   {
+    "page": "scan-31",
+    "ok": true,
+    "chars": 2121,
+    "nes": 0.9948758376034686,
+    "word_f1": 0.9671132764920828,
+    "terms": 0
+   },
+   {
+    "page": "scan-32",
+    "ok": true,
+    "chars": 2359,
+    "nes": 0.994306049822064,
+    "word_f1": 0.9662921348314607,
+    "terms": 0
+   },
+   {
+    "page": "scan-33",
+    "ok": true,
+    "chars": 1623,
+    "nes": 0.9943298969072165,
+    "word_f1": 0.9664,
+    "terms": 0
+   },
+   {
+    "page": "scan-34",
+    "ok": true,
+    "chars": 1504,
+    "nes": 0.9813193228254524,
+    "word_f1": 0.9715242881072027,
+    "terms": 0
+   },
+   {
+    "page": "scan-35",
+    "ok": true,
+    "chars": 2357,
+    "nes": 0.99609375,
+    "word_f1": 0.976897689768977,
+    "terms": 0
+   },
+   {
+    "page": "scan-36",
+    "ok": true,
+    "chars": 2182,
+    "nes": 0.996551724137931,
+    "word_f1": 0.9848661233993015,
+    "terms": 0
+   },
+   {
+    "page": "scan-37",
+    "ok": true,
+    "chars": 1627,
+    "nes": 0.998968540484786,
+    "word_f1": 0.9951690821256038,
+    "terms": 0
+   },
+   {
+    "page": "scan-38",
+    "ok": true,
+    "chars": 1871,
+    "nes": 0.9950827000447027,
+    "word_f1": 0.9751381215469613,
+    "terms": 0
+   },
+   {
+    "page": "scan-39",
+    "ok": true,
+    "chars": 1397,
+    "nes": 0.9987864077669902,
+    "word_f1": 0.9939879759519038,
+    "terms": 0
+   },
+   {
+    "page": "scan-40",
+    "ok": true,
+    "chars": 1800,
+    "nes": 0.9948259642521167,
+    "word_f1": 0.9751552795031055,
+    "terms": 0
+   },
+   {
+    "page": "scan-41",
+    "ok": true,
+    "chars": 692,
+    "nes": 0.9975786924939467,
+    "word_f1": 0.9886792452830189,
+    "terms": 0
+   },
+   {
+    "page": "scan-42",
+    "ok": true,
+    "chars": 1696,
+    "nes": 0.9447186574531096,
+    "word_f1": 0.9769585253456221,
+    "terms": 0
+   },
+   {
+    "page": "scan-43",
+    "ok": true,
+    "chars": 1906,
+    "nes": 0.4946902654867257,
+    "word_f1": 0.9670958512160229,
+    "terms": 0
+   }
+  ]
+ }
+}

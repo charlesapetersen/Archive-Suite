@@ -190,6 +190,13 @@
       "precision": "regional_anchor",
       "basis": "The University of Tokyo catalogues L000455 as a handwritten chronicle of Japanese disasters, with detailed accounts of the 1847 Zenkoji and 1855 Ansei Edo earthquakes. The copy's production site is unspecified. The pin marks Edo, one of the places documented in the sampled openings."
     },
+    "E15": {
+      "lon": -77.0559,
+      "lat": 38.8719,
+      "place": "The Pentagon, Arlington, Virginia",
+      "precision": "regional_anchor",
+      "basis": "The Department of Defense prepared the Pentagon Papers for the Secretary of Defense and submitted the report in 1969. NARA record 5890488 is Part IV.A.1. The pin marks the commissioning department's headquarters."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,

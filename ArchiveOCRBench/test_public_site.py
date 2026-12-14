@@ -263,6 +263,19 @@ class PublicPageTests(unittest.TestCase):
                            if row["stratum"] == "N21" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(tibetan_sol["pages"], 40)
         self.assertEqual(tibetan["best_cloud"]["nes"], round(100 * tibetan_sol["nes"], 2))
+        pentagon = next(row for row in world_era["items"] if row["id"] == "E15")
+        self.assertEqual((pentagon["pages"], pentagon["corpus"], pentagon["era"],
+                          pentagon["medium"], pentagon["countries"]),
+                         (40, "extension", "1900_present", "typescript", ["US"]))
+        self.assertIn("Arlington", pentagon["place"])
+        pentagon_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "E15")
+        self.assertEqual((pentagon_coverage["language"], pentagon_coverage["kind"],
+                          pentagon_coverage["pages"]), ("English", "Declassified government typescript", 40))
+        pentagon_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                            if row["stratum"] == "E15" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(pentagon_sol["pages"], 40)
+        self.assertEqual(pentagon["best_cloud"]["nes"], round(100 * pentagon_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

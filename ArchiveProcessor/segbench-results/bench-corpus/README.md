@@ -733,3 +733,37 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/n21_tibetan_woodblock.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n21-tibetan-woodblock-facsimile-freeze--2026-12-14).
+
+### E15 · Declassified Pentagon Papers typescript (1969)
+
+E15 pairs PDF pages 4–43 of *NATO and SEATO: A Comparison* (Part IV.A.1,
+NARA 5890488) with the matching validated English Wikisource pages.
+The Pentagon Papers were delivered to the Secretary of Defense in 1969.
+The National Archives’ release provides the full scanned frames, including
+the declassification stamps, original classification markings and folios.
+The scans are public-domain U.S. government works. Wikisource contributions
+are available under CC BY-SA 4.0. Each manifest row links to its scan and
+pinned transcription revision.
+[National Archives release](https://www.archives.gov/research/pentagon-papers) ·
+[Scan rights record](https://commons.wikimedia.org/wiki/Special:PermanentLink/911236131) ·
+[Wikisource index](https://en.wikisource.org/wiki/Index:Pentagon-Papers-Part_IV._A._1.djvu) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+To reconstruct the 40 pairs, use Poppler’s `pdftoppm` and
+[`e15_pentagon_papers.py`](../../scripts/segbench/corpus/e15_pentagon_papers.py).
+The source folder contains the [National Archives PDF](https://nara-media-001.s3.amazonaws.com/arcmedia/research/pentagon-papers/Pentagon-Papers-Part-IV-A-1.pdf)
+as `part-iv-a-1.pdf`, the [Commons DjVu](https://upload.wikimedia.org/wikipedia/commons/0/0d/Pentagon-Papers-Part_IV._A._1.djvu)
+as `part-iv-a-1.djvu`, and `pages.json` with the pinned Wikisource revisions
+from the MediaWiki action API (`prop=revisions`, `rvprop=ids|content`,
+`rvslots=main`, `formatversion=2`). It checks both source files and renders
+the complete PDF frames to PNG at 160 DPI. It flattens the Wikisource
+markup, keeps the displayed table cells across each row and the text
+within each cell, preserves the visible notes and omits dotted leaders.
+The output lists both SHA-256 digests and the revision URL for every pair.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/e15_pentagon_papers.py \
+  "$e15_source" "$e15_output"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e15-pentagon-papers-typescript-freeze--2026-12-14).
