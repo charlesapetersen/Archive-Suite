@@ -135,6 +135,27 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e1_first_folio.py "$e1_inputs" 
 Combine the E1 draw with the draw rows for the other frozen strata before running
 `sample.py keep-extension`. It verifies all kept image and truth bytes against the frozen manifest.
 
+### E2 · English letterpress books, 1792 and 1818
+
+E2 has 20 pages each from Wollstonecraft's *A Vindication of the Rights of Woman* (Boston, 1792) and
+Shelley's *Frankenstein* (London, 1818, first edition, volume 1). The 1280-pixel-wide full-page JPEGs are
+the Wikisource facsimiles. Commons marks the scans as public domain. The validated transcriptions
+credit English Wikisource contributors under CC BY-SA 4.0. Each manifest row links to its exact
+transcription revision and corresponding facsimile. [E2 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-english-letterpress-freeze--2026-12-13).
+
+The JPEGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E2/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. Source HTML and JPEGs, licence and source records, and audit
+receipts are under `bench-corpus/extension-v1/sources/E2/` in the same cache. To reconstruct the source
+cache, save each E2 row's `item_url` as `<page_id>.html` and its page-pane JPEG as `<page_id>.jpg`.
+With Beautiful Soup 4 available, rebuild the reference text and draw locally.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inputs" "$e2_derived"
+```
+
+Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
+verify the reconstructed assets against the manifest hashes.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
