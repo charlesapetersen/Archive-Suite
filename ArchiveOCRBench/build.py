@@ -2197,6 +2197,7 @@ def build_world_era(built: dict) -> dict:
         "N37": ("se_asia_other", "1900_present", "Late 20th century (c. 1991)", "Balinese (Aksara Bali)", "Balinese", "Handwritten palm-leaf poem", "extension", "Forty photographs from Gaguritan Balangtamak, each showing two palm-leaf sides. GPT-6.2 Sol Low marked text illegible on every photograph and returned zero Balinese letters. The map pin anchors the Buleleng region at Singaraja."),
         "N38": ("south_asia", "1900_present", "1981–1989", "Sinhala", "Sinhala", "Scanned legislative acts", "extension", "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."),
         "N39": ("se_asia_other", "1900_present", "1911", "Latin (historical Tagalog orthography)", "Tagalog", "Printed novel", "extension", "Forty full scans from the first Tagalog edition of Ang Filibusterismo, printed in Manila. The proofread references keep historical spelling, including accented vowels and tildes on consonants."),
+        "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
         "N45": ("west_africa", "1900_present", "Texts dated 1903–1907", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry", "extension", "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."),
     }
 
@@ -2324,6 +2325,7 @@ def build_world_era(built: dict) -> dict:
         "N37": ["ID"],
         "N38": ["LK"],
         "N39": ["PH"],
+        "N40": ["DZ"],
         "N45": ["SN"],
     }
 
@@ -2376,7 +2378,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N45": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N45": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

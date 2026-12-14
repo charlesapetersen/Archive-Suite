@@ -1625,3 +1625,41 @@ byte for byte.
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n45-wolof-ajami-poetry-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement](ext-n45-gpt-6.2-sol.md).
+
+### N40 — Maghrebi Arabic manuscript
+
+Forty full folio sides come from *Šarḥ al-Durra al-bayḍāʾ* (BULAC
+MS.ARA.609), a commentary on al-Akhḍarī’s poem on inheritance and
+arithmetic. The catalogue dates the copy to 1734, identifies Abū
+al-Qāsim al-Duraydī as the copyist and marks the manuscript public
+domain. The RASAM study places al-Akhḍarī’s birth near Biskra, which
+anchors the map pin for the work’s scholarly tradition. The manuscript
+catalogue gives no copying location.
+[BULAC catalogue](https://bina.bulac.fr/s/bina/ark:/73193/b63z67) ·
+[RASAM study](https://doi.org/10.1007/978-3-030-86198-8_19) ·
+[GeoNames 2503826](https://www.geonames.org/2503826/biskra.html).
+
+The published RASAM 1 PAGE XML supplies the expert-checked Arabic
+reference under Apache License 2.0. The freeze indexes the 101
+MS.ARA.609 scan identifiers and their PAGE XML, then takes forty
+evenly spaced positions among the 45 eligible sides. An eligible side
+has one complete, vertically ordered main-text column with at least
+15 transcribed lines and 600 characters, and no annotated table.
+The reference preserves spelling, numbers and partial vocalization.
+Marginal notes, catchwords and folio labels are outside the score.
+[Dataset and licence](https://github.com/calfa-co/rasam-dataset/tree/c670eb6e6b3292899873d8b98c6575b8defce96f).
+
+For reconstruction, extract the pinned RASAM archive and pass the
+unpacked directory and a scratch destination to the freeze script.
+It joins PAGE XML to the catalogue’s IIIF canvas and image ID, fetches
+the full-page 1,800 px JPEG, and emits SHA-256 digests for the image,
+PAGE XML and extracted UTF-8 reference. The manifest contains only
+identifiers, provenance and hashes.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n40_rasam.py \
+  <rasam-source-folder> <scratch-folder>
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n40-maghrebi-arabic-manuscript-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement](ext-n40-gpt-6.2-sol.md).

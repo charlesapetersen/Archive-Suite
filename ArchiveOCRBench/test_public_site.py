@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_960)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_855)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_000)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_895)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -570,6 +570,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((tagalog_score["pages"], tagalog_score["with_text"], tagalog_score["setting"]),
                          (40, 40, "Historical Tagalog body text prompt, low effort"))
         self.assertEqual(tagalog["best_cloud"]["nes"], round(100 * tagalog_score["nes"], 2))
+        maghrebi = next(row for row in world_era["items"] if row["id"] == "N40")
+        self.assertEqual((maghrebi["pages"], maghrebi["region"], maghrebi["era"], maghrebi["medium"],
+                          maghrebi["countries"], maghrebi["place"], maghrebi["place_precision"]),
+                         (40, "mena", "1500_1750", "handwriting", ["DZ"],
+                          "Biskra region, Algeria", "regional_anchor"))
+        maghrebi_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "N40")
+        self.assertEqual((maghrebi_coverage["language"], maghrebi_coverage["script"], maghrebi_coverage["pages"]),
+                         ("Arabic", "Arabic", 40))
+        maghrebi_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "N40" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((maghrebi_score["pages"], maghrebi_score["setting"]),
+                         (40, "Maghrebi Arabic main column prompt, low effort"))
+        self.assertEqual(maghrebi["best_cloud"]["nes"], round(100 * maghrebi_score["nes"], 2))
         wolof = next(row for row in world_era["items"] if row["id"] == "N45")
         self.assertEqual((wolof["pages"], wolof["region"], wolof["era"], wolof["medium"],
                           wolof["countries"], wolof["place"], wolof["place_precision"]),

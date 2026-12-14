@@ -449,6 +449,13 @@
       "precision": "provenance",
       "basis": "The 1911 title page names I. R. Morales at Liwasang Miranda, Quiapo, Manila. Duke University Libraries' scan and Project Gutenberg ebook 47629 preserve the imprint. GeoNames 1701668 supplies the Manila coordinates."
     },
+    "N40": {
+      "lon": 5.72805,
+      "lat": 34.85038,
+      "place": "Biskra region, Algeria",
+      "precision": "regional_anchor",
+      "basis": "The RASAM study places al-Akhḍarī’s birth near Biskra. GeoNames 2503826 anchors that scholarly region. The BULAC catalogue dates manuscript MS.ARA.609 to 1734 and names the copyist without locating the copy."
+    },
     "N45": {
       "lon": -15.87532,
       "lat": 14.86229,
