@@ -22911,3 +22911,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261214-n16-sol — Score GPT-6.2 Sol on Armenian print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
   Exact GPT-6.2 Sol at low effort scored 90.74% NES and 82.54% word F1, with text on 40/40. Verified every request and reproduced the aggregate. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n16-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261214-n16-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261213-wave3-hydrogen — Score Gemini 4 Hydrogen Low on 160 frozen Wave 3 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Completed 2026-12-14 (this commit).
+  Scored all 160 pages across E8, E9, E10 and N8, with text on 159/160. Strict NES was E8 97.16%, E9 94.63%, E10 81.03%, N8 92.10%. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave3-hydrogen-20261213.md).
+  <!-- /W52.bench-lang-script-expand-20261213-wave3-hydrogen -->
