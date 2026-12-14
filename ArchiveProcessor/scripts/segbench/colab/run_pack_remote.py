@@ -12,6 +12,7 @@ Environment variables:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -469,8 +470,6 @@ def stop_server(proc: subprocess.Popen) -> None:
 
 
 def file_sha256(path: Path) -> str:
-    import hashlib  # noqa: PLC0415
-
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
@@ -493,7 +492,14 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
     is_1c1 = "seg_1c1_runtime.py" in freeze["files"]
     if is_1c1:
         if not DRIVE_ROOT.is_relative_to(Path("/content/drive")):
-            raise ValueError("1C-1 requires a mounted Drive root for durable results")
+            # The CLI downloads the short probe's results before stopping the runtime.
+            # Verify the mode before staging any training inputs on a non-Drive root.
+            config_bytes = (pack_dir / "pack-type.json").read_bytes()
+            if hashlib.sha256(config_bytes).hexdigest() != freeze["files"].get("pack-type.json"):
+                raise RuntimeError("pack digest mismatch: pack-type.json")
+            config = json.loads(config_bytes)
+            if config.get("pack_type") != "seg-1c1" or config.get("mode") != "kernel-bench":
+                raise ValueError("1C-1 requires a mounted Drive root for durable results")
         local /= input_id
     local.mkdir(parents=True, exist_ok=True)
     for rel, digest in freeze["files"].items():

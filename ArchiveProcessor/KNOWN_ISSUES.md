@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — The 1C-1 kernel timing probe required Google Drive
+
+- The Colab CLI can run the frozen `kernel-bench` pack on runtime storage and download the timings before shutdown. Multi-hour 1C-1 training packs still require mounted Drive for checkpoint recovery. (accepted: fixed by the 1C-1 runner guard)
+
 ## FIXED (2026-12-14) — Colab pack upload aborted on a Contents API 404
 
 - The CLI log recorded 404s for pack uploads through `asia-east1` and successful uploads at the same path through `asia-southeast1`. A fresh CPU runtime confirmed that `content/<file>` reaches `/content/<file>`. When the CLI reports this 404, the pack runner now sends the current and remaining chunks through the Python kernel and verifies each write before assembling the tar. (accepted: fixed by the Colab pack upload fallback)

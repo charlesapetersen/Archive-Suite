@@ -3,10 +3,12 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import run_pack_remote as remote
 import seg_1c1_pack as pack
 import seg_1c1_runtime as runtime
 
@@ -44,6 +46,73 @@ class PackTest(unittest.TestCase):
         got = pack.pick(rows, 19, "sample")
         self.assertEqual(len(got), 19)
         self.assertEqual(got, pack.pick(list(reversed(rows)), 19, "sample"))
+
+
+class RemoteRunnerTest(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.pack_dir = root / "pack"
+        self.pack_dir.mkdir()
+        self.results = root / "results"
+        self.content = root / "content"
+        self.enterContext(patch.object(remote, "Path", side_effect=self.runtime_path))
+        self.enterContext(patch.object(remote, "DRIVE_ROOT", Path("/content/ArchiveSuite-Colab")))
+        self.load_runtime = self.enterContext(patch.object(remote.runpy, "run_path"))
+        self.run_runtime = self.load_runtime.return_value["run"]
+
+    def runtime_path(self, path):
+        return self.content if path == "/content" else Path(path)
+
+    def freeze_pack(self, cfg):
+        (self.pack_dir / "pack-type.json").write_text(json.dumps(cfg))
+        (self.pack_dir / "seg_1c1_runtime.py").touch()
+        with tarfile.open(self.pack_dir / "images.tar", "w"):
+            pass
+        files = {name: remote.file_sha256(self.pack_dir / name)
+                 for name in ("pack-type.json", "seg_1c1_runtime.py", "images.tar")}
+        freeze = self.pack_dir / "freeze.json"
+        freeze.write_text(json.dumps({"files": files}))
+        return remote.file_sha256(freeze)
+
+    def assert_dispatched(self, cfg, input_id):
+        local = self.content / self.pack_dir.name / input_id
+        self.load_runtime.assert_called_once_with(str(local / "seg_1c1_runtime.py"))
+        self.run_runtime.assert_called_once_with(local, self.results, cfg, input_id, remote.seg_train_command)
+
+    def test_kernel_bench_can_use_cli_local_root(self):
+        cfg = {"pack_type": "seg-1c1", "mode": "kernel-bench"}
+        input_id = self.freeze_pack(cfg)
+        remote.run_seg_train_pack(self.pack_dir, self.results)
+        self.assert_dispatched(cfg, input_id)
+
+    def test_training_requires_drive(self):
+        for mode in ("arm-a", "future-training-mode", None):
+            with self.subTest(mode=mode):
+                cfg = {"pack_type": "seg-1c1"}
+                if mode is not None:
+                    cfg["mode"] = mode
+                self.freeze_pack(cfg)
+                with self.assertRaisesRegex(ValueError, "requires a mounted Drive root"):
+                    remote.run_seg_train_pack(self.pack_dir, self.results)
+                self.assertFalse(self.content.exists())
+        self.load_runtime.assert_not_called()
+
+    def test_training_can_still_use_drive(self):
+        cfg = {"pack_type": "seg-1c1", "mode": "arm-a"}
+        input_id = self.freeze_pack(cfg)
+        with patch.object(remote, "DRIVE_ROOT", Path("/content/drive/MyDrive/ArchiveSuite-Colab")):
+            remote.run_seg_train_pack(self.pack_dir, self.results)
+        self.assert_dispatched(cfg, input_id)
+
+    def test_unverified_mode_cannot_bypass_drive_guard(self):
+        cfg = {"pack_type": "seg-1c1", "mode": "arm-a"}
+        self.freeze_pack(cfg)
+        cfg["mode"] = "kernel-bench"
+        (self.pack_dir / "pack-type.json").write_text(json.dumps(cfg))
+        with self.assertRaisesRegex(RuntimeError, "pack digest mismatch: pack-type.json"):
+            remote.run_seg_train_pack(self.pack_dir, self.results)
+        self.assertFalse(self.content.exists())
+        self.load_runtime.assert_not_called()
 
 
 class RuntimeTest(unittest.TestCase):
