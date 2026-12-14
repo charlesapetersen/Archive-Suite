@@ -230,6 +230,32 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n8_wikisource_persian.py "$n8_i
 Combine the N8 draw with the other frozen draw rows before running `sample.py keep-extension` to
 check the reconstructed images and truth against the manifest.
 
+### E9 · Hebrew printed books, 1820–1926
+
+E9 has 40 Hebrew-primary leaves from nine printed volumes, including seven bilingual Hebrew–German
+leaves. Each leaf has a public-domain facsimile and a pinned, validated Hebrew Wikisource revision.
+The bilingual leaves also carry pinned German Wikisource revisions. Wikisource contributors'
+transcriptions are CC BY-SA 4.0.
+[E9 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#e9-hebrew-print-freeze--2026-12-13).
+
+The kept PNG and UTF-8 reference pairs are under `bench-corpus/extension-v1/kept/E9/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs, revision JSON and audit receipts
+are in `bench-corpus/extension-v1/sources/E9/`.
+
+To reconstruct E9, save the PDFs from the audit as `<book-key>.pdf` using the keys in
+[`e9_wikisource_hebrew.py`](../../scripts/segbench/corpus/e9_wikisource_hebrew.py). Use the
+Hebrew and German Wikisource MediaWiki APIs to fetch the corresponding `revids` with
+`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`. Save each returned
+page object with its `title` and single `revisions` entry as `<page_id>.wiki.json` for Hebrew
+or `<page_id>.de.wiki.json` for German. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e9_wikisource_hebrew.py "$e9_inputs" "$e9_derived"
+```
+
+Combine the E9 draw with the other frozen draw rows before running `sample.py keep-extension`
+to verify the reconstructed pairs against the manifest.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
