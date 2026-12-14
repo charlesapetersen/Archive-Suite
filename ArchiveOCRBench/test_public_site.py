@@ -192,8 +192,10 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(len(world_era["eras"]), 4)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreater(world_era["summary"]["extension_pages"], 0)
-        self.assertGreater(world_era["summary"]["open_gaps"], 0)
-        self.assertTrue(any(row["status"] == "gap" for row in world_era["items"]))
+        self.assertEqual(
+            world_era["summary"]["open_gaps"],
+            sum(row["status"] == "gap" for row in world_era["items"]),
+        )
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
         self.assertIn("we-era-slider", by_id)
         self.assertIn("we-world-svg", self.html)

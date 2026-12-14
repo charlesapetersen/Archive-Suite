@@ -1687,7 +1687,7 @@ function renderWorldMap() {
         const bestL = cur.filter(m => m.best_local).sort((a, b) => b.best_local.nes - a.best_local.nes)[0];
         if (bestC) tip.append(node("div", `Cloud: ${bestC.best_cloud.nes.toFixed(1)}% (${bestC.best_cloud.reader})`));
         if (bestL) tip.append(node("div", `Local/open: ${bestL.best_local.nes.toFixed(1)}% (${bestL.best_local.reader})`));
-        if (!bestC && !bestL) tip.append(node("div", "Planned open gap — click to inspect"));
+        if (!bestC && !bestL) tip.append(node("div", pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
         tip.hidden = false;
         const x = Math.min(rect.width - 290, Math.max(8, ev.clientX - rect.left + 14));
         const y = Math.min(rect.height - 96, Math.max(8, ev.clientY - rect.top + 14));
@@ -1713,7 +1713,7 @@ function renderWorldEra() {
   if (kpiHost && !kpiHost.childElementCount) {
     renderKPIs("world-era-kpis", [
       ["Captured corpus", `${number(s.captured_pages || 0)} pages`, `${s.captured_strata || 0} strata`, `${number(s.frozen_pages || 0)} frozen + ${number(s.extension_pages || 0)} extension`],
-      ["Open corpus gaps", `${s.open_gaps || 0} strata`, "Planned expansion", "Urdu, Bengali/Tamil, Thai/Vietnamese, pre-1950 Chinese, typescripts"],
+      ["Open corpus gaps", `${s.open_gaps || 0} strata`, "Planned strata awaiting a page sample"],
       ["Local / open ready", `${s.local_ready || 0} strata`, "Strong local parity", "Best local/open reader ≥85% or within 5 pts of cloud"],
       ["Cloud leads / hardest", `${s.cloud_leads || 0} · ${s.both_struggle || 0}`, "Cloud ahead · <75% best", `${s.awaiting_local || 0} extension strata awaiting local sweep`],
     ]);

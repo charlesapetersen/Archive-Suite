@@ -405,6 +405,28 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e9_wikisource_hebrew.py "$e9_in
 Combine the E9 draw with the other frozen draw rows before running `sample.py keep-extension`
 to verify the reconstructed pairs against the manifest.
 
+### E10 · Qing vertical Chinese woodblock print, 1801–1888
+
+E10 contains 40 Classical Chinese pages in Traditional Han script from three
+BULAC editions. The catalogue marks the scans as public domain. The matched
+PAGE XML transcriptions come from the [CHI-KNOW-PO full-page release](https://doi.org/10.5281/zenodo.14452717)
+under CC BY 4.0. Every page contributes lines to the project's separate
+public training split, so comparisons should identify readers trained on it.
+[E10 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#e10-qing-vertical-chinese-print-freeze--2026-12-13).
+
+The raw JPEG and XML pairs and derived UTF-8 text live in the rehearsal cache
+under `bench-corpus/extension-v1/sources/E10/`. The hash-verified pairs for
+scoring are in `bench-corpus/extension-v1/kept/E10/`.
+
+To reconstruct a pair, extract the `<page_id>.jpg` and `<page_id>.xml` members
+from `GT-chiknowpo.zip`. Use the JPEG bytes directly. From the XML, take
+`TextRegion` elements whose type starts with `MainText` first, preserving XML
+order, followed by the other regions in XML order. Within each region, take
+each `TextLine/TextEquiv/Unicode` in its published order, trim its outer
+whitespace, drop empty values, and join the lines with LF plus a final LF.
+Use the line text directly because some region summaries add the literal
+marker `TEXT`. Compare both SHA-256 hashes with the frozen E10 row.
+
 ### N9 · Historical Korean books, c. 1897–1923
 
 N9 has 40 Korean-primary benchmark scans from four public-domain printed books. Ten are two-page
