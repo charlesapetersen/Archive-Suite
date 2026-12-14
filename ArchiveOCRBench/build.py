@@ -2216,6 +2216,43 @@ def build_world_era(built: dict) -> dict:
         else:
             cloud_by_stratum.setdefault(sid, []).append((score, reader))
 
+    # Country ISO-2 mapping for each stratum's primary historical geography (drives the interactive world map).
+    stratum_countries = {
+        "L1": ["GB", "IE", "US", "CA"],
+        "L2": ["GB", "IE", "US"],
+        "L3": ["US", "GB", "CA"],
+        "L4": ["US", "GB", "CA", "DE", "FR"],
+        "L5": ["NL", "BE", "FR", "ES", "PT", "IT"],
+        "L6": ["DE", "AT", "CH"],
+        "L7": ["GB", "FR", "DE", "AT", "CH", "NL", "BE", "IT", "ES", "PT"],
+        "L8": ["DE", "AT", "CH", "GB", "FR", "NL"],
+        "L9": ["US", "GB", "CA"],
+        "N1": ["EG", "SY", "LB", "IQ", "JO", "SA", "MA", "TN", "DZ"],
+        "N2": ["RU", "UA", "BY"],
+        "N3": ["GR", "CY"],
+        "N4": ["IL", "PS"],
+        "N5": ["CN", "TW"],
+        "N6": ["IN", "NP"],
+        "E1": ["GB"],
+        "E2": ["GB", "US"],
+        "E3": ["US", "GB", "CA"],
+        "E4": ["FR", "IT"],
+        "E5": ["DE", "AT", "CH"],
+        "E6": ["EG", "LB", "SY", "IQ", "MA", "TN"],
+        "E7": ["RU", "UA", "BY"],
+        "E8": ["GR", "CY"],
+        "E9": ["IL", "PS", "PL", "DE"],
+        "E10": ["CN", "TW", "IN"],
+        "L10": ["PL"],
+        "N7": ["JP"],
+        "N8": ["IR"],
+        "N9": ["KR", "KP"],
+        "N10": ["PK", "IN"],
+        "N11": ["BD", "IN", "LK"],
+        "N12": ["TH", "VN"],
+        "N13": ["SY", "IQ", "TR", "LB"],
+    }
+
     frozen_strata = pub.get("strata") or {}
     items = []
     for sid, (region, era, period_detail, script, languages, kind, default_corpus, note) in catalogue.items():
@@ -2268,6 +2305,7 @@ def build_world_era(built: dict) -> dict:
             "languages": languages,
             "kind": kind,
             "pages": pages,
+            "countries": stratum_countries.get(sid, []),
             "best_cloud": best_cloud,
             "best_local": best_local,
             "cloud_local_gap": gap,
@@ -2668,7 +2706,8 @@ def main():
         built["public"]["world_era"] = build_world_era(built)
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
     inline_data = json.dumps(built, indent=0, separators=(",", ":")).replace("</", "<\\/")
-    page = TEMPLATE.read_text().replace("__DATA__", inline_data)
+    world_map_svg = (HERE / "public" / "vendor" / "world-map.svg").read_text()
+    page = TEMPLATE.read_text().replace("__DATA__", inline_data).replace("__WORLD_MAP_SVG__", world_map_svg)
     public_payload = public_export.build_public_payload(built)
     public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,

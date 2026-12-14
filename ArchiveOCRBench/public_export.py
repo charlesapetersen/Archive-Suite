@@ -444,6 +444,7 @@ def export_world_era(world_era):
                 "languages": sanitize_text(item["languages"]),
                 "kind": sanitize_text(item["kind"]),
                 "pages": item["pages"],
+                "countries": list(item.get("countries") or []),
                 "best_cloud": clean_pick(item.get("best_cloud")),
                 "best_local": clean_pick(item.get("best_local")),
                 "cloud_local_gap": item.get("cloud_local_gap"),
@@ -896,6 +897,8 @@ def render_public_page(template_text: str, public_payload: dict) -> str:
     if "__CHART_JS__" in template_text:
         license_text = (assets / "chart.LICENSE.md").read_text()
         substitutions["__CHART_JS__"] = f"/*\n{license_text}*/\n" + (assets / "chart.umd.js").read_text()
+    if "__WORLD_MAP_SVG__" in template_text:
+        substitutions["__WORLD_MAP_SVG__"] = (assets / "world-map.svg").read_text()
     for name in ("bitter", "sourcesans3", "jetbrainsmono"):
         token = "__FONT_" + name.upper() + "__"
         if token in template_text:

@@ -54750,6 +54750,12 @@
      "languages": "English",
      "kind": "Handwritten letters & diaries",
      "pages": 80,
+     "countries": [
+      "GB",
+      "IE",
+      "US",
+      "CA"
+     ],
      "best_cloud": {
       "nes": 93.65,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -54775,6 +54781,11 @@
      "languages": "English",
      "kind": "Handwritten manuscripts",
      "pages": 80,
+     "countries": [
+      "GB",
+      "IE",
+      "US"
+     ],
      "best_cloud": {
       "nes": 81.56,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -54800,6 +54811,11 @@
      "languages": "English",
      "kind": "Typescripts & telegrams",
      "pages": 80,
+     "countries": [
+      "US",
+      "GB",
+      "CA"
+     ],
      "best_cloud": {
       "nes": 95.79,
       "reader": "Gemini 3.7 Flash"
@@ -54825,6 +54841,13 @@
      "languages": "English / European",
      "kind": "Ledgers, forms & tables",
      "pages": 80,
+     "countries": [
+      "US",
+      "GB",
+      "CA",
+      "DE",
+      "FR"
+     ],
      "best_cloud": {
       "nes": 85.85,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -54850,6 +54873,14 @@
      "languages": "Dutch & Romance",
      "kind": "Medieval archival hands",
      "pages": 80,
+     "countries": [
+      "NL",
+      "BE",
+      "FR",
+      "ES",
+      "PT",
+      "IT"
+     ],
      "best_cloud": {
       "nes": 67.6,
       "reader": "GPT-6.2 Sol (low)"
@@ -54875,6 +54906,11 @@
      "languages": "German",
      "kind": "Kurrent & secretary hands",
      "pages": 80,
+     "countries": [
+      "DE",
+      "AT",
+      "CH"
+     ],
      "best_cloud": {
       "nes": 91.42,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -54900,6 +54936,18 @@
      "languages": "Latin & vernaculars",
      "kind": "Medieval charters",
      "pages": 80,
+     "countries": [
+      "GB",
+      "FR",
+      "DE",
+      "AT",
+      "CH",
+      "NL",
+      "BE",
+      "IT",
+      "ES",
+      "PT"
+     ],
      "best_cloud": {
       "nes": 61.98,
       "reader": "GPT-6.2 Sol (low)"
@@ -54925,6 +54973,14 @@
      "languages": "German / European",
      "kind": "Early print & Fraktur",
      "pages": 80,
+     "countries": [
+      "DE",
+      "AT",
+      "CH",
+      "GB",
+      "FR",
+      "NL"
+     ],
      "best_cloud": {
       "nes": 93.49,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -54950,6 +55006,11 @@
      "languages": "English",
      "kind": "Microfilm newspapers",
      "pages": 15,
+     "countries": [
+      "US",
+      "GB",
+      "CA"
+     ],
      "best_cloud": {
       "nes": 96.81,
       "reader": "Gemini 3.7 Flash"
@@ -54975,6 +55036,17 @@
      "languages": "Arabic",
      "kind": "Handwritten manuscripts",
      "pages": 40,
+     "countries": [
+      "EG",
+      "SY",
+      "LB",
+      "IQ",
+      "JO",
+      "SA",
+      "MA",
+      "TN",
+      "DZ"
+     ],
      "best_cloud": {
       "nes": 85.97,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55000,6 +55072,11 @@
      "languages": "Russian",
      "kind": "Handwritten manuscripts",
      "pages": 40,
+     "countries": [
+      "RU",
+      "UA",
+      "BY"
+     ],
      "best_cloud": {
       "nes": 24.58,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55025,6 +55102,10 @@
      "languages": "Greek",
      "kind": "Minuscule handwriting",
      "pages": 40,
+     "countries": [
+      "GR",
+      "CY"
+     ],
      "best_cloud": {
       "nes": 90.57,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55050,6 +55131,10 @@
      "languages": "Hebrew",
      "kind": "Medieval book hands",
      "pages": 40,
+     "countries": [
+      "IL",
+      "PS"
+     ],
      "best_cloud": {
       "nes": 67.99,
       "reader": "GPT-6.2 Sol (low)"
@@ -55075,6 +55160,10 @@
      "languages": "Chinese",
      "kind": "Printed books & pages",
      "pages": 40,
+     "countries": [
+      "CN",
+      "TW"
+     ],
      "best_cloud": {
       "nes": 88.08,
       "reader": "GPT-6.2 Sol (low)"
@@ -55100,6 +55189,10 @@
      "languages": "Hindi / Sanskrit",
      "kind": "Printed books",
      "pages": 40,
+     "countries": [
+      "IN",
+      "NP"
+     ],
      "best_cloud": {
       "nes": 69.65,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55125,6 +55218,9 @@
      "languages": "English",
      "kind": "Early Modern letterpress (long s)",
      "pages": 40,
+     "countries": [
+      "GB"
+     ],
      "best_cloud": {
       "nes": 99.54,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55150,6 +55246,10 @@
      "languages": "English",
      "kind": "18th\u201319th c. letterpress books",
      "pages": 40,
+     "countries": [
+      "GB",
+      "US"
+     ],
      "best_cloud": {
       "nes": 98.14,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55175,6 +55275,11 @@
      "languages": "English",
      "kind": "Degraded carbon typescripts & forms",
      "pages": 0,
+     "countries": [
+      "US",
+      "GB",
+      "CA"
+     ],
      "best_cloud": null,
      "best_local": null,
      "cloud_local_gap": null,
@@ -55194,6 +55299,10 @@
      "languages": "French & Italian",
      "kind": "Printed pamphlets, journals & novels",
      "pages": 40,
+     "countries": [
+      "FR",
+      "IT"
+     ],
      "best_cloud": {
       "nes": 98.38,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55216,6 +55325,11 @@
      "languages": "German",
      "kind": "Antiqua book print",
      "pages": 40,
+     "countries": [
+      "DE",
+      "AT",
+      "CH"
+     ],
      "best_cloud": {
       "nes": 99.41,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55238,6 +55352,14 @@
      "languages": "Arabic",
      "kind": "Printed books",
      "pages": 40,
+     "countries": [
+      "EG",
+      "LB",
+      "SY",
+      "IQ",
+      "MA",
+      "TN"
+     ],
      "best_cloud": {
       "nes": 95.13,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55263,6 +55385,11 @@
      "languages": "Russian",
      "kind": "Pre-reform printed books & pamphlets",
      "pages": 40,
+     "countries": [
+      "RU",
+      "UA",
+      "BY"
+     ],
      "best_cloud": {
       "nes": 97.34,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55285,6 +55412,10 @@
      "languages": "Greek",
      "kind": "Polytonic printed books",
      "pages": 40,
+     "countries": [
+      "GR",
+      "CY"
+     ],
      "best_cloud": {
       "nes": 97.33,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55307,6 +55438,12 @@
      "languages": "Hebrew",
      "kind": "Printed books (1\u20132 columns)",
      "pages": 40,
+     "countries": [
+      "IL",
+      "PS",
+      "PL",
+      "DE"
+     ],
      "best_cloud": {
       "nes": 97.35,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55329,6 +55466,11 @@
      "languages": "Chinese & Hindi",
      "kind": "Pre-1950 vertical Chinese & handwritten Devanagari",
      "pages": 0,
+     "countries": [
+      "CN",
+      "TW",
+      "IN"
+     ],
      "best_cloud": null,
      "best_local": null,
      "cloud_local_gap": null,
@@ -55348,6 +55490,9 @@
      "languages": "Polish",
      "kind": "Printed memoirs & fiction",
      "pages": 40,
+     "countries": [
+      "PL"
+     ],
      "best_cloud": {
       "nes": 97.73,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55370,6 +55515,9 @@
      "languages": "Japanese",
      "kind": "Vertical print spreads",
      "pages": 40,
+     "countries": [
+      "JP"
+     ],
      "best_cloud": {
       "nes": 84.16,
       "reader": "Claude Sonnet 5.5 (subscription, claude -p)"
@@ -55395,6 +55543,9 @@
      "languages": "Persian",
      "kind": "Lithographed newspapers, pamphlets & Nastaliq",
      "pages": 40,
+     "countries": [
+      "IR"
+     ],
      "best_cloud": {
       "nes": 87.32,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55417,6 +55568,10 @@
      "languages": "Korean",
      "kind": "Historical print & woodblock spreads",
      "pages": 40,
+     "countries": [
+      "KR",
+      "KP"
+     ],
      "best_cloud": {
       "nes": 74.77,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55439,6 +55594,10 @@
      "languages": "Urdu",
      "kind": "Printed pamphlet & fiction",
      "pages": 40,
+     "countries": [
+      "PK",
+      "IN"
+     ],
      "best_cloud": {
       "nes": 89.55,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55461,6 +55620,11 @@
      "languages": "Bengali & Tamil",
      "kind": "Historical print, newspapers & MSS",
      "pages": 0,
+     "countries": [
+      "BD",
+      "IN",
+      "LK"
+     ],
      "best_cloud": null,
      "best_local": null,
      "cloud_local_gap": null,
@@ -55480,6 +55644,10 @@
      "languages": "Thai & Vietnamese",
      "kind": "Historical print & manuscripts",
      "pages": 0,
+     "countries": [
+      "TH",
+      "VN"
+     ],
      "best_cloud": null,
      "best_local": null,
      "cloud_local_gap": null,
@@ -55499,6 +55667,12 @@
      "languages": "Classical Syriac",
      "kind": "Handwritten manuscript (\u00d6NB Cod. Syr. 1)",
      "pages": 40,
+     "countries": [
+      "SY",
+      "IQ",
+      "TR",
+      "LB"
+     ],
      "best_cloud": {
       "nes": 16.58,
       "reader": "GPT-6.2 Sol (Codex subscription)"

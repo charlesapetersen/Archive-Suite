@@ -218,6 +218,27 @@ th[aria-sort=descending] button::after { content: " ↓"; }
 .we-legend { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin: .4rem 0 .85rem; font: 600 .78rem/1.3 var(--sans); color: var(--dim); }
 .we-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .we-swatch { width: 12px; height: 12px; border: 1px solid var(--dark-tan); display: inline-block; }
+.we-map-controls { display: grid; gap: .85rem; margin-bottom: .9rem; }
+.we-slider-box { display: grid; gap: .35rem; padding: .75rem 1rem; background: var(--tan); border: 1px solid var(--light-tan); }
+.we-slider-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; font-family: var(--sans); }
+.we-slider-head strong { font-size: .88rem; }
+.we-slider-head span { font: 700 .86rem/1.2 var(--sans); color: var(--orange); }
+.we-slider { width: 100%; accent-color: var(--orange); cursor: pointer; margin: .15rem 0; }
+.we-slider-ticks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.we-tick { border: 0; background: none; padding: 2px 4px; font: 600 .74rem/1.25 var(--sans); color: var(--dim); cursor: pointer; text-align: center; }
+.we-tick:first-child { text-align: left; }
+.we-tick:last-child { text-align: right; }
+.we-tick[aria-pressed="true"] { color: var(--orange); font-weight: 800; }
+.we-map-wrap { position: relative; background: var(--bg); border: 1px solid var(--light-tan); padding: .5rem; overflow: hidden; }
+.we-world-svg { display: block; width: 100%; height: auto; max-height: 450px; }
+.we-world-svg .wcountry { fill: #e3dccf; stroke: #f6f2eb; stroke-width: .7; transition: fill .18s ease, opacity .18s ease; cursor: default; }
+[data-theme="dark"] .we-world-svg .wcountry { fill: #35322d; stroke: #1e1c19; }
+.we-world-svg .wcountry.we-active { cursor: pointer; }
+.we-world-svg .wcountry.we-active:hover { stroke: var(--ink); stroke-width: 1.4; }
+.we-world-svg .wcountry.we-selected { stroke: var(--orange); stroke-width: 2; }
+.we-tooltip { position: absolute; z-index: 10; pointer-events: none; max-width: 280px; padding: .55rem .75rem; background: var(--dark-grey); color: #f6f2eb; border-left: 3px solid var(--orange); font: 400 .78rem/1.4 var(--sans); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+.we-tooltip strong { display: block; font-size: .85rem; margin-bottom: 2px; color: #fff; }
+.we-tooltip .we-tip-meta { color: #d9d3c7; font-size: .74rem; }
 details { border-top: 1px solid var(--rule); }
 summary { display: flex; align-items: center; gap: .55rem; width: fit-content; padding: .55rem .15rem; cursor: pointer; list-style: none; font: 700 .9rem/1.35 var(--sans); }
 summary::-webkit-details-marker { display: none; }
@@ -508,18 +529,31 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <p class="lede">Organizes the frozen 895-page benchmark and the expanding public extension strata by world region, script, and historical era—showing where coverage is captured versus still open, and where local or open-weight readers already match cloud frontier models versus where cloud readers still lead or all readers struggle.</p>
     <div class="kpis" id="world-era-kpis" aria-label="Global scripts and eras summary"></div>
     <section class="chapter" id="world-era-grid-section" aria-labelledby="world-era-grid-title">
-      <div class="section-heading"><h2 id="world-era-grid-title">Coverage &amp; Performance Matrix by Region and Era</h2>
-        <p>Click any stratum badge to filter the comparison table below. Dashed badges mark planned open gaps not yet frozen.</p>
+      <div class="section-heading"><h2 id="world-era-grid-title">World Map of Historical OCR Coverage &amp; Accuracy</h2>
+        <p>Slide through time periods and switch between cloud, local/open-weight, cloud-vs-local gap, and coverage views. Hover any shaded country for details or click it to filter the table below.</p>
       </div>
       <article class="card">
-        <div class="we-legend" aria-label="Status legend">
-          <span><i class="we-swatch" style="background:rgba(34,159,226,.22);border-color:var(--blue)"></i>Local / open ready (≥85% or within 5 pts of cloud)</span>
-          <span><i class="we-swatch" style="background:rgba(206,79,37,.16);border-color:var(--orange)"></i>Cloud leads (&gt;5 pts ahead)</span>
-          <span><i class="we-swatch" style="background:rgba(154,85,18,.16);border-color:#9a5512"></i>Cloud scored · awaiting local sweep</span>
-          <span><i class="we-swatch" style="background:rgba(180,35,24,.2);border-color:#b42318"></i>Both struggle (&lt;75% best score)</span>
-          <span><i class="we-swatch" style="border-style:dashed"></i>Open corpus gap</span>
+        <div class="we-map-controls">
+          <div class="we-slider-box">
+            <div class="we-slider-head">
+              <strong>Time period</strong>
+              <span id="we-era-readout">All eras (Medieval – 1960)</span>
+            </div>
+            <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter world map by historical era">
+            <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
+          </div>
+          <div class="we-filters" id="we-metric-pills" role="group" aria-label="Map shading metric"></div>
         </div>
-        <div class="scroll"><table class="we-matrix" id="world-era-matrix"></table></div>
+        <div class="we-legend" id="we-map-legend" aria-label="Map color legend"></div>
+        <div class="we-map-wrap" id="we-map-wrap">
+          __WORLD_MAP_SVG__
+          <div class="we-tooltip" id="we-tooltip" hidden></div>
+        </div>
+        <details style="margin-top:.85rem">
+          <summary>Show Region × Era stratum grid</summary>
+          <p class="note">Click any stratum badge to filter the comparison table below. Dashed badges mark planned open gaps not yet frozen.</p>
+          <div class="scroll"><table class="we-matrix" id="world-era-matrix"></table></div>
+        </details>
       </article>
     </section>
     <section class="chapter" id="world-era-detail" aria-labelledby="world-era-detail-title">
@@ -1495,7 +1529,21 @@ if (overlap.overlap_895 != null) {
 }
 
 const worldEra = corpus.world_era;
-let weRegion = "all", weEra = "all", weStatus = "all", weSelected = null;
+let weRegion = "all", weEra = "all", weStatus = "all", weSelected = null, weCountry = null, weCountryName = null;
+let weMetric = "cloud", weByIso = new Map();
+const weEraStops = [
+  {id: "all", label: "All eras", full: "All eras (Medieval – 1960)"},
+  {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
+  {id: "1500_1750", label: "1500–1750", full: "1500–1750 (Early Modern)"},
+  {id: "1750_1900", label: "1750–1900", full: "1750–1900 (18th–19th c.)"},
+  {id: "1900_1960", label: "1900–1960", full: "1900–1960 (20th c.)"},
+];
+const weMetrics = [
+  {id: "cloud", label: "Best Cloud / Frontier"},
+  {id: "local", label: "Best Local / Open"},
+  {id: "gap", label: "Cloud − Local Gap"},
+  {id: "coverage", label: "Corpus Coverage"},
+];
 const weVerdictLabel = {
   local_ready: "Local ready",
   cloud_leads: "Cloud leads",
@@ -1504,8 +1552,162 @@ const weVerdictLabel = {
   gap: "Open gap",
   frozen_unscored: "Frozen",
 };
+function weScoreColor(nes) {
+  if (nes >= 92) return "#1a7ab8";
+  if (nes >= 85) return "#56b3e6";
+  if (nes >= 75) return "#d49b38";
+  return "#ce4f25";
+}
+function weGapColor(gap) {
+  if (gap <= 5) return "#1a7ab8";
+  if (gap <= 15) return "#d49b38";
+  return "#ce4f25";
+}
+function renderWorldMap() {
+  if (!worldEra) return;
+  const wrap = get("we-map-wrap");
+  const svg = wrap?.querySelector("svg.we-world-svg");
+  if (!svg) return;
+  const eraStop = weEraStops.find(s => s.id === weEra) || weEraStops[0];
+  const readout = get("we-era-readout");
+  if (readout) readout.textContent = eraStop.full;
+  const slider = get("we-era-slider");
+  if (slider) slider.value = String(weEraStops.indexOf(eraStop));
+  const ticksHost = get("we-slider-ticks");
+  if (ticksHost && !ticksHost.childElementCount) {
+    weEraStops.forEach((stop, idx) => {
+      const btn = node("button", stop.label, "we-tick");
+      btn.type = "button";
+      btn.dataset.era = stop.id;
+      btn.setAttribute("aria-pressed", String(stop.id === weEra));
+      btn.addEventListener("click", () => {
+        weEra = stop.id;
+        weSelected = null;
+        if (get("world-era-era-filter")) get("world-era-era-filter").value = weEra;
+        renderWorldEra();
+      });
+      ticksHost.append(btn);
+    });
+  } else if (ticksHost) {
+    for (const btn of ticksHost.querySelectorAll("button")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.era === weEra));
+    }
+  }
+  const metricHost = get("we-metric-pills");
+  if (metricHost && !metricHost.childElementCount) {
+    for (const m of weMetrics) {
+      const btn = node("button", m.label, "we-pill");
+      btn.type = "button";
+      btn.dataset.metric = m.id;
+      btn.setAttribute("aria-pressed", String(m.id === weMetric));
+      btn.addEventListener("click", () => { weMetric = m.id; renderWorldMap(); });
+      metricHost.append(btn);
+    }
+  } else if (metricHost) {
+    for (const btn of metricHost.querySelectorAll("button")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.metric === weMetric));
+    }
+  }
+  const legendHost = get("we-map-legend");
+  if (legendHost) {
+    legendHost.replaceChildren();
+    const entries = weMetric === "gap" ? [
+      ["#1a7ab8", "Local within 5 pts of cloud (or ahead)"],
+      ["#d49b38", "Cloud ahead by 5–15 pts"],
+      ["#ce4f25", "Cloud ahead by >15 pts"],
+      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Awaiting local sweep / open gap"],
+      ["#e3dccf", "Not benchmarked in this era"],
+    ] : weMetric === "coverage" ? [
+      ["#1a7ab8", "Frozen 895 + extension pages"],
+      ["#56b3e6", "Captured (frozen or extension)"],
+      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Open corpus gap"],
+      ["#e3dccf", "Not benchmarked in this era"],
+    ] : [
+      ["#1a7ab8", "≥92% NES (near-ready)"],
+      ["#56b3e6", "85–92% NES (strong)"],
+      ["#d49b38", "75–85% NES (usable with review)"],
+      ["#ce4f25", "<75% NES (still hard)"],
+      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", weMetric === "local" ? "Awaiting local sweep / open gap" : "Open corpus gap"],
+      ["#e3dccf", "Not benchmarked in this era"],
+    ];
+    for (const [bg, text] of entries) {
+      const span = node("span");
+      const sw = node("i", null, "we-swatch");
+      sw.style.background = bg;
+      span.append(sw, document.createTextNode(text));
+      legendHost.append(span);
+    }
+  }
+  weByIso = new Map();
+  for (const item of worldEra.items || []) {
+    if (weEra !== "all" && item.era !== weEra) continue;
+    for (const iso of item.countries || []) {
+      if (!weByIso.has(iso)) weByIso.set(iso, []);
+      weByIso.get(iso).push(item);
+    }
+  }
+  const tip = get("we-tooltip");
+  for (const path of svg.querySelectorAll("path.wcountry")) {
+    const iso = path.dataset.iso;
+    const cname = path.dataset.name || iso;
+    const matched = weByIso.get(iso) || [];
+    path.classList.toggle("we-active", matched.length > 0);
+    path.classList.toggle("we-selected", weCountry === iso);
+    if (!matched.length) {
+      path.style.fill = "";
+    } else {
+      const captured = matched.filter(m => m.status !== "gap");
+      const clouds = captured.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
+      const locals = captured.filter(m => m.best_local).map(m => m.best_local.nes);
+      const gaps = captured.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
+      if (weMetric === "cloud") {
+        path.style.fill = clouds.length ? weScoreColor(Math.max(...clouds)) : "url(#we-gap-hatch)";
+      } else if (weMetric === "local") {
+        path.style.fill = locals.length ? weScoreColor(Math.max(...locals)) : "url(#we-gap-hatch)";
+      } else if (weMetric === "gap") {
+        path.style.fill = gaps.length ? weGapColor(Math.min(...gaps)) : "url(#we-gap-hatch)";
+      } else {
+        const hasFrozen = captured.some(m => m.corpus === "frozen_895");
+        const hasExt = captured.some(m => m.corpus === "extension");
+        path.style.fill = captured.length ? (hasFrozen && hasExt ? "#1a7ab8" : "#56b3e6") : "url(#we-gap-hatch)";
+      }
+    }
+    if (!path.dataset.weBound) {
+      path.dataset.weBound = "1";
+      path.addEventListener("mousemove", ev => {
+        const cur = weByIso.get(iso) || [];
+        if (!cur.length || !tip) return;
+        const rect = wrap.getBoundingClientRect();
+        tip.replaceChildren();
+        tip.append(node("strong", cname));
+        const ids = cur.map(m => m.id).join(", ");
+        const pages = cur.reduce((a, m) => a + (m.pages || 0), 0);
+        tip.append(node("div", `${ids} · ${pages ? number(pages) + " pages" : "Open gap"}`, "we-tip-meta"));
+        const bestC = cur.filter(m => m.best_cloud).sort((a, b) => b.best_cloud.nes - a.best_cloud.nes)[0];
+        const bestL = cur.filter(m => m.best_local).sort((a, b) => b.best_local.nes - a.best_local.nes)[0];
+        if (bestC) tip.append(node("div", `Cloud: ${bestC.best_cloud.nes.toFixed(1)}% (${bestC.best_cloud.reader})`));
+        if (bestL) tip.append(node("div", `Local/open: ${bestL.best_local.nes.toFixed(1)}% (${bestL.best_local.reader})`));
+        if (!bestC && !bestL) tip.append(node("div", "Planned open gap — click to inspect"));
+        tip.hidden = false;
+        const x = Math.min(rect.width - 290, Math.max(8, ev.clientX - rect.left + 14));
+        const y = Math.min(rect.height - 96, Math.max(8, ev.clientY - rect.top + 14));
+        tip.style.left = x + "px";
+        tip.style.top = y + "px";
+      });
+      path.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
+      path.addEventListener("click", () => {
+        if (!(weByIso.get(iso) || []).length) return;
+        weCountry = weCountry === iso ? null : iso;
+        weCountryName = weCountry ? cname : null;
+        weSelected = null;
+        renderWorldEra();
+      });
+    }
+  }
+}
 function renderWorldEra() {
   if (!worldEra) return;
+  renderWorldMap();
   const s = worldEra.summary || {};
   const kpiHost = get("world-era-kpis");
   if (kpiHost && !kpiHost.childElementCount) {
@@ -1587,6 +1789,7 @@ function renderWorldEra() {
   }
   const filtered = (worldEra.items || []).filter(item => {
     if (weSelected && item.id !== weSelected) return false;
+    if (weCountry && !(item.countries || []).includes(weCountry)) return false;
     if (weRegion !== "all" && item.region !== weRegion) return false;
     if (weEra !== "all" && item.era !== weEra) return false;
     if (weStatus === "captured" && item.status === "gap") return false;
@@ -1597,7 +1800,8 @@ function renderWorldEra() {
   const countEl = get("world-era-count");
   if (countEl) {
     const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
-    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${weSelected ? ` · filtered to ${weSelected}` : ""}.`;
+    const scope = weSelected ? ` · stratum ${weSelected}` : (weCountryName ? ` · country: ${weCountryName}` : "");
+    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${scope}.`;
   }
   const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
   showTable("world-era-table", [
@@ -1616,8 +1820,15 @@ function renderWorldEra() {
 if (get("world-era-era-filter")) {
   get("world-era-era-filter").addEventListener("change", event => { weEra = event.target.value; weSelected = null; renderWorldEra(); });
   get("world-era-status-filter").addEventListener("change", event => { weStatus = event.target.value; weSelected = null; renderWorldEra(); });
+  get("we-era-slider")?.addEventListener("input", event => {
+    const stop = weEraStops[Number(event.target.value)] || weEraStops[0];
+    weEra = stop.id;
+    weSelected = null;
+    get("world-era-era-filter").value = weEra;
+    renderWorldEra();
+  });
   get("world-era-reset").addEventListener("click", () => {
-    weRegion = "all"; weEra = "all"; weStatus = "all"; weSelected = null;
+    weRegion = "all"; weEra = "all"; weStatus = "all"; weSelected = null; weCountry = null; weCountryName = null;
     get("world-era-era-filter").value = "all";
     get("world-era-status-filter").value = "all";
     renderWorldEra();

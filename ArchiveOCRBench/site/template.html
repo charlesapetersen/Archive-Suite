@@ -76,6 +76,14 @@ tr.pick td { color: var(--fg); font-weight: 600; }
 .we-badge[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 #pub-world-era td { white-space: normal; text-align: left; vertical-align: top; }
 #pub-world-era td.num, #pub-world-era th.num { text-align: right; white-space: nowrap; }
+.we-map-wrap { position: relative; border: 1px solid var(--rule); border-radius: 6px; padding: 6px; overflow: hidden; }
+.we-world-svg { display: block; width: 100%; height: auto; max-height: 400px; }
+.we-world-svg .wcountry { fill: #e3dccf; stroke: var(--panel); stroke-width: .7; cursor: default; }
+.we-world-svg .wcountry.we-active { cursor: pointer; }
+.we-world-svg .wcountry.we-active:hover { stroke: var(--fg); stroke-width: 1.4; }
+.we-world-svg .wcountry.we-selected { stroke: var(--accent); stroke-width: 2; }
+.we-slider { width: 220px; accent-color: var(--accent); vertical-align: middle; cursor: pointer; }
+.we-tooltip { position: absolute; z-index: 10; pointer-events: none; max-width: 260px; padding: 6px 9px; background: #242424; color: #f6f2eb; border-left: 3px solid #ce4f25; font-size: 12px; line-height: 1.35; }
 footer { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 18px; }
 footer p { font-size: 13px; }
 @media (max-width: 520px) { .plot { height: 360px; } h1 { font-size: 1.6rem; } section.panel { padding: 16px 12px 12px; } }
@@ -652,8 +660,21 @@ footer p { font-size: 13px; }
   </section>
   <section class="panel" id="pub-world-era" hidden>
     <div class="head"><h2>Global scripts &amp; eras coverage and performance</h2><span class="meta" id="pub-world-era-meta"></span></div>
-    <p class="note">Organizes the frozen 895 and extension strata (<code>manifest-ext-v1.jsonl</code>) by world region, script, and historical era, comparing best cloud/frontier against best local/open-weight performance and highlighting open corpus gaps. Click any badge in the grid to filter the table.</p>
-    <div class="tbl"><table id="pub-world-era-matrix"></table></div>
+    <p class="note">Organizes the frozen 895 and extension strata (<code>manifest-ext-v1.jsonl</code>) by world region, script, and historical era, comparing best cloud/frontier against best local/open-weight performance and highlighting open corpus gaps. Slide the time period or click any shaded country to filter the table.</p>
+    <div class="we-bar">
+      <label>Era slider <input id="pub-we-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0"> <strong id="pub-we-era-readout">All eras</strong></label>
+      <label>Map shading <select id="pub-we-metric">
+        <option value="cloud">Best cloud / frontier</option>
+        <option value="local">Best local / open</option>
+        <option value="gap">Cloud − local gap</option>
+        <option value="coverage">Corpus coverage</option>
+      </select></label>
+    </div>
+    <div class="we-map-wrap" id="pub-we-map-wrap">
+      __WORLD_MAP_SVG__
+      <div class="we-tooltip" id="pub-we-tooltip" hidden></div>
+    </div>
+    <details><summary>Region × Era stratum grid</summary><div class="tbl"><table id="pub-world-era-matrix"></table></div></details>
     <div class="we-bar">
       <label>Region <select id="pub-we-region"><option value="all">All regions</option></select></label>
       <label>Era <select id="pub-we-era"><option value="all">All eras</option></select></label>
@@ -2510,8 +2531,74 @@ if (PB?.world_era?.items?.length) {
   for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
   for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
   const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Both struggle', gap: 'Open gap', frozen_unscored: 'Frozen' };
-  let picked = null;
+  const eraStops = [['all', 'All eras'], ['pre1500', 'Pre-1500'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_1960', '1900–1960']];
+  const sliderEl = document.getElementById('pub-we-slider');
+  const readoutEl = document.getElementById('pub-we-era-readout');
+  const metricSel = document.getElementById('pub-we-metric');
+  const mapWrap = document.getElementById('pub-we-map-wrap');
+  const tipEl = document.getElementById('pub-we-tooltip');
+  let picked = null, pickedCountry = null, siteByIso = new Map();
+  const scoreColor = nes => nes >= 92 ? '#1a7ab8' : nes >= 85 ? '#56b3e6' : nes >= 75 ? '#d49b38' : '#ce4f25';
+  const gapColor = g => g <= 5 ? '#1a7ab8' : g <= 15 ? '#d49b38' : '#ce4f25';
+  function renderSiteWorldMap() {
+    const svg = mapWrap?.querySelector('svg.we-world-svg');
+    if (!svg) return;
+    const curEra = eraSel.value;
+    const stopIdx = Math.max(0, eraStops.findIndex(x => x[0] === curEra));
+    if (sliderEl) sliderEl.value = String(stopIdx);
+    if (readoutEl) readoutEl.textContent = eraStops[stopIdx][1];
+    const metric = metricSel.value;
+    siteByIso = new Map();
+    for (const it of WE.items) {
+      if (curEra !== 'all' && it.era !== curEra) continue;
+      for (const iso of it.countries || []) {
+        if (!siteByIso.has(iso)) siteByIso.set(iso, []);
+        siteByIso.get(iso).push(it);
+      }
+    }
+    for (const path of svg.querySelectorAll('path.wcountry')) {
+      const iso = path.dataset.iso, cname = path.dataset.name || iso;
+      const cur = siteByIso.get(iso) || [];
+      path.classList.toggle('we-active', cur.length > 0);
+      path.classList.toggle('we-selected', pickedCountry === iso);
+      if (!cur.length) { path.style.fill = ''; }
+      else {
+        const cap = cur.filter(m => m.status !== 'gap');
+        const cs = cap.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
+        const ls = cap.filter(m => m.best_local).map(m => m.best_local.nes);
+        const gs = cap.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
+        if (metric === 'cloud') path.style.fill = cs.length ? scoreColor(Math.max(...cs)) : 'url(#we-gap-hatch)';
+        else if (metric === 'local') path.style.fill = ls.length ? scoreColor(Math.max(...ls)) : 'url(#we-gap-hatch)';
+        else if (metric === 'gap') path.style.fill = gs.length ? gapColor(Math.min(...gs)) : 'url(#we-gap-hatch)';
+        else path.style.fill = cap.length ? '#229fe2' : 'url(#we-gap-hatch)';
+      }
+      if (!path.dataset.weBound) {
+        path.dataset.weBound = '1';
+        path.addEventListener('mousemove', ev => {
+          const list = siteByIso.get(iso) || [];
+          if (!list.length || !tipEl) return;
+          const r = mapWrap.getBoundingClientRect();
+          const bestC = list.filter(m => m.best_cloud).sort((a, b) => b.best_cloud.nes - a.best_cloud.nes)[0];
+          const bestL = list.filter(m => m.best_local).sort((a, b) => b.best_local.nes - a.best_local.nes)[0];
+          tipEl.textContent = `${cname} (${list.map(m => m.id).join(', ')})`
+            + (bestC ? ` · Cloud ${bestC.best_cloud.nes.toFixed(1)}%` : '')
+            + (bestL ? ` · Local ${bestL.best_local.nes.toFixed(1)}%` : '');
+          tipEl.hidden = false;
+          tipEl.style.left = Math.min(r.width - 260, Math.max(6, ev.clientX - r.left + 12)) + 'px';
+          tipEl.style.top = Math.min(r.height - 48, Math.max(6, ev.clientY - r.top + 12)) + 'px';
+        });
+        path.addEventListener('mouseleave', () => { if (tipEl) tipEl.hidden = true; });
+        path.addEventListener('click', () => {
+          if (!(siteByIso.get(iso) || []).length) return;
+          pickedCountry = pickedCountry === iso ? null : iso;
+          picked = null;
+          renderSiteWorldEra();
+        });
+      }
+    }
+  }
   function renderSiteWorldEra() {
+    renderSiteWorldMap();
     const mat = document.getElementById('pub-world-era-matrix');
     mat.innerHTML = '';
     const thead = mat.createTHead().insertRow();
@@ -2543,6 +2630,7 @@ if (PB?.world_era?.items?.length) {
     }
     const rows = WE.items.filter(it => {
       if (picked && it.id !== picked) return false;
+      if (pickedCountry && !(it.countries || []).includes(pickedCountry)) return false;
       if (regSel.value !== 'all' && it.region !== regSel.value) return false;
       if (eraSel.value !== 'all' && it.era !== eraSel.value) return false;
       if (stSel.value === 'captured' && it.status === 'gap') return false;
@@ -2572,8 +2660,14 @@ if (PB?.world_era?.items?.length) {
   regSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
   eraSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
   stSel.addEventListener('change', () => { picked = null; renderSiteWorldEra(); });
+  metricSel.addEventListener('change', renderSiteWorldMap);
+  sliderEl.addEventListener('input', () => {
+    eraSel.value = (eraStops[Number(sliderEl.value)] || eraStops[0])[0];
+    picked = null;
+    renderSiteWorldEra();
+  });
   document.getElementById('pub-we-reset').addEventListener('click', () => {
-    regSel.value = 'all'; eraSel.value = 'all'; stSel.value = 'all'; picked = null; renderSiteWorldEra();
+    regSel.value = 'all'; eraSel.value = 'all'; stSel.value = 'all'; picked = null; pickedCountry = null; renderSiteWorldEra();
   });
   renderSiteWorldEra();
   document.getElementById('pub-world-era').hidden = false;
