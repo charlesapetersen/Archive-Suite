@@ -458,6 +458,22 @@ def read_remote_status(results_dir: Path | None) -> str | None:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
+    staged = args.dest / "packs" / args.pack_name
+    meta_path = staged / "colab-pack.json"
+    definition_reader = (meta_path.is_file()
+                         and json.loads(meta_path.read_text()).get("pack_type") == "note-def-reader")
+    if definition_reader:
+        if args.gpu != "L4" or args.no_upload or args.no_download or args.keep_session or args.reuse_session:
+            raise ValueError("Definition reader requires a fresh L4, verified upload/download and teardown")
+        subprocess.check_call([sys.executable, "-B", str(HERE / "note_def_pack.py"), "preflight", str(staged)])
+        slice_times = [int(kv.partition("=")[2]) for kv in args.env if kv.startswith("W52_MAX_SLICE_SECONDS=")]
+        if len(slice_times) != 1 or not 0 < slice_times[0] < args.max_wall_s <= 9000:
+            raise ValueError("Definition reader requires a bounded execution slice shorter than --max-wall-s")
+        previous = args.dest / "results" / args.pack_name
+        if previous.exists() and not args.upload_results:
+            raise ValueError("Results already exist. Use --upload-results to resume this pack")
+        if args.upload_results and not (previous / "resume.pt").is_file():
+            raise ValueError("Definition reader resume requires a downloaded resume.pt")
     colab_bin = find_colab_bin()
     ok, msg = colab_check(colab_bin)
     if not ok:
@@ -524,7 +540,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             if started and not args.no_download:
                 try:
                     # Include resume.pt automatically on failure/interruption or when --include-resume is set.
-                    want_resume = include_resume or (exec_error is not None)
+                    want_resume = include_resume or definition_reader or (exec_error is not None)
                     results_dir = download_results_from_session(
                         colab_bin,
                         session,
@@ -546,10 +562,14 @@ def cmd_run(args: argparse.Namespace) -> int:
             print(f"REMOTE_STATE:{remote_state}", flush=True)
         if remote_state == "FAILED":
             raise RuntimeError(f"Remote pack {args.pack_name} reported terminal state FAILED")
+        if definition_reader and remote_state not in {"COMPLETED", "PAUSED_SLICE"}:
+            raise RuntimeError(f"Missing verified definition-reader results for {args.pack_name}")
         succeeded = True
     finally:
         if started and (not args.keep_session or not succeeded):
-            stop_session(colab_bin, session)
+            stopped = stop_session(colab_bin, session)
+            if definition_reader and not stopped:
+                raise RuntimeError(f"Colab teardown could not be verified for {session}")
 
     if results_dir is not None:
         maybe_fetch(results_dir, args.tag, args.artifact, args.no_release)

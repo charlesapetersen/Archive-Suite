@@ -386,19 +386,24 @@ def collect_mlx_stream_output(
 
 
 def patch_preprocessor_config(model_dir: Path, *, min_pixels: int, max_pixels: int) -> dict[str, Any]:
-    """Write pinned `min_pixels`, `max_pixels`, and `size` into `preprocessor_config.json`."""
+    """Keep the standalone and nested image-processor settings in sync."""
     cfg_path = model_dir / "preprocessor_config.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
-    cfg["min_pixels"] = int(min_pixels)
-    cfg["max_pixels"] = int(max_pixels)
-    size = dict(cfg.get("size") or {})
-    size["shortest_edge"] = int(min_pixels)
-    size["longest_edge"] = int(max_pixels)
-    cfg["size"] = size
-    tmp = cfg_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, cfg_path)
+
+    def apply(config: dict[str, Any]) -> None:
+        config["min_pixels"] = int(min_pixels)
+        config["max_pixels"] = int(max_pixels)
+        config["size"] = {**(config.get("size") or {}), "shortest_edge": int(min_pixels),
+                          "longest_edge": int(max_pixels)}
+
+    apply(cfg)
+    _write_json_atomic(cfg_path, cfg)
+    processor_path = model_dir / "processor_config.json"
+    if processor_path.is_file():
+        processor = json.loads(processor_path.read_text(encoding="utf-8"))
+        if isinstance(processor.get("image_processor"), dict):
+            apply(processor["image_processor"])
+            _write_json_atomic(processor_path, processor)
     return cfg
 
 

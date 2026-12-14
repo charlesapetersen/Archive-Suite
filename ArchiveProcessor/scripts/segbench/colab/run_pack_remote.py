@@ -826,11 +826,16 @@ def build_note_link_vlm_v2_cmd(
     return cmd
 
 
-def run_note_link_vlm_v2_pack(pack_dir: Path, res_dir: Path) -> None:
+def run_note_link_vlm_v2_pack(pack_dir: Path, res_dir: Path, *, definition_reader: bool = False) -> None:
     """W52.proc-note-link-vlm-localize: pinned LoRA-v2 trainer/probe/dry-run runner."""
     local, meta, input_id = stage_note_link_vlm_v2_local(pack_dir, Path("/content"))
     # Validate explicit mode before spending time installing packages.
-    cmd = build_note_link_vlm_v2_cmd(local, res_dir, meta, input_id=input_id)
+    if definition_reader:
+        script = local / "note_def_train.py"
+        cmd = [sys.executable, "-u", str(script), "--pack", str(local), "--out", str(res_dir),
+               "--input-id", input_id]
+    else:
+        cmd = build_note_link_vlm_v2_cmd(local, res_dir, meta, input_id=input_id)
     pip_pkgs = list(meta.get("pip") or DEFAULT_NOTE_LINK_VLM_V2_PIP)
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *pip_pkgs])
     # Colab base image ships stale torchao 0.10.0 which crashes peft (expects >0.16.0 or absent).
@@ -865,7 +870,7 @@ def run_note_link_vlm_v2_pack(pack_dir: Path, res_dir: Path) -> None:
         print(line, end="", flush=True)
     rc = proc.wait()
     if rc != 0:
-        raise RuntimeError(f"note_link_vlm_v2_train.py failed with rc={rc}")
+        raise RuntimeError(f"{Path(cmd[2]).name} failed with rc={rc}")
 
 
 def main() -> int:
@@ -923,6 +928,8 @@ def main() -> int:
                 raise RuntimeError(f"note_link_vlm_train.py failed with rc={rc}")
         elif ptype == "note-link-vlm-v2":
             run_note_link_vlm_v2_pack(pdir, rdir)
+        elif ptype == "note-def-reader":
+            run_note_link_vlm_v2_pack(pdir, rdir, definition_reader=True)
         else:
             raise RuntimeError(f"Unsupported pack_type {ptype} in {pdir}")
         print(f"<<< Finished pack {pname}", flush=True)
