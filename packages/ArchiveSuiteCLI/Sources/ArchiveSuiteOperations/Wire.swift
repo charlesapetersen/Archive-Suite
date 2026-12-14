@@ -13,7 +13,7 @@ public enum ReadFailure: String, Error {
 
     public var message: String {
         switch self {
-        case .invalidRequest: "Invalid command, option or input. See archivesuite --help."
+        case .invalidRequest: "Invalid command, option or input. See archivelab --help."
         case .notFound: "The requested item was not found."
         case .readOnly: "This interface is read-only."
         case .unavailable: "The requested scope or data is unavailable."

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage the signed Archive Suite command, desktop extension, and companion Skill.
+# Stage the signed Archive Lab command, desktop extension, and companion Skill.
 # Usage: release/build-agent-tools.sh <version> <output-directory>
 set -euo pipefail
 umask 077
@@ -36,15 +36,15 @@ cp "$ROOT/release/agent-tools/manifest.json" "$MANIFEST"
 "$MCPB" validate "$MANIFEST"
 
 BUILD_ARGS=(--package-path "$PACKAGE" --disable-automatic-resolution -c release --arch arm64 --arch x86_64)
-swift build "${BUILD_ARGS[@]}" --product archivesuite
+swift build "${BUILD_ARGS[@]}" --product archivelab
 BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
-BIN="$WORK/bundle/server/archivesuite"
-install -m 755 "$BIN_DIR/archivesuite" "$BIN"
+BIN="$WORK/bundle/server/archivelab"
+install -m 755 "$BIN_DIR/archivelab" "$BIN"
 for architecture in arm64 x86_64; do
   /usr/bin/lipo "$BIN" -verify_arch "$architecture"
 done
 
-SIGN_ARGS=(--force --sign "$IDENTITY" --identifier com.archivesuite.cli --options runtime)
+SIGN_ARGS=(--force --sign "$IDENTITY" --identifier com.archivelab.cli --options runtime)
 case "$IDENTITY" in
   "Developer ID Application"*) SIGN_ARGS+=(--timestamp) ;;
   *) SIGN_ARGS+=(--timestamp=none) ;;
@@ -54,7 +54,7 @@ esac
 
 NOTICES="$WORK/bundle/Notices"
 install -d -m 755 "$NOTICES"
-install -m 644 "$ROOT/LICENSE" "$NOTICES/ArchiveSuite.txt"
+install -m 644 "$ROOT/LICENSE" "$NOTICES/ArchiveLab.txt"
 # Include the license and attribution files from the exact SwiftPM checkouts used in the build.
 CHECKOUTS="$PACKAGE/.build/checkouts"
 for dependency in eventsource swift-atomics swift-collections swift-log swift-nio swift-sdk swift-system; do
@@ -68,7 +68,7 @@ for dependency in eventsource swift-atomics swift-collections swift-log swift-ni
 done
 install -m 644 "$CHECKOUTS/swift-nio/Sources/CNIOLLHTTP/LICENSE" "$NOTICES/swift-nio/LLHTTP.txt"
 
-BUNDLE="$WORK/ArchiveSuite.mcpb"
+BUNDLE="$WORK/ArchiveLab.mcpb"
 "$MCPB" pack "$WORK/bundle" "$BUNDLE"
 cp "$BUNDLE" "$WORK/unsigned.zip"
 CHAIN=()
@@ -109,8 +109,8 @@ else
     -content "$WORK/unsigned.zip" -noverify -nointern -certfile "$CERT" -out /dev/null
 fi
 
-install -d -m 755 "$DEST" "$DEST/archive-suite"
-install -m 755 "$BIN" "$DEST/archivesuite"
-install -m 644 "$BUNDLE" "$DEST/ArchiveSuite.mcpb"
-install -m 644 "$PACKAGE/skills/archive-suite/SKILL.md" "$DEST/archive-suite/SKILL.md"
+install -d -m 755 "$DEST" "$DEST/archive-lab"
+install -m 755 "$BIN" "$DEST/archivelab"
+install -m 644 "$BUNDLE" "$DEST/ArchiveLab.mcpb"
+install -m 644 "$PACKAGE/skills/archive-lab/SKILL.md" "$DEST/archive-lab/SKILL.md"
 /usr/bin/ditto "$NOTICES" "$DEST/Notices"

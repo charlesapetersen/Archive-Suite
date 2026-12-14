@@ -8,13 +8,12 @@
 # Usage:  release/build-local-test-dmg.sh <version> [--no-build]
 #   <version>    must end in -local.N (e.g. 1.0.0-local.1), so the About box and the file name both say
 #                what it is. Produces /tmp/ArchiveLab-<version>-local-test.dmg.
-#   --no-build   reuse the Release apps `build-suite-dmg.sh <version> --audit-only` already built here.
+#   --no-build   reuse the Release apps `build-suite-dmg.sh <version> --audit-apps-only` built here.
 #
 # It refuses when a signing or release variable is set (SIGN_IDENTITY, TEAM_ID, NOTARY_PROFILE,
-# LIBUSB_RELINK_KIT, the MCPB_* overrides, XCODE_XCCONFIG_FILE) and when a built app or the command-line
-# tool is not signed by the local self-signed "Archive Suite Dev" certificate with no team. The DMG holds the three apps, the Applications shortcut and Agent Tools,
-# the layout W50.beta-dmg-kit-off-dmg gives the release DMG; the libusb relink kit is a release asset and
-# is not part of a DMG that is never distributed.
+# LIBUSB_RELINK_KIT, the MCPB_* overrides, XCODE_XCCONFIG_FILE) and when a built app is signed with
+# anything other than the local self-signed "Archive Suite Dev" certificate with no team. The DMG
+# holds the three apps and the Applications shortcut. The separate ZIPs are release assets.
 #
 # hdiutil is called by its full path: the unattended sessions' deny rule and the Codex PATH shim block
 # the bare command, which stays blocked for everything else. With ARCHIVE_UNATTENDED=1 the image is
@@ -29,7 +28,7 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+-lo
   echo "Usage: release/build-local-test-dmg.sh <version ending in -local.N> [--no-build]" >&2
   exit 2
 fi
-for v in SIGN_IDENTITY TEAM_ID NOTARY_PROFILE LIBUSB_RELINK_KIT MCPB_COMMAND MCPB_SIGN_CERT MCPB_SIGN_KEY MCPB_SIGN_INTERMEDIATE XCODE_XCCONFIG_FILE; do
+for v in SIGN_IDENTITY TEAM_ID NOTARY_PROFILE LIBUSB_RELINK_KIT MCPB_COMMAND MCPB_SIGN_CERT MCPB_SIGN_KEY MCPB_SIGN_INTERMEDIATE MCPB_SIGN_CA_BUNDLE XCODE_XCCONFIG_FILE; do
   if [ -n "${!v:-}" ]; then
     echo "✗ $v is set: that is a release, which is the owner's (Tier-3). Unset it for a local test DMG." >&2
     exit 2
@@ -63,7 +62,7 @@ local_signed() {
 }
 
 if [ "$NO_BUILD" != 1 ]; then
-  DSYM_DIR="$STAGE_PARENT/dSYMs" "$ROOT/release/build-suite-dmg.sh" "$VER" --audit-only \
+  DSYM_DIR="$STAGE_PARENT/dSYMs" "$ROOT/release/build-suite-dmg.sh" "$VER" --audit-apps-only \
     || { echo "✗ Release build or audit failed" >&2; exit 1; }
 fi
 for app in "${APPS[@]}"; do
@@ -87,8 +86,6 @@ done
 
 STAGE="$STAGE_PARENT/Archive Lab"
 mkdir -p "$STAGE/.background"
-"$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools" || { echo "✗ Agent Tools build or signing failed" >&2; exit 1; }
-local_signed "$STAGE/Agent Tools/archivesuite" "Agent Tools/archivesuite" || exit 1
 for app in "${APPS[@]}"; do
   cp -R "$ROOT/$app/macOS/build/rel/Build/Products/Release/$app.app" "$STAGE/" || exit 1
 done
@@ -114,7 +111,7 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set the bounds of container window to {200, 100, 960, 620}
+    set the bounds of container window to {200, 100, 960, 420}
     set opts to the icon view options of container window
     set arrangement of opts to not arranged
     set icon size of opts to 88
@@ -123,7 +120,6 @@ tell application "Finder"
     set position of item "ArchiveReader.app" of container window to {270, 190}
     set position of item "ArchiveNotes.app" of container window to {410, 190}
     set position of item "Applications" of container window to {645, 190}
-    set position of item "Agent Tools" of container window to {380, 395}
     update without registering applications
     delay 1
     close

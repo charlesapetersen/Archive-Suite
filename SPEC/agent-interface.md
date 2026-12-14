@@ -1,9 +1,11 @@
-# Archive Suite model interface
+# Archive Lab model interface
 
-W51 defines the Archive Suite 1.1 contract for the `archivesuite` command-line interface (CLI), its
+W51 defines the Archive Lab contract for the `archivelab` command-line interface (CLI), its
 Model Context Protocol (MCP) server and the companion Agent Skill. The CLI and MCP use the same
 Swift operation layer over ArchiveCore and ArchiveNotesCore. The Skill explains the workflow.
 The operation layer enforces it.
+
+Existing `archivesuite://` resource URLs still resolve through the same scope checks.
 
 ## Access and transport
 
@@ -22,7 +24,7 @@ The operation layer enforces it.
   It resolves the current occurrence before launch and accepts no arbitrary URLs. MCP returns
   links for the host or person to open. A link that the app cannot unambiguously resolve in the
   selected root or library is omitted.
-- `archivesuite mcp` runs as a local subprocess over standard input and output (`stdio`), following
+- `archivelab mcp` runs as a local subprocess over standard input and output (`stdio`), following
   the call 28 local-only boundary. Standard output carries only MCP JSON-RPC. Redacted diagnostics go
   to standard error. The v1 interface has no listener, including on loopback, no HTTP transport
   and no outbound network calls. MCP results enter the host conversation. A host using a remote
@@ -40,7 +42,7 @@ The operation layer enforces it.
 - The Desktop MCP bundle is read-only and can select exact roots and a Notes library from the
   owner's existing local grants. An empty selection grants no content. Additional root-relative
   exclusions intersect with the active policy and cannot restore an excluded path. The bundle
-  exposes selected scope IDs in the bounded `archivesuite://scopes` resource.
+  exposes selected scope IDs in the bounded `archivelab://scopes` resource.
 
 ## Tools
 
@@ -74,7 +76,7 @@ For archive reads, adopted roots use `CatalogueReader`, `ItemFacts` and `Contain
 Report unavailable adopted facts explicitly. Legacy roots use `CorpusWalker`, `DocumentTags` and
 `PDFHeaderParser` with labelled legacy facts. Use the same physical page indexing and existing
 durable link builders as ArchiveCore. Model page indices are zero-based. A result also supplies
-the human page number where applicable. MCP `archivesuite://` resource templates can address
+the human page number where applicable. MCP `archivelab://` resource templates can address
 visible archive items and Notes through the same read operations, checks and caps. The workflow
 guide may be a static prompt or resource. Resources have no separate file access or export path.
 

@@ -36,13 +36,13 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 - [ ] Install the pinned packager on the build Mac with
   `npm install -g @anthropic-ai/mcpb@2.1.2`. Check `mcpb --version`. The DMG builder runs
   [build-agent-tools.sh](build-agent-tools.sh) for both audits and packaging. It builds the
-  universal `archivesuite` command, signs it with the Mac app identity, signs
-  `ArchiveSuite.mcpb` using a separate PEM certificate and key, and includes the Skill and notices.
+  universal `archivelab` command, signs it with the Mac app identity, signs
+  `ArchiveLab.mcpb` using a separate PEM certificate and key, and includes the Skill and notices.
 - [ ] **Closed Beta:** use the existing local self-signed certificate and PEM key from
   [the local signing setup](../ops/setup-signing-cert.sh) for the extension. Use Developer ID
   for the CLI, all three Mac apps and the DMG. In the release shell set the two paths below and
   clear the chain variables. Tell invited testers their extension manager may decline the
-  self-signed bundle. Offer the CLI from the same DMG if needed. Keep the installed client’s
+  self-signed bundle. Offer the CLI from the separate Agent Tools ZIP if needed. Keep the installed client’s
   trust policy in place.
 
   ```bash
@@ -107,12 +107,13 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 - [ ] Set `LIBUSB_RELINK_KIT` to the verified ZIP’s absolute path and package the same signed
   apps. Leave the signing variables set for this command. Run once at a time on a Mac available
   for Finder’s DMG layout step. Keep the final stapled bytes. The script writes the verified kit
-  beside the DMG as `/tmp/libusb Relink Kit.zip`; it is a release asset, not part of the DMG.
+  and the optional Agent Tools ZIP beside the DMG as `/tmp/libusb Relink Kit.zip` and
+  `/tmp/ArchiveLab-Agent-Tools-<version>.zip`.
 
   ```bash
   export LIBUSB_RELINK_KIT
   release/build-suite-dmg.sh "$VERSION" --no-build
-  dmg="/tmp/ArchiveSuite-${VERSION}.dmg"
+  dmg="/tmp/ArchiveLab-${VERSION}.dmg"
   codesign --verify --strict "$dmg"
   xcrun stapler validate "$dmg"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
@@ -123,14 +124,14 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   record. `release/retain-dsyms.sh` refuses a build whose dSYMs do not match the apps, and testers’
   crash files can be symbolicated only against these exact files.
 - [ ] Retain Apple’s accepted submission ID, review its notary log, and mount the image read-only.
-  Confirm it shows only the three apps, the Applications shortcut and **Agent Tools** (no libusb
-  files; the notice is inside the Processor). Compare `/tmp/libusb Relink Kit.zip` byte-for-byte
-  with the verified kit. Confirm **Agent Tools** includes the extension, command,
+  Confirm it shows only the three apps and the Applications shortcut. The libusb notice is inside
+  the Processor. Compare `/tmp/libusb Relink Kit.zip` byte-for-byte with the verified kit. Extract the
+  Agent Tools ZIP and confirm **Agent Tools** includes the extension, command,
   Skill and notices. Verify the command with `codesign --verify --all-architectures --strict` and
-  run `archivesuite --help` from a clean installation. Install the extension in a supported
+  run `archivelab --help` from a clean installation. Install the extension in a supported
   local client, grant only the scratch sample, and run a read-only search that returns a page
   link. Record the beta client result and require a successful trusted install for public.
-  [Agent Tools setup](../README.md#archive-suite-with-an-agent) ·
+  [Agent Tools setup](../README.md#archive-lab-with-an-agent) ·
   [Command reference](../packages/ArchiveSuiteCLI/README.md)
 - [ ] On clean Apple silicon macOS, open the image as a fresh download, copy all three apps into
   `/Applications`, then open each from there. Test the current OS and the declared minimum
@@ -185,16 +186,18 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 
 ## 6. Stage and checksum the release files
 
-- [ ] Copy the finished DMG, signed APK, `libusb Relink Kit.zip` and
+- [ ] Copy the finished DMG, signed APK, Agent Tools ZIP, `libusb Relink Kit.zip` and
   [sample ZIP](../docs/sample-mini-archive.zip) into a fresh, private artifact directory. The sample
   ZIP includes credits. Windows and Linux users can read the notes and sample. The Mac apps
-  require an Apple silicon Mac. The DMG checksum covers Agent Tools; the relink kit has its own
-  line. Upload the kit to the same release page as the DMG and name it in the release notes. Add any separately distributed asset to the same explicit list before hashing.
+  require an Apple silicon Mac. Give each ZIP its own checksum. Upload both ZIPs to the same release
+  page as the DMG and name them in the release notes. Add any other separately distributed asset to
+  the same explicit list before hashing.
 - [ ] From the checkout root, with `STAGE` set to that directory and `VERSION` set for this build,
   make and immediately verify `SHA256SUMS.txt` once all files have reached their final names and bytes.
 
   ```bash
-  assets=("ArchiveSuite-${VERSION}.dmg" "ArchiveCapture-${VERSION}.apk"
+  assets=("ArchiveLab-${VERSION}.dmg" "ArchiveCapture-${VERSION}.apk"
+          "ArchiveLab-Agent-Tools-${VERSION}.zip"
           "libusb Relink Kit.zip" "sample-mini-archive.zip")
   release/make-checksums.sh generate "$STAGE" "${assets[@]}"
   release/make-checksums.sh verify "$STAGE" "${assets[@]}"

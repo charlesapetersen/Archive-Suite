@@ -35,7 +35,7 @@ struct MCPStdioTests {
         let arguments = ["mcp", "--desktop-bundle", "true", "[\"Host only\"]",
                          "${user_config.notes_library}", fixture.archive.path, ungranted.path]
         let desktop = try MCPClient.connect(home, arguments: arguments)
-        let scopes = try desktop.request("resources/read", ["uri": "archivesuite://scopes"]).result()
+        let scopes = try desktop.request("resources/read", ["uri": "archivelab://scopes"]).result()
         let contents = try #require(scopes["contents"] as? [[String: Any]])
         let payload = try #require(contents.only?["text"] as? String)
         let selected = try #require(JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [[String: String]])
@@ -62,7 +62,7 @@ struct MCPStdioTests {
         let desktopNotes = try MCPClient.connect(home, arguments: [
             "mcp", "--desktop-bundle", "true", "[]", fixture.notes.path,
         ])
-        let noteScopes = try desktopNotes.request("resources/read", ["uri": "archivesuite://scopes"]).result()
+        let noteScopes = try desktopNotes.request("resources/read", ["uri": "archivelab://scopes"]).result()
         let noteContents = try #require(noteScopes["contents"] as? [[String: Any]])
         let notePayload = try #require(noteContents.only?["text"] as? String)
         let selectedNotes = try #require(JSONSerialization.jsonObject(with: Data(notePayload.utf8)) as? [[String: String]])
@@ -697,9 +697,12 @@ struct MCPStdioTests {
         #expect((found["ocrText"] as? String)?.contains("minutes") == true)
         #expect((found["link"] as? String)?.hasPrefix("archivereader://") == true)
 
-        let uri = "archivesuite://archive/\(archive)/\(ref)?pageIndex=0"
+        let uri = "archivelab://archive/\(archive)/\(ref)?pageIndex=0"
         let fromResource = try client.request("resources/read", ["uri": uri]).resourceJSON()
         #expect(fromResource["ocrText"] as? String == found["ocrText"] as? String)
+        let legacyURI = "archivesuite://archive/\(archive)/\(ref)?pageIndex=0"
+        let fromLegacyResource = try client.request("resources/read", ["uri": legacyURI]).resourceJSON()
+        #expect(fromLegacyResource["ocrText"] as? String == found["ocrText"] as? String)
         #expect(try client.request("resources/read", ["uri": uri + "&pageIndex=0"])
             .errorMessage().contains("invalid_request"))
         let stats = try client.call("archive_stats", ["scope": archive]).toolJSON()
@@ -728,7 +731,7 @@ struct MCPStdioTests {
         let adoptedSearch = try client.call("archive_search", ["scope": catalogue, "query": "Catalogued"]).toolJSON()
         let adoptedRef = try firstRef(adoptedSearch)
         let adoptedItem = try client.request("resources/read",
-                                             ["uri": "archivesuite://archive/\(catalogue)/\(adoptedRef)"]).resourceJSON()
+                                             ["uri": "archivelab://archive/\(catalogue)/\(adoptedRef)"]).resourceJSON()
         let facts = try #require(adoptedItem["facts"] as? [String: Any])
         #expect(String(decoding: try JSONSerialization.data(withJSONObject: facts), as: UTF8.self)
             .contains("Catalogued title"))
@@ -739,7 +742,7 @@ struct MCPStdioTests {
         let noteSearch = try client.call("notes_search", ["scope": notes, "folder": folderRef]).toolJSON()
         let noteRef = try firstRef(noteSearch)
         #expect((noteSearch["rows"] as? [[String: Any]])?.count == 1)
-        let noteURI = "archivesuite://notes/\(notes)/\(noteRef)"
+        let noteURI = "archivelab://notes/\(notes)/\(noteRef)"
         var chunks = ""
         var next: String?
         var noteCursors = Set<String>()
@@ -1186,10 +1189,10 @@ private final class MCPClient {
         let candidates = [testLocation.deletingLastPathComponent(),
                           testRun.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                             .deletingLastPathComponent()]
-        let executable = candidates.map { $0.appendingPathComponent("archivesuite") }
+        let executable = candidates.map { $0.appendingPathComponent("archivelab") }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
         guard let executable else {
-            Issue.record("Could not find the archivesuite executable beside the package test products.")
+            Issue.record("Could not find the archivelab executable beside the package test products.")
             throw ReadFailure.unavailable
         }
         process.executableURL = executable

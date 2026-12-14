@@ -4,12 +4,14 @@ import MCP
 
 enum ArchiveMCP {
     private static let workflowName = "archive_suite_workflow"
-    private static let workflowURI = "archivesuite://guide/workflow"
-    private static let scopesURI = "archivesuite://scopes"
+    private static let resourcePrefix = "archivelab://"
+    private static let legacyResourcePrefix = "archivesuite://"
+    private static let workflowURI = resourcePrefix + "guide/workflow"
+    private static let scopesURI = resourcePrefix + "scopes"
     private static let workflow = """
         # Work with Archive Lab
 
-        Start with an archive or Notes scope ID supplied by the owner or the Desktop bundle's archivesuite://scopes resource.
+        Start with an archive or Notes scope ID supplied by the owner or the Desktop bundle's archivelab://scopes resource.
         Use archive_search to find PDFs by stored text and metadata, then archive_get for the specific occurrence.
         Use notes_folders to find placement folders, notes_search to find notes or extracts, and notes_get to read them.
         Use dateFrom, dateTo, tag, kind, person and sort to build a chronology. Use notes_stats to summarize a library.
@@ -22,9 +24,9 @@ enum ArchiveMCP {
         """
     private static let workflowDescription = "How to find, read, and cite sources in Archive Lab."
     private static let templates: [Resource.Template] = [
-        .init(uriTemplate: "archivesuite://archive/{scope}/{ref}{?pageIndex,cursor}", name: "archive_item",
+        .init(uriTemplate: resourcePrefix + "archive/{scope}/{ref}{?pageIndex,cursor}", name: "archive_item",
               description: "Read a visible PDF occurrence and optionally its stored page text.", mimeType: "application/json"),
-        .init(uriTemplate: "archivesuite://notes/{scope}/{ref}{?cursor}", name: "note_item",
+        .init(uriTemplate: resourcePrefix + "notes/{scope}/{ref}{?cursor}", name: "note_item",
               description: "Read a visible note or extract with its provenance.", mimeType: "application/json"),
     ]
 
@@ -90,18 +92,22 @@ enum ArchiveMCP {
             return .init(templates: templates)
         }
         await server.withMethodHandler(ReadResource.self) { params in
-            if params.uri == workflowURI {
-                return .init(contents: [.text(workflow, uri: workflowURI, mimeType: "text/markdown")])
+            // Previously published resource URLs still resolve against the same grants.
+            let uri = params.uri.hasPrefix(legacyResourcePrefix)
+                ? resourcePrefix + params.uri.dropFirst(legacyResourcePrefix.count)
+                : params.uri
+            if uri == workflowURI {
+                return .init(contents: [.text(workflow, uri: params.uri, mimeType: "text/markdown")])
             }
             do {
                 let id = try await transport.requestID()
                 let read: ReadService.PreparedRead
-                if params.uri == scopesURI {
+                if uri == scopesURI {
                     read = try service.prepareDesktopScopes { bytes in
                         try fits(ReadResource.self, id: id, result: resourceResult(bytes, uri: params.uri))
                     }
                 } else {
-                    let request = try resourceRequest(params.uri)
+                    let request = try resourceRequest(uri)
                     read = try service.prepare(request, format: .json) { bytes in
                         try fits(ReadResource.self, id: id, result: resourceResult(bytes, uri: params.uri))
                     }
@@ -173,9 +179,9 @@ enum ArchiveMCP {
     }
 
     private static func resourceRequest(_ uri: String) throws -> ReadRequest {
-        guard uri.utf8.count <= 512, uri.hasPrefix("archivesuite://"), !uri.contains("%"),
+        guard uri.utf8.count <= 512, uri.hasPrefix(resourcePrefix), !uri.contains("%"),
               !uri.contains("#") else { throw ReadFailure.notFound }
-        let components = uri.dropFirst("archivesuite://".count).split(separator: "?", omittingEmptySubsequences: false)
+        let components = uri.dropFirst(resourcePrefix.count).split(separator: "?", omittingEmptySubsequences: false)
         guard let path = components.first, components.count <= 2 else { throw ReadFailure.notFound }
         let segments = path.split(separator: "/", omittingEmptySubsequences: false)
         guard segments.count == 3, let scope = UUID(uuidString: String(segments[1])),

@@ -9,10 +9,10 @@ notes into one workflow for historical research.
   you’ve read, add catalogue details and export selected references for Zotero.
 - **Write with sources.** Create an Archive Notebook library, link an observation to a particular
   page, preview the source and return to it in Reader.
-- **Search with Agent Tools.** The disk image includes the `archivesuite` command, the desktop
-  extension and its companion instructions. Choose which folders the tools can read.
+- **Search with Agent Tools.** The optional `ArchiveLab-Agent-Tools-1.0.0.zip` download includes the
+  `archivelab` command, the desktop extension and its companion instructions. Choose which folders the tools can read.
   Check your client’s sharing policy before sending sources through an assistant.
-  [Agent Tools setup](../README.md#archive-suite-with-an-agent)
+  [Agent Tools setup](../README.md#archive-lab-with-an-agent)
 
 ## Download and get started
 

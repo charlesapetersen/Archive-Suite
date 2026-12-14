@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "archive-suite",
+  "name": "archive-lab",
   "display_name": "Archive Lab",
   "version": "1.0.0",
   "description": "Search and cite PDFs, stored OCR, notes and extracts from selected local Archive Lab scopes.",
@@ -8,9 +8,9 @@
   "compatibility": { "platforms": ["darwin"] },
   "server": {
     "type": "binary",
-    "entry_point": "server/archivesuite",
+    "entry_point": "server/archivelab",
     "mcp_config": {
-      "command": "${__dirname}/server/archivesuite",
+      "command": "${__dirname}/server/archivelab",
       "args": [
         "mcp", "--desktop-bundle", "${user_config.read_only}", "${user_config.exclude_paths}",
         "${user_config.notes_library}", "${user_config.archive_roots}"
@@ -21,7 +21,7 @@
     "archive_roots": {
       "type": "directory",
       "title": "Archive roots",
-      "description": "Choose folders already granted with archivesuite config. Empty shares no archives.",
+      "description": "Choose folders already granted with archivelab config. Empty shares no archives.",
       "multiple": true,
       "default": []
     },

@@ -405,8 +405,9 @@ this repo:
 - **Build + DMG:** prepare the [Release prerequisites](README.md#verify-the-macos-release-build),
   then run `release/build-suite-dmg.sh <ver>`. It builds all three macOS apps in Release, stages
   all `.app`s + one `Applications` symlink + the "drag here" background, and produces
-  `/tmp/ArchiveLab-<ver>.dmg`. The `.dmg` is a build artifact — **never commit it**.
-- **Publish:** `/opt/homebrew/bin/gh release create suite-v<ver> /tmp/ArchiveLab-<ver>.dmg --repo charlesapetersen/Archive-Lab --title "Archive Lab <ver>" --notes "…"`.
+  `/tmp/ArchiveLab-<ver>.dmg` with the optional `ArchiveLab-Agent-Tools-<ver>.zip` and verified
+  `libusb Relink Kit.zip` beside it. Keep the build artifacts out of Git.
+- **Publish:** Follow [the release checklist](release/RELEASE_CHECKLIST.md) to stage and upload the release assets.
   ⚠️ Use the **full path** `/opt/homebrew/bin/gh` — a shadowing Python tool named `gh` is first on PATH and fails.
 - Cut DMG/GitHub releases sparingly; push commits frequently.
 

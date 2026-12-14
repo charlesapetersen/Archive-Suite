@@ -12,8 +12,7 @@ phone so we can share the right installer. We’ll send the private downloads an
 
 ## Try one small piece of research
 
-1. Open the Mac installer from the organizer and drag just the three apps into **Applications**
-   (you can ignore **Agent Tools**, which is only for optional AI agent setup).
+1. Open the Mac installer from the organizer and drag the three apps into **Applications**.
    If you’re trying a phone, follow the organizer’s TestFlight invitation on iPhone or open the
    supplied installer on Android. Stop and tell us if your device blocks an install.
 2. Use the [Quick Start](../docs/QUICK_START.md) and the
@@ -24,6 +23,9 @@ phone so we can share the right installer. We’ll send the private downloads an
 3. Send one report per issue through **your private report link** (below) rather than **Help ▸
    Report a Bug / Send Feedback…**. A successful step or
    a confusing moment that you managed to get past is worth recording too.
+
+If you want to try the optional AI agent integration, ask the organizer for the separate
+`ArchiveLab-Agent-Tools-<version>.zip` download and follow the [Agent Tools setup guide](../README.md#archive-lab-with-an-agent).
 
 **Your private report link** · ______ *(the organizer puts each tester's own link here)*
 

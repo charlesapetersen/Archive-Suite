@@ -23,9 +23,9 @@ enum ClientSetup {
         }
     }
 
-    private static let serverName = "archivesuite"
+    private static let serverName = "archivelab"
     private static let serverArguments = ["mcp", "--read-only"]
-    private static let usage = "Usage: archivesuite setup claude-code|codex|antigravity|cursor [--print]"
+    private static let usage = "Usage: archivelab setup claude-code|codex|antigravity|cursor [--print]"
 
     static func run(_ arguments: [String]) throws {
         if arguments.isEmpty || arguments == ["--help"] {
@@ -45,7 +45,7 @@ enum ClientSetup {
                 let getOptions = client == .claudeCode ? [serverName] : [serverName, "--json"]
                 let status = try invoke(executable, ["mcp", "get"] + getOptions, quiet: true)
                 guard status == 1 else {
-                    throw Failure(status == 0 ? "An archivesuite server already exists. Review it in the client settings."
+                    throw Failure(status == 0 ? "An archivelab server already exists. Review it in the client settings."
                                   : "Could not check the existing client registration. Use --print for manual setup.")
                 }
                 guard try invoke(executable, command, quiet: false) == 0 else {
@@ -122,7 +122,7 @@ enum ClientSetup {
                 }
                 if let existing = servers[serverName] {
                     guard let existing = existing as? NSDictionary, existing.isEqual(to: entry) else {
-                        throw Failure("An archivesuite server already exists. Review it in the client settings.")
+                        throw Failure("An archivelab server already exists. Review it in the client settings.")
                     }
                     return
                 }

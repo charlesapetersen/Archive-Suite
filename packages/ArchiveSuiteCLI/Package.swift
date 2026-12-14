@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "ArchiveSuiteOperations", targets: ["ArchiveSuiteOperations"]),
-        .executable(name: "archivesuite", targets: ["archivesuite"]),
+        .executable(name: "archivelab", targets: ["archivesuite"]),
     ],
     dependencies: [
         .package(path: "../ArchiveCore"),

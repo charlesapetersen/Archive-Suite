@@ -25,7 +25,7 @@ Some optional language and image tools depend on newer macOS versions or separat
 If you try **Agent Tools** from the disk image, a client may decline the locally signed desktop
 extension during beta. The signed command is also in that folder. The matching
 **libusb Relink Kit.zip** is attached to this release page beside the disk image.
-[Agent Tools](../README.md#archive-suite-with-an-agent) · [Relink instructions](libusb-relink.md)
+[Agent Tools](../README.md#archive-lab-with-an-agent) · [Relink instructions](libusb-relink.md)
 
 Please tell us what you tried, what you expected and what happened. On the Mac choose
 **Help ▸ Report a Bug / Send Feedback…** or **Help ▸ Export Logs…**. Check attachments for

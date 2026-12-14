@@ -45,7 +45,7 @@ exit 2
 SH
 cat > "$root/release/build-agent-tools.sh" <<'SH'
 #!/bin/bash
-[[ -d "${2%/Agent Tools}/.background" ]] || exit 2
+[[ "${2##*/}" == 'Agent Tools' && -d "${2%/*}" ]] || exit 2
 echo "STAGING reached for $1"
 exit 97  # Controlled stop before any DMG output is touched.
 SH
@@ -115,6 +115,9 @@ for app in ("ArchiveProcessor", "ArchiveReader", "ArchiveNotes"):
         executable = contents / "MacOS/ArchiveProcessor"
         executable.parent.mkdir(exist_ok=True)
         executable.write_text("Synthetic Processor executable\n" + " ".join(identity))
+        notice = contents / "Resources/ThirdParty/libusb/NOTICE.txt"
+        notice.parent.mkdir(parents=True, exist_ok=True)
+        notice.write_text("Synthetic libusb notice\n")
         receipt = {"version": identity[0], "git_sha": identity[2],
                    "processor_sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
         with ZipFile(os.environ["LIBUSB_RELINK_KIT"], "w") as bundle:

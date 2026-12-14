@@ -1,8 +1,7 @@
 #!/bin/bash
 # Run build-suite-dmg.sh --no-build end to end on scratch apps with a stand-in disk-image tool, and check
-# W50.beta-dmg-kit-off-dmg (owner, 2026-12-09): the packaged DMG holds only the three apps, the
-# Applications shortcut and Agent Tools; the libusb relink kit is written and verified BESIDE it; and the
-# packaged-DMG check refuses a DMG that still carries a libusb file. Nothing touches /tmp's real outputs.
+# W50.beta2-dmg-no-agent-tools: the three apps and Applications shortcut are the only visible
+# entries. Agent Tools and the matching libusb relink kit are ZIPs beside the DMG.
 # Usage: release/test-dmg-layout.sh   (exit 0 = all cases pass)
 set -euo pipefail
 
@@ -24,22 +23,35 @@ cat > "$bin/codesign" <<'SH'
 case "$1" in
   --verify) exit 0 ;;
   -d) printf '%s\n' '<plist><dict/></plist>' ;;
+  -dvv) printf '%s\n' 'Identifier=com.archivelab.cli' 'flags=0x10000(runtime)' >&2 ;;
   *) exit 2 ;;
 esac
 SH
+cat > "$bin/lipo" <<'SH'
+#!/bin/bash
+[[ "$#" == 3 && -x "$1" && "$2" == -verify_arch && ( "$3" == arm64 || "$3" == x86_64 ) ]]
+SH
+for build_tool in xcodegen xcodebuild; do
+  printf '#!/bin/bash\nexit 0\n' > "$bin/$build_tool"
+done
 cat > "$bin/osascript" <<'SH'
 #!/bin/bash
+cat > "$DMG_OUT_DIR/finder-layout.txt"
 exit 1  # Finder styling is skipped, as on a headless Mac.
 SH
 # A disk image is a tar of its folder: create packs -srcfolder, convert copies, attach -mountpoint unpacks.
-# INJECT names an extra top-level file to slip into the image, to prove the packaged check refuses it.
+# INJECT names an extra top-level entry to prove the packaged check refuses it.
 cat > "$bin/hdiutil" <<'SH'
 #!/bin/bash
 cmd="$1"; shift
 case "$cmd" in
   create)
     src=""; while [ "$#" -gt 1 ]; do [ "$1" = -srcfolder ] && src="$2"; shift; done
-    [ -n "${INJECT:-}" ] && : > "$src/$INJECT"
+    case "${INJECT:-}" in
+      "") ;;
+      "Agent Tools") mkdir "$src/$INJECT" ;;
+      *) : > "$src/$INJECT" ;;
+    esac
     tar -cf "$1" -C "$src" . ;;
   attach)
     mnt=""; img=""; while [ "$#" -gt 0 ]; do
@@ -54,7 +66,15 @@ esac
 SH
 cat > "$root/release/build-agent-tools.sh" <<'SH'
 #!/bin/bash
-mkdir -p "$2/archive-suite" "$2/Notices" && : > "$2/archivesuite" && : > "$2/ArchiveSuite.mcpb"
+set -e
+[ "${REFUSE_AGENT_TOOLS:-0}" = 0 ]
+mkdir -p "$2/archive-lab" "$2/Notices/dependency"
+printf '#!/bin/bash\n' > "$2/archivelab"
+chmod +x "$2/archivelab"
+printf 'signed extension\n' > "$2/ArchiveLab.mcpb"
+printf 'Archive Lab skill\n' > "$2/archive-lab/SKILL.md"
+printf 'Archive Lab license\n' > "$2/Notices/ArchiveLab.txt"
+printf 'dependency license\n' > "$2/Notices/dependency/LICENSE"
 SH
 cat > "$root/release/retain-dsyms.sh" <<'SH'
 #!/bin/bash
@@ -86,28 +106,41 @@ printf 'signed libusb notice\n' > "$notice/NOTICE.txt"
 failures=0
 fail() { echo "FAIL $1" >&2; cat "$scratch/run.log" >&2; failures=$((failures + 1)); }
 
-# 1. The release layout: five visible entries, the kit beside the DMG with the input's exact bytes.
+# 1. Four visible entries and two sibling ZIPs with their original payloads.
 status=0
 PATH="$bin:$PATH" bash "$root/release/build-suite-dmg.sh" 3.0.0 --no-build >"$scratch/run.log" 2>&1 || status=$?
 dmg="$out/ArchiveLab-3.0.0.dmg"
+tools_zip="$out/ArchiveLab-Agent-Tools-3.0.0.zip"
 if [ "$status" != 0 ] || [ ! -f "$dmg" ]; then
   fail "release layout: packager exit $status"
 else
   listing="$(tar -tf "$dmg" | sed -n 's#^\./\([^/][^/]*\)/\{0,1\}$#\1#p' | LC_ALL=C sort -u | tr '\n' '|')"
-  want='.background|Agent Tools|Applications|ArchiveNotes.app|ArchiveProcessor.app|ArchiveReader.app|'
+  want='.background|Applications|ArchiveNotes.app|ArchiveProcessor.app|ArchiveReader.app|'
   if [ "$listing" != "$want" ]; then fail "release layout: DMG holds $listing"
+  elif grep -qF 'Agent Tools' "$out/finder-layout.txt"; then fail "release layout: Finder still positions Agent Tools"
   elif ! cmp -s "$LIBUSB_RELINK_KIT" "$out/libusb Relink Kit.zip"; then fail "release layout: kit beside the DMG differs"
   elif ! grep -qF "libusb relink kit (release asset" "$scratch/run.log"; then fail "release layout: kit location not reported"
-  else echo "PASS release layout: three apps, Applications, Agent Tools; kit beside the DMG"; fi
+  elif ! grep -qF "Optional Agent Tools (release asset" "$scratch/run.log"; then fail "release layout: Agent Tools location not reported"
+  elif ! ditto -x -k "$tools_zip" "$scratch/extracted"; then fail "release layout: could not extract Agent Tools ZIP"
+  else
+    tools_dir="$scratch/extracted/Agent Tools"
+    files="$(cd "$tools_dir" && find . -type f | LC_ALL=C sort | tr '\n' '|')"
+    want='./ArchiveLab.mcpb|./Notices/ArchiveLab.txt|./Notices/dependency/LICENSE|./archive-lab/SKILL.md|./archivelab|'
+    if [ "$files" != "$want" ] || [ ! -x "$tools_dir/archivelab" ]; then
+      fail "release layout: Agent Tools ZIP has wrong files or executable permissions ($files)"
+    else
+      echo "PASS release layout: three apps and Applications; Agent Tools and relink kit beside the DMG"
+    fi
+  fi
 fi
 
-# 2. A DMG that still carries a libusb file is refused, and no kit is written for it.
-mv "$out/libusb Relink Kit.zip" "$scratch/previous kit.zip" 2>/dev/null || true
-for extra in "libusb Notice.txt" "libusb Relink Kit.zip"; do
+# 2. Refused DMGs must leave neither new nor stale sibling assets.
+for extra in "Agent Tools" "libusb Notice.txt" "libusb Relink Kit.zip"; do
+  touch "$tools_zip" "$out/libusb Relink Kit.zip"
   status=0
   INJECT="$extra" PATH="$bin:$PATH" bash "$root/release/build-suite-dmg.sh" 3.0.0 --no-build >"$scratch/run.log" 2>&1 || status=$?
   if [ "$status" = 0 ] || ! grep -qF "packaged DMG entries differ" "$scratch/run.log"; then fail "refuses $extra: exit $status"
-  elif [ -e "$out/libusb Relink Kit.zip" ]; then fail "refuses $extra: kit written beside a refused DMG"
+  elif [ -e "$out/libusb Relink Kit.zip" ] || [ -e "$tools_zip" ]; then fail "refuses $extra: ZIPs beside a refused DMG"
   else echo "PASS refuses a DMG carrying $extra"; fi
 done
 
@@ -116,5 +149,15 @@ status=0
 LIBUSB_RELINK_KIT= PATH="$bin:$PATH" bash "$root/release/build-suite-dmg.sh" 3.0.0 --no-build >"$scratch/run.log" 2>&1 || status=$?
 if [ "$status" = 2 ] && grep -qF "requires LIBUSB_RELINK_KIT" "$scratch/run.log"; then echo "PASS packaging requires the kit"
 else fail "packaging without the kit: exit $status"; fi
+
+# 4. The local test DMG's build mode audits apps without building or signing Agent Tools.
+status=0
+REFUSE_AGENT_TOOLS=1 LIBUSB_RELINK_KIT= PATH="$bin:$PATH" \
+  bash "$root/release/build-suite-dmg.sh" 3.0.0 --audit-apps-only >"$scratch/run.log" 2>&1 || status=$?
+if [ "$status" = 0 ] && grep -qF "Signed Release app and libusb notice audit passed" "$scratch/run.log"; then
+  echo "PASS apps-only audit needs no Agent Tools"
+else
+  fail "apps-only audit: exit $status"
+fi
 
 [ "$failures" = 0 ]

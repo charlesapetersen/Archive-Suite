@@ -4,7 +4,7 @@ Build the headless Swift executable from the suite checkout.
 
 ```sh
 swift build --package-path packages/ArchiveSuiteCLI
-packages/ArchiveSuiteCLI/.build/debug/archivesuite --help
+packages/ArchiveSuiteCLI/.build/debug/archivelab --help
 ```
 
 The owner gives the CLI explicit local access with `config replace`. Supply the complete grant
@@ -32,17 +32,17 @@ are more. Pass that value as `--cursor` with the same query and filters. A stale
 the visible inventory or its data changed. Restart the request without the cursor.
 
 ```sh
-archivesuite archive search --scope ARCHIVE_SCOPE --query "meeting minutes" --date-from 1914 --date-to 1919 --sort date_asc
-archivesuite archive get --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0
-archivesuite archive find-in-doc --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --query "committee"
-archivesuite archive stats --scope ARCHIVE_SCOPE --by containers
-archivesuite archive render-page --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0 --format png > page.png
-archivesuite notes folders --scope NOTES_SCOPE
-archivesuite notes search --scope NOTES_SCOPE --query minutes --folder FOLDER_REF
-archivesuite notes get --scope NOTES_SCOPE --ref NOTE_REF
-archivesuite notes stats --scope NOTES_SCOPE --by dates
-archivesuite link resolve --scope NOTES_SCOPE --url 'archivenotes://open?id=NOTE_UUID#block-0'
-archivesuite open archive --scope ARCHIVE_SCOPE --ref ARCHIVE_REF
+archivelab archive search --scope ARCHIVE_SCOPE --query "meeting minutes" --date-from 1914 --date-to 1919 --sort date_asc
+archivelab archive get --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0
+archivelab archive find-in-doc --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --query "committee"
+archivelab archive stats --scope ARCHIVE_SCOPE --by containers
+archivelab archive render-page --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0 --format png > page.png
+archivelab notes folders --scope NOTES_SCOPE
+archivelab notes search --scope NOTES_SCOPE --query minutes --folder FOLDER_REF
+archivelab notes get --scope NOTES_SCOPE --ref NOTE_REF
+archivelab notes stats --scope NOTES_SCOPE --by dates
+archivelab link resolve --scope NOTES_SCOPE --url 'archivenotes://open?id=NOTE_UUID#block-0'
+archivelab open archive --scope ARCHIVE_SCOPE --ref ARCHIVE_REF
 ```
 
 For compact terminal output use `--format text`. Page indices start at 0. Text results are
@@ -59,13 +59,13 @@ are multiple configured libraries. Reader links require an unambiguous configure
 
 ## Connect an MCP host
 
-See the suite's [setup commands, Skill, and Claude Desktop extension](../../README.md#archive-suite-with-an-agent).
+See the suite's [setup commands, Skill, and Claude Desktop extension](../../README.md#archive-lab-with-an-agent).
 The installed Desktop extension selects from your saved CLI grants and stays read-only. Its additional
 exclusions apply to each selected root. When any configured archive is outside the extension's selection,
 Reader links and verified Reader excerpts can be unavailable because the server cannot check for
-duplicate archive markers across the full set. `archivesuite://scopes` lists available selected scope IDs.
+duplicate archive markers across the full set. `archivelab://scopes` lists available selected scope IDs.
 
-Configure the host to launch the absolute path to the built `archivesuite` executable with
+Configure the host to launch the absolute path to the built `archivelab` executable with
 arguments `["mcp", "--read-only"]`. The server is read-only by default and uses the grants
 from `config replace`. Give the host the scope IDs from `config show`. Only grant content
 you are comfortable sharing with the host and its model provider.
@@ -73,13 +73,13 @@ you are comfortable sharing with the host and its model provider.
 Tool discovery returns up to four schemas at a time. Pass its `nextCursor` to list the
 remaining tools. Tool reads return JSON in a single text block, and `render_page` returns
 a PNG image block. Use the `archive_suite_workflow` prompt or the
-`archivesuite://guide/workflow` resource for the workflow guide.
+`archivelab://guide/workflow` resource for the workflow guide.
 
 Resource templates use the same scope IDs and occurrence references returned by search.
 
 ```text
-archivesuite://archive/{scope}/{ref}{?pageIndex,cursor}
-archivesuite://notes/{scope}/{ref}{?cursor}
+archivelab://archive/{scope}/{ref}{?pageIndex,cursor}
+archivelab://notes/{scope}/{ref}{?cursor}
 ```
 
 Use the resource's `nextCursor` to continue a chunked read. The server runs over stdin and
@@ -112,11 +112,11 @@ Values are nonblank text, nonempty lists of nonblank names, or date objects such
 `{"date":"1914-08","uncertain":true}`. Field names match the catalogue schema.
 
 ```sh
-archivesuite --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
+archivelab --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
   --edits '[{"field":"publication","value":"Boston Gazette"}]'
-archivesuite --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
+archivelab --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
   --edits '[{"field":"publication","value":"Boston Gazette"}]' --preview-token TOKEN
-archivesuite --allow-writes archive stage-improve-ocr --scope SCOPE --entries '[{"ref":"REF"}]'
+archivelab --allow-writes archive stage-improve-ocr --scope SCOPE --entries '[{"ref":"REF"}]'
 ```
 
 The MCP tools accept the same data as structured arguments. The apply result names the
@@ -137,11 +137,11 @@ Give create a kind, title and folder reference. Optional metadata includes a lis
 a date paired with its precision (`decade`, `year`, `month` or `day`).
 
 ```sh
-archivesuite --allow-writes notes create --scope NOTES_SCOPE --kind note --title "Research draft" \
+archivelab --allow-writes notes create --scope NOTES_SCOPE --kind note --title "Research draft" \
   --folder FOLDER_REF --blocks '[{"markdown":"First observations"}]'
-archivesuite --allow-writes notes append --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE \
+archivelab --allow-writes notes append --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE \
   --blocks '[{"markdown":"The next observation"}]'
-archivesuite --allow-writes notes trash --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE
+archivelab --allow-writes notes trash --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE
 ```
 
 The same fields are available to `notes_create`, `notes_append` and `notes_trash` in MCP.

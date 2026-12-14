@@ -33,7 +33,7 @@ struct CLI {
             switch arguments {
             case [], ["--help"]:
                 print("""
-                    Usage: archivesuite [--read-only|--allow-writes] <command>
+                    Usage: archivelab [--read-only|--allow-writes] <command>
                       mcp
                       config [show|replace]
                       setup claude-code|codex|antigravity|cursor [--print]
