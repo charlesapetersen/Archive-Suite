@@ -100,64 +100,70 @@ async def collect(frozen, limit, batches, workers, max_seconds):
             await probe(monitor)
             clients = [await servers.enter_async_context(subscription.Codex())
                        for _ in range(min(workers, len(work)))]
+            queue = iter(enumerate(work))
+            gate = asyncio.Lock()
+            stopped = False
+            completed = 0
+            logged = 0
+            started = time.monotonic()
 
-            async def collect_page(client, page):
-                image = page.image()
-                started = time.monotonic()
-                timeout = min(sol.PAGE_TIMEOUT_SECONDS, max(0.0, deadline - started))
-                reply = await read(client, image, page.request, timeout)
-                save(page, reply, round(time.monotonic() - started, 3))
+            def checkpoint():
+                nonlocal started, logged
+                now = time.monotonic()
+                with (ROOT / "collection.log").open("a") as log:
+                    print(f"Batch wall seconds {now - started:.3f}", file=log)
+                status(frozen)
+                started, logged = now, completed
 
-            for start in range(0, len(work), limit):
-                batch = work[start:start + limit]
-                queue = iter(enumerate(batch))
-                gate = asyncio.Lock()
-                stopped = False
-                started = time.monotonic()
-
-                async def worker(client):
-                    nonlocal stopped
-                    try:
-                        while not stopped:
-                            async with gate:
-                                if stopped or time.monotonic() >= deadline:
-                                    return
-                                entry = next(queue, None)
-                                if entry is None:
-                                    return
-                                index, page = entry
-                                if index % len(clients) == 0:
-                                    await monitor.check_usage(included_only=True)
-                                if stopped or time.monotonic() >= deadline:
-                                    return
-                            await collect_page(client, page)
-                    except BaseException:
-                        stopped = True
-                        raise
-
+            async def worker(client):
+                nonlocal stopped, completed
                 try:
-                    outcomes = await asyncio.gather(*(worker(client) for client in clients), return_exceptions=True)
-                    for outcome in outcomes:
-                        if isinstance(outcome, BaseException):
-                            if "subscription limit" in str(outcome):
+                    while not stopped:
+                        async with gate:
+                            if stopped or time.monotonic() >= deadline:
+                                return
+                            entry = next(queue, None)
+                            if entry is None:
+                                return
+                            index, page = entry
+                            if index % len(clients) == 0:
                                 await monitor.check_usage(included_only=True)
-                            if isinstance(outcome, TimeoutError) and time.monotonic() >= deadline:
-                                continue
-                            raise outcome
-                finally:
-                    with (ROOT / "collection.log").open("a") as log:
-                        print(f"Batch wall seconds {time.monotonic() - started:.3f}", file=log)
-                    status(frozen)
-                if time.monotonic() >= deadline:
-                    print("Collection time limit reached. Unfinished pages remain pending.", flush=True)
-                    return
+                            if stopped or time.monotonic() >= deadline:
+                                return
+
+                        image = page.image()
+                        call_started = time.monotonic()
+                        timeout = min(sol.PAGE_TIMEOUT_SECONDS, max(0.0, deadline - call_started))
+                        reply = await read(client, image, page.request, timeout)
+                        save(page, reply, round(time.monotonic() - call_started, 3))
+                        completed += 1
+                        if completed % limit == 0:
+                            checkpoint()
+                except BaseException:
+                    stopped = True
+                    raise
+
+            try:
+                outcomes = await asyncio.gather(*(worker(client) for client in clients), return_exceptions=True)
+                for outcome in outcomes:
+                    if isinstance(outcome, BaseException):
+                        if "subscription limit" in str(outcome):
+                            await monitor.check_usage(included_only=True)
+                        if isinstance(outcome, TimeoutError) and time.monotonic() >= deadline:
+                            continue
+                        raise outcome
+            finally:
+                if logged < completed or stopped:
+                    checkpoint()
+            if time.monotonic() >= deadline:
+                print("Collection time limit reached. Unfinished pages remain pending.", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "probe", "status", "collect"))
-    parser.add_argument("--limit", type=int, choices=range(1, 49), default=24)
-    parser.add_argument("--batches", type=int, default=1)
+    parser.add_argument("--limit", type=int, choices=range(1, 49), default=24, help="replies per checkpoint")
+    parser.add_argument("--batches", type=int, default=1, help="maximum checkpoint-sized groups of new requests")
     parser.add_argument("--workers", type=int, choices=range(1, 7), default=4)
     parser.add_argument("--max-seconds", type=int, help="stop after this much collection wall time")
     args = parser.parse_args()
@@ -181,6 +187,8 @@ def main():
     elif args.action == "collect":
         try:
             asyncio.run(collect(frozen, args.limit, args.batches, args.workers, args.max_seconds))
+        except KeyboardInterrupt:
+            parser.exit(130, "Collection interrupted. Saved replies remain available.\n")
         except (subscription.CollectionStopped, TimeoutError) as error:
             parser.exit(1, f"{error or 'OCR request timed out; the page remains pending.'}\n")
     else:
