@@ -638,6 +638,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <a href="#collection-scores">IV. 15-collection accuracy</a>
       <a href="#external-medieval">ICDAR medieval retest</a>
       <a href="#external-kitab">KITAB-Bench Arabic retest</a>
+      <a href="#external-finebooks">FineBooks BHL print retest</a>
     </nav>
   </section>
   <noscript><p class="note">Enable JavaScript to use the map, charts and tables.</p></noscript>
@@ -797,6 +798,33 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <tr><th scope="row">Published Surya</th><td>50.6%</td><td>38.1%</td></tr>
       </tbody></table></div>
       <p class="note">Character error rate counts edits per reference character after the benchmark's Arabic normalization. Mean average precision (mAP) combines the accuracy and coverage of region labels and boxes. A higher overlap threshold requires a tighter box. The published OCR results cover all 10 HistoricalBooks and all 200 Hindawi pages. The layout baselines use the wider BCE benchmark. <a href="https://aclanthology.org/2025.findings-acl.1135/">KITAB-Bench paper</a></p>
+    </article>
+  </section>
+  <section class="chapter" id="external-finebooks" aria-labelledby="external-finebooks-title">
+    <div class="section-heading"><h2 id="external-finebooks-title">FineBooks BHL Printed-Book OCR Retest</h2></div>
+    <article class="card">
+      <p>GPT-6.2 Sol Low and Gemini 4 Hydrogen Low transcribed the same 40 natural-history pages from four volumes published between 1708 and 1913. FineBooks pairs the Biodiversity Heritage Library scans with IMPACT's expert-corrected text. This sample sits outside the frozen 895-page study.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="FineBooks retest character error rates"><table>
+      <caption>Reading CER / diplomatic CER on the 40-page retest, lower is better</caption>
+      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">French, 1835</th><td>11</td><td>0.20% / 1.48%</td><td>0.11% / 1.18%</td></tr>
+      <tr><th scope="row">French/German volume, 1881</th><td>11</td><td>0.40% / 1.03%</td><td>0.66% / 1.30%</td></tr>
+      <tr><th scope="row">Latin, 1708</th><td>11</td><td>8.47% / 9.40%</td><td>9.18% / 9.83%</td></tr>
+      <tr><th scope="row">Pages without a table label, pooled</th><td>33</td><td>2.84% / 3.75%</td><td>3.14% / 3.91%</td></tr>
+      <tr><th scope="row">Table-labeled pages, pooled</th><td>7</td><td>56.36% / 56.85%</td><td>57.82% / 58.31%</td></tr>
+      <tr><th scope="row">All slice pages, pooled</th><td>40</td><td>12.63% / 13.35%</td><td>13.14% / 13.75%</td></tr>
+      </tbody></table></div>
+      <p>The readers tied on all-page reading CER. The paired 95% interval for Sol minus Hydrogen ran from −1.47 to +0.23 percentage points. The table labels mark outlines, and the reference omits the cell text. Both readers recovered 99.59% of the scored words on those pages. Almost every counted edit there came from extra output.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Published FineBooks leaderboard character error rates"><table>
+      <caption>Published FineBooks baselines on 2,165 pages</caption>
+      <thead><tr><th scope="col">Reader</th><th scope="col">Reading CER, all pages</th><th scope="col">Diplomatic CER, finished pages</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Chandra-OCR-2</th><td>2.13%</td><td>9.30%</td></tr>
+      <tr><th scope="row">PaddleOCR-VL-1.8</th><td>2.36%</td><td>12.05%</td></tr>
+      <tr><th scope="row">Kraken / PP-OCRv6 Medium</th><td>3.38%</td><td>4.05%</td></tr>
+      </tbody></table></div>
+      <p class="note">Character error rate (CER) counts edits per character of body text. Reading CER folds case and letterforms such as long s and ligatures. Diplomatic CER preserves those distinctions. The published baseline covers a different mix of pages. <a href="https://huggingface.co/datasets/finebooks/bhl-impact-gt">FineBooks BHL dataset</a> · <a href="https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/RESULTS.md">FineBooks leaderboard</a></p>
     </article>
   </section>
 </main>

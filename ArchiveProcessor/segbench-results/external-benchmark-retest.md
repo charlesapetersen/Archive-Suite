@@ -83,3 +83,49 @@ Each route completed 40 requests through its signed-in subscription. Sol used th
 |:--|--:|--:|--:|--:|
 | `gpt-6.2-sol` | 20/20 | 20/20 | 122 | 5.9 s |
 | `gemini-4-hydrogen-low` | 14/20 | 20/20 | 122 | 9.8 s |
+
+## Slice 3 · FineBooks BHL printed-book OCR · 2026-12-13
+
+The WildHandBench paper describes its benchmark and metrics. The public sources checked for this retest yielded no downloadable page-and-reference release, so the run used FineBooks BHL. The 40 Antiqua scans come from four natural-history volumes published between 1708 and 1913. [WildHandBench paper](https://arxiv.org/abs/2608.22959) · [FineBooks BHL release](https://huggingface.co/datasets/finebooks/bhl-impact-gt/tree/b7bda5fac0471d6d2237360abc799c6d13559465)
+
+### Whole-page transcription
+
+Each score cell gives reading CER and diplomatic CER. Both measure edits per reference character. Lower is better.
+
+| Sample | Pages | GPT-6.2 Sol Low | Gemini 4 Hydrogen Low |
+|:--|--:|--:|--:|
+| French, 1835 | 11 | 0.20% / 1.48% | 0.11% / 1.18% |
+| French/German volume, 1881 | 11 | 0.40% / 1.03% | 0.66% / 1.30% |
+| Latin, 1708 | 11 | 8.47% / 9.40% | 9.18% / 9.83% |
+| Pages without a table label, pooled | 33 | 2.84% / 3.75% | 3.14% / 3.91% |
+| Table-labeled pages, pooled | 7 | 56.36% / 56.85% | 57.82% / 58.31% |
+| All slice pages, pooled | 40 | 12.63% / 13.35% | 13.14% / 13.75% |
+
+The readers were tied on all-page reading CER. Sol's point estimate was 0.51 percentage points lower, with a paired 95% interval for Sol minus Hydrogen of −1.47 to +0.23 points. Both recovered about 93% of legible reference words overall. On Latin the recall fell to 73.66% for Sol and 73.44% for Hydrogen.
+
+The table-labeled pages drove the high all-page CER. Both readers recovered 99.59% of the scored words on those pages, and more than 99.9% of their character edits there were insertions. Two table pages with only 51 reference characters between them accounted for roughly two-thirds of the edits in that group. The table annotations explain the mismatch between high word recall and high CER. They provide the table outlines, while the released text omits the cells.
+
+### Published FineBooks baselines
+
+| Reader | Test pages | Reading CER, all pages | Diplomatic CER, finished pages | Loop rate |
+|:--|--:|--:|--:|--:|
+| Chandra-OCR-2 | 2,165 | 2.13% | 9.30% | 0.09% |
+| PaddleOCR-VL-1.8 | 2,165 | 2.36% | 12.05% | 0.00% |
+| Kraken / PP-OCRv6 Medium | 2,165 | 3.38% | 4.05% | 0.00% |
+
+FineBooks ranks the full set by reading CER and counts a looped reply as a missed page. Its diplomatic column uses only pages that finished. Kraken / PP-OCRv6 Medium had the lowest published diplomatic CER, and Chandra-OCR-2 had the lowest published reading CER. On the 33 pages without table tags, both retest reading figures fell between the published PaddleOCR and Kraken figures. The full 40-page figures were higher than all three published figures. These comparisons are contextual because the leaderboard covers a different page mix. [FineBooks leaderboard, board-2026-12-03](https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/RESULTS.md) · [Leaderboard data and diplomatic CER](https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/docs/leaderboard/index.html)
+
+### Measurement card
+
+- **Truth.** The IMPACT Centre of Competence and Biodiversity Heritage Library released the expert-corrected PAGE XML under CC BY 3.0. FineBooks aligns the XML with the BHL scans and exports the body-text reference in reading order. The run used the released labels as supplied. The four original item records report the scans as possibly out of copyright (`NOT_IN_COPYRIGHT`). Only aggregate results are published. [Ground truth and rights](https://huggingface.co/datasets/finebooks/bhl-impact-gt#sources--license) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [1835 French volume](https://archive.org/details/histoirenaturell10cuvi) · [1708 Latin volume](https://archive.org/details/pisciumquerelaee00sche) · [1881 French/German volume](https://archive.org/details/trudyrusskagoent161881russ) · [1913 German volume](https://archive.org/details/daschitinskelett00prel)
+- **Selection.** Kept all seven pages with a PAGE XML table region, three from the 1881 journal and four from the 1913 Prell monograph. For each of the 1835 French, 1708 Latin and 1881 French/German volumes, selected the 11 lowest SHA-256 ranks among pages without a table label and with at least 200 body-text characters after trimming. The hash input was the run ID, volume barcode and BHL PageID separated by colons. Each reader received the same full-resolution image pixels, converted from the published WebP to PNG.
+- **Comparison.** Each request asked for body text in the original language and reading order. It asked the reader to preserve spelling and letterforms, include captions and footnotes, and skip running heads and page numbers. The pinned FineBooks scorer pools character edits over the published body-text references. Reading CER folds case, long s and ligatures. Diplomatic CER preserves those distinctions. Both use the authors' treatment of the reference's illegible-character marker. Legible word recall counts words present anywhere in the reply, including their frequency. It can stay high even if the reader rearranges the text. [FineBooks scoring design](https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/DESIGN.md)
+- **Noise.** One reply per page and route. The paired 95% interval resamples pages within each of the four selection groups for 10,000 draws. It measures variation within this sample. Repeat-run variation and variation across other volumes remain unmeasured.
+- **Scope.** The seven-page table subtotal applies to the published body-text transcription of those pages. The eight PAGE XML table regions contain geometry without cell labels or transcribed cell text, so OCR of visible table entries can count as extra output. The sample cannot estimate table-structure accuracy or WildHandBench's Prior-Driven Error. The public FineBooks baselines cover the full 2,165 pages, with a different mix of material. The 40 scans and both sets of scores are external to the frozen 895.
+- **Overlap.** CHURRO-DS Appendix E lists PRImA IMPACT among its sources. FineBooks draws from the IMPACT–BHL collaboration. This source-level check establishes a possible connection. Exact page matches and training overlap for the hosted readers remain unknown. [CHURRO-DS source inventory](https://aclanthology.org/2025.emnlp-main.1763.pdf) · [FineBooks source notes](https://huggingface.co/datasets/finebooks/bhl-impact-gt#sources--license)
+
+### Run record
+
+Each route returned text on all 40 requests. The median request took 13.0 s for GPT-6.2 Sol Low in the Codex CLI and 15.0 s for Gemini 4 Hydrogen Low in the Antigravity CLI. There were zero empty replies or refusals. A check for verbatim blocks of 8–64 words repeated three consecutive times flagged zero replies. The CLI receipts report completion but provide no token-cap flag comparable to FineBooks' provider logs.
+
+Gemini weekly usage peaked at 45.96% in the recorded pre-batch checks. The run used $0 in API charges, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions. The source snapshots, exact inputs, references, raw replies, run logs and offline replay are in `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-external-retest-20261213-s3/`.
