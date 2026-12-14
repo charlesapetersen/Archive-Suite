@@ -71,6 +71,13 @@
       "precision": "regional_anchor",
       "basis": "NewsBench manifest; 14 NAWSA pages and one Mary Church Terrell page from Library of Congress By the People"
     },
+    "L15": {
+      "lon": 8.2815,
+      "lat": 55.63144,
+      "place": "Ål parish, Oksbøl, Denmark",
+      "precision": "provenance",
+      "basis": "The Danish National Archives DiEm HTR record identifies register 0834247701 as Ål Sogn, 1691–1726. The pin uses the National Museum of Denmark's Ål Kirke coordinates, catalogue asset 227834."
+    },
     "N1": {
       "lon": 35.8,
       "lat": 33.9,

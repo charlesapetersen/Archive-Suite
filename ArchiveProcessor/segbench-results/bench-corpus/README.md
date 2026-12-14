@@ -930,3 +930,37 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l13_buenos_ayres.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l13-buenos-aires-periodical-freeze--2026-12-14).
+
+### L15 — Danish parish register (1692–1720)
+
+L15 contains 40 complete photographed openings of the Ål parish register,
+with one benchmark entry per scan. The register is catalogued as
+1691–1726. The selected openings run from entries headed 1692 through
+1720 and include baptisms and related parish notes in historical Danish.
+The Danish National Archives (Rigsarkivet) releases the scans and the
+volunteers' transcriptions as DiEm HTR under CC BY 4.0.
+[Pinned DiEm dataset card](https://huggingface.co/datasets/RA-Data-Science/DiEm_HTR/blob/6984292ba5992f039ea8a90b3f0fce709ad63093/README.md) ·
+[Denmark's data catalogue and licence](https://sprogteknologi.dk/dataset/diem-htr) ·
+[Ål register catalogue](https://denjyskekirkebog.dk/LAV/C554-A.htm).
+
+The sample takes sequences 5–44 of document `0834247701` in the pinned
+`data/DiEm_GT_HTR.parquet` (row group 4, zero-based). The release lists
+the parquet object's SHA-256 as
+`ea90dfc1b5218a8138f9e420ae71cc7ce84c2f532099d73c1a163442d2c9d923`.
+Only the needed row group's column ranges were staged. Each
+[manifest row](manifest-ext-v1.jsonl) records the sequence, original
+filename and SHA-256 for the PAGE XML, original JPEG and UTF-8 reference.
+The references follow the PAGE region and line order with spacing
+normalized. They retain the source's abbreviations, `##` unclear marks
+and `¬` and `=` line-break signs. Reconstruct from the matched
+`005.jpg`/`005.xml` through `044.jpg`/`044.xml` source receipts
+with Python and Pillow.
+
+```bash
+l15_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l15"
+l15_replay_dir="$(mktemp -d)"
+python3 ArchiveProcessor/scripts/segbench/corpus/l15_danish_parish.py \
+  "$l15_cache/source-receipts" "$l15_replay_dir"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l15-danish-parish-register-freeze--2026-12-14).

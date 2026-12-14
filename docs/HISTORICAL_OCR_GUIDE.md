@@ -72,6 +72,12 @@ Archive Processor lets you choose between three main tiers in **Quick Start** an
 | **Pre-1900 handwriting** (German Kurrent, English secretary hand, Dutch and Romance archival hands, medieval charters) | **Cloud AI** (`Gemini` or `GPT` / `Claude`); consider specialist HTR (Kraken / Transkribus) for large homogeneous corpora | On hard pre-1900 hands (ArchiveOCRBench L5/L6/L7, METATR, Kurrent Pages), cloud frontier models lead zero-shot, while corpus-trained specialist models still win on very large single-archive runs. |
 | **Non-Latin print & manuscripts** (Arabic, Ottoman/Persian, Hebrew/Yiddish, Cyrillic, polytonic Greek, vertical Japanese/Chinese, Korean, Devanagari, Syriac) | **Cloud AI** (`Gemini` / `GPT` / `Claude`) | Apple Vision fails on vertical scripts (0.29% on Meiji Japanese) and many historical non-Latin hands. Check a 5-page sample for script accuracy and right-to-left / vertical order. |
 
+**Danish parish registers.** On 40 Ål register openings from 1692–1720,
+GPT-6.2 Sol returned text on every scan and averaged 69.91% character
+sequence similarity and 65.89% word F1. Check names and dates against
+the scans before using the readings in a family history or dataset.
+[ArchiveOCRBench L15, measured 2026-12-14](../ArchiveProcessor/segbench-results/bench-corpus/ext-l15-gpt-6.2-sol.md).
+
 ---
 
 ## A 4-step verification workflow for historians

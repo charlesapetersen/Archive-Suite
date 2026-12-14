@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_160)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_055)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_200)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_095)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -345,6 +345,15 @@ class PublicPageTests(unittest.TestCase):
                                 if row["stratum"] == "L13" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(buenos_aires_sol["pages"], 40)
         self.assertGreaterEqual(buenos_aires["best_cloud"]["nes"], round(100 * buenos_aires_sol["nes"], 2))
+        parish = next(row for row in world_era["items"] if row["id"] == "L15")
+        self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
+                          parish["countries"], parish["place"]),
+                         (40, "extension", "northern_europe", "1500_1750", "handwriting",
+                          ["DK"], "Ål parish, Oksbøl, Denmark"))
+        parish_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "L15" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(parish_sol["pages"], 40)
+        self.assertGreaterEqual(parish["best_cloud"]["nes"], round(100 * parish_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

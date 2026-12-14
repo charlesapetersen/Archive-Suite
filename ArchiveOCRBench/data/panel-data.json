@@ -40196,6 +40196,14 @@
     "pages": 8
    },
    {
+    "stratum": "L15",
+    "language": "Danish",
+    "script": "Latn",
+    "era": "1692\u20131720",
+    "kind": "Handwritten parish register",
+    "pages": 40
+   },
+   {
     "stratum": "N10",
     "language": "Urdu",
     "script": "Aran",
@@ -40597,6 +40605,19 @@
     "word_f1": 0.949452914276631,
     "chars_read": 66468,
     "truth_chars": 78510,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "L15",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.6991314270531244,
+    "word_f1": 0.6588840900013342,
+    "chars_read": 82787,
+    "truth_chars": 100053,
     "terms_found": 0,
     "terms": 0
    },
@@ -55692,6 +55713,10 @@
      "label": "South America"
     },
     {
+     "id": "northern_europe",
+     "label": "Northern Europe"
+    },
+    {
      "id": "central_eastern_europe",
      "label": "Central & Eastern Europe"
     },
@@ -56898,6 +56923,40 @@
      "note": "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The validated Spanish Wikisource references retain historical spelling and printed footnotes."
     },
     {
+     "id": "L15",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "northern_europe",
+     "region_label": "Northern Europe",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1692\u20131720",
+     "script": "Latin",
+     "languages": "Danish",
+     "kind": "Handwritten parish register",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "DK"
+     ],
+     "place": "\u00c5l parish, Oksb\u00f8l, Denmark",
+     "place_precision": "provenance",
+     "place_basis": "The Danish National Archives DiEm HTR record identifies register 0834247701 as \u00c5l Sogn, 1691\u20131726. The pin uses the National Museum of Denmark's \u00c5l Kirke coordinates, catalogue asset 227834.",
+     "lon": 8.2815,
+     "lat": 55.63144,
+     "x": 498.3,
+     "y": 80.76,
+     "best_cloud": {
+      "nes": 69.91,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Forty full openings from the \u00c5l parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."
+    },
+    {
      "id": "N7",
      "corpus": "extension",
      "status": "scored",
@@ -57390,14 +57449,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 44,
-    "captured_pages": 2055,
+    "captured_strata": 45,
+    "captured_pages": 2095,
     "frozen_pages": 895,
-    "extension_pages": 1160,
+    "extension_pages": 1200,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
-    "both_struggle": 11,
+    "both_struggle": 12,
     "awaiting_local": 17
    }
   }
