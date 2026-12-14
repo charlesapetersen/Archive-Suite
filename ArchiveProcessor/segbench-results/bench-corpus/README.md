@@ -648,3 +648,30 @@ revision receipt and a scratch output folder to
 Use Poppler 26.07.0 to reproduce the full-page 144 dpi PNGs and verify
 both SHA-256 hashes against the manifest. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n16-armenian-print-freeze--2026-12-14)
 documents the reference convention and overlap checks.
+
+### N20 · Tamil and English in print, 1840
+
+N20 contains 20 vocabulary pages and 20 pages of dialogues from Innocent
+Nicholas’s *A Vocabulary of English and Tamil Words*, published in Madras in
+1840. The print places English entries on the left and their Tamil counterparts
+on the right. Wikimedia Commons marks Info-farmer’s facsimile public domain.
+The Tamil Wikisource contributors’ transcriptions are licensed under CC BY-SA
+4.0. Every manifest row links to the exact revision from which its reference
+was adapted. [Scan and rights record](https://commons.wikimedia.org/wiki/Special:PermanentLink/948089282) ·
+[Pinned Wikisource index](https://ta.wikisource.org/wiki/Special:PermanentLink/1645561) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+For reconstruction, save the original Commons PDF as `nicholas.pdf`. Save
+the rendered HTML of each pinned Tamil Wikisource reference as
+`pinned-NNN.html`, using the three-digit PDF page number in its manifest ID.
+Pass the PDF, the folder of pinned HTML files and a scratch output folder to
+[`n20_nicholas.py`](../../scripts/segbench/corpus/n20_nicholas.py). The script
+uses Beautiful Soup and Poppler 26.07.0, produces full-page 144 dpi PNGs and
+extracts the UTF-8 references. Verify both asset hashes against the manifest.
+
+Read each English entry or dialogue turn followed by its Tamil counterpart.
+The references retain the folio and running head, follow the transcribers’
+word spacing and punctuation, and omit ornamental rules and dotted leaders.
+The extraction restores the pairing at the end of folio 139, the text split
+between folios 149 and 150, and a visible omitted word on folio 152. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n20-tamil-and-english-print-freeze--2026-12-14)
+documents the audit and local cache.

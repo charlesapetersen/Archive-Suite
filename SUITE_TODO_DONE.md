@@ -22915,3 +22915,11 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-wave3-hydrogen — Score Gemini 4 Hydrogen Low on 160 frozen Wave 3 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Completed 2026-12-14 (this commit).
   Scored all 160 pages across E8, E9, E10 and N8, with text on 159/160. Strict NES was E8 97.16%, E9 94.63%, E10 81.03%, N8 92.10%. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave3-hydrogen-20261213.md).
   <!-- /W52.bench-lang-script-expand-20261213-wave3-hydrogen -->
+
+- [x] **W52.bench-lang-script-expand-20261214-n20 — Freeze Tamil and English print from Madras [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Added 40 pages from Innocent Nicholas’s 1840 *A Vocabulary of English and Tamil Words*, with proofread and validated Tamil Wikisource references. Verified the 840 extension pairs and found zero overlap in the corpus and pinned CHURRO-DS checks. Part 7 and World/Eras include N20, and all 13 public-site tests passed. All new cache files are on the external disk. Used 0 Colab compute units, zero Colab GPU calls, zero Mac-heavy-lock acquisitions and $0 API spend. [Freeze and overlap audit](execution-plans/items/W52.bench-lang-script-expand.md#n20-tamil-and-english-print-freeze--2026-12-14).
+  <!-- /W52.bench-lang-script-expand-20261214-n20 -->
+
+- [x] **W52.bench-lang-script-expand-20261214-n20-sol — Score GPT-6.2 Sol on N20 Tamil and English print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Exact GPT-6.2 Sol at low effort scored 60.44% NES and 76.87% word F1 on the 40 bilingual pages, with text on 40/40. A cache-only repeat reproduced the aggregate. Rebuilt Part 7 and World/Eras and passed all 13 public-site tests. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls, zero Mac-heavy-lock acquisitions and zero Gemini or Claude calls. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n20-gpt-6.2-sol.md).
+  <!-- /W52.bench-lang-script-expand-20261214-n20-sol -->

@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n20-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N20",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.6043950234786323,
+   "word_f1": 0.7687462570212533,
+   "chars_read": 41084,
+   "truth_chars": 45579,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 13.7155,
+  "total_min": 9.9,
+  "output_tokens": 23985
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "nicholas-010",
+    "ok": true,
+    "chars": 803,
+    "nes": 0.8901251738525731,
+    "word_f1": 0.7983870967741935,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-011",
+    "ok": true,
+    "chars": 1051,
+    "nes": 0.6481835564053537,
+    "word_f1": 0.8582677165354331,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-012",
+    "ok": true,
+    "chars": 796,
+    "nes": 0.9743589743589743,
+    "word_f1": 0.8943661971830986,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-013",
+    "ok": true,
+    "chars": 926,
+    "nes": 0.9357142857142857,
+    "word_f1": 0.6910299003322259,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-014",
+    "ok": true,
+    "chars": 817,
+    "nes": 0.9594423320659062,
+    "word_f1": 0.7672131147540984,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-015",
+    "ok": true,
+    "chars": 834,
+    "nes": 0.958005249343832,
+    "word_f1": 0.8260869565217391,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-016",
+    "ok": true,
+    "chars": 743,
+    "nes": 0.9097421203438395,
+    "word_f1": 0.7604562737642585,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-017",
+    "ok": true,
+    "chars": 867,
+    "nes": 0.7803278688524591,
+    "word_f1": 0.7724137931034483,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-018",
+    "ok": true,
+    "chars": 785,
+    "nes": 0.9784537389100126,
+    "word_f1": 0.8990228013029316,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-019",
+    "ok": true,
+    "chars": 715,
+    "nes": 0.9816901408450704,
+    "word_f1": 0.8794326241134752,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-020",
+    "ok": true,
+    "chars": 782,
+    "nes": 0.7958236658932715,
+    "word_f1": 0.8780487804878049,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-021",
+    "ok": true,
+    "chars": 723,
+    "nes": 0.9786931818181818,
+    "word_f1": 0.8896797153024911,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-022",
+    "ok": true,
+    "chars": 771,
+    "nes": 0.9180537772087067,
+    "word_f1": 0.873015873015873,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-023",
+    "ok": true,
+    "chars": 738,
+    "nes": 0.958273381294964,
+    "word_f1": 0.8045977011494253,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-024",
+    "ok": true,
+    "chars": 1046,
+    "nes": 0.7470472440944882,
+    "word_f1": 0.7804878048780488,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-025",
+    "ok": true,
+    "chars": 998,
+    "nes": 0.9265536723163842,
+    "word_f1": 0.7304964539007093,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-026",
+    "ok": true,
+    "chars": 1120,
+    "nes": 0.7874087591240876,
+    "word_f1": 0.8367346938775511,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-027",
+    "ok": true,
+    "chars": 1031,
+    "nes": 0.7854984894259819,
+    "word_f1": 0.8248175182481752,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-028",
+    "ok": true,
+    "chars": 962,
+    "nes": 0.9761363636363636,
+    "word_f1": 0.8478260869565217,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-029",
+    "ok": true,
+    "chars": 851,
+    "nes": 0.9543726235741445,
+    "word_f1": 0.8560311284046692,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-140",
+    "ok": true,
+    "chars": 1292,
+    "nes": 0.2586352148272957,
+    "word_f1": 0.7393364928909952,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-141",
+    "ok": true,
+    "chars": 1129,
+    "nes": 0.29551692589204026,
+    "word_f1": 0.7454545454545455,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-142",
+    "ok": true,
+    "chars": 1173,
+    "nes": 0.2580037664783428,
+    "word_f1": 0.6703910614525139,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-143",
+    "ok": true,
+    "chars": 1140,
+    "nes": 0.3123236124176858,
+    "word_f1": 0.7208672086720868,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-144",
+    "ok": true,
+    "chars": 1047,
+    "nes": 0.37282941777323797,
+    "word_f1": 0.709480122324159,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-145",
+    "ok": true,
+    "chars": 1108,
+    "nes": 0.3087248322147651,
+    "word_f1": 0.7162534435261708,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-146",
+    "ok": true,
+    "chars": 1157,
+    "nes": 0.2929759704251387,
+    "word_f1": 0.7303370786516854,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-147",
+    "ok": true,
+    "chars": 1053,
+    "nes": 0.4336734693877551,
+    "word_f1": 0.7138461538461538,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-148",
+    "ok": true,
+    "chars": 1246,
+    "nes": 0.3146911519198664,
+    "word_f1": 0.6987951807228916,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-149",
+    "ok": true,
+    "chars": 1092,
+    "nes": 0.3261480787253983,
+    "word_f1": 0.7875647668393783,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-150",
+    "ok": true,
+    "chars": 1200,
+    "nes": 0.35379369138959926,
+    "word_f1": 0.6701570680628273,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-151",
+    "ok": true,
+    "chars": 1106,
+    "nes": 0.27970065481758655,
+    "word_f1": 0.6910112359550562,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-152",
+    "ok": true,
+    "chars": 1286,
+    "nes": 0.33198707592891763,
+    "word_f1": 0.7576470588235295,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-153",
+    "ok": true,
+    "chars": 1252,
+    "nes": 0.3347141673570837,
+    "word_f1": 0.691358024691358,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-154",
+    "ok": true,
+    "chars": 1144,
+    "nes": 0.34191176470588236,
+    "word_f1": 0.7048192771084337,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-155",
+    "ok": true,
+    "chars": 1278,
+    "nes": 0.27800829875518673,
+    "word_f1": 0.6851385390428212,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-156",
+    "ok": true,
+    "chars": 1180,
+    "nes": 0.28738738738738734,
+    "word_f1": 0.6683937823834197,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-157",
+    "ok": true,
+    "chars": 1274,
+    "nes": 0.31950207468879666,
+    "word_f1": 0.7076167076167076,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-158",
+    "ok": true,
+    "chars": 1318,
+    "nes": 0.2960893854748603,
+    "word_f1": 0.751131221719457,
+    "terms": 0
+   },
+   {
+    "page": "nicholas-159",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.33527939949958296,
+    "word_f1": 0.7218390804597701,
+    "terms": 0
+   }
+  ]
+ }
+}

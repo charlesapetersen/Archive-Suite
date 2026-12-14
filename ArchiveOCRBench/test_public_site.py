@@ -222,6 +222,20 @@ class PublicPageTests(unittest.TestCase):
                           armenian_print["medium"], armenian_print["countries"]),
                          (40, "extension", "1900_present", "print", ["RU"]))
         self.assertIn("Nakhichevan-on-Don", armenian_print["place"])
+        tamil_print = next(row for row in world_era["items"] if row["id"] == "N20")
+        self.assertEqual((tamil_print["pages"], tamil_print["corpus"], tamil_print["region"],
+                          tamil_print["era"], tamil_print["medium"], tamil_print["countries"]),
+                         (40, "extension", "south_asia", "1750_1900", "print", ["IN"]))
+        self.assertIn("Chennai", tamil_print["place"])
+        tamil_coverage = [row for row in self.global_public["public_corpus"]["extension_coverage"]
+                          if row["stratum"] == "N20"]
+        self.assertEqual({(row["script"], row["kind"], row["pages"]) for row in tamil_coverage},
+                         {("Tamil and Latin", "Printed bilingual vocabulary", 20),
+                          ("Tamil and Latin", "Printed bilingual dialogues", 20)})
+        tamil_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                         if row["stratum"] == "N20" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((tamil_sol["pages"], tamil_sol["with_text"]), (40, 40))
+        self.assertEqual(tamil_print["best_cloud"]["nes"], round(100 * tamil_sol["nes"], 2))
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)

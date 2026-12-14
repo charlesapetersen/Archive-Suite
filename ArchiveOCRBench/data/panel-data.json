@@ -40212,6 +40212,22 @@
     "pages": 40
    },
    {
+    "stratum": "N20",
+    "language": "Tamil and English",
+    "script": "Taml+Latn",
+    "era": "1840",
+    "kind": "Printed bilingual dialogues",
+    "pages": 20
+   },
+   {
+    "stratum": "N20",
+    "language": "Tamil and English",
+    "script": "Taml+Latn",
+    "era": "1840",
+    "kind": "Printed bilingual vocabulary",
+    "pages": 20
+   },
+   {
     "stratum": "N27",
     "language": "K\u2019iche\u2019 and Spanish",
     "script": "Latn",
@@ -40506,6 +40522,19 @@
     "word_f1": 0.8253760591473636,
     "chars_read": 19390,
     "truth_chars": 22881,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N20",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.6043950234786323,
+    "word_f1": 0.7687462570212533,
+    "chars_read": 41084,
+    "truth_chars": 45579,
     "terms_found": 0,
     "terms": 0
    },
@@ -56554,6 +56583,40 @@
      "note": "One Armenian diaspora edition with proofread Armenian Wikisource references."
     },
     {
+     "id": "N20",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1840",
+     "script": "Tamil and Latin",
+     "languages": "Tamil and English",
+     "kind": "Printed vocabulary and dialogues",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "IN"
+     ],
+     "place": "Madras (now Chennai), India",
+     "place_precision": "provenance",
+     "place_basis": "The title-page imprint of Innocent Nicholas\u2019s A Vocabulary of English and Tamil Words gives Madras, Erabauloo Chitty Street, 1840. The pin marks the publication city.",
+     "lon": 80.2707,
+     "lat": 13.0827,
+     "x": 688.15,
+     "y": 208.42,
+     "best_cloud": {
+      "nes": 60.44,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."
+    },
+    {
      "id": "N27",
      "corpus": "extension",
      "status": "scored",
@@ -56589,14 +56652,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 35,
-    "captured_pages": 1695,
+    "captured_strata": 36,
+    "captured_pages": 1735,
     "frozen_pages": 895,
-    "extension_pages": 800,
+    "extension_pages": 840,
     "open_gaps": 0,
     "local_ready": 10,
     "cloud_leads": 5,
-    "both_struggle": 6,
+    "both_struggle": 7,
     "awaiting_local": 14
    }
   }
