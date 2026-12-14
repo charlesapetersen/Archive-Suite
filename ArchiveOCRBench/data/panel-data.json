@@ -40260,6 +40260,22 @@
     "pages": 40
    },
    {
+    "stratum": "N25",
+    "language": "Javanese",
+    "script": "Java",
+    "era": "1922",
+    "kind": "Printed books",
+    "pages": 21
+   },
+   {
+    "stratum": "N25",
+    "language": "Javanese",
+    "script": "Java",
+    "era": "1927",
+    "kind": "Printed books",
+    "pages": 19
+   },
+   {
     "stratum": "N27",
     "language": "K\u2019iche\u2019 and Spanish",
     "script": "Latn",
@@ -40627,6 +40643,19 @@
     "word_f1": 0.44431812188209585,
     "chars_read": 45014,
     "truth_chars": 46785,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N25",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.05893305571363542,
+    "word_f1": 0.02449154334038055,
+    "chars_read": 14719,
+    "truth_chars": 26196,
     "terms_found": 0,
     "terms": 0
    },
@@ -56951,6 +56980,40 @@
      "note": "A Bangkok edition of records of the 1850\u20131851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."
     },
     {
+     "id": "N25",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "se_asia_other",
+     "region_label": "Southeast Asia & Other",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1922 and 1927",
+     "script": "Javanese (Aksara Jawa)",
+     "languages": "Javanese",
+     "kind": "Printed books",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "ID"
+     ],
+     "place": "Java, Indonesia (Surakarta)",
+     "place_precision": "regional_anchor",
+     "place_basis": "The 1927 Pamawas Wosing Kawusanan title page (Wikimedia Commons revision 1014711471) names Solo, also known as Surakarta. The pin represents Java for the two-edition draw, which also includes the 1922 Bal\u00e9 Poestaka edition of Dongeng Kucing Setiwelan (Commons revision 1130014779).",
+     "lon": 110.83,
+     "lat": -7.57,
+     "x": 768.92,
+     "y": 270.89,
+     "best_cloud": {
+      "nes": 5.89,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."
+    },
+    {
      "id": "N27",
      "corpus": "extension",
      "status": "scored",
@@ -57021,14 +57084,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 41,
-    "captured_pages": 1935,
+    "captured_strata": 42,
+    "captured_pages": 1975,
     "frozen_pages": 895,
-    "extension_pages": 1040,
+    "extension_pages": 1080,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
-    "both_struggle": 10,
+    "both_struggle": 11,
     "awaiting_local": 15
    }
   }

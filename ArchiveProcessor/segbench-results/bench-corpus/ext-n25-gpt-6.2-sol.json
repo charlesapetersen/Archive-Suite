@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n25-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N25",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.05893305571363542,
+   "word_f1": 0.02449154334038055,
+   "chars_read": 14719,
+   "truth_chars": 26196,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 16.57,
+  "total_min": 11.0,
+  "output_tokens": 22245
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "dong-07",
+    "ok": true,
+    "chars": 492,
+    "nes": 0.053537284894837445,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-08",
+    "ok": true,
+    "chars": 388,
+    "nes": 0.05882352941176472,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-09",
+    "ok": true,
+    "chars": 264,
+    "nes": 0.0383275261324042,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-10",
+    "ok": true,
+    "chars": 376,
+    "nes": 0.041362530413625254,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-11",
+    "ok": true,
+    "chars": 275,
+    "nes": 0.0444444444444444,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-12",
+    "ok": true,
+    "chars": 596,
+    "nes": 0.07987711213517668,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-13",
+    "ok": true,
+    "chars": 255,
+    "nes": 0.048327137546468446,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-14",
+    "ok": true,
+    "chars": 533,
+    "nes": 0.029950083194675514,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-15",
+    "ok": true,
+    "chars": 240,
+    "nes": 0.08518518518518514,
+    "word_f1": 0.16,
+    "terms": 0
+   },
+   {
+    "page": "dong-16",
+    "ok": true,
+    "chars": 281,
+    "nes": 0.058441558441558406,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-17",
+    "ok": true,
+    "chars": 186,
+    "nes": 0.04784688995215314,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-18",
+    "ok": true,
+    "chars": 267,
+    "nes": 0.05902777777777779,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-19",
+    "ok": true,
+    "chars": 281,
+    "nes": 0.07073954983922826,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-20",
+    "ok": true,
+    "chars": 680,
+    "nes": 0.027027027027026973,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-21",
+    "ok": true,
+    "chars": 242,
+    "nes": 0.04357798165137616,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-22",
+    "ok": true,
+    "chars": 523,
+    "nes": 0.1045296167247387,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-23",
+    "ok": true,
+    "chars": 350,
+    "nes": 0.10209424083769636,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-24",
+    "ok": true,
+    "chars": 470,
+    "nes": 0.06653225806451613,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-25",
+    "ok": true,
+    "chars": 149,
+    "nes": 0.04790419161676651,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-26",
+    "ok": true,
+    "chars": 176,
+    "nes": 0.03664921465968585,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "dong-27",
+    "ok": true,
+    "chars": 92,
+    "nes": 0.040000000000000036,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-05",
+    "ok": true,
+    "chars": 379,
+    "nes": 0.036407766990291246,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-06",
+    "ok": true,
+    "chars": 223,
+    "nes": 0.0535714285714286,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-07",
+    "ok": true,
+    "chars": 429,
+    "nes": 0.14137214137214138,
+    "word_f1": 0.46511627906976744,
+    "terms": 0
+   },
+   {
+    "page": "pam-08",
+    "ok": true,
+    "chars": 528,
+    "nes": 0.08620689655172409,
+    "word_f1": 0.12121212121212122,
+    "terms": 0
+   },
+   {
+    "page": "pam-09",
+    "ok": true,
+    "chars": 233,
+    "nes": 0.04914529914529919,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-10",
+    "ok": true,
+    "chars": 518,
+    "nes": 0.04659498207885304,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-11",
+    "ok": true,
+    "chars": 233,
+    "nes": 0.049180327868852514,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-12",
+    "ok": true,
+    "chars": 360,
+    "nes": 0.06712962962962965,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-13",
+    "ok": true,
+    "chars": 511,
+    "nes": 0.08392857142857146,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-14",
+    "ok": true,
+    "chars": 233,
+    "nes": 0.047085201793722,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-15",
+    "ok": true,
+    "chars": 600,
+    "nes": 0.08371385083713856,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-16",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.05542725173210161,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-17",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.05700712589073631,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-18",
+    "ok": true,
+    "chars": 487,
+    "nes": 0.05649717514124297,
+    "word_f1": 0.06666666666666667,
+    "terms": 0
+   },
+   {
+    "page": "pam-19",
+    "ok": true,
+    "chars": 235,
+    "nes": 0.02083333333333337,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-20",
+    "ok": true,
+    "chars": 513,
+    "nes": 0.05892857142857144,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-21",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.04729729729729726,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-22",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.054704595185995575,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "pam-23",
+    "ok": true,
+    "chars": 363,
+    "nes": 0.07808564231738035,
+    "word_f1": 0.16666666666666666,
+    "terms": 0
+   }
+  ]
+ }
+}

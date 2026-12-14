@@ -825,3 +825,34 @@ punctuation and retained diacritics. The annotations omit vowel dots
 and hardening and softening dots. Each manifest row includes SHA-256
 digests for both frozen assets and their source JPEG and PAGE XML.
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n28-medieval-syriac-manuscript-freeze--2026-12-14).
+
+### N25 · Javanese book print in Aksara Jawa
+
+N25 samples two illustrated colonial-era books. PDF pages 7–27 of
+*Dongeng Kucing Setiwelan* were printed by Balé Poestaka in Weltevreden
+(now Jakarta) in 1922. PDF pages 5–23 of *Pamawas Wosing Kawusanan*
+come from the 1927 De Bliksem edition from Solo (Surakarta).
+The facsimiles are public domain in Indonesia and the United States.
+The validated Wikisumber references are CC BY-SA 4.0. Credit the
+contributors via each pinned page revision and retain ShareAlike
+when distributing an adaptation.
+[1922 facsimile](https://commons.wikimedia.org/wiki/Special:PermanentLink/1130014779) ·
+[1927 facsimile](https://commons.wikimedia.org/wiki/Special:PermanentLink/1014711471) ·
+[Wikisumber project and text terms](https://jv.wikisource.org/wiki/Wikisumber:Kompetisi_Wikisumber_2025/Daftar_buku#Aksara_Jawa) ·
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Save the facsimiles as `dong.pdf` and `pam.pdf` in the staging folder.
+Save the HTML of each manifest row’s `reference_url` as `<page_id>.html`
+in the same folder. Using Poppler 26.07.0, Pillow and Beautiful Soup, run
+the reconstruction helper. It checks both source PDF hashes and the
+identity and validation status of each pinned transcript. It renders
+complete pages at 1,700 pixels on the long side and flattens the
+published text, retaining any transcribed folios. Illustrations stay in
+the scans. The reference has only published text.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n25_javanese_print.py \
+  "$n25_source" "$n25_output"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n25-javanese-print-freeze--2026-12-14).

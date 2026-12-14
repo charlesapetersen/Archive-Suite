@@ -281,6 +281,13 @@
       "precision": "provenance",
       "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
     },
+    "N25": {
+      "lon": 110.83,
+      "lat": -7.57,
+      "place": "Java, Indonesia (Surakarta)",
+      "precision": "regional_anchor",
+      "basis": "The 1927 Pamawas Wosing Kawusanan title page (Wikimedia Commons revision 1014711471) names Solo, also known as Surakarta. The pin represents Java for the two-edition draw, which also includes the 1922 Balé Poestaka edition of Dongeng Kucing Setiwelan (Commons revision 1130014779)."
+    },
     "N27": {
       "lon": -91.11,
       "lat": 14.94,

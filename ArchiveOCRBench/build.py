@@ -2169,6 +2169,7 @@ def build_world_era(built: dict) -> dict:
         "N20": ("south_asia", "1750_1900", "1840", "Tamil and Latin", "Tamil and English", "Printed vocabulary and dialogues", "extension", "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."),
         "N21": ("himalayas_tibetan_plateau", "1900_present", "1978–1979 (1897 blocks)", "Tibetan (Uchen)", "Tibetan", "Woodblock facsimiles", "extension", "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."),
         "N23": ("se_asia_other", "1900_present", "1923", "Thai", "Thai", "Printed diplomatic records", "extension", "A Bangkok edition of records of the 1850–1851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."),
+        "N25": ("se_asia_other", "1900_present", "1922 and 1927", "Javanese (Aksara Jawa)", "Javanese", "Printed books", "extension", "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."),
         "N27": ("mesoamerica", "1500_1750", "c. 1701–1703", "Latin", "K’iche’ and Spanish", "Bilingual colonial manuscript (Popol Wuj)", "extension", "The reference reads the K’iche’ column first, then the historical Spanish column. The manuscript and transcription are publicly available."),
         "N28": ("mena", "pre1500", "12th–14th century", "Syriac (primarily Estrangelo)", "Classical Syriac", "Handwritten manuscript openings", "extension", "Forty two-page openings of Saint Mark’s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots."),
     }
@@ -2273,6 +2274,7 @@ def build_world_era(built: dict) -> dict:
         "N20": ["IN"],
         "N21": ["CN", "IN"],
         "N23": ["TH"],
+        "N25": ["ID"],
         "N27": ["GT"],
         "N28": ["IL", "PS"],
     }
@@ -2322,7 +2324,8 @@ def build_world_era(built: dict) -> dict:
         "E15": "typescript",
         "L10": "print", "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting",
-        "N16": "print", "N20": "print", "N21": "print", "N23": "print", "N27": "handwriting", "N28": "handwriting",
+        "N16": "print", "N20": "print", "N21": "print", "N23": "print", "N25": "print",
+        "N27": "handwriting", "N28": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}
