@@ -47,6 +47,16 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
       `Archive Suite is alive` (not `parked`), check for any disk-space (`< 45 GB`) warnings (prune finished large Colab
       packs like `packs/*-relabel`), and if Archive Suite was parked on an already-fixed gate issue, unpark cleanly via
       `python3 "/Users/cp1/Claude/Agent Manager/manager.py" unpark "Archive Suite" --why "..." --by gemini && python3 "/Users/cp1/Claude/Agent Manager/manager.py" tick`.
+11. **Protect long-running jobs & avoid Keychain auth races (added 2026-12-14):**
+    - **Detach long local jobs from Antigravity background shells:** Never run multi-hour or overnight local jobs
+      (ArchiveProcessor batch sweeps, MLX/eval runs) inside Antigravity-managed background shells (`run_command`),
+      because any desktop auth drop or restart cancels all cascades with `kill_background_tasks=true`. Launch them
+      detached (`nohup ... </dev/null >run.log 2>&1 &`, `tmux`, or Terminal) and monitor their log/status files instead.
+    - **Cap & stagger headless `agy` bursts:** Avoid spawning simultaneous bursts (5+) of cold-started `antigravity-cli`
+      (`agy`) processes while Antigravity Desktop is active (concurrent `/usr/bin/security` Keychain reads coincided
+      with desktop `language_server` losing auth). Prefer Antigravity subagents while steering; when a benchmark or
+      labeling script must call `agy` directly, cap concurrency at 2–3 workers with a ~1–2 s startup stagger, or reuse
+      a persistent `--input-format stream-json --output-format stream-json` process per worker.
 
 ## 1. Starting, running, and stopping
 
