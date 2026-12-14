@@ -258,6 +258,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e7_wikisource_russian.py "$e7_i
 Combine the E7 draw with the other frozen draw rows before running `sample.py keep-extension` to
 check the reconstructed images and truth against the manifest.
 
+### E8 · Polytonic Greek print, 1899 and 1927
+
+E8 contains 20 pages from Panagiotis Axiotis's 1899 short-story collection and 20 pages
+from Kostas Karyotakis's 1927 poetry collection. The public-domain scans come from
+the University of Crete's Anemi Digital Library via Commons. The reference uses
+pinned Greek Wikisource revisions validated by two contributors and is credited to
+those contributors under CC BY-SA 4.0. The
+[E8 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e8-polytonic-greek-print-freeze--2026-12-13)
+records the draw, reading order, scan corrections and CHURRO-DS comparisons.
+
+The PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E8/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The source facsimiles, pinned revision
+responses, source records and audit receipts are under
+`bench-corpus/extension-v1/sources/E8/`.
+
+To reconstruct the source cache, download the Commons originals as `axiotis.pdf`
+and `karyotakis.djvu`. From the Greek Wikisource API, query the 20 revision IDs
+listed per book in `e8_wikisource_greek.py` with `action=query`, `prop=revisions`,
+`rvslots=main`, `rvprop=ids|content`, `format=json` and `formatversion=2`.
+Pass the IDs as a pipe-delimited `revids` parameter. Save the two responses as
+`axiotis.revisions.json` and `karyotakis.revisions.json`. Run with Poppler
+`pdftoppm` 26.07.0, DjVuLibre `ddjvu` 3.5.30, Pillow 12.1.1 and
+`mwparserfromhell` 0.7.3. The script checks facsimile hashes, revision IDs, leaf
+titles and validation markers before writing the pairs.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e8_wikisource_greek.py "$e8_inputs" "$e8_derived"
+```
+
+Combine the E8 draw with the other frozen draw rows before running
+`sample.py keep-extension` to verify the reconstructed assets against the manifest.
+
 ### N8 · Qajar Persian print and handwriting, 1831–1907
 
 N8 contains 18 leaves of *Vaqaye'-e Ettefaqiyeh*, three of *Sharaf*, 18 pages of the 1907 Imperial Press
