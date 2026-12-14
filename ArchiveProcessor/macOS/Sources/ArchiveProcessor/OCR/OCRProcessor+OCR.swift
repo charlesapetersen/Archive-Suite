@@ -198,7 +198,7 @@ extension OCRProcessor {
             text: .init(provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey),
             enableTagging: enableTagging,
             enableCollectionSegmentation: enableCollectionSegmentation, confirmCollectionIDs: confirmCollectionIDs,
-            reviewWholeRun: reviewWholeRun, reviewRotation: false, phoneGroupsApply: false)
+            reviewWholeRun: reviewWholeRun, rotationReviewMode: .off, phoneGroupsApply: false)
         guard await runPostOCRStages(plan) else { return }
 
         // Organize into collection folders (after all processing)

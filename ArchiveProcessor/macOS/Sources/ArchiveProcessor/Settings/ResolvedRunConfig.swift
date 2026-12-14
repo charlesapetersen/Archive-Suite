@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 /// W49.proc-settings-config-unify (`execution-plans/processor-settings-redesign.md` §3): the one value a run reads
 /// for every processing setting, resolved once at Start (Process Files) or session start (Live Capture) and then held
@@ -31,7 +32,17 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
     var segmentationApproach: SegmentationApproach = .manual
     var mergeDocuments: Bool
     var tagVocabulary: [String]
+    // Keep the old Boolean and omit the new field when decoding an old snapshot. Its encoded
+    // settings must still match the fingerprint recorded by the previous version.
     var reviewRotation = false
+    var savedRotationReviewMode: RotationReviewMode? = nil
+    var rotationReviewMode: RotationReviewMode {
+        get { savedRotationReviewMode ?? RotationReviewMode(preference: nil, legacyEnabled: reviewRotation) }
+        set {
+            savedRotationReviewMode = newValue
+            reviewRotation = newValue != .off
+        }
+    }
     /// Process Files only. Frozen for the manual date cards and interrupted runs.
     var dateLocalImage = false
     var macItemFields = true
@@ -126,7 +137,7 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
         let taggingMode: TaggingMode = useAppleVision && !useVisionLLMJudgment
             ? .none : TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw))
 
-        return ResolvedRunConfig(
+        var config = ResolvedRunConfig(
             provider: provider,
             model: model,
             thinkingLevel: thinking,
@@ -150,7 +161,6 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
                 .components(separatedBy: .newlines)
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty },
-            reviewRotation: d.bool(forKey: DefaultsKeys.reviewRotation),
             macItemFields: d.object(forKey: DefaultsKeys.macItemFields) == nil
                 || d.bool(forKey: DefaultsKeys.macItemFields),
             outputDirectory: outURL,
@@ -161,6 +171,8 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
             textColumns: sizing.textColumns,
             keepPreservationCopies: keepPreservationCopies
         )
+        config.rotationReviewMode = DefaultsKeys.rotationReviewMode(d)
+        return config
     }
 }
 

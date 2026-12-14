@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 /// Single source of truth for the app's `UserDefaults` / `@AppStorage` key strings.
 ///
@@ -78,6 +79,10 @@ enum DefaultsKeys {
     // Rotation
     static let rotationModeRaw = "rotationModeRaw"
     static let reviewRotation = "reviewRotation"
+    static func rotationReviewMode(_ defaults: UserDefaults = .standard) -> RotationReviewMode {
+        RotationReviewMode(preference: defaults.string(forKey: reviewRotation),
+                           legacyEnabled: defaults.bool(forKey: reviewRotation))
+    }
     static let splitFacingPages = "splitFacingPages"
     static let facingSpreadOrder = "facingSpreadOrder"
 

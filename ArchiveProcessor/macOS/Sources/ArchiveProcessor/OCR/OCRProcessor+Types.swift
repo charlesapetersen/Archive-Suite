@@ -30,7 +30,7 @@ struct PostOCRPlan {
     /// only when the user turned it off before Start (owner call 30, W40.fix-processor-resume-reviews).
     let reviewWholeRun: Bool
     /// The dedicated rotation review runs (fresh runs only, when it is on and rotation is not off).
-    let reviewRotation: Bool
+    let rotationReviewMode: RotationReviewMode
     /// Live Capture's phone groups can stand for segmentation.
     let phoneGroupsApply: Bool
 }

@@ -296,7 +296,7 @@ extension OCRProcessor {
         }()
         config.taggingMode = taggingMode
         config.rotationMode = rotationMode
-        config.reviewRotation = reviewRotation
+        config.rotationReviewMode = rotationReviewMode
         config.mergeDocuments = mergeDocuments
         config.tagVocabulary = tagVocabulary
         config.imageScale = imageScale.isFinite ? max(0.01, min(1.0, imageScale)) : 1.0
@@ -410,7 +410,7 @@ extension OCRProcessor {
         taggingMode = config.taggingMode
         passSourceTags = config.passSourceTags
         rotationMode = config.rotationMode
-        reviewRotation = config.reviewRotation
+        rotationReviewMode = config.rotationReviewMode
         mergeDocuments = config.mergeDocuments
         tagVocabulary = config.tagVocabulary
         exportOriginals = config.exportOriginals
@@ -2219,7 +2219,7 @@ extension OCRProcessor {
             enableTagging: pending.enableTagging,
             enableCollectionSegmentation: pending.enableCollectionSegmentation,
             confirmCollectionIDs: pending.confirmCollectionIDs,
-            reviewWholeRun: pending.reviewWholeRun ?? true, reviewRotation: false,
+            reviewWholeRun: pending.reviewWholeRun ?? true, rotationReviewMode: .off,
             // A batch journal keeps no phone groups, so groups still in memory belong to another run.
             phoneGroupsApply: false)
         guard await runPostOCRStages(plan) else { return }
@@ -2691,7 +2691,7 @@ extension OCRProcessor {
             enableTagging: pending.enableTagging,
             enableCollectionSegmentation: pending.enableCollectionSegmentation,
             confirmCollectionIDs: pending.confirmCollectionIDs,
-            reviewWholeRun: pending.reviewWholeRun ?? true, reviewRotation: false, phoneGroupsApply: true)
+            reviewWholeRun: pending.reviewWholeRun ?? true, rotationReviewMode: .off, phoneGroupsApply: true)
         guard await runPostOCRStages(plan) else { return }
 
         guard !Task.isCancelled else { return }
@@ -3904,7 +3904,7 @@ extension OCRProcessor {
             gateway: gatewayConfig, localAgent: localAgent, outputDirectory: outputDirectory, frozen: frozen.values)
         // W49.proc-settings-config-unify: the record keeps the config the run goes on with, now that it is final.
         var recordedConfig = runConfig.config
-        recordedConfig.reviewRotation = reviewRotation
+        recordedConfig.rotationReviewMode = rotationReviewMode
         recordedConfig.postCorrection = activePostCorrection != nil
         frozen.run = recordedConfig.forRecord
         activeResolvedSettings = frozen
@@ -4273,7 +4273,7 @@ extension OCRProcessor {
                     enableTagging: enableTagging,
                     enableCollectionSegmentation: enableCollectionSegmentation,
                     confirmCollectionIDs: confirmCollectionIDs,
-                    reviewWholeRun: reviewWholeRun, reviewRotation: reviewRotation && rotationMode != .off,
+                    reviewWholeRun: reviewWholeRun, rotationReviewMode: rotationMode == .off ? .off : rotationReviewMode,
                     phoneGroupsApply: true)
                 guard await runPostOCRStages(plan) else { return }
             }

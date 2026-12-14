@@ -114,7 +114,7 @@ struct ContainerLabelCard: View {
                 Button { turnPreview(-90) } label: { Label("Turn Left", systemImage: "rotate.left") }
                 Button { turnPreview(90) } label: { Label("Turn Right", systemImage: "rotate.right") }
             }
-            Text("Preview only. To turn the filed page at Finish, enable Review rotation before saving in Settings › Output.")
+            Text("Preview only. To turn any page at Finish, choose All pages under Review rotation before saving in Settings › Output.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

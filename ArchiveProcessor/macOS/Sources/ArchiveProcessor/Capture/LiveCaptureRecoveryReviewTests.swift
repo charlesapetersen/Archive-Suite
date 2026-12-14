@@ -58,6 +58,7 @@ extension LiveCaptureRecoveryTestDriver {
 
         // 1. PREMISE. A two-page document stages cleanly, having bought exactly one call per page.
         for seq in [1, 2] {
+            LiveCaptureProcessor._recoveryTestOCRStub?.rotationUnsure = seq == 1 ? true : nil
             rfSession.ingest(jpeg: rfJPEG, groupId: "F1", seq: seq,
                              type: .document, quality: nil, year: nil, month: nil, deviceName: "TestPhone")
         }
@@ -75,7 +76,12 @@ extension LiveCaptureRecoveryTestDriver {
         // 2. PREMISE. Its pages reach the rotation review, through the real Finish, with the operator's
         //    own "Review rotation" preference restored around the one synchronous call that reads it.
         let rfPriorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation) // legacy enabled preference
+        rfProc.finishSession()
+        check("uncertain-only Finish includes only the flagged page",
+              rfProc.showRotationReview && rfProc.rotationReviewPages.map(\.pageIndex) == [0])
+        rfProc.cancelRotationReview()
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
         rfProc.finishSession()
         if let rfPriorReview {
             UserDefaults.standard.set(rfPriorReview, forKey: DefaultsKeys.reviewRotation)
@@ -178,6 +184,18 @@ extension LiveCaptureRecoveryTestDriver {
                   && rfRecord?.pdfURLs.isEmpty == false
                   && rfRecord?.pdfURLs.allSatisfy { fm.fileExists(atPath: $0.path) } == true
                   && rfSources.allSatisfy { fm.fileExists(atPath: $0.path) })
+
+        rfProc.showFinalizeSheet = false
+        UserDefaults.standard.set(RotationReviewMode.uncertainOnly.rawValue, forKey: DefaultsKeys.reviewRotation)
+        rfProc.finishSession()
+        if let rfPriorReview {
+            UserDefaults.standard.set(rfPriorReview, forKey: DefaultsKeys.reviewRotation)
+        } else {
+            UserDefaults.standard.removeObject(forKey: DefaultsKeys.reviewRotation)
+        }
+        check("a manually turned page does not return in the uncertain-only review", !rfProc.showRotationReview)
+        if rfProc.showRotationReview { rfProc.applyRotationReviewAndFinalize() }
+        _ = await rfSettle { rfProc.showFinalizeSheet }
 
         // 7. THE FIX, UI half — the per-item menu, answering the item's open question with a measurement
         //    rather than a decision note. Every state that offers a retry withholds the whole retry family
@@ -285,7 +303,7 @@ extension LiveCaptureRecoveryTestDriver {
         // 2. PREMISE. Its pages reach the rotation review, through the real Finish, with the operator's
         //    own "Review rotation" preference restored around the one synchronous call that reads it.
         let clPriorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
         clProc.finishSession()
         if let clPriorReview {
             UserDefaults.standard.set(clPriorReview, forKey: DefaultsKeys.reviewRotation)
@@ -477,7 +495,7 @@ extension LiveCaptureRecoveryTestDriver {
         // raised by a BACKGROUND event, not by a synchronous call the driver brackets (Tests 21/22 could
         // restore it immediately because they call `finishSession()` themselves). Restored at the end.
         let psPriorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
 
         // 1. PREMISE. A two-page document stages cleanly.
         for seq in [1, 2] {
@@ -670,7 +688,7 @@ extension LiveCaptureRecoveryTestDriver {
         // straight to `beginFinalize`, and "Finish works again" would then be a claim about the finalize
         // sheet instead of the review. Restored at the end (same handling as Test 23).
         let cfPriorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
 
         // 1. PREMISE. A two-page document is parked MID-OCR at the gate, with both paid calls genuinely
         //    in flight. This is the commonest real hold — the one the pending-finish message calls
@@ -1053,7 +1071,7 @@ extension LiveCaptureRecoveryTestDriver {
         // silently skipped regeneration when it found their paths missing. Reload the same scratch
         // manifest through the real loader, then assert Clear closed that recovery path without deleting
         // the `_processed` PDFs.
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
         uwSession = CaptureSession()
         uwSession._recoveryTestBeginLive(config: uwConfig, stagingDir: uwStaging)
         uwProc = uwSession.liveProcessor

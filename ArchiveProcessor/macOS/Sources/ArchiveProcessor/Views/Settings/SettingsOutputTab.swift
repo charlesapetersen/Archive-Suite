@@ -26,7 +26,7 @@ struct SettingsOutputTab: View {
     @AppStorage(DefaultsKeys.exportedImageSizeMB) private var exportedImageSizeMB: Double = 3.0
     @AppStorage(DefaultsKeys.textColumns) private var textColumns: Int = 1
     @AppStorage(DefaultsKeys.rotationModeRaw) private var rotationModeRaw: String = RotationMode.standard.rawValue
-    @AppStorage(DefaultsKeys.reviewRotation) private var reviewRotation = false
+    @AppStorage(DefaultsKeys.reviewRotation) private var rotationReviewRaw = ""
     @AppStorage(DefaultsKeys.itemTypeColourBox) private var itemTypeColourBox: Int = 0
     @AppStorage(DefaultsKeys.itemTypeColourFolder) private var itemTypeColourFolder: Int = 0
     @AppStorage(DefaultsKeys.tagVocabulary) private var tagVocabulary: String = ""
@@ -195,8 +195,15 @@ struct SettingsOutputTab: View {
                     .font(.caption).foregroundStyle(.primary)
                     .accessibilityIdentifier("ap.settings.ocrModelRotation")
             }
-            Toggle(isOn: $reviewRotation) {
-                HelpLabel("Review rotation before saving", help: "Pause for a quick pass to check each page's orientation before output, before the document review. For Process Live it runs once at Finish. Needs a rotation mode above.")
+            Picker(selection: Binding(
+                get: { RotationReviewMode(rawValue: rotationReviewRaw) ?? DefaultsKeys.rotationReviewMode() },
+                set: { rotationReviewRaw = $0.rawValue }
+            )) {
+                Text("Uncertain rotations only").tag(RotationReviewMode.uncertainOnly)
+                Text("All pages").tag(RotationReviewMode.allPages)
+                Text("Off").tag(RotationReviewMode.off)
+            } label: {
+                HelpLabel("Review rotation before saving", help: "Check the pages whose orientation was uncertain, or check every page. In Process Live this review appears at Finish.")
             }
             .disabled(rotationMode == .off || preOCRedInput)
             .accessibilityIdentifier("ap.settings.reviewRotation")

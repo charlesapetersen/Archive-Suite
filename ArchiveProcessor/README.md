@@ -98,7 +98,7 @@ the counts were 183 and 184. Both routes supplied a false explicit year on 14 of
 documents. The 3.8 run used Google AI Ultra through Colab and kept the 3.7 text pass for dating.
 [Gemini 3.8 Flash comparison](segbench-results/model-sweep-owner-gemini.md)
 
-To check rotation by hand, turn on **Review rotation** in Settings (it needs a detection mode). It is its own short pass, before the segmentation review: radio buttons for 0°, 90°, 180°, 270° with live thumbnail preview, and `[`/`]` rotate the focused image in 90° increments.
+Use **Settings › Output › Review rotation before saving** to choose **Uncertain rotations only**, **All pages**, or **Off**. A previously enabled review opens with **Uncertain rotations only**, and the pass is skipped when the detector is confident about every page. The pass comes before document review in Process Files and opens at Finish in Live Capture. The rotation controls show a live preview, and `[`/`]` rotate the focused page in 90° increments.
 
 ### Document Classification
 

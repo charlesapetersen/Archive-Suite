@@ -47,7 +47,8 @@ struct DocumentSegmentReviewSheet: View {
     }
 
     private var footerSummary: String {
-        let active = processor.documentReviewItems.filter { !$0.markedForRemoval }
+        let active = processor.visibleDocumentReviewIndices.map { processor.documentReviewItems[$0] }
+            .filter { !$0.markedForRemoval }
         if rotationOnly {
             let rotated = active.filter { $0.rotationDegrees % 360 != 0 }.count
             let n = active.count
@@ -193,11 +194,10 @@ struct DocumentSegmentReviewSheet: View {
                     }
                     .padding()
                 }
-                .onChange(of: rotationOnly) { _, isRotation in
-                    guard !isRotation else { return }
-                    focusedIndex = 0
+                .onChange(of: rotationOnly) { _, _ in
+                    focusedIndex = visibleIndices.first ?? 0
                     keysFocused = true
-                    scrollProxy.scrollTo(0, anchor: .center)
+                    scrollProxy.scrollTo(focusedIndex, anchor: .center)
                 }
                 .onChange(of: focusedIndex) { _, newIndex in
                     withAnimation {
@@ -233,7 +233,11 @@ struct DocumentSegmentReviewSheet: View {
         .focusable(true)
         .focusEffectDisabled()
         .focused($keysFocused)
-        .onAppear { keysFocused = true; refreshCoverOptions() }
+        .onAppear {
+            focusedIndex = visibleIndices.first ?? 0
+            keysFocused = true
+            refreshCoverOptions()
+        }
         .windowNavigation(navigation, contentFocused: keysFocused, filterFocused: filterFocused)
         .filePreviewSheet($pagePreview, onDismiss: focusPages)
         .onChange(of: coverSignature) { _, _ in refreshCoverOptions() }
@@ -323,7 +327,7 @@ struct DocumentSegmentReviewSheet: View {
 
     private var visibleIndices: [Int] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return processor.documentReviewItems.indices.filter {
+        return processor.visibleDocumentReviewIndices.filter {
             query.isEmpty || processor.documentReviewItems[$0].fileName.localizedStandardContains(query)
         }
     }

@@ -50,7 +50,6 @@ struct OCRView: View {
     @State private var monthlyLimitWarning: String?
     @AppStorage(DefaultsKeys.rotationModeRaw) private var rotationModeRaw: String = RotationMode.standard.rawValue
     private var rotationMode: RotationMode { RotationMode(rawValue: rotationModeRaw) ?? .standard }
-    @AppStorage(DefaultsKeys.reviewRotation) private var reviewRotation: Bool = false
     @AppStorage(DefaultsKeys.ocrWorkerCount) private var ocrWorkerCount: Int = 4
     /// Derived for compatibility with existing pipeline flags.
     private var enableTagging: Bool { taggingMode.enablesTagging }
@@ -2493,7 +2492,7 @@ struct OCRView: View {
         processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
-        processor.reviewRotation = reviewRotation
+        processor.rotationReviewMode = DefaultsKeys.rotationReviewMode()
         processor.exportOriginals = outputImageFile   // legacy fallback; a v2 runtime snapshot wins on resume
         processor.mergeDocuments = mergeDocuments
         processor.tagVocabulary = tagVocabulary
@@ -2522,7 +2521,7 @@ struct OCRView: View {
         processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
-        processor.reviewRotation = reviewRotation
+        processor.rotationReviewMode = DefaultsKeys.rotationReviewMode()
         processor.exportOriginals = outputImageFile   // legacy fallback; a v2 runtime snapshot wins on resume
         processor.mergeDocuments = mergeDocuments
         processor.tagVocabulary = tagVocabulary
@@ -2731,7 +2730,7 @@ struct OCRView: View {
         processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
-        processor.reviewRotation = reviewRotation
+        processor.rotationReviewMode = DefaultsKeys.rotationReviewMode()
         // Pre-grouped segmentation only applies when the loaded files match a Live Capture handoff.
         if hasCaptureGrouping {
             processor.preGroupedBoundaries = captureBoundaries

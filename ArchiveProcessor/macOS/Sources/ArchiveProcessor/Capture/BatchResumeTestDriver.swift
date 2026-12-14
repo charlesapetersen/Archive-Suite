@@ -613,7 +613,7 @@ enum BatchResumeTestDriver {
         processor.taggingMode = .automatic
         processor.passSourceTags = false
         processor.rotationMode = .llmMajority
-        processor.reviewRotation = false
+        processor.rotationReviewMode = .off
         processor.mergeDocuments = false
         processor.tagVocabulary = []
         processor.exportOriginals = true
@@ -627,7 +627,7 @@ enum BatchResumeTestDriver {
         processor.applyPendingRunSnapshot(runtimeConfig())
         check("resume applies instance runtime settings instead of contradictory live UI values",
               processor.taggingMode == .copySource && processor.passSourceTags
-              && processor.rotationMode == .off && processor.reviewRotation
+              && processor.rotationMode == .off && processor.rotationReviewMode == .uncertainOnly
               && processor.mergeDocuments && !processor.exportOriginals
               && processor.tagVocabulary == ["Correspondence", "Receipts"]
               && processor.preGroupedBoundaries == [true, false]
@@ -636,14 +636,14 @@ enum BatchResumeTestDriver {
               bystander.activeRunConfig == nil
               && bystander.rotationMode == RotationMode.standard   // the default, whatever W46.rotation-default makes it
               && bystander.taggingMode == .automatic
-              && !bystander.passSourceTags && !bystander.reviewRotation
+              && !bystander.passSourceTags && bystander.rotationReviewMode == .off
               && !bystander.mergeDocuments && bystander.tagVocabulary.isEmpty
               && bystander.preGroupedBoundaries.isEmpty && bystander.preGroupedTypes.isEmpty)
         let recaptured = processor.makePendingRunSnapshot(
             imageScale: 0.37, gatewayConfig: nil, runConfig: resumedV2Config)
         check("run config recaptures every applied instance/injected setting into one immutable snapshot",
               recaptured.taggingMode == .copySource && recaptured.passSourceTags
-              && recaptured.rotationMode == .off && recaptured.reviewRotation
+              && recaptured.rotationMode == .off && recaptured.rotationReviewMode == .uncertainOnly
               && recaptured.mergeDocuments && !recaptured.exportOriginals
               && recaptured.tagVocabulary == ["Correspondence", "Receipts"]
               && recaptured.preGroupedBoundaries == [true, false]

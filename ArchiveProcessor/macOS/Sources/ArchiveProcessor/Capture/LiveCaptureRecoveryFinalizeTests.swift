@@ -3,6 +3,7 @@ import Foundation
 import AppKit
 import PDFKit
 import ArchiveCore
+import ProcessorCore
 
 // Tests 13-20 of LiveCaptureRecoveryTestDriver.run(), one function each (W49.proc-build-memory): as one
 // function, type-checking and lowering `run()` took a single swift-frontend to 9.4 GB. Each runs only with a scratch
@@ -986,7 +987,7 @@ extension LiveCaptureRecoveryTestDriver {
         //    list, so a value inherited from a global domain would be written INTO the app domain by the
         //    restore. Negligible for an app-private key, but it is not nothing.
         let priorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
         fvProc.finishSession()
         if let priorReview {
             UserDefaults.standard.set(priorReview, forKey: DefaultsKeys.reviewRotation)
@@ -1164,7 +1165,7 @@ extension LiveCaptureRecoveryTestDriver {
         //    the real Finish, with the operator's own toggle restored around the one synchronous call).
         bwChmod(0o555)   // from here the write cannot land — the transient failure this half needs
         let bwPriorReview = UserDefaults.standard.object(forKey: DefaultsKeys.reviewRotation)
-        UserDefaults.standard.set(true, forKey: DefaultsKeys.reviewRotation)
+        UserDefaults.standard.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
         bwProc.finishSession()
         if let bwPriorReview {
             UserDefaults.standard.set(bwPriorReview, forKey: DefaultsKeys.reviewRotation)

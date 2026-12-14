@@ -1442,6 +1442,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 ?? OCRResult(text: nil, classification: nil, errorMessage: "OCR not started", errorCode: nil)
             if let rot = rotationOverride {
                 r = r.with(classification: r.classification, rotationDegrees: ((rot % 360) + 360) % 360)
+                r.rotationUnsure = nil
             }
             results.append(r)
             texts.append(r.text ?? "")
@@ -2736,20 +2737,17 @@ final class LiveCaptureProcessor: ObservableObject {
         finishSession()
     }
 
-    /// Finish-session entry point. If "Review rotation" is on, present a dedicated rotation-review
-    /// pass over every captured page first; otherwise go straight to collection naming. "Review
-    /// rotation" is read LIVE (not from the locked session config): it's a Finish-time choice, so
-    /// enabling it after capture started still applies. Pages seed from each page's detected rotation
-    /// (0 if detection was off), and the operator can correct any of them.
+    /// Finish-session entry point. Read the current rotation review choice at Finish, so a change
+    /// during capture still applies. If there are no pages to review, proceed to collection naming.
     func finishSession() {
         guard !stagingManifestBlocked, !isFinalizing, !staged.isEmpty else { return }
-        let wantReview = UserDefaults.standard.bool(forKey: DefaultsKeys.reviewRotation)
+        let reviewMode = DefaultsKeys.rotationReviewMode()
         // W47.ct-folder-date-live: with no review, still through the regeneration pass, for a folder's re-date.
-        guard wantReview else { applyRotationReviewAndFinalize(); return }
+        guard reviewMode != .off else { applyRotationReviewAndFinalize(); return }
         var pages: [RotationReviewPage] = []
         let pendingFiling = Set(staged.filter { $0.catalogueDestination != nil }.map(\.groupId))
         for seg in retained.values where !pendingFiling.contains(seg.groupId) {
-            for (i, p) in seg.pages.enumerated() {
+            for (i, p) in seg.pages.enumerated() where reviewMode.includes(rotationUnsure: p.result.rotationUnsure) {
                 pages.append(RotationReviewPage(groupId: seg.groupId, pageIndex: i, order: seg.order,
                                                 sourceURL: p.sourceURL,
                                                 rotationDegrees: p.result.rotationDegrees))
@@ -2803,9 +2801,11 @@ final class LiveCaptureProcessor: ObservableObject {
             let pw = seg.pages[page.pageIndex]
             let rotation = ((page.rotationDegrees % 360) + 360) % 360
             guard rotation != pw.result.rotationDegrees else { continue }
+            var corrected = pw.result.with(classification: pw.result.classification, rotationDegrees: rotation)
+            corrected.rotationUnsure = nil
             seg.pages[page.pageIndex] = PageWork(
                 sourceURL: pw.sourceURL,
-                result: pw.result.with(classification: pw.result.classification, rotationDegrees: rotation),
+                result: corrected,
                 quality: pw.quality, preservation: pw.preservation)
             updates[page.groupId] = seg
             if page.pageIndex < DateRoute.imagePages { changedDatingImages.insert(page.groupId) }

@@ -574,7 +574,7 @@ enum TextLayerTestDriver {
         let processor = OCRProcessor()
         processor.taggingMode = .none
         processor.rotationMode = .off
-        processor.reviewRotation = false
+        processor.rotationReviewMode = .off
         let autoAccept = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(50))
@@ -1308,7 +1308,7 @@ enum TextLayerTestDriver {
             let processor = OCRProcessor()
             processor.taggingMode = .none
             processor.rotationMode = .off
-            processor.reviewRotation = false
+            processor.rotationReviewMode = .off
             processor.mergeDocuments = false
             await processor.startProcessing(files: [photo], provider: .appleVision, model: LLMModel.appleVisionModels[0],
                                             thinkingLevel: nil, apiKey: "", outputDirectory: ordinary,

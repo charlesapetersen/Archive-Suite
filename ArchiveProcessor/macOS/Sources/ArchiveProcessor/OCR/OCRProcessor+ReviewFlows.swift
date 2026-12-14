@@ -4,6 +4,12 @@ import os
 import VisionOCRKit
 
 extension OCRProcessor {
+    var visibleDocumentReviewIndices: [Int] {
+        let indices = documentReviewItems.indices
+        guard reviewRotationOnly, let selected = rotationReviewFileIndices else { return Array(indices) }
+        return indices.filter { selected.contains(documentReviewItems[$0].fileIndex) }
+    }
+
     /// W37.dual-date — the enclosure-proposal BASELINE for `files` (aligned with `jobs` by index): the
     /// segmentation the OCR model's own classifications imply, over ALL files (nothing removed), reduced
     /// to each proposal's exact cover-page sequence. Every rebuild passes it as `expectedCoverPages`, so a
@@ -228,7 +234,8 @@ extension OCRProcessor {
     }
 
     /// No tagging has no intervening review or output write. Keep the page and label drafts until names settle.
-    func reviewPagesAndCollectionNames(_ plan: PostOCRPlan, review: EarlyPageReview) async -> Bool {
+    func reviewPagesAndCollectionNames(_ plan: PostOCRPlan, review: EarlyPageReview,
+                                       startsRotationReview: Bool) async -> Bool {
         let files = plan.files
         let names = CollectionNameReview(history: review.history)
         review.collectionNames = names
@@ -236,7 +243,7 @@ extension OCRProcessor {
         defer { finishRetainedPageReview() }
 
         var phase = saved?.collectionPhase ?? .pages
-        var startsWithRotation = plan.reviewRotation
+        var startsWithRotation = startsRotationReview
         while !Task.isCancelled {
             if phase != .collections {
                 let showRotation = startsWithRotation
@@ -290,9 +297,12 @@ extension OCRProcessor {
         return saved
     }
 
-    func waitForRetainedPageReview(_ phase: CollectionPageReviewPhase, runConfig: SessionProcessingConfig,
+    func waitForRetainedPageReview(_ requestedPhase: CollectionPageReviewPhase, runConfig: SessionProcessingConfig,
                                    startsWithRotation: Bool = false) async -> Bool {
-        let opensRotation = startsWithRotation || phase == .rotation
+        let hasRotationPages = rotationReviewFileIndices?.isEmpty != true
+        let opensRotation = hasRotationPages && (startsWithRotation || requestedPhase == .rotation)
+        let phase = requestedPhase == .rotation && !opensRotation
+            ? (earlyPageReview?.showsWholeRun == false ? .labels : .pages) : requestedPhase
         if opensRotation, pendingRotationReviewBaseline == nil { rememberRotationBaseline() }
         if earlyPageReview?.showsWholeRun == false {
             if phase == .labels, boxFolderConfirmItems.isEmpty {
@@ -1441,13 +1451,14 @@ extension OCRProcessor {
     }
 
     /// Dedicated, standalone rotation-review pass (separate from the tagging/segmentation review).
-    /// Shows every page with a rotation control; on confirm, writes the chosen rotation into each job
+    /// On confirm, writes the chosen rotations into their jobs
     /// and regenerates the output PDF where it changed, so the exported JPG (written later) matches.
     func showRotationReview(
         files: [URL],
         runConfig: SessionProcessingConfig? = nil,
         followedBySegmentation: Bool = false
     ) async {
+        guard rotationReviewFileIndices?.isEmpty != true else { return }
         let retainsHeldTurns = heldRotationReview != nil
         if followedBySegmentation {
             rememberRotationBaseline()

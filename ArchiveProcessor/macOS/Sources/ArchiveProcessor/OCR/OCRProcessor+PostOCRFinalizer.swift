@@ -36,6 +36,15 @@ extension OCRProcessor {
         // boundary. A paid batch may already have PDFs on disk, so it keeps the standalone pass.
         let inputPaths = files.map { $0.standardizedFileURL.path }
         let savedPageReview = savedPostOCRProgress.fullSegmentationReview.flatMap { $0.filePaths == inputPaths ? $0 : nil }
+        // A resume only reopens a review when the saved phase calls for it.
+        let reviewMode = plan.origin == .resumedRun && runConfig.rotationMode != .off
+            ? runConfig.rotationReviewMode : plan.rotationReviewMode
+        let rotationIndices = Set(files.indices.filter { index in
+            reviewMode.includes(rotationUnsure: jobs.indices.contains(index) ? jobs[index].result?.rotationUnsure : nil)
+        })
+        rotationReviewFileIndices = rotationIndices
+        defer { rotationReviewFileIndices = nil }
+        let startsRotationReview = plan.origin == .fresh && !rotationIndices.isEmpty
         let freshHeldPages = plan.origin == .fresh && savedPageReview == nil && defersOutputWrites
             && outputURLMap.allSatisfy { source, url in deferredOutputs[url]?.request.source == source }
         let canKeepPageDraft = reviewPerPage && !preGrouped
@@ -47,13 +56,13 @@ extension OCRProcessor {
             return deferredOutputs[output]?.request.source == job.sourceURL
         }
         let continuingPreparedDraft = savedPageReview?.collectionPhase != nil || savedPageReview?.windowTaggingPhase != nil
-        let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || continuingPreparedDraft)
+        let paidPreparedDraft = !startsRotationReview && (savedPageReview == nil || continuingPreparedDraft)
             && hasPreparedPaidReviewOutputs(files: files, continuingDraft: continuingPreparedDraft)
-        let preOCRedPreparedDraft = preOCRed && !plan.reviewRotation
+        let preOCRedPreparedDraft = preOCRed
             && activePendingRun == nil && activePendingBatch == nil
             && hasPreparedPrivateReviewOutputs(files: files)
         let privatePreparedDraft = paidPreparedDraft || preOCRedPreparedDraft
-        let canRetainRotation = !plan.reviewRotation || (freshHeldPages && allReadingsHaveHeldOutputs)
+        let canRetainRotation = !startsRotationReview || (freshHeldPages && allReadingsHaveHeldOutputs)
         let savedWindowPhase = savedPageReview?.windowTaggingPhase
         let pendingRunOwnsWindows = (plan.origin == .fresh || plan.origin == .resumedRun)
             && activePendingRun?.fileURLs.map({ $0.standardizedFileURL.path }) == inputPaths
@@ -68,9 +77,8 @@ extension OCRProcessor {
             retainWindowTagging = false
         }
         let resumesWindowRotation = plan.origin == .resumedRun && savedWindowPhase?.opensRotation == true
-        let startsHeldRotation = plan.origin == .fresh && plan.reviewRotation
         let retainsWindowRotation = retainWindowTagging
-        let rotationReview = (startsHeldRotation || resumesWindowRotation) && !preGrouped
+        let rotationReview = (startsRotationReview || resumesWindowRotation) && !preGrouped
             && runConfig.rotationMode != .off
             && (combinedWindow || retainsWindowRotation) && allReadingsHaveHeldOutputs
             ? makeHeldRotationReview(files: files) : nil
@@ -101,13 +109,15 @@ extension OCRProcessor {
         defer {
             if earlyPageReview === pageReview { earlyPageReview = nil }
         }
-        let reviewRotationAndSegments = plan.reviewRotation && canKeepPageDraft && freshHeldPages
+        let reviewRotationAndSegments = startsRotationReview && canKeepPageDraft && freshHeldPages
         if reviewsHeldPagesThroughAutomatic, let pageReview {
-            guard await reviewHeldPagesAndAutomaticTags(plan, review: pageReview) else { return stop() }
+            guard await reviewHeldPagesAndAutomaticTags(plan, review: pageReview,
+                                                       startsRotationReview: startsRotationReview) else { return stop() }
         } else if reviewsThroughCollection, let pageReview {
-            guard await reviewPagesAndCollectionNames(plan, review: pageReview) else { return stop() }
+            guard await reviewPagesAndCollectionNames(plan, review: pageReview,
+                                                      startsRotationReview: startsRotationReview) else { return stop() }
         }
-        if plan.reviewRotation && !reviewsHeldPagesThroughAutomatic && !reviewsThroughCollection {
+        if startsRotationReview && !reviewsHeldPagesThroughAutomatic && !reviewsThroughCollection {
             await showRotationReview(files: files, runConfig: runConfig,
                                      followedBySegmentation: reviewRotationAndSegments)
             guard !Task.isCancelled else { return stop() }
@@ -404,7 +414,8 @@ extension OCRProcessor {
     }
 
     /// All readings and output reservations survive a rewind. Only the final accepted draft may reach disk.
-    private func reviewHeldPagesAndAutomaticTags(_ plan: PostOCRPlan, review: EarlyPageReview) async -> Bool {
+    private func reviewHeldPagesAndAutomaticTags(_ plan: PostOCRPlan, review: EarlyPageReview,
+                                                startsRotationReview: Bool) async -> Bool {
         let files = plan.files
         let originalJobs = jobs
         let originalRemoved = removedSourceURLs
@@ -415,8 +426,8 @@ extension OCRProcessor {
             finishRetainedPageReview()
             if automaticReview?.history === review.history { automaticReview = nil }
         }
-        var phase = saved?.collectionPhase ?? (review.showsWholeRun ? .pages : (plan.reviewRotation ? .rotation : .labels))
-        var startsWithRotation = plan.reviewRotation && review.showsWholeRun
+        var phase = saved?.collectionPhase ?? (review.showsWholeRun ? .pages : (startsRotationReview ? .rotation : .labels))
+        var startsWithRotation = startsRotationReview && review.showsWholeRun
         @MainActor
         func reviewNames(_ automatic: AutomaticReview) async -> CollectionReviewAction {
             await reviewAutomaticCollectionNames(plan, review: automatic)

@@ -1,6 +1,7 @@
 #if DEBUG // a test driver, compiled out of Release
 import Foundation
 import ArchiveCore
+import ProcessorCore
 
 /// Headless, $0 self-test of the Settings window's tabs (W49.proc-settings-redesign-core), gated by
 /// `SETTINGS_TABS_TEST=1` (does nothing in normal use). Checks that every setting the window sets has exactly one home
@@ -397,6 +398,27 @@ enum SettingsTabsTestDriver {
         check("7 the config comes back from JSON unchanged", back == config)
         check("7 and so does its record copy", back?.forRecord == config.forRecord
               && config.forRecord.forRecord == config.forRecord)
+
+        d.set(true, forKey: DefaultsKeys.reviewRotation)
+        check("7 a saved enabled preference selects uncertain rotations",
+              ResolvedRunConfig.fromDefaults(d).rotationReviewMode == .uncertainOnly)
+        d.set(RotationReviewMode.allPages.rawValue, forKey: DefaultsKeys.reviewRotation)
+        let allPages = ResolvedRunConfig.fromDefaults(d)
+        let savedAllPages = (try? JSONEncoder().encode(allPages)).flatMap {
+            try? JSONDecoder().decode(ResolvedRunConfig.self, from: $0)
+        }
+        check("7 explicit All pages survives saving", savedAllPages?.rotationReviewMode == .allPages)
+
+        var legacy = config
+        legacy.savedRotationReviewMode = nil
+        legacy.reviewRotation = true
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let legacyJSON = try? encoder.encode(legacy)
+        let restored = legacyJSON.flatMap { try? JSONDecoder().decode(ResolvedRunConfig.self, from: $0) }
+        let reencoded = restored.flatMap { try? encoder.encode($0) }
+        check("7 an old enabled snapshot opens with the new default and keeps its fingerprint bytes",
+              restored?.rotationReviewMode == .uncertainOnly && legacyJSON != nil && reencoded == legacyJSON)
     }
 
     private static func finish() {

@@ -155,9 +155,8 @@ class OCRProcessor: ObservableObject {
     /// The sources (standardized paths) whose tree folder could not be made (a file or link in its place), so their output went in the
     /// output folder itself; named in the run's summary. Reset with the other output warnings.
     var outputsOutsideTheirTree: [String] = []
-    /// When true (and rotation detection is on), pause for a dedicated rotation-review pass — separate
-    /// from the tagging/segmentation review, and run in every tagging mode. Set from the UI before a run.
-    var reviewRotation = false
+    /// The dedicated rotation pass before tagging and segmentation. Set from the UI before a run.
+    var rotationReviewMode: RotationReviewMode = .off
     // MARK: - Per-run configuration
     //
     // W16.cfg5 moved every production run/diagnostic to explicit `SessionProcessingConfig` values, and
@@ -242,6 +241,8 @@ class OCRProcessor: ObservableObject {
     /// rotation control (no classification/box-folder radios). When false it's the segmentation/
     /// tagging review, which shows classification only (rotation is a separate step, applied for display).
     @Published var reviewRotationOnly = false
+    /// Fixed for the pass so turning an uncertain page leaves its row available for further edits and Undo.
+    var rotationReviewFileIndices: Set<Int>?
     var documentReviewContinuation: CheckedContinuation<Void, Never>?
     var earlyPageReview: EarlyPageReview?
     // Present consecutive reviews together while every output is still held. The baseline is needed

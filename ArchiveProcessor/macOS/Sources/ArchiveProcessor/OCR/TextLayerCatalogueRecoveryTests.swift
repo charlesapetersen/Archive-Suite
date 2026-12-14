@@ -59,7 +59,7 @@ extension TextLayerTestDriver {
                 let processor = OCRProcessor()
                 processor.taggingMode = .none
                 processor.rotationMode = .off
-                processor.reviewRotation = false
+                processor.rotationReviewMode = .off
                 var stopped = false
                 if order == .rightToLeft {
                     OCRProcessor.deferredWritePassHook = { processor in
@@ -211,7 +211,7 @@ extension TextLayerTestDriver {
             let processor = OCRProcessor()
             processor.taggingMode = .none
             processor.rotationMode = .off
-            processor.reviewRotation = false
+            processor.rotationReviewMode = .off
             await processor.startProcessing(
                 files: [sources[0]], provider: .appleVision, model: model, thinkingLevel: nil, apiKey: "",
                 outputDirectory: disabled, batchMode: false, enableTagging: false,
@@ -252,7 +252,7 @@ extension TextLayerTestDriver {
             fresh.segmentationApproach = .manual
             fresh.mergeDocuments = true
             fresh.rotationMode = .off
-            fresh.reviewRotation = false
+            fresh.rotationReviewMode = .off
             var processor = fresh
             var task = await openReview(fresh) {
                 await fresh.startProcessing(

@@ -59,6 +59,7 @@ enum DeferredOutputContract {
         let model = LLMModel.appleVisionModels[0]
         var config = SessionProcessingConfig.fromProcessFilesRunStart()
         config.visionTextLLM = nil
+        await checkUncertainRotationReview(pages: pages, output: root, model: model, check: check)
 
         func pendingRun(_ processor: OCRProcessor, files: [URL], output: URL,
                         completed: [String: OCRResult] = [:], paths: [String: String]? = nil,
@@ -1073,6 +1074,42 @@ enum DeferredOutputContract {
             check("nondeferred resume restored the existing singleton PDF", false)
         }
         return results
+    }
+
+    private static func checkUncertainRotationReview(
+        pages: [URL], output: URL, model: LLMModel, check: (String, Bool, String) -> Void
+    ) async {
+        let processor = OCRProcessor()
+        let config = SessionProcessingConfig(
+            provider: .appleVision, model: model, thinkingLevel: .low, apiKey: "",
+            taggingMode: .none, rotationMode: .agreement, mergeDocuments: false,
+            outputDirectory: output, customOCRPrompt: "", imageScale: 1, tagVocabulary: [],
+            gateway: nil, outputImageFile: false, pdfImageMB: 2, exportedImageMB: 3, textColumns: 1)
+        processor.jobs = pages.enumerated().map { index, page in
+            var job = OCRJob(sourceURL: page)
+            var reading = OCRResult(text: "Page", classification: nil, errorMessage: nil, errorCode: nil)
+            reading.rotationUnsure = index == 1 || index == 3 ? true : nil
+            job.result = reading
+            return job
+        }
+        let plan = PostOCRPlan(
+            origin: .fresh, files: pages, outputDirectory: output, runConfig: config, settings: nil,
+            text: .init(provider: .appleVision, model: model, thinkingLevel: nil, apiKey: ""),
+            enableTagging: false, enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewWholeRun: false, rotationReviewMode: .uncertainOnly, phoneGroupsApply: false)
+        let run = Task { await processor.runPostOCRStages(plan) }
+        for _ in 0..<200 where processor.documentReviewContinuation == nil { await Task.yield() }
+        check("uncertain-only Process Files shows the flagged pages in their original order",
+              processor.awaitingDocumentReview && processor.visibleDocumentReviewIndices == [1, 3], "")
+        check("rotation review retains the full page list for later review",
+              processor.documentReviewItems.map(\.fileURL) == pages, "")
+        processor.confirmDocumentReview()
+        _ = await run.value
+
+        for index in processor.jobs.indices { processor.jobs[index].result?.rotationUnsure = nil }
+        let completed = await processor.runPostOCRStages(plan)
+        check("Process Files continues without pausing when every rotation is settled",
+              completed && !processor.awaitingDocumentReview, "")
     }
 
     private static func makeJPEG(_ url: URL, shade: Double) -> Bool {

@@ -293,7 +293,7 @@ enum ProcessFilesTestDriver {
             guard let rotation = RotationMode(rawValue: raw) else { return fail("unknown rotation mode \(raw)", marker: donePath) }
             processor.rotationMode = rotation
         }
-        processor.reviewRotation = false
+        processor.rotationReviewMode = .off
         processor.mergeDocuments = false       // 1 source image → 1 two-page PDF (stable paths)
         processor.exportOriginals = env["PROCESSFILES_EXPORTORIGINALS"] == "1"
         if !staged { processor.preGroupedBoundaries = [] }   // force the LLM segmentation path
