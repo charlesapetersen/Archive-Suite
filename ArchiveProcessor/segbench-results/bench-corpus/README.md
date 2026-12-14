@@ -156,6 +156,30 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inp
 Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
 verify the reconstructed assets against the manifest hashes.
 
+### E4 · French and Italian print, 1789–1904
+
+E4 contains 20 French pages from a 1789 political pamphlet and a 1904 novel, and 20 Italian
+pages from an 1881 travel journal. Commons marks the facsimiles public domain. Each reference
+uses a pinned Wikisource page revision validated by two contributors. Credit the Wikisource
+contributors under CC BY-SA 4.0. The [E4 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e4-french-and-italian-print-freeze--2026-12-13)
+records the page draw, source credits, reference conventions and overlap checks.
+
+The full-leaf PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E4/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The source DjVu files, validated revision HTML,
+Commons rights records and audit receipts are under `bench-corpus/extension-v1/sources/E4/`.
+To reconstruct the source cache, download the originals linked on the three Commons file
+records and save them as `sieyes.djvu`, `vigoni.djvu` and `alhaiza.djvu`. Save each E4
+manifest row's `item_url` as `<page_id>.html`. The script checks the three source hashes
+and verifies each pinned revision, leaf number and validation status. Run with DjVuLibre's
+`ddjvu` on PATH, Pillow 12.1.1 and Beautiful Soup 4.14.3.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e4_wikisource_print.py "$e4_inputs" "$e4_derived"
+```
+
+Combine the E4 draw with the other frozen draw rows before running `sample.py keep-extension`
+to verify the reconstructed assets against the manifest hashes.
+
 ### E5 · German Antiqua print, 1878 and 1929
 
 E5 contains 20 pages each from the sixth edition of Liebig’s *Chemische Briefe* (1878) and

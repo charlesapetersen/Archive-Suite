@@ -39868,6 +39868,30 @@
     "pages": 20
    },
    {
+    "stratum": "E4",
+    "language": "French",
+    "script": "Latn",
+    "era": "1789",
+    "kind": "Letterpress pamphlet (long s)",
+    "pages": 10
+   },
+   {
+    "stratum": "E4",
+    "language": "French",
+    "script": "Latn",
+    "era": "1904",
+    "kind": "Printed novel",
+    "pages": 10
+   },
+   {
+    "stratum": "E4",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "1881",
+    "kind": "Printed travel journal",
+    "pages": 20
+   },
+   {
     "stratum": "E5",
     "language": "German",
     "script": "Latn",
