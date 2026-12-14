@@ -55,6 +55,8 @@ VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
 SINGLE_SHAPE_GPUS = {"L4", "G4"}
 CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
 EXEC_UPLOAD_BYTES = 4 * 1024 * 1024  # Bound each base64-encoded kernel message.
+EXEC_ERROR_TAIL_CHARS = 4096  # Per output stream.
+PROXY_TOKEN = re.compile(r"(colab-runtime-proxy-token=)[^&\s]+")
 COMMAND_DEADLINE = ContextVar("command_deadline", default=None)
 
 
@@ -123,6 +125,15 @@ def colab_check(colab_bin: str) -> tuple[bool, str]:
     return True, summary or "colab usage ok"
 
 
+class ColabExecError(subprocess.CalledProcessError):
+    def __str__(self) -> str:
+        message = super().__str__()
+        for stream, output in (("stdout", self.stdout), ("stderr", self.stderr)):
+            if output and (redacted := PROXY_TOKEN.sub(r"\1[redacted]", output).rstrip()):
+                message += f"\nColab {stream} tail:\n{redacted[-EXEC_ERROR_TAIL_CHARS:]}"
+        return message
+
+
 def exec_code(
     colab_bin: str,
     session: str,
@@ -136,12 +147,17 @@ def exec_code(
         script_path = Path(tmpdir) / "step.py"
         script_path.write_text(code, encoding="utf-8")
         sub_timeout = (timeout + 45) if timeout and timeout > 0 else None
-        return run_cmd(
-            [colab_bin, "exec", "-s", session, "--timeout", str(timeout), "-f", str(script_path)],
-            check=check,
-            capture=capture,
-            timeout=sub_timeout,
-        )
+        try:
+            return run_cmd(
+                [colab_bin, "exec", "-s", session, "--timeout", str(timeout), "-f", str(script_path)],
+                check=check,
+                capture=capture,
+                timeout=sub_timeout,
+            )
+        except subprocess.CalledProcessError as exc:
+            if not capture:
+                raise
+            raise ColabExecError(exc.returncode, exc.cmd, exc.stdout, exc.stderr) from None
 
 
 DEFAULT_MAX_WALL_S = 9000  # 2.5 h bounded slice default (replaces unbounded --timeout 0)
@@ -221,7 +237,7 @@ def upload_chunk_via_contents(colab_bin: str, session: str, local_chunk: Path) -
         return True
     # The CLI prints the runtime proxy URL, including its token, on other HTTP errors.
     output = "\n".join((proc.stdout, proc.stderr)).strip()
-    output = re.sub(r"(colab-runtime-proxy-token=)[^&\s]+", r"\1[redacted]", output)
+    output = PROXY_TOKEN.sub(r"\1[redacted]", output)
     if output:
         print(output, file=sys.stderr, flush=True)
     if any(line.startswith("[colab] Upload failed: File or directory not found:") for line in output.splitlines()):
@@ -246,6 +262,58 @@ def upload_chunk_via_exec(colab_bin: str, session: str, chunk_name: str, data: b
         proc = exec_code(colab_bin, session, code, timeout=45, capture=True)
         if "UPLOAD_CHUNK_OK" not in proc.stdout.splitlines():
             raise RuntimeError(f"Colab kernel did not confirm writing {chunk_name} at byte {offset}")
+
+
+def extract_uploaded_chunks(
+    colab_bin: str, session: str, chunk_names: list[str], archive_name: str,
+    destination: Path, pack_name: str, success_marker: str,
+) -> None:
+    extract_code = f"""\
+import fcntl, shutil, tarfile
+from pathlib import Path
+
+chunks = [Path('/content') / n for n in {chunk_names!r}]
+remote_tar = Path('/content') / {archive_name!r}
+destination = Path({str(destination)!r})
+target = destination / {pack_name!r}
+
+# The CLI can lose its connection while this extraction is still running.
+with remote_tar.with_suffix('.state').open('a+') as state:
+    fcntl.flock(state, fcntl.LOCK_EX)
+    state.seek(0)
+    if not state.read(1):
+        if not remote_tar.is_file():
+            for chunk in chunks:
+                if not chunk.is_file():
+                    raise FileNotFoundError(f'Missing uploaded chunk: {{chunk}}')
+            partial = remote_tar.with_suffix('.partial')
+            with partial.open('wb') as out:
+                for idx, chunk in enumerate(chunks, 1):
+                    out.write(chunk.read_bytes())
+                    if idx % 50 == 0:
+                        print(f'assembled {{idx}}/{{len(chunks)}}', flush=True)
+            partial.replace(remote_tar)
+        # A fully assembled archive can replay extraction even after chunk cleanup.
+        for chunk in chunks:
+            chunk.unlink(missing_ok=True)
+        destination.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            shutil.rmtree(target)
+        print('extracting tar...', flush=True)
+        with tarfile.open(remote_tar, 'r:*') as tf:
+            tf.extractall(destination, filter='data')
+        state.write('1')
+        state.flush()
+    remote_tar.unlink(missing_ok=True)
+print({success_marker!r}, target, flush=True)
+"""
+    try:
+        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
+    except subprocess.CalledProcessError:
+        time.sleep(2)
+        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
+    if success_marker not in proc.stdout:
+        raise RuntimeError(f"Remote extraction to {destination / pack_name} failed:\n{proc.stdout}\n{proc.stderr}")
 
 
 def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
@@ -305,31 +373,10 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             buf.clear()
         print(f"Uploaded {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
 
-        extract_code = (
-            "import os, shutil, tarfile\n"
-            "from pathlib import Path\n"
-            f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
-            f"remote_tar = Path('/content') / {f'_up_{slug}.tar'!r}\n"
-            "with remote_tar.open('wb') as out:\n"
-            "    for idx, c in enumerate(chunks, 1):\n"
-            "        out.write(c.read_bytes())\n"
-            "        c.unlink()\n"
-            "        if idx % 50 == 0:\n"
-            "            print(f'assembled {idx}/{len(chunks)}', flush=True)\n"
-            f"drive_packs = Path({drive_root!r}) / 'packs'\n"
-            "drive_packs.mkdir(parents=True, exist_ok=True)\n"
-            f"target = drive_packs / {pack_name!r}\n"
-            "if target.exists():\n"
-            "    shutil.rmtree(target)\n"
-            "print('extracting tar...', flush=True)\n"
-            "with tarfile.open(remote_tar, 'r:') as tf:\n"
-            "    tf.extractall(drive_packs, filter='data')\n"
-            "remote_tar.unlink()\n"
-            "print('UPLOAD_EXTRACT_OK', target, flush=True)\n"
+        extract_uploaded_chunks(
+            colab_bin, session, chunk_names, f"{Path(tmpdir).name}.tar",
+            Path(drive_root) / "packs", pack_name, "UPLOAD_EXTRACT_OK",
         )
-        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
-        if "UPLOAD_EXTRACT_OK" not in proc.stdout:
-            raise RuntimeError(f"Remote pack extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
 
 def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
@@ -384,28 +431,10 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
             buf.clear()
         print(f"Uploaded resume results {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
 
-        extract_code = (
-            "import shutil, tarfile\n"
-            "from pathlib import Path\n"
-            f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
-            f"remote_tar = Path('/content') / {f'_ur_{slug}.tar.gz'!r}\n"
-            "with remote_tar.open('wb') as out:\n"
-            "    for c in chunks:\n"
-            "        out.write(c.read_bytes())\n"
-            "        c.unlink()\n"
-            f"drive_res = Path({drive_root!r}) / 'results'\n"
-            "drive_res.mkdir(parents=True, exist_ok=True)\n"
-            f"target = drive_res / {pack_name!r}\n"
-            "if target.exists():\n"
-            "    shutil.rmtree(target)\n"
-            "with tarfile.open(remote_tar, 'r:gz') as tf:\n"
-            "    tf.extractall(drive_res, filter='data')\n"
-            "remote_tar.unlink()\n"
-            "print('UPLOAD_RESULTS_OK', target, flush=True)\n"
+        extract_uploaded_chunks(
+            colab_bin, session, chunk_names, f"{Path(tmpdir).name}.tar.gz",
+            Path(drive_root) / "results", pack_name, "UPLOAD_RESULTS_OK",
         )
-        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
-        if "UPLOAD_RESULTS_OK" not in proc.stdout:
-            raise RuntimeError(f"Remote results extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
 
 def download_results_from_session(

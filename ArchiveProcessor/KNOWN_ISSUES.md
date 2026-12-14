@@ -30,6 +30,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - The CLI log recorded 404s for pack uploads through `asia-east1` and successful uploads at the same path through `asia-southeast1`. A fresh CPU runtime confirmed that `content/<file>` reaches `/content/<file>`. When the CLI reports this 404, the pack runner now sends the current and remaining chunks through the Python kernel and verifies each write before assembling the tar. (accepted: fixed by the Colab pack upload fallback)
 
+## FIXED (2026-12-14) — Colab upload extraction could lose its inputs on interruption
+
+- Pack and resume-results uploads keep their chunks until the archive is assembled. A failed extraction command retries once in the same runtime using the chunks, assembled archive, or completion record. Failing captured commands include bounded stdout and stderr tails with proxy tokens redacted. (accepted: fixed by the Colab extraction retry)
+
 ## FIXED (2026-12-13) — The capture soak targeted old phone app IDs
 
 - After the bundle ID rename, the Android soak still launched the legacy app on the emulator and the iPhone soak looked for the legacy app's data container. The Android runner now checks the APK package before launching the current app, and the iPhone runner reads the bundle ID from the installed build. [Verification record](../verification/evidence/capture/W50.rc3-capture-chaos-soak.md) (accepted: fixed by the W50.rc3-capture-chaos-soak replay)

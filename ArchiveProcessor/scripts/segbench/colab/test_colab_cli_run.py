@@ -130,6 +130,100 @@ raise SystemExit(0)
         self.assertTrue(any(c.startswith("exec ") and "run_pack_remote.py" in c for c in calls), calls)
         self.assertIn("stop -s as-demo-pack", calls)
 
+    def test_captured_exec_failure_includes_redacted_output_tails(self) -> None:
+        captured = subprocess.CalledProcessError(
+            7, ["fake-colab", "exec"],
+            output="stdout prefix\n" + "a" * 9000 + "\nFinished assembling\n",
+            stderr="stderr prefix\n" + "b" * 9000 + "\nProxy failed: colab-runtime-proxy-token=secret\n",
+        )
+        with patch.object(colab_cli_run, "run_cmd", side_effect=captured):
+            with self.assertRaises(subprocess.CalledProcessError) as failure:
+                colab_cli_run.exec_code("colab", "demo", "pass", capture=True)
+
+        self.assertEqual(failure.exception.returncode, 7)
+        self.assertEqual(failure.exception.cmd, captured.cmd)
+        stdout_tail, stderr_tail = str(failure.exception).split("\nColab stdout tail:\n")[1].split(
+            "\nColab stderr tail:\n"
+        )
+        self.assertTrue(stdout_tail.endswith("Finished assembling"))
+        self.assertTrue(stderr_tail.endswith("Proxy failed: colab-runtime-proxy-token=[redacted]"))
+        self.assertLessEqual(len(stdout_tail), 4096)
+        self.assertLessEqual(len(stderr_tail), 4096)
+
+    def test_pack_and_results_extraction_retry_without_reuploading(self) -> None:
+        results = self.dest / "results" / "demo-pack"
+        results.mkdir(parents=True)
+        payload = bytes(range(256)) * 8
+        (results / "data.bin").write_bytes(payload)
+        (self.pack_dir / "data.bin").write_bytes(payload)
+
+        for kind, upload in (("packs", colab_cli_run.upload_pack_to_session),
+                             ("results", colab_cli_run.upload_results_to_session)):
+            for interruption in ("assembly", "extraction", "acknowledgment", "missing chunk"):
+                with self.subTest(kind=kind, interruption=interruption):
+                    content = self.root / f"{kind}-{interruption}"
+                    target = content / "ArchiveSuite-Colab" / kind / "demo-pack"
+                    target.mkdir(parents=True)
+                    (target / "old.txt").touch()
+                    uploaded = []
+
+                    def upload_chunk(_bin, _session, chunk):
+                        remote_chunk = content / chunk.name
+                        if interruption != "missing chunk" or uploaded:
+                            remote_chunk.write_bytes(chunk.read_bytes())
+                        uploaded.append(remote_chunk)
+                        return True
+
+                    original_read_bytes = Path.read_bytes
+
+                    def read_chunk(path):
+                        if path == uploaded[1]:
+                            raise OSError("interrupted assembling second chunk")
+                        return original_read_bytes(path)
+
+                    def run_attempt(cmd, **_kwargs):
+                        first = run.call_count == 1
+                        code = Path(cmd[-1]).read_text().replace("Path('/content')", f"Path({str(content)!r})")
+                        output = io.StringIO()
+                        try:
+                            with contextlib.redirect_stdout(output), contextlib.ExitStack() as stack:
+                                if first and interruption == "assembly":
+                                    stack.enter_context(patch.object(Path, "read_bytes", read_chunk))
+                                if first and interruption == "extraction":
+                                    stack.enter_context(patch.object(tarfile.TarFile, "extractall",
+                                                                     side_effect=OSError("extract interrupted")))
+                                if not first and interruption == "acknowledgment":
+                                    stack.enter_context(patch.object(tarfile.TarFile, "extractall",
+                                                                     side_effect=AssertionError("extracted twice")))
+                                exec(code, {})
+                        except OSError as exc:
+                            raise subprocess.CalledProcessError(1, cmd, output.getvalue(), str(exc)) from exc
+                        if first and interruption == "acknowledgment":
+                            raise subprocess.CalledProcessError(1, cmd, stderr="Proxy disconnected")
+                        return subprocess.CompletedProcess(cmd, 0, output.getvalue(), "")
+
+                    with (
+                        patch.object(colab_cli_run, "CHUNK_BYTES", 128),
+                        patch.object(colab_cli_run, "upload_chunk_via_contents", side_effect=upload_chunk),
+                        patch.object(colab_cli_run, "run_cmd", side_effect=run_attempt) as run,
+                        patch.object(colab_cli_run.time, "sleep") as sleep,
+                    ):
+                        args = ("colab", "demo", self.dest, "demo-pack", str(content / "ArchiveSuite-Colab"))
+                        if interruption == "missing chunk":
+                            with self.assertRaisesRegex(subprocess.CalledProcessError, "Missing uploaded chunk"):
+                                upload(*args)
+                            self.assertTrue((target / "old.txt").is_file())
+                        else:
+                            upload(*args)
+                            self.assertEqual((target / "data.bin").read_bytes(), payload)
+                            self.assertFalse((target / "old.txt").exists())
+                            self.assertFalse(any(chunk.exists() for chunk in uploaded))
+                            self.assertEqual({p.suffix for p in content.iterdir() if p.is_file()}, {".state"})
+                        self.assertGreater(len(uploaded), 1)
+                        self.assertEqual(len(set(uploaded)), len(uploaded))
+                        self.assertEqual(run.call_count, 2)
+                        sleep.assert_called_once_with(2)
+
     def test_pack_upload_recovers_from_contents_404(self) -> None:
         payload = bytes(range(256)) * 12
         (self.pack_dir / "binary.dat").write_bytes(payload)
