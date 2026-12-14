@@ -239,6 +239,11 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   is much better. No new arm, prompt, route or training row takes it as input. Results already scored stay as they are. A set
   chosen by the ABBYY text (W46.date-image's unprinted-year documents: the year is not in the ABBYY text) says so
   where it is reported. Images already follow the JPEG-originals rule (2026-10-22).
+- ⛔ **Never foreground Apple Vision's capabilities or limits in any design decision (owner, 2026-12-14).** Apple Vision is
+  one optional local reader among many, never the lens through which UI controls, language/script pickers, defaults,
+  warnings, or workflows are shaped. Design for global historical scholarship across all languages, scripts, and periods,
+  and never let Apple Vision's supported language list or constraints dictate what options the app surfaces or how it
+  presents them.
 - ⛔ **Tier‑2 review, scratch‑only tests and no‑force git discipline all stand.** "No production data" means **no
   compatibility burden** — not less care, and it skips no gate.
 
