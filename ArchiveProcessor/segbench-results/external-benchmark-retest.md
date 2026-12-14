@@ -35,3 +35,51 @@ Both routes completed 40 subscription requests, one per page. GPT-6.2 Sol used t
 |:--|--:|--:|--:|--:|
 | `gpt-6.2-sol` | 2,321/2,611 | 0 | 290 | 31.8 s |
 | `gemini-4-hydrogen-low` | 2,611/2,611 | 0 | 0 | 16.7 s |
+
+## Slice 2 · KITAB-Bench Arabic OCR and layout · 2026-12-13
+
+Both subscription readers received the same 40 Arabic page images from Ahmed Heakl and colleagues’ KITAB-Bench release. The OCR task covered all 10 HistoricalBooks pages and 10 Hindawi book pages. The layout task used 20 BCE-Arabic-v1 pages drawn equally from the release’s tables and charts categories. [ACL 2025 paper](https://aclanthology.org/2025.findings-acl.1135/) · [Released datasets](https://huggingface.co/collections/ahmedheakl/kitab-bench-677dd5d88d5db344d5595b78) · [MIT license for benchmark code](https://github.com/mbzuai-oryx/KITAB-Bench/blob/main/LICENSE)
+
+### Whole-page transcription
+
+Each cell shows character error rate (CER) and word error rate (WER). Lower is better.
+
+| Sample | Retest pages | GPT-6.2 Sol Low | Gemini 4 Hydrogen Low | Published GPT-4o | Published Gemini 2.0 Flash |
+|:--|--:|--:|--:|--:|--:|
+| HistoricalBooks | 10 | 3.75% / 11.53% | 1.68% / 7.37% | 41% / 76% | 5% / 22% |
+| Hindawi | 10 | 1.15% / 3.26% | 61.37% / 62.16% | 34% / 56% | 1% / 4% |
+| Both sets, pooled | 20 | 1.80% / 5.53% | 46.34% / 47.09% | — | — |
+
+Both readers improved on the published error rates for the 10 HistoricalBooks pages. On Hindawi, Hydrogen returned six copyright-related refusals. All replies were scored as returned. On the four Hindawi pages both routes transcribed, Sol scored 1.89% CER and Hydrogen scored 1.21%. The matched four-page result describes those successful requests. The all-page result includes the effects of refusal. The Hindawi baseline covers all 200 pages, and the paper rounds results to whole percentages. [Published OCR results, Table 9](https://aclanthology.org/2025.findings-acl.1135.pdf#page=16)
+
+Across all 20 OCR pages, Sol’s pooled CER was 44.54 percentage points lower. The 95% page-bootstrap interval for Sol minus Hydrogen ran from −65.99 to −20.85 points, resampling within each OCR subset.
+
+### Layout detection
+
+Mean average precision (mAP) measures how well predicted region labels and boxes match the reference, ranking predictions by their reported confidence. The box-overlap threshold is 50% for mAP@50. The second metric averages thresholds from 50% to 95%, requiring tighter boxes at the upper end. Higher is better.
+
+| Reader | BCE pages | mAP@50 | mAP@50–95 |
+|:--|--:|--:|--:|
+| GPT-6.2 Sol Low | 20 | 70.98% | 51.59% |
+| Gemini 4 Hydrogen Low | 20 | 62.69% | 38.04% |
+| Published RT-DETR (Docling) | — | 75.0% | 56.6% |
+| Published Surya | — | 50.6% | 38.1% |
+| Published YOLO-DocLayNet (MinerU) | — | 47.0% | 36.9% |
+
+At 50% overlap, both scores fell between the published Surya and RT-DETR figures. The published comparison covers the wider BCE layout benchmark, so these comparisons are contextual. On the same 20 retest pages, both routes scored 80.20% AP at 50% overlap for the table class. Caption AP at the same overlap was 21.55% for Sol and 19.06% for Hydrogen. [Published layout results, Table 4](https://aclanthology.org/2025.findings-acl.1135.pdf#page=5)
+
+### Measurement card
+
+- **Truth and selection.** Used the authors’ released labels as supplied. Kept all HistoricalBooks pages. For Hindawi and each BCE category, took the 10 lowest SHA-256 ranks of the run ID, subset, and zero-based source row separated by colons. The BCE candidate pool was the first 100 released rows. OCR images came directly from the pinned parquet files. BCE images came from the dataset viewer for the pinned revision at published dimensions. Source revisions, image hashes, prompts, raw replies and offline replay scripts are in `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-external-retest-20261213-s2/`.
+- **OCR.** Sent the authors’ text extraction prompt with one full image per request. Their normalization removes diacritics and tatweel, folds selected letter variants and collapses whitespace. CER and WER sum edits within each set and divide by reference characters or words. The pooled row uses the same rule over the 20 OCR pages. This normalization cannot measure diacritic fidelity. [OCR evaluator](https://github.com/mbzuai-oryx/KITAB-Bench/tree/main/ocr-eval)
+- **Layout.** Sent each full page and asked for labeled boxes with confidence scores. Applied the released BCE label mapping and box deduplication, then scored using COCO box mAP. The sample had 194 reference boxes across seven classes, including 10 tables. The metric evaluates table locations. Cell content, internal table structure and PDF-to-Markdown conversion were outside this run. [BCE evaluator](https://github.com/mbzuai-oryx/KITAB-Bench/blob/main/layout-eval/rt_detr_bcelayout.py)
+- **Scope and uncertainty.** One response per model per page. Repeat-run variation and training overlap are unknown. The 40 external pages have their own results outside the frozen 895 totals.
+
+### Run record
+
+Each route completed 40 requests through its signed-in subscription. Sol used the Codex CLI at low effort with included-usage checks. Hydrogen used the Antigravity CLI at low effort with Gemini weekly usage checked before each batch. It was below 45% at every check. The run used $0 API spend, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions.
+
+| Route | OCR transcriptions | Layout replies parsed | Valid layout predictions | Median request |
+|:--|--:|--:|--:|--:|
+| `gpt-6.2-sol` | 20/20 | 20/20 | 122 | 5.9 s |
+| `gemini-4-hydrogen-low` | 14/20 | 20/20 | 122 | 9.8 s |
