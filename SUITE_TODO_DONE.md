@@ -22899,3 +22899,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261214-n27 — Freeze N27 K’iche’ and Spanish Popol Wuj manuscript [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
   Froze 40 folio sides of Newberry Ayer MS 1515 with a pinned Multepal transcription. Verified both hashes for all 760 extension pairs, preserved the 895-page baseline and 720 earlier extension rows byte for byte, and found no duplicate page in the corpus and pinned CHURRO-DS checks. Part 7 and World/Eras include N27. The freeze used 0 Colab compute units, $0 API spend and no Mac-heavy lock. [Freeze and overlap audit](execution-plans/items/W52.bench-lang-script-expand.md#n27-popol-wuj-manuscript-freeze--2026-12-14).
   <!-- /W52.bench-lang-script-expand-20261214-n27 -->
+
+- [x] **W52.bench-lang-script-expand-20261214-n27-sol — Score GPT-6.2 Sol on the Popol Wuj manuscript [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Exact GPT-6.2 Sol at low effort scored 89.64% NES and 68.45% word F1, with text on 40/40. Verified every cached request and reproduced the aggregate. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n27-gpt-6.2-sol.md).
+  <!-- /W52.bench-lang-script-expand-20261214-n27-sol -->

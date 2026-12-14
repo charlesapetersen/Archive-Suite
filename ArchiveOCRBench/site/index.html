@@ -41391,6 +41391,19 @@ true,
 "terms":0
 },
 {
+"stratum":"N27",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8964398011608157,
+"word_f1":0.6844518107938821,
+"chars_read":102303,
+"truth_chars":124418,
+"terms_found":0,
+"terms":0
+},
+{
 "stratum":"N7",
 "reader":"Apple Vision",
 "setting":"Japanese named",
@@ -57301,7 +57314,7 @@ true,
 {
 "id":"N27",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mesoamerica",
 "region_label":"Mesoamerica",
 "era":"1500_1750",
@@ -57323,10 +57336,13 @@ true,
 "lat":14.94,
 "x":244.33,
 "y":202.79,
-"best_cloud":null,
+"best_cloud":{
+"nes":89.64,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
 "best_local":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"The reference reads the K\u2019iche\u2019 column first, then the historical Spanish column. The manuscript and transcription are publicly available."
 }
 ],
@@ -57339,7 +57355,7 @@ true,
 "local_ready":10,
 "cloud_leads":5,
 "both_struggle":6,
-"awaiting_local":12
+"awaiting_local":13
 }
 }
 },
