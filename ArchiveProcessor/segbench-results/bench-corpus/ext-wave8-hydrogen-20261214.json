@@ -1,0 +1,185 @@
+{
+  "report": "bench-corpus/ext-wave8-hydrogen-20261214.md",
+  "rows": [
+    {
+      "stratum": "L13",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Whole scan, panel prompt",
+      "pages": 40,
+      "with_text": 39,
+      "nes": 0.9501845963120346,
+      "nes_answered": 0.974548303909779,
+      "word_f1": 0.9260323500613044,
+      "cer": 0.05002623814567564,
+      "nes_ci95": [
+        0.8970789916768601,
+        0.9795079900945283
+      ],
+      "chars_read": 64449,
+      "truth_chars": 78510,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 39,
+      "status_counts": {
+        "ok": 39,
+        "punctuation_only": 1
+      }
+    },
+    {
+      "stratum": "L15",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Whole scan, panel prompt",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.6426155578676295,
+      "nes_answered": 0.6426155578676295,
+      "word_f1": 0.5877625806605016,
+      "cer": 0.37994236119285524,
+      "nes_ci95": [
+        0.5964022886391944,
+        0.689018182686129
+      ],
+      "chars_read": 84718,
+      "truth_chars": 100053,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      }
+    },
+    {
+      "stratum": "N15",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Whole scan, panel prompt",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.21401613757211183,
+      "nes_answered": 0.21401613757211183,
+      "word_f1": 0.015543026099735133,
+      "cer": 0.8288912743408804,
+      "nes_ci95": [
+        0.1696999523885741,
+        0.2592663615945035
+      ],
+      "chars_read": 18348,
+      "truth_chars": 28786,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 29,
+      "status_counts": {
+        "ok": 40
+      }
+    }
+  ],
+  "baselines": {
+    "L13": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "ok": 40,
+        "nes": 0.9752508771166358,
+        "word_f1": 0.949452914276631
+      }
+    },
+    "L15": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "ok": 40,
+        "nes": 0.6991314270531244,
+        "word_f1": 0.6588840900013341
+      }
+    },
+    "N15": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "ok": 40,
+        "nes": 0.09424539747003015,
+        "word_f1": 0.002797156598488452
+      }
+    }
+  },
+  "hydrogen_minus_baseline_nes": {
+    "L13": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "delta": -0.025066280804601337,
+        "p": 0.0968903109689031,
+        "lo": -0.07424712741109227,
+        "hi": -1.8594790810130825e-05
+      }
+    },
+    "L15": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "delta": -0.05651586918549488,
+        "p": 0.023697630236976304,
+        "lo": -0.1010764237840696,
+        "hi": -0.007506249937259579
+      }
+    },
+    "N15": {
+      "GPT-6.2 Sol (Codex subscription)": {
+        "n": 40,
+        "delta": 0.11977074010208169,
+        "p": 9.999000099990002e-05,
+        "lo": 0.0751196004690429,
+        "hi": 0.16448122663219372
+      }
+    }
+  },
+  "layout_groups": {
+    "L13": {
+      "Scientific periodical prose": {
+        "pages": 32,
+        "nes": {
+          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.9501386286365805,
+          "GPT-6.2 Sol (Codex subscription)": 0.981487020472878
+        }
+      },
+      "Scientific periodical with tables": {
+        "pages": 8,
+        "nes": {
+          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.9503684670138508,
+          "GPT-6.2 Sol (Codex subscription)": 0.9503063036916674
+        }
+      }
+    }
+  },
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 120,
+  "selected_manifest_sha256": "eec188f2a90b0443186bb2e581f69e45e9373aef1154554cb1fe2d040eb013ee",
+  "scoring": {
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52,
+    "baseline_input": "Committed per-page Sol scores matched by frozen page ID"
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 121,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 1,
+    "final_collection_after_pilot_s": 820.5,
+    "median_request_s": 13.06,
+    "sum_successful_request_s": 1645.874,
+    "peak_observed_weekly_used": 0.6146680414676666,
+    "quota_checks": 42,
+    "output_tokens": 184322,
+    "quota_start": {
+      "weekly": 0.40174180269241333,
+      "5h": 0.784258246421814
+    },
+    "quota_end": {
+      "weekly": 0.3898410201072693,
+      "5h": 0.7391070127487183
+    }
+  }
+}

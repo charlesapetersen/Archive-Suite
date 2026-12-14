@@ -41810,6 +41810,76 @@
     "status_counts": {
      "ok": 40
     }
+   },
+   {
+    "stratum": "L13",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.9501845963120346,
+    "nes_answered": 0.974548303909779,
+    "word_f1": 0.9260323500613044,
+    "cer": 0.05002623814567564,
+    "nes_ci95": [
+     0.8970789916768601,
+     0.9795079900945283
+    ],
+    "chars_read": 64449,
+    "truth_chars": 78510,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 39,
+    "status_counts": {
+     "ok": 39,
+     "punctuation_only": 1
+    }
+   },
+   {
+    "stratum": "L15",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.6426155578676295,
+    "nes_answered": 0.6426155578676295,
+    "word_f1": 0.5877625806605016,
+    "cer": 0.37994236119285524,
+    "nes_ci95": [
+     0.5964022886391944,
+     0.689018182686129
+    ],
+    "chars_read": 84718,
+    "truth_chars": 100053,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "N15",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.21401613757211183,
+    "nes_answered": 0.21401613757211183,
+    "word_f1": 0.015543026099735133,
+    "cer": 0.8288912743408804,
+    "nes_ci95": [
+     0.1696999523885741,
+     0.2592663615945035
+    ],
+    "chars_read": 18348,
+    "truth_chars": 28786,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 29,
+    "status_counts": {
+     "ok": 40
+    }
    }
   ],
   "specialists": [
@@ -57499,8 +57569,8 @@
      "x": 500.01,
      "y": 214.52,
      "best_cloud": {
-      "nes": 9.42,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "nes": 21.4,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": null,
      "cloud_local_gap": null,

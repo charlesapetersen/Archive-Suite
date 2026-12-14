@@ -324,8 +324,23 @@ class PublicPageTests(unittest.TestCase):
             [("1912", "Chinese", "Traditional Chinese", "Gazette prose", 32),
              ("1912", "Chinese", "Traditional Chinese", "Gazette tables", 8)],
         )
+        buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
+        self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
+                          buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
+                         (40, "extension", "south_america", "1750_1900", "print", ["AR"]))
+        self.assertEqual(buenos_aires["place"], "Buenos Aires, Argentina")
+        parish = next(row for row in world_era["items"] if row["id"] == "L15")
+        self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
+                          parish["countries"], parish["place"]),
+                         (40, "extension", "northern_europe", "1500_1750", "handwriting",
+                          ["DK"], "Ål parish, Oksbøl, Denmark"))
+        ajami = next(row for row in world_era["items"] if row["id"] == "N15")
+        self.assertEqual((ajami["pages"], ajami["corpus"], ajami["region"], ajami["era"],
+                          ajami["medium"], ajami["countries"], ajami["place"]),
+                         (40, "extension", "west_africa", "1900_present", "handwriting",
+                          ["NG"], "Northern Nigeria (Zaria)"))
         extension_scores = self.global_public["public_corpus"]["extension_scores"]
-        for item in (thai, estrangelo, javanese, gazette):
+        for item in (thai, estrangelo, javanese, gazette, buenos_aires, parish, ajami):
             with self.subTest(stratum=item["id"]):
                 scores = [row for row in extension_scores
                           if row["stratum"] == item["id"] and "subscription" in row["reader"].lower()]
@@ -334,33 +349,6 @@ class PublicPageTests(unittest.TestCase):
                 self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
                 best_nes = round(100 * max(row["nes"] for row in scores), 2)
                 self.assertGreaterEqual(item["best_cloud"]["nes"], best_nes)
-        buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
-        self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
-                          buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
-                         (40, "extension", "south_america", "1750_1900", "print", ["AR"]))
-        self.assertEqual(buenos_aires["place"], "Buenos Aires, Argentina")
-        buenos_aires_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                                if row["stratum"] == "L13" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(buenos_aires_sol["pages"], 40)
-        self.assertGreaterEqual(buenos_aires["best_cloud"]["nes"], round(100 * buenos_aires_sol["nes"], 2))
-        parish = next(row for row in world_era["items"] if row["id"] == "L15")
-        self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
-                          parish["countries"], parish["place"]),
-                         (40, "extension", "northern_europe", "1500_1750", "handwriting",
-                          ["DK"], "Ål parish, Oksbøl, Denmark"))
-        parish_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                          if row["stratum"] == "L15" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(parish_sol["pages"], 40)
-        self.assertGreaterEqual(parish["best_cloud"]["nes"], round(100 * parish_sol["nes"], 2))
-        ajami = next(row for row in world_era["items"] if row["id"] == "N15")
-        self.assertEqual((ajami["pages"], ajami["corpus"], ajami["region"], ajami["era"],
-                          ajami["medium"], ajami["countries"], ajami["place"]),
-                         (40, "extension", "west_africa", "1900_present", "handwriting",
-                          ["NG"], "Northern Nigeria (Zaria)"))
-        ajami_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                         if row["stratum"] == "N15" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(ajami_sol["pages"], 40)
-        self.assertGreaterEqual(ajami["best_cloud"]["nes"], round(100 * ajami_sol["nes"], 2))
         indonesian = next(row for row in world_era["items"] if row["id"] == "E16")
         self.assertEqual((indonesian["pages"], indonesian["corpus"], indonesian["region"],
                           indonesian["era"], indonesian["medium"], indonesian["countries"], indonesian["place"]),
