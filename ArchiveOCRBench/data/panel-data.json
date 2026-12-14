@@ -40170,6 +40170,19 @@
     "terms": 0
    },
    {
+    "stratum": "E8",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9732556137944204,
+    "word_f1": 0.9550936828904154,
+    "chars_read": 32866,
+    "truth_chars": 38482,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
     "stratum": "E9",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
