@@ -256,6 +256,34 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e9_wikisource_hebrew.py "$e9_in
 Combine the E9 draw with the other frozen draw rows before running `sample.py keep-extension`
 to verify the reconstructed pairs against the manifest.
 
+### N9 · Historical Korean books, c. 1897–1923
+
+N9 has 40 Korean-primary benchmark scans from four public-domain printed books. Ten are two-page
+woodblock spreads and 30 are single pages. The script tags use ISO 15924 `Hang` for Hangul and
+`Kore` for mixed Hangul–Hanja in the reference. Every scan has a pinned Korean Wikisource
+revision with second-proofreader validation. Credit the contributors under CC BY-SA 4.0.
+[N9 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#n9-historical-korean-print-freeze--2026-12-13).
+
+The kept PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/N9/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs and DjVu files, revision receipts and
+overlap audits are in `bench-corpus/extension-v1/sources/N9/`.
+
+To reconstruct N9, save the four facsimiles from the audit as `<book-key>.pdf` or
+`<book-key>.djvu`, using the keys and extensions in
+[`n9_wikisource_korean.py`](../../scripts/segbench/corpus/n9_wikisource_korean.py). Fetch each
+pinned revision using the Korean Wikisource API with
+`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2&revids=<revision>`.
+Save the returned page object with its `title` and single `revisions` entry as
+`<page_id>.wiki.json`, for example `kyemong-006.wiki.json`. With Poppler 26.07.0,
+DjVuLibre 3.5.30, Pillow 13.0.0 and mwparserfromhell 0.7.3, run
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n9_wikisource_korean.py "$n9_inputs" "$n9_derived"
+```
+
+Combine the N9 draw with the other frozen draw rows before running `sample.py keep-extension`
+to verify the reconstructed pairs against the manifest.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.

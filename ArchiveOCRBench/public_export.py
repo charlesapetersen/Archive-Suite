@@ -39,7 +39,7 @@ STRATA = {
 SCRIPTS = {
     "Latn": "Latin", "Arab": "Arabic", "Cyrl": "Cyrillic", "Grek": "Greek",
     "Hebr": "Hebrew", "Hans": "Chinese", "Hant": "Traditional Chinese", "Deva": "Devanagari",
-    "Jpan": "Japanese", "Hang": "Hangul", "Hani": "Han characters",
+    "Jpan": "Japanese", "Hang": "Hangul", "Kore": "Hangul–Hanja", "Hani": "Han characters",
 }
 
 

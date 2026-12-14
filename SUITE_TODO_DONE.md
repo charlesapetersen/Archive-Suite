@@ -22722,3 +22722,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-e9 — Freeze E9 Hebrew print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · Completed 2026-12-13 (this commit).
   Froze 40 Hebrew-primary book pages from 1820–1926 for Priority 2A Wave 2, including seven bilingual leaves with validated Hebrew and German Wikisource references. Verified the cached hashes and checked 23,541 CHURRO-DS transcriptions and 180 dev/test images with zero page matches. The [E9 audit](execution-plans/items/W52.bench-lang-script-expand.md#e9-hebrew-print-freeze--2026-12-13) records attribution, reading order and overlap coverage. No model or Colab use.
   <!-- /W52.bench-lang-script-expand-20261213-e9 -->
+
+- [x] **W52.bench-lang-script-expand-20261213-n9 — Freeze N9 historical Korean print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · Completed 2026-12-13 (this commit).
+  Froze 40 public-domain Korean book scans with validated Wikisource references, completing the 160-page Priority 2A Wave 2 corpus. Verified all cached checksums and checked 8,441 CHURRO-DS transcriptions and 300 dev/test images with zero page matches. The [N9 audit](execution-plans/items/W52.bench-lang-script-expand.md#n9-historical-korean-print-freeze--2026-12-13) records rights, reading order and overlap coverage. No model or Colab use.
+  <!-- /W52.bench-lang-script-expand-20261213-n9 -->
