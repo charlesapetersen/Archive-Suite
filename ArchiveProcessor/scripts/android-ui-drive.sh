@@ -432,8 +432,11 @@ case "${1:-all}" in
         require_emulator; pair "$2"; unset PAIR_TOKEN;;
   switch-to-cable) IFS= read -r PAIR_TOKEN || die "LAN token missing on stdin"; validate_lan_token "$PAIR_TOKEN"
         require_emulator
-        tap_text "Re-pair with a Mac"
-        for _ in 1 2 3 4 5; do center_of "Re-pair with a Mac?" >/dev/null && break; sleep 1; done
+        for _ in 1 2 3; do
+          tap_text "Re-pair with a Mac"
+          center_of "Re-pair with a Mac?" >/dev/null && break
+          sleep 1
+        done
         center_of "Re-pair with a Mac?" >/dev/null || die "element not found: Re-pair with a Mac?"
         tap_text_last "Re-pair"
         "$ADB" -s "$EMU_SERIAL" reverse "tcp:$2" "tcp:$2" || die "scratch cable tunnel failed"
