@@ -183,6 +183,13 @@
       "precision": "regional_anchor",
       "basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888"
     },
+    "E12": {
+      "lon": 118.7969,
+      "lat": 32.0603,
+      "place": "Nanjing, China",
+      "precision": "provenance",
+      "basis": "The Provisional Government of the Republic of China issued these gazettes in Nanjing. The draw uses issues 1, 2, 11 and 16 from the Legislative Yuan facsimiles."
+    },
     "E13": {
       "lon": 139.76,
       "lat": 35.68,

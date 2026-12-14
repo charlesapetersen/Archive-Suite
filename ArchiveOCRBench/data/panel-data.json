@@ -39876,6 +39876,22 @@
     "pages": 13
    },
    {
+    "stratum": "E12",
+    "language": "Chinese",
+    "script": "Hant",
+    "era": "1912",
+    "kind": "Gazette prose",
+    "pages": 32
+   },
+   {
+    "stratum": "E12",
+    "language": "Chinese",
+    "script": "Hant",
+    "era": "1912",
+    "kind": "Gazette tables",
+    "pages": 8
+   },
+   {
     "stratum": "E13",
     "language": "Japanese",
     "script": "Jpan",
@@ -40396,6 +40412,19 @@
     "word_f1": 0.9550528661908402,
     "chars_read": 13727,
     "truth_chars": 15664,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "E12",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8289468239331583,
+    "word_f1": 0.9664424405625285,
+    "chars_read": 11416,
+    "truth_chars": 13133,
     "terms_found": 0,
     "terms": 0
    },
@@ -56575,6 +56604,40 @@
      "note": "Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split."
     },
     {
+     "id": "E12",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1912",
+     "script": "Traditional Han",
+     "languages": "Chinese",
+     "kind": "Republican government gazette",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 40,
+     "countries": [
+      "CN"
+     ],
+     "place": "Nanjing, China",
+     "place_precision": "provenance",
+     "place_basis": "The Provisional Government of the Republic of China issued these gazettes in Nanjing. The draw uses issues 1, 2, 11 and 16 from the Legislative Yuan facsimiles.",
+     "lon": 118.7969,
+     "lat": 32.0603,
+     "x": 775.33,
+     "y": 150.95,
+     "best_cloud": {
+      "nes": 82.89,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Four Nanjing issues contain vertical declarations, telegrams and eight full-page tables. Sol scored 85.25% sequence similarity on prose and 73.47% on tables, with about 97% token overlap in both groups."
+    },
+    {
      "id": "E13",
      "corpus": "extension",
      "status": "scored",
@@ -57172,15 +57235,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 42,
-    "captured_pages": 1975,
+    "captured_strata": 43,
+    "captured_pages": 2015,
     "frozen_pages": 895,
-    "extension_pages": 1080,
+    "extension_pages": 1120,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 11,
-    "awaiting_local": 15
+    "awaiting_local": 16
    }
   }
  },

@@ -206,7 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_000)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_120)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_015)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -318,6 +319,23 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "N25" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(javanese_sol["pages"], 40)
         self.assertEqual(javanese["best_cloud"]["nes"], round(100 * javanese_sol["nes"], 2))
+        gazette = next(row for row in world_era["items"] if row["id"] == "E12")
+        self.assertEqual((gazette["pages"], gazette["corpus"], gazette["region"],
+                          gazette["era"], gazette["medium"], gazette["countries"]),
+                         (40, "extension", "east_asia", "1900_present", "newspaper", ["CN"]))
+        self.assertEqual(gazette["place"], "Nanjing, China")
+        gazette_coverage = [row for row in self.global_public["public_corpus"]["extension_coverage"]
+                            if row["stratum"] == "E12"]
+        self.assertEqual(
+            sorted((row["era"], row["language"], row["script"], row["kind"], row["pages"])
+                   for row in gazette_coverage),
+            [("1912", "Chinese", "Traditional Chinese", "Gazette prose", 32),
+             ("1912", "Chinese", "Traditional Chinese", "Gazette tables", 8)],
+        )
+        gazette_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                           if row["stratum"] == "E12" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(gazette_sol["pages"], 40)
+        self.assertGreaterEqual(gazette["best_cloud"]["nes"], round(100 * gazette_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

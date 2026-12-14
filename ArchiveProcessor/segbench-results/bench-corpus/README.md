@@ -856,3 +856,37 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n25_javanese_print.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n25-javanese-print-freeze--2026-12-14).
+
+### E12 · Nanjing Provisional Government Gazette, 1912
+
+E12 uses ten scans each from issues 1, 2, 11 and 16 of the Nanjing
+Provisional Government Gazette (臨時政府公報). It includes handwritten
+columns reproduced in the first issue, typeset declarations and telegrams,
+and eight full-page tables from issue 16. The original official gazettes
+and their mechanical facsimiles are public domain. The 40 page references
+are credited to Chinese Wikisource contributors at their pinned revisions
+under CC BY-SA 4.0. Ten are validated and thirty are proofread.
+[Commons rights record](https://commons.wikimedia.org/wiki/Category:PD-ROC-Provisional_Government_Gazette) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+The local receipt folder is
+`~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-e12/source-receipts/`.
+It holds the four PDFs, Commons metadata, the draw in `editions.json`, and
+`reference-revisions.json`, keyed by Wikisource revision ID with the source
+page title and wikitext in each entry. The manifest pins the same Commons
+revisions, PDF digests, PDF page numbers and Wikisource revisions. Retrieve
+wikitext with the MediaWiki revisions API using `rvprop=ids|content` and
+`rvslots=main` if reconstructing without the receipts.
+
+Use Poppler 26.07.0, Pillow and mwparserfromhell 0.7.2. Reconstruction renders
+the complete scans at 1,900 pixels on the long side, retains Wikisource's
+text sequence, editorial punctuation and table order, and adds printed
+running titles and folios from the scans. It expands visible template
+text and drops Wiki formatting and editorial notes.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e12_republican_gazette.py \
+  "$e12_source" "$e12_output"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e12-republican-chinese-gazette-freeze--2026-12-14).
