@@ -39868,6 +39868,94 @@
     "pages": 20
    },
    {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1934",
+    "kind": "Negative-image typescript copies",
+    "pages": 4
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1934\u20131942",
+    "kind": "Annotated archival typescripts",
+    "pages": 1
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1934\u20131942",
+    "kind": "Degraded archival typescripts",
+    "pages": 3
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1937",
+    "kind": "Degraded archival typescripts",
+    "pages": 3
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1963",
+    "kind": "Degraded government typescripts",
+    "pages": 7
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1967",
+    "kind": "Degraded government typescripts",
+    "pages": 10
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1970",
+    "kind": "Degraded government typescripts",
+    "pages": 2
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1971",
+    "kind": "Annotated government typescripts",
+    "pages": 1
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1977",
+    "kind": "Government typescript indexes",
+    "pages": 3
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1977",
+    "kind": "Government typescript tables",
+    "pages": 2
+   },
+   {
+    "stratum": "E3",
+    "language": "English",
+    "script": "Latn",
+    "era": "1979",
+    "kind": "Degraded government typescripts",
+    "pages": 4
+   },
+   {
     "stratum": "E4",
     "language": "French",
     "script": "Latn",
@@ -54790,8 +54878,8 @@
      "label": "1750\u20131900 (18th\u201319th c.)"
     },
     {
-     "id": "1900_1960",
-     "label": "1900\u20131960 (20th c.)"
+     "id": "1900_1999",
+     "label": "1900\u20131999 (20th c.)"
     }
    ],
    "items": [
@@ -54862,8 +54950,8 @@
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
      "period_detail": "1900\u20131960",
      "script": "Latin",
      "languages": "English",
@@ -55211,8 +55299,8 @@
      "status": "scored",
      "region": "east_asia",
      "region_label": "East Asia",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
      "period_detail": "Modern (36/40)",
      "script": "Chinese",
      "languages": "Chinese",
@@ -55322,27 +55410,25 @@
     },
     {
      "id": "E3",
-     "corpus": "gap",
-     "status": "gap",
+     "corpus": "extension",
+     "status": "frozen_unscored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
-     "period_detail": "20th century",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
+     "period_detail": "1934\u20131979",
      "script": "Latin",
      "languages": "English",
-     "kind": "Degraded carbon typescripts & forms",
-     "pages": 0,
+     "kind": "Degraded archival and government typescripts",
+     "pages": 40,
      "countries": [
-      "US",
-      "GB",
-      "CA"
+      "US"
      ],
      "best_cloud": null,
      "best_local": null,
      "cloud_local_gap": null,
-     "verdict": "gap",
-     "note": "Planned extension stratum."
+     "verdict": "frozen_unscored",
+     "note": "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."
     },
     {
      "id": "E4",
@@ -55403,8 +55489,8 @@
      "status": "scored",
      "region": "mena",
      "region_label": "Middle East & North Africa",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
      "period_detail": "1915\u20131926",
      "script": "Arabic",
      "languages": "Arabic",
@@ -55645,8 +55731,8 @@
      "status": "scored",
      "region": "south_asia",
      "region_label": "South Asia",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
      "period_detail": "Around 1900",
      "script": "Arabic (Nastaliq)",
      "languages": "Urdu",
@@ -55698,8 +55784,8 @@
      "status": "scored",
      "region": "se_asia_other",
      "region_label": "Southeast Asia & Other",
-     "era": "1900_1960",
-     "era_label": "1900\u20131960 (20th c.)",
+     "era": "1900_1999",
+     "era_label": "1900\u20131999 (20th c.)",
      "period_detail": "1925 and 1930",
      "script": "Latin (Qu\u1ed1c ng\u1eef)",
      "languages": "Vietnamese",
@@ -55747,11 +55833,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 31,
-    "captured_pages": 1535,
+    "captured_strata": 32,
+    "captured_pages": 1575,
     "frozen_pages": 895,
-    "extension_pages": 640,
-    "open_gaps": 2,
+    "extension_pages": 680,
+    "open_gaps": 1,
     "local_ready": 10,
     "cloud_leads": 5,
     "both_struggle": 6,

@@ -2114,7 +2114,7 @@ def build_world_era(built: dict) -> dict:
         {"id": "pre1500", "label": "Pre-1500 (Medieval)"},
         {"id": "1500_1750", "label": "1500–1750 (Early Modern)"},
         {"id": "1750_1900", "label": "1750–1900 (18th–19th c.)"},
-        {"id": "1900_1960", "label": "1900–1960 (20th c.)"},
+        {"id": "1900_1999", "label": "1900–1999 (20th c.)"},
     ]
     region_labels = {r["id"]: r["label"] for r in regions}
     era_labels = {e["id"]: e["label"] for e in eras}
@@ -2124,7 +2124,7 @@ def build_world_era(built: dict) -> dict:
     catalogue = {
         "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
         "L2": ("west_europe_americas", "1750_1900", "1700–1850", "Latin", "English", "Handwritten manuscripts", "frozen_895", ""),
-        "L3": ("west_europe_americas", "1900_1960", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
+        "L3": ("west_europe_americas", "1900_1999", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
         "L4": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English / European", "Ledgers, forms & tables", "frozen_895", "Flat-text NES does not score table cell alignment."),
         "L5": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Dutch & Romance", "Medieval archival hands", "frozen_895", ""),
         "L6": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Kurrent)", "German", "Kurrent & secretary hands", "frozen_895", ""),
@@ -2135,14 +2135,14 @@ def build_world_era(built: dict) -> dict:
         "N2": ("central_eastern_europe", "1500_1750", "Early 1700s", "Cyrillic", "Russian", "Handwritten manuscripts", "frozen_895", ""),
         "N3": ("central_eastern_europe", "1500_1750", "c. 1500", "Greek", "Greek", "Minuscule handwriting", "frozen_895", ""),
         "N4": ("mena", "pre1500", "1207–1482", "Hebrew", "Hebrew", "Medieval book hands", "frozen_895", "Reference omits marginalia and vowel points; second score without marks is fairer."),
-        "N5": ("east_asia", "1900_1960", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
+        "N5": ("east_asia", "1900_1999", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
         "E1": ("west_europe_americas", "1500_1750", "1623", "Latin", "English", "Early Modern letterpress (long s)", "extension", ""),
         "E2": ("west_europe_americas", "1750_1900", "1792–1818", "Latin", "English", "18th–19th c. letterpress books", "extension", ""),
-        "E3": ("west_europe_americas", "1900_1960", "20th century", "Latin", "English", "Degraded carbon typescripts & forms", "gap", "Planned extension stratum."),
+        "E3": ("west_europe_americas", "1900_1999", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
         "E4": ("west_europe_americas", "1750_1900", "1789–1904", "Latin", "French & Italian", "Printed pamphlets, journals & novels", "extension", ""),
         "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", ""),
-        "E6": ("mena", "1900_1960", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
+        "E6": ("mena", "1900_1999", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
         "E7": ("central_eastern_europe", "1750_1900", "1893–1908", "Cyrillic", "Russian", "Pre-reform printed books & pamphlets", "extension", ""),
         "E8": ("central_eastern_europe", "1750_1900", "1899–1927", "Greek", "Greek", "Polytonic printed books", "extension", ""),
         "E9": ("mena", "1750_1900", "1820–1926", "Hebrew", "Hebrew", "Printed books (1–2 columns)", "extension", ""),
@@ -2151,9 +2151,9 @@ def build_world_era(built: dict) -> dict:
         "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
         "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
         "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
-        "N10": ("south_asia", "1900_1960", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
+        "N10": ("south_asia", "1900_1999", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
         "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
-        "N12": ("se_asia_other", "1900_1960", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
+        "N12": ("se_asia_other", "1900_1999", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
         "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
     }
 
@@ -2235,7 +2235,7 @@ def build_world_era(built: dict) -> dict:
         "N6": ["IN", "NP"],
         "E1": ["GB"],
         "E2": ["GB", "US"],
-        "E3": ["US", "GB", "CA"],
+        "E3": ["US"],
         "E4": ["FR", "IT"],
         "E5": ["DE", "AT", "CH"],
         "E6": ["EG", "LB", "SY", "IQ", "MA", "TN"],

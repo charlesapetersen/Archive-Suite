@@ -156,6 +156,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inp
 Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
 verify the reconstructed assets against the manifest hashes.
 
+### E3 · Degraded English typescripts, 1934–1979
+
+E3 contains 11 Archive of American Folk-Song pages and 29 Law Library of Congress
+pages. The sample includes negative-image fieldwork report copies, weak and
+uneven type, fading, paper texture, pencilled edits, and government tables and
+indexes. The archive pages come from the [Lomax Papers and their rights statement](https://www.loc.gov/collections/john-a-lomax-and-alan-lomax-papers/about-this-collection/rights-and-access/).
+The sample uses public-domain fieldwork and official archive records. The
+[Law Library rights statement](https://www.loc.gov/collections/publications-of-the-law-library-of-congress/about-this-collection/rights-and-access/)
+identifies its federal works as public domain in the United States and makes them
+available under CC0 1.0. The [Lomax dataset](https://www.loc.gov/item/2022482299/)
+and [Legal Reports dataset](https://www.loc.gov/item/2023446314) credit the
+By the People volunteers, who released the reviewed transcriptions into the
+public domain.
+
+To reconstruct a pair, use the dataset number before the slash in `collection`
+to choose the ZIP below. Find the CSV row where `Asset` equals `page_id`. Its
+`ItemId` identifies the catalogue record and its `DownloadUrl` supplies the full-size
+JPEG. Apply `src_btp.truth` to `Transcription` and save the result as UTF-8 with
+no final newline. On the two `Government typescript tables` pages, also replace
+each run of underscores and each pipe with a space, trim trailing whitespace
+from each line, and strip outer whitespace. The references use the volunteers'
+reading order and preserve visible footnotes and readable edits as transcribed.
+The table pages supply text for OCR scoring. Cell geometry would require its own
+reference. The originals and prepared references live under
+`bench-corpus/extension-v1/sources/E3` in the bench cache, and the hash-verified
+pairs are under `bench-corpus/extension-v1/kept/E3`.
+
+| Source export | SHA-256 |
+|---|---|
+| [2022482299.zip](https://tile.loc.gov/storage-services/master/gdc/gdcdatasets/2022482299/2022482299.zip) | `d7044d9802c7c341cb3543d4b5ccfdbe064ecb3d2896bf7472a195a1e1f47be9` |
+| [2023446314.zip](https://tile.loc.gov/storage-services/master/gdc/gdcdatasets/2023446314/2023446314.zip) | `308aaec4743af46a06e2f1f6391f924542420d33cdae4fd98c132afaa479be77` |
+
 ### E4 · French and Italian print, 1789–1904
 
 E4 contains 20 French pages from a 1789 political pamphlet and a 1904 novel, and 20 Italian

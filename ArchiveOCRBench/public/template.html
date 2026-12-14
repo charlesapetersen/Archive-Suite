@@ -537,7 +537,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
           <div class="we-slider-box">
             <div class="we-slider-head">
               <strong>Time period</strong>
-              <span id="we-era-readout">All eras (Medieval – 1960)</span>
+              <span id="we-era-readout">All eras (Medieval – 1999)</span>
             </div>
             <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter world map by historical era">
             <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
@@ -1532,11 +1532,11 @@ const worldEra = corpus.world_era;
 let weRegion = "all", weEra = "all", weStatus = "all", weSelected = null, weCountry = null, weCountryName = null;
 let weMetric = "cloud", weByIso = new Map();
 const weEraStops = [
-  {id: "all", label: "All eras", full: "All eras (Medieval – 1960)"},
+  {id: "all", label: "All eras", full: "All eras (Medieval – 1999)"},
   {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
   {id: "1500_1750", label: "1500–1750", full: "1500–1750 (Early Modern)"},
   {id: "1750_1900", label: "1750–1900", full: "1750–1900 (18th–19th c.)"},
-  {id: "1900_1960", label: "1900–1960", full: "1900–1960 (20th c.)"},
+  {id: "1900_1999", label: "1900–1999", full: "1900–1999 (20th c.)"},
 ];
 const weMetrics = [
   {id: "cloud", label: "Best Cloud / Frontier"},
