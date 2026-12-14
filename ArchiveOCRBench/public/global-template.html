@@ -289,15 +289,18 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; font-family: var(--sans); }
 .we-control-label { font: 700 .74rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-right: .2rem; }
 
-.we-world-svg .wcountry { fill: #e6dfd2; stroke: rgba(120,110,95,.18); stroke-width: .55; cursor: default; pointer-events: none; }
-[data-theme="dark"] .we-world-svg .wcountry { fill: #302c27; stroke: rgba(237,228,213,.12); }
+.we-land-path { fill: #e6dfd2; stroke: rgba(90,80,68,.38); stroke-width: .7; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-land-path { fill: #302c27; stroke: rgba(237,228,213,.22); }
+.we-hist-border { fill: none; stroke: rgba(130,85,50,.42); stroke-width: .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-hist-border { stroke: rgba(224,170,120,.32); }
 .we-map-wrap { cursor: grab; user-select: none; }
 .we-map-wrap.is-dragging { cursor: grabbing; }
-.we-zoom-bar { position: absolute; top: 10px; right: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--tan); border: 1px solid var(--dark-tan); font: 600 .75rem/1 var(--mono); }
-.we-zoom-bar button { border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); padding: 3px 7px; font: 700 .8rem/1 var(--sans); min-width: 26px; }
+.we-zoom-bar { position: absolute; top: 10px; right: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; background: var(--tan); border: 1px solid var(--dark-tan); font: 600 .75rem/1 var(--mono); white-space: nowrap; }
+.we-zoom-bar button { flex: none; border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); padding: 3px 8px; font: 700 .78rem/1 var(--sans); }
 .we-zoom-bar button:hover:not(:disabled) { border-color: var(--orange); color: var(--accent-ink); }
 .we-zoom-bar button:disabled { opacity: .4; cursor: default; }
 .we-zoom-lvl { padding: 0 4px; color: var(--dim); min-width: 34px; text-align: center; }
+.we-basemap-caption { margin-top: .45rem; font: 600 .8rem/1.35 var(--sans); color: var(--dim); }
 .we-locus { cursor: pointer; stroke: #242424; stroke-width: 1.1; transition: opacity .15s ease; }
 [data-theme="dark"] .we-locus { stroke: #f6f2eb; }
 .we-locus:hover { stroke: var(--orange); stroke-width: 2; }
@@ -393,7 +396,8 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         __WORLD_MAP_SVG__
         <div class="we-tooltip" id="we-tooltip" hidden></div>
       </div>
-      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers on a neutral landmass basemap rather than filled modern nation-state polygons. Languages and scripts overlap across empires, diasporas, and shifting frontiers; shape encodes document medium and color encodes measured reading accuracy. Scroll, double-click, or use +/− to zoom into dense regions; drag to pan.</p>
+      <p class="we-basemap-caption" id="we-basemap-caption" aria-live="polite">Basemap: Natural Earth 50m physical coastlines only (all eras combined).</p>
+      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 5×; drag to pan.</p>
       <details style="margin-top:.85rem">
         <summary>Show Region × Era stratum grid</summary>
         <p class="note">Click any stratum badge to filter all tables below. Dashed badges mark planned strata awaiting a page sample.</p>
@@ -899,14 +903,14 @@ function syncMapZoom() {
     lbl.setAttribute("y", (cy + 3.2 * sc).toFixed(2));
   }
   const bIn = get("we-zoom-in"), bOut = get("we-zoom-out"), bRst = get("we-zoom-reset"), lvl = get("we-zoom-lvl");
-  if (bIn) bIn.disabled = weZoom.zoom >= 11.99;
+  if (bIn) bIn.disabled = weZoom.zoom >= 4.99;
   if (bOut) bOut.disabled = weZoom.zoom <= 1.001;
   if (bRst) bRst.disabled = weZoom.zoom <= 1.001;
   if (lvl) lvl.textContent = weZoom.zoom.toFixed(1) + "×";
 }
 
 function animateMapZoom(targetZoom, fx = 0.5, fy = 0.5) {
-  targetZoom = weClamp(targetZoom, 1, 12);
+  targetZoom = weClamp(targetZoom, 1, 5);
   if (weZoom.animId) { cancelAnimationFrame(weZoom.animId); weZoom.animId = 0; }
   const resetting = targetZoom <= 1.001;
   const z0 = weZoom.zoom, x0 = weZoom.x, y0 = weZoom.y, w0 = weZoom.w, h0 = weZoom.h;
@@ -954,7 +958,7 @@ function initMapZoom() {
     const rect = svg.getBoundingClientRect();
     const fx = weClamp((ev.clientX - rect.left) / rect.width, 0, 1);
     const fy = weClamp((ev.clientY - rect.top) / rect.height, 0, 1);
-    animateMapZoom(Math.min(12, weZoom.zoom * 2.1), fx, fy);
+    animateMapZoom(Math.min(5, weZoom.zoom * 1.9), fx, fy);
   });
   let dragStart = null;
   svg.addEventListener("pointerdown", ev => {
@@ -999,6 +1003,17 @@ function renderWorldMap() {
   const eraStop = weEraStops.find(s => s.id === weEra) || weEraStops[0];
   if (get("we-era-readout")) get("we-era-readout").textContent = eraStop.full;
   if (get("we-era-slider")) get("we-era-slider").value = String(weEraStops.indexOf(eraStop));
+  const eraBorderCaption = {
+    all: "Basemap: Natural Earth 50m physical coastlines only (all eras combined).",
+    pre1500: "Representative historical boundaries: c. 1400 (materials span pre-1500; aourednik/historical-basemaps, GPLv3).",
+    "1500_1750": "Representative historical boundaries: c. 1650 (materials span 1500–1750; aourednik/historical-basemaps, GPLv3).",
+    "1750_1900": "Representative historical boundaries: c. 1880 (materials span 1750–1900; aourednik/historical-basemaps, GPLv3).",
+    "1900_present": "Representative historical boundaries: c. 1960 (materials span 1900–present; aourednik/historical-basemaps, GPLv3).",
+  };
+  if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
+  for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
+    layer.hidden = weEra === "all" || layer.dataset.era !== weEra;
+  }
 
   const ticksHost = get("we-slider-ticks");
   if (ticksHost && !ticksHost.childElementCount) {
