@@ -23,6 +23,11 @@ public struct AdvisorWizard: Equatable, Sendable {
     public var advancedTab: AdvancedTab?
     public init() {}
 
+    public static func verticalWarning(verticalText: Bool, usingBuiltInReader: Bool) -> String? {
+        guard verticalText && usingBuiltInReader else { return nil }
+        return "For vertical text, choose Higher Accuracy on this Mac or a Cloud Reader in Quick Start."
+    }
+
     public var canFinish: Bool { advancedTab != nil || step == .review }
     public var canGoBack: Bool { advancedTab == nil && step != .material }
 

@@ -1,5 +1,6 @@
 #if DEBUG // a test driver, compiled out of Release
 import Foundation
+import ProcessorCore
 import CoreGraphics
 
 /// Headless, $0 self-test of the two interviews (W46.settings-interviews), gated by `SETTINGS_INTERVIEWS_TEST=1` (does
@@ -53,6 +54,7 @@ enum SettingsInterviewsTestDriver {
         measurement(root)
         mixAndStrata()
         collection()
+        globalWriting()
         inheritance()
         weights()
         stores(root)
@@ -515,6 +517,52 @@ enum SettingsInterviewsTestDriver {
         check("a project holds the same answers", p.entry(.mix) != nil && p.entry(.priorities) != nil && p.entry(.weights) != nil)
     }
 
+    private static func globalWriting() {
+        var layer = SettingsLayer(kind: .general, name: "Writing")
+        var quick = QuickStartMaterial(layer)
+        check("a fresh collection assumes no language or script",
+              quick.answers.languages.isEmpty && quick.answers.selectedScripts.isEmpty)
+        guard let language = WritingCatalog.language.results(for: "Ottoman Turkish").first,
+              let customLanguage = WritingCatalog.language.choice(for: "Port dialect"),
+              let script = WritingCatalog.script.results(for: "Tibetan").first.flatMap({ CollectionScript(rawValue: $0.id) }),
+              let custom = WritingCatalog.script.choice(for: "Local hand: 甲").flatMap({ CollectionScript(rawValue: $0.id) })
+        else { check("global catalog and custom choices available", false); return }
+        quick.answers.toggleLanguage(language.id)
+        quick.answers.toggleLanguage(customLanguage.id)
+        quick.apply(to: &layer)
+        eq("language edits alone save in Quick Start", QuickStartMaterial(layer).answers.languages, ["ota", customLanguage.id])
+        quick = QuickStartMaterial(layer)
+        quick.answers.toggleScript(.otherHistorical)
+        check("Other historical script informs the local plan", quick.writing.writingProfile.nonLatin)
+        quick.answers.toggleScript(script)
+        quick.apply(to: &layer)
+        var advisor = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100).answers
+        advisor.periodFrom = 1400
+        advisor.measuredShares = ["printed": 60, "handwritten": 40]
+        eq("Advisor receives both Quick Start scripts", advisor.scriptShares, [script: 50, .otherHistorical: 50])
+        advisor.toggleScript(.otherHistorical)
+        advisor.toggleScript(custom)
+        advisor.toggleLanguage(language.id)
+        advisor.apply(to: &layer)
+        let reopened = QuickStartMaterial(layer).answers
+        eq("Advisor custom script reopens with its share", reopened.scriptShares, [script: 50, custom: 50])
+        eq("removing a language preserves the custom choice", reopened.languages, [customLanguage.id])
+        check("unmeasured scripts do not invent a benchmark", reopened.mixAndStrata().strata.isEmpty)
+        eq("early unmeasured writing stays with its actual kinds", reopened.mixAndStrata().mix,
+           ["printed": 60, "handwritten": 40])
+        var mix = CollectionInterviewAnswers()
+        mix.toggleScript(.latin)
+        mix.toggleScript(.arabic)
+        near("choosing Latin and Arabic reserves room for both", mix.scriptShares[.arabic], 50)
+        mix.toggleScript(.latin)
+        mix.apply(to: &layer)
+        let routed = SettingsResolver(general: layer).answers(pages: 100)
+        check("Arabic alone does not add an unrelated default comparison", routed.strata == ["N1": 100] && routed.mix.isEmpty)
+        check("settings describe custom names without storage prefixes",
+              SettingsKey.scripts.describe(.strings(reopened.scriptsValue)).contains("Local hand: 甲 50%")
+              && SettingsKey.languages.describe(.strings(reopened.languages)) == "Port dialect")
+    }
+
     /// The interview writes only what it answered; everything else stays inherited live (owner, 2026-11-04).
     private static func inheritance() {
         let general = SettingsLayer(kind: .general, name: "G", entries: [
@@ -689,7 +737,7 @@ enum SettingsInterviewsTestDriver {
                       "Slurm", "fine-tun", "L1", "L5", "N1", "classifier", "MLX"]
         var words: [String] = []
         words += SettingsStartingPoint.allCases.flatMap { [$0.name, $0.summary] }
-        words += CollectionScript.allCases.map(\.label)
+        words += WritingCatalog.script.entries.map(\.name)
         words += CollectionInterviewAnswers.unmeasuredKinds.map(CollectionInterviewAnswers.unmeasuredLabel)
         words += SettingsPriority.allCases.map(CollectionInterviewAnswers.priorityLabel)
         words += ["L4", "L5", "L6", "L7", "L8", "L9", "N1", "N2", "N3", "N4", "N5", "N6"].map(PublicStratum.label)

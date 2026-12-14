@@ -1230,7 +1230,9 @@ final class ProcessorUITests: XCTestCase {
         element("ap.quickStart.choice.higherAccuracyMac").click()
         let slider = element("ap.quickStart.disk")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        XCTAssertTrue(mentioned("Downloads Qwen3-VL 8B"))
+        XCTAssertFalse(element("ap.quickStart.warning").exists)
+        XCTAssertTrue(mentioned("Downloads local models"))
+        XCTAssertTrue(mentioned("Qwen3-VL 8B"))
         attachScreenshot("processor-onboarding-vertical")
         let save = element("ap.generalInterview.save")
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).click()
@@ -1351,7 +1353,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (W52.ux-processor-calm, S-231): a fresh setup
-    /// names the measured page reader on its "Higher Accuracy on this Mac" card with its download size, downloads it
+    /// shows the planned reader and disk space after choosing "Higher Accuracy on this Mac", downloads it
     /// only once that card is saved, and makes it the Reader. The guest has 6 GB, so the run says it has 18; the
     /// download is a stand-in that fetches nothing.
     func testFirstRunOffersReaderDownloadsAndKeepsVision() throws {
@@ -1360,10 +1362,10 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
         let higher = element("ap.quickStart.choice.higherAccuracyMac")
         XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers a page reader on this Mac")
-        if !mentioned("Downloads Qwen3.5 9B") { attachScreenshot("processor-first-run-readers-missing") }
-        XCTAssertTrue(mentioned("Downloads Qwen3.5 9B"), "it names the reader it would download")
-        XCTAssertTrue(mentioned("6 GB download"), "with its download size before anything starts")
+        XCTAssertTrue(mentioned("Downloads local models"))
         higher.click()
+        XCTAssertTrue(mentioned("Download on save"))
+        XCTAssertTrue(mentioned("Qwen3.5 9B"))
         attachScreenshot("processor-first-run-readers")
         save.click()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
@@ -1397,7 +1399,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
         let higher = element("ap.quickStart.choice.higherAccuracyMac")
         XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers the page reader")
-        XCTAssertTrue(mentioned("Downloads Qwen3.5 9B"), "it names the reader it would download")
+        XCTAssertTrue(mentioned("Downloads local models"))
         higher.click()
         attachScreenshot("processor-first-run-skip-higher-chosen")
         let skip = element("ap.quickStart.skip")

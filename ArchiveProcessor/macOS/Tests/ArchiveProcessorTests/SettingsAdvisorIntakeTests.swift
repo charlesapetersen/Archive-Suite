@@ -1,15 +1,18 @@
 import SwiftUI
 import XCTest
+import ProcessorCore
 
 final class SettingsAdvisorIntakeTests: XCTestCase {
     func testScriptChoicesKeepTheirStoredNamesAndDistinctLabels() {
         let scripts: [(CollectionScript, String, String)] = [
-            (.japanese, "japanese", "Japanese (vertical / pre-modern)"),
+            (.japanese, "japanese", "Japanese (Kana / Kanji)"),
             (.korean, "korean", "Korean (Hangul / Hanja)"),
             (.persianOttomanUrdu, "persianOttomanUrdu", "Persian / Ottoman / Urdu"),
             (.otherHistorical, "otherHistorical", "Other historical script"),
         ]
-        XCTAssertEqual(CollectionScript.allCases.count, 13)
+        for entry in WritingCatalog.script.entries {
+            XCTAssertEqual(CollectionScript(rawValue: entry.id)?.label, entry.name)
+        }
         for (script, storedName, label) in scripts {
             XCTAssertEqual(CollectionScript(rawValue: storedName), script)
             XCTAssertEqual(script.label, label)
@@ -63,9 +66,23 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
             XCTAssertEqual(notes.count, 1)
             XCTAssertTrue(notes[0].contains("five representative pages"))
             XCTAssertTrue(notes[0].contains("original script"))
-            XCTAssertTrue(notes[0].contains("7 of 40"))
+            XCTAssertFalse(notes[0].contains("Javanese"))
+            let javanese = CollectionScript(rawValue: "Java")!
+            XCTAssertTrue(caveats([javanese: 20]).joined().contains("7 of 40"))
         }
         XCTAssertTrue(caveats([.otherHistorical: 0, .japanese: -1, .latin: 100]).isEmpty)
+    }
+
+    func testCustomAndAdditionalScriptsKeepTheirNamesAndShareOnePilot() throws {
+        let tibetan = try XCTUnwrap(CollectionScript(rawValue: "Tibt"))
+        let custom = try XCTUnwrap(CollectionScript.stored("custom-Local hand: 甲:37.5"))
+        XCTAssertEqual(custom.script.label, "Local hand: 甲")
+        XCTAssertEqual(custom.share, 37.5)
+        XCTAssertNil(custom.script.stratum)
+        XCTAssertNil(tibetan.stratum)
+        let notes = caveats([custom.script: 37.5, tibetan: 50, .otherHistorical: 12.5])
+        XCTAssertEqual(notes.count, 1)
+        XCTAssertTrue(notes[0].contains("original script"))
     }
 
     func testVerticalLayoutBlocksVisionAndAnyVisionCascadeOnly() {
@@ -79,8 +96,11 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
         XCTAssertEqual(blocker(true, "cascade", ["other", "apple-vision"]), vision)
 
         let notes = caveats(verticalText: true, runsAppleVision: true).joined()
-        XCTAssertTrue(notes.contains("currently uses Apple Vision"))
-        XCTAssertFalse(caveats(verticalText: true).joined().contains("currently uses"))
+        XCTAssertTrue(notes.contains("Higher Accuracy on this Mac or a Cloud Reader"))
+        let switched = caveats(verticalText: true).joined()
+        XCTAssertFalse(switched.contains("Apple Vision"))
+        XCTAssertFalse(switched.contains("choose"))
+        XCTAssertTrue(switched.contains("column order"))
         XCTAssertTrue(caveats(runsAppleVision: true).isEmpty)
     }
 

@@ -7,15 +7,6 @@ struct GeneralInterviewView: View {
     var firstLaunch = false
     var onDone: () -> Void
 
-    enum QuickStartChoice: String, CaseIterable, Identifiable {
-        case fastFree
-        case higherAccuracyMac
-        case subscription
-        case cloudAPI
-
-        var id: String { rawValue }
-    }
-
     @ObservedObject private var store = SettingsLayerStore.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     @ObservedObject private var itemFields = ManagedItemFieldsText.shared
@@ -126,7 +117,7 @@ struct GeneralInterviewView: View {
 
     private var options: some View {
         VStack(alignment: .leading, spacing: 10) {
-            QuickStartWritingView(material: $material)
+            QuickStartWritingView(material: $material, choice: choice, offersLocalModels: canRunHigherAccuracyMac)
 
             choiceCard(
                 .fastFree,
@@ -199,11 +190,7 @@ struct GeneralInterviewView: View {
 
     private var higherAccuracySubtitle: String {
         guard canRunHigherAccuracyMac else { return "Requires an Apple silicon Mac with at least 16 GB of memory." }
-        guard let reader = plan.reader else { return "Allow more disk space for a batch reader or choose another option." }
-        if plan.downloads.contains(reader) {
-            return "Downloads \(reader.model.name) for offline reading. \(reader.pageModel?.sizeNote ?? "")"
-        }
-        return "Uses \(reader.model.name) on this Mac, already downloaded."
+        return plan.subtitle
     }
 
     private var freeTenthsGB: Double { (availableGB * 10).rounded(.down) / 10 }
@@ -324,8 +311,8 @@ struct GeneralInterviewView: View {
         case .localAgent: return .subscription
         case .gateway:
             return nil
-        case .appleVision, .onDevice:
-            return .fastFree
+        case .appleVision: return .fastFree
+        case .onDevice: return nil
         }
     }
 

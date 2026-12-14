@@ -165,13 +165,17 @@ struct SettingsAdvisorSheet: View {
         Text("The measured figures are missing from this build. You can still save your answers.")
     }
 
-    private var readingVerticalWithVision: Bool {
-        draft.answers.verticalText && useAppleVision && modelStore.model(for: .appleVision).id != OnDeviceModelClient.modelID
+    private var usingBuiltInReader: Bool {
+        useAppleVision && modelStore.model(for: .appleVision).id != OnDeviceModelClient.modelID
+    }
+
+    private var verticalWarning: String? {
+        AdvisorWizard.verticalWarning(verticalText: draft.answers.verticalText, usingBuiltInReader: usingBuiltInReader)
     }
 
     private var caveats: [String] {
         SettingsAdvisor.intakeCaveats(draft.answers,
-            runningRouteID: readingVerticalWithVision ? "apple-vision" : nil)
+            runningRouteID: usingBuiltInReader ? "apple-vision" : nil)
     }
 
     private var header: some View {
@@ -216,8 +220,8 @@ struct SettingsAdvisorSheet: View {
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.advisor.runChanges")
             }
-            if wizard.canFinish, !saved, readingVerticalWithVision {
-                Text("Save answers leaves Apple Vision on. Switch readers before processing vertical text.")
+            if wizard.canFinish, !saved, let verticalWarning {
+                Text("Save answers keeps the current reader. " + verticalWarning)
                     .font(.callout)
             }
             if let message = problem {
@@ -271,11 +275,9 @@ struct SettingsAdvisorSheet: View {
         periodAndLanguages
         writingRows
         if !caveats.isEmpty {
-            if draft.answers.verticalText {
-                Label(readingVerticalWithVision
-                      ? "Process Files still uses Apple Vision. Choose another reader before processing vertical text."
-                      : "Apple Vision struggles with vertical text, so the Advisor excludes it.",
-                      systemImage: "exclamationmark.triangle")
+            if let verticalWarning {
+                Label(verticalWarning, systemImage: "exclamationmark.triangle")
+                    .accessibilityIdentifier("ap.advisor.verticalWarning")
             }
             SheetDisclosure("What to check on a sample", identifier: "ap.advisor.advice") {
                 SettingsAdvisorIntakeNotes(caveats: caveats)
@@ -637,60 +639,20 @@ struct SettingsAdvisorSheet: View {
                 .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
                 .accessibilityLabel("End year")
         }
-        SheetDisclosure("Languages: \(languageSummary)") {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(CollectionInterviewAnswers.languageChoices, id: \.code) { choice in
-                    Toggle(choice.label, isOn: Binding(
-                        get: { draft.answers.languages.contains(choice.code) },
-                        set: { on in
-                            draft.answers.languages.removeAll { $0 == choice.code }
-                            if on { draft.answers.languages.append(choice.code) }
-                            draft.answers.touch(.languages); draft.answers.touch(.mix)
-                        }))
-                }
-            }
-        }
+        WritingPicker(catalog: .language, answers: $draft.answers, prefix: "ap.advisor")
+            .frame(maxWidth: 420)
     }
 
     private var writingRows: some View {
         VStack(alignment: .leading, spacing: 6) {
+            AdvisorScriptChoices(answers: $draft.answers)
             Toggle("Text runs in vertical columns", isOn: bind(\.verticalText, .verticalText))
-                .help("Turn on for pages written in vertical columns. The Advisor then skips Apple Vision.")
+                .help("Choose this when you read down each column before moving to the next.")
                 .accessibilityIdentifier("ap.advisor.verticalText")
             Toggle("I need to keep the original spelling", isOn: bind(\.diplomaticSpelling, .diplomaticSpelling))
                 .help("Turn on if the transcription must keep the original spelling.")
                 .accessibilityIdentifier("ap.advisor.diplomaticSpelling")
-            SheetDisclosure("Script: \(scriptSummary)") {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach([CollectionScript.kurrent, .fraktur], id: \.self) { s in
-                        Toggle(s.label, isOn: Binding(
-                            get: { draft.answers.latinForms.contains(s) },
-                            set: {
-                                if $0 { draft.answers.latinForms.insert(s) } else { draft.answers.latinForms.remove(s) }
-                                draft.answers.touch(.scripts); draft.answers.touch(.mix)
-                            }))
-                    }
-                    ForEach(CollectionScript.allCases.filter { !$0.isLatinForm }, id: \.self) { s in
-                        percentRow(s.label, id: "script.\(s.rawValue)", value: Binding(
-                            get: { draft.answers.scriptShares[s] ?? 0 },
-                            set: { draft.answers.scriptShares[s] = $0; draft.answers.touch(.scripts); draft.answers.touch(.mix) }))
-                    }
-                }
-            }
         }
-    }
-
-    private var languageSummary: String {
-        let names = draft.answers.languages.compactMap { c in CollectionInterviewAnswers.languageChoices.first { $0.code == c }?.label }
-        return names.isEmpty ? "not given" : names.joined(separator: ", ")
-    }
-
-    private var scriptSummary: String {
-        let a = draft.answers
-        var parts = a.latinForms.sorted { $0.rawValue < $1.rawValue }.map(\.label)
-        parts += a.scriptShares.filter { $0.value > 0 }.sorted { $0.key.rawValue < $1.key.rawValue }
-            .map { "\($0.key.label) \(String(format: "%g", $0.value))%" }
-        return parts.isEmpty ? "the Latin alphabet" : parts.joined(separator: ", ")
     }
 
     // MARK: Choosing, saving and applying

@@ -44,6 +44,39 @@ struct AdvisorProgress: View {
     }
 }
 
+struct AdvisorScriptChoices: View {
+    @Binding var answers: CollectionInterviewAnswers
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WritingPicker(catalog: .script, answers: $answers, prefix: "ap.advisor")
+                .frame(maxWidth: 420)
+            let scripts = answers.selectedScripts.filter { !$0.isLatinForm }
+            if !scripts.isEmpty {
+                Text("Approximate share of pages in each script").font(.callout)
+                ForEach(scripts, id: \.rawValue) { script in
+                    HStack {
+                        Text(script.label)
+                        Spacer()
+                        TextField(script.label, value: Binding(
+                            get: { answers.scriptShares[script] ?? 0 },
+                            set: { value in
+                                answers.scriptShares[script] = value > 0 ? min(100, value) : nil
+                                answers.touch(.scripts)
+                                answers.touch(.mix)
+                            }), format: .number.precision(.fractionLength(0...1)))
+                            .labelsHidden().textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing).frame(width: 60)
+                            .accessibilityIdentifier("ap.advisor.share.script.\(script.rawValue)")
+                        Text("%")
+                    }
+                    .frame(maxWidth: 420)
+                }
+            }
+        }
+    }
+}
+
 struct AdvisorMaterialChoices: View {
     @Binding var draft: SettingsAdvisor.Draft
 

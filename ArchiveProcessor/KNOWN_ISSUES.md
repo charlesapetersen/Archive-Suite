@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Quick Start reader advice and writing choices
+
+- Higher Accuracy describes local models and lists the actual downloads after selection. The vertical-text warning names the alternatives and disappears on a reader switch. Quick Start and the Advisor share searchable language and script choices with custom names. (accepted: fixed by W50.beta2-proc-wizard-copy-and-global-picker)
+
 ## FIXED (2026-12-14) — Process Files controls, interrupted runs, and searchable-text progress in Beta 2
 
 - Cancel and Stop Now sit beside the Files progress bar and the stopping message. The smaller window minimum, fitted restored window and scrollable setup keep Start visible. The progress text reserves two lines, so changing the PDF filename or write stage keeps the Files list in place. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)

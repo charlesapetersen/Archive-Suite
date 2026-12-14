@@ -357,10 +357,6 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     /// Kinds the classifier does not measure, asked and labelled "not measured" (owner, 2026-11-06). `registers` is
     /// kept under its own name and read as forms (`SettingsResolver.answers`).
     static let unmeasuredKinds = PageKindName.askedKinds.map(\.rawValue)
-    static let languageChoices: [(code: String, label: String)] = [
-        ("en", "English"), ("fr", "French"), ("de", "German"), ("nl", "Dutch"), ("es", "Spanish"),
-        ("pt", "Portuguese"), ("it", "Italian"), ("la", "Latin"), ("other", "Another language"),
-    ]
     /// The values the interview may write. The mix and what it was derived from (the strata, the scripts, the period
     /// and the languages) are one group, written together into one layer, so a collection's mix never sits beside a
     /// project's strata, and an emptied answer still overrides the project's.
@@ -382,7 +378,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     var periodFrom: Int?
     var periodTo: Int?
     var languages: [String] = []
-    /// Kurrent and Fraktur as switches; the non-Latin scripts with their share of the pages in percent.
+    /// Explicit Latin forms, plus page shares for other scripts. No selection leaves the script open.
     var latinForms: Set<CollectionScript> = []
     var scriptShares: [CollectionScript: Double] = [:]
     var verticalText = false
@@ -442,10 +438,9 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             (p, ranked.contains(p) ? stored[p.rawValue] ?? (i < SettingsSolver.weights.count ? SettingsSolver.weights[i] : 0) : 0)
         })
         for s in group(.scripts)?.strings ?? [] {
-            let parts = s.split(separator: ":", maxSplits: 1)
-            guard let name = parts.first, let script = CollectionScript(rawValue: String(name)) else { continue }
-            if script.isLatinForm { if script != .latin { latinForms.insert(script) } }
-            else { scriptShares[script] = parts.count > 1 ? Double(parts[1]) ?? 0 : 0 }
+            guard let (script, share) = CollectionScript.stored(s) else { continue }
+            if script.isLatinForm { latinForms.insert(script) }
+            else if let share, share > 0 { scriptShares[script] = share }
         }
         if mix.layer != nil, let n = mix.value.numbers {
             // Undo what `mixAndStrata` did, so answering again and saving unchanged writes the same mix: the hands
@@ -587,6 +582,41 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         }
     }
 
+    var selectedScripts: [CollectionScript] {
+        (Array(latinForms) + scriptShares.compactMap { $0.value > 0 ? $0.key : nil })
+            .sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+    }
+
+    mutating func toggleLanguage(_ code: String) {
+        if languages.contains(code) { languages.removeAll { $0 == code } }
+        else { languages.append(code) }
+        touch(.languages)
+        touch(.mix)
+    }
+
+    /// Start with equal shares, counting the Latin forms together. Preserve hand-edited
+    /// proportions when adding a script, and use any unassigned share first.
+    mutating func toggleScript(_ script: CollectionScript) {
+        let oldCount = scriptShares.count + (latinForms.isEmpty ? 0 : 1)
+        let equal = scriptShares.values.allSatisfy { abs($0 - 100 / Double(oldCount)) < 0.001 }
+        let total = scriptShares.values.reduce(0, +)
+        if script.isLatinForm {
+            if !latinForms.insert(script).inserted { latinForms.remove(script) }
+        } else if scriptShares.removeValue(forKey: script) == nil {
+            scriptShares[script] = max(0, 100 - total)
+        }
+        let count = scriptShares.count + (latinForms.isEmpty ? 0 : 1)
+        if equal, count > 0 {
+            scriptShares = scriptShares.mapValues { _ in 100 / Double(count) }
+        } else if count > oldCount, total >= 100 {
+            let share = 100 / Double(count)
+            scriptShares = scriptShares.mapValues { $0 * (100 - share) / total }
+            if !script.isLatinForm { scriptShares[script] = share }
+        }
+        touch(.scripts)
+        touch(.mix)
+    }
+
     var writingProfile: WritingProfile {
         WritingProfile(languages: languages, midpoint: periodMiddle, kurrent: latinForms.contains(.kurrent),
                        fraktur: latinForms.contains(.fraktur), vertical: verticalText,
@@ -631,14 +661,19 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
                 if let id = s.stratum { strata[id, default: 0] += 100 * v / max(100, nonLatin) }
             }
         }
+        // A dated Tibetan or other unmeasured script is not evidence for a Latin
+        // charter or early Latin print. Keep those pages under their document kind.
+        let remaining = max(0, 100 - nonLatin)
+        let unmeasured = scriptShares.filter { $0.key.stratum == nil }.values.reduce(0, +)
+        let latinFraction = remaining > 0 ? max(0, remaining - unmeasured) / remaining : 0
         let hands = writingProfile.handSamples
-        if let h = kinds["handwritten"], h > 0, !hands.isEmpty {
-            kinds["handwritten"] = nil
-            for id in hands { strata[id, default: 0] += h / Double(hands.count) }
+        if let h = kinds["handwritten"], h > 0, !hands.isEmpty, latinFraction > 0 {
+            kinds["handwritten"] = h * (1 - latinFraction)
+            for id in hands { strata[id, default: 0] += h * latinFraction / Double(hands.count) }
         }
-        if let p = kinds["printed"], p > 0, writingProfile.earlyPrint {
-            kinds["printed"] = nil
-            strata["L8", default: 0] += p
+        if let p = kinds["printed"], p > 0, writingProfile.earlyPrint, latinFraction > 0 {
+            kinds["printed"] = p * (1 - latinFraction)
+            strata["L8", default: 0] += p * latinFraction
         }
         return (kinds.filter { $0.value > 0.0001 }, strata.filter { $0.value > 0.0001 })
     }

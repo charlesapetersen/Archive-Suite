@@ -1,28 +1,33 @@
+import ProcessorCore
 import SwiftUI
 
-/// Scripts the collection interview asks about. Kurrent and Fraktur are forms of the Latin alphabet, so they are a
-/// switch, not a share; the others are asked as a share of the pages.
-enum CollectionScript: String, CaseIterable, Sendable {
-    case latin, kurrent, fraktur, greek, hebrew, arabic, cyrillic, chinese, devanagari
+/// The writing catalog can grow without adding a route or inventing a comparison sample.
+struct CollectionScript: RawRepresentable, Hashable, Sendable {
+    let rawValue: String
 
-    case japanese, korean, persianOttomanUrdu, otherHistorical
+    private init(_ code: String) { rawValue = code }
 
-    var label: String {
-        switch self {
-        case .latin: return "Latin alphabet (English, French, German…)"
-        case .kurrent: return "German handwriting (Kurrent or secretary hand)"
-        case .fraktur: return "Blackletter or Fraktur print"
-        case .greek: return "Greek"
-        case .hebrew: return "Hebrew"
-        case .arabic: return "Arabic"
-        case .cyrillic: return "Cyrillic"
-        case .chinese: return "Chinese"
-        case .devanagari: return "Devanagari"
-        case .japanese: return "Japanese (vertical / pre-modern)"
-        case .korean: return "Korean (Hangul / Hanja)"
-        case .persianOttomanUrdu: return "Persian / Ottoman / Urdu"
-        case .otherHistorical: return "Other historical script"
+    init?(rawValue: String) {
+        guard WritingCatalog.script.entry(rawValue) != nil else { return nil }
+        self.init(rawValue)
+    }
+
+    static let latin = Self("latin"), kurrent = Self("kurrent"), fraktur = Self("fraktur")
+    static let greek = Self("greek"), hebrew = Self("hebrew"), arabic = Self("arabic")
+    static let cyrillic = Self("cyrillic"), chinese = Self("chinese"), devanagari = Self("devanagari")
+    static let japanese = Self("japanese"), korean = Self("korean")
+    static let javanese = Self("Java")
+    static let persianOttomanUrdu = Self("persianOttomanUrdu"), otherHistorical = Self("otherHistorical")
+
+    var label: String { WritingCatalog.script.entry(rawValue)?.name ?? rawValue }
+
+    /// Read the final separator only. A scholar's own name can contain a colon.
+    static func stored(_ value: String) -> (script: Self, share: Double?)? {
+        if let split = value.lastIndex(of: ":"), let script = Self(rawValue: String(value[..<split])),
+           let share = Double(value[value.index(after: split)...]), share.isFinite {
+            return (script, share)
         }
+        return Self(rawValue: value).map { ($0, nil) }
     }
 
     var isLatinForm: Bool { self == .latin || self == .kurrent || self == .fraktur }
@@ -60,15 +65,15 @@ enum SettingsAdvisorIntake {
                         runsAppleVision: Bool) -> [String] {
         var notes: [String] = []
         if verticalText {
-            let current = runsAppleVision ? " Process Files currently uses Apple Vision. Change the reader before running this batch." : ""
-            notes.append(verticalVisionWarning + " The Advisor leaves it out for vertical text. Check column order on a sample." + current)
+            notes.append(AdvisorWizard.verticalWarning(verticalText: true, usingBuiltInReader: runsAppleVision)
+                         ?? "Check column order on a sample of vertical pages.")
         }
         if diplomaticSpelling { notes.append(diplomaticCaveat) }
         if (documentKindShares["forms"] ?? 0) + (documentKindShares["registers"] ?? 0) >= 20 {
             notes.append("Tables and ledgers can put correct numbers in the wrong rows or columns. Check alignment against the scans before exporting or tallying figures.")
         }
-        for script in CollectionScript.allCases where (scriptShares[script] ?? 0) > 0 {
-            if let note = pilot(for: script, staysOnMac: staysOnMac) { notes.append(note) }
+        for script in scriptShares.keys.sorted(by: { $0.rawValue < $1.rawValue }) where (scriptShares[script] ?? 0) > 0 {
+            if let note = pilot(for: script, staysOnMac: staysOnMac), !notes.contains(note) { notes.append(note) }
         }
         return notes
     }
@@ -89,10 +94,11 @@ enum SettingsAdvisorIntake {
         case .persianOttomanUrdu:
             let evidence = staysOnMac ? "" : " For Qajar Persian print, try Gemini 4 Hydrogen Low (92.10% text similarity on ArchiveOCRBench N8, a set of 39 printed pages and one handwritten document)."
             return "Pilot five pages of the particular script and hand you have. Check right-to-left order and letter forms." + evidence
-        case .otherHistorical:
+        case .javanese:
             return "Pilot five representative pages before running the batch. Check that the output uses the original script and marks unreadable passages. On ArchiveOCRBench N25, the tested reader returned Javanese letters on just 7 of 40 pages."
         default:
-            return nil
+            guard !script.isLatinForm, script.stratum == nil else { return nil }
+            return "Pilot five representative pages before running the batch. Check the original script, reading order and unreadable passages against the scans."
         }
     }
 }

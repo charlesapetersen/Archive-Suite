@@ -430,13 +430,12 @@ extension SettingsKey {
             case .priorities:
                 return list.map { SettingsPriority(rawValue: $0)?.label ?? $0 }.joined(separator: ", then ")
             case .languages:
-                return list.map { c in CollectionInterviewAnswers.languageChoices.first { $0.code == c }?.label ?? c }
+                return list.map { c in WritingCatalog.language.entry(c)?.name ?? c }
                     .joined(separator: ", ")
             case .scripts:
                 return list.map { s -> String in
-                    let parts = s.split(separator: ":", maxSplits: 1).map(String.init)
-                    let name = CollectionScript(rawValue: parts[0])?.label ?? parts[0]
-                    return parts.count > 1 ? "\(name) \(parts[1])%" : name
+                    guard let (script, share) = CollectionScript.stored(s) else { return s }
+                    return script.label + (share.map { " \(String(format: "%g", $0))%" } ?? "")
                 }.joined(separator: ", ")
             case .trainingOff:
                 return list.map { SettingsTraining.wayWords[$0] ?? $0 }.joined(separator: ", ")
@@ -598,10 +597,12 @@ struct SettingsResolver: Sendable {
         var a = SettingsAnswers()
         a.pages = max(1, pages)
         a.documents = documents
-        if let mix = resolve(.mix).value.numbers, !mix.isEmpty { a.mix = mix }
+        a.strata = resolve(.strata).value.numbers ?? [:]
+        // When script-specific samples account for the whole collection, an empty
+        // remainder must not add a second, default collection to the comparison.
+        if let mix = resolve(.mix).value.numbers, !mix.isEmpty || !a.strata.isEmpty { a.mix = mix }
         // Registers are asked apart (they are not measured) and read as forms and tables (the public set L4).
         if let r = a.mix.removeValue(forKey: "registers") { a.mix["forms", default: 0] += r }
-        a.strata = resolve(.strata).value.numbers ?? [:]
         let ceiling = ceilingUSD(spentThisMonthUSD: spentThisMonthUSD)
         a.ceilingUSD = ceiling.isFinite ? ceiling : nil
         a.hours = resolve(.hours).value.double ?? a.hours

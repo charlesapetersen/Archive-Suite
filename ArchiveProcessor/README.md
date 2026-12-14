@@ -60,12 +60,15 @@ offer batch processing through direct API keys. See the [benchmark measurements 
 
 ### First launch
 
-1. **Quick Start** asks about the writing and the reader. Leave unknown years blank. Older handwriting,
-   unfamiliar scripts and vertical text can be hard for Apple Vision. Try a few pages before a large run.
+1. **Quick Start** asks about the writing and the reader. Leave unknown years blank. Open **Languages**
+   or **Scripts** and search by name. Choose as many as apply, or type a missing name and press Return.
+   If you can’t identify the writing, choose **Other historical script**. For vertical text, choose
+   **Higher Accuracy on this Mac** or a **Cloud Reader** and check the column order on a few pages.
    **Cloud Readers via AI subscriptions** uses Claude Code, ChatGPT through Codex CLI or Gemini CLI.
    Check the tool’s sign-in and billing in **Settings ▸ Accounts** before sending pages. Switching tools
    clears the previous tool’s custom path and model.
-2. **Accuracy & Cost Advisor** uses those answers as a starting point. Review the recommendation,
+2. **Accuracy & Cost Advisor** uses those answers as a starting point. Under **Writing**, use the same
+   search controls and adjust the estimated shares of pages. Review the recommendation,
    keep your reader with **Save answers**, or skip this part.
 3. **Feature Choices** lets you group documents, suggest tags and dates, check uncertain rotations
    and name files and folders from box labels. Tags apply to whole documents, so turning on AI tagging
@@ -76,12 +79,9 @@ Open each part independently in **Settings ▸ Processing**. The Advisor is dire
 presets. In **Process Files**, use the sidebar to change presets or open the Advisor for the selected
 output folder. The Advisor card summarizes the limits for that folder.
 
-**Higher Accuracy on this Mac** lists the downloads that fit your disk allowance and available space.
-It counts the shared software once. The list starts with a batch reader, favoring Qwen3.5 9B for
-general material, Qwen3-VL 8B for vertical and non-Latin pages and LightOnOCR-3 4B for historical
-handwriting. These are starting suggestions. Check the results on your scans. With room to spare,
-you can also get OvisOCR3 for individual pages and Qwen3.5 4B to help Qwen3-VL extract publication
-dates. Only saving starts downloads. Track or cancel them in **Settings ▸ Models**.
+**Higher Accuracy on this Mac** selects local models based on your material, disk allowance and
+available space. Select the card to review the download list and total size, including shared software.
+Downloads start when you save. Track or cancel them in **Settings ▸ Models**.
 
 ### Guided API-Key Setup
 

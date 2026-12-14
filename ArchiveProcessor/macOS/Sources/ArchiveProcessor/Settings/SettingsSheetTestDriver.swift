@@ -1,6 +1,7 @@
 #if DEBUG // a test driver, compiled out of Release
 import AppKit
 import SwiftUI
+import ProcessorCore
 
 /// Headless, $0 self-test of the settings sheet (W46.settings-sheet), gated by `SETTINGS_SHEET_TEST=1` (does nothing in
 /// normal use). No model call, no network, no Keychain read (the layers are built here), no window: the sheet's pages
@@ -997,9 +998,9 @@ enum SettingsSheetTestDriver {
         var draft = QuickStartMaterial(layer)
         draft.apply(to: &layer)
         check("Quick Start leaves untouched Advisor answers alone", layer == before)
-        draft.choose(.japanese)
+        draft.answers.toggleScript(.japanese)
         draft.answers.verticalText = true
-        draft.answers.languages = ["other"]
+        draft.answers.toggleLanguage("ja")
         draft.from = "18x8"
         check("Quick Start rejects an incomplete year", !draft.valid)
         draft.from = "1868"
@@ -1009,7 +1010,20 @@ enum SettingsSheetTestDriver {
         let next = SettingsAdvisor.draft(.general, base: resolver, pages: 1000).answers
         check("Quick Start supplies the Advisor writing step without replacing limits",
               next.scriptShares[.japanese] == 100 && next.verticalText && next.periodMiddle == 1890
-                && next.languages == ["other"] && next.hours == 5)
+                && next.languages == ["ja"] && next.hours == 5)
+        func writing(_ choice: QuickStartChoice?) -> QuickStartWritingView {
+            QuickStartWritingView(material: .constant(draft), choice: choice, offersLocalModels: true)
+        }
+        check("Quick Start gives two concrete routes for vertical pages",
+              writing(.fastFree).warning?.contains("Higher Accuracy on this Mac or a Cloud Reader") == true)
+        for choice in [QuickStartChoice.higherAccuracyMac, .subscription, .cloudAPI] {
+            check("Quick Start warning follows the unsaved switch to \(choice) and back",
+                  writing(choice).warning == nil && writing(.fastFree).warning != nil)
+        }
+        let plan = QuickStartDownloads(profile: next.writingProfile, budgetGB: 8, availableGB: 30,
+                                       softwareGB: 1, sizes: [.qwenVL: 6], installed: [])
+        check("Quick Start describes local models independently of their names",
+              plan.subtitle.contains("Downloads local models") && !plan.subtitle.contains("Qwen"))
         let summary = resolver.advisorSummary
         check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
         let card = WorkflowCard(title: "Accuracy & Cost Advisor", summary: summary,
@@ -1017,22 +1031,51 @@ enum SettingsSheetTestDriver {
         for dark in [false, true] {
             let suffix = dark ? "dark" : "light"
             check("Quick Start writing and warning render in \(suffix)",
-                  renderedInk(QuickStartWritingView(material: .constant(draft)).frame(width: 560),
-                              saveAs: "onboard-writing-\(suffix)", dark: dark) > 500)
+                  renderedInk(writing(.fastFree).frame(width: 560),
+                              saveAs: "onboard-writing-\(suffix)", dark: dark, native: true) > 500)
+            check("Quick Start with a different reader renders without a warning in \(suffix)",
+                  renderedInk(writing(.higherAccuracyMac).frame(width: 560),
+                              saveAs: "onboard-switched-\(suffix)", dark: dark, native: true) > 300)
+            check("Advisor selected script and share render in \(suffix)",
+                  renderedInk(AdvisorScriptChoices(answers: .constant(next)).frame(width: 440),
+                              saveAs: "advisor-scripts-\(suffix)", dark: dark, native: true) > 200)
+            let search = WritingChoices(catalog: .script, selected: ["japanese"], prefix: "ap.advisor",
+                                        toggle: { _ in }, query: "Japanese")
+            check("Script search renders in \(suffix)",
+                  renderedInk(search, saveAs: "writing-search-\(suffix)", dark: dark, native: true) > 200)
+            let languages = WritingChoices(catalog: .language, selected: ["ota", "grc"], prefix: "ap.quickStart",
+                                           toggle: { _ in }, query: "Turkish")
+            check("Language search renders in \(suffix)",
+                  renderedInk(languages, saveAs: "language-search-\(suffix)", dark: dark, native: true) > 200)
             check("Sidebar card renders in \(suffix)",
                   renderedInk(card.frame(width: 300), saveAs: "onboard-card-\(suffix)", dark: dark) > 250)
         }
     }
 
     /// Dark (or, in dark mode, light) pixels of a page drawn offscreen at the sheet's width. Blank → 0.
-    private static func renderedInk(_ view: some View, saveAs name: String, dark: Bool = false) -> Int {
+    private static func renderedInk(_ view: some View, saveAs name: String, dark: Bool = false,
+                                    native: Bool = false) -> Int {
         let content = view
             .frame(width: 780, alignment: .topLeading)
             .background(dark ? Color.black : Color.white)
             .environment(\.colorScheme, dark ? .dark : .light)
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = 1
-        guard let cg = renderer.cgImage else { return 0 }
+        let cg: CGImage
+        if native {
+            // ImageRenderer substitutes placeholders for native text fields and omits lazy rows.
+            let host = NSHostingView(rootView: content)
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            host.setFrameSize(host.fittingSize)
+            host.layoutSubtreeIfNeeded()
+            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return 0 }
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            guard let image = bitmap.cgImage else { return 0 }
+            cg = image
+        } else {
+            let renderer = ImageRenderer(content: content)
+            renderer.scale = 1
+            guard let image = renderer.cgImage else { return 0 }
+            cg = image
+        }
         if let dir = ProcessInfo.processInfo.environment["SETTINGS_SHEET_RENDER_DIR"],
            let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) {
             try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))

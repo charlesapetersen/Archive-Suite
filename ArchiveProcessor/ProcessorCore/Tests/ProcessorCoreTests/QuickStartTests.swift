@@ -36,7 +36,7 @@ final class QuickStartTests: XCTestCase {
     }
 
     func testHistoricalSamplesAndReaderPriority() {
-        XCTAssertNil(writing(["en"], year: 1950).visionWarning)
+        XCTAssertNil(writing(["en"], year: 1950).warning(for: .fastFree))
         XCTAssertEqual(writing(["de"], year: 1550).handSamples, ["L7", "L6"])
         XCTAssertEqual(writing(["nl", "es"], year: 1850).handSamples, ["L5"])
         XCTAssertEqual(writing(["de"], year: 1901).handSamples, [])
@@ -46,12 +46,40 @@ final class QuickStartTests: XCTestCase {
         XCTAssertEqual(plan(13, profile: writing(fraktur: true)).downloads, [.qwen9, .lightOn])
         XCTAssertTrue(writing(year: 1699).earlyPrint)
         XCTAssertFalse(writing(year: 1700).earlyPrint)
-        XCTAssertNotNil(writing(fraktur: true).visionWarning)
-        XCTAssertNotNil(writing(["pt"], year: 1650).visionWarning)
-        XCTAssertNotNil(writing(vertical: true).visionWarning)
-        XCTAssertNotNil(writing(nonLatin: true).visionWarning)
+        XCTAssertNotNil(writing(fraktur: true).warning(for: .fastFree))
+        XCTAssertNotNil(writing(["pt"], year: 1650).warning(for: .fastFree))
+        XCTAssertNotNil(writing(vertical: true).warning(for: .fastFree))
+        XCTAssertNotNil(writing(nonLatin: true).warning(for: .fastFree))
         XCTAssertEqual(plan(8, profile: writing(vertical: true)).reader, .qwenVL)
         XCTAssertEqual(plan(8, profile: writing(nonLatin: true)).reader, .qwenVL)
+    }
+
+    func testWarningsFollowTheUnsavedReaderChoice() throws {
+        let profile = writing(vertical: true, nonLatin: true)
+        let warning = try XCTUnwrap(profile.warning(for: .fastFree))
+        XCTAssertTrue(warning.contains("Higher Accuracy on this Mac"))
+        XCTAssertTrue(warning.contains("Cloud Reader"))
+        XCTAssertFalse(warning.contains("Try a different reader"))
+        XCTAssertFalse(try XCTUnwrap(profile.warning(for: .fastFree, offersLocalModels: false)).contains("Higher Accuracy"))
+        for choice in [QuickStartChoice.higherAccuracyMac, .subscription, .cloudAPI] {
+            for pages in [profile, writing(nonLatin: true), writing(fraktur: true)] {
+                XCTAssertNil(pages.warning(for: choice))
+            }
+            XCTAssertEqual(profile.warning(for: .fastFree), warning)
+        }
+        XCTAssertNil(profile.warning(for: nil))
+        XCTAssertNotNil(AdvisorWizard.verticalWarning(verticalText: true, usingBuiltInReader: true))
+        XCTAssertNil(AdvisorWizard.verticalWarning(verticalText: true, usingBuiltInReader: false))
+        XCTAssertNil(AdvisorWizard.verticalWarning(verticalText: false, usingBuiltInReader: true))
+    }
+
+    func testDownloadCopyFollowsThePlanWithoutNamingAModel() {
+        for choice in [plan(8), plan(8, profile: writing(vertical: true)), plan(24), plan(7)] {
+            XCTAssertTrue(choice.subtitle.contains("Downloads local models"))
+            XCTAssertFalse(choice.subtitle.localizedCaseInsensitiveContains("Qwen"))
+        }
+        XCTAssertTrue(plan(0, installed: [.qwenVL]).subtitle.contains("already on this Mac"))
+        XCTAssertTrue(plan(0).subtitle.contains("more disk space"))
     }
 
     func testReuseAndEligibility() {

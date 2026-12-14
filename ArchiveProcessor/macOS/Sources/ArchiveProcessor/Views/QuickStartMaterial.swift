@@ -5,12 +5,13 @@ import SwiftUI
 /// multi-script answers intact until someone explicitly replaces them.
 struct QuickStartMaterial {
     var answers: CollectionInterviewAnswers
-    var changed = false
+    private let initial: CollectionInterviewAnswers
     var from: String
     var to: String
 
     init(_ layer: SettingsLayer) {
         answers = CollectionInterviewAnswers(resolver: SettingsResolver(general: layer), own: layer)
+        initial = answers
         from = answers.periodFrom.map(String.init) ?? ""
         to = answers.periodTo.map(String.init) ?? ""
     }
@@ -27,7 +28,7 @@ struct QuickStartMaterial {
     }
 
     func apply(to layer: inout SettingsLayer) {
-        guard changed || writing != answers else { return }
+        guard writing != initial else { return }
         var edited = writing
         edited.touch(.mix)
         edited.touch(.verticalText)
@@ -37,51 +38,23 @@ struct QuickStartMaterial {
             layer.entries[key.rawValue] = draft.entries[key.rawValue]
         }
     }
-
-    var script: CollectionScript? {
-        let scripts = answers.scriptShares.filter { $0.value > 0 }
-        if scripts.isEmpty && answers.latinForms.isEmpty { return .latin }
-        if scripts.isEmpty && answers.latinForms.count == 1 { return answers.latinForms.first }
-        if scripts.count == 1, scripts.first?.value == 100, answers.latinForms.isEmpty { return scripts.first?.key }
-        return nil
-    }
-
-    mutating func choose(_ script: CollectionScript) {
-        answers.latinForms = script == .fraktur || script == .kurrent ? [script] : []
-        answers.scriptShares = script.isLatinForm ? [:] : [script: 100]
-        changed = true
-    }
 }
 
 struct QuickStartWritingView: View {
     @Binding var material: QuickStartMaterial
+    let choice: QuickStartChoice?
+    let offersLocalModels: Bool
+
+    var warning: String? {
+        material.writing.writingProfile.warning(for: choice, offersLocalModels: offersLocalModels)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("What writing will you read?").font(.headline)
             HStack {
-                Picker("Language", selection: Binding(
-                    get: { material.answers.languages.count > 1 ? "mixed" : material.answers.languages.first ?? "" },
-                    set: { code in
-                        material.answers.languages = code.isEmpty ? [] : [code]
-                        material.changed = true
-                    })) {
-                    Text("Any language").tag("")
-                    if material.answers.languages.count > 1 { Text("Several languages").tag("mixed") }
-                    ForEach(CollectionInterviewAnswers.languageChoices, id: \.code) { Text($0.label).tag($0.code) }
-                }
-                .labelsHidden().frame(width: 147)
-                .accessibilityIdentifier("ap.quickStart.language")
-                Picker("Script", selection: Binding(
-                    get: { material.script },
-                    set: { if let script = $0 { material.choose(script) } })) {
-                    if material.script == nil { Text("Mixed scripts").tag(CollectionScript?.none) }
-                    ForEach(CollectionScript.allCases, id: \.self) { script in
-                        Text(script == .latin ? "Latin alphabet" : script.label).tag(Optional(script))
-                    }
-                }
-                .labelsHidden().frame(maxWidth: .infinity)
-                .accessibilityIdentifier("ap.quickStart.script")
+                WritingPicker(catalog: .language, answers: $material.answers, prefix: "ap.quickStart")
+                WritingPicker(catalog: .script, answers: $material.answers, prefix: "ap.quickStart")
             }
             HStack {
                 Text("Years")
@@ -91,15 +64,12 @@ struct QuickStartWritingView: View {
                 TextField("To", text: $material.to).frame(width: 65)
                     .accessibilityIdentifier("ap.quickStart.to")
                 Spacer()
-                Toggle("Vertical text", isOn: Binding(get: { material.answers.verticalText }, set: {
-                    material.answers.verticalText = $0
-                    material.changed = true
-                }))
-                .accessibilityIdentifier("ap.quickStart.vertical")
+                Toggle("Vertical text", isOn: $material.answers.verticalText)
+                    .accessibilityIdentifier("ap.quickStart.vertical")
             }
             if !material.valid {
                 Text("Enter years from 1 to 9999 or leave them blank.").foregroundStyle(.red)
-            } else if let warning = material.writing.writingProfile.visionWarning {
+            } else if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.quickStart.warning")

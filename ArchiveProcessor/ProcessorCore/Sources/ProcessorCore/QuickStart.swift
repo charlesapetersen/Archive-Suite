@@ -1,3 +1,12 @@
+public enum QuickStartChoice: String, CaseIterable, Identifiable, Sendable {
+    case fastFree
+    case higherAccuracyMac
+    case subscription
+    case cloudAPI
+
+    public var id: String { rawValue }
+}
+
 /// The historical comparison sets used by both the Advisor and Quick Start.
 /// The dates describe the samples, not a hard cutoff for recognizing a script.
 public struct WritingProfile: Equatable, Sendable {
@@ -21,11 +30,15 @@ public struct WritingProfile: Equatable, Sendable {
         self.nonLatin = nonLatin
     }
 
-    public var visionWarning: String? {
-        if vertical { return "Apple Vision can miss vertical text. Try a different reader and check the column order." }
-        if nonLatin { return "Apple Vision may struggle with this script. Check a few pages in the original language first." }
+    public func warning(for choice: QuickStartChoice?, offersLocalModels: Bool = true) -> String? {
+        guard choice == .fastFree else { return nil }
+        if vertical {
+            let alternative = offersLocalModels ? "Higher Accuracy on this Mac or a Cloud Reader" : "a Cloud Reader"
+            return "For vertical text, choose \(alternative). Check the column order on a sample."
+        }
+        if nonLatin { return "Try a few pages first. Check the script and reading order against the originals." }
         if !handSamples.isEmpty || earlyPrint {
-            return "Apple Vision can miss older handwriting or typefaces. Try a few pages with a higher accuracy reader."
+            return "Check a few pages of older handwriting or print against the originals."
         }
         return nil
     }
@@ -43,6 +56,12 @@ public struct QuickStartDownloads: Equatable, Sendable {
     public let reader: Model?
     public let downloads: [Model]
     public let requiredGB: Double
+
+    public var subtitle: String {
+        guard reader != nil else { return "Allow more disk space for local models or choose another option." }
+        if downloads.isEmpty { return "Uses local models already on this Mac for offline reading." }
+        return "Downloads local models for offline reading based on your pages and disk space."
+    }
 
     public init(profile: WritingProfile, budgetGB: Double, availableGB: Double,
                 softwareGB: Double, sizes: [Model: Double], installed: Set<Model>) {
