@@ -2195,6 +2195,7 @@ def build_world_era(built: dict) -> dict:
         "N35": ("central_eastern_europe", "pre1500", "Late 10th–early 11th century", "Old Cyrillic", "Old Church Slavonic", "Handwritten saints’ lives and liturgical readings", "extension", "Forty sides from the Ljubljana portion of the Codex Suprasliensis. The folio-aligned reference preserves historical letters and abbreviations. The pin anchors the Preslav literary tradition."),
         "N36": ("west_europe_americas", "pre1500", "Early 6th century", "Gothic alphabet", "Gothic", "Handwritten Gospel manuscript", "extension", "Forty sides of the Codex Argenteus, ten from each surviving Gospel. The 1927 photographic plates are paired with the folio-aligned Archivum Gothicum edition. The pin marks Ravenna, the likely place of copying."),
         "N37": ("se_asia_other", "1900_present", "Late 20th century (c. 1991)", "Balinese (Aksara Bali)", "Balinese", "Handwritten palm-leaf poem", "extension", "Forty photographs from Gaguritan Balangtamak, each showing two palm-leaf sides. GPT-6.2 Sol Low marked text illegible on every photograph and returned zero Balinese letters. The map pin anchors the Buleleng region at Singaraja."),
+        "N38": ("south_asia", "1900_present", "1981–1989", "Sinhala", "Sinhala", "Scanned legislative acts", "extension", "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2319,6 +2320,7 @@ def build_world_era(built: dict) -> dict:
         "N35": ["BG"],
         "N36": ["IT"],
         "N37": ["ID"],
+        "N38": ["LK"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2370,6 +2372,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
+        "N38": "print",
     }
 
     frozen_strata = pub.get("strata") or {}

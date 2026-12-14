@@ -40473,6 +40473,14 @@
     "pages": 40
    },
    {
+    "stratum": "N38",
+    "language": "Sinhala",
+    "script": "Sinh",
+    "era": "Late 20th century (1981\u20131989)",
+    "kind": "Printed legislation",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -41110,6 +41118,19 @@
     "word_f1": 0.0,
     "chars_read": 2368,
     "truth_chars": 35477,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N38",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Sinhala legislative page prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9830414212639296,
+    "word_f1": 0.942179047682477,
+    "chars_read": 57382,
+    "truth_chars": 69420,
     "terms_found": 0,
     "terms": 0
    },
@@ -59338,18 +59359,52 @@
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty photographs from Gaguritan Balangtamak, each showing two palm-leaf sides. GPT-6.2 Sol Low marked text illegible on every photograph and returned zero Balinese letters. The map pin anchors the Buleleng region at Singaraja."
+    },
+    {
+     "id": "N38",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1981\u20131989",
+     "script": "Sinhala",
+     "languages": "Sinhala",
+     "kind": "Scanned legislative acts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "LK"
+     ],
+     "place": "Colombo, Sri Lanka",
+     "place_precision": "regional_anchor",
+     "place_basis": "Dilhara and Jayatilleke's source dataset uses official Sri Lankan government scans of the acts. GeoNames 1248991 anchors the national collection at Colombo.",
+     "lon": 79.84868,
+     "lat": 6.93548,
+     "x": 688.25,
+     "y": 227.03,
+     "best_cloud": {
+      "nes": 98.3,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."
     }
    ],
    "summary": {
-    "captured_strata": 61,
-    "captured_pages": 2735,
+    "captured_strata": 62,
+    "captured_pages": 2775,
     "frozen_pages": 895,
-    "extension_pages": 1840,
+    "extension_pages": 1880,
     "open_gaps": 0,
     "local_ready": 17,
     "cloud_leads": 12,
     "both_struggle": 15,
-    "awaiting_local": 17
+    "awaiting_local": 18
    }
   }
  },

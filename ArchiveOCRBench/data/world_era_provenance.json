@@ -434,6 +434,13 @@
       "place": "Singaraja, Bali, Indonesia",
       "precision": "regional_anchor",
       "basis": "The manuscript's inventory card names Buleleng and shelfmark G/II/11/DOKBUD. The Balinese Wikisource holding inventory gives an approximate date of 1991 for the copy. GeoNames 1626932 anchors Buleleng at Singaraja."
+    },
+    "N38": {
+      "lon": 79.84868,
+      "lat": 6.93548,
+      "place": "Colombo, Sri Lanka",
+      "precision": "regional_anchor",
+      "basis": "Dilhara and Jayatilleke's source dataset uses official Sri Lankan government scans of the acts. GeoNames 1248991 anchors the national collection at Colombo."
     }
   }
 }

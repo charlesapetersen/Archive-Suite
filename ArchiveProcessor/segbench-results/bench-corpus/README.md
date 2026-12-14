@@ -1515,3 +1515,35 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/n37_balangtamak.py "$scratch
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n37-balinese-palm-leaf-manuscript-freeze--2026-12-14) ·
 [Measurement card](ext-n37-gpt-6.2-sol.md).
+
+### N38 — Sinhala legislative print
+
+Avisha Dilhara and Nevidu Jayatilleke paired scans of Sri Lankan
+government acts with manually corrected Sinhala page transcriptions.
+The benchmark draws from the 82 pages dated 1981–1989 in the
+publisher's test split. It takes one page per act, using the year
+and act number in its running title. For each act it uses the
+earliest matching source document and page number in that split.
+It then samples 40 evenly spaced acts out of 45 in year and act
+number order, covering all nine years. The World/Eras pin uses
+Colombo as a regional anchor for Sri Lanka.
+[Dataset and CC BY 4.0 notice](https://huggingface.co/datasets/avishadilhara/sinhala-ocr-lk-acts-1010/blob/0450d2de3215672fffcdd04de755ba047a686439/README.md) ·
+[Transcription method](https://arxiv.org/html/2606.29378v1#S3.SS3) ·
+[Colombo coordinates](https://www.geonames.org/1248991/colombo.html).
+
+The benchmark keeps the released PNGs and UTF-8 references byte for
+byte, including running titles and folios where the published text
+includes them. The manifest gives the zero-based Parquet row and
+both file digests. The benchmark publishes metadata, hashes and
+scores. To verify the pairs, set `scratch` to an existing scratch
+directory and run these commands from the repository root with
+PyArrow and Pillow installed.
+
+```sh
+curl -fL 'https://huggingface.co/datasets/avishadilhara/sinhala-ocr-lk-acts-1010/resolve/0450d2de3215672fffcdd04de755ba047a686439/data/test-00000-of-00001.parquet' -o "$scratch/acts-test.parquet"
+python3 ArchiveProcessor/scripts/segbench/corpus/n38_sinhala_acts.py "$scratch/acts-test.parquet" "$scratch"
+rg '"stratum": "N38"' ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl | diff - "$scratch/source-pairs.jsonl"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n38-sinhala-legislative-print-freeze--2026-12-14) ·
+[Measurement card](ext-n38-gpt-6.2-sol.md).
