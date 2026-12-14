@@ -22726,3 +22726,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-n9 — Freeze N9 historical Korean print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · Completed 2026-12-13 (this commit).
   Froze 40 public-domain Korean book scans with validated Wikisource references, completing the 160-page Priority 2A Wave 2 corpus. Verified all cached checksums and checked 8,441 CHURRO-DS transcriptions and 300 dev/test images with zero page matches. The [N9 audit](execution-plans/items/W52.bench-lang-script-expand.md#n9-historical-korean-print-freeze--2026-12-13) records rights, reading order and overlap coverage. No model or Colab use.
   <!-- /W52.bench-lang-script-expand-20261213-n9 -->
+
+- [x] **W52.bench-external-survey-20261213 — Historical OCR benchmark survey, Pass 1 [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: bench) (uses: light) · Completed 2026-12-13 (this commit).
+  Published [the survey](ArchiveProcessor/segbench-results/external-benchmark-survey.md) with comparable findings, reuse decisions and CHURRO-DS source notes. Prioritized an E1/E2 memorisation probe and an N13 Syriac source audit. The standing survey remains open for future passes.
+  <!-- /W52.bench-external-survey-20261213 -->
