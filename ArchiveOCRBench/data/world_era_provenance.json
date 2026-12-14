@@ -364,6 +364,13 @@
       "place": "Jerusalem (Saint Mark’s Monastery)",
       "precision": "provenance",
       "basis": "Ishac et al.’s Zenodo deposit 18157525 identifies Saint Mark’s Monastery in Jerusalem as the holding institution and supplier of the images of MS 36. Coordinates follow OpenStreetMap node 2710911176. The manuscript’s production site is uncertain."
+    },
+    "N29": {
+      "lon": 74.85603,
+      "lat": 12.91723,
+      "place": "Mangaluru (Mangalore), India",
+      "precision": "provenance",
+      "basis": "The second edition’s 1868 title page identifies Stolz & Reuther, Basel Mission Press, Mangalore. Coordinates are the city point in GeoNames record 1263780."
     }
   }
 }

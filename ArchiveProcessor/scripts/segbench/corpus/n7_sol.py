@@ -78,12 +78,25 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
+N29_PROMPT = """This is a full page of an 1868 book printed in Malayalam. Transcribe the main text,
+including section headings and any printed footnotes, in reading order. Put footnotes after the
+main text. Omit folio numbers, printer's marks and the symbols that link footnotes to the text.
+Keep the original spelling, Malayalam numerals and punctuation. Join words split by line wrapping
+within the page, and retain partial words at the page edges. Use [illegible] for unreadable text.
+Do not translate, modernise or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
-           'N14': N14_PROMPT, 'N22': N22_PROMPT}
+           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N29': N29_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
-            'N22': 'Gujarati body text prompt, low effort'}
+            'N22': 'Gujarati body text prompt, low effort',
+            'N29': 'Malayalam body text and footnotes prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
@@ -218,7 +231,7 @@ if __name__ == '__main__':
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
-                                 'N22', 'N23', 'N25', 'N27', 'N28'),
+                                 'N22', 'N23', 'N25', 'N27', 'N28', 'N29'),
                         default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':

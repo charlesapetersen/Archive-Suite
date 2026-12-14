@@ -2185,6 +2185,7 @@ def build_world_era(built: dict) -> dict:
         "N25": ("se_asia_other", "1900_present", "1922 and 1927", "Javanese (Aksara Jawa)", "Javanese", "Printed books", "extension", "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."),
         "N27": ("mesoamerica", "1500_1750", "c. 1701–1703", "Latin", "K’iche’ and Spanish", "Bilingual colonial manuscript (Popol Wuj)", "extension", "The reference reads the K’iche’ column first, then the historical Spanish column. The manuscript and transcription are publicly available."),
         "N28": ("mena", "pre1500", "12th–14th century", "Syriac (primarily Estrangelo)", "Classical Syriac", "Handwritten manuscript openings", "extension", "Forty two-page openings of Saint Mark’s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots."),
+        "N29": ("south_asia", "1750_1900", "1868", "Malayalam", "Malayalam", "Printed chronicle", "extension", "Forty pages of the second edition of Keralolpatti, printed in Mangalore. Validated Malayalam Wikisource references cover the body, section headings and printed footnotes."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2299,6 +2300,7 @@ def build_world_era(built: dict) -> dict:
         "N25": ["ID"],
         "N27": ["GT"],
         "N28": ["IL", "PS"],
+        "N29": ["IN"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2348,7 +2350,7 @@ def build_world_era(built: dict) -> dict:
         "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print",
-        "N27": "handwriting", "N28": "handwriting",
+        "N27": "handwriting", "N28": "handwriting", "N29": "print",
     }
 
     frozen_strata = pub.get("strata") or {}

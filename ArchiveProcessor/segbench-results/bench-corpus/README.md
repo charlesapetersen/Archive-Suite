@@ -1142,3 +1142,31 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n15_hausa_ajami.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n15-hausa-ajami-poetry-freeze--2026-12-14).
+
+### N29 — Malayalam print, 1868
+
+The draw uses 40 full pages from the second edition of *Keralolpatti
+(The Origin of Malabar)*, printed by Stolz & Reuther at the Basel
+Mission Press in Mangalore. The scan is public domain and the validated
+page transcriptions are by Malayalam Wikisource contributors (CC BY-SA
+4.0). The manifest identifies each DjVu leaf and its matching reference.
+[Wikimedia Commons scan and rights](https://commons.wikimedia.org/wiki/File:Keralolpatti_The_origin_of_Malabar_1868.djvu) ·
+[Wikisource page index](https://ml.wikisource.org/wiki/സൂചിക:Keralolpatti_The_origin_of_Malabar_1868.djvu) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+For reconstruction, place the original Commons file as `keralolpatti.djvu`
+and the [pinned Wikisource snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/resolve/c4212543644de27c08779061f1b5bbc79715477a/ml.parquet)
+as `ml.parquet` in a scratch directory. The generator verifies the two
+source digests and stages full 1,131 × 1,600 PNGs and UTF-8 references
+with page headings and printed footnotes. The frozen renders used
+DjVuLibre 3.5.30 and Pillow 12.1.1. With PyArrow and Pillow available,
+run the following from the repository root.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n29_malayalam_print.py \
+  --source "$scratch" --output "$scratch/extension-v1/kept/N29" \
+  --manifest "$scratch/n29-draw.jsonl"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n29-malayalam-print-freeze--2026-12-14) ·
+[Measurement card](ext-n29-gpt-6.2-sol.md).
