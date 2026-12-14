@@ -449,6 +449,8 @@ def export_world_era(world_era):
                 "pages": item["pages"],
                 "countries": list(item.get("countries") or []),
                 "place": sanitize_text(item.get("place") or ""),
+                "place_precision": sanitize_text(item.get("place_precision") or ""),
+                "place_basis": sanitize_text(item.get("place_basis") or ""),
                 "lon": item.get("lon"),
                 "lat": item.get("lat"),
                 "x": item.get("x"),

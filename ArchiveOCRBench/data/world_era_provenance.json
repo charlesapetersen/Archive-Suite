@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "precision_tiers": {
+      "provenance": "The pin names an evidenced place of creation, imprint, or single archive/region for the benchmarked material.",
+      "regional_anchor": "The pin is a conventional geographic anchor for a multi-origin, multi-edition, or diaspora corpus; it is not a claim that every page came from that city.",
+      "planned_anchor": "The pin is provisional for a planned stratum with no benchmark pages yet; it must be replaced after material is added."
+    }
+  },
+  "strata": {
+    "L1": {
+      "lon": -71.1,
+      "lat": 42.4,
+      "place": "United States (By the People letters & diaries)",
+      "precision": "regional_anchor",
+      "basis": "Library of Congress By the People letters and diaries; 80 pages across Blackwell, Stone, and related U.S. collections"
+    },
+    "L2": {
+      "lon": -77.1,
+      "lat": 38.7,
+      "place": "Eastern U.S. & Britain (Washington & Bentham manuscripts)",
+      "precision": "regional_anchor",
+      "basis": "By the People Washington Papers (60 pages, Virginia) plus Bentham manuscripts (20 pages, London)"
+    },
+    "L3": {
+      "lon": -84.4,
+      "lat": 39.1,
+      "place": "United States & France (archival typescripts)",
+      "precision": "regional_anchor",
+      "basis": "By the People U.S. typed pages (78) plus two TAPUS French typescript pages"
+    },
+    "L4": {
+      "lon": -82.0,
+      "lat": 33.5,
+      "place": "Southern United States (Freedmen's Bureau registers)",
+      "precision": "regional_anchor",
+      "basis": "Smithsonian Transcription Center; four Freedmen's Bureau register projects, 80 pages"
+    },
+    "L5": {
+      "lon": 3.2,
+      "lat": 46.8,
+      "place": "Iberia & Low Countries (archival hands)",
+      "precision": "regional_anchor",
+      "basis": "HTR-United Castilian (51), iForal (26), and VOC (3) manifest rows"
+    },
+    "L6": {
+      "lon": 10.5,
+      "lat": 50.1,
+      "place": "German-speaking Europe (Kurrent)",
+      "precision": "regional_anchor",
+      "basis": "Zenodo 17252677 Kurrent pages (60) plus READ 2017 pages (20) from multiple German-speaking collections"
+    },
+    "L7": {
+      "lon": 8.03,
+      "lat": 47.39,
+      "place": "Königsfelden, Switzerland (charters)",
+      "precision": "provenance",
+      "basis": "Königsfelden HTR-United collection; 80 charter pages from one named source"
+    },
+    "L8": {
+      "lon": 10.5,
+      "lat": 51.0,
+      "place": "German-speaking Central Europe (OCR-D print corpus)",
+      "precision": "regional_anchor",
+      "basis": "OCR-D gt_structure_text; 80 printed pages across named German collections"
+    },
+    "L9": {
+      "lon": -74.0,
+      "lat": 40.7,
+      "place": "United States (NewsBench newspapers)",
+      "precision": "regional_anchor",
+      "basis": "NewsBench manifest; 14 NAWSA pages and one Mary Church Terrell page from Library of Congress By the People"
+    },
+    "N1": {
+      "lon": 35.8,
+      "lat": 33.9,
+      "place": "Levantine Arabic collections (Muharaf)",
+      "precision": "regional_anchor",
+      "basis": "Muharaf-public historical Arabic HTR corpus (Zenodo 11492215); 40 PAGE rows across named Levantine collections, not a Cairo-only corpus"
+    },
+    "N2": {
+      "lon": 37.6,
+      "lat": 55.8,
+      "place": "Russia (Digital Peter manuscripts)",
+      "precision": "provenance",
+      "basis": "Digital Peter full-page handwritten pages; 40 manifest rows from Peter the Great's early-1700s manuscripts"
+    },
+    "N3": {
+      "lon": 24.5,
+      "lat": 36.4,
+      "place": "Aegean / Byzantine sphere (Greek minuscule)",
+      "precision": "regional_anchor",
+      "basis": "EPARCHOS, BL Add. MS 6791; 40 pages from one c.1500 Greek minuscule manuscript whose creation region is not specified"
+    },
+    "N4": {
+      "lon": 11.25,
+      "lat": 43.77,
+      "place": "Mediterranean & Western Europe (medieval Hebrew hands)",
+      "precision": "regional_anchor",
+      "basis": "BiblIA (Zenodo 5167263); 40 BnF-held Hebrew manuscript leaves in Ashkenazi, Italian, and Sephardi hands"
+    },
+    "N5": {
+      "lon": 116.4,
+      "lat": 39.9,
+      "place": "China (OmniDocBench Chinese pages)",
+      "precision": "regional_anchor",
+      "basis": "OmniDocBench; 40 Chinese pages across modern and historical books, magazines, newspapers, and reports"
+    },
+    "N6": {
+      "lon": 80.95,
+      "lat": 26.85,
+      "place": "Lucknow, India (Naval Kishore Press)",
+      "precision": "provenance",
+      "basis": "heiDATA Naval Kishore Press Devanagari collection; 40 full-page ALTO/PAGE pairs"
+    },
+    "E1": {
+      "lon": -0.1276,
+      "lat": 51.5074,
+      "place": "London (1623 First Folio)",
+      "precision": "provenance",
+      "basis": "Bodleian First Folio, Arch. G c.7; 40 pages from the 1623 London letterpress imprint"
+    },
+    "E2": {
+      "lon": -2.6,
+      "lat": 51.45,
+      "place": "London (1818) & Boston (1792) letterpress print",
+      "precision": "regional_anchor",
+      "basis": "Wikisource-verified facsimiles: Shelley, London 1818 (20 pages), and Wollstonecraft, Boston 1792 (20 pages)"
+    },
+    "E3": {
+      "lon": -95.0,
+      "lat": 39.0,
+      "place": "United States (Library of Congress typescripts)",
+      "precision": "regional_anchor",
+      "basis": "Library of Congress By the People; 29 Legal Reports and 11 Lomax Papers typescript pages"
+    },
+    "E4": {
+      "lon": 5.4,
+      "lat": 45.2,
+      "place": "Paris & Milan (French/Italian print)",
+      "precision": "regional_anchor",
+      "basis": "Three verified editions: Sieyès, Paris 1789 (10), Vigoni, Milan 1881 (20), and Alhaiza, Paris 1904 (10)"
+    },
+    "E5": {
+      "lon": 10.5,
+      "lat": 51.3,
+      "place": "German-speaking Europe (Leipzig–Heidelberg & Braunschweig print)",
+      "precision": "regional_anchor",
+      "basis": "Liebig, Leipzig/Heidelberg 1878 (20), and Wegener, Braunschweig 1929 (20)"
+    },
+    "E6": {
+      "lon": 31.2,
+      "lat": 30.0,
+      "place": "Cairo / Egyptian Arabic print",
+      "precision": "regional_anchor",
+      "basis": "Two verified Arabic editions: Shītī, Cairo 1915, and Zuʿaytir's 1926 translation of Le Bon"
+    },
+    "E7": {
+      "lon": 30.3,
+      "lat": 59.9,
+      "place": "St Petersburg (pre-reform Russian print)",
+      "precision": "provenance",
+      "basis": "Two St Petersburg editions (1893 and 1908); 40 Russian Wikisource pages"
+    },
+    "E8": {
+      "lon": 23.7275,
+      "lat": 37.9838,
+      "place": "Athens (polytonic Greek print)",
+      "precision": "provenance",
+      "basis": "Two Athens editions (1899 and 1927); 40 Greek Wikisource pages"
+    },
+    "E9": {
+      "lon": 19.0,
+      "lat": 50.0,
+      "place": "Central & Eastern Europe (Hebrew print)",
+      "precision": "regional_anchor",
+      "basis": "Nine Hebrew editions from Warsaw, London, Lemberg, Frankfurt, Vienna, Vilna, and Gorizia; 40 pages"
+    },
+    "E10": {
+      "lon": 118.8,
+      "lat": 32.1,
+      "place": "China (Qing woodblock editions)",
+      "precision": "regional_anchor",
+      "basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888"
+    },
+    "L10": {
+      "lon": 21.0122,
+      "lat": 52.2297,
+      "place": "Warsaw, Poland (1891 and 1908 print)",
+      "precision": "provenance",
+      "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
+    },
+    "N7": {
+      "lon": 139.6917,
+      "lat": 35.6895,
+      "place": "Tokyo (Meiji National Diet Library print)",
+      "precision": "provenance",
+      "basis": "National Diet Library / Minna de Honkoku; 40 spreads from three Meiji books dated 1877–1884"
+    },
+    "N8": {
+      "lon": 51.389,
+      "lat": 35.689,
+      "place": "Qajar Iran (Persian print & manuscript)",
+      "precision": "regional_anchor",
+      "basis": "Four Qajar sources: 1851 and 1883 periodicals, a 1907 Imperial Press pamphlet, and a 1831 royal firman"
+    },
+    "N9": {
+      "lon": 127.0,
+      "lat": 37.6,
+      "place": "Korean Peninsula (historical print)",
+      "precision": "regional_anchor",
+      "basis": "Four Korean editions dated c.1897–1923, held by Korean national libraries and Kyujanggak; 40 pages"
+    },
+    "N10": {
+      "lon": 74.35,
+      "lat": 31.55,
+      "place": "Lahore & Calcutta (Urdu Nastaliq print)",
+      "precision": "regional_anchor",
+      "basis": "Urdu manifest: 20 Lahore pages from Asbab-e-Baghawat-e-Hind and 20 Calcutta pages from Bagh-o-Bahar (1904)"
+    },
+    "N11": {
+      "lon": 88.3639,
+      "lat": 22.5726,
+      "place": "Calcutta, India (Bengali print)",
+      "precision": "provenance",
+      "basis": "Two Calcutta editions: Hitadeep (1887) and Katha-chatustay (1894); 40 Bengali Wikisource pages"
+    },
+    "N12": {
+      "lon": 106.6297,
+      "lat": 10.8231,
+      "place": "Saigon, Vietnam (Vietnamese Quốc ngữ print)",
+      "precision": "provenance",
+      "basis": "Two Saigon editions: Cay đắng mùi đời (1925) and Gia Long tẩu quốc (1930); 40 Vietnamese leaves"
+    },
+    "N13": {
+      "lon": 41.2,
+      "lat": 37.3,
+      "place": "Upper Mesopotamia / Syriac sphere (ÖNB Cod. Syr. 1)",
+      "precision": "regional_anchor",
+      "basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)"
+    }
+  }
+}

@@ -76,6 +76,12 @@ What the bench has measured, as one page you can read and share. It has seven pa
    region-by-era coverage and local-vs-cloud performance pane built from `panel-data.json` (`W52.bench-world-era-pane`),
    organizing the frozen 895, extension strata (`manifest-ext-v1.jsonl`), and open corpus gaps with zero external CDN dependencies.
 
+   Map placement is maintained separately in [`data/world_era_provenance.json`](data/world_era_provenance.json), the
+   single source of truth for each stratum's coordinates, human-readable place, precision tier, and auditable basis.
+   Run `python3 -m unittest discover -s ArchiveOCRBench -p "test_world_era_provenance.py"` after changing a manifest or
+   adding a stratum; the gate rejects missing/orphaned IDs, invalid coordinates, privacy leaks, and planned anchors
+   that have received pages.
+
 It is kept current: a change that commits a measured OCR or segmentation result updates the bench in the same
 commit (owner, 2026-10-15; the rule is in the root [`CLAUDE.md`](../CLAUDE.md)). Presentation ideas not yet
 built are in [`POTENTIAL_FEATURES.md`](POTENTIAL_FEATURES.md).

@@ -401,7 +401,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <div class="we-tooltip" id="we-tooltip" hidden></div>
       </div>
       <p class="we-basemap-caption" id="we-basemap-caption" aria-live="polite">Basemap: Natural Earth 50m physical coastlines only (all eras combined).</p>
-      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 5×; drag to pan.</p>
+      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. A <em>provenance</em> pin names an evidenced creation place, imprint, or single archive; a <em>regional anchor</em> is a conventional point for a multi-origin corpus; a <em>planned anchor</em> is provisional until pages exist. The tooltip gives the source basis for every pin. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 5×; drag to pan.</p>
       <details style="margin-top:.85rem">
         <summary>Show Region × Era stratum grid</summary>
         <p class="note">Click any stratum badge to filter all tables below. Dashed badges mark planned strata awaiting a page sample.</p>
@@ -857,6 +857,14 @@ function weGapColor(gap) {
   if (gap <= 15) return "#d49b38";
   return "#ce4f25";
 }
+function wePlacementLabel(item) {
+  const prefix = {
+    provenance: "Provenance: ",
+    regional_anchor: "Regional anchor: ",
+    planned_anchor: "Planned anchor: ",
+  }[item.place_precision] || "Placement: ";
+  return prefix + item.place;
+}
 
 // Smooth SVG zoom & pan (modeled on History of Capitalism Archives initSvgZoom / syncSvgZoom)
 const MAP_W = 960, MAP_H = 440;
@@ -1175,7 +1183,8 @@ function renderWorldMap() {
       tip.replaceChildren();
       tip.append(node("strong", `${item.id} · ${item.languages} (${item.script})`));
       tip.append(node("div", `${item.medium_label} · ${item.period_detail} · ${item.pages ? number(item.pages) + " pages" : "Open gap"}`, "we-tip-meta"));
-      tip.append(node("div", item.place, "we-tip-meta"));
+      tip.append(node("div", wePlacementLabel(item), "we-tip-meta"));
+      if (item.place_basis) tip.append(node("div", `Basis: ${item.place_basis}`, "we-tip-meta"));
       if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})`));
       if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})`));
       if (!item.best_cloud && !item.best_local) tip.append(node("div", item.pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
@@ -1215,7 +1224,7 @@ function syncCollectionTablesWithSelection() {
   const selItem = weSelected ? (worldEra.items || []).find(i => i.id === weSelected) : null;
   if (banner && bannerTxt) {
     if (selItem) {
-      bannerTxt.textContent = `Filtered to ${selItem.id} — ${selItem.languages} (${selItem.script}, ${selItem.medium_label}, ${selItem.period_detail}) · ${selItem.place}`;
+      bannerTxt.textContent = `Filtered to ${selItem.id} — ${selItem.languages} (${selItem.script}, ${selItem.medium_label}, ${selItem.period_detail}) · ${wePlacementLabel(selItem)}${selItem.place_basis ? ` · Basis: ${selItem.place_basis}` : ""}`;
       banner.hidden = false;
     } else {
       banner.hidden = true;
@@ -1351,7 +1360,7 @@ function renderWorldEra() {
   showTable("world-era-table", [
     ["Stratum", row => row.id],
     ["Medium", row => node("span", row.medium_label, "we-med " + row.medium)],
-    ["Provenance / locus", row => row.place],
+    ["Placement", row => wePlacementLabel(row)],
     ["Script / language", row => `${row.script} (${row.languages})`],
     ["Era", row => row.period_detail],
     ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],

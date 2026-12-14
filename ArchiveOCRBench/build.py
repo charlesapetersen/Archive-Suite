@@ -84,6 +84,7 @@ MODEL_SWEEP_CHATGPT = RESULTS / "model-sweep-owner-chatgpt.json"  # W52: same ow
 SWEEP_GPT_NAMES = {"gpt-6.2-astra": "GPT-6.2 Astra", "gpt-6.1-terra": "GPT-6.1 Terra"}
 DATING_UNDATED = RESULTS / "date-undated.json"  # W46.date-undated: date_undated.py score
 PUBLIC = RESULTS / "bench-corpus"  # W43.corpus-build: corpus/routes.py report, the public strata
+WORLD_ERA_PROVENANCE = HERE / "data" / "world_era_provenance.json"
 CHURRO_OVERLAP = PUBLIC / "churro-overlap.json"  # W46.ocr-churro-overlap: page-level image-hash overlap with CHURRO-DS test
 OCR_SCORERS = RESULTS / "ocr-scorers.json"  # W46.fix-ocr-scorers: ocr_rescore.py, every cached reading re-scored
 TRUTH_BIAS = RESULTS / "ocr-truth-bias.json"  # W46.fix-ocr-truth-bias: ocr_truth_bias.py, agreed v adjudicated words
@@ -2268,42 +2269,21 @@ def build_world_era(built: dict) -> dict:
         py = phi * (1.007226 + 0.015085 * phi2 - 0.044475 * phi4 + 0.028874 * phi4 * phi2 - 0.005916 * phi4 * phi4)
         return round(480.0 + px * 172.0, 2), round(248.0 - py * 172.0, 2)
 
-    # Historical provenance / linguistic loci (lon, lat, label) for WALS/Glottolog-style point markers.
-    stratum_locus = {
-        "L1": (-71.1, 42.4, "New England & Britain (letters & diaries)"),
-        "L2": (-1.3, 51.8, "England (18th–19th c. manuscripts)"),
-        "L3": (-77.0, 38.9, "United States (20th c. typescripts)"),
-        "L4": (-87.6, 41.9, "North America & Europe (ledgers & forms)"),
-        "L5": (3.2, 46.8, "Western Europe (Dutch & Romance medieval hands)"),
-        "L6": (10.5, 50.1, "German-speaking lands (Kurrent)"),
-        "L7": (8.2, 47.4, "Upper Rhine / Alpine charters (pre-1600)"),
-        "L8": (8.7, 50.9, "Central Europe (early print & Fraktur)"),
-        "L9": (-74.0, 40.7, "United States (microfilm newspapers)"),
-        "N1": (31.2, 30.0, "Cairo & Levant (Arabic manuscripts)"),
-        "N2": (37.6, 55.8, "Moscow (early 1700s Cyrillic)"),
-        "N3": (24.5, 36.4, "Aegean / Byzantine sphere (Greek minuscule)"),
-        "N4": (35.2, 31.8, "Mediterranean & Ashkenaz (medieval Hebrew)"),
-        "N5": (116.4, 39.9, "China (modern printed books)"),
-        "N6": (80.9, 26.8, "Lucknow (Naval Kishore Press, Devanagari)"),
-        "E1": (-0.1, 51.5, "London (1623 First Folio)"),
-        "E2": (-2.6, 51.5, "Britain (1792–1818 letterpress)"),
-        "E3": (-73.9, 41.3, "United States (1934–1979 archival typescripts)"),
-        "E4": (5.4, 45.2, "France & Northern Italy (1789–1904 print)"),
-        "E5": (13.4, 52.5, "Berlin / Leipzig (Antiqua print)"),
-        "E6": (35.5, 33.9, "Beirut & Cairo (early 20th c. Arabic print)"),
-        "E7": (30.3, 59.9, "St. Petersburg (pre-reform Russian print)"),
-        "E8": (23.7, 38.0, "Athens (polytonic Greek print)"),
-        "E9": (25.3, 54.7, "Vilna & Eastern Europe (Hebrew print)"),
-        "E10": (118.8, 32.1, "Jiangnan / Nanjing (Qing vertical woodblocks)"),
-        "L10": (21.0, 52.2, "Warsaw & Kraków (Polish print)"),
-        "N7": (139.7, 35.7, "Tokyo (Meiji vertical Japanese print)"),
-        "N8": (51.4, 35.7, "Tehran & Tabriz (Qajar Persian)"),
-        "N9": (127.0, 37.6, "Seoul (historical Korean print)"),
-        "N10": (74.3, 31.5, "Lahore & Delhi (Urdu Nastaliq)"),
-        "N11": (88.4, 22.6, "Kolkata & South Asia (Bengali print)"),
-        "N12": (103.5, 16.0, "Mainland Southeast Asia (Thai & Vietnamese)"),
-        "N13": (41.2, 37.3, "Upper Mesopotamia / Tur Abdin (16th c. Syriac)"),
-    }
+    try:
+        provenance_doc = json.loads(WORLD_ERA_PROVENANCE.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"cannot load world-era provenance registry {WORLD_ERA_PROVENANCE}: {exc}") from exc
+    provenance = provenance_doc.get("strata")
+    if not isinstance(provenance, dict):
+        raise SystemExit("world_era_provenance.json must contain a 'strata' object")
+    catalogue_ids = set(catalogue)
+    registry_ids = set(provenance)
+    missing = sorted(catalogue_ids - registry_ids)
+    unknown = sorted(registry_ids - catalogue_ids)
+    if missing:
+        raise SystemExit("world_era provenance missing strata: " + ", ".join(missing))
+    if unknown:
+        raise SystemExit("world_era provenance has unknown strata: " + ", ".join(unknown))
 
     # Document medium taxonomy so every map view and table distinguishes handwriting, print, newspapers, typescripts, and ledgers.
     media = [
@@ -2364,7 +2344,11 @@ def build_world_era(built: dict) -> dict:
         else:
             status, verdict = "frozen_unscored", "frozen_unscored"
 
-        lon, lat, place = stratum_locus.get(sid, (0.0, 20.0, region_labels[region]))
+        locus = provenance[sid]
+        precision = locus.get("precision")
+        if pages > 0 and precision == "planned_anchor":
+            raise SystemExit(f"world_era stratum {sid} has {pages} pages but is marked planned_anchor")
+        lon, lat, place = locus["lon"], locus["lat"], locus["place"]
         mx, my = proj_ne(lon, lat)
         items.append({
             "id": sid,
@@ -2383,6 +2367,8 @@ def build_world_era(built: dict) -> dict:
             "pages": pages,
             "countries": stratum_countries.get(sid, []),
             "place": place,
+            "place_precision": precision,
+            "place_basis": locus["basis"],
             "lon": lon,
             "lat": lat,
             "x": mx,
