@@ -212,6 +212,14 @@ enum SettingsAdvisor {
         }
     }
 
+    static func intakeCaveats(_ answers: CollectionInterviewAnswers, runningRouteID: String?) -> [String] {
+        SettingsAdvisorIntake.caveats(
+            scriptShares: answers.scriptShares, documentKindShares: answers.documentKindShares,
+            verticalText: answers.verticalText, diplomaticSpelling: answers.diplomaticSpelling,
+            staysOnMac: answers.staysOnMac, runsAppleVision: runningRouteID == "apple-vision"
+        )
+    }
+
     /// The document mix in one line, e.g. "Typewritten 50% · Printed 28% · Handwritten 16%".
     static func mixSummary(_ a: CollectionInterviewAnswers) -> String {
         let measured = CollectionInterviewAnswers.measuredKinds.compactMap { k -> String? in

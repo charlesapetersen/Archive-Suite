@@ -133,6 +133,7 @@ private struct ProcessorHelpCommands: Commands {
 
     var body: some Commands {
         CommandGroup(before: .help) {
+            Link(SettingsAdvisorIntake.guideTitle, destination: SettingsAdvisorIntake.guideURL)
             Button("Run History") {
                 openWindow(id: ProcessingHistoryView.windowID)
             }

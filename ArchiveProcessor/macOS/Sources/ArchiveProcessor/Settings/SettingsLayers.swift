@@ -215,6 +215,8 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     static let period = SettingsKey(rawValue: "period")
     static let languages = SettingsKey(rawValue: "languages")
     static let scripts = SettingsKey(rawValue: "scripts")
+    static let verticalText = SettingsKey(rawValue: "verticalText")
+    static let diplomaticSpelling = SettingsKey(rawValue: "diplomaticSpelling")
     static let preference = SettingsKey(rawValue: "preference")
     static let priorities = SettingsKey(rawValue: "priorities")
     /// Each ranked priority's stage weight, by `SettingsPriority` name; empty is 45, 30, 15, 10 by position.
@@ -266,7 +268,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .keys, .plans, .cluster, .gpusPerJob, .downloadsAllowed, .moneyHabit, .monthCeilingUSD, .fineTuning, .trainingOff, .keepPreservationCopies,
     ]
     static let anyLayer: [SettingsKey] = [
-        .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts,
+        .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts, .verticalText, .diplomaticSpelling,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
         .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .linkPrintedNavigation, .exportTablesAsCSV,
@@ -303,7 +305,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         case .priorities: return .strings(skipped.priorities.map(\.rawValue))
         case .weights: return .numbers([:])
         case .staysOnMac: return .bool(skipped.staysOnMac)
-        case .noTraining: return .bool(false)
+        case .noTraining, .verticalText, .diplomaticSpelling: return .bool(false)
         case .readingFallback: return .bool(skipped.readingFallback)
         case .checkingMinutes: return .double(skipped.checkingMinutes)
         // Owner call 6: straightening on by default, switchable off.
@@ -352,6 +354,8 @@ extension SettingsKey {
         case .period: return "Period"
         case .languages: return "Languages"
         case .scripts: return "Scripts"
+        case .verticalText: return "Vertical text layout"
+        case .diplomaticSpelling: return "Diplomatic spelling matters"
         case .preference: return "When two choices are close"
         case .priorities: return "What matters most"
         case .weights: return "How much each one counts"
@@ -614,6 +618,7 @@ struct SettingsResolver: Sendable {
         }
         a.staysOnMac = resolve(.staysOnMac).value.bool ?? true
         a.noTraining = resolve(.noTraining).value.bool ?? false
+        a.verticalText = resolve(.verticalText).value.bool ?? false
         a.readingFallback = resolve(.readingFallback).value.bool ?? true
         a.checkingMinutes = max(0, resolve(.checkingMinutes).value.double ?? 0)
         a.fineTuning = resolve(.fineTuning).value.string.flatMap(FineTuningAnswer.init(rawValue:)) ?? .no

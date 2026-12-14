@@ -326,41 +326,6 @@ struct KindMeasurement: Equatable, Sendable {
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff"]
 }
 
-/// Scripts the collection interview asks about. Kurrent and Fraktur are forms of the Latin alphabet, so they are a
-/// switch, not a share; the others are asked as a share of the pages.
-enum CollectionScript: String, CaseIterable, Sendable {
-    case latin, kurrent, fraktur, greek, hebrew, arabic, cyrillic, chinese, devanagari
-
-    var label: String {
-        switch self {
-        case .latin: return "Latin alphabet (English, French, German…)"
-        case .kurrent: return "German handwriting (Kurrent or secretary hand)"
-        case .fraktur: return "Blackletter or Fraktur print"
-        case .greek: return "Greek"
-        case .hebrew: return "Hebrew"
-        case .arabic: return "Arabic"
-        case .cyrillic: return "Cyrillic"
-        case .chinese: return "Chinese"
-        case .devanagari: return "Devanagari"
-        }
-    }
-
-    var isLatinForm: Bool { self == .latin || self == .kurrent || self == .fraktur }
-
-    /// The public test set its pages are judged on (`execution-plans/benchmark-corpus/00-plan.md`).
-    var stratum: String? {
-        switch self {
-        case .arabic: return "N1"
-        case .cyrillic: return "N2"
-        case .greek: return "N3"
-        case .hebrew: return "N4"
-        case .chinese: return "N5"
-        case .devanagari: return "N6"
-        default: return nil
-        }
-    }
-}
-
 /// The public test sets, in words (`benchmark-corpus/00-plan.md`), so the interview can say what a collection's pages
 /// will be judged on.
 enum PublicStratum {
@@ -399,7 +364,8 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     /// and the languages) are one group, written together into one layer, so a collection's mix never sits beside a
     /// project's strata, and an emptied answer still overrides the project's.
     static let keys: [SettingsKey] = [.mix, .period, .languages, .scripts, .batchCeilingUSD, .hours, .checkingMinutes,
-                                      .priorities, .preference, .straightenReadingCopy, .staysOnMac, .noTraining]
+                                      .priorities, .preference, .straightenReadingCopy, .staysOnMac, .noTraining,
+                                      .verticalText, .diplomaticSpelling]
     static let mixGroup: [SettingsKey] = [.mix, .strata, .scripts, .period, .languages]
     /// Where the mix shown came from when this layer did not answer it ("the project “Letters”", "your general
     /// settings"); nil when it is this layer's own or there is none.
@@ -418,6 +384,13 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     /// Kurrent and Fraktur as switches; the non-Latin scripts with their share of the pages in percent.
     var latinForms: Set<CollectionScript> = []
     var scriptShares: [CollectionScript: Double] = [:]
+    var verticalText = false
+    var diplomaticSpelling = false
+
+    // Only set aside pages for strata in the route table. The new script answers have
+    // collection-specific pilot advice and can overlap any document kind.
+    private var routedScriptShares: [CollectionScript: Double] { scriptShares.filter { $0.key.stratum != nil } }
+    private var routedScriptTotal: Double { routedScriptShares.values.reduce(0) { $0 + max(0, $1) } }
     var batchCeilingUSD: Double = 0
     var noBatchCeiling = false
     var hours: Double = 8
@@ -450,6 +423,8 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         straightenReadingCopy = r.resolve(.straightenReadingCopy).value.bool ?? straightenReadingCopy
         staysOnMac = r.resolve(.staysOnMac).value.bool ?? staysOnMac
         noTraining = r.resolve(.noTraining).value.bool ?? noTraining
+        verticalText = r.resolve(.verticalText).value.bool ?? verticalText
+        diplomaticSpelling = r.resolve(.diplomaticSpelling).value.bool ?? diplomaticSpelling
         // The mix group is read from the one layer that answered the mix.
         let mix = r.resolve(.mix)
         func group(_ key: SettingsKey) -> SettingsValue? {
@@ -467,7 +442,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         })
         for s in group(.scripts)?.strings ?? [] {
             let parts = s.split(separator: ":", maxSplits: 1)
-            guard let script = CollectionScript(rawValue: String(parts[0])) else { continue }
+            guard let name = parts.first, let script = CollectionScript(rawValue: String(name)) else { continue }
             if script.isLatinForm { if script != .latin { latinForms.insert(script) } }
             else { scriptShares[script] = parts.count > 1 ? Double(parts[1]) ?? 0 : 0 }
         }
@@ -476,7 +451,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             // and prints that went to a public set come back as handwriting and print, and every kind is put back on
             // the Latin pages' scale.
             let strata = group(.strata)?.numbers ?? [:]
-            let nonLatin = min(99.999, scriptShares.values.reduce(0) { $0 + max(0, $1) })
+            let nonLatin = min(99.999, routedScriptTotal)
             let unscale = 100 / (100 - nonLatin)
             measuredShares = n.filter { Self.measuredKinds.contains($0.key) }.mapValues { $0 * unscale }
             let hands = ["L5", "L6", "L7"].reduce(0) { $0 + (strata[$1] ?? 0) }
@@ -611,15 +586,8 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         }
     }
 
-    /// The mix and the public strata the solver reads, both on one scale of 100 (`SettingsAnswers.mix`/`strata`).
-    ///
-    /// The measured kinds share what the unmeasured kinds leave. Pages in a non-Latin script move to that script's
-    /// public set. Of the Latin pages, handwriting moves to the period's and language's own set where the bench has one
-    /// (L5 Dutch, Spanish or Portuguese hands 1600-1850, L6 German hands 1500-1900 or Kurrent, L7 charters before
-    /// 1600), and print to L8 when it is Fraktur or from before 1700; everything else keeps its kind, read by the
-    /// owner's measured pages. Registers keep their name here and are read as forms (the public set L4 is ledgers,
-    /// forms and tables).
-    func mixAndStrata() -> (mix: [String: Double], strata: [String: Double]) {
+    /// Document-kind shares before pages are allocated to script-specific test sets.
+    var documentKindShares: [String: Double] {
         // Unmeasured kinds given as more than 100% in all are read as shares of the whole.
         let given = Self.unmeasuredKinds.reduce(0) { $0 + max(0, unmeasuredShares[$1] ?? 0) }
         let uScale = given > 100 ? 100 / given : 1
@@ -635,11 +603,24 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             guard v > 0 else { continue }
             kinds[k, default: 0] += v
         }
+        return kinds
+    }
+
+    /// The mix and the public strata the solver reads, both on one scale of 100 (`SettingsAnswers.mix`/`strata`).
+    ///
+    /// The measured kinds share what the unmeasured kinds leave. Pages in a non-Latin script move to that script's
+    /// public set. Of the Latin pages, handwriting moves to the period's and language's own set where the bench has one
+    /// (L5 Dutch, Spanish or Portuguese hands 1600-1850, L6 German hands 1500-1900 or Kurrent, L7 charters before
+    /// 1600), and print to L8 when it is Fraktur or from before 1700; everything else keeps its kind, read by the
+    /// owner's measured pages. Registers keep their name here and are read as forms (the public set L4 is ledgers,
+    /// forms and tables).
+    func mixAndStrata() -> (mix: [String: Double], strata: [String: Double]) {
+        var kinds = documentKindShares
         var strata: [String: Double] = [:]
-        let nonLatin = min(100, scriptShares.values.reduce(0) { $0 + max(0, $1) })
+        let nonLatin = routedScriptTotal
         if nonLatin > 0 {
-            kinds = kinds.mapValues { $0 * (100 - nonLatin) / 100 }
-            for (s, v) in scriptShares where v > 0 {
+            kinds = kinds.mapValues { $0 * max(0, 100 - nonLatin) / 100 }
+            for (s, v) in routedScriptShares where v > 0 {
                 if let id = s.stratum { strata[id, default: 0] += 100 * v / max(100, nonLatin) }
             }
         }
@@ -718,5 +699,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         put(.straightenReadingCopy, .bool(straightenReadingCopy))
         put(.staysOnMac, .bool(staysOnMac))
         put(.noTraining, .bool(noTraining))
+        put(.verticalText, .bool(verticalText))
+        put(.diplomaticSpelling, .bool(diplomaticSpelling))
     }
 }

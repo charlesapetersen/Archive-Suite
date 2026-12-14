@@ -102,6 +102,11 @@ struct SettingsAdvisorSheet: View {
                             } else {
                                 inputs
                             }
+                            SettingsAdvisorIntakeNotes(caveats: SettingsAdvisor.intakeCaveats(
+                                draft.answers,
+                                runningRouteID: useAppleVision && modelStore.model(for: .appleVision).id != OnDeviceModelClient.modelID
+                                    ? "apple-vision" : nil
+                            ))
                         }
                         SettingsAdvisorPage(model: m, tab: tab, compact: isPostIntake, choose: choose)
                     }
@@ -320,6 +325,7 @@ struct SettingsAdvisorSheet: View {
                     }
                 }
                 SheetDisclosure("Edit document mix", identifier: "ap.advisor.shares") { sharesRows }
+                SheetDisclosure("Writing and layout", identifier: "ap.advisor.writing") { writingRows }
                 SheetDisclosure("Dates, languages and priorities",
                                 identifier: "ap.advisor.more") { moreRows }
             }
@@ -462,23 +468,6 @@ struct SettingsAdvisorSheet: View {
                     }
                 }
             }
-            SheetDisclosure("Writing: \(scriptSummary)") {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach([CollectionScript.kurrent, .fraktur], id: \.self) { s in
-                        Toggle(s.label, isOn: Binding(
-                            get: { draft.answers.latinForms.contains(s) },
-                            set: {
-                                if $0 { draft.answers.latinForms.insert(s) } else { draft.answers.latinForms.remove(s) }
-                                draft.answers.touch(.scripts); draft.answers.touch(.mix)
-                            }))
-                    }
-                    ForEach(CollectionScript.allCases.filter { !$0.isLatinForm }, id: \.self) { s in
-                        percentRow(s.label, id: "script.\(s.rawValue)", value: Binding(
-                            get: { draft.answers.scriptShares[s] ?? 0 },
-                            set: { draft.answers.scriptShares[s] = $0; draft.answers.touch(.scripts); draft.answers.touch(.mix) }))
-                    }
-                }
-            }
             Text("What matters most").font(.callout.weight(.semibold)).padding(.top, 4)
             ForEach(Array(draft.answers.order.enumerated()), id: \.element) { i, p in
                 HStack {
@@ -505,6 +494,34 @@ struct SettingsAdvisorSheet: View {
                 Text("Document-break checking: \(Int(draft.answers.checkingMinutes)) min")
             }
             .help("Time you can spend checking uncertain document breaks.")
+        }
+    }
+
+    private var writingRows: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(SettingsKey.verticalText.label, isOn: bind(\.verticalText, .verticalText))
+                .help("Turn on for pages written in vertical columns. The Advisor then skips Apple Vision.")
+                .accessibilityIdentifier("ap.advisor.verticalText")
+            Toggle(SettingsKey.diplomaticSpelling.label, isOn: bind(\.diplomaticSpelling, .diplomaticSpelling))
+                .help("Turn on if the transcription must keep the original spelling.")
+                .accessibilityIdentifier("ap.advisor.diplomaticSpelling")
+            SheetDisclosure("Writing: \(scriptSummary)") {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach([CollectionScript.kurrent, .fraktur], id: \.self) { s in
+                        Toggle(s.label, isOn: Binding(
+                            get: { draft.answers.latinForms.contains(s) },
+                            set: {
+                                if $0 { draft.answers.latinForms.insert(s) } else { draft.answers.latinForms.remove(s) }
+                                draft.answers.touch(.scripts); draft.answers.touch(.mix)
+                            }))
+                    }
+                    ForEach(CollectionScript.allCases.filter { !$0.isLatinForm }, id: \.self) { s in
+                        percentRow(s.label, id: "script.\(s.rawValue)", value: Binding(
+                            get: { draft.answers.scriptShares[s] ?? 0 },
+                            set: { draft.answers.scriptShares[s] = $0; draft.answers.touch(.scripts); draft.answers.touch(.mix) }))
+                    }
+                }
+            }
         }
     }
 

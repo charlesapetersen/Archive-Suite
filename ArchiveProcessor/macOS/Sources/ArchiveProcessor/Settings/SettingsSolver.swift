@@ -79,6 +79,8 @@ struct SettingsAnswers: Sendable {
     var staysOnMac = false
     /// W46.training-optout: no page goes where the provider's terms let it train on uploads (`SettingsTraining`).
     var noTraining = false
+    /// The Advisor skips Apple Vision and cascades using it when a collection uses vertical text.
+    var verticalText = false
     /// A failed page goes on to another reader, so readers are ranked on answered pages; off, on strict NES.
     var readingFallback = true
     /// Minutes the user will spend checking boundaries.
@@ -274,6 +276,11 @@ struct SettingsSolver {
     func blockers(_ r: SettingsRouteTable.Route, stage: String) -> [String] {
         var out: [String] = []
         if let only = answers.onlyRoutes[stage], !only.contains(r.id) { out.append("not in this comparison") }
+        if stage == "reading", let reason = SettingsAdvisorIntake.verticalReadingBlocker(
+            verticalText: answers.verticalText, routeID: r.id, stages: r.stages ?? []
+        ) {
+            out.append(reason)
+        }
         if !r.offered, let c = r.conditions.first(where: { $0.hasPrefix("not offered") || $0.hasPrefix("never offered") }) {
             out.append(c)
         }

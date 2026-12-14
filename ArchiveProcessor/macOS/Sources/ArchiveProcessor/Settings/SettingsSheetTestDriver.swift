@@ -802,6 +802,40 @@ enum SettingsSheetTestDriver {
         mixed.measuredShares = ["typewritten": 60, "handwritten": 40]
         check("9g the mix in one line", SettingsAdvisor.mixSummary(mixed).contains("60%")
               && SettingsAdvisor.mixSummary(mixed).contains("40%"), SettingsAdvisor.mixSummary(mixed))
+
+        let general = layer(.general, [])
+        let intakeBase = SettingsResolver(general: general)
+        let baseline = model(intakeBase)
+        let baselinePicksVision = baseline.solution.picks.contains {
+            $0.stage == "reading" && $0.part == "all" && $0.routeID == "apple-vision"
+        }
+        check("9h old settings still auto-pick Apple Vision", baselinePicksVision)
+        var intake = SettingsAdvisor.draft(target, base: intakeBase, pages: 100)
+        intake.answers.scriptShares = [.japanese: 25, .korean: 25, .persianOttomanUrdu: 25, .otherHistorical: 25]
+        intake.answers.measuredShares = ["printed": 100]
+        intake.answers.unmeasuredShares = ["registers": 20]
+        intake.answers.verticalText = true
+        intake.answers.diplomaticSpelling = true
+        for key in [SettingsKey.mix, .scripts, .verticalText, .diplomaticSpelling] { intake.answers.touch(key) }
+        let intakePreview = SettingsAdvisor.resolver(intakeBase, target: target, draft: intake)
+        let vertical = model(intakePreview)
+        let includesVision = vertical.solution.picks.contains {
+            $0.stage == "reading" && ($0.routeID == "apple-vision" || $0.fallbackRouteID == "apple-vision")
+        }
+        let visionBlockers = vertical.solution.blockers("reading", "apple-vision")
+        check("9h vertical intake leaves Vision out of the preview and its fallbacks",
+              !includesVision && visionBlockers.contains { $0.contains("0.29%") })
+        let stored = SettingsAdvisor.save(intake, to: target, store: store, doc: doc(letters), choices: false)
+        let reopened = SettingsAdvisor.draft(target, base: SettingsResolver(general: general,
+                                             collection: doc(letters)?.collection), pages: 100)
+        check("9h script shares and independent flags survive reopening the saved collection",
+              stored.ok && reopened.answers.scriptShares == intake.answers.scriptShares &&
+              reopened.answers.verticalText && reopened.answers.diplomaticSpelling)
+        let caveats = SettingsAdvisor.intakeCaveats(reopened.answers, runningRouteID: "apple-vision")
+        check("9h a 20% register mix survives the script answers and cautions at intake",
+              caveats.contains { $0.contains("wrong rows or columns") })
+        let intakeInk = renderedInk(SettingsAdvisorIntakeNotes(caveats: caveats), saveAs: "historical-intake-advice")
+        check("9h historical intake advice renders (\(intakeInk) dark px)", intakeInk > 1_000)
     }
 
     /// The range tab's checks for one profile.
