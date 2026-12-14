@@ -22769,3 +22769,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-e9-sol — Score GPT-6.2 Sol on E9 historical Hebrew print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-13 (this commit).
   Exact `gpt-6.2-sol` at low effort through the signed-in Codex subscription returned text on all 40 frozen pages from 1820–1926. It scored 97.35% NES (95% interval 96.42–98.07%) and 95.60% word F1. Rebuilt Part 7 with the aggregate. API spend was $0. Scans and raw replies remain in the private benchmark cache. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-e9-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261213-e9-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261213-n9-sol — Score GPT-6.2 Sol on N9 historical Korean print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-13 (this commit).
+  Exact `gpt-6.2-sol` at low effort through the signed-in Codex subscription returned text on all 40 frozen Hangul and mixed Hangul–Hanja scans. It scored 74.77% NES (95% interval 70.50–79.17%) and 92.19% word F1. Rebuilt Part 7 with the aggregate. The slice used $0 API spend, 0 Colab compute units and no Mac-heavy lock. Scans and raw replies remain in the private benchmark cache. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n9-gpt-6.2-sol.md).
+  <!-- /W52.bench-lang-script-expand-20261213-n9-sol -->

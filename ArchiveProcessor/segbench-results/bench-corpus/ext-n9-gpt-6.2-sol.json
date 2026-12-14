@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n9-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N9",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.7476519518975906,
+   "word_f1": 0.921912429713716,
+   "chars_read": 13903,
+   "truth_chars": 14757,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 15.9265,
+  "total_min": 11.0,
+  "output_tokens": 28581
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "friend-013",
+    "ok": true,
+    "chars": 400,
+    "nes": 0.9402697495183044,
+    "word_f1": 0.9487516425755584,
+    "terms": 0
+   },
+   {
+    "page": "friend-020",
+    "ok": true,
+    "chars": 414,
+    "nes": 0.950381679389313,
+    "word_f1": 0.9702457956015524,
+    "terms": 0
+   },
+   {
+    "page": "friend-025",
+    "ok": true,
+    "chars": 415,
+    "nes": 0.9380863039399625,
+    "word_f1": 0.9479166666666666,
+    "terms": 0
+   },
+   {
+    "page": "friend-030",
+    "ok": true,
+    "chars": 412,
+    "nes": 0.9477611940298507,
+    "word_f1": 0.9607329842931938,
+    "terms": 0
+   },
+   {
+    "page": "friend-035",
+    "ok": true,
+    "chars": 399,
+    "nes": 0.9503968253968254,
+    "word_f1": 0.9610738255033557,
+    "terms": 0
+   },
+   {
+    "page": "friend-045",
+    "ok": true,
+    "chars": 369,
+    "nes": 0.9386892177589852,
+    "word_f1": 0.935672514619883,
+    "terms": 0
+   },
+   {
+    "page": "friend-050",
+    "ok": true,
+    "chars": 356,
+    "nes": 0.9380530973451328,
+    "word_f1": 0.9513343799058085,
+    "terms": 0
+   },
+   {
+    "page": "friend-060",
+    "ok": true,
+    "chars": 415,
+    "nes": 0.9325842696629214,
+    "word_f1": 0.9425587467362925,
+    "terms": 0
+   },
+   {
+    "page": "friend-070",
+    "ok": true,
+    "chars": 427,
+    "nes": 0.9555555555555556,
+    "word_f1": 0.9633375474083439,
+    "terms": 0
+   },
+   {
+    "page": "friend-080",
+    "ok": true,
+    "chars": 257,
+    "nes": 0.936046511627907,
+    "word_f1": 0.957345971563981,
+    "terms": 0
+   },
+   {
+    "page": "geography-002",
+    "ok": true,
+    "chars": 241,
+    "nes": 0.5924855491329479,
+    "word_f1": 0.910377358490566,
+    "terms": 0
+   },
+   {
+    "page": "geography-007",
+    "ok": true,
+    "chars": 190,
+    "nes": 0.6575875486381323,
+    "word_f1": 0.9507246376811594,
+    "terms": 0
+   },
+   {
+    "page": "geography-008",
+    "ok": true,
+    "chars": 209,
+    "nes": 0.5945945945945945,
+    "word_f1": 0.9490616621983914,
+    "terms": 0
+   },
+   {
+    "page": "geography-012",
+    "ok": true,
+    "chars": 328,
+    "nes": 0.6058201058201058,
+    "word_f1": 0.9673202614379085,
+    "terms": 0
+   },
+   {
+    "page": "geography-015",
+    "ok": true,
+    "chars": 289,
+    "nes": 0.5642317380352645,
+    "word_f1": 0.974757281553398,
+    "terms": 0
+   },
+   {
+    "page": "geography-020",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.5688775510204082,
+    "word_f1": 0.9271255060728745,
+    "terms": 0
+   },
+   {
+    "page": "geography-025",
+    "ok": true,
+    "chars": 227,
+    "nes": 0.6351351351351351,
+    "word_f1": 0.9609756097560975,
+    "terms": 0
+   },
+   {
+    "page": "geography-030",
+    "ok": true,
+    "chars": 310,
+    "nes": 0.5564971751412429,
+    "word_f1": 0.928395061728395,
+    "terms": 0
+   },
+   {
+    "page": "geography-035",
+    "ok": true,
+    "chars": 222,
+    "nes": 0.7644628099173554,
+    "word_f1": 0.9436997319034852,
+    "terms": 0
+   },
+   {
+    "page": "geography-041",
+    "ok": true,
+    "chars": 238,
+    "nes": 0.6643835616438356,
+    "word_f1": 0.9099307159353349,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-006",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.7845601436265709,
+    "word_f1": 0.9151832460732985,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-007",
+    "ok": true,
+    "chars": 677,
+    "nes": 0.6377952755905512,
+    "word_f1": 0.8929889298892989,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-008",
+    "ok": true,
+    "chars": 607,
+    "nes": 0.6102941176470589,
+    "word_f1": 0.8571428571428571,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-009",
+    "ok": true,
+    "chars": 670,
+    "nes": 0.7285491419656787,
+    "word_f1": 0.8599819331526649,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-010",
+    "ok": true,
+    "chars": 673,
+    "nes": 0.6632047477744807,
+    "word_f1": 0.8816986855409504,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-011",
+    "ok": true,
+    "chars": 557,
+    "nes": 0.7099811676082863,
+    "word_f1": 0.8606741573033708,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-012",
+    "ok": true,
+    "chars": 673,
+    "nes": 0.5770804911323328,
+    "word_f1": 0.8133971291866029,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-014",
+    "ok": true,
+    "chars": 659,
+    "nes": 0.5217391304347826,
+    "word_f1": 0.846382556987116,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-016",
+    "ok": true,
+    "chars": 648,
+    "nes": 0.6913183279742765,
+    "word_f1": 0.8769230769230769,
+    "terms": 0
+   },
+   {
+    "page": "kyemong-018",
+    "ok": true,
+    "chars": 657,
+    "nes": 0.7056910569105691,
+    "word_f1": 0.871939736346516,
+    "terms": 0
+   },
+   {
+    "page": "reader-007",
+    "ok": true,
+    "chars": 105,
+    "nes": 0.8016528925619835,
+    "word_f1": 0.9385474860335196,
+    "terms": 0
+   },
+   {
+    "page": "reader-011",
+    "ok": true,
+    "chars": 95,
+    "nes": 0.6944444444444444,
+    "word_f1": 0.8843537414965986,
+    "terms": 0
+   },
+   {
+    "page": "reader-015",
+    "ok": true,
+    "chars": 98,
+    "nes": 0.725,
+    "word_f1": 0.9390243902439024,
+    "terms": 0
+   },
+   {
+    "page": "reader-020",
+    "ok": true,
+    "chars": 99,
+    "nes": 0.7520661157024793,
+    "word_f1": 0.9585798816568047,
+    "terms": 0
+   },
+   {
+    "page": "reader-025",
+    "ok": true,
+    "chars": 90,
+    "nes": 0.7456140350877193,
+    "word_f1": 0.9685534591194969,
+    "terms": 0
+   },
+   {
+    "page": "reader-030",
+    "ok": true,
+    "chars": 116,
+    "nes": 0.7164179104477613,
+    "word_f1": 0.90625,
+    "terms": 0
+   },
+   {
+    "page": "reader-040",
+    "ok": true,
+    "chars": 115,
+    "nes": 0.9280575539568345,
+    "word_f1": 0.9289617486338798,
+    "terms": 0
+   },
+   {
+    "page": "reader-045",
+    "ok": true,
+    "chars": 91,
+    "nes": 0.6330275229357798,
+    "word_f1": 0.84,
+    "terms": 0
+   },
+   {
+    "page": "reader-055",
+    "ok": true,
+    "chars": 118,
+    "nes": 0.7028985507246377,
+    "word_f1": 0.9,
+    "terms": 0
+   },
+   {
+    "page": "reader-063",
+    "ok": true,
+    "chars": 141,
+    "nes": 0.9447852760736196,
+    "word_f1": 0.9745762711864406,
+    "terms": 0
+   }
+  ]
+ }
+}

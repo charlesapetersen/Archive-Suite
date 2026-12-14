@@ -40272,6 +40272,19 @@
     "truth_chars": 67400,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "N9",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7476519518975906,
+    "word_f1": 0.921912429713716,
+    "chars_read": 13903,
+    "truth_chars": 14757,
+    "terms_found": 0,
+    "terms": 0
    }
   ],
   "specialists": [
