@@ -593,9 +593,19 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-locus.we-dim { opacity: .28; }
 .we-locus.we-label-hover { stroke: var(--orange); }
 .we-locus-label { font-family: var(--sans); font-weight: 700; fill: var(--ink); pointer-events: auto; cursor: pointer; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
-.we-locus-leader { fill: none; stroke: var(--dim); pointer-events: stroke; }
+.we-cluster-links { pointer-events: none; }
+.we-cluster-spoke { fill: none; stroke: var(--dim); stroke-opacity: .42; stroke-linecap: round; }
+.we-cluster-anchor { fill: var(--bg); stroke: var(--dim); stroke-opacity: .72; }
+[data-theme="dark"] .we-cluster-spoke { stroke: #ede4d5; stroke-opacity: .36; }
+[data-theme="dark"] .we-cluster-anchor { fill: #242424; stroke: #ede4d5; stroke-opacity: .62; }
+.we-locus-leader-casing { fill: none; stroke: var(--bg); stroke-opacity: .88; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.we-locus-leader { fill: none; stroke: rgba(36, 36, 36, .52); pointer-events: stroke; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="dark"] .we-locus-leader { stroke: rgba(237, 228, 213, .55); }
+.we-locus-leader-dot { fill: var(--bg); stroke: rgba(36, 36, 36, .52); pointer-events: stroke; }
+[data-theme="dark"] .we-locus-leader-dot { stroke: rgba(237, 228, 213, .55); }
 .we-locus-label.hover { fill: var(--ink); stroke: var(--bg); }
-.we-locus-leader.hover { stroke: var(--orange); }
+.we-locus-leader.hover, .we-locus-leader-dot.hover { stroke: var(--orange); stroke-opacity: 1; }
+.we-locus-leader.hover { stroke-width: 1.45px; }
 .we-world-svg.is-motion .we-locus, .we-world-svg.is-motion .wcountry { transition: none; }
 .we-active-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: .65rem 1rem; background: var(--hit); border: 1px solid var(--orange); border-left: 4px solid var(--orange); font: 600 .88rem/1.4 var(--sans); }
 .we-shape-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; margin: .25rem 0 .5rem; font: 600 .78rem/1.3 var(--sans); color: var(--dim); }
@@ -1156,7 +1166,8 @@ function wePlacementLabel(item) {
 const MAP_W = 960, MAP_H = 440, WE_MAX_ZOOM = 36;
 const WE_BUTTON_ZOOM = 1.6, WE_DOUBLE_ZOOM = 1.8;
 const weZoom = {x: 0, y: 0, w: MAP_W, h: MAP_H, zoom: 1, animId: 0, labelTimer: 0,
-  wheelFrame: 0, wheelFactor: 1, wheelFx: .5, wheelFy: .5, dragging: false, moved: false, markers: [], svg: null};
+  wheelFrame: 0, wheelFactor: 1, wheelFx: .5, wheelFy: .5, dragging: false, moved: false,
+  markers: [], markersG: null, clusterLinks: null, svg: null};
 const weClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function setMapMotion(active) {
@@ -1174,6 +1185,16 @@ function scheduleMapLabels() {
   }, 110);
 }
 
+function segmentsIntersect(a, b, c, d) {
+  const cross = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const onSegment = (p, q, r) => Math.min(p.x, r.x) - 1e-7 <= q.x && q.x <= Math.max(p.x, r.x) + 1e-7 &&
+    Math.min(p.y, r.y) - 1e-7 <= q.y && q.y <= Math.max(p.y, r.y) + 1e-7;
+  const ab = cross(a, b, c), ab2 = cross(a, b, d), cd = cross(c, d, a), cd2 = cross(c, d, b);
+  if (((ab > 0 && ab2 < 0) || (ab < 0 && ab2 > 0)) && ((cd > 0 && cd2 < 0) || (cd < 0 && cd2 > 0))) return true;
+  return (Math.abs(ab) < 1e-7 && onSegment(a, c, b)) || (Math.abs(ab2) < 1e-7 && onSegment(a, d, b)) ||
+    (Math.abs(cd) < 1e-7 && onSegment(c, a, d)) || (Math.abs(cd2) < 1e-7 && onSegment(c, b, d));
+}
+
 function syncZoomLabels(svg) {
   const labelsG = svg?.querySelector("g.we-labels");
   if (!svg || !labelsG) return;
@@ -1181,6 +1202,7 @@ function syncZoomLabels(svg) {
     marker.el.classList.remove("we-label-hover");
     marker._label = null;
     marker._leader = null;
+    marker._leaderDot = null;
   }
   labelsG.replaceChildren();
   if (weZoom.zoom < 2.4 && !weSelected) return;
@@ -1190,7 +1212,7 @@ function syncZoomLabels(svg) {
   const effectiveScreenPx = Math.max(11, screenPx);
   const fs = effectiveScreenPx * px;
   const labelStroke = 2.8 * px;
-  const leaderStroke = 1.05 * px;
+  const leaderStroke = 1.15 * px;
   const padX = weZoom.w * .04, padY = weZoom.h * .04;
   const x0 = weZoom.x - padX, x1 = weZoom.x + weZoom.w + padX;
   const y0 = weZoom.y - padY, y1 = weZoom.y + weZoom.h + padY;
@@ -1202,10 +1224,10 @@ function syncZoomLabels(svg) {
   const maxLbl = selectedOnly ? 1 : (weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6));
   const deep = weZoom.zoom >= 8;
   const candidates = weZoom.markers.filter(marker => {
-    const {cx, cy, item} = marker;
+    const {dx, dy, item} = marker;
     if (!item) return false;
     if (selectedOnly && item.id !== weSelected) return false;
-    return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;
+    return dx >= x0 && dx <= x1 && dy >= y0 && dy <= y1;
   }).map(marker => {
     const item = marker.item;
     const selected = item.id === weSelected;
@@ -1220,6 +1242,7 @@ function syncZoomLabels(svg) {
   leadersG.setAttribute("class", "we-locus-leaders");
   labelsG.append(leadersG);
   const placed = [];
+  const placedLeaders = [];
   const blocked = [];
   const zoomBar = get("we-map-wrap")?.querySelector(".we-zoom-bar");
   const svgRect = svg.getBoundingClientRect?.();
@@ -1239,55 +1262,102 @@ function syncZoomLabels(svg) {
   const hitsMarker = (candidate, box) => candidates.some(other => {
     if (other === candidate) return false;
     const r = other.markerR + px;
-    return other.cx + r > box.x0 && other.cx - r < box.x1 && other.cy + r > box.y0 && other.cy - r < box.y1;
+    return other.dx + r > box.x0 && other.dx - r < box.x1 && other.dy + r > box.y0 && other.dy - r < box.y1;
   });
   const makeSlot = (tx, ty, width, ring) => ({tx, ty, width, ring,
     x0: tx - px, y0: ty - fs * .9, x1: tx + width + px, y1: ty + fs * .28});
   const clampSlot = (candidate, width) => {
-    const tx = weClamp(candidate.cx - width / 2, vx0 + px, vx1 - width - px);
-    const ty = weClamp(candidate.cy + fs * .34, vy0 + fs, vy1 - px);
+    const tx = weClamp(candidate.dx - width / 2, vx0 + px, vx1 - width - px);
+    const ty = weClamp(candidate.dy + fs * .34, vy0 + fs, vy1 - px);
     return makeSlot(tx, ty, width, 99);
   };
+  const pointSegmentDistance = (point, a, b) => {
+    const vx = b.x - a.x, vy = b.y - a.y, len2 = vx * vx + vy * vy;
+    const t = len2 ? weClamp(((point.x - a.x) * vx + (point.y - a.y) * vy) / len2, 0, 1) : 0;
+    return Math.hypot(point.x - (a.x + t * vx), point.y - (a.y + t * vy));
+  };
+  const leaderGeometry = (candidate, slot) => {
+    const cx = candidate.dx, cy = candidate.dy;
+    const centerX = slot.tx + slot.width / 2, centerY = slot.ty - fs * .34;
+    const labelTop = slot.ty - fs * .82, labelBottom = slot.ty + fs * .15;
+    const horizontal = Math.abs(centerX - cx) >= Math.abs(centerY - cy);
+    let end, elbow = null;
+    if (horizontal) {
+      const side = centerX >= cx ? 1 : -1;
+      end = {x: side > 0 ? slot.tx - 4 * px : slot.tx + slot.width + 4 * px, y: centerY};
+    } else {
+      const above = cy < centerY;
+      end = {x: centerX, y: above ? labelTop - 4 * px : labelBottom + 4 * px};
+    }
+    const deltaX = end.x - cx, deltaY = end.y - cy, distance = Math.hypot(deltaX, deltaY);
+    if (distance <= candidate.markerR + 3.2 * px) return null;
+    const start = {x: cx + deltaX / distance * (candidate.markerR + .8 * px), y: cy + deltaY / distance * (candidate.markerR + .8 * px)};
+    if (Math.abs(deltaX) <= 3 * px || Math.abs(deltaY) <= 3 * px) {
+      return {start, end, segments: [[start, end]], d: `M ${start.x.toFixed(3)} ${start.y.toFixed(3)} L ${end.x.toFixed(3)} ${end.y.toFixed(3)}`};
+    }
+    if (horizontal) {
+      const side = end.x >= cx ? 1 : -1;
+      elbow = {x: end.x - side * 8 * px, y: end.y};
+    } else {
+      const above = cy < centerY;
+      elbow = {x: end.x, y: end.y + (above ? 8 : -8) * px};
+    }
+    return {start, elbow, end, segments: [[start, elbow], [elbow, end]],
+      d: `M ${start.x.toFixed(3)} ${start.y.toFixed(3)} L ${elbow.x.toFixed(3)} ${elbow.y.toFixed(3)} L ${end.x.toFixed(3)} ${end.y.toFixed(3)}`};
+  };
+  const crossesPlacedLeader = geometry => placedLeaders.some(existing => geometry.segments.some(a =>
+    existing.some(b => segmentsIntersect(a[0], a[1], b[0], b[1]))));
+  const hitsOtherMarker = (candidate, geometry) => geometry && geometry.segments.some(segment => candidates.some(other => {
+    if (other === candidate) return false;
+    return pointSegmentDistance({x: other.dx, y: other.dy}, segment[0], segment[1]) <= other.markerR + 2 * px;
+  }));
   for (let i = 0; i < candidates.length && placed.length < maxLbl; i += 1) {
     const candidate = candidates[i];
     const label = (candidate.selected || weZoom.zoom >= 4.5) ? weMaterialLabel(candidate.item, true) : weMaterialLabel(candidate.item, false);
     const width = Math.max(fs * 2.2, label.length * fs * .56);
     const d0 = candidate.markerR + 5 * px;
     const slots = [
-      makeSlot(candidate.cx + d0, candidate.cy + fs * .34, width, 0),
-      makeSlot(candidate.cx + d0 * .78, candidate.cy - d0 * .65, width, 0),
-      makeSlot(candidate.cx + d0 * .78, candidate.cy + d0 * .65 + fs * .82, width, 0),
-      makeSlot(candidate.cx - d0 - width, candidate.cy + fs * .34, width, 0),
-      makeSlot(candidate.cx - d0 * .78 - width, candidate.cy - d0 * .65, width, 0),
-      makeSlot(candidate.cx - d0 * .78 - width, candidate.cy + d0 * .65 + fs * .82, width, 0),
-      makeSlot(candidate.cx - width / 2, candidate.cy - d0 - fs * .15, width, 0),
-      makeSlot(candidate.cx - width / 2, candidate.cy + d0 + fs * .88, width, 0),
+      makeSlot(candidate.dx + d0, candidate.dy + fs * .34, width, 0),
+      makeSlot(candidate.dx + d0 * .78, candidate.dy - d0 * .65, width, 0),
+      makeSlot(candidate.dx + d0 * .78, candidate.dy + d0 * .65 + fs * .82, width, 0),
+      makeSlot(candidate.dx - d0 - width, candidate.dy + fs * .34, width, 0),
+      makeSlot(candidate.dx - d0 * .78 - width, candidate.dy - d0 * .65, width, 0),
+      makeSlot(candidate.dx - d0 * .78 - width, candidate.dy + d0 * .65 + fs * .82, width, 0),
+      makeSlot(candidate.dx - width / 2, candidate.dy - d0 - fs * .15, width, 0),
+      makeSlot(candidate.dx - width / 2, candidate.dy + d0 + fs * .88, width, 0),
     ];
     for (const ring of rings) {
       const radius = candidate.markerR + ring * px;
       for (let k = 0; k < 12; k += 1) {
         const angle = k * Math.PI / 6, ca = Math.cos(angle), sa = Math.sin(angle);
-        const ax = candidate.cx + ca * radius, ay = candidate.cy + sa * radius;
+        const ax = candidate.dx + ca * radius, ay = candidate.dy + sa * radius;
         const tx = ca > .25 ? ax : ca < -.25 ? ax - width : ax - width / 2;
         const ty = sa < -.5 ? ay - fs * .12 : sa > .5 ? ay + fs * .86 : ay + fs * .34;
         slots.push(makeSlot(tx, ty, width, ring));
       }
     }
-    let chosen = null, edgeFallback = null, markerFallback = null;
+    let chosen = null, edgeFallback = null, markerFallback = null, crossingFallback = null;
     for (const slot of slots) {
       if (hitsPlaced(slot)) continue;
+      const geometry = leaderGeometry(candidate, slot);
+      const crossing = crossesPlacedLeader(geometry || {segments: []}) || hitsOtherMarker(candidate, geometry);
       const inView = slot.x0 >= vx0 && slot.x1 <= vx1 && slot.y0 >= vy0 && slot.y1 <= vy1;
       if (!inView) {
-        if (!edgeFallback && slot.x0 >= x0 && slot.x1 <= x1 && slot.y0 >= y0 && slot.y1 <= y1) edgeFallback = slot;
+        if (!edgeFallback && slot.x0 >= x0 && slot.x1 <= x1 && slot.y0 >= y0 && slot.y1 <= y1) edgeFallback = Object.assign({}, slot, {geometry});
         continue;
       }
-      if (!hitsMarker(candidate, slot)) { chosen = slot; break; }
-      if (!markerFallback) markerFallback = slot;
+      if (hitsMarker(candidate, slot)) {
+        if (!markerFallback) markerFallback = Object.assign({}, slot, {geometry});
+        continue;
+      }
+      if (!crossing) { chosen = Object.assign({}, slot, {geometry}); break; }
+      if (!crossingFallback) crossingFallback = Object.assign({}, slot, {geometry});
     }
-    if (!chosen) chosen = markerFallback || edgeFallback;
+    if (!chosen) chosen = crossingFallback || markerFallback || edgeFallback;
     if (!chosen && candidate.selected) {
       const safeWidth = Math.min(width, Math.max(fs * 2.2, vx1 - vx0 - 2 * px));
       chosen = clampSlot(candidate, safeWidth);
+      chosen.geometry = leaderGeometry(candidate, chosen);
     }
     if (!chosen) continue;
     placed.push(chosen);
@@ -1298,29 +1368,36 @@ function syncZoomLabels(svg) {
     text.style.fontSize = fs.toFixed(3) + "px";
     text.style.strokeWidth = labelStroke.toFixed(3) + "px";
     text.textContent = label;
-    const ex = weClamp(candidate.cx, chosen.tx, chosen.tx + chosen.width);
-    const ey = weClamp(candidate.cy, chosen.ty - fs * .82, chosen.ty + fs * .15);
-    const dx = ex - candidate.cx, dy = ey - candidate.cy, distance = Math.hypot(dx, dy);
-    let leader = null;
-    if (distance > candidate.markerR + 3.2 * px) {
-      const ux = dx / distance, uy = dy / distance;
-      const xStart = candidate.cx + ux * (candidate.markerR + .8 * px);
-      const yStart = candidate.cy + uy * (candidate.markerR + .8 * px);
-      const xEnd = ex - ux * (1.6 * px), yEnd = ey - uy * (1.6 * px);
-      if (Math.hypot(xEnd - xStart, yEnd - yStart) > 1.2 * px) {
-        leader = document.createElementNS(svg.namespaceURI, "line");
-        leader.setAttribute("x1", xStart.toFixed(3));
-        leader.setAttribute("y1", yStart.toFixed(3));
-        leader.setAttribute("x2", xEnd.toFixed(3));
-        leader.setAttribute("y2", yEnd.toFixed(3));
-        leader.setAttribute("class", "we-locus-leader");
-        leader.style.strokeWidth = leaderStroke.toFixed(3) + "px";
-        leadersG.append(leader);
-      }
+    const geometry = chosen.geometry;
+    let leader = null, leaderDot = null;
+    if (geometry) {
+      const casing = document.createElementNS(svg.namespaceURI, "path");
+      casing.setAttribute("class", "we-locus-leader-casing");
+      casing.setAttribute("d", geometry.d);
+      casing.style.strokeWidth = (leaderStroke + 2.6 * px).toFixed(3) + "px";
+      leader = document.createElementNS(svg.namespaceURI, "path");
+      leader.setAttribute("class", "we-locus-leader");
+      leader.setAttribute("d", geometry.d);
+      leader.style.strokeWidth = leaderStroke.toFixed(3) + "px";
+      leaderDot = document.createElementNS(svg.namespaceURI, "circle");
+      leaderDot.setAttribute("class", "we-locus-leader-dot");
+      leaderDot.setAttribute("cx", geometry.end.x.toFixed(3));
+      leaderDot.setAttribute("cy", geometry.end.y.toFixed(3));
+      leaderDot.setAttribute("r", (1.5 * px).toFixed(3));
+      leaderDot.style.strokeWidth = leaderStroke.toFixed(3) + "px";
+      leadersG.append(casing, leader, leaderDot);
+      placedLeaders.push(geometry.segments);
     }
     const setHover = active => {
       text.classList.toggle("hover", active);
-      if (leader) leader.classList.toggle("hover", active);
+      if (leader) {
+        leader.classList.toggle("hover", active);
+        leader.style.strokeWidth = ((active ? 1.45 : 1.15) * px).toFixed(3) + "px";
+      }
+      if (leaderDot) {
+        leaderDot.classList.toggle("hover", active);
+        leaderDot.style.strokeWidth = ((active ? 1.45 : 1.15) * px).toFixed(3) + "px";
+      }
       candidate.el.classList.toggle("we-label-hover", active);
     };
     text.addEventListener("mouseenter", () => setHover(true));
@@ -1329,16 +1406,17 @@ function syncZoomLabels(svg) {
       ev.stopPropagation();
       candidate.el.dispatchEvent(new MouseEvent("click", {bubbles: true}));
     });
-    if (leader) {
-      leader.addEventListener("mouseenter", () => setHover(true));
-      leader.addEventListener("mouseleave", () => setHover(false));
-      leader.addEventListener("click", ev => {
+    for (const hitTarget of [leader, leaderDot].filter(Boolean)) {
+      hitTarget.addEventListener("mouseenter", () => setHover(true));
+      hitTarget.addEventListener("mouseleave", () => setHover(false));
+      hitTarget.addEventListener("click", ev => {
         ev.stopPropagation();
         candidate.el.dispatchEvent(new MouseEvent("click", {bubbles: true}));
       });
     }
     candidate._label = text;
     candidate._leader = leader;
+    candidate._leaderDot = leaderDot;
     labelsG.append(text);
   }
 }
@@ -1348,30 +1426,99 @@ function syncMapZoom(skipLabels = false) {
   const svg = weZoom.svg || wrap?.querySelector("svg.we-world-svg");
   if (!svg) return;
   svg.setAttribute("viewBox", `${weZoom.x.toFixed(2)} ${weZoom.y.toFixed(2)} ${weZoom.w.toFixed(2)} ${weZoom.h.toFixed(2)}`);
+  const px = weZoom.w / Math.max(320, svg.clientWidth || 640);
+  const collisionDistance = 15 * px;
+  const visible = weZoom.markers.filter(marker => marker.cx >= weZoom.x && marker.cx <= weZoom.x + weZoom.w &&
+    marker.cy >= weZoom.y && marker.cy <= weZoom.y + weZoom.h);
+  const parent = new Map(visible.map((marker, index) => [index, index]));
+  const find = index => parent.get(index) === index ? index : (parent.set(index, find(parent.get(index))), parent.get(index));
+  const join = (left, right) => { left = find(left); right = find(right); if (left !== right) parent.set(right, left); };
+  for (let i = 0; i < visible.length; i += 1) {
+    for (let j = i + 1; j < visible.length; j += 1) {
+      if (Math.hypot(visible[i].cx - visible[j].cx, visible[i].cy - visible[j].cy) < collisionDistance) join(i, j);
+    }
+  }
+  for (const marker of weZoom.markers) {
+    marker.dx = marker.cx;
+    marker.dy = marker.cy;
+    marker.clusterSize = 1;
+  }
+  const clusters = new Map();
+  visible.forEach((marker, index) => {
+    const root = find(index);
+    if (!clusters.has(root)) clusters.set(root, []);
+    clusters.get(root).push(marker);
+  });
+  const markersG = weZoom.markersG || svg.querySelector("g.we-markers");
+  if (!weZoom.markersG) weZoom.markersG = markersG;
+  let clusterLinksG = weZoom.clusterLinks;
+  if (!clusterLinksG && markersG) {
+    clusterLinksG = document.createElementNS(svg.namespaceURI, "g");
+    clusterLinksG.setAttribute("class", "we-cluster-links");
+    markersG.parentNode.insertBefore(clusterLinksG, markersG);
+    weZoom.clusterLinks = clusterLinksG;
+  }
+  if (clusterLinksG) clusterLinksG.replaceChildren();
+  for (const group of clusters.values()) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => String(a.item?.id || "").localeCompare(String(b.item?.id || "")));
+    const ax = group.reduce((sum, marker) => sum + marker.cx, 0) / group.length;
+    const ay = group.reduce((sum, marker) => sum + marker.cy, 0) / group.length;
+    const radius = (group.length === 2 ? 13 : 12) * px;
+    const startAngle = group.length === 2 ? Math.PI / 180 * 35 : -Math.PI / 2;
+    group.forEach((marker, index) => {
+      const angle = startAngle + (Math.PI * 2 * index / group.length);
+      marker.dx = ax + Math.cos(angle) * radius;
+      marker.dy = ay + Math.sin(angle) * radius;
+      marker.clusterSize = group.length;
+      if (clusterLinksG) {
+        const spoke = document.createElementNS(svg.namespaceURI, "line");
+        spoke.setAttribute("class", "we-cluster-spoke");
+        spoke.setAttribute("x1", ax.toFixed(3));
+        spoke.setAttribute("y1", ay.toFixed(3));
+        spoke.setAttribute("x2", marker.dx.toFixed(3));
+        spoke.setAttribute("y2", marker.dy.toFixed(3));
+        spoke.style.strokeWidth = (.72 * px).toFixed(3) + "px";
+        clusterLinksG.append(spoke);
+      }
+    });
+    if (clusterLinksG) {
+      const anchor = document.createElementNS(svg.namespaceURI, "circle");
+      anchor.setAttribute("class", "we-cluster-anchor");
+      anchor.setAttribute("cx", ax.toFixed(3));
+      anchor.setAttribute("cy", ay.toFixed(3));
+      anchor.setAttribute("r", (2.1 * px).toFixed(3));
+      anchor.style.strokeWidth = (.8 * px).toFixed(3) + "px";
+      clusterLinksG.append(anchor);
+    }
+  }
   const sc = Math.pow(1 / weZoom.zoom, 0.72);
   for (const marker of weZoom.markers) {
-    const {el, cx, cy, r: baseR, medium: med} = marker;
+    const {el, r: baseR, medium: med} = marker;
+    const {dx, dy} = marker;
     const r = baseR * sc;
     if (med === "handwriting") {
+      el.setAttribute("cx", dx.toFixed(2));
+      el.setAttribute("cy", dy.toFixed(2));
       el.setAttribute("r", r.toFixed(2));
     } else if (med === "print") {
       const s = r * 1.75;
-      el.setAttribute("x", (cx - s / 2).toFixed(2));
-      el.setAttribute("y", (cy - s / 2).toFixed(2));
+      el.setAttribute("x", (dx - s / 2).toFixed(2));
+      el.setAttribute("y", (dy - s / 2).toFixed(2));
       el.setAttribute("width", s.toFixed(2));
       el.setAttribute("height", s.toFixed(2));
     } else if (med === "newspaper") {
       const d = r * 1.25;
-      el.setAttribute("points", `${cx},${(cy - d).toFixed(2)} ${(cx + d).toFixed(2)},${cy} ${cx},${(cy + d).toFixed(2)} ${(cx - d).toFixed(2)},${cy}`);
+      el.setAttribute("points", `${dx.toFixed(2)},${(dy - d).toFixed(2)} ${(dx + d).toFixed(2)},${dy.toFixed(2)} ${dx.toFixed(2)},${(dy + d).toFixed(2)} ${(dx - d).toFixed(2)},${dy.toFixed(2)}`);
     } else if (med === "typescript") {
       const d = r * 1.25;
-      el.setAttribute("points", `${cx},${(cy - d).toFixed(2)} ${(cx + d * 0.95).toFixed(2)},${(cy + d * 0.85).toFixed(2)} ${(cx - d * 0.95).toFixed(2)},${(cy + d * 0.85).toFixed(2)}`);
+      el.setAttribute("points", `${dx.toFixed(2)},${(dy - d).toFixed(2)} ${(dx + d * 0.95).toFixed(2)},${(dy + d * 0.85).toFixed(2)} ${(dx - d * 0.95).toFixed(2)},${(dy + d * 0.85).toFixed(2)}`);
     } else {
       const d = r * 1.15;
       const pts = [];
       for (let k = 0; k < 6; k++) {
         const a = (Math.PI / 3) * k - Math.PI / 2;
-        pts.push(`${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`);
+        pts.push(`${(dx + d * Math.cos(a)).toFixed(2)},${(dy + d * Math.sin(a)).toFixed(2)}`);
       }
       el.setAttribute("points", pts.join(" "));
     }
@@ -1657,6 +1804,7 @@ function renderWorldMap() {
   const markersG = svg.querySelector("g.we-markers");
   const labelsG = svg.querySelector("g.we-labels");
   if (!markersG || !labelsG) return;
+  weZoom.markersG = markersG;
   const svgNS = svg.namespaceURI;
   markersG.replaceChildren();
   labelsG.replaceChildren();
@@ -1691,16 +1839,19 @@ function renderWorldMap() {
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", `${item.id}: ${item.languages} (${item.medium_label}, ${item.period_detail})`);
-    const marker = {el, cx: Number(item.x), cy: Number(item.y), r: baseR, medium: item.medium, item, _label: null, _leader: null};
+    const marker = {el, cx: Number(item.x), cy: Number(item.y), dx: Number(item.x), dy: Number(item.y),
+      clusterSize: 1, r: baseR, medium: item.medium, item, _label: null, _leader: null, _leaderDot: null};
     weZoom.markers.push(marker);
     el.addEventListener("mouseenter", () => {
       marker._label?.classList.add("hover");
       marker._leader?.classList.add("hover");
+      marker._leaderDot?.classList.add("hover");
       el.classList.add("we-label-hover");
     });
     el.addEventListener("mouseleave", () => {
       marker._label?.classList.remove("hover");
       marker._leader?.classList.remove("hover");
+      marker._leaderDot?.classList.remove("hover");
       el.classList.remove("we-label-hover");
     });
 
@@ -1711,6 +1862,7 @@ function renderWorldMap() {
       tip.append(node("strong", `${item.languages} · ${item.script} · ${item.id}`));
       tip.append(node("div", `${item.medium_label} · ${item.period_detail} · ${item.pages ? number(item.pages) + " pages" : "Open gap"}`, "we-tip-meta"));
       tip.append(node("div", item.place, "we-tip-meta"));
+      if (marker.clusterSize > 1) tip.append(node("div", `· 1 of ${marker.clusterSize} collections here`, "we-tip-meta"));
       if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})`));
       if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})`));
       if (!item.best_cloud && !item.best_local) tip.append(node("div", item.pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
