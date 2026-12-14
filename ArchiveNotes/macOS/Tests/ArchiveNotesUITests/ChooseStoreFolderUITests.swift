@@ -66,7 +66,7 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
             XCTAssertTrue(pollUntil(timeout: 20) { restarted.state != .notRunning },
                           "XCUITest should see the relaunched instance running")
             restarted.activate()
-            let mainWindow = restarted.windows["Archive Notes"]
+            let mainWindow = restarted.windows["Archive Notebook"]
             XCTAssertTrue(mainWindow.waitForExistence(timeout: 15), "the window should come back after the restart")
             let instances = { NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
                 .filter { !$0.isTerminated }.map(\.processIdentifier) }

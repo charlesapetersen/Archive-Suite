@@ -17,9 +17,9 @@ final class NotesShortcutBridge {
 }
 
 struct CreateNoteIntent: AppIntent {
-    static let title: LocalizedStringResource = "New Note in Archive Notes"
+    static let title: LocalizedStringResource = "New Note in Archive Notebook"
     static let description = IntentDescription(
-        "Creates a new note in the open Archive Notes library and returns its archivenotes:// link."
+        "Creates a new note in the open Archive Notebook library and returns its archivenotes:// link."
     )
     static let openAppWhenRun: Bool = true
 
@@ -36,7 +36,7 @@ struct CreateNoteIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         NSApp.activate(ignoringOtherApps: true)
         guard let model = NotesShortcutBridge.shared.model else {
-            return .result(value: "", dialog: "Archive Notes is still starting up. Open a library first.")
+            return .result(value: "", dialog: "Archive Notebook is still starting up. Open a library first.")
         }
         guard let id = await model.createNoteFromShortcut(
             title: title,
@@ -51,8 +51,8 @@ struct CreateNoteIntent: AppIntent {
 }
 
 struct SearchNotesIntent: AppIntent {
-    static let title: LocalizedStringResource = "Search in Archive Notes"
-    static let description = IntentDescription("Searches notes and extracts in Archive Notes.")
+    static let title: LocalizedStringResource = "Search in Archive Notebook"
+    static let description = IntentDescription("Searches notes and extracts in Archive Notebook.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Query")
@@ -64,12 +64,12 @@ struct SearchNotesIntent: AppIntent {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         NotesShortcutBridge.shared.pendingSearchQuery = trimmed
         NotificationCenter.default.post(name: .notesShortcutSearch, object: trimmed)
-        return .result(dialog: trimmed.isEmpty ? "Cleared search in Archive Notes." : "Searching for \"\(trimmed)\" in Archive Notes.")
+        return .result(dialog: trimmed.isEmpty ? "Cleared search in Archive Notebook." : "Searching for \"\(trimmed)\" in Archive Notebook.")
     }
 }
 
 struct OpenNoteByLinkIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open Note in Archive Notes"
+    static let title: LocalizedStringResource = "Open Note in Archive Notebook"
     static let description = IntentDescription("Opens a note by UUID or archivenotes:// link.")
     static let openAppWhenRun: Bool = true
 
@@ -85,7 +85,7 @@ struct OpenNoteByLinkIntent: AppIntent {
             case .invalidDestination:
                 "Provide a valid note UUID or archivenotes:// link."
             case .routerUnavailable:
-                "Open the Notes window in Archive Notes, then run the shortcut again."
+                "Open the Notes window in Archive Notebook, then run the shortcut again."
             }
         }
     }
@@ -107,7 +107,7 @@ struct OpenNoteByLinkIntent: AppIntent {
             throw OpenError.routerUnavailable
         }
         router.enqueueOpen(id: id, block: block)
-        return .result(dialog: "Sent the open request to Archive Notes.")
+        return .result(dialog: "Sent the open request to Archive Notebook.")
     }
 }
 

@@ -1,6 +1,6 @@
-# Invitation to try Archive Suite with your research
+# Invitation to try Archive Lab with your research
 
-**Subject** · Try Archive Suite with a few pages from your research
+**Subject** · Try Archive Lab with a few pages from your research
 
 We’re inviting a small group of historians to try turning archival photographs into searchable
 documents and notes that take you back to the source page. Would you be willing to try it over the

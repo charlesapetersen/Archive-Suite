@@ -80,7 +80,7 @@ final class AccessibilityAuditUITests: NotesFixtureUITestCase {
 
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.matching(NSPredicate(format: "title != %@ AND title != %@",
-                                                        "Archive Notes", "Extracts")).firstMatch
+                                                        "Archive Notebook", "Extracts")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings should open")
         LayoutGuard.waitUntilSettled(settings)
         sweep.audit(settings, screen: "settings", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])

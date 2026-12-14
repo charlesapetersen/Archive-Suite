@@ -28,17 +28,17 @@ public struct UpdateCheckCommands: Commands {
             let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
             switch try await SuiteReleaseCheck.check(installedVersion: installed) {
             case .update(let version, let url):
-                alert.messageText = "Archive Suite \(version) is available"
+                alert.messageText = "Archive Lab \(version) is available"
                 alert.informativeText = "Open the GitHub release page for release notes and downloads."
                 alert.addButton(withTitle: "Open Release Page")
                 alert.addButton(withTitle: "Cancel")
                 page = url
             case .current:
                 alert.messageText = "You’re up to date"
-                alert.informativeText = "Archive Suite \(installed) is installed."
+                alert.informativeText = "Archive Lab \(installed) is installed."
             case .noRelease:
                 alert.messageText = "No newer release is available"
-                alert.informativeText = "GitHub has no published Archive Suite release for this build."
+                alert.informativeText = "GitHub has no published Archive Lab release for this build."
             }
         } catch SuiteReleaseCheck.CheckError.invalidInstalledVersion {
             alert.messageText = "Couldn’t Check for Updates"

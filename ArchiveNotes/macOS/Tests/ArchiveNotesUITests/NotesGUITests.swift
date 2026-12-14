@@ -246,7 +246,7 @@ class NotesFixtureUITestCase: XCTestCase {
         app.launch()
         app.activate()
 
-        let window = app.windows["Archive Notes"]
+        let window = app.windows["Archive Notebook"]
         XCTAssertTrue(window.waitForExistence(timeout: 15), "Main window should appear")
 
         // ONE WINDOW, GUARANTEED, before any test body runs (W21.vmgui-g14-leak).
@@ -352,7 +352,7 @@ class NotesFixtureUITestCase: XCTestCase {
     /// ⚠️ Deliberately NOT applied to menus: `app.menuBars`, `app.menuItems`, `app.activate()` and
     /// `app.typeKey` are OUTSIDE any window and must stay app-rooted, as must the window lookups themselves.
     /// A blanket `app.` -> `mainWindow.` rewrite would break the suite.
-    var mainWindow: XCUIElement { app.windows["Archive Notes"] }
+    var mainWindow: XCUIElement { app.windows["Archive Notebook"] }
 
     var indexReadyProbe: XCUIElement { mainWindow.descendants(matching: .any)["an.status.indexReady"] }
 
@@ -1716,7 +1716,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
         // Delete the source through the production Locations inspector. Removing Ideas leaves the Reading
         // membership intact, so this is specifically a two-home → last-home transition, not a direct delete.
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         selectItem(uuid: Self.idReader)
         let ideasRemove = noteWin.descendants(matching: .any)["an.locations.remove.\(Self.folderIdeas)"]
         XCTAssertTrue(ideasRemove.waitForExistence(timeout: 10), "the Ideas membership remove control should exist")
@@ -1788,7 +1788,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
         // Scope to the Note window explicitly: the Extracts window may also be open (state restoration),
         // and both would carry an `an.editor.text` / `an.filter.kind`. The source note is a `.note`, so it
         // only ever appears in THIS window's list anyway, but scoping keeps the editor query unambiguous.
-        let win = app.windows["Archive Notes"]
+        let win = app.windows["Archive Notebook"]
         XCTAssertTrue(win.waitForExistence(timeout: 10), "the Note window should exist")
         let ed = win.textViews["an.editor.text"]
 
@@ -1864,7 +1864,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
     /// The extract selected in the Note window, its body and passage chip loaded (G10's setup).
     private func selectExtractInNoteWindow() throws -> (XCUIElement, XCUIElement) {
-        let win = app.windows["Archive Notes"]
+        let win = app.windows["Archive Notebook"]
         XCTAssertTrue(win.waitForExistence(timeout: 10), "the Note window should exist")
         let ed = win.textViews["an.editor.text"]
         XCTAssertTrue(setKind(to: "All", in: win), "should switch the kind filter to All")
@@ -2163,7 +2163,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
             failedChip.click()
             XCTAssertEqual(lastOpenedURL(startingWith: "zotero://select/library/items/FAIL"),
                            "zotero://select/library/items/FAIL1234", "offline links must still open")
-            let shot = app.windows["Archive Notes"].screenshot()
+            let shot = app.windows["Archive Notebook"].screenshot()
             let path = FileManager.default.temporaryDirectory.appendingPathComponent("notes-zotero-inspector.png")
             try shot.pngRepresentation.write(to: path)
             print("[shot] notes-zotero-inspector: wrote \(path.path)")
@@ -2594,7 +2594,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
     }
 
     private func runG12_SourcesColumnIsHiddenInTheNoteWindowAndShownInTheExtractsWindow() throws {
-        let noteWin = app.windows["Archive Notes"]
+        let noteWin = app.windows["Archive Notebook"]
         XCTAssertTrue(noteWin.waitForExistence(timeout: 10), "the Note window should exist")
 
         // Note window: show BOTH kinds so the extract row is listed here too, then assert its title cell
@@ -2827,7 +2827,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
                        + "nothing to import — it reported: \(copyOutcome)")
 
         // --- 3. Paste it into the EXTRACT — `handlePassagePaste` declines unless an extract is loaded. ---
-        setKind(to: "All", in: app.windows["Archive Notes"])
+        setKind(to: "All", in: app.windows["Archive Notebook"])
         selectItem(uuid: Self.idExtract)
         XCTAssertTrue(pollUntil(timeout: 12) { ((editor.value as? String) ?? "").contains("Moore says") },
                       "selecting the extract should load its body into the editor")
@@ -2978,7 +2978,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
     }
 
     private func runG14_CreateExtractAndJumpRaiseTheFeaturingWindow() throws {
-        let noteWin = app.windows["Archive Notes"]
+        let noteWin = app.windows["Archive Notebook"]
         XCTAssertTrue(noteWin.waitForExistence(timeout: 10), "the Note window should exist")
         let extractWin = try openExtractsWindow()
 
@@ -2993,7 +2993,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
         // aimed at one of its cells lands on the Extracts window instead. `selectItem` alone therefore
         // left the Note window NOT key and this check failed for a reason that looks like the product
         // refusing to take focus. (It also means the row was never actually selected.)
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         selectItem(uuid: Self.idPlain)
         XCTAssertTrue(pollUntil(timeout: 10) { isKey(noteWin) },
                       "selecting in the Note window should make it key before the trigger")
@@ -3052,7 +3052,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
     private func runG15_OpenRequestOpensTheClosedFeaturingWindow() throws {
         try requireCanonicalScratchFixtureForStoreWrites()   // Create Extract writes a new extract
-        let noteWin = app.windows["Archive Notes"]
+        let noteWin = app.windows["Archive Notebook"]
         XCTAssertTrue(noteWin.waitForExistence(timeout: 10), "the Note window should exist")
         let extractWin = app.windows["Extracts"]
         closeExtractsWindow(extractWin)
@@ -3061,7 +3061,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
         // --- Phase 1: ⌘⌥E with the Extracts window closed. ---
         // Closing the Extracts window leaves no key window, and the selection seam types into a field —
         // so front the Note window by name first (as G14 does).
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         selectItem(uuid: Self.idPlain)
         XCTAssertTrue(pollUntil(timeout: 10) { isKey(noteWin) },
                       "the Note window should be key before the trigger")
@@ -3085,7 +3085,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
         // --- Phase 2: Jump to Source with the Note window closed. ---
         // The Note window sits one pixel under the Extracts window, so front it before clicking its
         // close button (the generic close-button helper works for either window).
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         XCTAssertTrue(pollUntil(timeout: 10) { isKey(noteWin) }, "the Note window should be fronted to close it")
         closeExtractsWindow(noteWin)
         XCTAssertFalse(noteWin.exists, "the Note window must be CLOSED before the jump")
@@ -3110,12 +3110,12 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
     private func runG16_JumpToSourceLeavesTemplatesMode() throws {
         try requireCanonicalScratchFixtureForStoreWrites()   // Create Extract writes a new extract
-        let noteWin = app.windows["Archive Notes"]
+        let noteWin = app.windows["Archive Notebook"]
         XCTAssertTrue(noteWin.waitForExistence(timeout: 10), "the Note window should exist")
         let extractWin = app.windows["Extracts"]
 
         // An extract of idPlain, loaded in the Extracts window, whose chip jumps back to idPlain.
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         selectItem(uuid: Self.idPlain)
         XCTAssertTrue(pollUntil(timeout: 10) { isKey(noteWin) }, "the Note window should be key before the trigger")
         let noteEditor = noteWin.textViews["an.editor.text"]
@@ -3132,7 +3132,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
                       "the Extracts window should have loaded the new extract")
 
         // Put the Note window into templates mode: its detail shows a template, not a note.
-        frontWindow(named: "Archive Notes")
+        frontWindow(named: "Archive Notebook")
         XCTAssertTrue(pollUntil(timeout: 10) { isKey(noteWin) }, "the Note window should be fronted")
         let templatesRow = noteWin.staticTexts.matching(identifier: "an.sidebar.templates").firstMatch
         XCTAssertTrue(templatesRow.waitForExistence(timeout: 10), "the sidebar Templates row should exist")

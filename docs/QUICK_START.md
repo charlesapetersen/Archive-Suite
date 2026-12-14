@@ -1,11 +1,11 @@
-# Archive Suite Quick Start
+# Archive Lab Quick Start
 
 In about five minutes, turn a historical scan into a searchable PDF and write a note that links
 to its source page. Start with the printed broadside. The four handwritten manuscript pages are
 there for comparison afterward.
 
 Use an Apple silicon Mac (M1 or later) with macOS 14 Sonoma or later.
-[Install Archive Suite and the phone companions](../README.md#install).
+[Install Archive Lab and the phone companions](../README.md#install).
 
 ## Set up a practice folder
 
@@ -49,9 +49,9 @@ If you opened Reader before processing, you can leave it open and choose **Pract
 once the PDF is ready. If you already chose the empty folder, click **Rescan** or use **File ▸
 Rescan Archive Folder**.
 
-## 3. Write a note with a source in Archive Notes
+## 3. Write a note with a source in Archive Notebook
 
-1. Open **Archive Notes** and click **New Library…**. Name the new library **Practice
+1. Open **Archive Notebook** and click **New Library…**. Name the new library **Practice
    Notes**, select **Archive Suite Sample** as its location and click **Make Library**. If Notes
    asks whether **Archive Suite Sample** is inside an archive, choose **Not in an Archive**.
 2. Choose **File ▸ Choose Archive Folder…** and select **Practice Archive** so Notes can preview

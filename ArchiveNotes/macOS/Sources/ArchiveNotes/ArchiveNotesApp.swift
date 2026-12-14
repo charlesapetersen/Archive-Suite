@@ -48,7 +48,7 @@ struct ArchiveNotesApp: App {
         // real content, so nothing reaches the owner's screen (→ `ArchiveTestHost`). The branch has to
         // live here in the `ViewBuilder` rather than around the scenes: `SceneBuilder` has no
         // `buildEither`, so a conditional at scene level doesn't compile.
-        Window("Archive Notes", id: NotesWindowID.notes) {
+        Window("Archive Notebook", id: NotesWindowID.notes) {
             if ArchiveTestHost.isUnitTestHost {
                 ArchiveTestHost.HiddenWindowStub()
             } else {
@@ -265,7 +265,7 @@ final class NotesAppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         if drafts.isEmpty {
             // The bound passed, but every editor's text is already saved or still being written.
-            alert.messageText = "Archive Notes is still saving."
+            alert.messageText = "Archive Notebook is still saving."
             alert.informativeText = "A save hasn't finished yet. Choose Retry to wait for it."
             alert.addButton(withTitle: "Retry")
             alert.addButton(withTitle: "Don't Quit")
@@ -278,13 +278,13 @@ final class NotesAppDelegate: NSObject, NSApplicationDelegate {
         }
         alert.alertStyle = .critical
         let what = drafts.count == 1 ? "\u{201C}\(drafts[0].title)\u{201D}" : "\(drafts.count) notes"
-        alert.messageText = timedOut ? "Archive Notes hasn't finished saving \(what)."
-            : "Archive Notes couldn't save \(what)."
+        alert.messageText = timedOut ? "Archive Notebook hasn't finished saving \(what)."
+            : "Archive Notebook couldn't save \(what)."
         let cause = timedOut ? "The save is taking longer than expected." : "The note store refused the write."
         if let copies, !copies.isEmpty {
             alert.informativeText = cause + " A copy of the unsaved text is in "
                 + "\(copies[0].deletingLastPathComponent().path). Fix the problem and choose Retry, or keep "
-                + "Archive Notes open."
+                + "Archive Notebook open."
         } else {
             alert.informativeText = cause + " A backup copy could not be written for every note "
                 + "either. Quitting now loses unsaved text."
@@ -303,7 +303,7 @@ final class NotesAppDelegate: NSObject, NSApplicationDelegate {
     private static func askAfterFailedClose(title: String, copy: URL?) -> CloseFailureChoice {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Archive Notes couldn't save \u{201C}\(title)\u{201D}."
+        alert.messageText = "Archive Notebook couldn't save \u{201C}\(title)\u{201D}."
         alert.informativeText = "Its editor closed, but the note store refused the write. The unsaved text "
             + "is kept and will be retried when you quit"
             + (copy.map { "; a copy is in \($0.deletingLastPathComponent().path)." } ?? ".")

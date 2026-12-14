@@ -244,11 +244,7 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   (`W50.beta-intake-app`); email is the fallback. Sessions reproduce each report and draft the reply
   (`W50.beta-triage`); the owner sends it. While the beta is open, only fixes and the named fold-in
   items change app code (`W50.beta-freeze-guard`).
-- [ ] **`W50.rc-branding-trademark-icons` — Owner sign-off.** Review USPTO classes 9 and 42 for
-  Archive Suite, Archive Processor, Archive Reader, Archive Notes and Archive Capture. Resolve
-  the exact-name Archive Notes overlap (`archive-notes.com`) and the SilverFast Archive Suite /
-  `archivesuite.com` overlap. Confirm the names and all Mac, iPhone and Android icons. Apply any
-  approved rename to app display names, docs and release assets, then rebuild and reverify.
+- [x] **`W50.rc-branding-trademark-icons` — Owner sign-off (2026-12-13).** Reviewed USPTO Classes 9 and 42 and app-store/domain screens across N1–N10 plus Clio variants (`Kleio`/`Cleio`/`Cleo`) and `Archive ___` variations. Final names confirmed: **Archive Lab** (suite), **Archive Capture**, **Archive Processor**, **Archive Reader**, and **Archive Notebook** (eliminating the `archive-notes.com` and `SilverFast Archive Suite` overlaps). Final icons confirmed: **I1 Cut Corner** across macOS, iOS, and Android. Applied to bundle display names, UI copy, icons, DMG background/volume, and release docs; rebuilt and verified.
 - [ ] **`W40.h4` — Owner public acceptance.** Record acceptance against the reconciled ledgers
   and passing candidate. Confirm the student findings have a disposition, the physical device
   and branding gates above are recorded, and the Closed Beta is clear of open S1/S2 defects

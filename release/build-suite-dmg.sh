@@ -46,7 +46,7 @@ REL="Release"
 OUT_DIR="${DMG_OUT_DIR:-/tmp}"
 DMG="$OUT_DIR/ArchiveSuite-${VER}.dmg"
 RW_DMG="$OUT_DIR/ArchiveSuite-rw.dmg"
-VOL="Archive Suite ${VER}"
+VOL="Archive Lab ${VER}"
 GIT_SHA="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
@@ -118,7 +118,7 @@ build_one() {  # $1 = "projDir:scheme:appName"
   echo "  ✓ $appname built"
 }
 
-echo "▸ Archive Suite $VER (build $BUILD_NUMBER, sha $GIT_SHA) — Apple silicon, macOS 14+"
+echo "▸ Archive Lab $VER (build $BUILD_NUMBER, sha $GIT_SHA) — Apple silicon, macOS 14+"
 
 for a in "${APPS[@]}"; do
   IFS=: read -r projdir scheme appname <<<"$a"

@@ -76,7 +76,7 @@ struct NotesSettingsView: View {
                         TextField("Port", value: $port, format: .number.grouping(.never))
                             .accessibilityIdentifier("an.settings.zotero.port")
                         // The Zotero client is made once, at launch, from these (W49.notes-polish-small).
-                        Text("A change to Host or Port takes effect the next time you open Archive Notes.")
+                        Text("A change to Host or Port takes effect the next time you open Archive Notebook.")
                             .font(.footnote)
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)

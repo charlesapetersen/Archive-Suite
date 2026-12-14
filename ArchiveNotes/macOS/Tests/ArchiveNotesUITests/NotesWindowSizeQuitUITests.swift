@@ -37,10 +37,10 @@ final class NotesWindowSizeQuitUITests: NotesFixtureUITestCase {
 
     /// Archive Notes ▸ Quit Archive Notes, the menu ⌘Q fires.
     private func quit() {
-        let appMenu = app.menuBars.menuBarItems["Archive Notes"]
+        let appMenu = app.menuBars.menuBarItems["Archive Notebook"]
         XCTAssertTrue(appMenu.waitForExistence(timeout: 5))
         appMenu.click()
-        let quitItem = app.menuItems["Quit Archive Notes"]
+        let quitItem = app.menuItems["Quit Archive Notebook"]
         XCTAssertTrue(quitItem.waitForExistence(timeout: 5))
         quitItem.click()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "the app should quit")

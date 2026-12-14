@@ -43,7 +43,7 @@ final class NotesAdvancedSearchUITests: NotesFixtureUITestCase {
 
             // Switching back must restore Notes' action, rather than retain the Extracts closure.
             app.menuBars.menuBarItems["Window"].click()
-            app.menuItems["Archive Notes"].click()
+            app.menuItems["Archive Notebook"].click()
             mainWindow.textFields["an.filter.search"].click()
             app.typeKey("f", modifierFlags: [.command, .option, .shift])
             XCTAssertFalse(extracts.sheets.firstMatch.exists)

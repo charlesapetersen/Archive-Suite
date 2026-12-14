@@ -23,7 +23,7 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2026 Archive Suite. MIT License.</string>
+    <string>Copyright © 2026 Archive Lab. MIT License.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -41,7 +41,7 @@
             <key>UTTypeIdentifier</key>
             <string>com.archivesuite.archive-links</string>
             <key>UTTypeDescription</key>
-            <string>Archive Suite Links</string>
+            <string>Archive Lab Links</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>

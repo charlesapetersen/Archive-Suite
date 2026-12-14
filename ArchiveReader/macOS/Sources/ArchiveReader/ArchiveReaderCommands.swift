@@ -411,7 +411,7 @@ struct ArchiveReaderCommands: Commands {
                 if let nav { nav.copyArchivalLocation() } else { docTags?.copyArchivalLocation() }
             }
             .disabled(noTagTarget)
-            Button("New Note in Archive Notes") {
+            Button("New Note in Archive Notebook") {
                 if let nav { nav.newNoteInArchiveNotes() } else { docTags?.newNoteInArchiveNotes() }
             }
             .disabled(nav.map { $0.selectedFiles.count != 1 } ?? noTagTarget)

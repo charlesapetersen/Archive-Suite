@@ -218,7 +218,7 @@ final class NotesW7ChecksUITests: NotesFixtureUITestCase {
             XCTAssertTrue(sources.waitForExistence(timeout: 15), "the Extracts window should show the Sources column")
             XCTAssertEqual(sources.value as? String, "1", "the fixture extract cites one source note")
 
-            frontWindow(named: "Archive Notes")
+            frontWindow(named: "Archive Notebook")
             selectItem(uuid: Self.idPlain)
             XCTAssertTrue(pollUntil(timeout: 10) { self.editorText(in: self.mainWindow).contains("A plain note") },
                           "the plain note should load")
@@ -465,7 +465,7 @@ final class NotesW7ChecksUITests: NotesFixtureUITestCase {
                           "the Extracts window should list the extract")
             XCTAssertFalse(notes.contains { listed($0, in: extractWin) }, "the Extracts window should list no note")
 
-            frontWindow(named: "Archive Notes")
+            frontWindow(named: "Archive Notebook")
             XCTAssertTrue(setKind(to: "All", in: mainWindow), "should switch the Note window to All")
             XCTAssertTrue(pollUntil(timeout: 15) {
                 (notes + [Self.idExtract]).allSatisfy { listed($0, in: self.mainWindow) }

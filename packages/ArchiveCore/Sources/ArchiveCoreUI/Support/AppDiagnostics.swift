@@ -195,7 +195,7 @@ public enum AppDiagnostics {
         let info = AppDiagnosticsInfo.current(bundle: bundle)
         let targetSubsystem = subsystem ?? info.bundleIdentifier
         var lines: [String] = [
-            "=== Archive Suite Diagnostics Log ===",
+            "=== Archive Lab Diagnostics Log ===",
             info.summaryText,
             "Exported: \(Date().formatted(.iso8601))",
             ""
@@ -285,7 +285,7 @@ public struct DiagnosticsCommands: Commands {
     public nonisolated static let quickStartTitle = "Quick Start Guide"
     public nonisolated static let processorGuideAnchor = "1-make-a-searchable-pdf-in-archive-processor"
     public nonisolated static let readerGuideAnchor = "2-open-the-pdf-and-copy-its-page-link-in-archive-reader"
-    public nonisolated static let notesGuideAnchor = "3-write-a-note-with-a-source-in-archive-notes"
+    public nonisolated static let notesGuideAnchor = "3-write-a-note-with-a-source-in-archive-notebook"
 
     private let repositoryURL: String
     private let guideAnchor: String?

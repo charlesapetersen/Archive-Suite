@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// make-dmg-background.swift — render the Archive Suite DMG window background.
+// make-dmg-background.swift — render the Archive Lab DMG window background.
 // Usage: swift make-dmg-background.swift [--notarized] [out.png]   (default: ./dmg-background.png)
 // Runs on the dev Mac only (uses AppKit). Matches the 760x520 Finder window layout in
 // build-suite-dmg.sh: three apps + arrow + Applications in Row 1, divider + Optional Tools
@@ -32,7 +32,7 @@ func draw(_ s: String, cx: CGFloat, yTop: CGFloat, size: CGFloat, weight: NSFont
 }
 
 // Title + subtitle near the top.
-draw("Archive Suite", cx: W/2, yTop: 28, size: 32, weight: .bold, white: 0.13)
+draw("Archive Lab", cx: W/2, yTop: 28, size: 32, weight: .bold, white: 0.13)
 draw("Drag all three apps into the Applications folder", cx: W/2, yTop: 72, size: 14.5, weight: .regular, white: 0.30)
 
 // Right-pointing arrow between ArchiveNotes.app (x=410) and Applications (x=645), aligned with Row 1 (yTop=190).

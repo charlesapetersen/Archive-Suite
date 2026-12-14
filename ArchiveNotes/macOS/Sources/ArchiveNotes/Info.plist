@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Archive Notes</string>
+    <string>Archive Notebook</string>
     <key>CFBundleDisplayName</key>
-    <string>Archive Notes</string>
+    <string>Archive Notebook</string>
     <key>CFBundleIdentifier</key>
     <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleExecutable</key>
@@ -23,7 +23,7 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2026 Archive Suite. MIT License.</string>
+    <string>Copyright © 2026 Archive Lab. MIT License.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -41,7 +41,7 @@
             <key>UTTypeIdentifier</key>
             <string>com.archivesuite.archive-links</string>
             <key>UTTypeDescription</key>
-            <string>Archive Suite Links</string>
+            <string>Archive Lab Links</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>
@@ -56,7 +56,7 @@
             <key>UTTypeIdentifier</key>
             <string>com.archivenotes.passage</string>
             <key>UTTypeDescription</key>
-            <string>Archive Notes Passage</string>
+            <string>Archive Notebook Passage</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>
@@ -68,7 +68,7 @@
             <key>UTTypeIdentifier</key>
             <string>com.archivenotes.library</string>
             <key>UTTypeDescription</key>
-            <string>Archive Notes Library</string>
+            <string>Archive Notebook Library</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>com.apple.package</string>
@@ -87,7 +87,7 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>Archive Notes Library</string>
+            <string>Archive Notebook Library</string>
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>LSHandlerRank</key>

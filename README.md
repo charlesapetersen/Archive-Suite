@@ -1,4 +1,4 @@
-# Archive Suite
+# Archive Lab
 
 Three native macOS apps for turning shelves of historical documents into a searchable, readable,
 triageable archive you can take notes from — built for historians and archivists working through tens
@@ -8,7 +8,7 @@ of thousands of scanned pages.
 |-----|------|------|
 | **Archive Processor** | *Capture · OCR · Tag* | Import scans or capture with the Android and iPhone companions. Read pages with Apple Vision, downloadable models on your Mac, or a cloud model using your own key. File searchable or image-plus-text PDFs with `.archivesuite.json` catalogue companions. |
 | **Archive Reader** | *Find · Read · Triage* | Browse PDFs directly from your archive folder. Search OCR text, filter by subject or date, read the scan alongside its text, and update catalogue fields such as quality and read state. |
-| **Archive Notes** | *Note · Extract · Cite* | Provenance‑first Markdown note‑taking (`.archivenotes` libraries backed by a local SQLite FTS5 index) from the documents you read: notes and extracts keep **durable links** back to the exact source page (surviving moves), Zotero references, folders / smart folders / replication, and full‑text search — designed for 100k notes / 2M words. |
+| **Archive Notebook** | *Note · Extract · Cite* | Provenance‑first Markdown note‑taking (`.archivenotes` libraries backed by a local SQLite FTS5 index) from the documents you read: notes and extracts keep **durable links** back to the exact source page (surviving moves), Zotero references, folders / smart folders / replication, and full‑text search — designed for 100k notes / 2M words. |
 
 You can run each app on its own. Processor files each PDF with a catalogue companion that holds
 its subjects, dates, and other archive fields. Reader edits those fields in the companion. Notes uses
@@ -18,7 +18,7 @@ The shared contracts are documented in [`SPEC/tag-format.md`](SPEC/tag-format.md
 [`SPEC/catalogue.md`](SPEC/catalogue.md).
 
 ```
-   Archive Processor                         Archive Reader                        Archive Notes
+   Archive Processor                         Archive Reader                        Archive Notebook
    ┌───────────────────┐   archival PDFs    ┌───────────────────┐   durable links  ┌───────────────────┐
    │ capture / import  │   + catalogue      │ find (folder walk)│  ──────────────▶ │ Markdown notes    │
    │ OCR (Vision / MLX │  ───────────────▶  │ read (image+OCR)  │   (archivereader │ extracts & quotes │
@@ -34,8 +34,8 @@ The first distribution is a closed beta. Use the builds shared by the beta organ
 downloads will appear on the [Releases page](https://github.com/charlesapetersen/Archive-Suite/releases).
 During release preparation you can also [build from source](#build-from-source).
 
-- **Mac.** Open the Apple-notarized Archive Suite DMG and drag **Archive Processor**, **Archive
-  Reader**, and **Archive Notes** to **Applications**. The disk image also includes **Agent Tools**.
+- **Mac.** Open the Apple-notarized Archive Lab DMG and drag **Archive Processor**, **Archive
+  Reader**, and **Archive Notebook** to **Applications**. The disk image also includes **Agent Tools**.
   Each app’s third-party notices are under `Contents/Resources/ThirdParty` inside its package.
 - **Android.** On an Android 8.0 or later phone, open the signed Archive Capture APK from the suite
   release and follow Android’s install prompt. [Android instructions](ArchiveProcessor/ArchiveCapture/README.md)
@@ -43,7 +43,7 @@ During release preparation you can also [build from source](#build-from-source).
   invitation, and tap **Install**. [iPhone instructions](ArchiveProcessor/ArchiveCaptureiOS/README.md)
 
 In any macOS app, choose **Help ▸ Check for Updates…** to look for a newer
-Archive Suite release. The check runs on demand and sends a public GitHub
+Archive Lab release. The check runs on demand and sends a public GitHub
 request with no account, cookies, or installed version. Stable builds look for
 stable releases. Beta and release-candidate builds can also find published
 previews. If an update is available, you can open its release page in your browser.
@@ -66,7 +66,7 @@ browser sheet. The kit inventories your sources read-only and files the approved
 archive. It can combine PDFs and photo folders with metadata exported from Zotero, Tropy, or a spreadsheet.
 [Migration guide](SPEC/migration-kit.md)
 
-## Archive Suite with an agent
+## Archive Lab with an agent
 
 The local `archivesuite` command searches PDFs, stored OCR, notes, and extracts and returns page
 numbers and source links when available. Start by granting only folders you want the client to

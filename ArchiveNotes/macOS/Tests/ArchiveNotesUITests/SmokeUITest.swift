@@ -58,7 +58,7 @@ final class SmokeUITest: XCTestCase {
         app.activate()   // bring to front so the window is reliably on-screen even if another app had focus
         defer { app.terminate() }
 
-        let window = app.windows["Archive Notes"]
+        let window = app.windows["Archive Notebook"]
         XCTAssertTrue(
             window.waitForExistence(timeout: 10),
             "The main Archive Notes window should appear within 10 seconds"

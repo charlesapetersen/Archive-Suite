@@ -67,7 +67,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             XCTAssertTrue(label.contains(Self.apaCitation), "the whole citation, as Zotero formats it; got \(label)")
             let raw = rawMarkdown(inItemDir: Self.idReader) ?? ""
             XCTAssertTrue(raw.contains("  - selectLink: \(link)"), "the attachment should persist")
-            shot(app.windows["Archive Notes"], "d10-zotero-chip")
+            shot(app.windows["Archive Notebook"], "d10-zotero-chip")
 
             let zotero = XCUIApplication(bundleIdentifier: Self.zoteroID)
             app.activate()
@@ -116,7 +116,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             XCTAssertFalse(crashed, "N-44: Auto-fill from the real Zotero must not crash Notes")
             XCTAssertTrue(opened, "N-44: Auto-fill should open the confirmation with Zotero's metadata")
             guard opened, !crashed else { return }
-            shot(app.windows["Archive Notes"], "d10-autofill-sheet")
+            shot(app.windows["Archive Notebook"], "d10-autofill-sheet")
             app.descendants(matching: .any)["an.zotero.autofill.apply"].firstMatch.click()
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
             var after = ""
@@ -148,7 +148,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             let original = try Data(contentsOf: URL(fileURLWithPath: Self.fixturePath + "/reader-corpus/pages.pdf"))
             rows.firstMatch.click()
             reader.menuBars.menuBarItems["Selection"].click()
-            let handoff = reader.menuItems["New Note in Archive Notes"]
+            let handoff = reader.menuItems["New Note in Archive Notebook"]
             XCTAssertTrue(handoff.exists && handoff.isEnabled)
             handoff.click()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), self.readerStatus(reader))
@@ -166,7 +166,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             XCTAssertTrue(raw.contains("&rel=pages.pdf&jpeg="), raw)
             let reveal = app.buttons["an.chip.reveal"].firstMatch
             XCTAssertTrue(reveal.waitForExistence(timeout: 12), "Notes should open the new note with its source block")
-            shot(app.windows["Archive Notes"], "w52-reader-source-block")
+            shot(app.windows["Archive Notebook"], "w52-reader-source-block")
             XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: Self.fixturePath + "/reader-corpus/pages.pdf")),
                            original)
         }
@@ -278,7 +278,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             let thumb = Self.fixturePath + "/items/\(Self.idPlain)/assets/p\(page)-thumb.png"
             XCTAssertTrue(pollUntil(timeout: 8) { FileManager.default.fileExists(atPath: thumb) },
                           "the pasted page's thumbnail should be stored beside the note")
-            shot(app.windows["Archive Notes"], "d10-reader-link-pasted")
+            shot(app.windows["Archive Notebook"], "d10-reader-link-pasted")
 
             // Notes → Reader: Reveal that block. Reader is running, so Launch Services hands it the link.
             ensureStyled()
@@ -354,7 +354,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
             print("[d11] note after paste:\n\(raw)")
             XCTAssertTrue(raw.precomposedStringWithCanonicalMapping.contains(stem.precomposedStringWithCanonicalMapping),
                           "the block should name the file (\(stem))")
-            shot(app.windows["Archive Notes"], "d11-processor-source-pasted")
+            shot(app.windows["Archive Notebook"], "d11-processor-source-pasted")
 
             // Notes → Reader: Reveal opens that file.
             ensureStyled()

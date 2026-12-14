@@ -73,7 +73,7 @@ struct AppDiagnosticsTests {
     @Test
     func collectRecentLogsIncludesDiagnosticsHeader() {
         let output = AppDiagnostics.collectRecentLogs(subsystem: "com.archivesuite.test")
-        #expect(output.contains("=== Archive Suite Diagnostics Log ==="))
+        #expect(output.contains("=== Archive Lab Diagnostics Log ==="))
         #expect(output.contains("Version:"))
         #expect(output.contains("macOS:"))
     }

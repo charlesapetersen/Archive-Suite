@@ -1,13 +1,13 @@
-# Draft · Archive Suite 1.0.0
+# Draft · Archive Lab 1.0.0
 
-Archive Suite 1.0 brings phone capture, searchable scans, archive reading and source-linked
+Archive Lab 1.0 brings phone capture, searchable scans, archive reading and source-linked
 notes into one workflow for historical research.
 
 - **Capture and process.** Send phone photos to Archive Processor or add existing scans.
   Turn them into searchable PDFs, then review the results before using them in your research.
 - **Find and organize.** Open a collection in Archive Reader. Search text, keep track of what
   you’ve read, add catalogue details and export selected references for Zotero.
-- **Write with sources.** Create an Archive Notes library, link an observation to a particular
+- **Write with sources.** Create an Archive Notebook library, link an observation to a particular
   page, preview the source and return to it in Reader.
 - **Search with Agent Tools.** The disk image includes the `archivesuite` command, the desktop
   extension and its companion instructions. Choose which folders the tools can read.
