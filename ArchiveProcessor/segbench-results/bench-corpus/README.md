@@ -109,6 +109,32 @@ The existing `report` step scores cached replies with `ocr_panel_score.score(...
 profile keeps long s and historical ligatures distinct. Extension reports are written to the run directory.
 Publish aggregate scores and a measurement card with each completed route slice.
 
+### E1 · Bodleian First Folio
+
+E1 contains 40 single pages from the 1623 Bodleian First Folio (Arch. G c.7). The JPEGs and
+published diplomatic TEI are released by Bodleian Libraries, University of Oxford, under
+[CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). Kept JPEGs and UTF-8
+references are in `~/Library/Caches/ArchiveSuiteRehearsal/bench-corpus/extension-v1/kept/E1/`.
+Original TEI and licence notices are under `extension-v1/sources/E1/` in the same cache.
+The [freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e1-first-folio-freeze--2026-12-13)
+records the sample, the long-s scoring convention and the CHURRO-DS overlap check.
+[Bodleian First Folio project licence and citation](https://firstfolio.bodleian.ox.ac.uk/about.html#licence).
+
+To reconstruct E1, save the [pinned TEI ZIP](https://codeload.github.com/pipwillcox/BodleianFirstFolio/zip/c6bb37ad87609ebf303043e342f99f3f1fb4f01b)
+as `folio.zip`. In the same directory, save the Bodleian's JPEG ZIPs for
+[*Hamlet*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-ham.zip),
+[*Macbeth*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-mac.zip) and
+[*A Midsummer Night’s Dream*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-mnd.zip)
+with their original filenames. The reconstruction verifies the source ZIP hashes and writes
+the original JPEGs, the derived references and `draw.jsonl` to a local cache directory.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e1_first_folio.py "$e1_inputs" "$e1_derived"
+```
+
+Combine the E1 draw with the draw rows for the other frozen strata before running
+`sample.py keep-extension`. It verifies all kept image and truth bytes against the frozen manifest.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.

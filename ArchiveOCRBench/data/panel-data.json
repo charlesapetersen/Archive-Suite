@@ -39844,6 +39844,14 @@
   },
   "extension_coverage": [
    {
+    "stratum": "E1",
+    "language": "English",
+    "script": "Latn",
+    "era": "Early Modern (1623)",
+    "kind": "Letterpress print (long s)",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
