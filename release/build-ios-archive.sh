@@ -9,7 +9,7 @@
 # Usage:
 #   release/build-ios-archive.sh [version] [--archive-only | --unsigned-check]
 #     [version]         Marketing version (default: 1.0.0; e.g. 1.0.0)
-#     --archive-only    Produce the signed .xcarchive and skip -exportArchive (for Xcode Organizer)
+#     --archive-only    Produce the .xcarchive and skip -exportArchive (for Xcode Organizer)
 #     --unsigned-check  Compile Release for generic/platform=iOS unsigned (no Apple Developer Program
 #                       team required) and audit the resulting .app Info.plist, PrivacyInfo.xcprivacy,
 #                       and compiled AppIcon assets.
@@ -22,8 +22,8 @@
 #                        release-testing, ad-hoc, development)
 #   EXPORT_DESTINATION   "export" (default, writes .ipa to EXPORT_PATH) or "upload" (uploads directly
 #                        to App Store Connect / TestFlight during -exportArchive)
-#   SIGN_STYLE           CODE_SIGN_STYLE (default: Automatic)
-#   SIGN_IDENTITY        CODE_SIGN_IDENTITY (default: "Apple Distribution" for distribution methods,
+#   SIGN_STYLE           Automatic (default, sign during export) or Manual (sign during archive)
+#   SIGN_IDENTITY        Manual archive identity (default: "Apple Distribution" for distribution methods,
 #                        "Apple Development" for development)
 #   ASC_AUTH_KEY_PATH    Optional App Store Connect API .p8 key path (requires ASC_AUTH_KEY_ID and ASC_AUTH_ISSUER_ID)
 #   ASC_AUTH_KEY_ID      Optional App Store Connect API Key ID (e.g. 5T2FLVSJF2)
@@ -214,8 +214,11 @@ if [ -n "${ASC_AUTH_KEY_PATH:-}" ] || [ -n "${ASC_AUTH_KEY_ID:-}" ] || [ -n "${A
 fi
 
 ARCHIVE_SIGN_ARGS=("CODE_SIGN_STYLE=$SIGN_STYLE")
-if [ "$SIGN_STYLE" = "Manual" ]; then
-  ARCHIVE_SIGN_ARGS+=("CODE_SIGN_IDENTITY=$SIGN_IDENTITY")
+if [ "$SIGN_STYLE" = "Automatic" ]; then
+  # Defer signing to export so archiving needs no development profile or registered device.
+  ARCHIVE_SIGN_ARGS+=("CODE_SIGN_IDENTITY=" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO)
+else
+  ARCHIVE_SIGN_ARGS+=("CODE_SIGN_IDENTITY=$SIGN_IDENTITY" CODE_SIGNING_REQUIRED=YES)
 fi
 
 rm -rf "$ARCHIVE_PATH"
@@ -235,7 +238,6 @@ if ! ( cd "$IOS_DIR" && xcodebuild \
     "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" \
     "ARCHIVE_GIT_SHA=$GIT_SHA" \
     "${ARCHIVE_SIGN_ARGS[@]}" \
-    CODE_SIGNING_REQUIRED=YES \
     archive >"$ARCHIVE_LOG" 2>&1 ); then
   echo "✗ Archive failed — see $ARCHIVE_LOG" >&2
   tail -40 "$ARCHIVE_LOG" >&2
@@ -265,6 +267,7 @@ fi
 
 EXPORT_OPTS="$(mktemp /tmp/archivecapture-export-options.XXXXXX.plist)"
 trap 'rm -f "$EXPORT_OPTS"' EXIT
+EXPORT_SIGN_STYLE="$(printf '%s' "$SIGN_STYLE" | tr '[:upper:]' '[:lower:]')"
 cat >"$EXPORT_OPTS" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -277,7 +280,7 @@ cat >"$EXPORT_OPTS" <<EOF
 	<key>teamID</key>
 	<string>${DEVELOPMENT_TEAM}</string>
 	<key>signingStyle</key>
-	<string>${SIGN_STYLE}</string>
+	<string>${EXPORT_SIGN_STYLE}</string>
 	<key>stripSwiftSymbols</key>
 	<true/>
 	<key>uploadSymbols</key>

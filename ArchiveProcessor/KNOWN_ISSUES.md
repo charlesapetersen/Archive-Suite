@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — The iOS release archive required development provisioning
+
+- Automatic signing now archives the iOS release unsigned and signs it at export. The export plist uses lowercase `signingStyle` values, as Xcode expects. [Beta 2 TestFlight receipt](../verification/evidence/core/W50.beta2-cut.md#ios-archive-capture-testflight) (accepted: fixed by W50.beta2-cut)
+
 ## FIXED (2026-12-14) — The 1C-1 kernel timing probe required Google Drive
 
 - The Colab CLI can run the frozen `kernel-bench` pack on runtime storage and download the timings before shutdown. Multi-hour 1C-1 training packs still require mounted Drive for checkpoint recovery. (accepted: fixed by the 1C-1 runner guard)
