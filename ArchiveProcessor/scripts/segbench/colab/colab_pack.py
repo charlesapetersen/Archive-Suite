@@ -157,8 +157,11 @@ def cmd_pack(args: argparse.Namespace) -> int:
     name = args.name or src.name
     out = dest / "packs" / name
     from seg_general_colab import NAME as TRAINING_PACK, verify as verify_training
-    if src.name == TRAINING_PACK:
-        if name != TRAINING_PACK or args.drive_root.rstrip("/") != DEFAULT_DRIVE_ROOT:
+    is_1c1 = src.name.startswith(("seg-1c1-kernel-bench-", "seg-1c1-arm-a-"))
+    if is_1c1:
+        from seg_1c1_pack import verify as verify_training
+    if src.name == TRAINING_PACK or is_1c1:
+        if name != src.name or args.drive_root.rstrip("/") != DEFAULT_DRIVE_ROOT:
             raise SystemExit("Use the frozen name and standard private Drive folder for this training pack")
         if out.exists():
             verify_training(out)

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -474,16 +475,30 @@ def file_sha256(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def seg_train_command(local: Path, out: Path, cfg: dict, seed: int, input_id: str) -> list[str]:
+    t = cfg["train"]
+    return [sys.executable, "-u", str(local / "train_seg.py"), "train", "--data", str(local / "train"),
+            "--images", str(local / "images"), "--model", cfg["model"], "--revision",
+            cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
+            "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
+            "--lr", str(t["lr"]), "--accum", str(t["accum"]), "--max-len", str(t.get("max_len", 24576)),
+            *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])]
+
+
 def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
-    """W47.wh-seg-kit-c3: LoRA-train the Mac 2B (institutional-compute/train_seg.py train --resume) once per seed on
-    a frozen pack (freeze.json: every file's SHA-256, checked after the copy to the runtime disk). Adapters only come
-    back; the Mac merges and converts. A rerun resumes an unfinished seed from its resume.pt and skips a finished
-    one. As run_seg_general.ipynb did for W46.seg-general-train, unattended."""
+    """Verify the frozen inputs on runtime disk, then run the selected resumable LoRA recipe."""
     freeze = json.loads((pack_dir / "freeze.json").read_text())
     input_id = file_sha256(pack_dir / "freeze.json")
     local = Path("/content") / pack_dir.name
+    is_1c1 = "seg_1c1_runtime.py" in freeze["files"]
+    if is_1c1:
+        if not DRIVE_ROOT.is_relative_to(Path("/content/drive")):
+            raise ValueError("1C-1 requires a mounted Drive root for durable results")
+        local /= input_id
     local.mkdir(parents=True, exist_ok=True)
     for rel, digest in freeze["files"].items():
+        if Path(rel).is_absolute() or ".." in Path(rel).parts:
+            raise ValueError(f"unsafe path in pack freeze manifest: {rel}")
         dst = local / rel
         if not dst.exists() or file_sha256(dst) != digest:
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -494,8 +509,15 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
                 (local / "unpacked").unlink(missing_ok=True)
     cfg = json.loads((local / "pack-type.json").read_text())   # the verified copy
     if not (local / "unpacked").exists():
-        subprocess.check_call(["tar", "-xf", str(local / "images.tar"), "-C", str(local)])
+        import tarfile
+
+        with tarfile.open(local / "images.tar") as archive:
+            archive.extractall(local, filter="data")
         (local / "unpacked").touch()
+    if cfg["pack_type"] == "seg-1c1":
+        runtime = runpy.run_path(str(local / "seg_1c1_runtime.py"))
+        runtime["run"](local, res_dir, cfg, input_id, seg_train_command)
+        return
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *cfg["pip"]])
     # Colab base image ships stale torchao 0.10.0 which crashes peft>=0.21.2 (expects >0.16.0 or absent).
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
@@ -503,7 +525,6 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
 
     env = {name.split("=")[0]: version(name.split("=")[0]) for name in ("torch", *cfg["pip"])}
     print("training stack:", env, flush=True)
-    t = cfg["train"]
     for seed in cfg["seeds"]:
         out = res_dir / f"seed-{seed}"
         out.mkdir(parents=True, exist_ok=True)
@@ -515,12 +536,7 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
             raise RuntimeError(f"seed {seed}: resuming under different training packages")
         setting.write_text(json.dumps(env, indent=2))
         print(f"=== seed {seed} ===", flush=True)
-        cmd = [sys.executable, "-u", str(local / "train_seg.py"), "train", "--data", str(local / "train"),
-               "--images", str(local / "images"), "--model", cfg["model"], "--revision",
-               cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
-               "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
-               "--lr", str(t["lr"]), "--accum", str(t["accum"]), "--max-len", str(t.get("max_len", 24576)),
-               *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])]
+        cmd = seg_train_command(local, out, cfg, seed, input_id)
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         assert proc.stdout is not None
         for line in proc.stdout:
@@ -881,7 +897,7 @@ def main() -> int:
             run_vllm_ocr_ext_pack(pdir, rdir)
         elif ptype == "vllm-seg":
             run_vllm_seg_pack(pdir, rdir)
-        elif ptype == "seg-train":
+        elif ptype in ("seg-train", "seg-1c1"):
             run_seg_train_pack(pdir, rdir)
         elif ptype == "yolo-marks":
             run_yolo_marks_pack(pdir, rdir)

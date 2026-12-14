@@ -202,6 +202,33 @@ def lora_layers(names, targets=LORA_TARGETS):
     return out
 
 
+def configure_gdn(backend):
+    """Select or verify the Gated DeltaNet path in the pinned Transformers 5.24 build."""
+    import inspect
+    from transformers.models.qwen3_5 import modeling_qwen3_5 as qwen
+
+    resolved = {}
+    for name, package in (("causal_conv1d_fn", "causal_conv1d"),
+                          ("torch_chunk_gated_delta_rule", "fla")):
+        fn = getattr(qwen, name)
+        if backend == "pytorch":
+            implementation = inspect.unwrap(fn)
+            setattr(qwen, name, implementation)
+        else:
+            # The fallback decorator closes over the implementation selected at import time.
+            implementation = None
+            while fn is not None:
+                if inspect.isfunction(fn):
+                    implementation = inspect.getclosurevars(fn).nonlocals.get("implementation")
+                if implementation is not None:
+                    break
+                fn = getattr(fn, "__wrapped__", None)
+            if getattr(implementation, "__module__", "").split(".")[0] != package:
+                raise RuntimeError(f"{name} did not select the installed {package} kernel")
+        resolved[name] = f"{implementation.__module__}.{implementation.__name__}"
+    return resolved
+
+
 def cmd_train(a):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -216,6 +243,11 @@ def cmd_train(a):
     if a.resume and (a.save_every <= 0 or a.epochs != 1 or dev != "cuda" or not rows
                      or not a.revision or not a.input_id):
         raise ValueError("--resume needs CUDA, one nonempty epoch, --revision, --input-id and positive --save-every")
+    backend_name = getattr(a, "gdn_backend", None)
+    telemetry = getattr(a, "window_telemetry", False)
+    backend = configure_gdn(backend_name) if backend_name else None
+    if backend:
+        print("Gated DeltaNet implementations:", backend, flush=True)
     processor = AutoProcessor.from_pretrained(a.model, revision=a.revision)
     model = AutoModelForImageTextToText.from_pretrained(
         a.model, revision=a.revision, dtype=torch.bfloat16 if dev == "cuda" else torch.float32)
@@ -233,6 +265,8 @@ def cmd_train(a):
     resume = out / "resume.pt"
     signature = {k: getattr(a, k) for k in ("model", "revision", "epochs", "rank", "lr", "accum",
                                             "max_len", "max_windows", "input_id", "seed")}
+    if backend:
+        signature["gdn_implementations"] = backend
     start, step, elapsed, prior_peak = 0, 0, 0, 0
     if a.resume:
         signature["data_sha256"] = sha256_of(data / "train.jsonl")
@@ -250,6 +284,8 @@ def cmd_train(a):
         for k, i in enumerate(order):
             if k < start:
                 continue
+            if telemetry:
+                window_start = time.monotonic()
             enc = {key: v.to(dev) for key, v in encode(processor, rows[i], images).items()}
             if enc["input_ids"].shape[1] > a.max_len:
                 if a.resume:
@@ -259,6 +295,12 @@ def cmd_train(a):
             loss = reply_loss(model, enc) / divisor
             loss.backward()
             run_loss += loss.item() * divisor; run_n += 1; seen += 1
+            if telemetry:
+                metrics = {"win_idx": seen, "text": rows[i]["text"], "tokens": enc["input_ids"].shape[1],
+                           "win_s": round(time.monotonic() - window_start, 2),
+                           "peak_alloc_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3),
+                           "peak_resv_gib": round(torch.cuda.max_memory_reserved() / 2**30, 3)}
+                print(json.dumps(metrics), flush=True)
             if seen % a.accum == 0 or (a.resume and seen == len(order)):
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step(); sched.step(); opt.zero_grad(); step += 1
@@ -282,6 +324,7 @@ def cmd_train(a):
                                 "windows_seen": seen, "epochs": a.epochs, "rank": a.rank, "lr": a.lr,
                                 "accum": a.accum, "seed": a.seed, "steps": step, "wall_s": round(time.time() - t0),
                                 "device": dev, "input_id": a.input_id,
+                                **({"gdn_implementations": backend} if backend else {}),
                                 "adapter_sha256": adapter_digests,
                                 "cuda_peak_bytes": max(prior_peak, torch.cuda.max_memory_allocated())
                                 if dev == "cuda" else None},
@@ -295,9 +338,15 @@ def cmd_merge(a):
     from transformers import AutoModelForImageTextToText, AutoProcessor
     from peft import PeftModel
     cfg = json.loads((Path(a.adapter).parent / "train.json").read_text())
-    base = AutoModelForImageTextToText.from_pretrained(cfg["model"], revision=cfg.get("revision"), dtype=torch.bfloat16)
-    model = PeftModel.from_pretrained(base, a.adapter).merge_and_unload()
-    model.save_pretrained(a.out, safe_serialization=True)
+    dtype_name = getattr(a, "dtype", "bfloat16")
+    dtype = getattr(torch, dtype_name)
+    base = AutoModelForImageTextToText.from_pretrained(cfg["model"], revision=cfg.get("revision"), dtype=dtype)
+    peft = PeftModel.from_pretrained(base, a.adapter)
+    if dtype_name == "float32":
+        model = peft.merge_and_unload(safe_merge=True)
+        model.save_pretrained(a.out, safe_serialization=True, max_shard_size="2GB")
+    else:
+        peft.merge_and_unload().save_pretrained(a.out, safe_serialization=True)
     AutoProcessor.from_pretrained(cfg["model"], revision=cfg.get("revision")).save_pretrained(a.out)
     print("merged ->", a.out)
 
@@ -931,7 +980,10 @@ def main():
     p.add_argument("--revision"); p.add_argument("--input-id", help="verified input pack digest")
     p.add_argument("--resume", action="store_true", help="persist and resume one CUDA epoch without skipping windows")
     p.add_argument("--seed", type=int, default=SEED, help="LoRA initialisation and window order (W47.wh-seg-kit-c3: a second seed)")
+    p.add_argument("--gdn-backend", choices=("fused", "pytorch"), help="explicit Qwen3.5 Gated DeltaNet path")
+    p.add_argument("--window-telemetry", action="store_true", help="report token count, timing and CUDA memory per window")
     p = sub.add_parser("merge"); p.add_argument("--adapter", required=True); p.add_argument("--out", required=True)
+    p.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
     p = sub.add_parser("check")
     p.add_argument("--run", action="append", required=True, help="NAME=DIR[,DIR]: one scored run, its cluster_seg.py run dirs (answers.jsonl); repeat a NAME for a second run")
     p.add_argument("--candidate", required=True); p.add_argument("--shipped", default="shipped")
