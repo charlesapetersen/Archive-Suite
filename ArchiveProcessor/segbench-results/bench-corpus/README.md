@@ -474,6 +474,23 @@ from that source folder with Python, `mwparserfromhell`, Pillow and Poppler
 flattens the transcription in reading order and writes NFC UTF-8 with a final
 newline. Check both SHA-256 hashes against the manifest before scoring.
 
+### N12 — Vietnamese Quốc ngữ print, 1925 and 1930
+
+N12 has 20 body leaves each from Hồ Biểu Chánh's *Cay đắng mùi đời*, vol. 1
+(1925), and Tân Dân Tử's *Gia Long tẩu quốc*, vol. 5 (1930). The public-domain
+scans come from the Bibliothèque nationale de France via Wikimedia Commons.
+The Vietnamese Wikisource references are CC BY-SA 4.0. Each `page_id` ends
+in the one-based PDF leaf and each `item_url` pins its proofread revision.
+All 40 source leaves also appear in VietAge-OCR (34 train and six test).
+The manifest records the split for each page.
+[Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n12-vietnamese-quốc-ngữ-print-freeze--2026-12-13).
+
+The 40 full-page PNG and UTF-8 pairs are in `extension-v1/kept/N12/` in the
+bench cache. The source PDFs, pinned revisions, overlap receipts and `stage.py`
+are in `extension-v1/sources/N12/`. From that folder run `python3 stage.py . <output directory>`
+with `mwparserfromhell`, Pillow and Poppler 26.07.0 to rebuild the 1,280-pixel-wide
+scans and NFC UTF-8 references. Check both SHA-256 hashes before scoring.
+
 ## The reference routes (2026-10-17)
 
 The 96's prompt, 2400 px inputs and scorer, through the panel's write-ahead ledger. NES %, failures scored 0;

@@ -2153,7 +2153,7 @@ def build_world_era(built: dict) -> dict:
         "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
         "N10": ("south_asia", "1900_1960", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
         "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
-        "N12": ("se_asia_other", "1750_1900", "19th–20th c.", "Thai / Chữ Nôm / Latin", "Thai & Vietnamese", "Historical print & manuscripts", "gap", "Planned extension stratum."),
+        "N12": ("se_asia_other", "1900_1960", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
         "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
     }
 
@@ -2249,7 +2249,7 @@ def build_world_era(built: dict) -> dict:
         "N9": ["KR", "KP"],
         "N10": ["PK", "IN"],
         "N11": ["BD", "IN", "LK"],
-        "N12": ["TH", "VN"],
+        "N12": ["VN"],
         "N13": ["SY", "IQ", "TR", "LB"],
     }
 
