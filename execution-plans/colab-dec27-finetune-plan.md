@@ -305,6 +305,45 @@ Sweep already-frozen `N7` (40 pages) and newly audited ~40-page strata in up to 
   L10’s 40 Polish book pages from 1891 and 1908 are frozen for **2C-3** rollover, including during the Wave 3 window. Use the `extension-v1` profile with printed running heads, folios, Polish diacritics and page-break fragments. Dispatch remains gated on P0-3 and available rollover CU. [L10 freeze audit](items/W52.bench-lang-script-expand.md#l10-polish-print-freeze--2026-12-13).
 - Never tick standing item `W52.bench-lang-script-expand` `[x]`; publish measurement cards and rebuild `ArchiveOCRBench` Part 7 after every wave.
 
+**Dec 14 staging update — compact L4 waves 2–4.** Six 80-page packs are staged under
+`/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/colab-l4-80p-packs/packs/`:
+
+| Pack directory | Frozen groups (40 pages each) |
+|---|---|
+| `wave2a-l4` | E7, N8 |
+| `wave2b-l4` | E9, N9 |
+| `wave3a-l4` | E8, E9 |
+| `wave3b-l4` | E10, N8 |
+| `wave4a-l4` | N9, N10 |
+| `wave4b-l4` | N11, N12 |
+
+Each pair reproduces its original 160-page manifest in order, with no missing or duplicate page IDs or
+image hashes. Each half has three pilot pages selected by Wave 5's reference-length ranks (20th in each
+group and 30th in the first). Each `freeze.json` covers every payload file and records the parent manifest
+hashes. The image hashes, pinned readers, and all nine support files were verified offline. The support
+files match the completed 80-page Wave 5 pack (`520bb1c64`), including its image-only prompt check, MIME
+detection, and pilot guard that accepts one usable reply. The source waves reuse N8 and E9 in Waves 2 and 3
+and N9 in Waves 2 and 4. Check for reusable replies for those groups before reserving compute units.
+
+From the repository root, after the §7.1 gate and a CU reservation, use one `run_l4` line per approved half.
+Results land under `"$stage/results/<pack-name>/"` for local scoring. Add `--upload-results` for a verified
+partial download from the same half. Staging and verification used zero Colab compute units.
+
+```bash
+stage="/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/colab-l4-80p-packs"
+runner="ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py"
+python3 "$runner" check
+run_l4() {
+  TMPDIR="$stage" python3 "$runner" run "$1" --gpu L4 --dest "$stage" --no-release "${@:2}"
+}
+run_l4 wave2a-l4
+run_l4 wave2b-l4
+run_l4 wave3a-l4
+run_l4 wave3b-l4
+run_l4 wave4a-l4
+run_l4 wave4b-l4
+```
+
 ### 7.3 Workstream 2B: `W46.eval-new-models` — Two-Stage Promotion & Pre-Cutoff Exception (100.0 CU Cap)
 - **Non-Duplication Rule (fixes Astra #27):** Before spending ANY CU, check `open-sweep-20261019.md`, `FARMSHARE_MEASUREMENTS.md`, `loop-rerun-20261021.md`, and `model-sweep-20261128.md` — require a genuinely new model, materially distinct revision, runtime config, or unresolved question. Preserve frozen `895` untouched and **explicitly distinguish `99` processed owner pages (`truth99`) from `96` accuracy-scored owner pages**.
 - **Two-Stage Gate (replaces permissive 6-page promotion bar):**
