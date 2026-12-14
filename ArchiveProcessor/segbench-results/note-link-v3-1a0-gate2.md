@@ -1,5 +1,87 @@
 # Priority 1A-0 Gate-2 dry-run
 
+## L4 dry-run · 2026-12-13 PT
+
+**The independent Gate-2 v3 fixture passed. The Torch unseen-schema check failed on one of the 60 frozen parity strips.** The run spent **0.42 CU** against the **4.50 CU** cap and the roughly **1.0 CU** projection. The account balance was **480.03 → 479.61 CU**. The L4 allocation reported **2.73 CU/hr**. After teardown, `colab sessions` found zero sessions and `colab usage` reported zero assignments. The GPU phase ran without a Mac heavy-work lock.
+
+### Gate-2 v3 on the frozen fixture
+
+`verify_gate2_v3.py` passed the independent receipt with zero failures. Its inputs came from rescoring the downloaded Torch predictions against the frozen fixture and recomputing the copied-parent control from the parent boxes and shifted crop geometry.
+
+| Check | Required | Measured |
+|---|---:|---:|
+| Training fixture | 20 strips, ≥4 hard negatives, ≥2 footnote blocks | 20 strips, 16 target boxes, 5 hard negatives including 2 footnote blocks |
+| Final training loss | <0.10 | **0.00010** |
+| Valid training schema | 100% | **20/20**, no capped outputs |
+| Training label / center recall | ≥95% each | **16/16 / 16/16** |
+| Training hard-negative false positives | 0 | **0** across 5 strips |
+| Positive crop shifts | ≥95% recall | **6/6** markers across 6 strips, **6/6** valid schemas |
+| Negative crop shifts | ≥95% recall | **7/7** markers across 6 strips, **6/6** valid schemas |
+| Copied-parent control, positive / negative | 0% each | **0/6 / 0/7** |
+
+Each shift moved the crop origin by 38–44 px horizontally and 28–32 px vertically in its assigned direction. The median Euclidean center error was **0.0264 pt** on the training fixture and **1.2800 pt** across both shifted directions, with a **4.7249 pt** shifted maximum. The label and center recall scorer uses the plan's same-label 7 × 5 pt tolerance.
+
+The same greedy Torch decode on all **60/60** held-out parity strips supplied the trainer's unseen check and the quantization reference. It returned **59/60 valid schemas**, with one schema failure at 429 generated tokens and zero token caps. Torch found **54/60 labels**, **53/60 centers**, **86.89%** center precision and **0.876033** center F1. It emitted two false-positive boxes across five hard-negative strips. Median Euclidean center error was **1.6819 pt**. The trainer's legacy gate recorded its sole failure on the 100% unseen-schema requirement.
+
+### L4 sizing and run identity
+
+- `Qwen/Qwen3-VL-4B-Instruct@ebb281ec70b05090aa6165b016eac8ec08e71b17`, native BF16 with no FP16 scaler, `llm_only` LoRA on 252 projections, rank 32, α=64, dropout 0.05, seed 42. Used the dry-run recipe of 20 epochs, gradient accumulation 4 and initial learning rate 0.0001. Completed 100 optimizer steps with zero overflow skips. Torch 2.14.1+cu130, Transformers 5.24.0 and PEFT 0.21.2.
+- **822.5 s** wall from dispatch through verified teardown. Approximately **114 s** to start optimization, including allocation, the 4.7 MB pack upload, installation and model setup. Model setup was **40.44 s**. Training took **266.3 s** for 400 strip presentations (**1.50 strips/s**). Held-out generation took **241.82 s** for 60 strips (**0.25 strips/s**), with a 512-token cap. The longest training sequence was **477 tokens**.
+- Peak CUDA allocation / reservation was **9.612 / 9.805 GiB** of **22.034 GiB** usable on this L4. The **252.07 MiB** adapter was saved to ephemeral runtime storage before evaluation. Results packaging took about **23 s**, and transfer through the stop request took about **61 s**. Both adapter file digests matched the remote manifest.
+
+| Identity | Value |
+|---|---|
+| Task / processor | `body_marker_v3` / `qwen3_norm1000`, patch 16, pixel bounds 3,136–500,192, thinking off, slow image processor |
+| Remote pack input ID | `668ca0588a95fce0a4f2d44d7e41cb5291576239f65621ec9bbc1f3d3ca70b2b` |
+| Prompt SHA-256 | `2b21b79deef1a017422e0a27ee142061a051eb1157094774a3515743c6432917` |
+| Processor policy SHA-256 | `c76024f8f397010f0d06a28a320883c2a21b0a8793dd302e4713f784ea838dd8` |
+| Adapter weights SHA-256 | `355d4ffb65acc33225d7dc25593283a6e5cc4c5652f9f5281156ad9206e4aac9` |
+| Adapter config SHA-256 | `c2dec3a461973150c13edcc65bf2098da40789b7b88a6d400f53bbfa52060558` |
+| Frozen 60-row parity JSONL SHA-256 | `febeb92cdc88c74d597f1ac3f91d3380aa0233584aa96d72575f1d398a39cdf4` |
+| Torch parity predictions SHA-256 | `e06acc2f271bdb4be76d29fd66ae55bc626525d732a7911d711d350c0015d370` |
+
+### Mac conversion and parity
+
+**8-bit B7 passed. Both 60-strip `b13_v3_strict` receipts failed, so `train_full` remains blocked.** Both builds met the 4.0 pt center-displacement cap and matched all 60 Torch image grids. The strict verdicts retain every frozen row, including the schema failures.
+
+| Check on the 60 held-out strips | 8-bit MLX vs Torch | 4-bit MLX vs Torch |
+|---|---:|---:|
+| Identical image grids | 60/60 | 60/60 |
+| Valid MLX schemas | 59/60 | 59/60 |
+| GT-anchored displacement pairs | 53 | 52 |
+| Median / p90 GT-anchored center delta, limits ≤1.0 / ≤2.5 pt | 0.000 / 0.492 pt | 0.964 / 2.110 pt |
+| Worst paired center displacement, limit ≤4.0 pt | **2.788 pt** | **3.812 pt** |
+| Catastrophic displacements above 4.0 pt | 0 | 0 |
+| Unmatched MLX / Torch predictions | 1 / 1 | 20 / 3 |
+| MLX centers recalled / center precision | 54/60 / 88.52% | 54/60 / 69.23% |
+| MLX center F1 / delta vs Torch, delta floor −0.015 | 0.892562 / +0.016529 | 0.782609 / **−0.093424** |
+| Paired center gains / losses | +1 / 0 | +2 / −1 |
+| MLX hard-negative false-positive boxes / additional boxes vs Torch | 2 / 0 | 20 / **18** |
+| Strict B13 verdict | **FAIL · schema** | **FAIL · schema, hard negatives, F1** |
+
+Torch and 8-bit MLX each produced an invalid schema on the same dense symbol control. The 4-bit run produced an invalid schema on a worn strip and added 16 boxes to the dense symbol control and two to a footnote-block control. Its one paired center loss was numeric label `36` in the worn stratum. The 8-bit run had zero paired losses by label or layout. None of the three arms hit the token cap.
+
+The 8-bit `b7_strict` run used the 20 training-fixture strips. It matched **20/20** grids and **16/16** ground-truth boxes, with zero unmatched boxes, zero false positives, and **0.000 pt** maximum box delta.
+
+Both builds used direct MLX merge of the verified adapter into the pinned base. Each merged **252** LoRA tensors and used group-size 64 affine quantization. The 8-bit bundle was **4.768 GiB** and converted in **18.70 s**. The 4-bit bundle was **2.895 GiB** and converted in **17.82 s**. Both `preprocessor_config.json` and `processor_config.json.image_processor` serialized the same `Qwen2VLImageProcessor` configuration with patch size 16 and **3,136–500,192** bounds. MLX loaded both bundles with those bounds. The Mac heavy lock covered conversion and parity after Colab teardown. A local launcher error was corrected before inference, using the existing converted bundles.
+
+| Mac held-out run | Cold load | Median / p90 per strip | Evaluation wall | Peak MLX / lifetime process footprint | Peak swap increase during evaluation |
+|---|---:|---:|---:|---:|---:|
+| 8-bit | 6.47 s | 2.031 / 2.868 s | 140.69 s | 5.736 / 6.307 GiB | 0 GiB |
+| 4-bit | 4.48 s | 1.573 / 1.947 s | 105.50 s | 3.770 / 4.333 GiB | 0.346 GiB |
+
+Mac environment was MLX 0.32.4, mlx-vlm 0.7.4 and Transformers 5.24.0. The data, predictions, validation receipts and adapter are under `~/Library/Caches/ArchiveSuiteRehearsal/W52.note-link-v3-1a0/dispatch/`. The bundles are under `/Volumes/Archive Test/ArchiveSuite-W52-mlx/note-link-v3-1a0-668ca0588a95/`. The private CU ledger records the charge, verified teardown and each gate verdict. `W52.proc-note-link-def-and-router` remains open.
+
+| Private receipt | SHA-256 |
+|---|---|
+| Independent Gate-2 input | `82f9f98712bf610246a294b2fb63297391c13b763ec4f5a17f238854dcf9ded7` |
+| Independent Gate-2 verdict | `ce6a1a01b8801712c74d64078dc88e56dd59d7b433f14103f15cb97bf18c14b9` |
+| 8-bit B7 summary | `fcc4b6e633585cb274b5343c8db8de4f0c37b6ce4472048a3f6aa7a47066d2c6` |
+| 8-bit B13 summary | `326860625e2b8f1ae4ff54f96bb487610ea4900a0f57f03224948747b0101a39` |
+| 4-bit B13 summary | `29adddd1fd0fae3f5568be1e03cf692c43d98ec157db06d7bee936e66f4ce027` |
+| Both bundles' `preprocessor_config.json` | `62e6ea748b2af496cf3e06541f7d1d2943bd7f6bbe463d5b977e07b02ab6123f` |
+| Both bundles' `processor_config.json` | `8b98b30ffed47044751985d8431c7caeb7ab7259e460dd51a02e36c77d5bc3f5` |
+
 ## Mac-local prerequisite receipt · 2026-12-13 PT · 0.00 CU
 
 Froze a new 72-row validation cohort and its 60-row parity subset for `body_marker_v3`. Each parity line matches the validation JSONL byte for byte and points to the same SHA-256-verified image. The cohorts cover 17 and 16 works, respectively. Six previously registered validation works supplied crop or box proposals, and 11 additional works passed the inventory exclusion checks. The local review used fresh 300 dpi renders, source pixels and ink checks. The freeze has a new input ID and its own audit.
@@ -43,7 +125,7 @@ Private artifacts are in `~/Library/Caches/ArchiveSuiteRehearsal/W52.note-link-v
 | `pixel-audit-freeze/freeze.json` | `d716d7563d165d4e39085bbc1aa02c9e5ce767b0cbfbf49d994e871445b77145` |
 | Fresh validation vs historical sampled crops receipt | `a22081cd5d1ae15c1af252471bab70c5f8ae7954ab4b326d057819dc6a7f281f` |
 
-`test_colab_dec27_preflight.py` passed all 15 tests. The note-link test suite passed 160 tests and 163 subtests, with two skips. `lint-known-issues.sh` passed. This run used zero Colab compute units. The L4 dry-run, Torch and MLX parity measurements, and `train_full` remain pending. `W52.proc-note-link-def-and-router` is open.
+`test_colab_dec27_preflight.py` passed all 15 tests. The note-link test suite passed 160 tests and 163 subtests, with two skips. `lint-known-issues.sh` passed. The prerequisite freeze used zero Colab compute units. The L4 dry-run, Torch and MLX parity measurements, and `train_full` were pending at that freeze. `W52.proc-note-link-def-and-router` is open.
 
 ## Original preflight receipt
 
@@ -61,7 +143,7 @@ The [Dec 27 plan](../../execution-plans/colab-dec27-finetune-plan.md#35-strict-g
 
 The live account reported **483.56 → 483.56 CU**, zero active assignments, and `colab sessions` confirmed zero sessions. The private ledger records the 0.00 CU attempt against the 4.50 CU cap. The projected 0.96 CU from the [L4 pilot](colab-dec27-pilots.md#3-updated-cu-projections-live-measured-l4-273-cuhr-ceiling-300-cuhr) is an estimate. Private fixture files and hashes are in `~/Library/Caches/ArchiveSuiteRehearsal/W52.note-link-v3-1a0/candidate/`. Local tests reported 177 passed, 3 skipped and 163 subtests passed, including the validator's rejection of 90% shifted recall and the parity check's rejection of a 100 pt displacement.
 
-## Measurement card
+## Original preflight measurement card
 
 - **Truth.** The 18 retained crops use the frozen historical v2 labels. The two new lower-page crops were rendered at 300 dpi and visually checked as footnote blocks. Each is an empty target for the body-marker prompt.
 - **Selection.** Replaced two historical hard negatives with the inspected footnote blocks. Retained every historical shift parent. Selected the blocks from registered training works by source pixels before any v3 prediction.
