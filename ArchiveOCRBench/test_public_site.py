@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_760)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_655)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_800)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_695)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -514,6 +514,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((slavonic_sol["pages"], slavonic_sol["setting"]),
                          (40, "Old Church Slavonic main column prompt, low effort"))
         self.assertEqual(slavonic["best_cloud"]["nes"], round(100 * slavonic_sol["nes"], 2))
+        gothic = next(row for row in world_era["items"] if row["id"] == "N36")
+        self.assertEqual((gothic["pages"], gothic["region"], gothic["era"], gothic["medium"],
+                          gothic["countries"], gothic["place"], gothic["place_precision"]),
+                         (40, "west_europe_americas", "pre1500", "handwriting", ["IT"],
+                          "Ravenna, Italy", "regional_anchor"))
+        gothic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                               if row["stratum"] == "N36")
+        self.assertEqual((gothic_coverage["language"], gothic_coverage["script"], gothic_coverage["pages"]),
+                         ("Gothic", "Goth", 40))
+        gothic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "N36" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((gothic_sol["pages"], gothic_sol["setting"]),
+                         (40, "Gothic manuscript main column prompt, low effort"))
+        self.assertEqual(gothic["best_cloud"]["nes"], round(100 * gothic_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

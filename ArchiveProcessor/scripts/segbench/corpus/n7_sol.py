@@ -179,10 +179,24 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
+N36_PROMPT = """This is one full folio side of an early sixth-century Gospel manuscript in Gothic.
+Transcribe the main column in reading order using Unicode Gothic letters (𐌰, 𐌱, 𐌲 and so on).
+Include gold and silver writing in the main column. Insert ordinary word spaces. Join words
+split across lines on this side and retain partial words at the boundaries. Keep the written
+spelling and abbreviated letters, and use a middle dot for a written single point. Omit marks
+above the letters, the marginal numbers, the arches and canon tables at the foot, and modern
+facsimile labels. Use [illegible] where the manuscript cannot be read. Do not supply missing
+letters, translate, or transliterate. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: handwritten
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
-           'N35': N35_PROMPT}
+           'N35': N35_PROMPT, 'N36': N36_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
@@ -194,7 +208,8 @@ SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper
             'N32': 'Telugu body text and headings prompt, low effort',
             'N33': 'Gurmukhi body text and verse prompt, low effort',
             'N34': 'Welsh body text and headings prompt, low effort',
-            'N35': 'Old Church Slavonic main column prompt, low effort'}
+            'N35': 'Old Church Slavonic main column prompt, low effort',
+            'N36': 'Gothic manuscript main column prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
@@ -205,7 +220,7 @@ def extension_pages(stratum, root=None):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
             is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16',
-                                  'N13', 'N14', 'N22', 'N27', 'N28') or (
+                                  'N13', 'N14', 'N22', 'N27', 'N28', 'N36') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
             suffix = '.jpg' if is_jpeg else '.png'
@@ -330,7 +345,7 @@ if __name__ == '__main__':
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
-                                 'N35'),
+                                 'N35', 'N36'),
                         default='N7')
     parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()

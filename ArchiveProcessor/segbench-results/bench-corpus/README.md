@@ -1433,3 +1433,46 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n35_suprasliensis.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n35-old-cyrillic-manuscript-freeze--2026-12-14) ·
 [Measurement card](ext-n35-gpt-6.2-sol.md).
+
+### N36 — Gothic Gospel manuscript
+
+The *Codex Argenteus* was copied in the early sixth century, likely in
+Ravenna. Uppsala University Library holds the sampled sides as DG 1.
+The benchmarks use the original Gothic alphabet (`Goth`). The input is
+David Landau’s digitization of the 1927 Uppsala facsimile, using the
+full fluorescence plate JPEG for each folio side. The facsimile carries
+the Public Domain Mark. [Uppsala’s account of the facsimile](https://www.uu.se/en/library/visit-and-contact/exhibitions/codex-argenteus/printed-editions-of-codex-argenteus) ·
+[Digitized plates and catalogue](https://www.modeemi.fi/~david/Codex_Argenteus/contents.html) ·
+[Facsimile rights record](https://www.wulfila.be/gothic/manuscripts/Codex_Argenteus_table.pdf#page=2).
+
+The reference uses Carla Falluomini and Pierandrea Gottardi’s *Archivum
+Gothicum*, Volume 1 (2026), chapter 1, DOI 10.30687/979-12-5742-031-4/001.
+The publisher releases the digital edition under CC BY 4.0. The archive’s
+internal draft header still asks against recirculating the XML. The
+benchmark publishes the citation, page identifiers, hashes and scores.
+[Published edition and licence](https://doi.org/10.30687/979-12-5742-031-4/001) ·
+[TEI archive](https://risorse-esterne.edizionicafoscari.it/evt/Gothic-Bible/Codex%20Argenteus%20%2B%20Speyer/tei.zip).
+
+The draw takes ten evenly spaced eligible sides from each Gospel in
+edition order. Eligible sides have at least 15 transcribed lines, an
+unambiguous facsimile catalogue entry and defined glyph mappings. The
+reference converts the edition’s diplomatic Latin letter values to
+Unicode Gothic, keeps abbreviated letters and written punctuation,
+omits editorial restorations, erasures, accent and abbreviation marks,
+and joins word fragments only within a side. The arches with canon
+tables, marginal numbers and later annotations are outside the scoring
+target. Project Wulfila’s independent Streitberg-based edition confirmed
+the facsimile number and folio for all 40 sides.
+
+To reconstruct the draw in a temporary directory, run the following
+from the repository root. The script checks the edition archive digest,
+verifies all 80 page and text hashes against the N36 manifest rows and
+writes `source-pairs.jsonl` in the staging directory.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n36_argenteus.py "$scratch" \
+  --frozen ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n36-gothic-gospel-manuscript-freeze--2026-12-14) ·
+[Measurement card](ext-n36-gpt-6.2-sol.md).

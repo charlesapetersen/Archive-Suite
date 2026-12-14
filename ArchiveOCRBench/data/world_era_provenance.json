@@ -420,6 +420,13 @@
       "place": "Veliki Preslav, Bulgaria",
       "precision": "regional_anchor",
       "basis": "The Codex Suprasliensis Project dates the manuscript to the late tenth or early eleventh century and links it to the Preslav literary school. GeoNames 727987 anchors that tradition at Veliki Preslav. The forty scanned sides are from Cod. Kop. 2 at the National and University Library of Slovenia."
+    },
+    "N36": {
+      "lon": 12.20121,
+      "lat": 44.41344,
+      "place": "Ravenna, Italy",
+      "precision": "regional_anchor",
+      "basis": "Archivum Gothicum (DOI 10.30687/979-12-5742-031-4/001) identifies Ravenna as the likely place of copying in the early sixth century. GeoNames 3169561 anchors Ravenna. Uppsala University Library holds the forty scanned sides under shelfmark DG 1."
     }
   }
 }
