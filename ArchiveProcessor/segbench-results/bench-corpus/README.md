@@ -702,3 +702,34 @@ readings and proofing markup, and retains the transcribed spelling and
 repetition marks. Compare each JPEG and resulting UTF-8 text with its
 SHA-256 digest in the manifest.
 [Freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#e13-japanese-kuzushiji-earthquake-reports-freeze--2026-12-14).
+
+### N21 · Tibetan Uchen woodblock facsimiles
+
+N21 has 40 complete scans of *pecha* pages, the long, narrow leaves of Tibetan
+books, from Tsongkhapa’s *Collected Works* (BDRC MW635). The copy was published
+in New Delhi in 1978–1979 from prints made with the 1897 Old Zhol woodblocks
+of Lhasa. BDRC marks this edition public domain. The Buddhist Digital
+Resource Center and Asian Legacy Library provide the scan and reference
+pairs under CC0 1.0. The Asian Classics Input Project created the references.
+They preserve the six main text lines, with occasional source notation
+such as `H.`, `.H` and `?`. The scan includes marginal labels and page numbers
+outside the reference text.
+[Edition catalogue](https://library.bdrc.io/show/bdr:MW635) ·
+[Rights and imprint record](https://purl.bdrc.io/resource/MW635.ttl) ·
+[Pinned data and license](https://huggingface.co/datasets/BDRC/ALL-BDRC-alignments/tree/3b00426aa9aa3821492a819e7a798e7a5572fa77).
+
+To reconstruct the draw, download the
+[pinned Parquet shard](https://huggingface.co/datasets/BDRC/ALL-BDRC-alignments/blob/3b00426aa9aa3821492a819e7a798e7a5572fa77/data/train-00000-of-00032.parquet)
+to the external staging directory. With Pillow and PyArrow installed, run the
+command below. It checks the shard’s SHA-256, takes ten of the eligible
+six-line Uchen pages from each of four volumes, and writes lossless PNGs of
+the entire bitonal TIFF frames without rescaling. The output includes
+`draw.jsonl` and `source-pairs.jsonl` with the exact Parquet row and SHA-256
+digests of the source TIFF, frozen PNG and reference.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n21_tibetan_woodblock.py \
+  "$n21_shard" "$n21_output"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n21-tibetan-woodblock-facsimile-freeze--2026-12-14).

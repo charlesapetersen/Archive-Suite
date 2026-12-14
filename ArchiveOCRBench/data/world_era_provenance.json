@@ -260,6 +260,13 @@
       "precision": "provenance",
       "basis": "The title-page imprint of Innocent Nicholas’s A Vocabulary of English and Tamil Words gives Madras, Erabauloo Chitty Street, 1840. The pin marks the publication city."
     },
+    "N21": {
+      "lon": 91.13,
+      "lat": 29.65,
+      "place": "Lhasa, Tibetan Plateau (Old Zhol blocks)",
+      "precision": "regional_anchor",
+      "basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978–1979. The pin marks the source printing tradition."
+    },
     "N27": {
       "lon": -91.11,
       "lat": 14.94,

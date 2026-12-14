@@ -41,6 +41,7 @@ SCRIPTS = {
     "Hebr": "Hebrew", "Hans": "Chinese", "Hant": "Traditional Chinese", "Deva": "Devanagari",
     "Jpan": "Japanese", "Hang": "Hangul", "Kore": "Hangul–Hanja", "Hani": "Han characters",
     "Syrj": "Syriac (Serto)", "Aran": "Arabic (Nastaliq)", "Taml+Latn": "Tamil and Latin",
+    "Tibt": "Tibetan",
 }
 
 

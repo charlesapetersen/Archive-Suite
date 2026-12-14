@@ -40236,6 +40236,14 @@
     "pages": 20
    },
    {
+    "stratum": "N21",
+    "language": "Tibetan",
+    "script": "Tibt",
+    "era": "1978\u20131979 facsimile of 1897 blocks",
+    "kind": "Uchen woodblock facsimile",
+    "pages": 40
+   },
+   {
     "stratum": "N27",
     "language": "K\u2019iche\u2019 and Spanish",
     "script": "Latn",
@@ -40556,6 +40564,19 @@
     "word_f1": 0.7687462570212533,
     "chars_read": 41084,
     "truth_chars": 45579,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N21",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.24173156166243376,
+    "word_f1": 0.04849362297354152,
+    "chars_read": 24030,
+    "truth_chars": 47143,
     "terms_found": 0,
     "terms": 0
    },
@@ -55271,6 +55292,10 @@
      "label": "East Asia"
     },
     {
+     "id": "himalayas_tibetan_plateau",
+     "label": "Himalayas & Tibetan Plateau"
+    },
+    {
      "id": "south_asia",
      "label": "South Asia"
     },
@@ -56672,6 +56697,41 @@
      "note": "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."
     },
     {
+     "id": "N21",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "himalayas_tibetan_plateau",
+     "region_label": "Himalayas & Tibetan Plateau",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1978\u20131979 (1897 blocks)",
+     "script": "Tibetan (Uchen)",
+     "languages": "Tibetan",
+     "kind": "Woodblock facsimiles",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "CN",
+      "IN"
+     ],
+     "place": "Lhasa, Tibetan Plateau (Old Zhol blocks)",
+     "place_precision": "regional_anchor",
+     "place_basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978\u20131979. The pin marks the source printing tradition.",
+     "lon": 91.13,
+     "lat": 29.65,
+     "x": 708.28,
+     "y": 158.23,
+     "best_cloud": {
+      "nes": 24.17,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."
+    },
+    {
      "id": "N27",
      "corpus": "extension",
      "status": "scored",
@@ -56707,14 +56767,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 37,
-    "captured_pages": 1775,
+    "captured_strata": 38,
+    "captured_pages": 1815,
     "frozen_pages": 895,
-    "extension_pages": 880,
+    "extension_pages": 920,
     "open_gaps": 0,
     "local_ready": 10,
     "cloud_leads": 5,
-    "both_struggle": 8,
+    "both_struggle": 9,
     "awaiting_local": 14
    }
   }
