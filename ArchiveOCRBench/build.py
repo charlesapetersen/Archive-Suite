@@ -2110,6 +2110,7 @@ def build_world_era(built: dict) -> dict:
     pub = built.get("public") or {}
     regions = [
         {"id": "west_europe_americas", "label": "Western Europe & Americas"},
+        {"id": "mesoamerica", "label": "Mesoamerica"},
         {"id": "central_eastern_europe", "label": "Central & Eastern Europe"},
         {"id": "mena", "label": "Middle East & North Africa"},
         {"id": "east_asia", "label": "East Asia"},
@@ -2161,6 +2162,7 @@ def build_world_era(built: dict) -> dict:
         "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
         "N12": ("se_asia_other", "1900_present", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
         "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
+        "N27": ("mesoamerica", "1500_1750", "c. 1701–1703", "Latin", "K’iche’ and Spanish", "Bilingual colonial manuscript (Popol Wuj)", "extension", "The reference reads the K’iche’ column first, then the historical Spanish column. The manuscript and transcription are publicly available."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2257,6 +2259,7 @@ def build_world_era(built: dict) -> dict:
         "N11": ["BD", "IN", "LK"],
         "N12": ["VN"],
         "N13": ["SY", "IQ", "TR", "LB"],
+        "N27": ["GT"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2303,6 +2306,7 @@ def build_world_era(built: dict) -> dict:
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print",
         "L10": "print", "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting",
+        "N27": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

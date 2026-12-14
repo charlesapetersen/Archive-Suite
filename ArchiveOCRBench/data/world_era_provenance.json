@@ -238,6 +238,13 @@
       "place": "Upper Mesopotamia / Syriac sphere (ÖNB Cod. Syr. 1)",
       "precision": "regional_anchor",
       "basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)"
+    },
+    "N27": {
+      "lon": -91.11,
+      "lat": 14.94,
+      "place": "Chichicastenango, Guatemala (Popol Wuj)",
+      "precision": "provenance",
+      "basis": "The Newberry Library identifies Chichicastenango as the place where Francisco Ximénez transcribed the manuscript now held as Ayer MS 1515. The sample covers 40 K’iche’ and Spanish folio sides."
     }
   }
 }

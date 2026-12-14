@@ -596,3 +596,32 @@ Open-model FarmShare sweep (2026-10-19 runs, scored 2026-10-20, a review baselin
 The sweep's capped pages read again (W46.ocr-loops, 2026-10-21 to 23): n-gram blocking, half size, a second reader,
 kraken PP-OCRv6 and two cascades, on the 895 and the 96, in [`loop-rerun-20261021.md`](loop-rerun-20261021.md)
 (`loop-rerun-20261021.csv`, `-pages.csv`, `-tables.md`, `.json`).
+
+### N27 · Popol Wuj colonial manuscript, c. 1701–1703
+
+N27 contains 40 complete folio sides of Newberry Library Ayer MS 1515, with
+K’iche’ and historical Spanish in parallel handwritten columns. The Newberry’s
+[Open Access Policy](https://www.newberry.org/policies#open-access-policy) permits
+lawful reuse of reproductions. The archive’s [research guide](https://www.newberry.org/collection/research-guide/popol-vuh)
+identifies the manuscript and the Newberry–Ohio State University digitization.
+The source scans and reference texts are already published by their custodians.
+The benchmark publishes coverage and hashes.
+
+The rehearsal cache under `bench-corpus/extension-v1/sources/N27/` retains the
+40 JPEGs, source TEI, MIT license, folio list, `reconstruct.py` and audit receipts.
+The kept scoring copies are under `bench-corpus/extension-v1/kept/N27/`.
+Use the `facsimiles/MS1515v2_f<folio>.jpg` bytes from the
+[pinned facsimile release](https://github.com/ontoligent/popolwuj/tree/4ae12db85000043a1d16021f0d755b88219c819d/facsimiles)
+and `xom-all-flat-mod-pnums.xml` from the
+[pinned MIT-licensed Multepal release](https://github.com/Multepal/popolwuj-original/tree/b97020ee7ae2c877e459dcdd3e3ca31162c3f740).
+The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n27-popol-wuj-manuscript-freeze--2026-12-14)
+identifies the 40 folio sides and records the overlap checks.
+
+In each TEI column, start at the `pb` whose `xml:id` (K’iche’) or `corresp`
+(Spanish) is `xom-f<folio number>-s1` for recto or `xom-f<folio number>-s2`
+for verso. Stop at the next `pb`. Use `lb` breaks and retain text in reading
+order. Use only `abbr` for `choice`. Remove `note`, `del`, `gap`, and `expan`
+elements and their contents. Collapse whitespace within each line and drop
+empty lines. Join the K’iche’ lines with LF, append a blank line, then append the
+Spanish lines and a final LF. Encode the result as UTF-8 and compare both
+SHA-256 hashes with the frozen N27 row.

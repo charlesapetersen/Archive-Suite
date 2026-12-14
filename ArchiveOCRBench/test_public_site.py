@@ -212,6 +212,11 @@ class PublicPageTests(unittest.TestCase):
             sum(row["status"] == "gap" for row in world_era["items"]),
         )
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
+        popol_wuj = next(row for row in world_era["items"] if row["id"] == "N27")
+        self.assertEqual((popol_wuj["pages"], popol_wuj["corpus"], popol_wuj["region"], popol_wuj["era"],
+                          popol_wuj["medium"], popol_wuj["countries"]),
+                         (40, "extension", "mesoamerica", "1500_1750", "handwriting", ["GT"]))
+        self.assertIn("Chichicastenango, Guatemala", popol_wuj["place"])
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)
