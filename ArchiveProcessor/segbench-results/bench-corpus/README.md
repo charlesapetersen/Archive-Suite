@@ -156,6 +156,31 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inp
 Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
 verify the reconstructed assets against the manifest hashes.
 
+### E6 · Arabic printed books, 1915 and 1926
+
+E6 contains 20 pages each from Muṣṭafā Badawī Shītī's *Iṣlāḥ niẓām al-naqd fī Miṣr* (1915) and
+ʿĀdil Zuʿaytir's Arabic translation of Gustave Le Bon's *al-Ārāʾ wa-al-muʿtaqadāt* (1926).
+Wikimedia Commons marks both facsimiles as public domain. Arabic Wikisource contributors supplied the
+validated, CC BY-SA 4.0 transcriptions. Each manifest row links to the exact transcription revision.
+[E6 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e6-arabic-print-freeze--2026-12-13).
+
+The PNGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E6/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. Source PDFs, pinned revisions, rights and audit receipts
+are under `bench-corpus/extension-v1/sources/E6/` in the same cache.
+
+To reconstruct E6, use the Commons file links in the freeze audit to save the original facsimiles
+as `money.pdf` and `opinions.pdf`. Save each E6 row's permanent Wikisource Page as
+`<page_id>.html`. A rendered MediaWiki API revision object containing `title` and a single
+`revisions` entry with `revid` and `content` also works as `<page_id>.revision.json`.
+With Beautiful Soup 4 and Poppler 26.07.0, run:
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e6_wikisource_arabic.py "$e6_inputs" "$e6_derived"
+```
+
+Combine the E6 draw with the other frozen draw rows before running `sample.py keep-extension` to
+verify the reconstructed assets against the manifest hashes.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
