@@ -15,19 +15,33 @@
       "precision": "regional_anchor",
       "basis": "Library of Congress By the People letters and diaries; 80 pages across Blackwell, Stone, and related U.S. collections"
     },
-    "L2": {
-      "lon": -77.1,
-      "lat": 38.7,
-      "place": "Eastern U.S. & Britain (Washington & Bentham manuscripts)",
-      "precision": "regional_anchor",
-      "basis": "By the People Washington Papers (60 pages, Virginia) plus Bentham manuscripts (20 pages, London)"
+    "L2a": {
+      "lon": -77.0965,
+      "lat": 38.7079,
+      "place": "Mount Vernon, Virginia, United States",
+      "precision": "provenance",
+      "basis": "The 60 Washington Papers pages are Library of Congress By the People pages from the Mount Vernon / Virginia corpus; coordinates mark George Washington’s Mount Vernon."
     },
-    "L3": {
-      "lon": -84.4,
-      "lat": 39.1,
-      "place": "United States & France (archival typescripts)",
+    "L2b": {
+      "lon": -0.1276,
+      "lat": 51.5074,
+      "place": "London, Britain",
+      "precision": "provenance",
+      "basis": "The 20 Bentham manuscript pages are from the Transcribe Bentham London corpus; coordinates mark London."
+    },
+    "L3a": {
+      "lon": -77.0369,
+      "lat": 38.9072,
+      "place": "United States",
       "precision": "regional_anchor",
-      "basis": "By the People U.S. typed pages (78) plus two TAPUS French typescript pages"
+      "basis": "The 78 U.S. By the People typescript pages are a national corpus rather than a single creation site; Washington, D.C. is used as the transparent national anchor."
+    },
+    "L3b": {
+      "lon": 2.3522,
+      "lat": 48.8566,
+      "place": "France",
+      "precision": "regional_anchor",
+      "basis": "The two French TAPUS typescript pages identify France but not one creation city; Paris is used as the transparent national anchor."
     },
     "L4": {
       "lon": -82.0,
@@ -36,12 +50,26 @@
       "precision": "regional_anchor",
       "basis": "Smithsonian Transcription Center; four Freedmen's Bureau register projects, 80 pages"
     },
-    "L5": {
-      "lon": 3.2,
-      "lat": 46.8,
-      "place": "Iberia & Low Countries (archival hands)",
+    "L5a": {
+      "lon": -3.7038,
+      "lat": 40.4168,
+      "place": "Castile, Spain",
       "precision": "regional_anchor",
-      "basis": "HTR-United Castilian (51), iForal (26), and VOC (3) manifest rows"
+      "basis": "The 51 Castilian HTR-United pages are a Castilian corpus without one named holding city; Madrid is used as the transparent Castile anchor."
+    },
+    "L5b": {
+      "lon": -9.1393,
+      "lat": 38.7223,
+      "place": "Portugal",
+      "precision": "regional_anchor",
+      "basis": "The 26 iForal pages are Portuguese medieval foral documents spanning the country; Lisbon is used as the transparent national anchor."
+    },
+    "L5c": {
+      "lon": 4.9041,
+      "lat": 52.3676,
+      "place": "Netherlands",
+      "precision": "regional_anchor",
+      "basis": "The three VOC pages are Dutch East India Company records from the Netherlands; Amsterdam is used as the transparent national anchor."
     },
     "L6": {
       "lon": 10.5,
@@ -134,12 +162,19 @@
       "precision": "provenance",
       "basis": "Bodleian First Folio, Arch. G c.7; 40 pages from the 1623 London letterpress imprint"
     },
-    "E2": {
-      "lon": -2.6,
-      "lat": 51.45,
-      "place": "London (1818) & Boston (1792) letterpress print",
-      "precision": "regional_anchor",
-      "basis": "Wikisource-verified facsimiles: Shelley, London 1818 (20 pages), and Wollstonecraft, Boston 1792 (20 pages)"
+    "E2a": {
+      "lon": -0.1276,
+      "lat": 51.5074,
+      "place": "London, Britain",
+      "precision": "provenance",
+      "basis": "The 20 Shelley pages come from the London first edition of Frankenstein (1818); coordinates mark the publication city."
+    },
+    "E2b": {
+      "lon": -71.0589,
+      "lat": 42.3601,
+      "place": "Boston, United States",
+      "precision": "provenance",
+      "basis": "The 20 Wollstonecraft pages come from the Boston Thomas and Andrews edition of A Vindication of the Rights of Woman (1792); coordinates mark the publication city."
     },
     "E3": {
       "lon": -95.0,
@@ -148,12 +183,19 @@
       "precision": "regional_anchor",
       "basis": "Library of Congress By the People; 29 Legal Reports and 11 Lomax Papers typescript pages"
     },
-    "E4": {
-      "lon": 5.4,
-      "lat": 45.2,
-      "place": "Paris & Milan (French/Italian print)",
-      "precision": "regional_anchor",
-      "basis": "Three verified editions: Sieyès, Paris 1789 (10), Vigoni, Milan 1881 (20), and Alhaiza, Paris 1904 (10)"
+    "E4a": {
+      "lon": 2.3522,
+      "lat": 48.8566,
+      "place": "Paris, France",
+      "precision": "provenance",
+      "basis": "The 20 French pages are from two verified Paris editions: Sieyès (1789, 10 pages) and Alhaiza (1904, 10 pages); coordinates mark Paris."
+    },
+    "E4b": {
+      "lon": 9.19,
+      "lat": 45.4642,
+      "place": "Milan, Italy",
+      "precision": "provenance",
+      "basis": "The 20 Italian pages are from Vigoni’s verified Milan edition (1881); coordinates mark Milan."
     },
     "E5": {
       "lon": 10.5,

@@ -57227,57 +57227,705 @@
      "y": 119.91,
      "best_cloud": {
       "nes": 93.65,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 92.14,
-      "reader": "infinity-parser2-pro"
+      "reader": "infinity-parser2-pro",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 93.65,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 91.13,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 91.45,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 77.38,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 78.58,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 83.83,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.77,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 83.57,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 69.55,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.04,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 83.07,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.25,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.66,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.39,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.02,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 73.06,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.68,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.33,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 92.14,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 47.47,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 62.59,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.9,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 83.23,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 76.2,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.94,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 71.35,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 1.51,
      "verdict": "local_ready",
      "note": ""
     },
     {
-     "id": "L2",
+     "id": "L2a",
      "corpus": "frozen_895",
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1750_1900",
      "era_label": "1750\u20131900 (18th\u201319th c.)",
-     "period_detail": "1700\u20131850",
+     "period_detail": "1776\u20131798",
      "script": "Latin",
      "languages": "English",
-     "kind": "Handwritten manuscripts",
+     "kind": "English handwriting",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 80,
+     "pages": 60,
      "countries": [
-      "GB",
-      "IE",
       "US"
      ],
-     "place": "Eastern U.S. & Britain (Washington & Bentham manuscripts)",
-     "place_precision": "regional_anchor",
-     "place_basis": "By the People Washington Papers (60 pages, Virginia) plus Bentham manuscripts (20 pages, London)",
-     "lon": -77.1,
-     "lat": 38.7,
-     "x": 293.0,
-     "y": 130.97,
+     "place": "Mount Vernon, Virginia, United States",
+     "place_precision": "provenance",
+     "place_basis": "The 60 Washington Papers pages are Library of Congress By the People pages from the Mount Vernon / Virginia corpus; coordinates mark George Washington\u2019s Mount Vernon.",
+     "lon": -77.0965,
+     "lat": 38.7079,
+     "x": 293.02,
+     "y": 130.95,
      "best_cloud": {
       "nes": 81.56,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "parent_stratum",
+      "parent_stratum": "L2"
      },
      "best_local": {
       "nes": 80.03,
-      "reader": "infinity-parser2-pro"
+      "reader": "infinity-parser2-pro",
+      "scope": "parent_stratum",
+      "parent_stratum": "L2"
      },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 81.56,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 80.27,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 81.27,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 64.22,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       }
+      ],
+      "local": [
+       {
+        "nes": 72.7,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.41,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 77.39,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.47,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 50.36,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 50.58,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.1,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.01,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 70.77,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.54,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 76.37,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 60.91,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.23,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 76.1,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 80.03,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 33.07,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 40.12,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.48,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.66,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.3,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 74.34,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 55.5,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.46,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 71.43,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 65.63,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 39.23,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 58.95,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 63.98,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 66.05,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 45.3,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 67.3,
+        "reader": "qwen3.6-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 66.56,
+        "reader": "qwen3.5-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 71.04,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L2",
      "cloud_local_gap": 1.53,
      "verdict": "local_ready",
-     "note": ""
+     "note": "Washington Papers pages from Mount Vernon / Virginia; score inherited from parent stratum L2 unless an exact page-level route is available."
     },
     {
-     "id": "L3",
+     "id": "L2b",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1760\u20131832",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "English handwriting",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 20,
+     "countries": [
+      "GB"
+     ],
+     "place": "London, Britain",
+     "place_precision": "provenance",
+     "place_basis": "The 20 Bentham manuscript pages are from the Transcribe Bentham London corpus; coordinates mark London.",
+     "lon": -0.1276,
+     "lat": 51.5074,
+     "x": 479.71,
+     "y": 92.9,
+     "best_cloud": {
+      "nes": 81.56,
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "parent_stratum",
+      "parent_stratum": "L2"
+     },
+     "best_local": {
+      "nes": 95.25,
+      "reader": "lightonocr3-4b",
+      "scope": "page_level"
+     },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 81.56,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 80.27,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 81.27,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 64.22,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       }
+      ],
+      "local": [
+       {
+        "nes": 72.7,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.41,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 77.39,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.47,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 50.36,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 50.58,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.1,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.01,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 70.77,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.54,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 76.37,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 60.91,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 73.23,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 76.1,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 80.03,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 33.07,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 40.12,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 72.48,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.66,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 65.3,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 74.34,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 55.5,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L2"
+       },
+       {
+        "nes": 94.43,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 95.25,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.77,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 83.76,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 83.55,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 91.16,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 91.75,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 66.43,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.26,
+        "reader": "qwen3.6-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.36,
+        "reader": "qwen3.5-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.36,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L2",
+     "cloud_local_gap": -13.69,
+     "verdict": "local_ready",
+     "note": "Bentham manuscript pages from London; score inherited from parent stratum L2 unless an exact page-level route is available."
+    },
+    {
+     "id": "L3a",
      "corpus": "frozen_895",
      "status": "scored",
      "region": "west_europe_americas",
@@ -57287,33 +57935,513 @@
      "period_detail": "1900\u20131960",
      "script": "Latin",
      "languages": "English",
-     "kind": "Typescripts & telegrams",
+     "kind": "English typescripts",
      "medium": "typescript",
      "medium_label": "Typescripts",
-     "pages": 80,
+     "pages": 78,
      "countries": [
-      "US",
-      "GB",
-      "CA"
+      "US"
      ],
-     "place": "United States & France (archival typescripts)",
+     "place": "United States",
      "place_precision": "regional_anchor",
-     "place_basis": "By the People U.S. typed pages (78) plus two TAPUS French typescript pages",
-     "lon": -84.4,
-     "lat": 39.1,
-     "x": 275.64,
-     "y": 129.77,
+     "place_basis": "The 78 U.S. By the People typescript pages are a national corpus rather than a single creation site; Washington, D.C. is used as the transparent national anchor.",
+     "lon": -77.0369,
+     "lat": 38.9072,
+     "x": 293.32,
+     "y": 130.35,
      "best_cloud": {
       "nes": 95.79,
-      "reader": "Gemini 3.7 Flash"
+      "reader": "Gemini 3.7 Flash",
+      "scope": "parent_stratum",
+      "parent_stratum": "L3"
+     },
+     "best_local": {
+      "nes": 96.18,
+      "reader": "qwen3.6-27b",
+      "scope": "page_level"
+     },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.06,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.79,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.13,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.51,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       }
+      ],
+      "local": [
+       {
+        "nes": 91.98,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 90.69,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.49,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 92.41,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 92.38,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 89.72,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.57,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.77,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.21,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 96.03,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.04,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.84,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.1,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.11,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.74,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 86.64,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.49,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.21,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.34,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.71,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.8,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.89,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 92.03,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 93.55,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.68,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.44,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 93.65,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 93.29,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 92.43,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.06,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 96.18,
+        "reader": "qwen3.6-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 95.91,
+        "reader": "qwen3.5-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 95.16,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L3",
+     "cloud_local_gap": -0.39,
+     "verdict": "local_ready",
+     "note": "United States typescript pages; score inherited from parent stratum L3 unless an exact page-level route is available."
+    },
+    {
+     "id": "L3b",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1900\u20131960",
+     "script": "Latin",
+     "languages": "French",
+     "kind": "French typescripts",
+     "medium": "typescript",
+     "medium_label": "Typescripts",
+     "pages": 2,
+     "countries": [
+      "FR"
+     ],
+     "place": "France",
+     "place_precision": "regional_anchor",
+     "place_basis": "The two French TAPUS typescript pages identify France but not one creation city; Paris is used as the transparent national anchor.",
+     "lon": 2.3522,
+     "lat": 48.8566,
+     "x": 485.43,
+     "y": 100.73,
+     "best_cloud": {
+      "nes": 95.79,
+      "reader": "Gemini 3.7 Flash",
+      "scope": "parent_stratum",
+      "parent_stratum": "L3"
      },
      "best_local": {
       "nes": 96.03,
-      "reader": "qwen3.6-27b"
+      "reader": "qwen3.6-27b",
+      "scope": "parent_stratum",
+      "parent_stratum": "L3"
      },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.06,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.79,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.13,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.51,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       }
+      ],
+      "local": [
+       {
+        "nes": 91.98,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 90.69,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.49,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 92.41,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 92.38,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 89.72,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.57,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.77,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.21,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 96.03,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.04,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.84,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.1,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.11,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 95.74,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 86.64,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.49,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.21,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.34,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.71,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 93.8,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 94.89,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L3"
+       },
+       {
+        "nes": 90.0,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 91.18,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 91.18,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.03,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.42,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 89.8,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 91.44,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 76.39,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.23,
+        "reader": "qwen3.6-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.32,
+        "reader": "qwen3.5-27b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.42,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L3",
      "cloud_local_gap": -0.24,
      "verdict": "local_ready",
-     "note": ""
+     "note": "French TAPUS pages; score inherited from parent stratum L3 unless an exact page-level route is available."
     },
     {
      "id": "L4",
@@ -57346,18 +58474,186 @@
      "y": 146.6,
      "best_cloud": {
       "nes": 85.85,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 69.98,
-      "reader": "qwen3.5-27b"
+      "reader": "qwen3.5-27b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 85.85,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 83.22,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 77.87,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 61.9,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 59.69,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 52.05,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 54.98,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 64.97,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 28.2,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 44.47,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 53.37,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 69.98,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 61.84,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 69.29,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 67.12,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 41.1,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 58.36,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 52.2,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 66.91,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 27.47,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 19.38,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.28,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 52.42,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 60.65,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 60.63,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.21,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 15.87,
      "verdict": "cloud_leads",
      "note": "Flat-text NES does not score table cell alignment."
     },
     {
-     "id": "L5",
+     "id": "L5a",
      "corpus": "frozen_895",
      "status": "scored",
      "region": "west_europe_americas",
@@ -57366,37 +58662,786 @@
      "era_label": "Pre-1500 (Medieval)",
      "period_detail": "1217\u20131500",
      "script": "Latin",
-     "languages": "Dutch & Romance",
-     "kind": "Medieval archival hands",
+     "languages": "Spanish / Castilian",
+     "kind": "Castilian handwriting",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 80,
+     "pages": 51,
      "countries": [
-      "NL",
-      "BE",
-      "FR",
-      "ES",
-      "PT",
-      "IT"
+      "ES"
      ],
-     "place": "Iberia & Low Countries (archival hands)",
+     "place": "Castile, Spain",
      "place_precision": "regional_anchor",
-     "place_basis": "HTR-United Castilian (51), iForal (26), and VOC (3) manifest rows",
-     "lon": 3.2,
-     "lat": 46.8,
-     "x": 487.47,
-     "y": 106.82,
+     "place_basis": "The 51 Castilian HTR-United pages are a Castilian corpus without one named holding city; Madrid is used as the transparent Castile anchor.",
+     "lon": -3.7038,
+     "lat": 40.4168,
+     "x": 471.08,
+     "y": 125.83,
+     "best_cloud": {
+      "nes": 71.27,
+      "reader": "Gemini 3.8 Flash",
+      "scope": "page_level"
+     },
+     "best_local": {
+      "nes": 73.2,
+      "reader": "fs-churro",
+      "scope": "page_level"
+     },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 67.41,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 64.58,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 67.6,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.36,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 71.27,
+        "reader": "Gemini 3.8 Flash",
+        "scope": "page_level"
+       },
+       {
+        "nes": 67.16,
+        "reader": "Qwen3-VL 235B",
+        "scope": "page_level"
+       },
+       {
+        "nes": 50.76,
+        "reader": "Apple Vision",
+        "scope": "page_level"
+       }
+      ],
+      "local": [
+       {
+        "nes": 46.82,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.0,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.9,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.41,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 16.72,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 29.62,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.19,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.94,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 40.92,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.49,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.33,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 26.39,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.17,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.13,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 57.61,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 31.27,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 41.57,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 54.16,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 62.78,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 46.88,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.41,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.89,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 59.45,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 70.54,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 67.21,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 23.47,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 67.08,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 56.17,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 65.92,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 29.06,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 73.2,
+        "reader": "fs-churro",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L5",
+     "cloud_local_gap": -1.93,
+     "verdict": "both_struggle",
+     "note": "Castilian archival-hand pages from Castile, Spain; score inherited from parent stratum L5 unless an exact page-level route is available."
+    },
+    {
+     "id": "L5b",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "pre1500",
+     "era_label": "Pre-1500 (Medieval)",
+     "period_detail": "1217\u20131500",
+     "script": "Latin",
+     "languages": "Portuguese",
+     "kind": "Portuguese handwriting",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 26,
+     "countries": [
+      "PT"
+     ],
+     "place": "Portugal",
+     "place_precision": "regional_anchor",
+     "place_basis": "The 26 iForal pages are Portuguese medieval foral documents spanning the country; Lisbon is used as the transparent national anchor.",
+     "lon": -9.1393,
+     "lat": 38.7223,
+     "x": 457.84,
+     "y": 130.9,
      "best_cloud": {
       "nes": 67.6,
-      "reader": "GPT-6.2 Sol (low)"
+      "reader": "GPT-6.2 Sol (low)",
+      "scope": "parent_stratum",
+      "parent_stratum": "L5"
      },
      "best_local": {
       "nes": 62.78,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "parent_stratum",
+      "parent_stratum": "L5"
      },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 67.41,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 64.58,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 67.6,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.36,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 44.64,
+        "reader": "Gemini 3.8 Flash",
+        "scope": "page_level"
+       },
+       {
+        "nes": 28.96,
+        "reader": "Qwen3-VL 235B",
+        "scope": "page_level"
+       },
+       {
+        "nes": 22.06,
+        "reader": "Apple Vision",
+        "scope": "page_level"
+       }
+      ],
+      "local": [
+       {
+        "nes": 46.82,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.0,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.9,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.41,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 16.72,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 29.62,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.19,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.94,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 40.92,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.49,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.33,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 26.39,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.17,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.13,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 57.61,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 31.27,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 41.57,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 54.16,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 62.78,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 46.88,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.41,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.89,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 22.02,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 33.95,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 23.27,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 4.54,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 17.38,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 13.43,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 25.04,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 28.89,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 39.18,
+        "reader": "fs-churro",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L5",
      "cloud_local_gap": 4.82,
      "verdict": "both_struggle",
-     "note": ""
+     "note": "iForal pages from Portugal; score inherited from parent stratum L5 unless an exact page-level route is available."
+    },
+    {
+     "id": "L5c",
+     "corpus": "frozen_895",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1500\u20131700",
+     "script": "Latin",
+     "languages": "Dutch",
+     "kind": "Dutch VOC handwriting",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 3,
+     "countries": [
+      "NL"
+     ],
+     "place": "Netherlands",
+     "place_precision": "regional_anchor",
+     "place_basis": "The three VOC pages are Dutch East India Company records from the Netherlands; Amsterdam is used as the transparent national anchor.",
+     "lon": 4.9041,
+     "lat": 52.3676,
+     "x": 491.08,
+     "y": 90.36,
+     "best_cloud": {
+      "nes": 86.1,
+      "reader": "Gemini 3.8 Flash",
+      "scope": "page_level"
+     },
+     "best_local": {
+      "nes": 90.32,
+      "reader": "fs-churro",
+      "scope": "page_level"
+     },
+     "score_scope": "page_level",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 67.41,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 64.58,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 67.6,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.36,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 86.1,
+        "reader": "Gemini 3.8 Flash",
+        "scope": "page_level"
+       },
+       {
+        "nes": 49.63,
+        "reader": "Qwen3-VL 235B",
+        "scope": "page_level"
+       },
+       {
+        "nes": 40.67,
+        "reader": "Apple Vision",
+        "scope": "page_level"
+       }
+      ],
+      "local": [
+       {
+        "nes": 46.82,
+        "reader": "glm-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.0,
+        "reader": "lightonocr3-0.8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.9,
+        "reader": "lightonocr3-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.41,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 16.72,
+        "reader": "paddleocr-vl1.5",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 29.62,
+        "reader": "ppocrv6-medium",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.19,
+        "reader": "qwen3-vl-8b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 53.94,
+        "reader": "qwen3.5-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 40.92,
+        "reader": "qwen3.5-4b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.49,
+        "reader": "qwen3.6-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.33,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 26.39,
+        "reader": "paddleocr-vl1.6",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 50.17,
+        "reader": "qwen3.8-27b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 58.13,
+        "reader": "xiaomi-ocr-0",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 57.61,
+        "reader": "infinity-parser2-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 31.27,
+        "reader": "nemotron-parse-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 41.57,
+        "reader": "unlimited-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 54.16,
+        "reader": "chandra-ocr-2",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 62.78,
+        "reader": "churro-3b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 46.88,
+        "reader": "dots-ocr",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 45.41,
+        "reader": "olmocr-2-7b",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 52.89,
+        "reader": "mineru25-pro",
+        "scope": "parent_stratum",
+        "parent_stratum": "L5"
+       },
+       {
+        "nes": 46.92,
+        "reader": "glm-ocr",
+        "scope": "page_level"
+       },
+       {
+        "nes": 77.12,
+        "reader": "lightonocr3-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 69.01,
+        "reader": "lightonocr3-0.8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 7.57,
+        "reader": "paddleocr-vl1.5",
+        "scope": "page_level"
+       },
+       {
+        "nes": 47.3,
+        "reader": "qwen3-vl-8b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 19.85,
+        "reader": "qwen3.5-4b",
+        "scope": "page_level"
+       },
+       {
+        "nes": 59.88,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "page_level"
+       },
+       {
+        "nes": 45.46,
+        "reader": "ppocrv6-medium",
+        "scope": "page_level"
+       },
+       {
+        "nes": 90.32,
+        "reader": "fs-churro",
+        "scope": "page_level"
+       }
+      ]
+     },
+     "parent_stratum": "L5",
+     "cloud_local_gap": -4.22,
+     "verdict": "local_ready",
+     "note": "VOC pages from the Netherlands; score inherited from parent stratum L5 unless an exact page-level route is available."
     },
     {
      "id": "L6",
@@ -57427,12 +59472,180 @@
      "y": 97.05,
      "best_cloud": {
       "nes": 91.42,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 69.45,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 91.42,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.59,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.15,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 40.59,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 23.13,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 38.88,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 52.46,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.84,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 20.33,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 24.47,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 19.98,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.74,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 14.62,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.25,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.24,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 28.36,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 28.39,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 47.09,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 54.46,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 16.92,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 19.97,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.85,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 69.45,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 24.24,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.43,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 28.99,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 21.97,
      "verdict": "cloud_leads",
      "note": ""
@@ -57473,12 +59686,180 @@
      "y": 105.07,
      "best_cloud": {
       "nes": 61.98,
-      "reader": "GPT-6.2 Sol (low)"
+      "reader": "GPT-6.2 Sol (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 53.85,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 58.74,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 58.49,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 61.98,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 22.84,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 25.43,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 27.16,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 40.25,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.59,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 6.68,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.12,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 32.78,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 31.89,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 27.47,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.06,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.05,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 12.43,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.48,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 43.93,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 25.45,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.51,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 6.49,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 38.21,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 53.85,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 18.71,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 17.97,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 15.74,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 8.13,
      "verdict": "both_struggle",
      "note": ""
@@ -57515,12 +59896,180 @@
      "y": 94.4,
      "best_cloud": {
       "nes": 93.49,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 92.61,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 93.49,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 92.44,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 90.39,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.79,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 88.3,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.48,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.76,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.35,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 76.26,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.47,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.95,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.32,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.25,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.19,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.74,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.14,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.81,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.61,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 89.66,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.49,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 80.23,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.0,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 92.61,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.44,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.15,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.02,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 0.88,
      "verdict": "local_ready",
      "note": ""
@@ -57554,12 +60103,180 @@
      "y": 124.98,
      "best_cloud": {
       "nes": 96.81,
-      "reader": "Gemini 3.7 Flash"
+      "reader": "Gemini 3.7 Flash",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 96.8,
-      "reader": "mineru25-pro"
+      "reader": "mineru25-pro",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 92.57,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 96.81,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 94.23,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 68.44,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 29.19,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 84.51,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 92.48,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 90.19,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.0,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.63,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 85.29,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.84,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 68.89,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 93.55,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 93.42,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.0,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.31,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.17,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.18,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.23,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 55.88,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 63.81,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 40.19,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 57.38,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 7.91,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 96.8,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 0.01,
      "verdict": "local_ready",
      "note": "Whole-page reading order diverges from word accuracy on multi-column layouts."
@@ -57599,12 +60316,180 @@
      "y": 145.4,
      "best_cloud": {
       "nes": 85.97,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 69.19,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 85.97,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.25,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.27,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 30.31,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 1.55,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 43.05,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 50.59,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.58,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 28.19,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 3.94,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 25.31,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 47.83,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 30.81,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 43.63,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 53.96,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.63,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.44,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 31.37,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 41.75,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 5.29,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 16.2,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 54.01,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 69.19,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 29.54,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 29.51,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.78,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 16.78,
      "verdict": "cloud_leads",
      "note": ""
@@ -57638,12 +60523,180 @@
      "y": 80.26,
      "best_cloud": {
       "nes": 24.58,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 27.06,
-      "reader": "xiaomi-ocr-0"
+      "reader": "xiaomi-ocr-0",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 24.58,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 24.01,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.69,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 7.5,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 8.19,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 4.18,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 8.91,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 20.48,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 3.2,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 10.66,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 14.41,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 14.83,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 6.46,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 17.13,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 21.2,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 7.21,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 10.59,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 27.06,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.56,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.53,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 8.08,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 10.62,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 3.27,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 8.7,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 6.27,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.18,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": -2.48,
      "verdict": "both_struggle",
      "note": ""
@@ -57676,12 +60729,180 @@
      "y": 137.87,
      "best_cloud": {
       "nes": 90.57,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 84.7,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 90.57,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 89.62,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.0,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 38.13,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 2.38,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 25.81,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 44.28,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.07,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 1.47,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 10.7,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 5.94,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 37.3,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 6.34,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 41.43,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.46,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.89,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.31,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 39.74,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 36.32,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 15.85,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 10.88,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 51.19,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 84.7,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 16.35,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 16.56,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 32.86,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 5.87,
      "verdict": "cloud_leads",
      "note": ""
@@ -57714,12 +60935,180 @@
      "y": 115.82,
      "best_cloud": {
       "nes": 67.99,
-      "reader": "GPT-6.2 Sol (low)"
+      "reader": "GPT-6.2 Sol (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 57.88,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 64.33,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 48.65,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 67.99,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 16.56,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 0.23,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 22.49,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 24.24,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 22.49,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.0,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 5.86,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 5.21,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 36.91,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.99,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 45.81,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 36.65,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.04,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 22.4,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 11.12,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 33.0,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 14.4,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 9.39,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 36.03,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 57.88,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 13.14,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.53,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 13.27,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 10.11,
      "verdict": "both_struggle",
      "note": "Reference omits marginalia and vowel points; second score without marks is fairer."
@@ -57752,12 +61141,180 @@
      "y": 127.38,
      "best_cloud": {
       "nes": 88.08,
-      "reader": "GPT-6.2 Sol (low)"
+      "reader": "GPT-6.2 Sol (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 91.12,
-      "reader": "mineru25-pro"
+      "reader": "mineru25-pro",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 82.05,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 84.0,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.08,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 70.02,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 62.37,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 74.34,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 72.81,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.29,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 56.21,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 42.1,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.35,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.74,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 72.05,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 80.67,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.12,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 56.47,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.27,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.67,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 80.21,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 23.36,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 80.7,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 65.5,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 46.25,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.3,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 55.6,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 91.12,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": -3.04,
      "verdict": "local_ready",
      "note": ""
@@ -57790,12 +61347,180 @@
      "y": 166.7,
      "best_cloud": {
       "nes": 69.65,
-      "reader": "Gemini 4 Hydrogen (low)"
+      "reader": "Gemini 4 Hydrogen (low)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 91.97,
-      "reader": "churro-3b"
+      "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 69.65,
+        "reader": "Gemini 4 Hydrogen (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 68.93,
+        "reader": "Gemini 3.7 Flash",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 68.75,
+        "reader": "GPT-6.2 Sol (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 57.84,
+        "reader": "GPT-6 Luna (low)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 28.72,
+        "reader": "glm-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.32,
+        "reader": "lightonocr3-0.8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 65.43,
+        "reader": "lightonocr3-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 56.78,
+        "reader": "ling3-flash-vl-fp8",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.3,
+        "reader": "paddleocr-vl1.5",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 8.21,
+        "reader": "ppocrv6-medium",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 62.35,
+        "reader": "qwen3-vl-8b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 63.02,
+        "reader": "qwen3.5-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 58.08,
+        "reader": "qwen3.5-4b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 63.26,
+        "reader": "qwen3.6-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 63.62,
+        "reader": "qwen3.6-35b-a3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 53.89,
+        "reader": "paddleocr-vl1.6",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.09,
+        "reader": "qwen3.8-27b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.67,
+        "reader": "xiaomi-ocr-0",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.26,
+        "reader": "infinity-parser2-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 42.37,
+        "reader": "nemotron-parse-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 55.62,
+        "reader": "unlimited-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 67.38,
+        "reader": "chandra-ocr-2",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 91.97,
+        "reader": "churro-3b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 64.76,
+        "reader": "dots-ocr",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 79.25,
+        "reader": "olmocr-2-7b",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 59.69,
+        "reader": "mineru25-pro",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": -22.32,
      "verdict": "local_ready",
      "note": ""
@@ -57827,53 +61552,215 @@
      "y": 92.9,
      "best_cloud": {
       "nes": 99.54,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 98.8,
-      "reader": "LightOnOCR-3 4B (Colab L4)"
+      "reader": "LightOnOCR-3 4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.54,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.96,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 66.21,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 98.8,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 96.76,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 0.74,
      "verdict": "local_ready",
      "note": ""
     },
     {
-     "id": "E2",
+     "id": "E2a",
      "corpus": "extension",
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1750_1900",
      "era_label": "1750\u20131900 (18th\u201319th c.)",
-     "period_detail": "1792\u20131818",
+     "period_detail": "1818",
      "script": "Latin",
      "languages": "English",
-     "kind": "18th\u201319th c. letterpress books",
+     "kind": "English print",
      "medium": "print",
      "medium_label": "Print",
-     "pages": 40,
+     "pages": 20,
      "countries": [
-      "GB",
-      "US"
+      "GB"
      ],
-     "place": "London (1818) & Boston (1792) letterpress print",
-     "place_precision": "regional_anchor",
-     "place_basis": "Wikisource-verified facsimiles: Shelley, London 1818 (20 pages), and Wollstonecraft, Boston 1792 (20 pages)",
-     "lon": -2.6,
-     "lat": 51.45,
-     "x": 474.09,
-     "y": 93.07,
+     "place": "London, Britain",
+     "place_precision": "provenance",
+     "place_basis": "The 20 Shelley pages come from the London first edition of Frankenstein (1818); coordinates mark the publication city.",
+     "lon": -0.1276,
+     "lat": 51.5074,
+     "x": 479.71,
+     "y": 92.9,
      "best_cloud": {
       "nes": 98.14,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E2"
      },
      "best_local": {
       "nes": 97.13,
-      "reader": "OvisOCR3 (Colab L4)"
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E2"
      },
+     "score_scope": "parent_stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.14,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 85.9,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       }
+      ],
+      "local": [
+       {
+        "nes": 96.42,
+        "reader": "Apple Vision",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 96.0,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 97.13,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       }
+      ]
+     },
+     "parent_stratum": "E2",
      "cloud_local_gap": 1.01,
      "verdict": "local_ready",
-     "note": ""
+     "note": "Shelley, London 1818; score inherited from parent stratum E2 unless an exact page-level route is available."
+    },
+    {
+     "id": "E2b",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1792",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "English print",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 20,
+     "countries": [
+      "US"
+     ],
+     "place": "Boston, United States",
+     "place_precision": "provenance",
+     "place_basis": "The 20 Wollstonecraft pages come from the Boston Thomas and Andrews edition of A Vindication of the Rights of Woman (1792); coordinates mark the publication city.",
+     "lon": -71.0589,
+     "lat": 42.3601,
+     "x": 310.42,
+     "y": 120.03,
+     "best_cloud": {
+      "nes": 98.14,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E2"
+     },
+     "best_local": {
+      "nes": 97.13,
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E2"
+     },
+     "score_scope": "parent_stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.14,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 85.9,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       }
+      ],
+      "local": [
+       {
+        "nes": 96.42,
+        "reader": "Apple Vision",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 96.0,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       },
+       {
+        "nes": 97.13,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E2"
+       }
+      ]
+     },
+     "parent_stratum": "E2",
+     "cloud_local_gap": 1.01,
+     "verdict": "local_ready",
+     "note": "Wollstonecraft, Boston 1792; score inherited from parent stratum E2 unless an exact page-level route is available."
     },
     {
      "id": "E3",
@@ -57902,53 +61789,179 @@
      "y": 130.07,
      "best_cloud": {
       "nes": 95.66,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 87.1,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.53,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.66,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 87.1,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 8.56,
      "verdict": "local_ready",
      "note": "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."
     },
     {
-     "id": "E4",
+     "id": "E4a",
      "corpus": "extension",
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1750_1900",
      "era_label": "1750\u20131900 (18th\u201319th c.)",
-     "period_detail": "1789\u20131904",
+     "period_detail": "1789 / 1904",
      "script": "Latin",
-     "languages": "French & Italian",
-     "kind": "Printed pamphlets, journals & novels",
+     "languages": "French",
+     "kind": "French print",
      "medium": "print",
      "medium_label": "Print",
-     "pages": 40,
+     "pages": 20,
      "countries": [
-      "FR",
-      "IT"
+      "FR"
      ],
-     "place": "Paris & Milan (French/Italian print)",
-     "place_precision": "regional_anchor",
-     "place_basis": "Three verified editions: Siey\u00e8s, Paris 1789 (10), Vigoni, Milan 1881 (20), and Alhaiza, Paris 1904 (10)",
-     "lon": 5.4,
-     "lat": 45.2,
-     "x": 492.71,
-     "y": 111.57,
+     "place": "Paris, France",
+     "place_precision": "provenance",
+     "place_basis": "The 20 French pages are from two verified Paris editions: Siey\u00e8s (1789, 10 pages) and Alhaiza (1904, 10 pages); coordinates mark Paris.",
+     "lon": 2.3522,
+     "lat": 48.8566,
+     "x": 485.43,
+     "y": 100.73,
      "best_cloud": {
       "nes": 98.77,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
      },
      "best_local": {
       "nes": 98.0,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
      },
+     "score_scope": "parent_stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.38,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       },
+       {
+        "nes": 98.77,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       }
+      ],
+      "local": [
+       {
+        "nes": 98.0,
+        "reader": "Apple Vision",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       }
+      ]
+     },
+     "parent_stratum": "E4",
      "cloud_local_gap": 0.77,
      "verdict": "local_ready",
-     "note": ""
+     "note": "Paris pages from 1789 and 1904; score inherited from parent stratum E4 unless an exact page-level route is available."
+    },
+    {
+     "id": "E4b",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1881",
+     "script": "Latin",
+     "languages": "Italian",
+     "kind": "Italian print",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 20,
+     "countries": [
+      "IT"
+     ],
+     "place": "Milan, Italy",
+     "place_precision": "provenance",
+     "place_basis": "The 20 Italian pages are from Vigoni\u2019s verified Milan edition (1881); coordinates mark Milan.",
+     "lon": 9.19,
+     "lat": 45.4642,
+     "x": 501.6,
+     "y": 110.79,
+     "best_cloud": {
+      "nes": 98.77,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
+     },
+     "best_local": {
+      "nes": 98.0,
+      "reader": "Apple Vision",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
+     },
+     "score_scope": "parent_stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.38,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       },
+       {
+        "nes": 98.77,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       }
+      ],
+      "local": [
+       {
+        "nes": 98.0,
+        "reader": "Apple Vision",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       }
+      ]
+     },
+     "parent_stratum": "E4",
+     "cloud_local_gap": 0.77,
+     "verdict": "local_ready",
+     "note": "Vigoni, Milan 1881; score inherited from parent stratum E4 unless an exact page-level route is available."
     },
     {
      "id": "E5",
@@ -57979,12 +61992,42 @@
      "y": 93.51,
      "best_cloud": {
       "nes": 99.41,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 96.69,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.41,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 99.4,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 96.69,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 2.72,
      "verdict": "local_ready",
      "note": ""
@@ -58021,12 +62064,54 @@
      "y": 157.17,
      "best_cloud": {
       "nes": 95.72,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 95.36,
-      "reader": "OvisOCR3 (Colab L4)"
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.13,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.72,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 94.19,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.3,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.36,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 0.36,
      "verdict": "local_ready",
      "note": ""
@@ -58060,12 +62145,54 @@
      "y": 68.21,
      "best_cloud": {
       "nes": 97.5,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 97.57,
-      "reader": "OvisOCR3 (Colab L4)"
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.34,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.5,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 92.05,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 94.24,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.57,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": -0.07,
      "verdict": "local_ready",
      "note": ""
@@ -58098,12 +62225,42 @@
      "y": 133.12,
      "best_cloud": {
       "nes": 97.33,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 16.06,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.33,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.16,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 16.06,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 81.27,
      "verdict": "cloud_leads",
      "note": ""
@@ -58138,12 +62295,42 @@
      "y": 97.35,
      "best_cloud": {
       "nes": 97.35,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 12.75,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.35,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 94.63,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 12.75,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 84.6,
      "verdict": "cloud_leads",
      "note": ""
@@ -58175,12 +62362,42 @@
      "y": 150.83,
      "best_cloud": {
       "nes": 83.03,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 1.32,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 83.03,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.03,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 1.32,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 81.71,
      "verdict": "cloud_leads",
      "note": "Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split."
@@ -58212,9 +62429,30 @@
      "y": 90.34,
      "best_cloud": {
       "nes": 90.95,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 90.95,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.78,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of the Amsterdam Ashkenazi community\u2019s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords."
@@ -58246,9 +62484,30 @@
      "y": 150.95,
      "best_cloud": {
       "nes": 82.89,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 82.89,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.95,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Four Nanjing issues contain vertical declarations, telegrams and eight full-page tables. Sol scored 85.25% sequence similarity on prose and 73.47% on tables, with about 97% token overlap in both groups."
@@ -58280,9 +62539,30 @@
      "y": 140.04,
      "best_cloud": {
       "nes": 53.06,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 53.06,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 38.51,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "One handwritten chronicle. Each scan shows a full opening. References follow the Minna de Honkoku transcription, with ruby readings omitted."
@@ -58314,9 +62594,30 @@
      "y": 130.46,
      "best_cloud": {
       "nes": 95.54,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.54,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 78.26,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of the Pentagon Papers. Sol scored 81.70% sequence similarity on nine pages with tables and 99.56% on the other 31. Word overlap stayed near 98% in both groups."
@@ -58348,9 +62649,30 @@
      "y": 266.67,
      "best_cloud": {
       "nes": 35.6,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 35.6,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 34.26,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout."
@@ -58382,12 +62704,54 @@
      "y": 90.77,
      "best_cloud": {
       "nes": 97.73,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 97.61,
-      "reader": "LightOnOCR-3 4B (Colab L4)"
+      "reader": "LightOnOCR-3 4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.73,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.69,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 96.64,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.61,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.5,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 0.12,
      "verdict": "local_ready",
      "note": ""
@@ -58419,9 +62783,30 @@
      "y": 352.71,
      "best_cloud": {
       "nes": 97.53,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.53,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.02,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The validated Spanish Wikisource references retain historical spelling and printed footnotes."
@@ -58453,9 +62838,24 @@
      "y": 183.49,
      "best_cloud": {
       "nes": 99.65,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.65,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty Hawaiian-language pages from the first series of the Fornander Collection, printed by Bishop Museum Press in Honolulu. The references use the Distributed Proofreaders edition."
@@ -58487,9 +62887,30 @@
      "y": 80.76,
      "best_cloud": {
       "nes": 69.91,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 69.91,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 64.26,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty full openings from the \u00c5l parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."
@@ -58521,9 +62942,24 @@
      "y": 189.12,
      "best_cloud": {
       "nes": 75.25,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 75.25,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty folio sides from Book XII of the Florentine Codex. The reference covers the Nahuatl column of each bilingual scan."
@@ -58555,12 +62991,90 @@
      "y": 140.01,
      "best_cloud": {
       "nes": 88.07,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 75.11,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 82.22,
+        "reader": "Claude Fable 5.1 (subscription, claude -p)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 84.16,
+        "reader": "Claude Sonnet 5.5 (subscription, claude -p)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.48,
+        "reader": "Claude Sonnet 5.5 (subscription, claude -p)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 82.7,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.07,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 0.29,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.29,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 75.11,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 70.57,
+        "reader": "Qwen3-VL 8B 4-bit (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 74.9,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 61.79,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 12.96,
      "verdict": "cloud_leads",
      "note": "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."
@@ -58592,12 +63106,54 @@
      "y": 140.01,
      "best_cloud": {
       "nes": 92.1,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 67.49,
-      "reader": "LightOnOCR-3 4B (Colab L4)"
+      "reader": "LightOnOCR-3 4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 87.32,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 92.1,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 53.07,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 67.49,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 36.74,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 24.61,
      "verdict": "cloud_leads",
      "note": ""
@@ -58630,12 +63186,48 @@
      "y": 134.27,
      "best_cloud": {
       "nes": 74.77,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 30.77,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 74.77,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 65.73,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 2.42,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 30.77,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 44.0,
      "verdict": "both_struggle",
      "note": ""
@@ -58668,12 +63260,48 @@
      "y": 152.49,
      "best_cloud": {
       "nes": 90.81,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 52.09,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 89.55,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 90.81,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 52.09,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 44.69,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 38.72,
      "verdict": "cloud_leads",
      "note": "Two editions with proofread Urdu Wikisource references."
@@ -58707,12 +63335,48 @@
      "y": 179.66,
      "best_cloud": {
       "nes": 98.05,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 91.1,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.75,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 98.05,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 25.7,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 91.1,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 6.95,
      "verdict": "local_ready",
      "note": "Two Calcutta editions with validated Bengali Wikisource references."
@@ -58744,12 +63408,48 @@
      "y": 215.26,
      "best_cloud": {
       "nes": 99.0,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 96.95,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.55,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 99.0,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 96.95,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.79,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 2.05,
      "verdict": "local_ready",
      "note": "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."
@@ -58784,12 +63484,54 @@
      "y": 135.17,
      "best_cloud": {
       "nes": 16.58,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 13.34,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 16.58,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 8.54,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 13.34,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.25,
+        "reader": "LightOnOCR-3 4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 1.32,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 3.24,
      "verdict": "both_struggle",
      "note": "Single-manuscript sample; vowel dots omitted in reference."
@@ -58821,9 +63563,30 @@
      "y": 209.88,
      "best_cloud": {
       "nes": 72.28,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 70.72,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 72.28,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty folio sides of British Library Or 718, a two-column parchment manuscript copied in Gondar. References follow the Beta ma\u1e63\u0101\u1e25\u01ddft scholarly edition."
@@ -58855,9 +63618,30 @@
      "y": 214.52,
      "best_cloud": {
       "nes": 21.4,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 9.42,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 21.4,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty pages of Aliyu Namangi\u2019s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases."
@@ -58889,12 +63673,42 @@
      "y": 105.54,
      "best_cloud": {
       "nes": 98.2,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 7.99,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 90.74,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 98.2,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 7.99,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 90.21,
      "verdict": "cloud_leads",
      "note": "One Armenian diaspora edition with proofread Armenian Wikisource references."
@@ -58926,9 +63740,30 @@
      "y": 208.42,
      "best_cloud": {
       "nes": 60.44,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 60.44,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 58.7,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."
@@ -58961,9 +63796,30 @@
      "y": 158.23,
      "best_cloud": {
       "nes": 87.14,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 24.17,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 87.14,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."
@@ -58995,9 +63851,30 @@
      "y": 178.28,
      "best_cloud": {
       "nes": 98.59,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.06,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 98.59,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios."
@@ -59029,9 +63906,30 @@
      "y": 206.38,
      "best_cloud": {
       "nes": 95.88,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 95.88,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 95.3,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "A Bangkok edition of records of the 1850\u20131851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."
@@ -59063,9 +63961,30 @@
      "y": 270.89,
      "best_cloud": {
       "nes": 5.89,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 5.89,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 4.85,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."
@@ -59097,9 +64016,24 @@
      "y": 156.98,
      "best_cloud": {
       "nes": 83.07,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 83.07,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of Georgy Sobhy\u2019s Cairo edition of The Martyrdom of Saint Helias. Coptic Scriptorium\u2019s page references preserve column reading order, abbreviations and supralinear marks."
@@ -59131,12 +64065,42 @@
      "y": 202.79,
      "best_cloud": {
       "nes": 89.64,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": {
       "nes": 41.73,
-      "reader": "Apple Vision"
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
      },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 89.64,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 88.91,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 41.73,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
      "cloud_local_gap": 47.91,
      "verdict": "cloud_leads",
      "note": "The reference reads the K\u2019iche\u2019 column first, then the historical Spanish column. The manuscript and transcription are publicly available."
@@ -59169,9 +64133,30 @@
      "y": 151.8,
      "best_cloud": {
       "nes": 22.76,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 22.76,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 0.16,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty two-page openings of Saint Mark\u2019s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots."
@@ -59203,9 +64188,24 @@
      "y": 208.92,
      "best_cloud": {
       "nes": 93.34,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 93.34,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of the second edition of Keralolpatti, printed in Mangalore. Validated Malayalam Wikisource references cover the body, section headings and printed footnotes."
@@ -59237,9 +64237,24 @@
      "y": 186.04,
      "best_cloud": {
       "nes": 88.31,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 88.31,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of the sixth edition of Kathalahari, printed at the Dutta Press in Cuttack. Validated Odia Wikisource references cover body text, verse and printed footnotes."
@@ -59271,9 +64286,24 @@
      "y": 201.21,
      "best_cloud": {
       "nes": 96.89,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 96.89,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of V. B. Alur\u2019s Karnataka Gatavaibhava, published in Dharwad. Validated Kannada Wikisource references preserve historical spelling and quotations in the printed language."
@@ -59305,9 +64335,24 @@
      "y": 208.4,
      "best_cloud": {
       "nes": 84.33,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 84.33,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of V. Sreenivasa Rao\u2019s Vruksha Sastramu, a Telugu botany textbook published in Madras. Validated Telugu Wikisource references preserve historical spelling and in-body headings."
@@ -59339,9 +64384,24 @@
      "y": 152.46,
      "best_cloud": {
       "nes": 97.64,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.64,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages from the Lahore edition of Sabha Shingar, a telling of Hatim Tai\u2019s adventures in Gurmukhi. Validated Punjabi Wikisource references preserve the historical text."
@@ -59373,9 +64433,24 @@
      "y": 88.08,
      "best_cloud": {
       "nes": 99.73,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.73,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages from the Caernarfon reprint of Robert Jones\u2019s Drych yr Amseroedd, a history of religious dissent in Wales. Validated Welsh Wikisource references retain historical spelling and diacritics."
@@ -59407,9 +64482,24 @@
      "y": 117.62,
      "best_cloud": {
       "nes": 76.24,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 76.24,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty sides from the Ljubljana portion of the Codex Suprasliensis. The folio-aligned reference preserves historical letters and abbreviations. The pin anchors the Preslav literary tradition."
@@ -59441,9 +64531,24 @@
      "y": 113.91,
      "best_cloud": {
       "nes": 80.07,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 80.07,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty sides of the Codex Argenteus, ten from each surviving Gospel. The 1927 photographic plates are paired with the folio-aligned Archivum Gothicum edition. The pin marks Ravenna, the likely place of copying."
@@ -59475,9 +64580,24 @@
      "y": 272.53,
      "best_cloud": {
       "nes": 0.24,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 0.24,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty photographs from Gaguritan Balangtamak, each showing two palm-leaf sides. GPT-6.2 Sol Low marked text illegible on every photograph and returned zero Balinese letters. The map pin anchors the Buleleng region at Singaraja."
@@ -59509,9 +64629,24 @@
      "y": 227.03,
      "best_cloud": {
       "nes": 98.3,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.3,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."
@@ -59543,9 +64678,24 @@
      "y": 203.81,
      "best_cloud": {
       "nes": 99.54,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.54,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty full scans from the first Tagalog edition of Ang Filibusterismo, printed in Manila. The proofread references keep historical spelling, including accented vowels and tildes on consonants."
@@ -59577,9 +64727,24 @@
      "y": 142.54,
      "best_cloud": {
       "nes": 78.97,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 78.97,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty folio sides from a commentary on al-Akh\u1e0dar\u012b\u2019s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author\u2019s regional tradition."
@@ -59611,23 +64776,38 @@
      "y": 203.02,
      "best_cloud": {
       "nes": 42.77,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
      },
      "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 42.77,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "both_struggle",
      "note": "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."
     }
    ],
    "summary": {
-    "captured_strata": 66,
+    "captured_strata": 72,
     "captured_pages": 2935,
     "frozen_pages": 895,
     "extension_pages": 2040,
     "open_gaps": 0,
-    "local_ready": 17,
+    "local_ready": 22,
     "cloud_leads": 12,
-    "both_struggle": 16,
+    "both_struggle": 17,
     "awaiting_local": 21
    }
   }

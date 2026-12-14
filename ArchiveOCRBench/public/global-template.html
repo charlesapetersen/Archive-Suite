@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Compare tools for reading, sorting and dating reading-room photographs and published historical collections.">
-<title>ArchiveOCRBench · Study II: Global Scripts, Eras &amp; Media</title>
+<title>ArchiveOCRBench · Study II: Global Scripts &amp; Eras (Breadth Reading Study)</title>
 <link rel="icon" href="data:,">
 <script>
   document.documentElement.dataset.theme = "light";
@@ -320,6 +320,11 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-shape-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .we-shape-legend svg { width: 13px; height: 13px; flex: none; }
 .carto-note { margin-top: .75rem; font: 400 .85rem/1.55 var(--serif); color: var(--dim); border-left: 2px solid var(--dark-tan); padding-left: .75rem; }
+.carto-disclosure { margin-top: .85rem; }
+.we-row-details { min-width: 11rem; border-top: 0; }
+.we-row-details > summary { padding: .15rem 0; color: var(--accent-ink); font-size: .78rem; }
+.we-row-evidence { min-width: 20rem; max-width: 34rem; padding: .55rem .75rem; border-left: 2px solid var(--dark-tan); background: var(--tan); color: var(--dim); font-size: .78rem; line-height: 1.45; }
+.we-row-evidence p + p { margin-top: .45rem; }
 .collection.is-dim { opacity: .35; }
 .collection.is-hit { border-color: var(--orange); outline: 2px solid var(--orange); }
 </style>
@@ -331,12 +336,13 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="mast-brand">
       <span class="mast-kicker">ArchiveOCRBench · Study II</span>
       <h1><a class="wordmark" href="index.html">ArchiveOCRBench</a></h1>
-      <p class="mast-subtitle">Global scripts, historical eras, and document media</p>
+      <p class="mast-subtitle">The global breadth reading study</p>
     </div>
     <div class="mast-actions">
       <nav class="mast-nav" aria-label="ArchiveOCRBench studies">
         <a href="index.html">Reading-Room Photos</a>
         <a href="global.html" aria-current="page">Global Scripts &amp; Eras</a>
+        <a href="collections.html">15-Collection Comparison</a>
         <a href="appendix.html">Appendix</a>
         <a href="#methodology">Methodology</a>
       </nav>
@@ -346,23 +352,18 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 </header>
 <main class="page-wrap" id="overview" tabindex="-1">
   <section class="study-header" aria-labelledby="global-title">
-    <span class="study-kicker">Study II · Institutional Scans &amp; Published Collections</span>
-    <h2 class="study-title" id="global-title">Global Coverage and Reading Accuracy Across Scripts, Centuries, and Media</h2>
-    <p class="study-deck">Evaluating cloud and local OCR/HTR readers on standard library scans and published scholarly transcriptions from medieval manuscripts to late 20th-century archives.</p>
+    <span class="study-kicker">Study II · Breadth Reading Project</span>
+    <h2 class="study-title" id="global-title">Global Scripts &amp; Eras</h2>
+    <p class="study-deck">A map and stratum table for asking where historical reading succeeds, where it remains difficult, and which kinds of material still need wider testing.</p>
     <div class="abstract">
       <span class="abstract-kicker">Abstract &amp; Scope</span>
-      <p>Whereas Study I tests handheld photographs taken in an archival reading room, this companion study evaluates OCR and handwritten text recognition across <strong>standard institutional scans</strong> and published scholarly transcriptions spanning writing systems, centuries, and document media—from medieval charters and Hebrew book hands to 16th-century Syriac manuscripts, Meiji vertical print, Qajar lithographs, Qing woodblocks, pre-reform Cyrillic, and 20th-century typescripts.</p>
-      <p>Because historical languages and scripts rarely align with modern national borders—and because <strong>handwriting, letterpress print, newspapers, typescripts, and ledgers</strong> fail in distinct ways—each stratum is mapped at its historical provenance with shape encoding document medium and color encoding accuracy. Click a map marker to filter the corpus tables by collection.</p>
-      <div class="companion-note"><strong>Companion pages:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="appendix.html">Appendix: Broadsheets, Script Specialists, Sorting, Single-Hand Training &amp; Dating →</a></div>
+      <p>Whereas Study I tests handheld photographs taken in an archival reading room, this study asks a broader question: how do readers perform across scripts, historical periods, and document media when the page is a standard institutional scan or a published scholarly reference?</p>
+      <p>Each stratum is placed at an auditable historical locus. The map is for orientation; the table is for comparison. Select a marker or filter to narrow the reading, then open a row’s details when you want the provenance, coordinates, score scope, or full reader evidence.</p>
+      <div class="companion-note"><strong>Companion studies:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="collections.html">Study III: 15-Collection Comparison</a> · <a href="appendix.html">Appendix: Specialized Studies &amp; External Retests</a></div>
     </div>
-    <nav class="jump-links" aria-label="Global scripts and collections sections">
+    <nav class="jump-links" aria-label="Global scripts and eras sections">
       <a href="#world-map">I. Historical-linguistic map</a>
-      <a href="#stratum-table">II. Local vs. cloud by stratum</a>
-      <a href="#collections">III. Frozen 895 &amp; extension</a>
-      <a href="#collection-scores">IV. 15-collection accuracy</a>
-      <a href="#external-medieval">ICDAR medieval retest</a>
-      <a href="#external-kitab">KITAB-Bench Arabic retest</a>
-      <a href="#external-finebooks">FineBooks BHL print retest</a>
+      <a href="#stratum-table">II. Stratum evidence table</a>
     </nav>
   </section>
   <noscript><p class="note">Enable JavaScript to use the map, charts and tables.</p></noscript>
@@ -408,7 +409,10 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <div class="we-tooltip" id="we-tooltip" hidden></div>
       </div>
       <p class="we-basemap-caption" id="we-basemap-caption" aria-live="polite">Basemap: Natural Earth 50m physical coastlines only (all eras combined).</p>
-      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. A <em>provenance</em> pin names an evidenced creation place, imprint, or single archive; a <em>regional anchor</em> is a conventional point for a multi-origin corpus; a <em>planned anchor</em> is provisional until pages exist. The tooltip gives the source basis for every pin. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 36×; drag to pan.</p>
+      <details class="carto-disclosure">
+        <summary>Cartographic &amp; provenance notes</summary>
+        <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. A <em>provenance</em> pin names an evidenced creation place, imprint, or single archive; a <em>regional anchor</em> is a conventional point for a multi-origin corpus; a <em>planned anchor</em> is provisional until pages exist. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 36×; drag to pan.</p>
+      </details>
       <details style="margin-top:.85rem">
         <summary>Show Region × Era stratum grid</summary>
         <p class="note">Click any stratum badge to filter all tables below. Dashed badges mark planned strata awaiting a page sample.</p>
@@ -450,107 +454,6 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     </article>
   </section>
 
-  <section class="chapter" id="collections" aria-labelledby="collections-title">
-      <div class="section-heading"><h2 id="collections-title">The 15 Historical Collections</h2></div>
-      <article class="card"><h3 id="inventory-latin-title">Latin scripts</h3><div class="collections-grid" id="inventory-latin"></div>
-        <h3 id="inventory-non-latin-title">Non-Latin scripts</h3><div class="collections-grid" id="inventory-non-latin"></div>
-      </article>
-      <article class="card" id="extension-coverage" hidden>
-        <h3>Public OCR extension coverage</h3>
-        <p class="note">Page counts for the extension. The accuracy comparison uses the original 895 pages.</p>
-        <div id="extension-coverage-table"></div>
-        <div id="extension-scores" hidden>
-          <h3>Extension scores</h3>
-          <p class="note">Apple Vision reads horizontal Japanese but returned no lines for the vertical columns of the Meiji print, so it is no help for these pages.</p>
-          <div id="extension-scores-table"></div>
-        </div>
-      </article>
-    </section>
-    
-  <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
-      <div class="section-heading"><h2 id="collection-scores-title">Accuracy Across All 15 Collections</h2><p>The chart ranks tools measured on all 895 pages. The table also includes tools measured on smaller sets.</p></div>
-      <article class="card">
-        <div class="chart tall"><canvas id="public-plot" role="img" aria-label="Reading accuracy for the top 15 models measured across all 895 pages"></canvas></div>
-        <details><summary id="matrix-summary">Show full 15-collection score matrix</summary>
-          <p class="note">Blue marks higher accuracy, amber marks the middle and terracotta marks lower accuracy. A dash means the result isn’t available. Hover over a short heading for its full collection name.</p>
-          <div id="strata-tabs" class="tabs" role="tablist" aria-label="Scripts in the score matrix"></div><div id="heatmap" role="tabpanel" tabindex="0"></div>
-        </details>
-        <details id="hydrogen-measurement" hidden>
-          <summary>Gemini 4 Hydrogen measurement card</summary>
-          <p id="hydrogen-result"></p>
-          <p>On 3 December 2026, Gemini 4 Hydrogen (Low) read the fixed public benchmark through the signed-in Antigravity command-line tool at $0 in API charges. The tool opened one frozen JPEG per request and used the benchmark transcription prompt. Each page was scored against its existing reference transcription. A missing or unparsed reply counted as zero in the all-page score.</p>
-          <p>Matched scores include pages both routes finished. They compare the observed routes, including their request and thinking settings. The new Processor API configurations use the direct Gemini API and OpenRouter pinned to standard Google AI Studio. The public benchmark measured the subscription configuration.</p>
-        </details>
-      </article>
-    </section>
-    
-  <section class="chapter" id="external-medieval" aria-labelledby="external-medieval-title">
-    <div class="section-heading"><h2 id="external-medieval-title">ICDAR Medieval Handwriting Retest</h2></div>
-    <article class="card">
-      <p>Two subscription readers transcribed supplied line crops from 40 Latin, Occitan, and Czech test pages. Character error rate counts edits per reference character. These results sit outside the 895-page corpus and its accuracy charts.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="ICDAR character error rates"><table>
-      <caption>Character error rate on supplied line crops</caption>
-      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published Kraken / CATMuS 1.6</th><th scope="col">Published on-time winner</th></tr></thead>
-      <tbody>
-      <tr><th scope="row">Latin (published Task 1 is multilingual)</th><td>14</td><td>29.00%</td><td>40.61%</td><td>9.30%</td><td>PERO 7.71%</td></tr>
-      <tr><th scope="row">Occitan</th><td>13</td><td>19.34%</td><td>12.09%</td><td>7.92%</td><td>École nationale des chartes 5.01%</td></tr>
-      <tr><th scope="row">Czech</th><td>13</td><td>17.23%</td><td>20.37%</td><td>25.92%</td><td>PERO 10.27%</td></tr>
-      <tr><th scope="row">All slice pages</th><td>40</td><td>22.80%</td><td>26.83%</td><td>—</td><td>—</td></tr>
-      </tbody></table></div>
-      <p class="note">The published scores cover whole competition tasks. Task 1 combines French, Latin, and Spanish. The retest uses a sample and groups each page’s line crops into one numbered sheet. <a href="https://cmmhwr26.inria.fr/results/">Competition results</a> · <a href="https://doi.org/10.5281/zenodo.19884972">Open test deposit</a></p>
-    </article>
-  </section>
-  <section class="chapter" id="external-kitab" aria-labelledby="external-kitab-title">
-    <div class="section-heading"><h2 id="external-kitab-title">KITAB-Bench Arabic OCR and Layout Retest</h2></div>
-    <article class="card">
-      <p>Two subscription readers worked on 40 released Arabic pages. They transcribed 10 HistoricalBooks and 10 Hindawi pages and located regions on 20 BCE-Arabic-v1 pages selected for tables and charts. These are external results with their own sample and scoring.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="KITAB-Bench transcription scores"><table>
-      <caption>Character error rate on full pages, lower is better</caption>
-      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published GPT-4o</th><th scope="col">Published Gemini 2.0 Flash</th></tr></thead>
-      <tbody>
-      <tr><th scope="row">HistoricalBooks</th><td>10</td><td>3.75%</td><td>1.68%</td><td>41%</td><td>5%</td></tr>
-      <tr><th scope="row">Hindawi</th><td>10</td><td>1.15%</td><td>61.37%</td><td>34%</td><td>1%</td></tr>
-      </tbody></table></div>
-      <p>Hydrogen returned six copyright-related refusals on Hindawi. On the four pages both routes transcribed, Sol scored 1.89% character error and Hydrogen scored 1.21%.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="KITAB-Bench layout scores"><table>
-      <caption>Region detection on BCE-Arabic-v1 pages, higher is better</caption>
-      <thead><tr><th scope="col">Reader</th><th scope="col">mAP at 50% overlap</th><th scope="col">mAP at 50–95% overlap</th></tr></thead>
-      <tbody>
-      <tr><th scope="row">GPT-6.2 Sol Low</th><td>70.98%</td><td>51.59%</td></tr>
-      <tr><th scope="row">Gemini 4 Hydrogen Low</th><td>62.69%</td><td>38.04%</td></tr>
-      <tr><th scope="row">Published RT-DETR</th><td>75.0%</td><td>56.6%</td></tr>
-      <tr><th scope="row">Published Surya</th><td>50.6%</td><td>38.1%</td></tr>
-      </tbody></table></div>
-      <p class="note">Character error rate counts edits per reference character after the benchmark's Arabic normalization. Mean average precision (mAP) combines the accuracy and coverage of region labels and boxes. A higher overlap threshold requires a tighter box. The published OCR results cover all 10 HistoricalBooks and all 200 Hindawi pages. The layout baselines use the wider BCE benchmark. <a href="https://aclanthology.org/2025.findings-acl.1135/">KITAB-Bench paper</a></p>
-    </article>
-  </section>
-  <section class="chapter" id="external-finebooks" aria-labelledby="external-finebooks-title">
-    <div class="section-heading"><h2 id="external-finebooks-title">FineBooks BHL Printed-Book OCR Retest</h2></div>
-    <article class="card">
-      <p>GPT-6.2 Sol Low and Gemini 4 Hydrogen Low transcribed the same 40 natural-history pages from four volumes published between 1708 and 1913. FineBooks pairs the Biodiversity Heritage Library scans with IMPACT's expert-corrected text. This sample sits outside the frozen 895-page study.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="FineBooks retest character error rates"><table>
-      <caption>Reading CER / diplomatic CER on the 40-page retest, lower is better</caption>
-      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th></tr></thead>
-      <tbody>
-      <tr><th scope="row">French, 1835</th><td>11</td><td>0.20% / 1.48%</td><td>0.11% / 1.18%</td></tr>
-      <tr><th scope="row">French/German volume, 1881</th><td>11</td><td>0.40% / 1.03%</td><td>0.66% / 1.30%</td></tr>
-      <tr><th scope="row">Latin, 1708</th><td>11</td><td>8.47% / 9.40%</td><td>9.18% / 9.83%</td></tr>
-      <tr><th scope="row">Pages without a table label, pooled</th><td>33</td><td>2.84% / 3.75%</td><td>3.14% / 3.91%</td></tr>
-      <tr><th scope="row">Table-labeled pages, pooled</th><td>7</td><td>56.36% / 56.85%</td><td>57.82% / 58.31%</td></tr>
-      <tr><th scope="row">All slice pages, pooled</th><td>40</td><td>12.63% / 13.35%</td><td>13.14% / 13.75%</td></tr>
-      </tbody></table></div>
-      <p>The readers tied on all-page reading CER. The paired 95% interval for Sol minus Hydrogen ran from −1.47 to +0.23 percentage points. The table labels mark outlines, and the reference omits the cell text. Both readers recovered 99.59% of the scored words on those pages. Almost every counted edit there came from extra output.</p>
-      <div class="scroll" tabindex="0" role="region" aria-label="Published FineBooks leaderboard character error rates"><table>
-      <caption>Published FineBooks baselines on 2,165 pages</caption>
-      <thead><tr><th scope="col">Reader</th><th scope="col">Reading CER, all pages</th><th scope="col">Diplomatic CER, finished pages</th></tr></thead>
-      <tbody>
-      <tr><th scope="row">Chandra-OCR-2</th><td>2.13%</td><td>9.30%</td></tr>
-      <tr><th scope="row">PaddleOCR-VL-1.8</th><td>2.36%</td><td>12.05%</td></tr>
-      <tr><th scope="row">Kraken / PP-OCRv6 Medium</th><td>3.38%</td><td>4.05%</td></tr>
-      </tbody></table></div>
-      <p class="note">Character error rate (CER) counts edits per character of body text. Reading CER folds case and letterforms such as long s and ligatures. Diplomatic CER preserves those distinctions. The published baseline covers a different mix of pages. <a href="https://huggingface.co/datasets/finebooks/bhl-impact-gt">FineBooks BHL dataset</a> · <a href="https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/RESULTS.md">FineBooks leaderboard</a></p>
-    </article>
-  </section>
 </main>
 <footer id="methodology" aria-labelledby="method-title">
   <div class="wrap">
@@ -608,7 +511,7 @@ const tableUI = (columns, rows, {className = "", label = "Results", sort, onSort
     }
     th.scope = "col";
     if (key && onSort) {
-      th.setAttribute("aria-sort", sort.key === key ? sort.direction : "none");
+      th.setAttribute("aria-sort", sort?.key === key ? sort.direction : "none");
       const button = node("button", title);
       button.type = "button";
       button.dataset.sort = key;
@@ -805,74 +708,6 @@ const loopColumns = [
 
 
 const corpus = data.public_corpus;
-if (corpus.extension_coverage?.length) {
-  showTable("extension-coverage-table", [
-    ["Stratum", row => row.stratum], ["Language", row => row.language], ["Script", row => row.script],
-    ["Period", row => row.era], ["Document type", row => row.kind], ["Pages", row => number(row.pages), true],
-  ], corpus.extension_coverage, {label: "Public OCR extension coverage"});
-  get("extension-coverage").hidden = false;
-}
-if (corpus.extension_scores?.length) {
-  showTable("extension-scores-table", [
-    ["Stratum", row => row.stratum], ["Reader", row => row.reader], ["Setting", row => row.setting],
-    ["Pages with text", row => `${number(row.with_text)} of ${number(row.pages)}`, true],
-    ["NES", row => `${(100 * row.nes).toFixed(2)}%`, true],
-    ["Characters read", row => `${number(row.chars_read)} of ${number(row.truth_chars)}`, true],
-    ["Search terms found", row => row.terms ? `${number(row.terms_found)} of ${number(row.terms)}` : "—", true],
-  ], corpus.extension_scores, {label: "Public OCR extension scores"});
-  get("extension-scores").hidden = false;
-}
-const strata = Object.entries(corpus.strata);
-for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) {
-  const collections = strata.filter(([, row]) => row.group === group);
-  const pages = collections.reduce((sum, [, row]) => sum + row.pages, 0);
-  get(`inventory-${suffix}-title`).textContent += ` · ${number(pages)} pages`;
-  get(`inventory-${suffix}`).append(...collections.map(([sid, row]) => {
-    const card = node("div", null, "collection");
-    card.dataset.stratum = sid;
-    card.append(node("strong", `${sid} · ${row.title}`), node("small", `${row.script} · ${row.pages} pages`));
-    return card;
-  }));
-}
-const hydrogen = corpus.hydrogen;
-if (hydrogen?.pages) {
-  const points = n => (n > 0 ? "+" : "") + number(100 * n, 2);
-  const comparison = (row, name, pages) =>
-    `Against ${name}, the difference was ${points(row.delta)} points on ${row.n} matched pages of ${pages} (95% interval ${points(row.lo)} to ${points(row.hi)}, p = ${row.p.toFixed(4)}).`;
-  get("hydrogen-measurement").hidden = false;
-  get("hydrogen-result").textContent =
-    `${hydrogen.read} of ${hydrogen.pages} pages finished. Text similarity was ${pct(100 * hydrogen.strict_nes, 2)} across all pages and ${pct(100 * hydrogen.answered_nes, 2)} on finished pages. ` +
-    comparison(hydrogen.paired_vs_38_on_440, "Gemini 3.8 Flash", corpus.reference_pages) + " " +
-    comparison(hydrogen.paired_vs_37_on_895, "Gemini 3.7 Flash", corpus.pages);
-}
-const matrixRows = [...corpus.open_sweep, ...corpus.references];
-function scoreCell(score, title) {
-  if (score == null) return dash;
-  const shade = score < .55 ? "low" : score < .78 ? "mid" : "high";
-  const cell = node("span", ratioPct(score));
-  cell.title = title + " · " + ratioPct(score);
-  cell.dataset.score = `var(--${shade})`;
-  return cell;
-}
-tabs("strata-tabs", "heatmap", [["all", `All ${strata.length} Collections`], ["Latin", "Latin Scripts"],
-  ["Non-Latin", "Non-Latin Scripts"]], key => {
-  showTable("heatmap", [
-    ["Model", row => row.mode === "reference" ? row.name + " · earlier test" : row.name],
-    ...strata.filter(([, row]) => key === "all" || row.group === key).map(([id, row]) =>
-      [[id, row.title], model => scoreCell(model.strata[id], row.title), true]),
-    [`All ${corpus.pages} pages`, row => scoreCell(row.nes, "All published collection pages"), true],
-    [`Earlier ${corpus.reference_pages}-page test`, row => scoreCell(row.original,
-      row.pages && row.pages < corpus.reference_pages ? `Subset of ${row.pages} earlier test pages` : "Earlier test pages"), true],
-    ["Pages finished", row => fraction(row.answered, row.pages), true],
-    ["GPU minutes", row => number(row.gpu_minutes), true],
-  ], matrixRows, {className: "matrix", label: "Reading accuracy by historical collection",
-    divider: (_, index) => index === corpus.open_sweep.length});
-  disclosureCount(get("matrix-summary"), matrixRows.length, "models");
-});
-function drawPublicAccuracy() {
-  barChart("public-plot", corpus.open_sweep.slice(0, 15), "Reading accuracy (%)",
-    accuracySeries(row => 100 * row.nes, row => row.mode === "open" ? "gpu" : "cloud"), accuracyRange);
-}
 
 const methods = data.methodology;
 get("gpu-method").textContent = `When there’s no cloud service price, we multiply the recorded GPU hours for 1,000 pages by an assumed ${dollars(methods.gpu_usd_per_hour)} per GPU-hour. That represents an A100-class Google Colab session at about 12 compute units (time credits) an hour at $0.10 per unit, or a comparable L40S rental. The estimate has a one-cent minimum.`;
@@ -899,6 +734,7 @@ if (overlap.overlap_895 != null) {
 const worldEra = corpus.world_era;
 let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelected = null;
 let weMetric = "cloud";
+let weSort = {key: "id", direction: "ascending"};
 const weEraStops = [
   {id: "all", label: "All eras", full: "All eras (Medieval – Present)"},
   {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
@@ -1495,10 +1331,9 @@ function renderWorldMap() {
       if (!tip) return;
       const rect = wrap.getBoundingClientRect();
       tip.replaceChildren();
-      tip.append(node("strong", `${item.id} · ${item.languages} (${item.script})`));
+      tip.append(node("strong", `${item.languages} · ${item.script} · ${item.id}`));
       tip.append(node("div", `${item.medium_label} · ${item.period_detail} · ${item.pages ? number(item.pages) + " pages" : "Open gap"}`, "we-tip-meta"));
-      tip.append(node("div", wePlacementLabel(item), "we-tip-meta"));
-      if (item.place_basis) tip.append(node("div", `Basis: ${item.place_basis}`, "we-tip-meta"));
+      tip.append(node("div", item.place, "we-tip-meta"));
       if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})`));
       if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})`));
       if (!item.best_cloud && !item.best_local) tip.append(node("div", item.pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
@@ -1527,37 +1362,11 @@ function syncCollectionTablesWithSelection() {
   const selItem = weSelected ? (worldEra.items || []).find(i => i.id === weSelected) : null;
   if (banner && bannerTxt) {
     if (selItem) {
-      bannerTxt.textContent = `Filtered to ${selItem.id} — ${selItem.languages} (${selItem.script}, ${selItem.medium_label}, ${selItem.period_detail}) · ${wePlacementLabel(selItem)}${selItem.place_basis ? ` · Basis: ${selItem.place_basis}` : ""}`;
+      bannerTxt.textContent = `Filtered to ${selItem.id} — ${selItem.languages} · ${selItem.script} · ${selItem.place}`;
       banner.hidden = false;
     } else {
       banner.hidden = true;
     }
-  }
-  // Filter extension coverage & extension scores tables to the selected stratum when active
-  if (corpus.extension_coverage?.length) {
-    const covRows = weSelected ? corpus.extension_coverage.filter(r => r.stratum === weSelected) : corpus.extension_coverage;
-    showTable("extension-coverage-table", [
-      ["Stratum", row => row.stratum], ["Language", row => row.language], ["Script", row => row.script],
-      ["Period", row => row.era], ["Document type", row => row.kind], ["Pages", row => number(row.pages), true],
-    ], covRows, {label: "Public OCR extension coverage"});
-    get("extension-coverage").hidden = !covRows.length;
-  }
-  if (corpus.extension_scores?.length) {
-    const scoreRows = weSelected ? corpus.extension_scores.filter(r => r.stratum === weSelected) : corpus.extension_scores;
-    showTable("extension-scores-table", [
-      ["Stratum", row => row.stratum], ["Reader", row => row.reader], ["Setting", row => row.setting],
-      ["Pages with text", row => `${number(row.with_text)} of ${number(row.pages)}`, true],
-      ["NES", row => `${(100 * row.nes).toFixed(2)}%`, true],
-      ["Characters read", row => `${number(row.chars_read)} of ${number(row.truth_chars)}`, true],
-      ["Search terms found", row => row.terms ? `${number(row.terms_found)} of ${number(row.terms)}` : "—", true],
-    ], scoreRows, {label: "Public OCR extension scores"});
-    get("extension-scores").hidden = !scoreRows.length;
-  }
-  // Highlight matching card in the 15-collection inventory
-  for (const card of document.querySelectorAll(".collection[data-stratum]")) {
-    const sid = card.dataset.stratum;
-    card.classList.toggle("is-hit", Boolean(weSelected && sid === weSelected));
-    card.classList.toggle("is-dim", Boolean(weSelected && sid !== weSelected));
   }
 }
 
@@ -1660,18 +1469,55 @@ function renderWorldEra() {
     countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${scope}.`;
   }
   const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
-  showTable("world-era-table", [
-    ["Stratum", row => row.id],
-    ["Medium", row => node("span", row.medium_label, "we-med " + row.medium)],
-    ["Placement", row => wePlacementLabel(row)],
-    ["Script / language", row => `${row.script} (${row.languages})`],
-    ["Era", row => row.period_detail],
-    ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],
-    ["Best cloud / frontier", row => fmtPick(row.best_cloud)],
-    ["Best local / open", row => fmtPick(row.best_local)],
-    ["Cloud − local", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true],
-    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict)],
-  ], filtered, {label: "Global scripts, eras, and media performance comparison"});
+  const rowDetails = row => {
+    const details = node("details", null, "we-row-details");
+    details.append(node("summary", "Details"));
+    const body = node("div", null, "we-row-evidence");
+    const placement = row.place_precision ? `${row.place_precision.replaceAll("_", " ")} · ` : "";
+    body.append(node("p", `${row.place}. ${placement}${row.place_basis}`));
+    body.append(node("p", `Coordinates: ${row.lat.toFixed(4)}, ${row.lon.toFixed(4)} · Cohort: ${row.corpus === "frozen_895" ? "Frozen 895" : "Extension"}${row.parent_stratum ? ` · Parent stratum: ${row.parent_stratum}` : ""}`));
+    body.append(node("p", `Score scope: ${row.score_scope === "parent_stratum" ? `parent stratum aggregate (${row.parent_stratum})` : row.score_scope === "page_level" ? "exact page-level mean where committed pages were available" : "this stratum"}.`));
+    for (const [label, scores] of [["Cloud / frontier readers", row.score_details?.cloud], ["Local / open readers", row.score_details?.local]]) {
+      const p = node("p");
+      p.append(node("strong", label + ": "));
+      p.append(document.createTextNode(scores?.length ? scores.map(score => `${score.reader} ${score.nes.toFixed(1)}%${score.scope === "parent_stratum" ? " (parent aggregate)" : ""}`).join(" · ") : "No scored reader"));
+      body.append(p);
+    }
+    details.append(body);
+    return details;
+  };
+  const columns = [
+    ["Stratum", row => row.id, false, "id"],
+    ["Language", row => row.languages, false, "languages"],
+    ["Script", row => row.script, false, "script"],
+    ["Medium", row => node("span", row.medium_label, "we-med " + row.medium), false, "medium_label"],
+    ["Location", row => row.place, false, "place"],
+    ["Era", row => row.period_detail, false, "period_detail"],
+    ["Pages", row => row.pages ? number(row.pages) : "Open gap", true, "pages"],
+    ["Best cloud", row => fmtPick(row.best_cloud), false, "best_cloud"],
+    ["Best local", row => fmtPick(row.best_local), false, "best_local"],
+    ["Gap", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true, "cloud_local_gap"],
+    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict), false, "verdict"],
+    ["Details", row => rowDetails(row), false, "details"],
+  ];
+  const sortValue = (row, key) => {
+    if (key === "best_cloud") return row.best_cloud?.nes ?? null;
+    if (key === "best_local") return row.best_local?.nes ?? null;
+    if (key === "cloud_local_gap") return row.cloud_local_gap ?? null;
+    if (key === "details") return row.id;
+    return row[key] ?? null;
+  };
+  const sorted = [...filtered].sort((a, b) => {
+    const av = sortValue(a, weSort.key), bv = sortValue(b, weSort.key);
+    const am = av == null || av === "", bm = bv == null || bv === "";
+    if (am || bm) return am === bm ? 0 : am ? 1 : -1;
+    const cmp = typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv), undefined, {numeric: true});
+    return weSort.direction === "ascending" ? cmp : -cmp;
+  });
+  showTable("world-era-table", columns, sorted, {
+    label: "Global scripts, eras, and media performance comparison", sort: weSort,
+    onSort: key => { weSort = {key, direction: weSort.key === key && weSort.direction === "ascending" ? "descending" : "ascending"}; renderWorldEra(); },
+  });
 }
 if (get("world-era-era-filter")) {
   get("world-era-era-filter").addEventListener("change", event => { weEra = event.target.value; weSelected = null; renderWorldEra(); });
@@ -1697,7 +1543,6 @@ if (get("world-era-era-filter")) {
 
 function redrawCharts() {
   renderWorldEra();
-  drawPublicAccuracy();
 }
 
 const theme = get("theme");

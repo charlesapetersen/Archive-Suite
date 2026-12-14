@@ -160,8 +160,23 @@ OUT_PUBLIC_PAGE = HERE / "public" / "index.html"
 PUBLIC_TEMPLATE = HERE / "public" / "template.html"
 OUT_PUBLIC_GLOBAL = HERE / "public" / "global.html"
 PUBLIC_GLOBAL_TEMPLATE = HERE / "public" / "global-template.html"
+OUT_PUBLIC_COLLECTIONS = HERE / "public" / "collections.html"
+PUBLIC_COLLECTIONS_TEMPLATE = HERE / "public" / "collections-template.html"
 OUT_PUBLIC_APPENDIX = HERE / "public" / "appendix.html"
 PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
+
+# The frozen manifest remains L1–L9 and N1–N6. These are presentation-only loci for
+# the global breadth study; their page totals are audited against the two manifests.
+WORLD_ERA_SPLIT_PARENTS = {
+    "L2a": "L2", "L2b": "L2", "L3a": "L3", "L3b": "L3",
+    "L5a": "L5", "L5b": "L5", "L5c": "L5", "E2a": "E2", "E2b": "E2",
+    "E4a": "E4", "E4b": "E4",
+}
+WORLD_ERA_SPLIT_PAGES = {
+    "L2a": 60, "L2b": 20, "L3a": 78, "L3b": 2,
+    "L5a": 51, "L5b": 26, "L5c": 3, "E2a": 20, "E2b": 20,
+    "E4a": 20, "E4b": 20,
+}
 
 
 def table_after(md, heading, nth=0):
@@ -2136,10 +2151,14 @@ def build_world_era(built: dict) -> dict:
     # Captured extension strata read page counts, languages, eras, and kinds live from extension_coverage.
     catalogue = {
         "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
-        "L2": ("west_europe_americas", "1750_1900", "1700–1850", "Latin", "English", "Handwritten manuscripts", "frozen_895", ""),
-        "L3": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
+        "L2a": ("west_europe_americas", "1750_1900", "1776–1798", "Latin", "English", "English handwriting", "frozen_895", "Washington Papers pages from Mount Vernon / Virginia; score inherited from parent stratum L2 unless an exact page-level route is available."),
+        "L2b": ("west_europe_americas", "1750_1900", "1760–1832", "Latin", "English", "English handwriting", "frozen_895", "Bentham manuscript pages from London; score inherited from parent stratum L2 unless an exact page-level route is available."),
+        "L3a": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "English", "English typescripts", "frozen_895", "United States typescript pages; score inherited from parent stratum L3 unless an exact page-level route is available."),
+        "L3b": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "French", "French typescripts", "frozen_895", "French TAPUS pages; score inherited from parent stratum L3 unless an exact page-level route is available."),
         "L4": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English / European", "Ledgers, forms & tables", "frozen_895", "Flat-text NES does not score table cell alignment."),
-        "L5": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Dutch & Romance", "Medieval archival hands", "frozen_895", ""),
+        "L5a": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Spanish / Castilian", "Castilian handwriting", "frozen_895", "Castilian archival-hand pages from Castile, Spain; score inherited from parent stratum L5 unless an exact page-level route is available."),
+        "L5b": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Portuguese", "Portuguese handwriting", "frozen_895", "iForal pages from Portugal; score inherited from parent stratum L5 unless an exact page-level route is available."),
+        "L5c": ("west_europe_americas", "1500_1750", "1500–1700", "Latin", "Dutch", "Dutch VOC handwriting", "frozen_895", "VOC pages from the Netherlands; score inherited from parent stratum L5 unless an exact page-level route is available."),
         "L6": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Kurrent)", "German", "Kurrent & secretary hands", "frozen_895", ""),
         "L7": ("west_europe_americas", "pre1500", "Pre-1600", "Latin", "Latin & vernaculars", "Medieval charters", "frozen_895", ""),
         "L8": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Fraktur)", "German / European", "Early print & Fraktur", "frozen_895", ""),
@@ -2151,9 +2170,11 @@ def build_world_era(built: dict) -> dict:
         "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
         "E1": ("west_europe_americas", "1500_1750", "1623", "Latin", "English", "Early Modern letterpress (long s)", "extension", ""),
-        "E2": ("west_europe_americas", "1750_1900", "1792–1818", "Latin", "English", "18th–19th c. letterpress books", "extension", ""),
+        "E2a": ("west_europe_americas", "1750_1900", "1818", "Latin", "English", "English print", "extension", "Shelley, London 1818; score inherited from parent stratum E2 unless an exact page-level route is available."),
+        "E2b": ("west_europe_americas", "1750_1900", "1792", "Latin", "English", "English print", "extension", "Wollstonecraft, Boston 1792; score inherited from parent stratum E2 unless an exact page-level route is available."),
         "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
-        "E4": ("west_europe_americas", "1750_1900", "1789–1904", "Latin", "French & Italian", "Printed pamphlets, journals & novels", "extension", ""),
+        "E4a": ("west_europe_americas", "1750_1900", "1789 / 1904", "Latin", "French", "French print", "extension", "Paris pages from 1789 and 1904; score inherited from parent stratum E4 unless an exact page-level route is available."),
+        "E4b": ("west_europe_americas", "1750_1900", "1881", "Latin", "Italian", "Italian print", "extension", "Vigoni, Milan 1881; score inherited from parent stratum E4 unless an exact page-level route is available."),
         "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", ""),
         "E6": ("mena", "1900_present", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
         "E7": ("central_eastern_europe", "1750_1900", "1893–1908", "Cyrillic", "Russian", "Pre-reform printed books & pamphlets", "extension", ""),
@@ -2262,13 +2283,88 @@ def build_world_era(built: dict) -> dict:
         else:
             cloud_by_stratum.setdefault(sid, []).append((score, reader))
 
+    # Some committed page-level CSVs contain all pages for a split parent. Use an
+    # exact mean for a sub-locus only when every page in that locus is present;
+    # otherwise the parent aggregate remains the honest score.
+    manifest_pages = {}
+    for manifest_path in (PUBLIC / "manifest.jsonl", PUBLIC / "manifest-ext-v1.jsonl"):
+        if not manifest_path.exists():
+            continue
+        for line in manifest_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            sid = row.get("stratum")
+            if sid in WORLD_ERA_SPLIT_PARENTS.values():
+                page_id = str(row.get("page_id") or "").replace("/", "_")
+                key = f"{row.get('source')}__{page_id}"
+                manifest_pages[key] = row
+
+    split_page_scores = {}
+    score_files = (
+        (PUBLIC / "routes-pages.csv", "cloud"),
+        (PUBLIC / "open-sweep-20261019-pages.csv", "local"),
+        (PUBLIC / "farmshare-pages.csv", "local"),
+    )
+    for score_path, panel_kind in score_files:
+        if not score_path.exists():
+            continue
+        with score_path.open(newline="") as fh:
+            for row in csv.DictReader(fh):
+                parent = row.get("stratum")
+                if parent not in set(WORLD_ERA_SPLIT_PARENTS.values()):
+                    continue
+                page = row.get("page") or ""
+                manifest_row = manifest_pages.get(page)
+                if not manifest_row:
+                    continue
+                source = manifest_row.get("source")
+                collection = manifest_row.get("collection", "")
+                split_id = None
+                if parent == "L2":
+                    split_id = "L2a" if source == "btp" else "L2b" if source == "bentham" else None
+                elif parent == "L3":
+                    split_id = "L3a" if source == "btp" else "L3b" if source == "tapus" else None
+                elif parent == "L5":
+                    split_id = {"castilian": "L5a", "iforal": "L5b", "voc": "L5c"}.get(source)
+                elif parent == "E2":
+                    split_id = "E2a" if "Shelley" in collection else "E2b" if "Wollstonecraft" in collection else None
+                elif parent == "E4":
+                    split_id = "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
+                try:
+                    score = float(row.get("nes"))
+                except (TypeError, ValueError):
+                    continue
+                if split_id:
+                    route = row.get("route") or "unknown"
+                    split_page_scores.setdefault((split_id, panel_kind, route), []).append(score)
+
+    exact_scores = {}
+    open_routes = (pub.get("open_sweep") or {}).get("routes") or {}
+    route_names = {
+        "gemini3.8-flash": "Gemini 3.8 Flash",
+        "qwen3-vl-235b": "Qwen3-VL 235B",
+        "apple-vision": "Apple Vision",
+    }
+    for (sid, panel_kind, route), scores in split_page_scores.items():
+        if len(scores) != WORLD_ERA_SPLIT_PAGES.get(sid):
+            continue
+        if route in open_routes:
+            reader = open_routes[route].get("name") or route
+        else:
+            reader = route_names.get(route, route)
+        exact_scores.setdefault(sid, {"cloud": [], "local": []})[panel_kind].append({
+            "nes": round(100 * sum(scores) / len(scores), 2), "reader": reader,
+            "scope": "page_level",
+        })
+
     # Country ISO-2 mapping for each stratum's primary historical geography (drives the interactive world map).
     stratum_countries = {
         "L1": ["GB", "IE", "US", "CA"],
-        "L2": ["GB", "IE", "US"],
-        "L3": ["US", "GB", "CA"],
+        "L2a": ["US"], "L2b": ["GB"],
+        "L3a": ["US"], "L3b": ["FR"],
         "L4": ["US", "GB", "CA", "DE", "FR"],
-        "L5": ["NL", "BE", "FR", "ES", "PT", "IT"],
+        "L5a": ["ES"], "L5b": ["PT"], "L5c": ["NL"],
         "L6": ["DE", "AT", "CH"],
         "L7": ["GB", "FR", "DE", "AT", "CH", "NL", "BE", "IT", "ES", "PT"],
         "L8": ["DE", "AT", "CH", "GB", "FR", "NL"],
@@ -2280,9 +2376,9 @@ def build_world_era(built: dict) -> dict:
         "N5": ["CN", "TW"],
         "N6": ["IN", "NP"],
         "E1": ["GB"],
-        "E2": ["GB", "US"],
+        "E2a": ["GB"], "E2b": ["US"],
         "E3": ["US"],
-        "E4": ["FR", "IT"],
+        "E4a": ["FR"], "E4b": ["IT"],
         "E5": ["DE", "AT", "CH"],
         "E6": ["EG", "LB", "SY", "IQ", "MA", "TN"],
         "E7": ["RU", "UA", "BY"],
@@ -2368,11 +2464,11 @@ def build_world_era(built: dict) -> dict:
     ]
     medium_labels = {m["id"]: m["label"] for m in media}
     stratum_medium = {
-        "L1": "handwriting", "L2": "handwriting", "L3": "typescript", "L4": "ledger_form",
-        "L5": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
+        "L1": "handwriting", "L2a": "handwriting", "L2b": "handwriting", "L3a": "typescript", "L3b": "typescript", "L4": "ledger_form",
+        "L5a": "handwriting", "L5b": "handwriting", "L5c": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
         "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
         "N5": "print", "N6": "print",
-        "E1": "print", "E2": "print", "E3": "typescript", "E4": "print", "E5": "print",
+        "E1": "print", "E2a": "print", "E2b": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
         "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper",
         "L10": "print", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
@@ -2387,7 +2483,10 @@ def build_world_era(built: dict) -> dict:
     frozen_strata = pub.get("strata") or {}
     items = []
     for sid, (region, era, period_detail, script, languages, kind, default_corpus, note) in catalogue.items():
-        if sid in frozen_strata:
+        if sid in WORLD_ERA_SPLIT_PAGES:
+            pages = WORLD_ERA_SPLIT_PAGES[sid]
+            corpus = "frozen_895" if sid.startswith(("L2", "L3", "L5")) else "extension"
+        elif sid in frozen_strata:
             pages = int(frozen_strata[sid].get("pages") or 0)
             corpus = "frozen_895"
         elif sid in ext_cov_by_stratum:
@@ -2398,10 +2497,21 @@ def build_world_era(built: dict) -> dict:
             pages = 0
             corpus = default_corpus
 
-        best_cloud_pair = max(cloud_by_stratum.get(sid, []), key=lambda x: x[0], default=None)
-        best_local_pair = max(local_by_stratum.get(sid, []), key=lambda x: x[0], default=None)
-        best_cloud = {"nes": best_cloud_pair[0], "reader": best_cloud_pair[1]} if best_cloud_pair else None
-        best_local = {"nes": best_local_pair[0], "reader": best_local_pair[1]} if best_local_pair else None
+        parent = WORLD_ERA_SPLIT_PARENTS.get(sid)
+        inherited_scope = "parent_stratum" if parent else "stratum"
+        cloud_details = [
+            {"nes": score, "reader": reader, "scope": inherited_scope, "parent_stratum": parent}
+            for score, reader in cloud_by_stratum.get(parent or sid, [])
+        ]
+        local_details = [
+            {"nes": score, "reader": reader, "scope": inherited_scope, "parent_stratum": parent}
+            for score, reader in local_by_stratum.get(parent or sid, [])
+        ]
+        if sid in exact_scores:
+            cloud_details.extend(exact_scores[sid]["cloud"])
+            local_details.extend(exact_scores[sid]["local"])
+        best_cloud = max(cloud_details, key=lambda x: x["nes"], default=None)
+        best_local = max(local_details, key=lambda x: x["nes"], default=None)
         gap = round(best_cloud["nes"] - best_local["nes"], 2) if (best_cloud and best_local) else None
 
         if pages == 0:
@@ -2454,6 +2564,9 @@ def build_world_era(built: dict) -> dict:
             "y": my,
             "best_cloud": best_cloud,
             "best_local": best_local,
+            "score_scope": "page_level" if sid in exact_scores else inherited_scope,
+            "score_details": {"cloud": cloud_details, "local": local_details},
+            "parent_stratum": parent,
             "cloud_local_gap": gap,
             "verdict": verdict,
             "note": note,
@@ -2865,10 +2978,12 @@ def main():
     public_payload = public_export.build_public_payload(built)
     public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
     public_global = public_export.render_public_page(PUBLIC_GLOBAL_TEMPLATE.read_text(), public_payload)
+    public_collections = public_export.render_public_page(PUBLIC_COLLECTIONS_TEMPLATE.read_text(), public_payload)
     public_appendix = public_export.render_public_page(PUBLIC_APPENDIX_TEMPLATE.read_text(), public_payload)
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,
                OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page,
-               OUT_PUBLIC_GLOBAL: public_global, OUT_PUBLIC_APPENDIX: public_appendix}
+               OUT_PUBLIC_GLOBAL: public_global, OUT_PUBLIC_COLLECTIONS: public_collections,
+               OUT_PUBLIC_APPENDIX: public_appendix}
 
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if check:

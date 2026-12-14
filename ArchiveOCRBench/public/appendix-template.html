@@ -320,12 +320,13 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="mast-brand">
       <span class="mast-kicker">ArchiveOCRBench · Appendix</span>
       <h1><a class="wordmark" href="index.html">ArchiveOCRBench</a></h1>
-      <p class="mast-subtitle">Broadsheets, script specialists, document sorting, single-hand training &amp; dating</p>
+      <p class="mast-subtitle">Specialized studies and external benchmark retests</p>
     </div>
     <div class="mast-actions">
       <nav class="mast-nav" aria-label="ArchiveOCRBench studies">
         <a href="index.html">Reading-Room Photos</a>
         <a href="global.html">Global Scripts &amp; Eras</a>
+        <a href="collections.html">15-Collection Comparison</a>
         <a href="appendix.html" aria-current="page">Appendix</a>
         <a href="#methodology">Methodology</a>
       </nav>
@@ -335,13 +336,13 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 </header>
 <main class="page-wrap" id="overview" tabindex="-1">
   <section class="study-header" aria-labelledby="appendix-title">
-    <span class="study-kicker">Appendix · Specialized Methodological Studies</span>
-    <h2 class="study-title" id="appendix-title">Broadsheet Newspapers, Script Specialists, Sorting, Single-Hand Training &amp; Dating</h2>
-    <p class="study-deck">Focused sub-studies on published historical benchmarks supporting Studies I and II.</p>
+    <span class="study-kicker">Appendix · Specialized Studies &amp; External Retests</span>
+    <h2 class="study-title" id="appendix-title">Specialized Studies, External Benchmarks &amp; Method Notes</h2>
+    <p class="study-deck">Focused evaluations that support the main studies without crowding the global breadth reading project.</p>
     <div class="abstract">
       <span class="abstract-kicker">Scope</span>
-      <p>This appendix collects five specialized evaluations conducted on published historical benchmarks: multi-column broadsheet reading order (NewsBench), script-specific HTR models and automatic language detection, document-boundary sorting on public collections (CIA CREST, Lincoln Papers, TABME++), training a local reader from human corrections on a single 19th-century diary, and automated dating of published historical documents.</p>
-      <div class="companion-note"><strong>Main studies:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="global.html">Study II: Global Scripts, Eras &amp; Media</a></div>
+      <p>This appendix collects specialized evaluations conducted on published historical benchmarks: NewsBench broadsheets, script-specific readers and language detection, document sorting, training from corrections, automated dating, and three external retests with their own samples and scoring rules (ICDAR Medieval Handwriting, KITAB-Bench Arabic OCR and Layout, and FineBooks BHL printed books).</p>
+      <div class="companion-note"><strong>Main studies:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="global.html">Study II: Global Scripts &amp; Eras</a> · <a href="collections.html">Study III: 15-Collection Comparison</a></div>
     </div>
     <nav class="jump-links" aria-label="Appendix sections">
       <a href="#newspapers">A. Broadsheet newspapers</a>
@@ -350,6 +351,9 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <a href="#teaching">D. Teaching from corrections</a>
       <a href="#single-hand">E. Single-hand training</a>
       <a href="#published-dating">F. Dating published documents</a>
+      <a href="#external-medieval">G. ICDAR retest</a>
+      <a href="#external-kitab">H. KITAB-Bench retest</a>
+      <a href="#external-finebooks">I. FineBooks retest</a>
     </nav>
   </section>
   <noscript><p class="note">Enable JavaScript to use the charts and tables.</p></noscript>
@@ -405,7 +409,55 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <details><summary>Show published dating table</summary><div id="public-date-table"></div></details>
       </article>
     </section>
-
+    <section class="chapter" id="external-medieval" aria-labelledby="external-medieval-title">
+      <div class="section-heading"><h2 id="external-medieval-title">ICDAR Medieval Handwriting Retest</h2><p>An external sample with its own line-crop task and character-error scoring.</p></div>
+      <article class="card">
+        <p>Two subscription readers transcribed supplied line crops from 40 Latin, Occitan, and Czech test pages. These results sit outside the 895-page corpus and its accuracy charts.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="ICDAR character error rates"><table>
+          <caption>Character error rate on supplied line crops</caption>
+          <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published Kraken / CATMuS 1.6</th><th scope="col">Published on-time winner</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Latin</th><td>14</td><td>29.00%</td><td>40.61%</td><td>9.30%</td><td>PERO 7.71%</td></tr>
+            <tr><th scope="row">Occitan</th><td>13</td><td>19.34%</td><td>12.09%</td><td>7.92%</td><td>École nationale des chartes 5.01%</td></tr>
+            <tr><th scope="row">Czech</th><td>13</td><td>17.23%</td><td>20.37%</td><td>25.92%</td><td>PERO 10.27%</td></tr>
+            <tr><th scope="row">All slice pages</th><td>40</td><td>22.80%</td><td>26.83%</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">The published scores cover whole competition tasks; this retest uses a sample and groups each page’s line crops into one numbered sheet. <a href="https://cmmhwr26.inria.fr/results/">Competition results</a> · <a href="https://doi.org/10.5281/zenodo.19884972">Open test deposit</a></p>
+      </article>
+    </section>
+    <section class="chapter" id="external-kitab" aria-labelledby="external-kitab-title">
+      <div class="section-heading"><h2 id="external-kitab-title">KITAB-Bench Arabic OCR &amp; Layout Retest</h2><p>External Arabic transcription and region-detection measurements.</p></div>
+      <article class="card">
+        <p>Two subscription readers worked on 40 released Arabic pages: 10 HistoricalBooks, 10 Hindawi, and 20 BCE-Arabic-v1 pages selected for tables and charts.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="KITAB-Bench transcription scores"><table>
+          <caption>Character error rate on full pages, lower is better</caption>
+          <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published GPT-4o</th><th scope="col">Published Gemini 2.0 Flash</th></tr></thead>
+          <tbody><tr><th scope="row">HistoricalBooks</th><td>10</td><td>3.75%</td><td>1.68%</td><td>41%</td><td>5%</td></tr><tr><th scope="row">Hindawi</th><td>10</td><td>1.15%</td><td>61.37%</td><td>34%</td><td>1%</td></tr></tbody>
+        </table></div>
+        <p>Hydrogen returned six copyright-related refusals on Hindawi. On the four pages both routes transcribed, Sol scored 1.89% character error and Hydrogen scored 1.21%.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="KITAB-Bench layout scores"><table>
+          <caption>Region detection on BCE-Arabic-v1 pages, higher is better</caption>
+          <thead><tr><th scope="col">Reader</th><th scope="col">mAP at 50% overlap</th><th scope="col">mAP at 50–95% overlap</th></tr></thead>
+          <tbody><tr><th scope="row">GPT-6.2 Sol Low</th><td>70.98%</td><td>51.59%</td></tr><tr><th scope="row">Gemini 4 Hydrogen Low</th><td>62.69%</td><td>38.04%</td></tr><tr><th scope="row">Published RT-DETR</th><td>75.0%</td><td>56.6%</td></tr><tr><th scope="row">Published Surya</th><td>50.6%</td><td>38.1%</td></tr></tbody>
+        </table></div>
+        <p class="note">Character error rate counts edits per reference character after Arabic normalization. Mean average precision combines the accuracy and coverage of region labels and boxes. <a href="https://aclanthology.org/2025.findings-acl.1135/">KITAB-Bench paper</a></p>
+      </article>
+    </section>
+    <section class="chapter" id="external-finebooks" aria-labelledby="external-finebooks-title">
+      <div class="section-heading"><h2 id="external-finebooks-title">FineBooks BHL Printed-Book OCR Retest</h2><p>An external printed-book sample, separate from the frozen 895-page comparison.</p></div>
+      <article class="card">
+        <p>GPT-6.2 Sol Low and Gemini 4 Hydrogen Low transcribed the same 40 natural-history pages from four volumes published between 1708 and 1913. FineBooks pairs Biodiversity Heritage Library scans with IMPACT’s expert-corrected text.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="FineBooks retest character error rates"><table>
+          <caption>Reading CER / diplomatic CER on the 40-page retest, lower is better</caption>
+          <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th></tr></thead>
+          <tbody><tr><th scope="row">French, 1835</th><td>11</td><td>0.20% / 1.48%</td><td>0.11% / 1.18%</td></tr><tr><th scope="row">French/German volume, 1881</th><td>11</td><td>0.40% / 1.03%</td><td>0.66% / 1.30%</td></tr><tr><th scope="row">Latin, 1708</th><td>11</td><td>8.47% / 9.40%</td><td>9.18% / 9.83%</td></tr><tr><th scope="row">Pages without a table label, pooled</th><td>33</td><td>2.84% / 3.75%</td><td>3.14% / 3.91%</td></tr><tr><th scope="row">Table-labeled pages, pooled</th><td>7</td><td>56.36% / 56.85%</td><td>57.82% / 58.31%</td></tr><tr><th scope="row">All slice pages, pooled</th><td>40</td><td>12.63% / 13.35%</td><td>13.14% / 13.75%</td></tr></tbody>
+        </table></div>
+        <p>The readers tied on all-page reading CER. The paired 95% interval for Sol minus Hydrogen ran from −1.47 to +0.23 percentage points.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Published FineBooks leaderboard character error rates"><table><caption>Published FineBooks baselines on 2,165 pages</caption><thead><tr><th scope="col">Reader</th><th scope="col">Reading CER, all pages</th><th scope="col">Diplomatic CER, finished pages</th></tr></thead><tbody><tr><th scope="row">Chandra-OCR-2</th><td>2.13%</td><td>9.30%</td></tr><tr><th scope="row">PaddleOCR-VL-1.8</th><td>2.36%</td><td>12.05%</td></tr><tr><th scope="row">Kraken / PP-OCRv6 Medium</th><td>3.38%</td><td>4.05%</td></tr></tbody></table></div>
+        <p class="note">Reading CER folds case and letterforms such as long s and ligatures; diplomatic CER preserves those distinctions. <a href="https://huggingface.co/datasets/finebooks/bhl-impact-gt">FineBooks BHL dataset</a> · <a href="https://github.com/finebooks/bhl-ocr-eval/blob/board-2026-12-03/RESULTS.md">FineBooks leaderboard</a></p>
+      </article>
+    </section>
 
 </main>
 <footer id="methodology" aria-labelledby="method-title">

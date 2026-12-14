@@ -426,7 +426,11 @@ def export_world_era(world_era):
     def clean_pick(pick):
         if not pick:
             return None
-        return {"nes": pick["nes"], "reader": sanitize_route_name(sanitize_text(pick["reader"]))}
+        return {"nes": pick["nes"], "reader": sanitize_route_name(sanitize_text(pick["reader"])),
+                **select(pick, "scope", "parent_stratum")}
+    def clean_detail(detail):
+        return {"nes": detail["nes"], "reader": sanitize_route_name(sanitize_text(detail["reader"])),
+                **select(detail, "scope", "parent_stratum")}
     return {
         "regions": [{"id": r["id"], "label": sanitize_text(r["label"])} for r in world_era.get("regions", [])],
         "eras": [{"id": e["id"], "label": sanitize_text(e["label"])} for e in world_era.get("eras", [])],
@@ -458,6 +462,12 @@ def export_world_era(world_era):
                 "y": item.get("y"),
                 "best_cloud": clean_pick(item.get("best_cloud")),
                 "best_local": clean_pick(item.get("best_local")),
+                "score_scope": item.get("score_scope") or "stratum",
+                "score_details": {
+                    "cloud": [clean_detail(row) for row in (item.get("score_details") or {}).get("cloud", [])],
+                    "local": [clean_detail(row) for row in (item.get("score_details") or {}).get("local", [])],
+                },
+                "parent_stratum": item.get("parent_stratum"),
                 "cloud_local_gap": item.get("cloud_local_gap"),
                 "verdict": item["verdict"],
                 "note": sanitize_text(item.get("note") or ""),

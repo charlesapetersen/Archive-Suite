@@ -62,6 +62,9 @@ class PublicPageTests(unittest.TestCase):
         cls.global_html = (HERE / "public" / "global.html").read_text()
         cls.global_parsed = PublicHTML(cls.global_html)
         cls.global_public = json.loads("".join(cls.global_parsed.json_chunks))
+        cls.collections_html = (HERE / "public" / "collections.html").read_text()
+        cls.collections_parsed = PublicHTML(cls.collections_html)
+        cls.collections_public = json.loads("".join(cls.collections_parsed.json_chunks))
         cls.appendix_html = (HERE / "public" / "appendix.html").read_text()
         cls.appendix_parsed = PublicHTML(cls.appendix_html)
         cls.appendix_public = json.loads("".join(cls.appendix_parsed.json_chunks))
@@ -81,9 +84,11 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(self.global_parsed.external_assets, [])
         self.assertEqual(self.appendix_parsed.external_assets, [])
         self.assertEqual(self.global_public, self.public)
+        self.assertEqual(self.collections_public, self.public)
         self.assertEqual(self.appendix_public, self.public)
         self.assertIn("Chart.js v4.4.1", self.html)
         self.assertIn("Chart.js v4.4.1", self.global_html)
+        self.assertIn("Chart.js v4.4.1", self.collections_html)
         self.assertIn("Chart.js v4.4.1", self.appendix_html)
         self.assertEqual(self.html.count("data:font/woff2;base64,"), 3)
         for family in ("Bitter", '"Source Sans 3"', '"JetBrains Mono"'):
@@ -100,7 +105,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "language": "Japanese", "script": "Japanese", "era": "19th century",
              "kind": "print", "pages": 12},
         ])
-        self.assertIn("hidden", self.global_parsed.by_id["extension-coverage"][1])
+        self.assertIn("hidden", self.collections_parsed.by_id["extension-coverage"][1])
 
     def test_extension_scores_export_only_summary_figures(self):
         public = {"strata": {}, "extension_scores": [
@@ -112,7 +117,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
              "nes": 0.0029, "chars_read": 61, "truth_chars": 15347, "terms_found": 0, "terms": 4},
         ])
-        self.assertIn("hidden", self.global_parsed.by_id["extension-scores"][1])
+        self.assertIn("hidden", self.collections_parsed.by_id["extension-scores"][1])
 
     def test_canonical_routes_and_exact_chart_scores_and_prices(self):
         prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
@@ -183,9 +188,10 @@ class PublicPageTests(unittest.TestCase):
                 self.assertFalse(row["price_estimated"])
 
     def test_benchmark_panes_have_separate_named_tabs_and_shared_methods(self):
-        # Three scholarly companion pages: Study I (index.html), Study II (global.html), and Appendix (appendix.html).
+        # Four scholarly companion pages: the two focused studies, the collection comparison, and the appendix.
         for label, html, parsed in (("index.html", self.html, self.parsed),
                                     ("global.html", self.global_html, self.global_parsed),
+                                    ("collections.html", self.collections_html, self.collections_parsed),
                                     ("appendix.html", self.appendix_html, self.appendix_parsed)):
             with self.subTest(page=label):
                 self.assertNotIn('class="kpis"', html)
@@ -194,11 +200,16 @@ class PublicPageTests(unittest.TestCase):
                 self.assertIn("Methodology &amp; Honest Limitations", html)
                 self.assertNotRegex(html, r"Strict NES|Answered-only NES|Cluster-only weights")
         self.assertIn('href="global.html"', self.html)
+        self.assertIn('href="collections.html"', self.html)
         self.assertIn('href="appendix.html"', self.html)
         self.assertIn('href="index.html"', self.global_html)
+        self.assertIn('href="collections.html"', self.global_html)
         self.assertIn('href="appendix.html"', self.global_html)
         self.assertIn('href="index.html"', self.appendix_html)
         self.assertIn('href="global.html"', self.appendix_html)
+        self.assertIn('href="collections.html"', self.appendix_html)
+        self.assertIn('href="global.html"', self.collections_html)
+        self.assertIn('href="appendix.html"', self.collections_html)
         self.assertNotIn("checked", self.parsed.by_id["show-lower"][1])
         world_era = self.global_public["public_corpus"]["world_era"]
         self.assertIsNotNone(world_era)
@@ -648,6 +659,43 @@ class PublicPageTests(unittest.TestCase):
                 self.assertIn("svg.setAttribute(\"viewBox\", `${weZoom.x.toFixed(2)}", page)
                 self.assertIn("weZoom.markers = []", page)
 
+    def test_focused_public_pages_and_progressive_disclosure(self):
+        self.assertNotIn('id="collections"', self.global_html)
+        self.assertNotIn('id="collection-scores"', self.global_html)
+        for section in ("external-medieval", "external-kitab", "external-finebooks"):
+            self.assertNotIn(f'id="{section}"', self.global_html)
+            self.assertIn(f'id="{section}"', self.appendix_html)
+        self.assertIn('id="collections"', self.collections_html)
+        self.assertIn('id="collection-scores"', self.collections_html)
+        self.assertIn("fifteen frozen historical collections", self.collections_html)
+        self.assertNotIn("top 15 collections", self.collections_html.lower())
+        self.assertIn("Cartographic &amp; provenance notes", self.global_html)
+        self.assertIn(".we-row-details", self.global_html)
+        self.assertIn('node("details", null, "we-row-details")', self.global_html)
+        self.assertIn('details.append(node("summary", "Details"))', self.global_html)
+        self.assertNotIn("Basis:", self.global_html)
+        self.assertIn('"score_details"', self.global_html)
+
+    def test_global_table_is_split_and_sortable(self):
+        for heading in ("Language", "Script", "Medium", "Location", "Era", "Pages", "Best cloud", "Best local", "Gap", "Details"):
+            self.assertIn(f'"{heading}"', self.global_html)
+        self.assertIn('onSort: key =>', self.global_html)
+        self.assertIn('aria-sort', self.global_html)
+        self.assertNotIn("Script / language", self.global_html)
+
+    def test_split_strata_keep_frozen_totals_and_audited_scope(self):
+        items = {row["id"]: row for row in self.global_public["public_corpus"]["world_era"]["items"]}
+        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L3b": 2, "L5a": 51, "L5b": 26,
+                    "L5c": 3, "E2a": 20, "E2b": 20, "E4a": 20, "E4b": 20}
+        self.assertEqual({key: items[key]["pages"] for key in expected}, expected)
+        self.assertFalse(set(expected) & {"L2", "L3", "L5", "E2", "E4"})
+        for sid in expected:
+            self.assertEqual(items[sid]["parent_stratum"], sid[:2])
+            self.assertTrue(items[sid]["place"])
+            self.assertTrue(items[sid]["place_basis"])
+            self.assertIn("score_scope", items[sid])
+            self.assertIn("score_details", items[sid])
+
     def test_new_model_flows_through_without_allowlist(self):
         original = copy.deepcopy(self.internal)
         future_id = "future-whole-page-2027"
@@ -732,7 +780,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row["parse_failures"] < row["documents"] for row in dating))
 
     def test_no_private_labels_wave_tags_or_images_in_html(self):
-        for label, html in (("index.html", self.html), ("global.html", self.global_html), ("appendix.html", self.appendix_html)):
+        for label, html in (("index.html", self.html), ("global.html", self.global_html),
+                            ("collections.html", self.collections_html), ("appendix.html", self.appendix_html)):
             for marker in PRIVATE_MARKERS:
                 with self.subTest(page=label, marker=marker):
                     self.assertNotIn(marker, html.casefold())
