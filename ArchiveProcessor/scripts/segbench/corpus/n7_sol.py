@@ -103,14 +103,28 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+N31_PROMPT = """This is a full page from a 1920 historical book printed in Kannada.
+Transcribe the main text in reading order, including in-body headings, verse, footnotes and quotations
+in whatever language is printed. Omit running headers, page numbers and decorative rules. Keep the
+original spelling, punctuation and Kannada numerals. Rejoin words split by a printed line break
+within the page and retain partial words at the page edges. Use [illegible] for unreadable words.
+Do not translate, modernise or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
-           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT}
+           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
+           'N31': N31_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort',
             'N29': 'Malayalam body text and footnotes prompt, low effort',
-            'N30': 'Odia body text and footnotes prompt, low effort'}
+            'N30': 'Odia body text and footnotes prompt, low effort',
+            'N31': 'Kannada body text and quotations prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
@@ -245,7 +259,7 @@ if __name__ == '__main__':
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
-                                 'N22', 'N23', 'N25', 'N27', 'N28', 'N29', 'N30'),
+                                 'N22', 'N23', 'N25', 'N27', 'N28', 'N29', 'N30', 'N31'),
                         default='N7')
     parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()

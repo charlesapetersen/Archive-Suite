@@ -1207,3 +1207,32 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N30 
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n30-odia-print-freeze--2026-12-14) ·
 [Measurement card](ext-n30-gpt-6.2-sol.md).
+
+### N31 — Kannada print, 1920
+
+The draw uses 40 pages from the second edition of V. B. Alur’s
+*Karnataka Gatavaibhava*. The title page names Alur as author and publisher
+and gives Dharwad and 1920. The Osmania University Digital Library scan
+reached Wikimedia Commons via the Internet Archive. Commons marks it public
+domain. The validated Kannada Wikisource transcriptions carry CC BY-SA 4.0.
+[Scan and rights](https://commons.wikimedia.org/w/index.php?title=File:ಕರ್ನಾಟಕ_ಗತವೈಭವ.djvu&oldid=1104200223) ·
+[Kannada Wikisource index](https://kn.wikisource.org/wiki/ಪರಿವಿಡಿ:ಕರ್ನಾಟಕ_ಗತವೈಭವ.djvu) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+Place the original Commons DjVu as `karnataka.djvu` and the pinned
+Kannada Wikisource snapshot as `kn.parquet` in the scratch source directory.
+The generator verifies both inputs and renders full 1,098 × 1,600 pages.
+The freeze used Homebrew’s DjVuLibre 3.5.30 bottle and Pillow 12.1.1.
+Both hashes and the exact one-based scan and reference page numbers are in the manifest.
+[Pinned Wikisource snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/resolve/c4212543644de27c08779061f1b5bbc79715477a/kn.parquet).
+
+```bash
+scratch=/tmp/w52-newstratum3-stage
+python3 ArchiveProcessor/scripts/segbench/corpus/n31_kannada_print.py \
+  --source "$scratch/source" --output "$scratch/pages" --manifest "$scratch/n31-draw.jsonl"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N31 --stage-root "$scratch"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N31 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n31-kannada-print-freeze--2026-12-14) ·
+[Measurement card](ext-n31-gpt-6.2-sol.md).

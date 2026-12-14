@@ -40396,6 +40396,14 @@
     "pages": 40
    },
    {
+    "stratum": "N31",
+    "language": "Kannada",
+    "script": "Knda",
+    "era": "1920",
+    "kind": "Book print",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -40929,6 +40937,19 @@
     "word_f1": 0.7600714192794031,
     "chars_read": 37296,
     "truth_chars": 38750,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N31",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Kannada body text and quotations prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9688557306281134,
+    "word_f1": 0.8616642556051041,
+    "chars_read": 48039,
+    "truth_chars": 47950,
     "terms_found": 0,
     "terms": 0
    },
@@ -58259,18 +58280,52 @@
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
      "note": "Forty pages of the sixth edition of Kathalahari, printed at the Dutta Press in Cuttack. Validated Odia Wikisource references cover body text, verse and printed footnotes."
+    },
+    {
+     "id": "N31",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1920",
+     "script": "Kannada",
+     "languages": "Kannada",
+     "kind": "Printed history",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "IN"
+     ],
+     "place": "Dharwad, Karnataka, India",
+     "place_precision": "provenance",
+     "place_basis": "The second edition\u2019s title page (DjVu leaf 6, Wikimedia Commons revision 1104200223) identifies V. B. Alur as author and publisher in Dharwad in 1920. Coordinates are the city point in GeoNames record 1272818.",
+     "lon": 75.00778,
+     "lat": 15.46005,
+     "x": 673.88,
+     "y": 201.21,
+     "best_cloud": {
+      "nes": 96.89,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty pages of V. B. Alur\u2019s Karnataka Gatavaibhava, published in Dharwad. Validated Kannada Wikisource references preserve historical spelling and quotations in the printed language."
     }
    ],
    "summary": {
-    "captured_strata": 53,
-    "captured_pages": 2415,
+    "captured_strata": 54,
+    "captured_pages": 2455,
     "frozen_pages": 895,
-    "extension_pages": 1520,
+    "extension_pages": 1560,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 14,
-    "awaiting_local": 23
+    "awaiting_local": 24
    }
   }
  },

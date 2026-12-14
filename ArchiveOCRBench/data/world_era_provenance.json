@@ -378,6 +378,13 @@
       "place": "Cuttack, Odisha, India",
       "precision": "provenance",
       "basis": "The 1927 title page of Kathalahari (PDF page 2, Wikimedia Commons revision 1122797328) names H. M. Dutta at the Dutta Press, Cuttack. Coordinates are the city point in GeoNames record 1273780."
+    },
+    "N31": {
+      "lon": 75.00778,
+      "lat": 15.46005,
+      "place": "Dharwad, Karnataka, India",
+      "precision": "provenance",
+      "basis": "The second edition’s title page (DjVu leaf 6, Wikimedia Commons revision 1104200223) identifies V. B. Alur as author and publisher in Dharwad in 1920. Coordinates are the city point in GeoNames record 1272818."
     }
   }
 }
