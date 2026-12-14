@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n11-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N11",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9775145906468559,
+   "word_f1": 0.9602153878279894,
+   "chars_read": 26229,
+   "truth_chars": 31238,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 9.1265,
+  "total_min": 6.6,
+  "output_tokens": 17402
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "hitadip-011",
+    "ok": true,
+    "chars": 349,
+    "nes": 0.9896907216494846,
+    "word_f1": 0.9710144927536232,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-014",
+    "ok": true,
+    "chars": 504,
+    "nes": 0.9632829373650108,
+    "word_f1": 0.9531914893617022,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-015",
+    "ok": true,
+    "chars": 441,
+    "nes": 0.9583333333333334,
+    "word_f1": 0.9555555555555556,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-018",
+    "ok": true,
+    "chars": 458,
+    "nes": 0.9797979797979798,
+    "word_f1": 0.967741935483871,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-019",
+    "ok": true,
+    "chars": 472,
+    "nes": 0.963855421686747,
+    "word_f1": 0.9368421052631579,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-022",
+    "ok": true,
+    "chars": 474,
+    "nes": 0.9975062344139651,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-023",
+    "ok": true,
+    "chars": 536,
+    "nes": 0.9502164502164502,
+    "word_f1": 0.9196428571428571,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-026",
+    "ok": true,
+    "chars": 403,
+    "nes": 0.9913294797687862,
+    "word_f1": 0.9893617021276596,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-027",
+    "ok": true,
+    "chars": 499,
+    "nes": 0.9741784037558685,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-030",
+    "ok": true,
+    "chars": 502,
+    "nes": 0.9908045977011495,
+    "word_f1": 0.963302752293578,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-031",
+    "ok": true,
+    "chars": 437,
+    "nes": 0.9747191011235955,
+    "word_f1": 0.9753086419753086,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-034",
+    "ok": true,
+    "chars": 510,
+    "nes": 0.9566265060240964,
+    "word_f1": 0.9354838709677419,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-035",
+    "ok": true,
+    "chars": 421,
+    "nes": 0.9643835616438357,
+    "word_f1": 0.9735449735449735,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-038",
+    "ok": true,
+    "chars": 461,
+    "nes": 0.9681372549019608,
+    "word_f1": 0.967032967032967,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-039",
+    "ok": true,
+    "chars": 470,
+    "nes": 0.9692307692307692,
+    "word_f1": 0.989247311827957,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-042",
+    "ok": true,
+    "chars": 457,
+    "nes": 0.9790575916230366,
+    "word_f1": 0.9888888888888889,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-043",
+    "ok": true,
+    "chars": 446,
+    "nes": 0.9973333333333333,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-046",
+    "ok": true,
+    "chars": 457,
+    "nes": 0.9925,
+    "word_f1": 0.9803921568627451,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-047",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.981859410430839,
+    "word_f1": 0.957345971563981,
+    "terms": 0
+   },
+   {
+    "page": "hitadip-049",
+    "ok": true,
+    "chars": 360,
+    "nes": 0.9710610932475884,
+    "word_f1": 0.9615384615384616,
+    "terms": 0
+   },
+   {
+    "page": "katha-005",
+    "ok": true,
+    "chars": 546,
+    "nes": 0.9416058394160584,
+    "word_f1": 0.9513513513513514,
+    "terms": 0
+   },
+   {
+    "page": "katha-011",
+    "ok": true,
+    "chars": 663,
+    "nes": 0.9887218045112782,
+    "word_f1": 0.9618320610687023,
+    "terms": 0
+   },
+   {
+    "page": "katha-018",
+    "ok": true,
+    "chars": 900,
+    "nes": 0.9886845827439887,
+    "word_f1": 0.9644970414201184,
+    "terms": 0
+   },
+   {
+    "page": "katha-024",
+    "ok": true,
+    "chars": 800,
+    "nes": 0.988673139158576,
+    "word_f1": 0.9639344262295082,
+    "terms": 0
+   },
+   {
+    "page": "katha-031",
+    "ok": true,
+    "chars": 913,
+    "nes": 0.9924357034795764,
+    "word_f1": 0.968944099378882,
+    "terms": 0
+   },
+   {
+    "page": "katha-037",
+    "ok": true,
+    "chars": 841,
+    "nes": 0.9758308157099698,
+    "word_f1": 0.9529411764705882,
+    "terms": 0
+   },
+   {
+    "page": "katha-044",
+    "ok": true,
+    "chars": 883,
+    "nes": 0.9893778452200304,
+    "word_f1": 0.963855421686747,
+    "terms": 0
+   },
+   {
+    "page": "katha-051",
+    "ok": true,
+    "chars": 945,
+    "nes": 0.9882697947214076,
+    "word_f1": 0.9560117302052786,
+    "terms": 0
+   },
+   {
+    "page": "katha-057",
+    "ok": true,
+    "chars": 911,
+    "nes": 0.9774774774774775,
+    "word_f1": 0.9206349206349206,
+    "terms": 0
+   },
+   {
+    "page": "katha-064",
+    "ok": true,
+    "chars": 971,
+    "nes": 0.9631147540983607,
+    "word_f1": 0.9518413597733711,
+    "terms": 0
+   },
+   {
+    "page": "katha-070",
+    "ok": true,
+    "chars": 861,
+    "nes": 0.96,
+    "word_f1": 0.9544072948328267,
+    "terms": 0
+   },
+   {
+    "page": "katha-077",
+    "ok": true,
+    "chars": 850,
+    "nes": 0.9785932721712538,
+    "word_f1": 0.9353846153846154,
+    "terms": 0
+   },
+   {
+    "page": "katha-083",
+    "ok": true,
+    "chars": 775,
+    "nes": 0.9735537190082645,
+    "word_f1": 0.9261744966442953,
+    "terms": 0
+   },
+   {
+    "page": "katha-090",
+    "ok": true,
+    "chars": 929,
+    "nes": 0.9772079772079773,
+    "word_f1": 0.9461077844311377,
+    "terms": 0
+   },
+   {
+    "page": "katha-097",
+    "ok": true,
+    "chars": 756,
+    "nes": 0.9884488448844885,
+    "word_f1": 0.9801324503311258,
+    "terms": 0
+   },
+   {
+    "page": "katha-103",
+    "ok": true,
+    "chars": 849,
+    "nes": 0.9747634069400631,
+    "word_f1": 0.9146757679180887,
+    "terms": 0
+   },
+   {
+    "page": "katha-110",
+    "ok": true,
+    "chars": 932,
+    "nes": 0.9856733524355301,
+    "word_f1": 0.9565217391304348,
+    "terms": 0
+   },
+   {
+    "page": "katha-116",
+    "ok": true,
+    "chars": 920,
+    "nes": 0.9910979228486647,
+    "word_f1": 0.9811320754716981,
+    "terms": 0
+   },
+   {
+    "page": "katha-123",
+    "ok": true,
+    "chars": 964,
+    "nes": 0.9783236994219653,
+    "word_f1": 0.9244712990936556,
+    "terms": 0
+   },
+   {
+    "page": "katha-130",
+    "ok": true,
+    "chars": 816,
+    "nes": 0.9848254931714719,
+    "word_f1": 0.9483282674772037,
+    "terms": 0
+   }
+  ]
+ }
+}
