@@ -14,9 +14,9 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - The Advanced tab writes the two facing-page settings. The ownership table at `cbc4b0388` omits them, so the source check in `scripts/test-settings-tabs.sh` fails. (queued: W50.beta2-proc-facing-settings)
 
-## OPEN (2026-12-14) — Shared settings labels
+## FIXED (2026-12-14) — Shared settings labels
 
-- The settings-layer test at `cbc4b0388` reports five Processor settings missing from the shared vocabulary used by Reader and Notes. These cover vertical text, original spelling, printed notes, printed navigation and table export. Both label checks in `scripts/test-settings-layers.sh` fail. (queued: W50.beta2-settings-vocabulary)
+- Reader and Notes now display Processor's settings labels for vertical text, original spelling, printed notes, printed contents and indexes, and CSV export in collection settings records. The settings-layer contract checks every catalog key and its displayed wording. (accepted: fixed by W50.beta2-settings-vocabulary)
 
 ## FIXED (2026-12-14) — The iOS release archive required development provisioning
 
