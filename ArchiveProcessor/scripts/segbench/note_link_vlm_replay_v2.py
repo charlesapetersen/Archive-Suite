@@ -56,7 +56,7 @@ DEFAULT_DPI = 300.0
 LINK_MATCH_TOL_PT = 0.001
 # Thin superscript '1' and narrow symbols ('*', '†') can measure 1.4-1.9 pt wide at 300 DPI
 # while remaining >= 2.5 pt tall (10.4 px), clearly separated from 4x4 px dust specks.
-V2_MIN_INK_W_PT = 1.2
+V2_MIN_INK_W_PT = common.V2_MIN_INK_W_PT
 MLX_CLEAR_CACHE_INTERVAL = 16
 DEFAULT_BM_GAP_Y_MARGIN = 0.04
 DEFAULT_UNLINKED_LINE_Y_PAD = 1.0

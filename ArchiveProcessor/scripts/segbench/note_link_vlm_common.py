@@ -39,6 +39,7 @@ MAX_GLYPH_W_PT = 18.0
 MAX_GLYPH_H_PT = 14.0
 MIN_GLYPH_W_PT = 2.0
 MIN_GLYPH_H_PT = 2.5
+V2_MIN_INK_W_PT = 1.2
 
 VALID_SYMBOLS = ("*", "†", "‡", "§")
 

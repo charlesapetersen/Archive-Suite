@@ -41,6 +41,7 @@ import tempfile
 import time
 from typing import Any, Callable, Iterable, Sequence
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
@@ -1747,6 +1748,108 @@ def _bipartite_min_cost_match(
     return matched
 
 
+def _box_center(box: Sequence[float]) -> tuple[float, float]:
+    return ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+
+
+def _ink_components(mask: np.ndarray) -> Iterable[tuple[int, int, int, int, int]]:
+    """Yield exclusive bounds and pixel count for each 8-connected foreground component."""
+    remaining = set(zip(*np.nonzero(mask)))
+    while remaining:
+        seed = remaining.pop()
+        stack = [seed]
+        top = bottom = seed[0]
+        left = right = seed[1]
+        count = 0
+        while stack:
+            y, x = stack.pop()
+            top, bottom = min(top, y), max(bottom, y)
+            left, right = min(left, x), max(right, x)
+            count += 1
+            for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+                neighbor = (y + dy, x + dx)
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    stack.append(neighbor)
+        yield int(left), int(top), int(right) + 1, int(bottom) + 1, count
+
+
+def snap_consensus_ink_box(
+    gray: Image.Image,
+    label: str,
+    box_a: Sequence[float],
+    box_b: Sequence[float],
+    *,
+    dpi: float = 300.0,
+    max_w_pt: float = common.MAX_GLYPH_W_PT,
+    max_h_pt: float = common.MAX_GLYPH_H_PT,
+    min_w_pt: float = common.MIN_GLYPH_W_PT,
+    min_h_pt: float = common.MIN_GLYPH_H_PT,
+) -> tuple[list[int] | None, str]:
+    """Find a tight ink component near a same-label, at-most-3-pt teacher pair.
+
+    Teacher widths do not define the search area. Multi-digit numbers require
+    one aligned component per digit. Ambiguous and clipped ink is left for review.
+    """
+    if not math.isfinite(dpi) or dpi <= 0:
+        raise ValueError("dpi must be finite and positive")
+    pixels_per_pt = dpi / 72.0
+    radius = 3.0 * pixels_per_pt
+    a, b = _box_center(box_a), _box_center(box_b)
+    if math.dist(a, b) > radius:
+        return None, "centers_over_3pt"
+    center = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    cx, cy = center
+    pad_x = (max_w_pt / 2 + 4) * pixels_per_pt
+    pad_y = (max_h_pt / 2 + 4) * pixels_per_pt
+    left, top = max(0, math.floor(cx - pad_x)), max(0, math.floor(cy - pad_y))
+    right = min(gray.width, math.ceil(cx + pad_x))
+    bottom = min(gray.height, math.ceil(cy + pad_y))
+    window = np.asarray(gray.crop((left, top, right, bottom)).convert("L"))
+    if not window.size:
+        return None, "ink_missing"
+    bg = float(np.percentile(window, 90))
+    probe = window[max(0, math.floor(cy - top - radius)) : math.ceil(cy - top + radius),
+                   max(0, math.floor(cx - left - radius)) : math.ceil(cx - left + radius)]
+    if probe.size < 3 or bg - float(np.partition(probe.ravel(), 2)[2]) < 22:
+        return None, "ink_missing"
+    threshold = max(min(common._otsu_threshold(window), bg - 18),
+                    min(common._otsu_threshold(probe), bg - max(24, 0.14 * bg)))
+    min_w = min_w_pt * pixels_per_pt
+    min_h = min_h_pt * pixels_per_pt
+    max_w = max_w_pt * pixels_per_pt
+    max_h = max_h_pt * pixels_per_pt
+    digits = len(label) if label.isascii() and label.isdecimal() else 1
+    components = sorted(
+        (x0 + left, y0 + top, x1 + left, y1 + top)
+        for x0, y0, x1, y1, count in _ink_components(window <= threshold)
+        if 0 < x0 < x1 < window.shape[1] and 0 < y0 < y1 < window.shape[0]
+        and min_w <= x1 - x0 <= max_w and min_h <= y1 - y0 <= max_h and count >= 6
+    )
+    groups = {(component,) for component in components}
+    for _ in range(1, digits):
+        groups = {
+            (*group, other)
+            for group in groups for other in components
+            if 0 <= other[0] - group[-1][2] <= 1.7 * pixels_per_pt
+            and abs(other[3] - group[0][3]) <= 1.4 * pixels_per_pt
+            and 0.65 <= (other[3] - other[1]) / (group[0][3] - group[0][1]) <= 1.55
+            and other[2] - group[0][0] <= max_w
+        }
+    candidates = set()
+    for group in groups:
+        box = (group[0][0], min(c[1] for c in group), group[-1][2], max(c[3] for c in group))
+        distance = math.dist(center, _box_center(box))
+        if distance <= radius and box[3] - box[1] <= max_h:
+            candidates.add((distance, box))
+    ranked = sorted(candidates)
+    if not ranked:
+        return None, "no_complete_component_near_center"
+    if len(ranked) > 1 and ranked[1][0] - ranked[0][0] <= 0.35 * pixels_per_pt:
+        return None, "ambiguous_components"
+    return list(ranked[0][1]), "ink_component"
+
+
 def reconcile_teacher_boxes(
     img: Image.Image,
     teacher_a_boxes: Sequence[dict[str, Any]],
@@ -1764,10 +1867,13 @@ def reconcile_teacher_boxes(
     max_h_pt: float = common.MAX_GLYPH_H_PT,
     min_w_pt: float = common.MIN_GLYPH_W_PT,
     min_h_pt: float = common.MIN_GLYPH_H_PT,
+    snap_to_component: bool = False,
 ) -> dict[str, Any]:
     """Reconcile dual-teacher boxes, enforce 3-way hard-negative consensus, tighten onto printed ink,
     convert to PDF points, and enforce strict glyph size bounds (`<= 18.0 x 14.0 pt`).
     """
+    if snap_to_component and not require_dual_teacher:
+        raise ValueError("Component snapping requires two independent teachers")
     gray = img if img.mode == "L" else img.convert("L")
     img_size = gray.size
     has_geom = to_pdf is not None and crop_bounds is not None and scan_size is not None
@@ -1839,6 +1945,22 @@ def reconcile_teacher_boxes(
             "details": {"count_a": len(norm_a), "count_b": len(norm_b)},
         }
 
+    # Crop geometry gives the effective DPI when the parent raster was rounded or split.
+    eff_dpi = float(dpi)
+    if has_geom:
+        assert to_pdf is not None and scan_size is not None
+        page_w_pt = math.hypot(float(to_pdf[0]), float(to_pdf[1]))
+        page_h_pt = math.hypot(float(to_pdf[2]), float(to_pdf[3]))
+        fw = float(frame[2]) - float(frame[0])
+        fh = float(frame[3]) - float(frame[1])
+        if page_w_pt > 0 and page_h_pt > 0 and fw > 0 and fh > 0:
+            dpi_x = (float(scan_size[0]) / fw) * 72.0 / page_w_pt
+            dpi_y = (float(scan_size[1]) / fh) * 72.0 / page_h_pt
+            eff_dpi = 0.5 * (dpi_x + dpi_y)
+
+    pair_limit = float(center_tol_px)
+    if snap_to_component:
+        pair_limit = min(pair_limit, 3.0 * eff_dpi / 72.0)
     edges: list[tuple[int, int, float]] = []
     for i, ma in enumerate(norm_a):
         ba = ma["bbox_2d"]
@@ -1849,7 +1971,7 @@ def reconcile_teacher_boxes(
             bb = mb["bbox_2d"]
             cxb, cyb = 0.5 * (bb[0] + bb[2]), 0.5 * (bb[1] + bb[3])
             dist = math.hypot(cxa - cxb, cya - cyb)
-            if dist <= float(center_tol_px):
+            if dist <= pair_limit:
                 edges.append((i, j, dist))
 
     matched = _bipartite_min_cost_match(len(norm_a), len(norm_b), edges)
@@ -1867,22 +1989,11 @@ def reconcile_teacher_boxes(
             },
         }
 
-    # Effective DPI from PDF geometry when available (defaults to 300.0 DPI).
-    eff_dpi = float(dpi)
-    if has_geom:
-        assert to_pdf is not None and scan_size is not None
-        page_w_pt = math.hypot(float(to_pdf[0]), float(to_pdf[1]))
-        page_h_pt = math.hypot(float(to_pdf[2]), float(to_pdf[3]))
-        fw = float(frame[2]) - float(frame[0])
-        fh = float(frame[3]) - float(frame[1])
-        if page_w_pt > 0 and page_h_pt > 0 and fw > 0 and fh > 0:
-            dpi_x = (float(scan_size[0]) / fw) * 72.0 / page_w_pt
-            dpi_y = (float(scan_size[1]) / fh) * 72.0 / page_h_pt
-            eff_dpi = 0.5 * (dpi_x + dpi_y)
-
     agreed_crop: list[dict[str, Any]] = []
     agreed_pdf: list[dict[str, Any]] = []
     pair_dists: list[float] = []
+    size_limits = dict(max_w_pt=max_w_pt, max_h_pt=max_h_pt,
+                       min_w_pt=min_w_pt, min_h_pt=min_h_pt)
 
     for i, j, dist in matched:
         lbl = norm_a[i]["label"]
@@ -1890,15 +2001,10 @@ def reconcile_teacher_boxes(
         bb = norm_b[j]["bbox_2d"]
         avg_box = [0.5 * (ba[k] + bb[k]) for k in range(4)]
 
-        tight, reason = common.verify_and_tighten_ink_box(
-            avg_box,
-            gray,
-            dpi=eff_dpi,
-            max_w_pt=max_w_pt,
-            max_h_pt=max_h_pt,
-            min_w_pt=min_w_pt,
-            min_h_pt=min_h_pt,
-        )
+        if snap_to_component:
+            tight, reason = snap_consensus_ink_box(gray, lbl, ba, bb, dpi=eff_dpi, **size_limits)
+        else:
+            tight, reason = common.verify_and_tighten_ink_box(avg_box, gray, dpi=eff_dpi, **size_limits)
         if tight is None:
             return {
                 "status": "ink_rejected",
@@ -2516,6 +2622,7 @@ def label_strips(
     out_dir: Path,
     workers: int = 4,
     center_tol_px: float = 14.0,
+    snap_to_component: bool = False,
     hybrid_vision_tier1: bool = False,
     tier1_center_tol_px: float = 10.0,
     agy_model: str = TEACHER_AGY_MODEL,
@@ -2534,6 +2641,8 @@ def label_strips(
     Teacher B (`codex`). All other strips run full dual-teacher (`agy` + `codex`) or 3-way
     (`vision` + `agy` + `codex`) hard-negative consensus.
     """
+    if snap_to_component and hybrid_vision_tier1:
+        raise ValueError("Component snapping requires two independent teachers on every strip")
     pack_root = Path(pack_dir)
     out_root = Path(out_dir)
     ruler_dir = out_root / "ruler_copies"
@@ -2607,6 +2716,8 @@ def label_strips(
                 vision_boxes=row.get("vision_crop_markers"),
                 center_tol_px=center_tol_px,
                 require_dual_teacher=True,
+                snap_to_component=snap_to_component,
+                min_w_pt=common.V2_MIN_INK_W_PT if snap_to_component else common.MIN_GLYPH_W_PT,
                 to_pdf=geom[3] if geom is not None else None,
                 crop_bounds=geom[0] if geom is not None else None,
                 scan_size=geom[1] if geom is not None else None,
@@ -3407,6 +3518,7 @@ def _cmd_label_strips(args: argparse.Namespace) -> int:
         out_dir=Path(args.out),
         workers=args.workers,
         center_tol_px=args.center_tol_px,
+        snap_to_component=args.snap_to_component,
         hybrid_vision_tier1=args.hybrid_vision_tier1,
         tier1_center_tol_px=args.tier1_center_tol_px,
         agy_model=args.agy_model,
@@ -3539,6 +3651,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_lbl.add_argument("--out", required=True, help="Output directory for teacher_cache/, accepted.jsonl, audit_sheets/")
     p_lbl.add_argument("--workers", type=int, default=4)
     p_lbl.add_argument("--center-tol-px", type=float, default=14.0)
+    p_lbl.add_argument("--snap-to-component", action="store_true",
+                       help="Require dual teachers within 3 pt and box the complete ink component")
     p_lbl.add_argument(
         "--hybrid-vision-tier1",
         action="store_true",

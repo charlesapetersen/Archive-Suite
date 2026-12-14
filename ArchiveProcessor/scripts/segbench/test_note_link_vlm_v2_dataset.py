@@ -758,6 +758,37 @@ class GeometryAndShiftedStripTests(unittest.TestCase):
 
 
 class LabelingAndAuditTests(unittest.TestCase):
+    def test_component_snap_uses_ink_edges_and_exact_three_point_gate(self) -> None:
+        img = Image.new("L", (160, 110), 235)
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((70, 38, 76, 59), fill=155)
+        draw.rectangle((81, 39, 91, 59), fill=155)
+        draw.rectangle((97, 55, 120, 85), fill=30)
+        draw.point((80, 36), fill=20)
+        a = {"label": "14", "bbox_2d": [59, 26, 91, 72]}
+        b = {"label": "14", "bbox_2d": [79, 37, 96, 61]}
+        for left, right in ((a, b), (b, a)):
+            with self.subTest(first=left):
+                result = ds.reconcile_teacher_boxes(img, [left], [right], snap_to_component=True, min_w_pt=1.2)
+                self.assertTrue(result["accepted"], result)
+                self.assertEqual(result["crop_px_markers"], [{"label": "14", "bbox_2d": [70, 38, 92, 60]}])
+        outside = dict(b, bbox_2d=[80, 37, 97, 61])
+        result = ds.reconcile_teacher_boxes(img, [a], [outside], snap_to_component=True, min_w_pt=1.2)
+        self.assertFalse(result["accepted"])
+        self.assertEqual(result["reason"], "unmatched_or_label_conflict")
+
+    def test_component_snap_rejects_ambiguous_and_clipped_ink(self) -> None:
+        img = Image.new("L", (120, 95), 252)
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((39, 34, 48, 51), fill=35)
+        draw.rectangle((57, 34, 66, 51), fill=35)
+        near_both = [43, 32, 63, 54]
+        self.assertEqual(ds.snap_consensus_ink_box(img, "1", near_both, near_both), (None, "ambiguous_components"))
+        draw.rectangle((0, 34, 8, 52), fill=35)
+        clipped = [0, 32, 12, 54]
+        self.assertEqual(ds.snap_consensus_ink_box(img, "1", clipped, clipped),
+                         (None, "no_complete_component_near_center"))
+
     def test_draw_pixel_ruler_copy_preserves_clean_source_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

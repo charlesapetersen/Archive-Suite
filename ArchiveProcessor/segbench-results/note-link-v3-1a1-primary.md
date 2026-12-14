@@ -1,5 +1,20 @@
 # Priority 1A-1 · Primary Unified Localizer v3
 
+## Pass 2 replay · Connected-component ink boxes · 2026-12-14 PT
+
+**The pixel check passed for the 3 pt consensus subset. Full scale-up remains open.** The frozen replies contain 38 correctly read marks. Twenty-four same-label pairs meet the 3 pt center limit and produce complete ink boxes in 23 of the 35 positive crops. Inspection of all 24 overlays confirmed that the consensus box landed on the intended mark. The other 14 pairs remain outside the center limit. Whole-crop agreement remains 48/60, including 25 empty pairs.
+
+| Geometry check on the same 24 center-qualified marks | Raw teacher boxes | Teachers snapped independently |
+|---|---:|---:|
+| Both produced a box | 24 | 24 |
+| IoU ≥0.50 | 16 | 23 |
+| Identical boxes | 0 | 22 |
+| Median IoU | 0.690 | 1.000 |
+
+The independent comparison starts each snap at its own teacher's center. The production of a single consensus target starts at the midpoint, so comparing both teachers to that same output would make post-snap agreement automatic. The midpoint gave 21 numbered boxes, two asterisks and one double dagger. No dagger pair met the center limit and no section-sign note reference was present. The replay used the 60 input rows and the pre-reply pixel audit pinned below. [Dec 27 data admission rules](../../execution-plans/colab-dec27-finetune-plan.md#32-strict-contamination--holdout-firewall-repaired-validators--dec-13)
+
+The optional `label-strips --snap-to-component` path pairs matching labels before measuring ink. It applies an adaptive grayscale threshold to a fixed neighborhood around the pair's midpoint at the crop's effective DPI. It selects the nearest complete 8-connected component, or aligned components for a multi-digit label, and returns their exclusive pixel bounds. Ambiguous, clipped and out-of-size components go to review. The v2.0 ink-width floor is 1.2 pt.
+
 ## Pass 2 · Positive-enriched teacher pilot · 2026-12-14 PT
 
 **Scale-up remains inconclusive.** Both teachers agreed with the pixel-reviewed labels on all 60 crops. Their boxes agreed on **23/35 positive crops (65.7%)**, up from 7/12 (58.3%) in Pass 1. The pilot used 60 crops from all 45 eligible training works. The pixel review found printed note references in 35/60 crops, including 34/36 selected to challenge the teachers. [Dec 27 plan](../../execution-plans/colab-dec27-finetune-plan.md#32-strict-contamination--holdout-firewall-repaired-validators--dec-13)
