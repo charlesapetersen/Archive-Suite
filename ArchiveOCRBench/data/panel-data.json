@@ -41202,6 +41202,405 @@
     "terms": 0
    },
    {
+    "stratum": "E1",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.6620556962333941,
+    "word_f1": 0.81577829857127,
+    "chars_read": 166486,
+    "truth_chars": 205324,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.5819431858762061,
+     0.7391035168171913
+    ],
+    "word_f1_ci95": [
+     0.8083728267340572,
+     0.8224454278688376
+    ]
+   },
+   {
+    "stratum": "E2",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9642290010828234,
+    "word_f1": 0.8728953207793136,
+    "chars_read": 38453,
+    "truth_chars": 46336,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.955242997437943,
+     0.9726221609177049
+    ],
+    "word_f1_ci95": [
+     0.8470016683935138,
+     0.8991136223757193
+    ]
+   },
+   {
+    "stratum": "E3",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8709600649015281,
+    "word_f1": 0.8721608449375158,
+    "chars_read": 45173,
+    "truth_chars": 58609,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.8147714140869231,
+     0.9185451907666579
+    ],
+    "word_f1_ci95": [
+     0.83580159940967,
+     0.9060011549475302
+    ]
+   },
+   {
+    "stratum": "E4",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9799633570532948,
+    "word_f1": 0.9161562400512846,
+    "chars_read": 54191,
+    "truth_chars": 64620,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9738746511152996,
+     0.9854122938006229
+    ],
+    "word_f1_ci95": [
+     0.8928627017969226,
+     0.9375600182961055
+    ]
+   },
+   {
+    "stratum": "E5",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9669006141473474,
+    "word_f1": 0.9445209688585583,
+    "chars_read": 94196,
+    "truth_chars": 112519,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9177411443146927,
+     0.9927100211701566
+    ],
+    "word_f1_ci95": [
+     0.8967879707295973,
+     0.970281222297794
+    ]
+   },
+   {
+    "stratum": "E6",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9418684281111627,
+    "word_f1": 0.7850733544796097,
+    "chars_read": 45634,
+    "truth_chars": 56119,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9371392664499781,
+     0.9463147491604065
+    ],
+    "word_f1_ci95": [
+     0.7696675894210934,
+     0.8006561091647415
+    ]
+   },
+   {
+    "stratum": "E7",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9205057600384304,
+    "word_f1": 0.6202631288677958,
+    "chars_read": 60593,
+    "truth_chars": 70369,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9174289311479968,
+     0.9234973287870204
+    ],
+    "word_f1_ci95": [
+     0.6060490845274809,
+     0.6351564252176309
+    ]
+   },
+   {
+    "stratum": "E8",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.16062995744211533,
+    "word_f1": 0.010983349779130767,
+    "chars_read": 23006,
+    "truth_chars": 38482,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.14702800544298927,
+     0.17351491766164806
+    ],
+    "word_f1_ci95": [
+     0.007505032381202051,
+     0.015162712462999748
+    ]
+   },
+   {
+    "stratum": "E9",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.12749552038872927,
+    "word_f1": 0.06273510655610888,
+    "chars_read": 12685,
+    "truth_chars": 72592,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.07064137741811631,
+     0.19284218436221204
+    ],
+    "word_f1_ci95": [
+     0.024050244523328334,
+     0.10856740258204471
+    ]
+   },
+   {
+    "stratum": "E10",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 22,
+    "nes": 0.01321103835147891,
+    "word_f1": 0.04172601727440291,
+    "chars_read": 811,
+    "truth_chars": 15664,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.005510650448789808,
+     0.023661540215014785
+    ],
+    "word_f1_ci95": [
+     0.008857781591893323,
+     0.09254792830046882
+    ]
+   },
+   {
+    "stratum": "L10",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9664015066294948,
+    "word_f1": 0.8605278691973346,
+    "chars_read": 25886,
+    "truth_chars": 30453,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9612517216412316,
+     0.9709939869361863
+    ],
+    "word_f1_ci95": [
+     0.8481360085542908,
+     0.873392297070759
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.5307197885179299,
+    "word_f1": 0.15734126441017512,
+    "chars_read": 42701,
+    "truth_chars": 67400,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.44903603192771346,
+     0.6100440997691154
+    ],
+    "word_f1_ci95": [
+     0.11931772969848584,
+     0.1960888592878769
+    ]
+   },
+   {
+    "stratum": "N9",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 33,
+    "nes": 0.024228162885931787,
+    "word_f1": 0.08879308673527815,
+    "chars_read": 2342,
+    "truth_chars": 14757,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.01768706238349021,
+     0.030758834088118348
+    ],
+    "word_f1_ci95": [
+     0.051294986148466316,
+     0.12993556442282425
+    ]
+   },
+   {
+    "stratum": "N10",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.5209470968640797,
+    "word_f1": 0.09784600140880317,
+    "chars_read": 33657,
+    "truth_chars": 46611,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.5060567515005376,
+     0.5349364026980206
+    ],
+    "word_f1_ci95": [
+     0.08952978315028569,
+     0.10631996000690798
+    ]
+   },
+   {
+    "stratum": "N11",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.2570396790047562,
+    "word_f1": 0.0,
+    "chars_read": 25000,
+    "truth_chars": 31238,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.2510321271763528,
+     0.26272382260250593
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "stratum": "N12",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9694747205216965,
+    "word_f1": 0.9140189924623183,
+    "chars_read": 50818,
+    "truth_chars": 65690,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9630118762853499,
+     0.9743595844087063
+    ],
+    "word_f1_ci95": [
+     0.9066503699535758,
+     0.9212982358514555
+    ]
+   },
+   {
+    "stratum": "N13",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.1334371861320519,
+    "word_f1": 0.004071554832438489,
+    "chars_read": 23639,
+    "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.12992502777753542,
+     0.13671904747659497
+    ],
+    "word_f1_ci95": [
+     0.0030142247536775702,
+     0.00509472671355205
+    ]
+   },
+   {
+    "stratum": "N16",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 38,
+    "nes": 0.07988356491659407,
+    "word_f1": 0.011781674274370981,
+    "chars_read": 6255,
+    "truth_chars": 22881,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.06245252008597624,
+     0.0972401758635705
+    ],
+    "word_f1_ci95": [
+     0.00846257939681187,
+     0.015335326718370876
+    ]
+   },
+   {
+    "stratum": "N27",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.4173455132209747,
+    "word_f1": 0.23096923320971202,
+    "chars_read": 77629,
+    "truth_chars": 124418,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.3755718939959026,
+     0.4595579345959268
+    ],
+    "word_f1_ci95": [
+     0.2175968191332939,
+     0.2438974707464836
+    ]
+   },
+   {
     "stratum": "N7",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Whole scan, panel prompt",
@@ -57354,9 +57753,12 @@
       "nes": 95.66,
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 87.1,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 8.56,
+     "verdict": "local_ready",
      "note": "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."
     },
     {
@@ -57389,9 +57791,12 @@
       "nes": 98.77,
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 98.0,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 0.77,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -57425,9 +57830,12 @@
       "nes": 99.41,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 96.69,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 2.72,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -57541,9 +57949,12 @@
       "nes": 97.33,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 16.06,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 81.27,
+     "verdict": "cloud_leads",
      "note": ""
     },
     {
@@ -57578,9 +57989,12 @@
       "nes": 97.35,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 12.75,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 84.6,
+     "verdict": "cloud_leads",
      "note": ""
     },
     {
@@ -57612,9 +58026,12 @@
       "nes": 83.03,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 1.32,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 81.71,
+     "verdict": "cloud_leads",
      "note": "Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split."
     },
     {
@@ -58069,10 +58486,10 @@
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": {
-      "nes": 44.69,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+      "nes": 52.09,
+      "reader": "Apple Vision"
      },
-     "cloud_local_gap": 46.12,
+     "cloud_local_gap": 38.72,
      "verdict": "cloud_leads",
      "note": "Two editions with proofread Urdu Wikisource references."
     },
@@ -58145,10 +58562,10 @@
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": {
-      "nes": 95.79,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+      "nes": 96.95,
+      "reader": "Apple Vision"
      },
-     "cloud_local_gap": 3.21,
+     "cloud_local_gap": 2.05,
      "verdict": "local_ready",
      "note": "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."
     },
@@ -58185,10 +58602,10 @@
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
      "best_local": {
-      "nes": 2.25,
-      "reader": "LightOnOCR-3 4B (Colab L4)"
+      "nes": 13.34,
+      "reader": "Apple Vision"
      },
-     "cloud_local_gap": 14.33,
+     "cloud_local_gap": 3.24,
      "verdict": "both_struggle",
      "note": "Single-manuscript sample; vowel dots omitted in reference."
     },
@@ -58289,9 +58706,12 @@
       "nes": 98.2,
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 7.99,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 90.21,
+     "verdict": "cloud_leads",
      "note": "One Armenian diaspora edition with proofread Armenian Wikisource references."
     },
     {
@@ -58528,9 +58948,12 @@
       "nes": 89.64,
       "reader": "GPT-6.2 Sol (Codex subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 41.73,
+      "reader": "Apple Vision"
+     },
+     "cloud_local_gap": 47.91,
+     "verdict": "cloud_leads",
      "note": "The reference reads the K\u2019iche\u2019 column first, then the historical Spanish column. The manuscript and transcription are publicly available."
     },
     {
@@ -58813,10 +59236,10 @@
     "frozen_pages": 895,
     "extension_pages": 1760,
     "open_gaps": 0,
-    "local_ready": 14,
-    "cloud_leads": 7,
+    "local_ready": 17,
+    "cloud_leads": 12,
     "both_struggle": 14,
-    "awaiting_local": 24
+    "awaiting_local": 16
    }
   }
  },
