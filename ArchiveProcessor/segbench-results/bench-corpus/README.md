@@ -1342,3 +1342,41 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N34 
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n34-welsh-print-freeze--2026-12-14) ·
 [Measurement card](ext-n34-gpt-6.2-sol.md).
+
+### N26 — Sahidic Coptic print (Cairo, 1919)
+
+Forty pages from Georgy Sobhy’s *Le martyre de Saint Hélias*, issued by
+the Institut français d’archéologie orientale in Cairo in 1919. The
+University of Toronto scan is available from the Internet Archive,
+whose item metadata records the book as out of copyright. The
+references are from the CC BY 4.0 Coptic Scriptorium edition of
+`urn:cts:copticLit:helias.martyrdom.sobhy_ed`, annotated by Lydia
+Bremer-McCollum and Caroline T. Schroeder. The benchmark publishes
+source links, hashes and scores.
+[Scan](https://archive.org/details/lemartyredesaint00sobhuoft) ·
+[Pinned reference release](https://github.com/CopticScriptorium/corpora/tree/6c2acf0ebebf62f40c3834259cf6fd734238e371/helias/helias_TT).
+
+The reference reads the left column first and preserves the original
+letter forms, punctuation, abbreviations and supralinear marks using
+the release's orthographic groups. Folio labels, line and verse numbers
+outside the body, footnotes and printer marks are outside the reference.
+The 40 leaves were spaced evenly among 58 complete pages. The cross-check
+used the older [working transcription](https://github.com/CopticScriptorium/OCR/tree/05fc2691f3cf3e889b630bc63e3a5c24ced63a42/Processed%20OCR/Sobhy_Helias)
+to exclude seven print pages with letter differences. Both versions
+come from the same editorial project.
+
+To reproduce the draw, save the linked PDF as `helias.pdf` and the five
+pinned `helias_martyrdom_part*.tt` files under a scratch directory, then
+run the following from the repository root. The script verifies the scan
+and reference-file SHA-256s and compares the 80 rebuilt asset hashes
+with the manifest.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n26_coptic_print.py \
+  --scan "$scratch/helias.pdf" --source "$scratch" --output "$scratch/pages" \
+  --manifest "$scratch/n26.jsonl" \
+  --frozen ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n26-sahidic-coptic-print-freeze--2026-12-14) ·
+[Measurement card](ext-n26-gpt-6.2-sol.md).

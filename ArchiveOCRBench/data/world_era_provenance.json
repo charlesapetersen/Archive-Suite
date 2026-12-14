@@ -351,6 +351,13 @@
       "precision": "regional_anchor",
       "basis": "The 1927 Pamawas Wosing Kawusanan title page (Wikimedia Commons revision 1014711471) names Solo, also known as Surakarta. The pin represents Java for the two-edition draw, which also includes the 1922 Balé Poestaka edition of Dongeng Kucing Setiwelan (Commons revision 1130014779)."
     },
+    "N26": {
+      "lon": 31.24967,
+      "lat": 30.06263,
+      "place": "Cairo, Egypt",
+      "precision": "provenance",
+      "basis": "The 1919 title page of Georgy Sobhy’s edition (Internet Archive PDF leaf 11) gives Cairo and the Imprimerie de l’Institut français d’archéologie orientale. Coordinates are the Cairo city point in GeoNames record 360630."
+    },
     "N27": {
       "lon": -91.11,
       "lat": 14.94,

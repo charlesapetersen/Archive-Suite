@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_680)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_575)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_720)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_615)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -487,6 +487,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((welsh_sol["pages"], welsh_sol["setting"]),
                          (40, "Welsh body text and headings prompt, low effort"))
         self.assertEqual(welsh["best_cloud"]["nes"], round(100 * welsh_sol["nes"], 2))
+        coptic = next(row for row in world_era["items"] if row["id"] == "N26")
+        self.assertEqual((coptic["pages"], coptic["region"], coptic["era"], coptic["medium"],
+                          coptic["countries"], coptic["place"]),
+                         (40, "mena", "1900_present", "print", ["EG"], "Cairo, Egypt"))
+        coptic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                               if row["stratum"] == "N26")
+        self.assertEqual((coptic_coverage["language"], coptic_coverage["script"], coptic_coverage["pages"]),
+                         ("Sahidic Coptic", "Copt", 40))
+        coptic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "N26" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((coptic_sol["pages"], coptic_sol["with_text"], coptic_sol["setting"]),
+                         (40, 40, "Sahidic Coptic body columns prompt, low effort"))
+        self.assertEqual(coptic["best_cloud"]["nes"], round(100 * coptic_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
