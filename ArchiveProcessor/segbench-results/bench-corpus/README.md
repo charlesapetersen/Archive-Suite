@@ -205,6 +205,31 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e7_wikisource_russian.py "$e7_i
 Combine the E7 draw with the other frozen draw rows before running `sample.py keep-extension` to
 check the reconstructed images and truth against the manifest.
 
+### N8 · Qajar Persian print and handwriting, 1831–1907
+
+N8 contains 18 leaves of *Vaqaye'-e Ettefaqiyeh*, three of *Sharaf*, 18 pages of the 1907 Imperial Press
+edition of *Yek Kalameh*, and one 1831 firman. The three print facsimiles are public domain and the
+firman photograph is CC BY-SA 3.0. The manifest links each of the 40 pages to its validated
+CC BY-SA 4.0 Persian Wikisource revision.
+[N8 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#n8-qajar-persian-freeze--2026-12-13).
+
+The rendered PNGs, original firman JPEG and UTF-8 references are under
+`bench-corpus/extension-v1/kept/N8/` in `~/Library/Caches/ArchiveSuiteRehearsal/`. The original
+facsimiles, pinned wikitext and audit receipts are in `bench-corpus/extension-v1/sources/N8/`.
+
+To reconstruct N8, save the Commons facsimiles from the audit as `vaqaye.pdf`, `sharaf04.pdf`,
+`kalameh.pdf` and `farman.jpg`. Fetch the revision IDs in the manifest using the Persian Wikisource
+MediaWiki API (`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`, with
+`revids`). Save each returned page object with its `title` and single `revisions` entry as
+`<page_id>.wiki.json`. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n8_wikisource_persian.py "$n8_inputs" "$n8_derived"
+```
+
+Combine the N8 draw with the other frozen draw rows before running `sample.py keep-extension` to
+check the reconstructed images and truth against the manifest.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
