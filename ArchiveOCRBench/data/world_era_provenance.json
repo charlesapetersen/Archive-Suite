@@ -183,6 +183,13 @@
       "precision": "regional_anchor",
       "basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888"
     },
+    "E13": {
+      "lon": 139.76,
+      "lat": 35.68,
+      "place": "Edo (now Tokyo), Japan",
+      "precision": "regional_anchor",
+      "basis": "The University of Tokyo catalogues L000455 as a handwritten chronicle of Japanese disasters, with detailed accounts of the 1847 Zenkoji and 1855 Ansei Edo earthquakes. The copy's production site is unspecified. The pin marks Edo, one of the places documented in the sampled openings."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,

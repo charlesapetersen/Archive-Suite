@@ -675,3 +675,30 @@ word spacing and punctuation, and omit ornamental rules and dotted leaders.
 The extraction restores the pairing at the end of folio 139, the text split
 between folios 149 and 150, and a visible omitted word on folio 152. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n20-tamil-and-english-print-freeze--2026-12-14)
 documents the audit and local cache.
+
+### E13 · Japanese kuzushiji earthquake reports, 1855 or later
+
+E13 contains 40 full openings of *従往古地震御届書記誌之一*
+(*Chronicle of Earthquake Reports*, vol. 1), manuscript L000455. The
+University of Tokyo describes it as a handwritten copy from the Ansei era or
+later. The sample includes accounts of the 1855 Ansei Edo and 1847 Zenkoji
+earthquakes. The Earthquake Research Institute Library, The University of
+Tokyo, provides the images under terms it describes as equivalent to
+CC BY 4.0. Minna de Honkoku contributors provide the completed transcriptions
+under CC BY-SA 4.0. [Catalogue](https://da.dl.itc.u-tokyo.ac.jp/portal/en/assets/91c990e4-3790-1310-23dd-d67478bea5bb) ·
+[Scan reuse terms](https://www.lib.u-tokyo.ac.jp/ja/library/contents/archives-top/reuse) ·
+[Pinned transcription release](https://github.com/yuta1984/honkoku-data/tree/1784a45287e53f57bd8f5b38d7519f7d87cc95f1/v3/honkokuv1/015174438b5e1069f5f5afa600f2a30e).
+
+Save the [IIIF manifest](https://da.dl.itc.u-tokyo.ac.jp/portal/repo/iiif/91c990e4-3790-1310-23dd-d67478bea5bb/manifest)
+and the [pinned Honkoku ZIP](https://codeload.github.com/yuta1984/honkoku-data/zip/1784a45287e53f57bd8f5b38d7519f7d87cc95f1).
+For canvases 3–42, use each image service ID with
+`/full/3000,/0/default.jpg` and save the resulting JPEG as `NNN.jpg` in
+one folder. The IIIF server resizes the complete frame to 3,000 pixels wide.
+Pass the manifest, ZIP, JPEG folder and an output folder to
+[`e13_earthquake.py`](../../scripts/segbench/corpus/e13_earthquake.py).
+The script matches all 40 canvas IDs to completed transcription files.
+It keeps the source reading order, flattens split-column notes, drops ruby
+readings and proofing markup, and retains the transcribed spelling and
+repetition marks. Compare each JPEG and resulting UTF-8 text with its
+SHA-256 digest in the manifest.
+[Freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#e13-japanese-kuzushiji-earthquake-reports-freeze--2026-12-14).

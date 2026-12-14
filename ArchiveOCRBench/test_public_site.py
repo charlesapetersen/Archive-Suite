@@ -236,6 +236,20 @@ class PublicPageTests(unittest.TestCase):
                          if row["stratum"] == "N20" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((tamil_sol["pages"], tamil_sol["with_text"]), (40, 40))
         self.assertEqual(tamil_print["best_cloud"]["nes"], round(100 * tamil_sol["nes"], 2))
+        earthquake = next(row for row in world_era["items"] if row["id"] == "E13")
+        self.assertEqual((earthquake["pages"], earthquake["corpus"], earthquake["region"],
+                          earthquake["era"], earthquake["medium"], earthquake["countries"]),
+                         (40, "extension", "east_asia", "1750_1900", "handwriting", ["JP"]))
+        self.assertIn("Edo", earthquake["place"])
+        earthquake_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                   if row["stratum"] == "E13")
+        self.assertEqual((earthquake_coverage["language"], earthquake_coverage["kind"],
+                          earthquake_coverage["pages"]), ("Japanese", "Handwritten earthquake reports", 40))
+        earthquake_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "E13" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(earthquake_sol["pages"], 40)
+        self.assertGreaterEqual(earthquake["best_cloud"]["nes"], round(100 * earthquake_sol["nes"], 2))
+        self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)

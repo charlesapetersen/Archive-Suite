@@ -22923,3 +22923,11 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261214-n20-sol — Score GPT-6.2 Sol on N20 Tamil and English print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
   Exact GPT-6.2 Sol at low effort scored 60.44% NES and 76.87% word F1 on the 40 bilingual pages, with text on 40/40. A cache-only repeat reproduced the aggregate. Rebuilt Part 7 and World/Eras and passed all 13 public-site tests. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls, zero Mac-heavy-lock acquisitions and zero Gemini or Claude calls. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n20-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261214-n20-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261214-e13 — Freeze Japanese kuzushiji earthquake reports [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Froze 40 full openings of the University of Tokyo's L000455 manuscript with licensed Minna de Honkoku transcriptions, bringing the extension to 880. Checked every earlier benchmark pair, all CHURRO-DS metadata and transcriptions, and 5,079 CHURRO-DS images. Found zero overlap. The source scans, references, replies and audit receipts are on the external volume. [Freeze and overlap audit](execution-plans/items/W52.bench-lang-script-expand.md#e13-japanese-kuzushiji-earthquake-reports-freeze--2026-12-14).
+  <!-- /W52.bench-lang-script-expand-20261214-e13 -->
+
+- [x] **W52.bench-lang-script-expand-20261214-e13-sol — Score GPT-6.2 Sol on Japanese kuzushiji [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
+  Exact GPT-6.2 Sol at low effort scored 53.06% NES and 75.25% word F1, with Japanese text on 40/40. A cache-only replay reproduced the score report. Rebuilt Part 7 and World/Eras and passed all 13 public-site tests. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls, zero Mac-heavy-lock acquisitions and zero Gemini or Claude calls. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-e13-gpt-6.2-sol.md).
+  <!-- /W52.bench-lang-script-expand-20261214-e13-sol -->

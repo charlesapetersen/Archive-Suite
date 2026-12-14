@@ -2528,7 +2528,7 @@ if (PB?.world_era?.items?.length) {
   const stSel = document.getElementById('pub-we-status');
   for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
   for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
-  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Both struggle', gap: 'Open gap', frozen_unscored: 'Frozen' };
+  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', gap: 'Open gap', frozen_unscored: 'Frozen' };
   const eraStops = [['all', 'All eras'], ['pre1500', 'Pre-1500'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_present', '1900–Present']];
   const sliderEl = document.getElementById('pub-we-slider');
   const readoutEl = document.getElementById('pub-we-era-readout');
