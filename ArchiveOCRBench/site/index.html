@@ -42747,6 +42747,56 @@ true,
 "looped_capped":9
 },
 {
+"stratum":"N11",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":40,
+"nes":0.9110408311417372,
+"word_f1":0.7711996821440773,
+"chars_read":30947,
+"truth_chars":31238,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"ok":40
+},
+"nes_ci95":[
+0.9016009661602501,
+0.9196583997720182
+],
+"word_f1_ci95":[
+0.7499916104958,
+0.7905986621488245
+],
+"looped_capped":0
+},
+{
+"stratum":"N12",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":40,
+"nes":0.9578601619211475,
+"word_f1":0.8391301286388166,
+"chars_read":65874,
+"truth_chars":65690,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"ok":40
+},
+"nes_ci95":[
+0.9549104756782965,
+0.9607690532988918
+],
+"word_f1_ci95":[
+0.8285598626747245,
+0.8496955131977192
+],
+"looped_capped":0
+},
+{
 "stratum":"N13",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -58948,9 +58998,12 @@ true,
 "nes":98.05,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)"
 },
-"best_local":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"best_local":{
+"nes":91.1,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+},
+"cloud_local_gap":6.95,
+"verdict":"local_ready",
 "note":"Two Calcutta editions with validated Bengali Wikisource references."
 },
 {
@@ -58982,9 +59035,12 @@ true,
 "nes":99.0,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)"
 },
-"best_local":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"best_local":{
+"nes":95.79,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)"
+},
+"cloud_local_gap":3.21,
+"verdict":"local_ready",
 "note":"Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."
 },
 {
@@ -59614,10 +59670,10 @@ true,
 "frozen_pages":895,
 "extension_pages":1720,
 "open_gaps":0,
-"local_ready":12,
+"local_ready":14,
 "cloud_leads":7,
 "both_struggle":14,
-"awaiting_local":25
+"awaiting_local":23
 }
 }
 },

@@ -1,0 +1,807 @@
+{
+  "report": "bench-corpus/ext-wave4b-paddleocr-vl-mlx-20261214.md",
+  "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+  "revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+  "runtime": "mlx-vlm 0.7.4 (Apple Silicon Mac, bf16, offline cache)",
+  "pack": "wave4b-l4",
+  "rows": [
+    {
+      "stratum": "N11",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9110408311417372,
+      "word_f1": 0.7711996821440773,
+      "chars_read": 30947,
+      "truth_chars": 31238,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "ok": 40
+      },
+      "nes_ci95": [
+        0.9016009661602501,
+        0.9196583997720182
+      ],
+      "word_f1_ci95": [
+        0.7499916104958,
+        0.7905986621488245
+      ],
+      "looped_capped": 0
+    },
+    {
+      "stratum": "N12",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9578601619211475,
+      "word_f1": 0.8391301286388166,
+      "chars_read": 65874,
+      "truth_chars": 65690,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "ok": 40
+      },
+      "nes_ci95": [
+        0.9549104756782965,
+        0.9607690532988918
+      ],
+      "word_f1_ci95": [
+        0.8285598626747245,
+        0.8496955131977192
+      ],
+      "looped_capped": 0
+    }
+  ],
+  "speed": {
+    "N11": {
+      "read": 40,
+      "ok": 40,
+      "capped": 0,
+      "looped_of_capped": 0,
+      "median_s": 5.42,
+      "ok_median_s": 5.42,
+      "total_min": 4.2,
+      "peak_gb": 2.6
+    },
+    "N12": {
+      "read": 40,
+      "ok": 40,
+      "capped": 0,
+      "looped_of_capped": 0,
+      "median_s": 7.5,
+      "ok_median_s": 7.5,
+      "total_min": 5.0,
+      "peak_gb": 2.61
+    }
+  },
+  "pages": {
+    "N11": [
+      {
+        "page": "hitadip-011",
+        "ok": true,
+        "chars": 421,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9423728813559322,
+        "word_f1": 0.8115942028985508
+      },
+      {
+        "page": "hitadip-014",
+        "ok": true,
+        "chars": 635,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9047619047619048,
+        "word_f1": 0.7404255319148936
+      },
+      {
+        "page": "hitadip-015",
+        "ok": true,
+        "chars": 543,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.922077922077922,
+        "word_f1": 0.8651685393258427
+      },
+      {
+        "page": "hitadip-018",
+        "ok": true,
+        "chars": 551,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9440203562340967,
+        "word_f1": 0.8216216216216217
+      },
+      {
+        "page": "hitadip-019",
+        "ok": true,
+        "chars": 575,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9026128266033254,
+        "word_f1": 0.7724867724867724
+      },
+      {
+        "page": "hitadip-022",
+        "ok": true,
+        "chars": 547,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9077306733167082,
+        "word_f1": 0.79
+      },
+      {
+        "page": "hitadip-023",
+        "ok": true,
+        "chars": 640,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8565121412803531,
+        "word_f1": 0.6098654708520179
+      },
+      {
+        "page": "hitadip-026",
+        "ok": true,
+        "chars": 504,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8121546961325967,
+        "word_f1": 0.6276595744680851
+      },
+      {
+        "page": "hitadip-027",
+        "ok": true,
+        "chars": 609,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9152941176470588,
+        "word_f1": 0.7747747747747747
+      },
+      {
+        "page": "hitadip-030",
+        "ok": true,
+        "chars": 609,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9405034324942791,
+        "word_f1": 0.8256880733944955
+      },
+      {
+        "page": "hitadip-031",
+        "ok": true,
+        "chars": 521,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9187675070028011,
+        "word_f1": 0.7901234567901234
+      },
+      {
+        "page": "hitadip-034",
+        "ok": true,
+        "chars": 598,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.848780487804878,
+        "word_f1": 0.6486486486486487
+      },
+      {
+        "page": "hitadip-035",
+        "ok": true,
+        "chars": 518,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9136490250696379,
+        "word_f1": 0.8404255319148937
+      },
+      {
+        "page": "hitadip-038",
+        "ok": true,
+        "chars": 560,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8704156479217604,
+        "word_f1": 0.6666666666666666
+      },
+      {
+        "page": "hitadip-039",
+        "ok": true,
+        "chars": 559,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9184210526315789,
+        "word_f1": 0.7567567567567568
+      },
+      {
+        "page": "hitadip-042",
+        "ok": true,
+        "chars": 545,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9210526315789473,
+        "word_f1": 0.8268156424581006
+      },
+      {
+        "page": "hitadip-043",
+        "ok": true,
+        "chars": 544,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8556701030927836,
+        "word_f1": 0.6483516483516484
+      },
+      {
+        "page": "hitadip-046",
+        "ok": true,
+        "chars": 565,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9072681704260652,
+        "word_f1": 0.729064039408867
+      },
+      {
+        "page": "hitadip-047",
+        "ok": true,
+        "chars": 631,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8642533936651584,
+        "word_f1": 0.6415094339622641
+      },
+      {
+        "page": "hitadip-049",
+        "ok": true,
+        "chars": 440,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9067524115755627,
+        "word_f1": 0.8129032258064516
+      },
+      {
+        "page": "katha-005",
+        "ok": true,
+        "chars": 617,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.904639175257732,
+        "word_f1": 0.75
+      },
+      {
+        "page": "katha-011",
+        "ok": true,
+        "chars": 780,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.931098696461825,
+        "word_f1": 0.8212927756653993
+      },
+      {
+        "page": "katha-018",
+        "ok": true,
+        "chars": 1050,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9346590909090909,
+        "word_f1": 0.8189910979228486
+      },
+      {
+        "page": "katha-024",
+        "ok": true,
+        "chars": 936,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.93354943273906,
+        "word_f1": 0.7986798679867987
+      },
+      {
+        "page": "katha-031",
+        "ok": true,
+        "chars": 1064,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9349470499243571,
+        "word_f1": 0.804953560371517
+      },
+      {
+        "page": "katha-037",
+        "ok": true,
+        "chars": 994,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9104704097116844,
+        "word_f1": 0.7976539589442815
+      },
+      {
+        "page": "katha-044",
+        "ok": true,
+        "chars": 1038,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9546142208774584,
+        "word_f1": 0.8606060606060606
+      },
+      {
+        "page": "katha-051",
+        "ok": true,
+        "chars": 1073,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8928046989720999,
+        "word_f1": 0.7058823529411765
+      },
+      {
+        "page": "katha-057",
+        "ok": true,
+        "chars": 1075,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8904109589041096,
+        "word_f1": 0.6990291262135923
+      },
+      {
+        "page": "katha-064",
+        "ok": true,
+        "chars": 1120,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9154929577464789,
+        "word_f1": 0.760806916426513
+      },
+      {
+        "page": "katha-070",
+        "ok": true,
+        "chars": 1020,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9452054794520548,
+        "word_f1": 0.8475609756097561
+      },
+      {
+        "page": "katha-077",
+        "ok": true,
+        "chars": 993,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9109062980030722,
+        "word_f1": 0.7616099071207431
+      },
+      {
+        "page": "katha-083",
+        "ok": true,
+        "chars": 920,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.920265780730897,
+        "word_f1": 0.8120805369127517
+      },
+      {
+        "page": "katha-090",
+        "ok": true,
+        "chars": 1070,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9228571428571428,
+        "word_f1": 0.7844311377245509
+      },
+      {
+        "page": "katha-097",
+        "ok": true,
+        "chars": 886,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9169435215946844,
+        "word_f1": 0.7973421926910299
+      },
+      {
+        "page": "katha-103",
+        "ok": true,
+        "chars": 978,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.919047619047619,
+        "word_f1": 0.7628865979381443
+      },
+      {
+        "page": "katha-110",
+        "ok": true,
+        "chars": 1083,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.935064935064935,
+        "word_f1": 0.8093841642228738
+      },
+      {
+        "page": "katha-116",
+        "ok": true,
+        "chars": 1058,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9462686567164179,
+        "word_f1": 0.8370607028753994
+      },
+      {
+        "page": "katha-123",
+        "ok": true,
+        "chars": 1113,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9296187683284457,
+        "word_f1": 0.8123076923076923
+      },
+      {
+        "page": "katha-130",
+        "ok": true,
+        "chars": 964,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9196969696969697,
+        "word_f1": 0.8048780487804879
+      }
+    ],
+    "N12": [
+      {
+        "page": "cay-006",
+        "ok": true,
+        "chars": 1867,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9306824288017195,
+        "word_f1": 0.7503015681544029
+      },
+      {
+        "page": "cay-009",
+        "ok": true,
+        "chars": 2140,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9654043945769051,
+        "word_f1": 0.8734177215189873
+      },
+      {
+        "page": "cay-013",
+        "ok": true,
+        "chars": 2031,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9568415890142227,
+        "word_f1": 0.8335146898803046
+      },
+      {
+        "page": "cay-016",
+        "ok": true,
+        "chars": 2043,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9580283064909711,
+        "word_f1": 0.8344370860927153
+      },
+      {
+        "page": "cay-020",
+        "ok": true,
+        "chars": 1789,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9409141583054627,
+        "word_f1": 0.7916152897657214
+      },
+      {
+        "page": "cay-023",
+        "ok": true,
+        "chars": 2052,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9692232535417684,
+        "word_f1": 0.880675818373812
+      },
+      {
+        "page": "cay-027",
+        "ok": true,
+        "chars": 1881,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9514666666666667,
+        "word_f1": 0.8443935926773455
+      },
+      {
+        "page": "cay-030",
+        "ok": true,
+        "chars": 2085,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9477218225419665,
+        "word_f1": 0.8029350104821803
+      },
+      {
+        "page": "cay-034",
+        "ok": true,
+        "chars": 2101,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9457142857142857,
+        "word_f1": 0.8120950323974082
+      },
+      {
+        "page": "cay-037",
+        "ok": true,
+        "chars": 2057,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9580896686159844,
+        "word_f1": 0.8307692307692308
+      },
+      {
+        "page": "cay-041",
+        "ok": true,
+        "chars": 1954,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9584828293182983,
+        "word_f1": 0.8314606741573034
+      },
+      {
+        "page": "cay-044",
+        "ok": true,
+        "chars": 1894,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9542346133613887,
+        "word_f1": 0.8440797186400938
+      },
+      {
+        "page": "cay-048",
+        "ok": true,
+        "chars": 1783,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9441309255079007,
+        "word_f1": 0.7979139504563233
+      },
+      {
+        "page": "cay-051",
+        "ok": true,
+        "chars": 1806,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9676880222841225,
+        "word_f1": 0.8641975308641975
+      },
+      {
+        "page": "cay-055",
+        "ok": true,
+        "chars": 2070,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9631961259079903,
+        "word_f1": 0.8660235798499464
+      },
+      {
+        "page": "cay-058",
+        "ok": true,
+        "chars": 2094,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9755864049784586,
+        "word_f1": 0.8978723404255319
+      },
+      {
+        "page": "cay-062",
+        "ok": true,
+        "chars": 1806,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9572459744586341,
+        "word_f1": 0.8410757946210269
+      },
+      {
+        "page": "cay-065",
+        "ok": true,
+        "chars": 2149,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9557315936626282,
+        "word_f1": 0.8259958071278826
+      },
+      {
+        "page": "cay-069",
+        "ok": true,
+        "chars": 2146,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.962756052141527,
+        "word_f1": 0.8577319587628865
+      },
+      {
+        "page": "cay-073",
+        "ok": true,
+        "chars": 2047,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.952078239608802,
+        "word_f1": 0.8062015503875969
+      },
+      {
+        "page": "gia5-008",
+        "ok": true,
+        "chars": 1373,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9663496708119971,
+        "word_f1": 0.8714285714285714
+      },
+      {
+        "page": "gia5-011",
+        "ok": true,
+        "chars": 1336,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9691960931630353,
+        "word_f1": 0.8608058608058609
+      },
+      {
+        "page": "gia5-014",
+        "ok": true,
+        "chars": 1344,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9513473053892215,
+        "word_f1": 0.8214971209213052
+      },
+      {
+        "page": "gia5-017",
+        "ok": true,
+        "chars": 1355,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9548148148148148,
+        "word_f1": 0.8049645390070922
+      },
+      {
+        "page": "gia5-020",
+        "ok": true,
+        "chars": 1328,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9570459683496609,
+        "word_f1": 0.8244274809160306
+      },
+      {
+        "page": "gia5-023",
+        "ok": true,
+        "chars": 1307,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9678407350689127,
+        "word_f1": 0.8851851851851852
+      },
+      {
+        "page": "gia5-026",
+        "ok": true,
+        "chars": 1338,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9691960931630353,
+        "word_f1": 0.8945578231292517
+      },
+      {
+        "page": "gia5-029",
+        "ok": true,
+        "chars": 1186,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9703891708967851,
+        "word_f1": 0.8688845401174168
+      },
+      {
+        "page": "gia5-032",
+        "ok": true,
+        "chars": 1432,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9607843137254902,
+        "word_f1": 0.8665620094191523
+      },
+      {
+        "page": "gia5-035",
+        "ok": true,
+        "chars": 1453,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9619377162629758,
+        "word_f1": 0.865625
+      },
+      {
+        "page": "gia5-038",
+        "ok": true,
+        "chars": 1451,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9619377162629758,
+        "word_f1": 0.8604269293924466
+      },
+      {
+        "page": "gia5-041",
+        "ok": true,
+        "chars": 1329,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9577039274924471,
+        "word_f1": 0.8353982300884956
+      },
+      {
+        "page": "gia5-044",
+        "ok": true,
+        "chars": 1445,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9667128987517337,
+        "word_f1": 0.8752136752136752
+      },
+      {
+        "page": "gia5-047",
+        "ok": true,
+        "chars": 1445,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9493407356002775,
+        "word_f1": 0.7887323943661971
+      },
+      {
+        "page": "gia5-050",
+        "ok": true,
+        "chars": 323,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.937888198757764,
+        "word_f1": 0.7692307692307693
+      },
+      {
+        "page": "gia5-053",
+        "ok": true,
+        "chars": 1423,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9562455892731122,
+        "word_f1": 0.8346709470304976
+      },
+      {
+        "page": "gia5-056",
+        "ok": true,
+        "chars": 1182,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9566326530612245,
+        "word_f1": 0.8240165631469979
+      },
+      {
+        "page": "gia5-059",
+        "ok": true,
+        "chars": 1294,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9690641918020109,
+        "word_f1": 0.8726591760299626
+      },
+      {
+        "page": "gia5-062",
+        "ok": true,
+        "chars": 1388,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9587255611875453,
+        "word_f1": 0.8142857142857143
+      },
+      {
+        "page": "gia5-065",
+        "ok": true,
+        "chars": 1347,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9560357675111774,
+        "word_f1": 0.839924670433145
+      }
+    ]
+  }
+}
