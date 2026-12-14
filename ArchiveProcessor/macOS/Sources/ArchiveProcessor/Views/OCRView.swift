@@ -806,7 +806,7 @@ struct OCRView: View {
             }
         }
         .sheet(item: $collectionInterview) { target in
-            SettingsAdvisorSheet(target: target, files: droppedFiles, pages: max(1, droppedFiles.count)) { collectionInterview = nil }
+            SettingsAdvisorSheet(target: target, files: droppedFiles, pages: max(1, droppedFiles.count)) { _ in collectionInterview = nil }
         }
         .sheet(isPresented: $processor.awaitingCollectionConfirmation) {
             CollectionReviewSheet(processor: processor)

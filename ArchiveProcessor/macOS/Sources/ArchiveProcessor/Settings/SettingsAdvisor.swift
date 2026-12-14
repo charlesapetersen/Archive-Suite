@@ -37,6 +37,57 @@ enum SettingsAdvisor {
         var pages: Int
     }
 
+    /// The solver can still name its main reader when every page in this
+    /// collection needs a handwriting reader that the current limits exclude.
+    static func missingHandwritingReader(_ model: SettingsSheetModel) -> Bool {
+        model.solution.pick("reading", "handwritten")?.flag == "needs a download or a key"
+    }
+
+    static func noReadingMatch(_ model: SettingsSheetModel) -> Bool {
+        if model.solution.pick("reading", "all")?.route == nil { return true }
+        return missingHandwritingReader(model)
+            && model.answers.mix.filter { $0.value > 0 }.keys.allSatisfy { $0 == "handwritten" }
+            && !model.answers.strata.values.contains { $0 > 0 }
+    }
+
+    /// A short comparison uses the same per-kind score as the reading card.
+    /// In particular a split reader is not represented by its lead route alone.
+    struct ReadingComparison {
+        let figure: String?
+        let alternativeID: String?
+        let detail: String?
+
+        init(_ model: SettingsSheetModel) {
+            let reading = model.cards.first { $0.id == "reading" }
+            let chart = model.ranges.first { $0.id == "reading" }
+            figure = reading?.parts.first { $0.id == "all" }?.figure
+            guard figure != nil, let reading, reading.routeID != nil, let chart else {
+                alternativeID = nil
+                detail = nil
+                return
+            }
+            // A common free recommendation adds a reader for handwriting. Show
+            // what that buys over using Vision alone on exactly the same pages.
+            if chart.together != nil, let vision = chart.points.first(where: { $0.lead && $0.id == "apple-vision" }),
+               (model.answers.mix["handwritten"] ?? 0) > 0 {
+                let words = SettingsSheetWords(table: model.table, answers: model.answers, resources: model.resources)
+                alternativeID = vision.id
+                detail = "Apple Vision alone skips handwriting and scores " + words.figure("reading", vision.y) + "."
+                return
+            }
+            let other = reading.alternatives.first { candidate in
+                reading.options.contains { $0.id == candidate.id && $0.tier == .standard && $0.blocked == nil }
+                    && chart.points.contains { $0.id == candidate.id && !$0.picked && $0.choosable && $0.state == .usable }
+            }
+            alternativeID = other?.id
+            if let other, let row = chart.rows.first(where: { $0.id == other.id }) {
+                detail = "For comparison, \(other.name) · \(other.figure) · \(row.batchCost)"
+            } else {
+                detail = nil
+            }
+        }
+    }
+
     /// What Save answers or Apply did, in words when something went wrong.
     struct Outcome {
         var ok: Bool
@@ -197,9 +248,9 @@ enum SettingsAdvisor {
     /// The sheet's title for its target.
     static func title(_ target: Target, projectName: String?) -> String {
         switch target {
-        case .general: return "Compare routes & trade-offs: your general defaults"
-        case .collection(let folder): return "Compare routes & trade-offs: the collection “\(folder.lastPathComponent)”"
-        case .project: return "Compare routes & trade-offs: the project “\(projectName ?? "")”"
+        case .general: return "General defaults"
+        case .collection(let folder): return "Collection “\(folder.lastPathComponent)”"
+        case .project: return "Project “\(projectName ?? "")”"
         }
     }
 
@@ -222,12 +273,13 @@ enum SettingsAdvisor {
 
     /// The document mix in one line, e.g. "Typewritten 50% · Printed 28% · Handwritten 16%".
     static func mixSummary(_ a: CollectionInterviewAnswers) -> String {
+        let shares = a.documentKindShares
         let measured = CollectionInterviewAnswers.measuredKinds.compactMap { k -> String? in
-            guard let v = a.measuredShares[k], v > 0 else { return nil }
+            guard let v = shares[k], v > 0 else { return nil }
             return "\(PageKindName.label(k)) \(String(format: "%g", v.rounded()))%"
         }
         let asked = CollectionInterviewAnswers.unmeasuredKinds.compactMap { k -> String? in
-            guard let v = a.unmeasuredShares[k], v > 0 else { return nil }
+            guard let v = shares[k], v > 0 else { return nil }
             return "\(CollectionInterviewAnswers.unmeasuredLabel(k)) \(String(format: "%g", v.rounded()))%"
         }
         let all = measured + asked
@@ -284,5 +336,34 @@ extension KindMeasurement {
                                                         options: [.skipsHiddenFiles])) ?? []
             return children.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == false }
         }
+    }
+}
+
+extension SettingsAdvisor.Draft {
+    /// A quick estimate distributes the pages evenly among the selected kinds.
+    /// Preserve a measured or hand-entered mix until a selection actually changes.
+    mutating func toggleKind(_ kind: String) {
+        var selected = Set(answers.documentKindShares.keys)
+        if !selected.insert(kind).inserted { selected.remove(kind) }
+        let share = 100 / Double(max(1, selected.count))
+        answers.measuredShares = [:]
+        answers.unmeasuredShares = [:]
+        for key in selected {
+            if CollectionInterviewAnswers.measuredKinds.contains(key) {
+                answers.measuredShares[key] = share
+            } else {
+                answers.unmeasuredShares[key] = share
+            }
+        }
+        answers.measurement = nil
+        answers.mixInheritedFrom = nil
+        answers.correctedMix = true
+        answers.touch(.mix)
+    }
+
+    mutating func setBudget(_ amount: Double) {
+        answers.batchCeilingUSD = amount
+        answers.noBatchCeiling = false
+        answers.touch(.batchCeilingUSD)
     }
 }

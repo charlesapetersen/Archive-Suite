@@ -291,8 +291,17 @@ half again. In the tests it retried about one page in ten, with inconsistent gai
 
 ### Using the Advisor
 
-Enter the batch size to scale costs and time. Save answers keeps the current routes. Apply also saves route choices.
-The sheet flags changes that apply across collections, such as changing the default Process Files reader.
+1. In **Pages**, select the kinds you have for an even split, or measure a sample on this Mac. Leaving
+   the mix alone keeps the existing proportions. Without a mix the Advisor uses its test pages.
+2. In **Writing**, add dates, languages, scripts and layout where you know them.
+3. In **Limits**, enter a page count for this estimate, a spending limit for the collection or project
+   if spending is enabled, and the computer time available. Settings ▸ Processing controls general spending.
+4. **Review** shows the suggested reader, a comparable alternative when available, and the estimate
+   across all steps. **Save answers** keeps the current reader and grouping. **Apply** also saves your
+   individual choices and makes the listed changes to Process Files across collections.
+
+**Advanced** opens the detailed limits, percentages, priorities and individual choices. **Back to wizard**
+returns to the same question with your edits. Neither action saves anything.
 
 The quality score combines reading, document breaks, dates and names using the priorities you enter. Unread pages
 score zero. Manual grouping scores zero before checking. The after-checking estimate assumes every flagged
@@ -306,7 +315,7 @@ Document mix, period, languages and scripts determine which internal or public t
 The usual comparison uses an English-language, 20th-century, Latin-alphabet panel.
 For documents, the batch estimate assumes about three pages per document.
 
-Range plots quality vertically and price per 1,000 horizontally. The price scale multiplies between equal distances.
+**Advanced ▸ Range** plots quality vertically and price per 1,000 horizontally. The price scale multiplies between equal distances.
 Routes with no additional cost share the green band. Empty marks show unavailable routes and faded marks show routes
 that exceed spending or time limits. The dashed line joins choices within the limits that offer the best trade-offs
 between price and quality. The red line shows what's left for this step after paying for the other steps.
@@ -628,16 +637,16 @@ Settings/                      W46.settings-solver: the settings layer's solver;
                                the collection's answers are the Advisor's inputs
                                (`SettingsAdvisor.swift`). Self-test: `SettingsInterviewsTestDriver`,
                                `scripts/test-settings-interviews.sh`.
-  SettingsAdvisor.swift        The Advisor sheet, "Compare routes & trade-offs…" (W49.proc-settings-advisor-advanced,
-                               `execution-plans/processor-settings-redesign.md` §5.6): a target (general, a collection,
-                               a project), a draft (`CollectionInterviewAnswers`, stage choices, batch pages) previewed
-                               through an in-memory resolver, Save answers (the answers alone) and Apply (the answers
-                               and the stage choices into the target's layer; the app's pick again clears a choice in
-                               every layer; then the reader and segmentation approach a card offers, which are this
-                               Mac's run settings). View: `Views/Settings/SettingsAdvisorSheet.swift`, opened from the
-                               estimate footer, the Processing tab's collection and project questions, the
-                               segmentation chooser and after a new collection's first files. Self-test: section 9 of
-                               `SettingsSheetTestDriver`.
+  SettingsAdvisor.swift        Draft, comparison, preview and save for general defaults, a project or a
+                               collection. The wizard and Advanced share one draft. Save answers omits
+                               stage choices. Apply also saves those choices, clears requested overrides
+                               across layers and switches the supported Process Files settings on this Mac.
+                               Views/Settings/SettingsAdvisorSheet.swift and AdvisorWizardPages.swift use
+                               ProcessorCore/AdvisorWizard.swift for navigation, input checks and completion.
+                               Settings opens it independently. Processing can supply files for sampling.
+                               For Part 2, pass launch: .firstLaunch and dismiss on completion before
+                               presenting the next sheet. Tests: AdvisorWizardTests and sections 7 and 9
+                               of SettingsSheetTestDriver.
   SettingsSheetModel.swift     The Advisor's content (`12-settings-design.md` §3.3, shape A), from the table,
                                the solver and the resolved layers: the limits and their sources, the batch totals,
                                one card per stage (the pick and its family, per-kind figures, cost, time, memory,

@@ -417,6 +417,7 @@ final class VisualReviewUITests: XCTestCase {
         guard button.isHittable else { missing.append("Compare routes button (not reachable)"); return }
         button.click()
         if waitForSheet(), element("ap.advisor").waitForExistence(timeout: 5) {
+            app.openAdvancedAdvisor()
             let choices = app.sheets.firstMatch.radioButtons["Advisor"]
             if choices.waitForExistence(timeout: 2) { choices.click(); pause(0.8) }
             shoot("settings-sheet")

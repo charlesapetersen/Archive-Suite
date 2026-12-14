@@ -74,7 +74,7 @@ struct SettingsProcessingTab: View {
             .formStyle(.grouped)
             // On a view of its own: two sheets on one view present only one (the scope section holds New project's).
             .sheet(item: $interview) { target in
-                SettingsAdvisorSheet(target: target) { interview = nil; scope.reload() }
+                SettingsAdvisorSheet(target: target) { _ in interview = nil; scope.reload() }
             }
             Divider()
             SettingsEstimateFooter()

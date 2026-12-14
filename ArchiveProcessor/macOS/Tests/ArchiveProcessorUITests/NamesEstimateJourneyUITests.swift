@@ -76,6 +76,7 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         // Scope is collapsed until a collection is customized (4681fcbad); the collection's questions are inside it.
         if !answer.waitForExistence(timeout: 3) { app.expandScopeDisclosure() }
         XCTAssertTrue(answer.waitForExistence(timeout: 10)); answer.click()
+        app.openAdvancedAdvisor()
         let save = app.descendants(matching: .any)["ap.advisor.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         // The ranking is under the Advisor's "More about this material" (W49.proc-settings-advisor-advanced).

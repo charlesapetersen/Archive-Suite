@@ -1,0 +1,67 @@
+import Foundation
+import ProcessorCore
+import XCTest
+
+final class AdvisorWizardTests: XCTestCase {
+    func testStandaloneAndSetupUseTheSameOrderedQuestions() {
+        var flow = AdvisorWizard()
+        flow.back()
+        for step in AdvisorWizard.Step.allCases {
+            XCTAssertEqual(flow.step, step)
+            XCTAssertNil(flow.advancedTab)
+            XCTAssertEqual(flow.canFinish, step == .review)
+            XCTAssertEqual(flow.canGoBack, step != .material)
+            flow.next()
+        }
+        XCTAssertEqual(flow.step, .review)
+        for step in AdvisorWizard.Step.allCases.reversed() {
+            XCTAssertEqual(flow.step, step)
+            flow.back()
+        }
+        XCTAssertEqual(flow, AdvisorWizard())
+    }
+
+    func testAdvancedCanFinishAndRangeCannotLeakIntoTheInterview() {
+        var flow = AdvisorWizard()
+        for step in AdvisorWizard.Step.allCases {
+            for tab in AdvisorWizard.AdvancedTab.allCases {
+                flow.advancedTab = tab
+                XCTAssertTrue(flow.canFinish)
+                XCTAssertFalse(flow.canGoBack)
+                flow.next()
+                flow.back()
+                flow.advancedTab = nil
+                XCTAssertEqual(flow.step, step)
+                XCTAssertEqual(flow.canFinish, step == .review)
+            }
+            flow.next()
+        }
+    }
+
+    func testClosingAfterASaveNeverReportsAFalseCancellation() {
+        XCTAssertEqual(AdvisorWizard.dismissal(launch: .standalone, alreadySaved: false), .cancelled)
+        XCTAssertEqual(AdvisorWizard.dismissal(launch: .firstLaunch, alreadySaved: false), .skipped)
+        for launch in [AdvisorWizard.Launch.standalone, .firstLaunch] {
+            XCTAssertEqual(AdvisorWizard.dismissal(launch: launch, alreadySaved: true), .savedWithoutReader)
+        }
+    }
+
+    func testPageEstimateRejectsInvalidOrOverflowingCounts() {
+        for value in ["", "0", "-1", "1.5", "12 pages", String(Int.max)] {
+            XCTAssertNil(AdvisorWizard.pages(value))
+        }
+        XCTAssertEqual(AdvisorWizard.pages(" 1 "), 1)
+        XCTAssertEqual(AdvisorWizard.pages("102000"), 102000)
+    }
+
+    func testBudgetHonorsDecimalSeparatorAndRejectsAmbiguousAmounts() {
+        let us = Locale(identifier: "en_US")
+        let fr = Locale(identifier: "fr_FR")
+        XCTAssertEqual(AdvisorWizard.dollars("0", locale: us), 0)
+        XCTAssertEqual(AdvisorWizard.dollars(" 4.50 ", locale: us), 4.5)
+        XCTAssertEqual(AdvisorWizard.dollars("4,50", locale: fr), 4.5)
+        for value in ["", "-1", "4,50", "1,000", "1.000", "nan", "inf", "1e3", "1.2.3", "5."] {
+            XCTAssertNil(AdvisorWizard.dollars(value, locale: us))
+        }
+    }
+}

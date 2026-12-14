@@ -151,7 +151,7 @@ struct SettingsEstimateFooter: View {
             openRouterPricesRead += 1
         }
         .sheet(isPresented: $showSheet) {
-            SettingsAdvisorSheet(target: scope.effectiveScope == .collection ? scope.folder.map(SettingsAdvisor.Target.collection) ?? .general : .general) {
+            SettingsAdvisorSheet(target: scope.effectiveScope == .collection ? scope.folder.map(SettingsAdvisor.Target.collection) ?? .general : .general) { _ in
                 showSheet = false
                 scope.reload()
             }

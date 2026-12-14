@@ -616,11 +616,32 @@ enum SettingsSheetTestDriver {
         check("7 the after-training points render (\(kitInk) dark px)", kitInk > 20_000)
         let dark = renderedInk(SettingsAdvisorPage(model: free, tab: .advisor), saveAs: "free-advisor-dark", dark: true)
         check("7 dark appearance renders (\(dark) light px)", dark > 20_000)
-        let compact = SettingsAdvisorPage(model: free, tab: .advisor, compact: true)
-        let compactLight = renderedInk(compact, saveAs: "post-intake-advisor")
-        let compactDark = renderedInk(compact, saveAs: "post-intake-advisor-dark", dark: true)
-        check("7 post-intake preview renders in light and dark (\(compactLight), \(compactDark) px)",
-              min(compactLight, compactDark) > 2_000)
+        let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
+        check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
+        var compared = false
+        for (name, m) in [("free", free), ("gemini", paid), ("custom", custom), ("small", small)] {
+            let review = AdvisorRecommendation(model: m)
+            let light = renderedInk(review, saveAs: "wizard-\(name)")
+            let dark = renderedInk(review, saveAs: "wizard-\(name)-dark", dark: true)
+            check("7 \(name) wizard recommendation renders in both appearances", min(light, dark) > 2_000)
+            let comparison = SettingsAdvisor.ReadingComparison(m)
+            let reading = card(m, "reading")
+            check("7 \(name) uses the actual pick's mix score",
+                  comparison.figure == reading?.parts.first(where: { $0.id == "all" })?.figure)
+            if let id = comparison.alternativeID, id == "apple-vision",
+               m.ranges.first(where: { $0.id == "reading" })?.together != nil {
+                check("7 split reading compares Vision alone with the combined score",
+                      comparison.detail?.contains("skips handwriting") == true)
+            } else if let id = comparison.alternativeID {
+                compared = true
+                check("7 \(name) comparison fits this plan and is not an override or experimental reader",
+                      reading?.options.contains { $0.id == id && $0.tier == .standard && $0.blocked == nil } == true
+                      && m.ranges.first { $0.id == "reading" }?.points.contains {
+                          $0.id == id && $0.state == .usable && !$0.picked && $0.choosable
+                      } == true)
+            }
+        }
+        check("7 the wizard offers a measured alternative when available", compared)
     }
 
     private static func writes(table: SettingsRouteTable, pairs: OCRPairMatrix?) {
@@ -805,6 +826,35 @@ enum SettingsSheetTestDriver {
 
         let general = layer(.general, [])
         let intakeBase = SettingsResolver(general: general)
+        var wizard = SettingsAdvisor.draft(target, base: intakeBase, pages: 500)
+        wizard.toggleKind("handwritten")
+        check("9 wizard estimates a single type", wizard.answers.documentKindShares == ["handwritten": 100])
+        let handsOnly = SettingsSheetModel(table: table, pairs: pairs,
+            resolver: SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard), macMemoryGB: 8,
+            pages: wizard.pages, running: running, claudeBilling: .unknown)
+        check("9 no reader is presented as suitable when every page would be skipped",
+              SettingsAdvisor.noReadingMatch(handsOnly) && SettingsAdvisor.missingHandwritingReader(handsOnly))
+        check("9 the handwriting warning renders", renderedInk(AdvisorRecommendation(model: handsOnly),
+              saveAs: "wizard-hands-only") > 2_000)
+        wizard.toggleKind("registers")
+        check("9 wizard combines detected and self-reported kinds on one scale",
+              wizard.answers.documentKindShares == ["handwritten": 50, "registers": 50])
+        wizard.setBudget(3)
+        let freePreview = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
+        check("9 the wizard cannot enable spending", freePreview.ceilingUSD() == 0)
+        let monthly = SettingsResolver(general: layer(.general, [
+            (.moneyHabit, .string(MoneyHabit.perMonth.rawValue)), (.monthCeilingUSD, .double(10))]))
+        let limited = SettingsAdvisor.resolver(monthly, target: target, draft: wizard)
+        check("9 the basic budget respects the remaining monthly allowance",
+              limited.ceilingUSD() == 3 && limited.ceilingUSD(spentThisMonthUSD: 9) == 1)
+        wizard.toggleKind("handwritten")
+        check("9 registers alone become forms in the solver",
+              SettingsAdvisor.resolver(monthly, target: target, draft: wizard).answers(pages: 500).mix == ["forms": 100])
+        wizard.toggleKind("registers")
+        check("9 clearing the last kind restores the standard test mix",
+              SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard).answers(pages: 500).mix == SettingsAnswers().mix)
+        wizard.setBudget(0)
+        check("9 zero is an explicit limit", SettingsAdvisor.resolver(monthly, target: target, draft: wizard).ceilingUSD() == 0)
         let baseline = model(intakeBase)
         let baselinePicksVision = baseline.solution.picks.contains {
             $0.stage == "reading" && $0.part == "all" && $0.routeID == "apple-vision"

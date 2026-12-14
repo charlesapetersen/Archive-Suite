@@ -1,25 +1,19 @@
 import SwiftUI
 import ArchiveCoreUI
 import UniformTypeIdentifiers
+import ProcessorCore
 
-/// "Compare routes & trade-offs…" (W49.proc-settings-advisor-advanced, `processor-settings-redesign.md` §5.6): the
-/// optional Advisor sheet over the pruned route table. Opened from Settings › Processing's estimate footer, its collection
-/// questions, Process Files' Compare routes button, and after the first files of a new collection. Its inputs are the
-/// answers the collection interview used to ask; the stage rows and the Range charts follow them at once; nothing is
-/// written until Save answers or Apply (`SettingsAdvisor`).
+/// Standalone by default. The first-launch host supplies .firstLaunch and
+/// dismisses on completion, then presents Part 3 from its own onDismiss.
 struct SettingsAdvisorSheet: View {
-    enum Tab: String, CaseIterable, Identifiable {
-        case advisor = "Advisor", range = "Range"
-        var id: String { rawValue }
-    }
-
+    typealias Tab = AdvisorWizard.AdvancedTab
     let target: SettingsAdvisor.Target
     /// Files already chosen for the batch, measured without asking for them again.
     var files: [URL] = []
     /// The batch the figures are for, until the user changes it.
     var pages: Int = 1000
-    var initialTab: Tab = .advisor
-    var onDone: () -> Void
+    var launch: AdvisorWizard.Launch = .standalone
+    var onDone: (AdvisorWizard.Completion) -> Void
 
     @ObservedObject private var store = SettingsLayerStore.shared
     @ObservedObject private var modelStore = ModelSelectionStore.shared
@@ -34,7 +28,9 @@ struct SettingsAdvisorSheet: View {
     @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel = ""
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
 
-    @State private var tab: Tab = .advisor
+    @State private var wizard = AdvisorWizard()
+    @State private var pageInput: String?
+    @State private var budgetInput: String?
     @State private var loaded = false
     @State private var doc: CollectionSettingsDocument?
     @State private var draft = SettingsAdvisor.Draft(answers: CollectionInterviewAnswers(), pages: 1000)
@@ -86,45 +82,51 @@ struct SettingsAdvisorSheet: View {
     }
 
     var body: some View {
-        let m = model
+        let m = wizard.canFinish ? model : nil
         VStack(spacing: 0) {
-            header
+            header.disabled(busy || saved)
             Divider()
-            if let m {
+            if loaded {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if tab == .advisor {
-                            if isPostIntake {
-                                kindsRow
-                                SheetDisclosure("Batch settings and collection answers", identifier: "ap.advisor.answers") {
-                                    inputs
-                                }
-                            } else {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if let tab = wizard.advancedTab {
+                            if tab == .advisor {
                                 inputs
+                                SettingsAdvisorIntakeNotes(caveats: caveats)
                             }
-                            SettingsAdvisorIntakeNotes(caveats: SettingsAdvisor.intakeCaveats(
-                                draft.answers,
-                                runningRouteID: useAppleVision && modelStore.model(for: .appleVision).id != OnDeviceModelClient.modelID
-                                    ? "apple-vision" : nil
-                            ))
+                            if let m { SettingsAdvisorPage(model: m, tab: tab, choose: choose) }
+                            else { missingFigures }
+                        } else {
+                            AdvisorProgress(step: wizard.step)
+                            Text(m.map(SettingsAdvisor.noReadingMatch) == true ? "Before you process these pages" : wizard.step.question)
+                                .font(.title2.weight(.semibold))
+                                .accessibilityAddTraits(.isHeader)
+                            switch wizard.step {
+                            case .material:
+                                AdvisorMaterialChoices(draft: $draft).disabled(busy)
+                                Divider()
+                                kindsRow
+                            case .writing:
+                                writingStep
+                            case .limits:
+                                limitsStep
+                            case .review:
+                                if let m { AdvisorRecommendation(model: m) }
+                                else { missingFigures }
+                            }
                         }
-                        SettingsAdvisorPage(model: m, tab: tab, compact: isPostIntake, choose: choose)
                     }
-                    .padding(16)
+                    .disabled(saved)
+                    .padding(wizard.advancedTab == nil ? 24 : 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            } else if loaded {
-                Text("The measured figures are missing from this build, so the Advisor cannot be shown.")
-                    .padding(24)
-                Spacer()
-            } else {
-                Spacer()
-            }
+                .id(wizard.advancedTab?.rawValue ?? wizard.step.question)
+            } else { Spacer() }
             Divider()
             footer(m)
         }
-        .frame(minWidth: 760, idealWidth: 820,
-               minHeight: isPostIntake ? 440 : 560, idealHeight: isPostIntake ? 480 : 680)
+        .frame(minWidth: 760, idealWidth: 800, minHeight: 520, idealHeight: 590)
+        .interactiveDismissDisabled()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.advisor")
         .onAppear(perform: load)
@@ -143,7 +145,6 @@ struct SettingsAdvisorSheet: View {
 
     private func load() {
         guard !loaded else { return }
-        tab = initialTab
         if case .collection(let folder) = target {
             switch CollectionSettingsFile.read(in: folder) {
             case .document(let d): doc = d
@@ -159,57 +160,204 @@ struct SettingsAdvisorSheet: View {
 
     // MARK: Header and footer
 
+    private var busy: Bool { !loaded || measuring || pickedFiles != nil || applying }
+    private var missingFigures: some View {
+        Text("The measured figures are missing from this build. You can still save your answers.")
+    }
+
+    private var readingVerticalWithVision: Bool {
+        draft.answers.verticalText && useAppleVision && modelStore.model(for: .appleVision).id != OnDeviceModelClient.modelID
+    }
+
+    private var caveats: [String] {
+        SettingsAdvisor.intakeCaveats(draft.answers,
+            runningRouteID: readingVerticalWithVision ? "apple-vision" : nil)
+    }
+
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(SettingsAdvisor.title(target, projectName: projectName)).font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Picker("Show", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(launch == .firstLaunch ? "Part 2 of 3 · Accuracy & Cost Advisor" : "Accuracy & Cost Advisor")
+                    .font(.headline)
+                Text(SettingsAdvisor.title(target, projectName: projectName))
+                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 180)
-            .accessibilityIdentifier("ap.advisor.tab")
+            Spacer(minLength: 8)
+            if wizard.advancedTab != nil {
+                Picker("Show", selection: Binding(get: { wizard.advancedTab ?? .advisor },
+                                                  set: { wizard.advancedTab = $0 })) {
+                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 180)
+                .accessibilityIdentifier("ap.advisor.tab")
+                Button("Back to wizard") { wizard.advancedTab = nil }
+                    .accessibilityIdentifier("ap.advisor.basic")
+            } else {
+                Button("Advanced…") {
+                    commitInputs()
+                    wizard.advancedTab = .advisor
+                }
+                .disabled(inputProblem != nil)
+                .help("Adjust percentages, spending rules and individual choices, or explore the Range charts.")
+                .accessibilityIdentifier("ap.advisor.advanced")
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12)
+    }
+
+    private func footer(_ m: SettingsSheetModel?) -> some View {
+        let saveByDefault = isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
+        return VStack(alignment: .leading, spacing: 7) {
+            if applying {
+                Text("Answers saved. Checking your Claude subscription before switching readers…")
+            } else if !saved, let m, let words = SettingsAdvisor.runChangeWords(m) {
+                Label("Apply changes Process Files for all collections: \(words).",
+                      systemImage: "arrow.triangle.2.circlepath")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.advisor.runChanges")
+            }
+            if wizard.canFinish, !saved, readingVerticalWithVision {
+                Text("Save answers leaves Apple Vision on. Switch readers before processing vertical text.")
+                    .font(.callout)
+            }
+            if let message = problem {
+                Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Link("Advisor guide and benchmarks", destination: Handbook.Section.advisor.url)
+                    .accessibilityIdentifier("ap.advisor.bench")
+                Spacer()
+                Button(saved ? "Close" : launch == .firstLaunch ? "Skip for now" : "Cancel") {
+                    measureTask?.cancel()
+                    planTask?.cancel()
+                    onDone(AdvisorWizard.dismissal(launch: launch, alreadySaved: saved))
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("ap.advisor.cancel")
+                if !saved {
+                    if wizard.canGoBack {
+                        Button("Back") { commitInputs(); wizard.back() }
+                            .disabled(busy || inputProblem != nil)
+                            .accessibilityIdentifier("ap.advisor.back")
+                    }
+                    if wizard.canFinish {
+                        Button("Save answers") { saveAnswers() }
+                            .keyboardShortcut(saveByDefault ? .defaultAction : nil)
+                            .disabled(busy)
+                            .help("Save answers only. Keep the current reader and document grouping.")
+                            .accessibilityIdentifier("ap.advisor.save")
+                        Button(SettingsAdvisor.applyTitle(target)) { if let m { apply(m) } }
+                            .keyboardShortcut(saveByDefault ? nil : .defaultAction)
+                            .disabled(m == nil || busy)
+                            .help("Save the answers and use the proposed settings.")
+                            .accessibilityIdentifier("ap.advisor.apply")
+                    } else {
+                        Button(wizard.step == .limits ? "See recommendation" : "Next") {
+                            commitInputs()
+                            wizard.next()
+                        }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(busy || inputProblem != nil)
+                        .accessibilityIdentifier("ap.advisor.next")
+                    }
+                }
+            }
         }
         .padding(16)
     }
 
-    private func footer(_ m: SettingsSheetModel?) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let m, let words = SettingsAdvisor.runChangeWords(m) {
-                Label("Apply changes Process Files for all collections: \(words).",
-                      systemImage: "arrow.triangle.2.circlepath")
-                    .font(.caption).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("ap.advisor.runChanges")
+    @ViewBuilder private var writingStep: some View {
+        Text("Dates, languages and scripts help us compare your pages with similar examples. Skip anything you’re unsure of.")
+        periodAndLanguages
+        writingRows
+        if !caveats.isEmpty {
+            if draft.answers.verticalText {
+                Label(readingVerticalWithVision
+                      ? "Process Files still uses Apple Vision. Choose another reader before processing vertical text."
+                      : "Apple Vision struggles with vertical text, so the Advisor excludes it.",
+                      systemImage: "exclamationmark.triangle")
             }
-            if let message = problem {
-                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            SheetDisclosure("What to check on a sample", identifier: "ap.advisor.advice") {
+                SettingsAdvisorIntakeNotes(caveats: caveats)
             }
-            HStack {
-                Link("Advisor guide and benchmarks", destination: Handbook.Section.advisor.url)
-                    .font(.caption)
-                    .accessibilityIdentifier("ap.advisor.bench")
-                Spacer()
-                Button(saved ? "Close" : "Cancel") { measureTask?.cancel(); planTask?.cancel(); onDone() }
-                    .keyboardShortcut(.cancelAction)
-                    .help(saved ? "Your answers and choices are saved; the reader is unchanged." : "Saves nothing.")
-                    .accessibilityIdentifier("ap.advisor.cancel")
-                // After a new collection's first files, Return saves the answers alone, as the interview it replaced did:
-                // Apply also switches this Mac's reader, which is a choice to make on purpose.
-                Button("Save answers") { saveAnswers() }
-                    .keyboardShortcut(isPostIntake ? .defaultAction : nil)
-                    .disabled(!loaded || measuring || pickedFiles != nil || applying)
-                    .help("Save the batch and collection answers only.")
-                    .accessibilityIdentifier("ap.advisor.save")
-                Button(SettingsAdvisor.applyTitle(target)) { if let m { apply(m) } }
-                    .keyboardShortcut(isPostIntake ? nil : .defaultAction)
-                    .disabled(m == nil || measuring || pickedFiles != nil || applying)
-                    .help("Save the answers and apply the route choices.")
-                    .accessibilityIdentifier("ap.advisor.apply")
+        } else {
+            Link(SettingsAdvisorIntake.guideTitle, destination: SettingsAdvisorIntake.guideURL)
+                .accessibilityIdentifier("ap.advisor.historicalOCRGuide")
+        }
+    }
+
+    private var inputProblem: String? {
+        if let pageInput, AdvisorWizard.pages(pageInput) == nil { return "Enter a whole number of pages greater than zero." }
+        if let budgetInput, !budgetInput.isEmpty, AdvisorWizard.dollars(budgetInput) == nil {
+            return "Enter a dollar amount with up to two decimal places, or leave it blank to keep your limit."
+        }
+        return nil
+    }
+
+    private func commitInputs() {
+        if let pageInput, let pages = AdvisorWizard.pages(pageInput) { draft.pages = pages }
+        if let budgetInput, let amount = AdvisorWizard.dollars(budgetInput) { draft.setBudget(amount) }
+        pageInput = nil
+        budgetInput = nil
+    }
+
+    @ViewBuilder private var limitsStep: some View {
+        let resolved = SettingsAdvisor.resolver(base, target: target, draft: draft)
+        let cap = resolved.batchSpendingCapUSD
+        let current = cap.map { $0.formatted(.currency(code: "USD")) } ?? "No limit per batch"
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 18) {
+            GridRow {
+                Text("About how many pages?")
+                HStack {
+                    TextField("Pages", text: Binding(get: { pageInput ?? String(draft.pages) }, set: { pageInput = $0 }))
+                        .frame(width: 100)
+                        .accessibilityIdentifier("ap.advisor.pages")
+                    Text("For this estimate only").foregroundStyle(.secondary)
+                }
+            }
+            GridRow {
+                Text("Most to spend")
+                if habit == .none {
+                    Text("$0 · Spending is off in Settings › Processing")
+                        .accessibilityIdentifier("ap.advisor.spendingOff")
+                } else if target == .general {
+                    Text("\(current) · Change in Settings › Processing")
+                        .accessibilityIdentifier("ap.advisor.generalLimit")
+                } else {
+                    HStack {
+                        TextField(current, text: Binding(get: { budgetInput ?? "" }, set: { budgetInput = $0 }))
+                            .frame(width: 100).accessibilityLabel("Most to spend in US dollars")
+                            .accessibilityIdentifier("ap.advisor.budget")
+                        Text("USD · Leave blank to keep your limit").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let monthly = resolved.monthlyLimitUSD {
+                GridRow {
+                    Text("Left this month")
+                    Text(max(0, monthly - store.monthSpend().usd).formatted(.currency(code: "USD")))
+                }
+            }
+            GridRow {
+                Text("Time limit")
+                Stepper(value: bind(\.hours, .hours), in: 1...168) {
+                    Text("\(draft.answers.hours.formatted()) \(draft.answers.hours == 1 ? "hour" : "hours") of computer time")
+                }
+                .fixedSize().accessibilityIdentifier("ap.advisor.hours")
             }
         }
-        .padding(12)
+        .textFieldStyle(.roundedBorder)
+        if let inputProblem { Text(inputProblem).foregroundStyle(.red) }
+        Divider()
+        Text("When results are close, what matters most?").font(.headline)
+        Picker("Preference", selection: bind(\.preference, .preference)) {
+            Text("Best accuracy").tag(SettingsPreference.bestMeasured)
+            Text("Lower cost").tag(SettingsPreference.cheapestWithinPoint)
+            Text("Less time").tag(SettingsPreference.fastestWithinPoint)
+        }
+        .labelsHidden().pickerStyle(.segmented).frame(maxWidth: 420)
+        .accessibilityIdentifier("ap.advisor.preference")
+        Text("Lower cost and less time allow up to one point less accuracy.").foregroundStyle(.secondary)
     }
 
     // MARK: Inputs
@@ -357,7 +505,8 @@ struct SettingsAdvisorSheet: View {
     @ViewBuilder private var kindsRow: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(SettingsAdvisor.mixSummary(draft.answers))
+                Text(draft.answers.documentKindShares.isEmpty && wizard.advancedTab == nil
+                     ? "Unsure? Continue with a sample mix of pages." : SettingsAdvisor.mixSummary(draft.answers))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.advisor.mix")
                 Spacer()
@@ -393,7 +542,7 @@ struct SettingsAdvisorSheet: View {
 
     private var measurementText: String? {
         let a = draft.answers
-        if let from = a.mixInheritedFrom { return "Mix from \(from)" }
+        if let from = a.mixInheritedFrom { return wizard.advancedTab == nil ? nil : "Mix from \(from)" }
         guard let m = a.measurement else { return nil }
         var parts = ["Sample: \(m.sample) page\(m.sample == 1 ? "" : "s")"]
         if m.unsure > 0 { parts.append("\(m.unsure) uncertain") }
@@ -447,27 +596,7 @@ struct SettingsAdvisorSheet: View {
                let note = CollectionInterviewAnswers.moneyNote(point: draft.answers.startingPoint, habit: habit) {
                 Text(note).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 4) {
-                Text("Period")
-                TextField("from", value: derives(\.periodFrom, .period), format: .number.grouping(.never))
-                    .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
-                Text("to")
-                TextField("to", value: derives(\.periodTo, .period), format: .number.grouping(.never))
-                    .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
-            }
-            SheetDisclosure("Languages: \(languageSummary)") {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(CollectionInterviewAnswers.languageChoices, id: \.code) { choice in
-                        Toggle(choice.label, isOn: Binding(
-                            get: { draft.answers.languages.contains(choice.code) },
-                            set: { on in
-                                draft.answers.languages.removeAll { $0 == choice.code }
-                                if on { draft.answers.languages.append(choice.code) }
-                                draft.answers.touch(.languages); draft.answers.touch(.mix)
-                            }))
-                    }
-                }
-            }
+            periodAndLanguages
             Text("What matters most").font(.callout.weight(.semibold)).padding(.top, 4)
             ForEach(Array(draft.answers.order.enumerated()), id: \.element) { i, p in
                 HStack {
@@ -497,15 +626,39 @@ struct SettingsAdvisorSheet: View {
         }
     }
 
+    @ViewBuilder private var periodAndLanguages: some View {
+        HStack(spacing: 4) {
+            Text("Approximate years")
+            TextField("from", value: derives(\.periodFrom, .period), format: .number.grouping(.never))
+                .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
+            Text("to")
+            TextField("to", value: derives(\.periodTo, .period), format: .number.grouping(.never))
+                .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 70)
+        }
+        SheetDisclosure("Languages: \(languageSummary)") {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(CollectionInterviewAnswers.languageChoices, id: \.code) { choice in
+                    Toggle(choice.label, isOn: Binding(
+                        get: { draft.answers.languages.contains(choice.code) },
+                        set: { on in
+                            draft.answers.languages.removeAll { $0 == choice.code }
+                            if on { draft.answers.languages.append(choice.code) }
+                            draft.answers.touch(.languages); draft.answers.touch(.mix)
+                        }))
+                }
+            }
+        }
+    }
+
     private var writingRows: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(SettingsKey.verticalText.label, isOn: bind(\.verticalText, .verticalText))
+            Toggle("Text runs in vertical columns", isOn: bind(\.verticalText, .verticalText))
                 .help("Turn on for pages written in vertical columns. The Advisor then skips Apple Vision.")
                 .accessibilityIdentifier("ap.advisor.verticalText")
-            Toggle(SettingsKey.diplomaticSpelling.label, isOn: bind(\.diplomaticSpelling, .diplomaticSpelling))
+            Toggle("I need to keep the original spelling", isOn: bind(\.diplomaticSpelling, .diplomaticSpelling))
                 .help("Turn on if the transcription must keep the original spelling.")
                 .accessibilityIdentifier("ap.advisor.diplomaticSpelling")
-            SheetDisclosure("Writing: \(scriptSummary)") {
+            SheetDisclosure("Script: \(scriptSummary)") {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach([CollectionScript.kurrent, .fraktur], id: \.self) { s in
                         Toggle(s.label, isOn: Binding(
@@ -548,7 +701,7 @@ struct SettingsAdvisorSheet: View {
     private func saveAnswers() {
         let out = SettingsAdvisor.save(draft, to: target, store: store, doc: doc, choices: false)
         doc = out.doc
-        if out.ok { onDone() } else { problem = out.problem }
+        if out.ok { onDone(.savedAnswers) } else { problem = out.problem }
     }
 
     private func apply(_ m: SettingsSheetModel) {
@@ -561,7 +714,7 @@ struct SettingsAdvisorSheet: View {
         for change in changes {
             if case .readingByPlan(let model) = change { plan = model } else { SettingsAdvisor.applyRun(change) }
         }
-        guard let plan else { onDone(); return }
+        guard let plan else { onDone(.applied); return }
         // The plan is switched on only once Claude Code's subscription sign-in is confirmed.
         applying = true
         let binary = claudeBinary
@@ -574,7 +727,7 @@ struct SettingsAdvisorSheet: View {
                 return
             }
             SettingsAdvisor.applyRun(.readingByPlan(model: plan))
-            onDone()
+            onDone(.applied)
         }
     }
 
@@ -640,39 +793,16 @@ struct SettingsAdvisorSheet: View {
 struct SettingsAdvisorPage: View {
     let model: SettingsSheetModel
     let tab: SettingsAdvisorSheet.Tab
-    var compact = false
     var choose: (String, String?) -> Void = { _, _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch tab {
-            case .advisor:
-                if compact {
-                    compactSummary
-                    SheetDisclosure("Compare routes and estimates", identifier: "ap.advisor.comparison") { advisor }
-                } else {
-                    advisor
-                }
+            case .advisor: advisor
             case .range: SettingsRangeTab(model: model, choose: choose)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var compactSummary: some View {
-        SheetBox {
-            Text("Route preview").font(.headline)
-        } content: {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 6) {
-                ForEach(model.cards) { card in
-                    GridRow {
-                        Text(card.title)
-                        Text(card.routeName).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
-        .accessibilityIdentifier("ap.advisor.summary")
     }
 
     @ViewBuilder private var advisor: some View {
@@ -820,7 +950,6 @@ struct AdvisorStageRow: View {
 struct SettingsAdvisorButton: View {
     let title: String
     let pages: Int
-    var initialTab: SettingsAdvisorSheet.Tab = .advisor
     @State private var showing = false
 
     /// The folder Process Files writes into, resolved as it resolves it.
@@ -835,7 +964,7 @@ struct SettingsAdvisorButton: View {
         Button(title) { showing = true }
             .sheet(isPresented: $showing) {
                 SettingsAdvisorSheet(target: Self.outputFolder().map(SettingsAdvisor.Target.collection) ?? .general,
-                                     pages: max(1, pages), initialTab: initialTab) { showing = false }
+                                     pages: max(1, pages)) { _ in showing = false }
             }
     }
 }

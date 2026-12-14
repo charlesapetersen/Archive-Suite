@@ -401,8 +401,11 @@ Process PDFs that already contain OCR text (e.g., from a previous run):
   **Skip Labels and Start** still files PDFs in the tree. Folder labels use the folder names, even with Collection ID off.
 - Supported formats: JPEG, PNG, TIFF, HEIC, plus PDF (a multi-page PDF is read again page by page; with pre-OCRed input, PDFs only)
 
-Open **Accuracy & Cost Advisor…** in **Settings ▸ Processing** to compare routes for the selected
-collection.
+Open **Accuracy & Cost Advisor…** from the **Processing** menu or **Settings ▸ Processing**.
+Choose the kinds of pages in your collection, or ask this Mac to check a sample. Add what you know
+about the writing, set your limits and review the estimate. **Save answers** keeps your current
+reader. **Apply** also makes the changes listed above the buttons. For exact percentages,
+individual choices and the full comparison charts, choose **Advanced** in the Advisor.
 
 ### Other Features
 

@@ -600,6 +600,7 @@ final class ProcessorUITests: XCTestCase {
         let sheetButton = element("ap.settings.compareRoutes")
         XCTAssertTrue(sheetButton.waitForExistence(timeout: 5), "Processing footer opens the Advisor for its figures")
         sheetButton.click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         for id in ["ap.advisor.pages", "ap.advisor.batchLimit", "ap.advisor.hours", "ap.advisor.measure", "ap.advisor.preference"] {
             XCTAssertTrue(element(id).exists, "the Advisor asks \(id)")
@@ -673,6 +674,7 @@ final class ProcessorUITests: XCTestCase {
         let sheetButton = element("ap.settings.compareRoutes")
         XCTAssertTrue(sheetButton.waitForExistence(timeout: 10), "Settings › Processing opens the Advisor")
         sheetButton.click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         let reset = element("ap.advisor.reset.dating")
         XCTAssertTrue(reset.waitForExistence(timeout: 5), "the overridden dating row is Custom, with a way back")
@@ -695,6 +697,7 @@ final class ProcessorUITests: XCTestCase {
         element("ap.advisor.apply").click()
         XCTAssertTrue(waitUntil { !self.element("ap.advisor").exists }, "Apply closes the sheet")
         sheetButton.click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(element("ap.advisor.stage.dating").waitForExistence(timeout: 10), "the Advisor opens again")
         XCTAssertFalse(element("ap.advisor.reset.dating").exists, "Apply cleared the collection's dating choice")
         element("ap.advisor.cancel").click()
@@ -1317,6 +1320,54 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { self.renderedText(of: reader).contains("Apple Vision") }, "\(message): \(renderedText(of: reader))")
     }
 
+    func testAdvisorWizardKeepsRangeInAdvanced() {
+        openSettings("Processing")
+        openScopeDisclosure()
+        let answer = app.buttons["Answer…"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        answer.click()
+        let sheet = app.sheets.firstMatch
+        let range = sheet.radioButtons["Range"]
+        func checkStep(_ control: String, _ name: String) {
+            XCTAssertTrue(element("ap.advisor.\(control)").waitForExistence(timeout: 10))
+            LayoutGuard.waitUntilSettled(sheet)
+            XCTAssertFalse(range.exists)
+            XCTAssertFalse(element("ap.advisor.batchLimit").exists)
+            XCTAssertFalse(element("ap.advisor.override.reading").exists)
+            attachScreenshot("processor-wizard-\(name)")
+        }
+
+        checkStep("measure", "1-material")
+        XCTAssertTrue(element("ap.advisor.mix").exists)
+        XCTAssertFalse(element("ap.advisor.apply").exists)
+        element("ap.advisor.kind.handwritten").click()
+        app.advanceAdvisor(to: "verticalText")
+        checkStep("diplomaticSpelling", "2-text")
+        app.advanceAdvisor(to: "hours")
+        checkStep("preference", "3-limits")
+        XCTAssertTrue(element("ap.advisor.budget").exists || element("ap.advisor.spendingOff").exists)
+        XCTAssertTrue(element("ap.advisor.pages").exists)
+        app.advanceAdvisor(to: "summary")
+        checkStep("comparison", "4-recommendation")
+        XCTAssertTrue(element("ap.advisor.apply").isEnabled)
+        element("ap.advisor.back").click()
+        XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
+
+        app.openAdvancedAdvisor()
+        XCTAssertTrue(element("ap.advisor.batchLimit").waitForExistence(timeout: 5))
+        range.click()
+        XCTAssertTrue(element("ap.sheet.range.reading.chart").waitForExistence(timeout: 5))
+        LayoutGuard.waitUntilSettled(sheet)
+        attachScreenshot("processor-wizard-advanced-range")
+        element("ap.advisor.basic").click()
+        XCTAssertTrue(range.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("ap.advisor.summary").exists)
+        element("ap.advisor.cancel").click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(answer.exists, "Cancel leaves the collection unanswered")
+    }
+
     func testCollectionInterviewWaitsForPickerIntake() throws {
         let first = scratchRoot.appendingPathComponent("First collection", isDirectory: true)
         let second = scratchRoot.appendingPathComponent("Second collection", isDirectory: true)
@@ -1328,11 +1379,11 @@ final class ProcessorUITests: XCTestCase {
             "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGP4jwYYRrYAAID5/wEokJxdAAAAAElFTkSuQmCC"))
         try png.write(to: input)
         relaunch(extra: ["-APUITestCollectionInterview"])
-        let save = element("ap.advisor.save")
+        let dismiss = element("ap.advisor.cancel")
 
         chooseCollection(first)
         XCTAssertTrue(app.staticTexts[first.lastPathComponent].waitForExistence(timeout: 5))
-        XCTAssertFalse(save.exists, "Choosing an empty destination must leave the file picker available.")
+        XCTAssertFalse(dismiss.exists, "Choosing an empty destination must leave the file picker available.")
 
         app.buttons["Add Files…"].click()
         let cancel = app.buttons["Cancel"].firstMatch
@@ -1340,36 +1391,36 @@ final class ProcessorUITests: XCTestCase {
         cancel.click()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("ap.ocr.dropZone").exists)
-        XCTAssertFalse(save.exists, "Cancel must leave the destination eligible for the first successful intake.")
+        XCTAssertFalse(dismiss.exists, "Cancel must leave the destination eligible for the first successful intake.")
 
         addCollectionInput(input)
         // W52.ux-processor-calm: dropping/adding files never auto-pops SettingsAdvisorSheet;
         // the file-aware Advisor opens on demand from Processing ▸ Accuracy & Cost Advisor….
-        XCTAssertFalse(save.exists, "Adding files must not auto-pop the Advisor sheet.")
+        XCTAssertFalse(dismiss.exists, "Adding files must not auto-pop the Advisor sheet.")
         app.menuBars.menuBarItems["Processing"].firstMatch.click()
         let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
         XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5), "Processing menu must offer Accuracy & Cost Advisor…")
         advisorMenuItem.click()
-        XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “First collection”"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Collection “First collection”"].waitForExistence(timeout: 10))
         attachScreenshot("processor-collection-picker-intake")
         element("ap.advisor.cancel").click()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5))
         XCTAssertFalse(FileManager.default.fileExists(atPath: first.appendingPathComponent(".archivesuite").path))
 
         chooseCollection(second)
-        XCTAssertFalse(save.exists, "Switching collections must not auto-pop the Advisor sheet.")
+        XCTAssertFalse(dismiss.exists, "Switching collections must not auto-pop the Advisor sheet.")
         app.menuBars.menuBarItems["Processing"].firstMatch.click()
         XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
         advisorMenuItem.click()
-        XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “Second collection”"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Collection “Second collection”"].waitForExistence(timeout: 10),
                       "The queued files are available to the new destination via Processing ▸ Accuracy & Cost Advisor….")
         element("ap.advisor.cancel").click()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5))
 
         chooseCollection(first)
         XCTAssertTrue(app.staticTexts[first.lastPathComponent].waitForExistence(timeout: 5))
         addCollectionInput(input)
-        XCTAssertFalse(save.exists, "Additional files must not auto-pop the Advisor sheet.")
+        XCTAssertFalse(dismiss.exists, "Additional files must not auto-pop the Advisor sheet.")
     }
 
     func testCollectionInterviewUsesDroppedFilesAndKeepsSavedAnswers() throws {
@@ -1379,14 +1430,14 @@ final class ProcessorUITests: XCTestCase {
         relaunch(extra: flags)
         let save = element("ap.advisor.save")
         XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
-        XCTAssertFalse(save.exists, "First drop must not auto-pop the Advisor sheet.")
+        XCTAssertFalse(element("ap.advisor.cancel").exists, "First drop must not auto-pop the Advisor sheet.")
         app.menuBars.menuBarItems["Processing"].firstMatch.click()
         let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
         XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
         advisorMenuItem.click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(save.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “OUT”"].exists)
-        element("ap.advisor.answers").click()
+        XCTAssertTrue(app.staticTexts["Collection “OUT”"].exists)
         let limit = element("ap.advisor.batchLimit")
         scrollUntilHittable(limit, in: app.sheets.firstMatch)
         limit.click()
@@ -1401,13 +1452,14 @@ final class ProcessorUITests: XCTestCase {
 
         relaunch(extra: flags)
         XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
-        XCTAssertFalse(save.exists, "A later intake must keep the saved answers and never auto-pop the sheet.")
+        XCTAssertFalse(element("ap.advisor.cancel").exists, "A later intake must keep the saved answers and never auto-pop the sheet.")
         XCTAssertEqual(try Data(contentsOf: settings), saved)
         openSettings("Processing")
         let answer = app.buttons["Answer again…"]
         if !answer.exists { app.expandScopeDisclosure() }
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertEqual(limit.value as? String, "No limit")
     }
@@ -1490,22 +1542,18 @@ final class ProcessorUITests: XCTestCase {
             // The drop no longer opens the Advisor by itself (4681fcbad): it is in Processing ▸.
             app.menuBars.menuBarItems["Processing"].firstMatch.click()
             app.menuItems["Accuracy & Cost Advisor…"].firstMatch.click()
-            let title = "Compare routes & trade-offs: the collection “\(folder.lastPathComponent)”"
+            let title = "Collection “\(folder.lastPathComponent)”"
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         }
 
         openAdvisor(in: outputDirectory)
         let save = element("ap.advisor.save")
         let apply = element("ap.advisor.apply")
-        XCTAssertTrue(save.waitForExistence(timeout: 10))
-        XCTAssertTrue(save.isEnabled && apply.isEnabled, "A new collection can use defaults as soon as the Advisor opens.")
+        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Measure added files"].exists)
-        XCTAssertTrue(element("ap.advisor.summary").exists)
-        XCTAssertFalse(element("ap.advisor.batchLimit").exists, "The first view holds only the essentials.")
-        XCTAssertFalse(element("ap.advisor.override.reading").exists)
         attachScreenshot("processor-folder-tree-advisor")
-        element("ap.advisor.comparison").click()
-        XCTAssertTrue(element("ap.advisor.override.reading").exists, "The full route comparison is available on request.")
+        app.reviewAdvisorDefaults()
+        XCTAssertTrue(save.isEnabled && apply.isEnabled)
         save.click()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         let settingsPath = ".archivesuite/collection-settings.json"
@@ -1514,6 +1562,7 @@ final class ProcessorUITests: XCTestCase {
         let second = scratchRoot.appendingPathComponent("Second collection", isDirectory: true)
         try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
         openAdvisor(in: second)
+        app.reviewAdvisorDefaults()
         XCTAssertTrue(apply.waitForExistence(timeout: 10))
         XCTAssertTrue(save.isEnabled && apply.isEnabled)
         apply.click()
@@ -1564,6 +1613,7 @@ final class ProcessorUITests: XCTestCase {
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10), "a collection with no answers must offer the interview")
         answer.click()
+        app.openAdvancedAdvisor()
         let save = element("ap.advisor.save")
         if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-collection-interview-missing") }
         XCTAssertTrue(save.exists, "the collection interview must open")
@@ -1595,13 +1645,13 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "New project must open the name sheet")
         Thread.sleep(forTimeInterval: 0.5)
         app.typeText("Letters\r")
-        let save = element("ap.advisor.save")
-        if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-project-interview-missing") }
-        XCTAssertTrue(save.exists, "the new project's interview must open after the name sheet")
-        XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the project “Letters”"].exists, "the interview must name the project")
+        let dismiss = element("ap.advisor.cancel")
+        if !dismiss.waitForExistence(timeout: 10) { attachScreenshot("processor-project-interview-missing") }
+        XCTAssertTrue(dismiss.exists, "the new project's interview must open after the name sheet")
+        XCTAssertTrue(app.staticTexts["Project “Letters”"].exists, "the interview must name the project")
         attachScreenshot("processor-project-interview")
-        element("ap.advisor.cancel").click()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
+        dismiss.click()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: dismiss)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Cancel must close the Advisor")
     }
 
@@ -2246,6 +2296,26 @@ enum UITestLaunch {
 }
 
 extension XCUIApplication {
+    func openAdvancedAdvisor() {
+        let advanced = descendants(matching: .any)["ap.advisor.advanced"]
+        XCTAssertTrue(advanced.waitForExistence(timeout: 10))
+        advanced.click()
+        XCTAssertTrue(sheets.firstMatch.radioButtons["Range"].waitForExistence(timeout: 5))
+    }
+
+    func advanceAdvisor(to control: String) {
+        let next = descendants(matching: .any)["ap.advisor.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.click()
+        XCTAssertTrue(descendants(matching: .any)["ap.advisor.\(control)"].waitForExistence(timeout: 5))
+    }
+
+    func reviewAdvisorDefaults() {
+        advanceAdvisor(to: "verticalText")
+        advanceAdvisor(to: "hours")
+        advanceAdvisor(to: "summary")
+    }
+
     static func archiveProcessorUITestApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += UITestLaunch.deterministicWindowState

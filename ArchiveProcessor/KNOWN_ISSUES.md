@@ -10,6 +10,14 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - An enabled rotation review now defaults to pages whose orientation detection was uncertain. Settings › Output also offers All pages and Off. (accepted: fixed by W50.beta2-proc-rotation-review-default)
 
+## OPEN (2026-12-14) — Facing-page settings
+
+- The Advanced tab writes the two facing-page settings. The ownership table at `cbc4b0388` omits them, so the source check in `scripts/test-settings-tabs.sh` fails. (queued: W50.beta2-proc-facing-settings)
+
+## OPEN (2026-12-14) — Shared settings labels
+
+- The settings-layer test at `cbc4b0388` reports five Processor settings missing from the shared vocabulary used by Reader and Notes. These cover vertical text, original spelling, printed notes, printed navigation and table export. Both label checks in `scripts/test-settings-layers.sh` fail. (queued: W50.beta2-settings-vocabulary)
+
 ## FIXED (2026-12-14) — The iOS release archive required development provisioning
 
 - Automatic signing now archives the iOS release unsigned and signs it at export. The export plist uses lowercase `signingStyle` values, as Xcode expects. [Beta 2 TestFlight receipt](../verification/evidence/core/W50.beta2-cut.md#ios-archive-capture-testflight) (accepted: fixed by W50.beta2-cut)

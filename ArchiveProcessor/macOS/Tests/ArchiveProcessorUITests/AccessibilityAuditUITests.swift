@@ -96,10 +96,21 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func auditAdvisor(_ settings: XCUIElement, sweep: AccessibilityAudit, appearance: String) throws {
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         let compare = settings.descendants(matching: .any)["ap.settings.compareRoutes"].firstMatch
-        XCTAssertTrue(compare.waitForExistence(timeout: 5), "Processing should offer Compare routes & trade-offs")
+        XCTAssertTrue(compare.waitForExistence(timeout: 5), "Processing should offer the Accuracy & Cost Advisor")
         guard compare.exists else { return }
         compare.click()
         let advisor = app.sheets.firstMatch
+        for control in ["measure", "verticalText", "hours", "summary"] {
+            if control != "measure" { app.advanceAdvisor(to: control) }
+            let item = advisor.descendants(matching: .any)["ap.advisor.\(control)"]
+            XCTAssertTrue(item.waitForExistence(timeout: 10))
+            LayoutGuard.waitUntilSettled(advisor)
+            sweep.audit(advisor, screen: "Advisor wizard, \(control)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])
+            let shot = scratchRoot.appendingPathComponent("uitest-wizard-\(control)-\(appearance).png")
+            try advisor.screenshot().pngRepresentation.write(to: shot)
+            print("[shot] wizard-\(control)-\(appearance): wrote \(shot.path)")
+        }
+        app.openAdvancedAdvisor()
         XCTAssertTrue(advisor.descendants(matching: .any)["ap.advisor.stage.reading"].waitForExistence(timeout: 15),
                       "the Advisor should appear with its stage rows")
         guard advisor.exists else { return }
