@@ -382,7 +382,7 @@ read-only source override outside the normal lane; never mount anything under `~
 Use the existing `archive-gui-runner` scratch VM disk. Start with the VM stopped. The harness
 boots it with `--no-graphics --vnc-experimental --no-clipboard` and keeps that guest up for the
 whole session. It takes the Mac heavy-work lock before the shared GUI VM lock and releases
-both after shutdown. Launch adapters are available for Reader and Processor.
+both after shutdown. Launch adapters are available for Reader, Notes, and Processor.
 
 ```sh
 python3 ops/gui/vm-explore.py reader --out build/vm-explore/run-1 --limit 30 < actions.jsonl

@@ -220,6 +220,43 @@ assert run.report['actions'] == 1
             with patch.object(vm, "shell", return_value=result), self.assertRaisesRegex(vm.RunError, "incomplete"):
                 run.harvest()
 
+    def test_notes_prepare_hashes_embedded_reader_corpus_and_runs_prerun(self):
+        with tempfile.TemporaryDirectory() as temp:
+            run = vm.Exploration("notes", Path(temp))
+            calls = []
+
+            def fake_guest(script, timeout=60):
+                calls.append(script)
+                if script.startswith("mktemp -d"):
+                    return "/Users/admin/ArchiveExplore.AbCdEf12"
+                return ""
+
+            manifest_paths = []
+
+            def fake_manifest(path):
+                manifest_paths.append(str(path))
+                return {"doc.pdf": "a" * 64}
+
+            with patch.object(vm, "guest", side_effect=fake_guest), \
+                    patch.object(run, "manifest", side_effect=fake_manifest):
+                run.prepare()
+
+            self.assertEqual(str(run.launch_root), "/Users/admin/ArchiveExplore.AbCdEf12/working")
+            self.assertEqual(str(run.input), "/Users/admin/ArchiveExplore.AbCdEf12/working/reader-corpus")
+            self.assertEqual(manifest_paths, [
+                "/Users/admin/ArchiveExplore.AbCdEf12/seed/reader-corpus",
+                "/Users/admin/ArchiveExplore.AbCdEf12/working/reader-corpus",
+            ])
+            self.assertTrue(any("make-notes-fixture.sh" in c for c in calls))
+
+            run.fields = {"procname": "ArchiveNotes", "prerun": 'rm -rf "$HOME/Library/Containers/com.archivelabapp.notebook"', "launchcmd": "true"}
+            run.app_path = "/Users/admin/dd-notes/Build/Products/Debug/ArchiveNotes.app"
+            calls.clear()
+            with patch.object(vm, "guest", side_effect=fake_guest), \
+                    patch.object(vm, "shell", return_value=subprocess.CompletedProcess([], 0, "crashmark-1-2", "")):
+                run.launch()
+            self.assertIn(run.fields["prerun"], calls)
+
 
 if __name__ == "__main__":
     unittest.main()

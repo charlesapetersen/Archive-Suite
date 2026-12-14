@@ -298,16 +298,27 @@ class Exploration:
             raise RunError("guest did not return a private scratch directory")
         self.scratch = Path(root)
         seed, work = self.scratch / "seed", self.scratch / "working"
-        builder = GUEST_REPO + "/ArchiveReader/scripts/make-gui-fixture.sh"
         self.launch_root = work
-        self.input = work if self.app == "reader" else work / "IN"
-        if self.app == "processor":
-            guest(shlex.join(["mkdir", "-p", str(work / "OUT")]))
-        guest(shlex.join(["env", "-u", "AR_FIXTURE_SRC", "-u", "AR_GUI_CORRUPT_INDEX",
-                          f"AR_FIXTURE_DST={seed}", "/bin/bash", builder]) +
-              " > '/Volumes/My Shared Files/out/fixture.log' 2>&1; "
-              + shlex.join(["ditto", str(seed), str(self.input)]))
-        original = self.manifest(seed)
+        if self.app == "notes":
+            builder = GUEST_REPO + "/ArchiveNotes/scripts/make-notes-fixture.sh"
+            fixture = "/Users/admin/Library/Application Support/ArchiveNotes/AN-GUI-Fixture"
+            self.input = work / "reader-corpus"
+            guest(shlex.join(["env", "-u", "NOTES_FIXTURE_CORPUS", "-u", "AN_GUI_CORRUPT_INDEX",
+                              "/bin/bash", builder]) +
+                  " > '/Volumes/My Shared Files/out/fixture.log' 2>&1; "
+                  + shlex.join(["ditto", fixture, str(seed)]) + "; "
+                  + shlex.join(["ditto", str(seed), str(work)]))
+            original = self.manifest(seed / "reader-corpus")
+        else:
+            builder = GUEST_REPO + "/ArchiveReader/scripts/make-gui-fixture.sh"
+            self.input = work if self.app == "reader" else work / "IN"
+            if self.app == "processor":
+                guest(shlex.join(["mkdir", "-p", str(work / "OUT")]))
+            guest(shlex.join(["env", "-u", "AR_FIXTURE_SRC", "-u", "AR_GUI_CORRUPT_INDEX",
+                              f"AR_FIXTURE_DST={seed}", "/bin/bash", builder]) +
+                  " > '/Volumes/My Shared Files/out/fixture.log' 2>&1; "
+                  + shlex.join(["ditto", str(seed), str(self.input)]))
+            original = self.manifest(seed)
         before = self.manifest(self.input)
         self.save_json("sha256-seed.json", original)
         self.save_json("sha256-before.json", before)
@@ -321,6 +332,8 @@ class Exploration:
     def launch(self):
         proc = shlex.quote(self.fields["procname"])
         guest(f"if pgrep -x {proc} >/dev/null; then pkill -x {proc}; sleep 2; fi; ! pgrep -x {proc}")
+        if self.fields.get("prerun"):
+            guest(self.fields["prerun"])
         self.crash_token = shell('tart_crash_mark "$1"; printf "%s" "$TART_CRASH_TOKEN"', VM).stdout
         if not re.fullmatch(r"crashmark-[0-9-]+", self.crash_token):
             raise RunError("guest crash baseline could not be marked")
@@ -367,7 +380,7 @@ class Exploration:
         self.report["revision"] = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=REPO, text=True, timeout=10).strip()
         self.fields = dict(line.split("=", 1) for line in shell(
-            'for f in spec proj scheme dd appbundle procname launchcmd; do '
+            'for f in spec proj scheme dd appbundle procname launchcmd prerun; do '
             'printf "%s=%s\\n" "$f" "$(archive_app_field "$1" "$f")"; done', self.app
         ).stdout.splitlines())
         spec, project = (REPO / self.fields[key] for key in ("spec", "proj"))
@@ -376,6 +389,8 @@ class Exploration:
             raise RunError("XcodeGen did not produce the configured project")
         if self.app == "reader":
             preparations = [[str(REPO / "ArchiveReader/scripts/bootstrap-qpdf.sh"), "--build"]]
+        elif self.app == "notes":
+            preparations = []
         else:
             preparations = [
                 [str(REPO / "ArchiveProcessor/scripts/bootstrap-pdfium.sh")],
@@ -501,7 +516,7 @@ def describe(error):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("app", choices=("reader", "processor"))
+    parser.add_argument("app", choices=("reader", "notes", "processor"))
     parser.add_argument("--out", type=Path, required=True, help="new directory for VM evidence")
     parser.add_argument("--limit", type=int, default=30, help="action limit (1–60)")
     parser.add_argument("--seconds", type=int, default=900, help="action session timeout (30–1800)")
