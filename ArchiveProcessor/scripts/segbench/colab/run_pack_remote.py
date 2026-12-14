@@ -245,20 +245,39 @@ def run_vllm_ocr_ext_pack(pack_dir: Path, res_dir: Path) -> None:
 
     ext_root = res_dir / "ext"
     ext_root.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(pack_dir / "ext_manifest.jsonl", ext_root / "ext_manifest.jsonl")
+    # Materialize ext_manifest.jsonl + pilot3.jsonl in ext_root with absolute resolved pack image paths
+    # (boxes_run.py resolves relative paths under SESSION_ROOT/ocr/, whereas absolute paths resolve directly
+    # without creating symlinks inside res_dir).
+    raw_manifest_rows = [
+        json.loads(line) for line in (pack_dir / "ext_manifest.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    mat_manifest_rows = []
+    for row in raw_manifest_rows:
+        r = dict(row)
+        rel = str(r.get("image") or r.get("image_rel") or "").strip()
+        r["image"] = str((pack_dir / rel).resolve())
+        mat_manifest_rows.append(r)
+    (ext_root / "ext_manifest.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mat_manifest_rows),
+        encoding="utf-8",
+    )
     pilot3_src = pack_dir / "pilot3.jsonl"
     pilot3_dst = ext_root / "pilot3.jsonl"
     if pilot3_src.is_file():
-        shutil.copy2(pilot3_src, pilot3_dst)
-    elif not pilot3_dst.exists():
-        lines = (pack_dir / "ext_manifest.jsonl").read_text(encoding="utf-8").splitlines()
-        pilot3_dst.write_text("\n".join(lines[:3]) + "\n", encoding="utf-8")
-
-    # Symlink bundled images/ into ext_root so relative paths in ext_manifest.jsonl resolve directly.
-    src_images = pack_dir / "images"
+        raw_p3 = [json.loads(line) for line in pilot3_src.read_text(encoding="utf-8").splitlines() if line.strip()]
+        mat_p3 = []
+        for row in raw_p3:
+            r = dict(row)
+            rel = str(r.get("image") or r.get("image_rel") or "").strip()
+            r["image"] = str((pack_dir / rel).resolve())
+            mat_p3.append(r)
+        pilot3_dst.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mat_p3), encoding="utf-8")
+    else:
+        pilot3_dst.write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mat_manifest_rows[:3]),
+            encoding="utf-8",
+        )
     dst_images = ext_root / "images"
-    if src_images.is_dir() and not dst_images.exists():
-        dst_images.symlink_to(src_images.resolve())
 
     cands_path = pack_dir / "candidates.json"
     cands = json.loads(cands_path.read_text(encoding="utf-8"))
@@ -269,22 +288,72 @@ def run_vllm_ocr_ext_pack(pack_dir: Path, res_dir: Path) -> None:
     status_path = res_dir / "run_status.json"
     status_path.write_text(json.dumps({"state": "RUNNING", "mode": "vllm-ocr-ext", "total_candidates": len(cands)}, indent=2) + "\n")
 
-    subprocess.check_call(
-        [sys.executable, str(runners / "colab_prepare.py"), str(cands_path), str(ext_root)],
-        env=env,
-    )
+    def _stream_cmd(cmd: list[str], *, cwd: str | None = None, cmd_env: dict[str, str] | None = None) -> int:
+        import selectors  # noqa: PLC0415
+        import signal  # noqa: PLC0415
+
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+            cwd=cwd,
+            env=cmd_env,
+            start_new_session=True,
+        )
+        assert proc.stdout is not None
+        sel = selectors.DefaultSelector()
+        sel.register(proc.stdout, selectors.EVENT_READ)
+        try:
+            while True:
+                ready = sel.select(timeout=1.0)
+                if ready:
+                    line = proc.stdout.readline()
+                    if line:
+                        print(line, end="", flush=True)
+                        continue
+                    if proc.poll() is not None:
+                        break
+                elif proc.poll() is not None:
+                    # Parent exited; drain briefly then kill any orphaned vLLM worker holding stdout open.
+                    break
+            rc = proc.wait(timeout=10)
+        finally:
+            sel.close()
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        return rc
 
     failed: list[str] = []
-    for entry in cands:
-        key = entry["key"]
-        print(f"=== Running vllm-ocr-ext candidate {key} ({entry.get('model')}) ===", flush=True)
-        sess = ext_root / key
-        run_env = dict(env, SESSION_ROOT=str(sess))
-        if entry.get("disable_v2_runner") or entry.get("logits_processor"):
-            run_env["VLLM_USE_V2_MODEL_RUNNER"] = "0"
-        result = subprocess.run([sys.executable, str(runners / "family_run.py"), "ext_manifest.jsonl"], env=run_env)
-        if result.returncode != 0:
-            failed.append(key)
+    try:
+        rc_prep = _stream_cmd(
+            [sys.executable, "-u", str(runners / "colab_prepare.py"), str(cands_path), str(ext_root)],
+            cmd_env=env,
+        )
+        if rc_prep != 0:
+            raise RuntimeError(f"colab_prepare.py failed with rc={rc_prep}")
+
+        for entry in cands:
+            key = entry["key"]
+            print(f"=== Running vllm-ocr-ext candidate {key} ({entry.get('model')}) ===", flush=True)
+            sess = ext_root / key
+            run_env = dict(env, SESSION_ROOT=str(sess))
+            if entry.get("disable_v2_runner") or entry.get("logits_processor"):
+                run_env["VLLM_USE_V2_MODEL_RUNNER"] = "0"
+            rc = _stream_cmd(
+                [sys.executable, "-u", str(runners / "family_run.py"), "ext_manifest.jsonl"],
+                cmd_env=run_env,
+                cwd=str(ext_root),
+            )
+            if rc != 0:
+                failed.append(key)
+    finally:
+        # Remove symlink before results tar so download never ships absolute symlinks.
+        if dst_images.is_symlink():
+            dst_images.unlink()
 
     final_state = "FAILED" if failed else "COMPLETED"
     status_path.write_text(

@@ -31,6 +31,7 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -368,7 +369,16 @@ def download_results_from_session(
         "remote_tar.unlink()\n"
         "print(f'RESULT_CHUNKS:{count}', flush=True)\n"
     )
-    proc = exec_code(colab_bin, session, pack_code, timeout=600, capture=True)
+    proc = None
+    for attempt in range(3):
+        try:
+            proc = exec_code(colab_bin, session, pack_code, timeout=600, capture=True)
+            break
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
+    assert proc is not None
     m = re.search(r"RESULT_CHUNKS:(\d+)", proc.stdout)
     if not m:
         raise RuntimeError(f"Failed to pack remote results (stdout={proc.stdout!r}, stderr={proc.stderr!r})")

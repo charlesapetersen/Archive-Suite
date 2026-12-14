@@ -54,27 +54,41 @@ def stage_public_pilot(selection: Path, dataset: Path, output: Path) -> None:
         path.write_text(manifest)
 
 
-def prepare_all(candidates_path: Path, root895: Path, root96: Path) -> list[dict]:
+def prepare_all(candidates_path: Path, *roots_arg: Path) -> list[dict]:
     import boxes_setup as S  # noqa: E402
     import family_setup as FS  # noqa: E402
 
+    if not roots_arg:
+        raise ValueError("prepare_all requires at least one root directory")
     cands = json.loads(candidates_path.read_text(encoding="utf-8"))
     # Refresh any prompt_from entries first (no-op when none are configured).
     if any(c.get("prompt_from") for c in cands):
         FS.prompts(candidates_path)
         cands = json.loads(candidates_path.read_text(encoding="utf-8"))
 
-    roots = [root895, root96]
+    roots = list(roots_arg)
     for r in roots:
         r.mkdir(parents=True, exist_ok=True)
+    # On ephemeral Colab runtimes (/content/hf wiped on restart), invalidate stale prepared.json
+    # whose snapshot directory does not exist on disk so S.download re-fetches the model cleanly.
+    for c in cands:
+        key = c["key"]
+        for r in roots:
+            pjson = r / key / "prepared.json"
+            if pjson.is_file():
+                try:
+                    prev = json.loads(pjson.read_text(encoding="utf-8"))
+                    snap = prev.get("snapshot")
+                    if not snap or not Path(snap).is_dir():
+                        pjson.unlink()
+                except Exception:
+                    pass
     S.download(candidates_path, roots)
 
     results = []
     for c in cands:
         key = c["key"]
-        rec_path = root895 / key / "prepared.json"
-        if not rec_path.is_file():
-            rec_path = root96 / key / "prepared.json"
+        rec_path = next((r / key / "prepared.json" for r in roots if (r / key / "prepared.json").is_file()), roots[0] / key / "prepared.json")
         rec = json.loads(rec_path.read_text(encoding="utf-8"))
         if rec.get("state") == "ready":
             results.append(rec)
@@ -135,9 +149,9 @@ def main(argv=None) -> int:
     if len(argv) == 4 and argv[0] == "public-pilot":
         stage_public_pilot(*(Path(path) for path in argv[1:]))
         return 0
-    if len(argv) != 3:
-        raise SystemExit("usage: colab_prepare.py CANDIDATES.json ROOT895 ROOT96")
-    prepare_all(Path(argv[0]), Path(argv[1]), Path(argv[2]))
+    if len(argv) < 2:
+        raise SystemExit("usage: colab_prepare.py CANDIDATES.json ROOT [ROOT ...]")
+    prepare_all(Path(argv[0]), *(Path(p) for p in argv[1:]))
     return 0
 
 
