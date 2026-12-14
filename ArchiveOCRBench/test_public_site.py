@@ -292,6 +292,19 @@ class PublicPageTests(unittest.TestCase):
                         if row["stratum"] == "N23" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((thai_sol["pages"], thai_sol["with_text"]), (40, 40))
         self.assertEqual(thai["best_cloud"]["nes"], round(100 * thai_sol["nes"], 2))
+        estrangelo = next(row for row in world_era["items"] if row["id"] == "N28")
+        self.assertEqual((estrangelo["pages"], estrangelo["corpus"], estrangelo["region"],
+                          estrangelo["era"], estrangelo["medium"]),
+                         (40, "extension", "mena", "pre1500", "handwriting"))
+        self.assertIn("Jerusalem", estrangelo["place"])
+        estrangelo_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                   if row["stratum"] == "N28")
+        self.assertEqual((estrangelo_coverage["language"], estrangelo_coverage["script"],
+                          estrangelo_coverage["pages"]), ("Classical Syriac", "Syre", 40))
+        estrangelo_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "N28" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(estrangelo_sol["pages"], 40)
+        self.assertEqual(estrangelo["best_cloud"]["nes"], round(100 * estrangelo_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

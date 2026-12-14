@@ -2170,6 +2170,7 @@ def build_world_era(built: dict) -> dict:
         "N21": ("himalayas_tibetan_plateau", "1900_present", "1978–1979 (1897 blocks)", "Tibetan (Uchen)", "Tibetan", "Woodblock facsimiles", "extension", "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."),
         "N23": ("se_asia_other", "1900_present", "1923", "Thai", "Thai", "Printed diplomatic records", "extension", "A Bangkok edition of records of the 1850–1851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."),
         "N27": ("mesoamerica", "1500_1750", "c. 1701–1703", "Latin", "K’iche’ and Spanish", "Bilingual colonial manuscript (Popol Wuj)", "extension", "The reference reads the K’iche’ column first, then the historical Spanish column. The manuscript and transcription are publicly available."),
+        "N28": ("mena", "pre1500", "12th–14th century", "Syriac (primarily Estrangelo)", "Classical Syriac", "Handwritten manuscript openings", "extension", "Forty two-page openings of Saint Mark’s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots."),
     }
 
     # Pre-index frozen 895 cloud and local/open scores by stratum.
@@ -2273,6 +2274,7 @@ def build_world_era(built: dict) -> dict:
         "N21": ["CN", "IN"],
         "N23": ["TH"],
         "N27": ["GT"],
+        "N28": ["IL", "PS"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2320,7 +2322,7 @@ def build_world_era(built: dict) -> dict:
         "E15": "typescript",
         "L10": "print", "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting",
-        "N16": "print", "N20": "print", "N21": "print", "N23": "print", "N27": "handwriting",
+        "N16": "print", "N20": "print", "N21": "print", "N23": "print", "N27": "handwriting", "N28": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

@@ -799,3 +799,29 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/n23_siamese_diplomacy.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n23-thai-diplomatic-print-freeze--2026-12-14).
+
+### N28 · Medieval Classical Syriac manuscript openings
+
+N28 samples 40 two-page openings of Saint Mark’s Monastery MS 36, dated
+approximately to the 12th–14th century by the dataset’s editors. The
+script is primarily Estrangelo, with Serto and Eastern features. Saint
+Mark’s Monastery in Jerusalem supplied the scans. Ishac, Roughan and
+colleagues from the 2025 Vienna HTR Winter School corrected the published
+reference in Transkribus. Zenodo lists CC BY 4.0. The authors’ repository
+lists CC BY-SA 4.0, so carry their attribution and ShareAlike for
+adaptations. [Dataset and creator credits](https://zenodo.org/records/18157525) ·
+[Repository licence](https://github.com/HTR-School-Vienna/2025-syriac/blob/c305aae529acc0d710fe986a9f3f847e849888eb/LICENSE.md).
+
+To reconstruct the pairs, download `page.zip` from the deposit and run
+`python3 ArchiveProcessor/scripts/segbench/corpus/n28_syriac_openings.py page.zip <scratch>`
+with Pillow 12.1.1 and libjpeg-turbo 3.1.3. The helper verifies the PAGE archive SHA-256 and the
+Zenodo image ZIP directory SHA-256. It orders the 133 nonblank openings
+by source filename and takes the middle opening in each of 40 equal
+intervals. It reads individual JPEGs from the pinned GitHub mirror,
+checks each image against the Zenodo directory’s size and CRC, and saves
+the complete frame at 2,800 pixels on its long side. The reference keeps
+each nonblank line in PAGE region and line order, with the published
+punctuation and retained diacritics. The annotations omit vowel dots
+and hardening and softening dots. Each manifest row includes SHA-256
+digests for both frozen assets and their source JPEG and PAGE XML.
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n28-medieval-syriac-manuscript-freeze--2026-12-14).

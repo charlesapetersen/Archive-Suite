@@ -287,6 +287,13 @@
       "place": "Chichicastenango, Guatemala (Popol Wuj)",
       "precision": "provenance",
       "basis": "The Newberry Library identifies Chichicastenango as the place where Francisco Ximénez transcribed the manuscript now held as Ayer MS 1515. The sample covers 40 K’iche’ and Spanish folio sides."
+    },
+    "N28": {
+      "lon": 35.23077,
+      "lat": 31.77607,
+      "place": "Jerusalem (Saint Mark’s Monastery)",
+      "precision": "provenance",
+      "basis": "Ishac et al.’s Zenodo deposit 18157525 identifies Saint Mark’s Monastery in Jerusalem as the holding institution and supplier of the images of MS 36. Coordinates follow OpenStreetMap node 2710911176. The manuscript’s production site is uncertain."
     }
   }
 }

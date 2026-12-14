@@ -41175,6 +41175,14 @@ true,
 "pages":40
 },
 {
+"stratum":"N28",
+"language":"Classical Syriac",
+"script":"Syre",
+"era":"Medieval (12th\u201314th century)",
+"kind":"Handwritten manuscript openings",
+"pages":40
+},
+{
 "stratum":"N7",
 "language":"Japanese",
 "script":"Jpan",
@@ -41539,6 +41547,19 @@ true,
 "word_f1":0.6844518107938821,
 "chars_read":102303,
 "truth_chars":124418,
+"terms_found":0,
+"terms":0
+},
+{
+"stratum":"N28",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.22757489973402484,
+"word_f1":0.22349948295543895,
+"chars_read":65229,
+"truth_chars":99672,
 "terms_found":0,
 "terms":0
 },
@@ -57869,17 +57890,52 @@ true,
 "cloud_local_gap":null,
 "verdict":"awaiting_local",
 "note":"The reference reads the K\u2019iche\u2019 column first, then the historical Spanish column. The manuscript and transcription are publicly available."
+},
+{
+"id":"N28",
+"corpus":"extension",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"pre1500",
+"era_label":"Pre-1500 (Medieval)",
+"period_detail":"12th\u201314th century",
+"script":"Syriac (primarily Estrangelo)",
+"languages":"Classical Syriac",
+"kind":"Handwritten manuscript openings",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":40,
+"countries":[
+"IL",
+"PS"
+],
+"place":"Jerusalem (Saint Mark\u2019s Monastery)",
+"place_precision":"provenance",
+"place_basis":"Ishac et al.\u2019s Zenodo deposit 18157525 identifies Saint Mark\u2019s Monastery in Jerusalem as the holding institution and supplier of the images of MS 36. Coordinates follow OpenStreetMap node 2710911176. The manuscript\u2019s production site is uncertain.",
+"lon":35.23077,
+"lat":31.77607,
+"x":567.67,
+"y":151.8,
+"best_cloud":{
+"nes":22.76,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
+"best_local":null,
+"cloud_local_gap":null,
+"verdict":"both_struggle",
+"note":"Forty two-page openings of Saint Mark\u2019s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots."
 }
 ],
 "summary":{
-"captured_strata":40,
-"captured_pages":1895,
+"captured_strata":41,
+"captured_pages":1935,
 "frozen_pages":895,
-"extension_pages":1000,
+"extension_pages":1040,
 "open_gaps":0,
 "local_ready":11,
 "cloud_leads":5,
-"both_struggle":9,
+"both_struggle":10,
 "awaiting_local":15
 }
 }
