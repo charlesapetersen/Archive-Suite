@@ -2777,6 +2777,12 @@ def main():
     note_link_pilot = RESULTS / "gpt-note-link-vlm-pilot.json"
     if note_link_pilot.exists():
         built["note_link_vlm_pilot"] = json.loads(note_link_pilot.read_text())
+    built["note_link_mac_readers"] = [
+        row for row in table_after(
+            (RESULTS / "note-link-6plus1-eval.md").read_text(), "## Priority 1B Part A"
+        )
+        if row[1] == "44"
+    ]
     vision_gap_placement = RESULTS / "place-print-vision-hybrid.json"
     if vision_gap_placement.exists():
         built["vision_gap_placement"] = json.loads(vision_gap_placement.read_text())["summary"]

@@ -364,6 +364,11 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th scope="col">Layout</th><th scope="col">Detector</th><th scope="col">Exact links</th><th scope="col">Wrong links</th></tr></thead><tbody id="note-link-crops-rows"></tbody></table></div>
       <p class="note">These two books served as diagnostics for the crop experiment. The wrong-link denominator includes click areas on control pages. <a href="../../ArchiveProcessor/segbench-results/note-link-vlm-localize.md">Crop results and measurement card</a></p>
     </div>
+    <div id="note-link-mac-readers">
+      <h3>Mac readers on 44 diagnostic footnote crops</h3>
+      <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Raw labels / 95</th><th scope="col">Grounded starts / 95</th><th scope="col">Exact links / 95</th><th scope="col">Wrong / emitted</th><th scope="col">Worker peak GB</th><th scope="col">Inference seconds</th></tr></thead><tbody id="note-link-mac-reader-rows"></tbody></table></div>
+      <p class="note">A grounded start requires the right label on the right first line. Peak memory covers the reader worker. <a href="../../ArchiveProcessor/segbench-results/note-link-6plus1-eval.md">Gate verdict and measurement card</a></p>
+    </div>
   </section>
   <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
     <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
@@ -94659,6 +94664,96 @@ null,
 ],
 "bootstrap_rounds":5000
 },
+"note_link_mac_readers":[
+[
+"qwen3.5-4b-4bit",
+"44",
+"14",
+"\u2014",
+"0",
+"15",
+"3/18",
+"\u2014",
+"201.4"
+],
+[
+"qwen3-vl-8b-4bit",
+"44",
+"16",
+"\u2014",
+"0",
+"16",
+"4/20",
+"\u2014",
+"254.0"
+],
+[
+"qwen3-vl-8b-4bit-ocr",
+"44",
+"36",
+"\u2014",
+"1",
+"25",
+"4/29",
+"\u2014",
+"785.5"
+],
+[
+"paddle-ocr",
+"44",
+"28",
+"17",
+"0",
+"20",
+"2/22",
+"2.460",
+"231.1"
+],
+[
+"lighton-ocr",
+"44",
+"36",
+"16",
+"0",
+"15",
+"1/16",
+"7.392",
+"962.2"
+],
+[
+"qwen4-4bit-box",
+"44",
+"3",
+"1",
+"0",
+"15",
+"0/15",
+"5.100",
+"427.6"
+],
+[
+"qwen9-box",
+"44",
+"54",
+"17",
+"0",
+"17",
+"12/29",
+"8.212",
+"576.1"
+],
+[
+"qwen9-ocr",
+"44",
+"27",
+"15",
+"0",
+"19",
+"2/21",
+"8.116",
+"1089.3"
+]
+],
 "vision_gap_placement":[
 {
 "reading":"Reference transcription",
@@ -96724,6 +96819,16 @@ if (noteLinkCrops) {
       `<td>${ratio(arm.exact, layout.reference)}</td><td>${ratio(arm.wrong, arm.emitted)}</td></tr>`)
   ).join('');
   document.getElementById('note-link-crops').hidden = false;
+}
+
+const noteLinkMacReaderRows = document.getElementById('note-link-mac-reader-rows');
+for (const [name, , raw, grounded, , exact, wrong, peak, seconds] of DATA.note_link_mac_readers) {
+  const row = noteLinkMacReaderRows.insertRow();
+  const reader = document.createElement('th');
+  reader.scope = 'row';
+  reader.textContent = name;
+  row.append(reader);
+  for (const value of [raw, grounded, exact, wrong, peak, seconds]) row.insertCell().textContent = value;
 }
 
 const noteLinkPilot = DATA.note_link_vlm_pilot;

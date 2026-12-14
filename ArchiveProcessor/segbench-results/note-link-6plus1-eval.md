@@ -1,6 +1,14 @@
 # Numbered endnotes on the 6+1 panel
 
-**Priority 1B gate — INCONCLUSIVE on the evidence available at this checkpoint.** W52.proc-note-link-def-and-router. Mac-only evaluation, **0 Colab CU** and no paid inference. [Scope and ship bars](../../execution-plans/note-link-endnote-target.md) · [Priority 1B gate](../../execution-plans/colab-dec27-finetune-plan.md#41-tightened-three-way-decision-gate-oracle-attribution--claude-aware).
+**Priority 1B gate — TRIGGER.** W52.proc-note-link-def-and-router. Mac-only evaluation, **0 Colab CU** and no paid inference. [Scope and ship bars](../../execution-plans/note-link-endnote-target.md) · [Priority 1B gate](../../execution-plans/colab-dec27-finetune-plan.md#41-tightened-three-way-decision-gate-oracle-attribution--claude-aware).
+
+## Measurement card
+
+- **Truth.** The 6+1 endnote panel uses the frozen blind Claude Sonnet 5.5 reference and passed a 71/71 exact PDF replay with ideal inputs. The reader screen uses the previously frozen references for the two diagnostic footnote books. The scorer verified both reference hashes.
+- **Selection.** The prepared page samples and the 44 diagnostic crop images were frozen before the three reader runs. The diagnostic crops cover 20 symbol-footnote strips and 24 facing-page strips across the two books.
+- **Comparison.** The readers saw the same crop images before target gating. Their replies were replayed with the same body evidence and matcher. The definition-only substitution kept body detections fixed and supplied the reference labels and first lines.
+- **Noise.** The diagnostic gate uses observed counts over 95 references in two books. The whole-book endnote table reports book-cluster bootstrap intervals for complete arms. The footnote screen has no cold rerun or paired confidence interval.
+- **Scope.** The gate covers definition reading on the frozen diagnostic set. Production endnote quality, whole-book V2 completion and combined app-plus-worker memory are separate measurements.
 
 ## Frozen inputs and scoring
 
@@ -170,30 +178,28 @@ The screen uses the same 44 diagnostic footnote crops and 95 references as the [
 | qwen3-vl-8b-4bit | 44 | 16 | — | 0 | 16 | 4/20 | — | 254.0 |
 | qwen3-vl-8b-4bit-ocr | 44 | 36 | — | 1 | 25 | 4/29 | — | 785.5 |
 | paddle-ocr | 44 | 28 | 17 | 0 | 20 | 2/22 | 2.460 | 231.1 |
-| lighton-ocr | 12 saved, score pending | — | — | — | — | — | — | — |
+| lighton-ocr | 44 | 36 | 16 | 0 | 15 | 1/16 | 7.392 | 962.2 |
 | qwen4-4bit-box | 44 | 3 | 1 | 0 | 15 | 0/15 | 5.100 | 427.6 |
-| qwen9-box | 0 saved, score pending | — | — | — | — | — | — | — |
-| qwen9-ocr | 0 saved, score pending | — | — | — | — | — | — | — |
+| qwen9-box | 44 | 54 | 17 | 0 | 17 | 12/29 | 8.212 | 576.1 |
+| qwen9-ocr | 44 | 27 | 15 | 0 | 19 | 2/21 | 8.116 | 1089.3 |
 | qwen35-4b-ocr | 24 saved, score pending | — | — | — | — | — | — | — |
 | falcon-ocr | 0 saved, score pending | — | — | — | — | — | — | — |
 
-The six exploratory Qwen3-VL-4B BF16 replies were saved before memory pressure interrupted that route. The 4-bit zero-shot run is the required Qwen3-VL-4B comparison. Gemma 3 12B is a downloadable folder-label reader outside the prescribed Part A set. Its prior whole-page OCR screen scored 52.5 on the 96-page panel. [Gemma OCR results](ocr-gemma3-12b.md)
+The Qwen3.5-4B OCR and Falcon OCR runs are exploratory. The six exploratory Qwen3-VL-4B BF16 replies were saved before memory pressure interrupted that route. The 4-bit zero-shot run is the required Qwen3-VL-4B comparison. Gemma 3 12B is a downloadable folder-label reader outside the prescribed Part A set. Its prior whole-page OCR screen scored 52.5 on the 96-page panel. [Gemma OCR results](ocr-gemma3-12b.md)
 
 The perfect-definition intervention held frozen body detections and matcher code fixed. It raised `fresh-sym-2` from 7/41 to 29/41 and `fresh-2up-1` from 12/54 to 27/54. Pooled, that is **19/95 → 56/95, +37 exact, +38.95 percentage points, 0 lost and 0 wrong**. The intervention relabelled 69 references and supplied eight first-line boxes where Vision geometry fell outside the matching tolerance. Relabelling existing lines alone achieved 52/95 exact, a gain of 33 clicks or 34.74 points. Supplying missing or misaligned first-line geometry recovered four more. This headroom is attributable to reading the definitions before matching.
 
 ## Gate record
 
-**INCONCLUSIVE.** The gate uses strict physical-page scores. A result of INCONCLUSIVE leaves the training allocation unspent.
+**TRIGGER.** The definition-only substitution added **37 net exact clicks out of 95** (+38.95 percentage points) with zero wrong links, above the 15-click diagnostic threshold. All three requested readers scored 44/44 crops. Their best grounded recall was **17/95**. None reached **86/95 grounded starts** with **at most 1% wrong links**. The other completed readers also fell short of the recall threshold. The earlier rows with raw counts only had at most 36/95 raw labels.
 
-- **SKIP** requires at least 64/71 exact endnote clicks, at most 1% wrong, and fewer than four links lost to unreadable definitions. It also requires an existing reader to recover at least 86/95 diagnostic starts with at most 1% wrong links and combined peak memory at or below 10 GB. No completed arm clears the endnote quality conditions.
-- **TRIGGER** requires at least four net exact clicks from definitions alone on the 71 endnotes, or at least 15 on the 95 diagnostic footnotes, and a completed screen in which no existing reader qualifies. The footnote intervention recovered 37/95 net clicks (38.95 percentage points), so that half of the trigger is satisfied.
-- **INCONCLUSIVE** applies when the decisive evaluation evidence is incomplete, with no speculative Colab spending. The plan sets the cutoff at December 18, 12:00 PT.
+The plan's **SKIP** branch requires at least one existing reader to meet both accuracy thresholds at **10 GB or less combined app-plus-worker peak memory**. It also requires at least 64/71 exact endnote clicks, at most 1% wrong links, and fewer than four links lost to unreadable definitions. The reader accuracy shortfall resolves the gate. The table reports worker peaks, and combined app-plus-worker peaks were unmeasured.
+
+The generation cap was reached on 2/44 LightOnOCR crops, 7/44 Qwen box crops, and 1/44 Qwen OCR crops. The Mac-local continuation reused the saved replies and ran inference only for missing crops, with **0 Colab CU and zero Colab GPU calls**. The whole-book replay remains at the checkpoint below, and `W52.proc-note-link-def-and-router` remains open.
 
 | Localizer mode | Full books scored | Tile replies available / planned |
 |---|---:|---:|
 | V2 targets | 6/7 | 919/3,147 |
 | V2 all | 0/7 | 919/19,567 |
-
-Full reader scores still due for `lighton-ocr`, `qwen9-box`, `qwen9-ocr`.
 
 The private resume directory is `~/Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-def-and-router/numbered-endnotes/eval-85f895b36/`. It holds the per-click outcomes, tile replies, oracle traces and lock logs. The cached regressions passed 18 Swift tests and 43 Python tests, with one Python skip. Public Qwen model weights were read from the verified copy on `/Volumes/Archive Test`.
