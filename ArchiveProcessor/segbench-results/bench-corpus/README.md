@@ -290,6 +290,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e8_wikisource_greek.py "$e8_inp
 Combine the E8 draw with the other frozen draw rows before running
 `sample.py keep-extension` to verify the reconstructed assets against the manifest.
 
+### L10 · Polish Latin-script print, 1891 and 1908
+
+L10 contains 20 pages from Franciszek Kostrzewski's illustrated memoir and 20
+from Klemens Junosza's fiction. Both editions were printed in Warsaw. The
+public-domain facsimiles come from CBN Polona via Wikimedia Commons. The UTF-8
+references credit Polish Wikisource contributors under CC BY-SA 4.0 and use
+the exact revisions validated by two proofreaders. The
+[L10 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l10-polish-print-freeze--2026-12-13)
+records the draw, transcription conventions, and CHURRO-DS comparison.
+
+The kept PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/L10/`
+in `~/Library/Caches/ArchiveSuiteRehearsal/`. Source facsimiles, pinned API
+responses, source records and local audit receipts are under
+`bench-corpus/extension-v1/sources/L10/`.
+
+To reconstruct the source cache, download the two Commons originals named in
+`l10_wikisource_polish.py` as `kostrzewski.djvu` and `junosza.djvu`. From
+the Polish Wikisource API, query the 20 revision IDs listed per book with
+`action=query`, `prop=revisions`, `rvslots=main`, `rvprop=ids|content`,
+`format=json` and `formatversion=2`. Pass the IDs as a pipe-delimited
+`revids` parameter and save the two responses as `kostrzewski.revisions.json`
+and `junosza.revisions.json`. Run with DjVuLibre `ddjvu` 3.5.30, Pillow
+12.1.1 and `mwparserfromhell` 0.7.3. The script checks facsimile hashes,
+revision IDs, leaf titles and validation markers before writing the pairs.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/l10_wikisource_polish.py "$l10_inputs" "$l10_derived"
+```
+
+Combine the L10 draw with the other frozen draw rows before running
+`sample.py keep-extension` to check the reconstructed assets against the manifest.
+
 ### N8 · Qajar Persian print and handwriting, 1831–1907
 
 N8 contains 18 leaves of *Vaqaye'-e Ettefaqiyeh*, three of *Sharaf*, 18 pages of the 1907 Imperial Press
