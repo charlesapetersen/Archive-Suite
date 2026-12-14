@@ -190,6 +190,13 @@
       "precision": "regional_anchor",
       "basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888"
     },
+    "E11": {
+      "lon": 4.88969,
+      "lat": 52.37403,
+      "place": "Amsterdam, Netherlands",
+      "precision": "provenance",
+      "basis": "The 1737 regulations of the Amsterdam Ashkenazi community were printed in Amsterdam. The imprint and scans are identified in the YidTakNL deposit (Figshare 25422844). City coordinates follow GeoNames 2759794."
+    },
     "E12": {
       "lon": 118.7969,
       "lat": 32.0603,

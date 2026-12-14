@@ -39876,6 +39876,14 @@
     "pages": 13
    },
    {
+    "stratum": "E11",
+    "language": "Western Yiddish",
+    "script": "Hebr",
+    "era": "1737",
+    "kind": "Vaybertaytsh print",
+    "pages": 40
+   },
+   {
     "stratum": "E12",
     "language": "Chinese",
     "script": "Hant",
@@ -40468,6 +40476,19 @@
     "word_f1": 0.9550528661908402,
     "chars_read": 13727,
     "truth_chars": 15664,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "E11",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Western Yiddish print prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9094517956061429,
+    "word_f1": 0.690182246584777,
+    "chars_read": 47545,
+    "truth_chars": 50133,
     "terms_found": 0,
     "terms": 0
    },
@@ -57098,6 +57119,40 @@
      "note": "Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split."
     },
     {
+     "id": "E11",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1737",
+     "script": "Hebrew (Vaybertaytsh)",
+     "languages": "Western Yiddish",
+     "kind": "Printed community regulations",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "NL"
+     ],
+     "place": "Amsterdam, Netherlands",
+     "place_precision": "provenance",
+     "place_basis": "The 1737 regulations of the Amsterdam Ashkenazi community were printed in Amsterdam. The imprint and scans are identified in the YidTakNL deposit (Figshare 25422844). City coordinates follow GeoNames 2759794.",
+     "lon": 4.88969,
+     "lat": 52.37403,
+     "x": 491.04,
+     "y": 90.34,
+     "best_cloud": {
+      "nes": 90.95,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty pages of the Amsterdam Ashkenazi community\u2019s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords."
+    },
+    {
      "id": "E12",
      "corpus": "extension",
      "status": "scored",
@@ -57933,15 +57988,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 49,
-    "captured_pages": 2255,
+    "captured_strata": 50,
+    "captured_pages": 2295,
     "frozen_pages": 895,
-    "extension_pages": 1360,
+    "extension_pages": 1400,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 14,
-    "awaiting_local": 19
+    "awaiting_local": 20
    }
   }
  },

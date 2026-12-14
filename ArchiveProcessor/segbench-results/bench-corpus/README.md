@@ -859,6 +859,33 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/n22_gujarati_print.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n22-gujarati-book-print-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement card](ext-n22-gpt-6.2-sol.md).
 
+### E11 · Western Yiddish Vaybertaytsh print (1737)
+
+Forty pages of the Amsterdam Ashkenazi community's printed regulations, drawn
+at regular intervals from digitized body pages 8–57. These are the original
+page JPEGs and matching corrected text exports from Ronny Reshef and Mirjam
+Gutschow's YidTakNL release. The release grants CC BY 4.0 on the paired
+dataset. The National Library of Israel lists the historical imprint, from
+the Valmadonna Trust collection, as public domain. Credit the community as
+the creator, the library as the holder and Reshef and Gutschow as the source
+of the digital pairs. [Versioned deposit](https://doi.org/10.6084/m9.figshare.25422844.v1) ·
+[Dataset licence](https://figshare.com/articles/dataset/Dataset_for_Transkribus_Vaybertaytsh_HTR_model/25422844) ·
+[Catalogue and rights](https://www.nli.org.il/en/books/NNL_ALEPH990012586850205171/NLI).
+
+Download the JPG and TXT addresses from the E11 manifest rows into one
+directory, using the filename at the end of each URL. The script preserves
+both files byte for byte. The text export includes visible historical letter
+marks, headings, folio labels and catchwords as transcribed by the editors.
+Compare the resulting image and reference digests with the frozen rows.
+
+```sh
+python3 -B ArchiveProcessor/scripts/segbench/corpus/e11_yiddish_print.py \
+  --source "$e11_source" --output "$e11_output" --manifest "$e11_manifest"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e11-western-yiddish-print-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement card](ext-e11-gpt-6.2-sol.md).
+
 ### N23 · Thai diplomatic print (1923)
 
 N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived

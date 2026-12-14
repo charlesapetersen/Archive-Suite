@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_360)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_255)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_400)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_295)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -391,6 +391,21 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "N14" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((ethiopic_sol["pages"], ethiopic_sol["setting"]),
                          (40, "Ge’ez manuscript prompt, low effort"))
+        yiddish = next(row for row in world_era["items"] if row["id"] == "E11")
+        self.assertEqual((yiddish["pages"], yiddish["corpus"], yiddish["region"], yiddish["era"],
+                          yiddish["medium"], yiddish["countries"], yiddish["place"]),
+                         (40, "extension", "west_europe_americas", "1500_1750", "print", ["NL"],
+                          "Amsterdam, Netherlands"))
+        yiddish_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                if row["stratum"] == "E11")
+        self.assertEqual((yiddish_coverage["language"], yiddish_coverage["script"], yiddish_coverage["era"],
+                          yiddish_coverage["kind"], yiddish_coverage["pages"]),
+                         ("Western Yiddish", "Hebrew", "1737", "Vaybertaytsh print", 40))
+        yiddish_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                           if row["stratum"] == "E11" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((yiddish_sol["pages"], yiddish_sol["setting"]),
+                         (40, "Western Yiddish print prompt, low effort"))
+        self.assertEqual(yiddish["best_cloud"]["nes"], round(100 * yiddish_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
