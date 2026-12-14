@@ -39884,6 +39884,22 @@
     "pages": 20
    },
    {
+    "stratum": "E7",
+    "language": "Russian",
+    "script": "Cyrl",
+    "era": "19th century (1893)",
+    "kind": "Pre-reform printed book",
+    "pages": 32
+   },
+   {
+    "stratum": "E7",
+    "language": "Russian",
+    "script": "Cyrl",
+    "era": "Early 20th century (1908)",
+    "kind": "Pre-reform printed pamphlet",
+    "pages": 8
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",

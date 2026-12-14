@@ -181,6 +181,30 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e6_wikisource_arabic.py "$e6_in
 Combine the E6 draw with the other frozen draw rows before running `sample.py keep-extension` to
 verify the reconstructed assets against the manifest hashes.
 
+### E7 · Pre-reform Russian print, 1893 and 1908
+
+E7 contains 32 pages from Vsevolod Solovyov's *Sovremennaya zhritsa Izidy* (1893) and eight
+from Georgy Sedov's *Pravo zhenshchin na more* (1908). Commons marks the facsimiles public domain.
+Every row links to a validated CC BY-SA 4.0 Russian Wikisource revision.
+[E7 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e7-russian-print-freeze--2026-12-13).
+
+The PNGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E7/` in
+`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs, pinned wikitext and audit receipts
+are under `bench-corpus/extension-v1/sources/E7/` in the same cache.
+
+To reconstruct E7, save the original Commons facsimiles linked in the audit as `isis.pdf` and
+`sea.pdf`. Use the revision IDs from the manifest's permanent links with the Russian Wikisource
+MediaWiki API (`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`,
+with `revids`). Save each returned page object with its `title` and single `revisions` entry as
+`<page_id>.wiki.json`. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e7_wikisource_russian.py "$e7_inputs" "$e7_derived"
+```
+
+Combine the E7 draw with the other frozen draw rows before running `sample.py keep-extension` to
+check the reconstructed images and truth against the manifest.
+
 ### N7 · Meiji Japanese cholera publications
 
 N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.

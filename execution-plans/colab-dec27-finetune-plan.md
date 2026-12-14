@@ -289,6 +289,7 @@ Sweep already-frozen `N7` (40 pp) plus newly audited & frozen ~40-page strata ac
   E2's 40 pages are frozen. For E2 use the extension profile with transcribed long s and ligatures distinct. The two books cover 1792 and 1818 letterpress. [E2 freeze audit](items/W52.bench-lang-script-expand.md#e2-english-letterpress-freeze--2026-12-13).
   E6's 40 printed Arabic pages from 1915 and 1926 are frozen. Use the extension profile and the recorded Arabic Wikisource reference conventions. The Wave 1 corpus now contains 160 frozen pages across N7, E1, E2 and E6. Dispatch remains gated on P0-3. [E6 freeze audit](items/W52.bench-lang-script-expand.md#e6-arabic-print-freeze--2026-12-13).
 - **Wave 2 (Dec 20–21):** Audited `E7` (Cyrillic print/news), `N8` (Persian/Ottoman), `E9` (Hebrew/Yiddish), `N9` (Historical Korean) — same heavy + compact suites.
+  E7's 40 pre-reform Russian print pages from 1893 and 1908 are frozen. Use the `extension-v1` profile with historical Cyrillic spelling preserved. Dispatch remains gated on P0-3. [E7 freeze audit](items/W52.bench-lang-script-expand.md#e7-russian-print-freeze--2026-12-13).
 - **Wave 3 (Dec 22–23):** Audited `E5` (German news/Antiqua), `E4` (Romance 18–20th c.), `N10` (Urdu) or `E8` (Greek print) — scaled to remaining 2A cap (plus any early-rolled-over `2C-3` CU for `E3`, `E10`, `N11`, `N12`+`Typhoon OCR2 2B`, `N13`, `L10`).
 - Never tick standing item `W52.bench-lang-script-expand` `[x]`; publish measurement cards and rebuild `ArchiveOCRBench` Part 7 after every wave.
 
