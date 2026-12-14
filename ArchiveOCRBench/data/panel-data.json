@@ -40252,6 +40252,14 @@
     "pages": 40
    },
    {
+    "stratum": "N23",
+    "language": "Thai",
+    "script": "Thai",
+    "era": "Early 20th century (1923)",
+    "kind": "Printed diplomatic records",
+    "pages": 40
+   },
+   {
     "stratum": "N27",
     "language": "K\u2019iche\u2019 and Spanish",
     "script": "Latn",
@@ -40598,6 +40606,19 @@
     "word_f1": 0.04849362297354152,
     "chars_read": 24030,
     "truth_chars": 47143,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N23",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9587514798929982,
+    "word_f1": 0.44431812188209585,
+    "chars_read": 45014,
+    "truth_chars": 46785,
     "terms_found": 0,
     "terms": 0
    },
@@ -56875,6 +56896,40 @@
      "note": "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset."
     },
     {
+     "id": "N23",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "se_asia_other",
+     "region_label": "Southeast Asia & Other",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1923",
+     "script": "Thai",
+     "languages": "Thai",
+     "kind": "Printed diplomatic records",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "TH"
+     ],
+     "place": "Bangkok, Thailand (1923 edition)",
+     "place_precision": "provenance",
+     "place_basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850\u20131851.",
+     "lon": 100.5018,
+     "lat": 13.7563,
+     "x": 740.38,
+     "y": 206.38,
+     "best_cloud": {
+      "nes": 95.88,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "A Bangkok edition of records of the 1850\u20131851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."
+    },
+    {
      "id": "N27",
      "corpus": "extension",
      "status": "scored",
@@ -56910,15 +56965,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 39,
-    "captured_pages": 1855,
+    "captured_strata": 40,
+    "captured_pages": 1895,
     "frozen_pages": 895,
-    "extension_pages": 960,
+    "extension_pages": 1000,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 9,
-    "awaiting_local": 14
+    "awaiting_local": 15
    }
   }
  },

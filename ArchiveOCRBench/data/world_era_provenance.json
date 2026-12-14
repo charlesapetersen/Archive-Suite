@@ -274,6 +274,13 @@
       "precision": "regional_anchor",
       "basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978–1979. The pin marks the source printing tradition."
     },
+    "N23": {
+      "lon": 100.5018,
+      "lat": 13.7563,
+      "place": "Bangkok, Thailand (1923 edition)",
+      "precision": "provenance",
+      "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
+    },
     "N27": {
       "lon": -91.11,
       "lat": 14.94,

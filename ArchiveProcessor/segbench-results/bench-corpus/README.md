@@ -767,3 +767,35 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e15_pentagon_papers.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e15-pentagon-papers-typescript-freeze--2026-12-14).
+
+### N23 · Thai diplomatic print (1923)
+
+N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived
+in the Year of the Dog, 2393 BE, During the Reign of King Rama III* with
+the corresponding proofread Thai Wikisource pages. The 1923 Bangkok edition
+reprints records of negotiations between Siam and U.S. envoy Joseph
+Balestier in 1850–1851. Commons records the Thai public-domain status of
+the facsimile. The 1923 edition is also public domain in the United States.
+Thai Wikisource contributions are available under CC BY-SA 4.0. Each
+manifest row links to its scan and pinned transcription revision.
+[Scan and attribution](https://commons.wikimedia.org/wiki/Special:PermanentLink/1248026921) ·
+[Proofread index](https://th.wikisource.org/wiki/Index:Chotmaihet_Rueang_Thut_Amerikan_2466.djvu) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+Save the [original DjVu](https://upload.wikimedia.org/wikipedia/commons/9/9e/Chotmaihet_Rueang_Thut_Amerikan_2466.djvu)
+as `record.djvu` in the external staging source folder. Fetch the revision
+IDs from the manifest’s `reference_url` fields using the Thai Wikisource
+MediaWiki API (`action=query`, `prop=revisions`, `rvprop=ids|content`,
+`rvslots=main`, `formatversion=2`, `revids` joined with `|`). Save the
+response as `pinned-references.json`. With DjVuLibre 3.5.30 and Pillow 12.1.1,
+run the reconstruction script. It checks the DjVu digest, renders the
+entire frames within a 1,920 × 4,000 pixel box, and writes paired PNG and
+UTF-8 files. References follow proofread Thai spelling, folios, lists and
+printed footnotes. The scan’s library stamp is outside the reference.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n23_siamese_diplomacy.py \
+  "$n23_source" "$n23_output" --renderer ddjvu
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n23-thai-diplomatic-print-freeze--2026-12-14).

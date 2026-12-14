@@ -206,7 +206,9 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreater(world_era["summary"]["extension_pages"], 0)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_000)
+        self.assertEqual(world_era["summary"]["extension_pages"],
+                         sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
             world_era["summary"]["open_gaps"],
             sum(row["status"] == "gap" for row in world_era["items"]),
@@ -276,6 +278,20 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "E15" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(pentagon_sol["pages"], 40)
         self.assertEqual(pentagon["best_cloud"]["nes"], round(100 * pentagon_sol["nes"], 2))
+        thai = next(row for row in world_era["items"] if row["id"] == "N23")
+        self.assertEqual((thai["pages"], thai["corpus"], thai["region"], thai["era"],
+                          thai["medium"], thai["countries"]),
+                         (40, "extension", "se_asia_other", "1900_present", "print", ["TH"]))
+        self.assertIn("Bangkok", thai["place"])
+        thai_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                             if row["stratum"] == "N23")
+        self.assertEqual((thai_coverage["language"], thai_coverage["script"],
+                          thai_coverage["kind"], thai_coverage["pages"]),
+                         ("Thai", "Thai", "Printed diplomatic records", 40))
+        thai_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                        if row["stratum"] == "N23" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((thai_sol["pages"], thai_sol["with_text"]), (40, 40))
+        self.assertEqual(thai["best_cloud"]["nes"], round(100 * thai_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
