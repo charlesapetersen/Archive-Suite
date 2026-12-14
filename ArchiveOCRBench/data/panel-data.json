@@ -40118,6 +40118,19 @@
   ],
   "extension_scores": [
    {
+    "stratum": "E5",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9941335556951841,
+    "word_f1": 0.9741867984902732,
+    "chars_read": 96996,
+    "truth_chars": 112519,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
     "stratum": "E6",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
