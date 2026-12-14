@@ -302,6 +302,13 @@
       "precision": "provenance",
       "basis": "The 1916–1917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates."
     },
+    "L27": {
+      "lon": 24.93545,
+      "lat": 60.16952,
+      "place": "Helsinki, Finland",
+      "precision": "provenance",
+      "basis": "The 1923 title page gives Helsingfors (Helsinki) as the place of publication. The city coordinates follow GeoNames 658225."
+    },
     "N7": {
       "lon": 139.6917,
       "lat": 35.6895,

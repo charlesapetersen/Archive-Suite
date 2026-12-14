@@ -349,6 +349,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((swahili_score["pages"], swahili_score["setting"]),
                          (40, "Historical Swahili body text prompt, low effort"))
         self.assertEqual(swahili["best_cloud"]["nes"], round(100 * swahili_score["nes"], 2))
+        helsinki = next(row for row in world_era["items"] if row["id"] == "L27")
+        self.assertEqual((helsinki["pages"], helsinki["corpus"], helsinki["region"], helsinki["era"],
+                          helsinki["medium"], helsinki["countries"], helsinki["place"], helsinki["place_precision"]),
+                         (40, "extension", "northern_europe", "1900_present", "print", ["FI"],
+                          "Helsinki, Finland", "provenance"))
+        helsinki_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "L27")
+        self.assertEqual((helsinki_coverage["language"], helsinki_coverage["script"], helsinki_coverage["pages"]),
+                         ("Swedish", "Latin", 40))
+        helsinki_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "L27" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((helsinki_score["pages"], helsinki_score["with_text"]), (40, 40))
+        self.assertEqual(helsinki["best_cloud"]["nes"], round(100 * helsinki_score["nes"], 2))
         buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
         self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
                           buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),

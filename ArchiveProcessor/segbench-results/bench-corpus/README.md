@@ -1756,3 +1756,41 @@ punctuation. Match all generated image and truth hashes to
 can be used by the same
 [subscription runner](../../scripts/segbench/corpus/n7_sol.py) for
 offline reproduction of the score.
+
+### L27 — Swedish-language essays from Helsinki (1923)
+
+Forty full pages from Carl David Marcus’s *Nordiska essayer*
+(Söderström & Co., Helsingfors, 1923). The essays mix Swedish prose,
+verse, quotations and footnotes. The title page names Helsingfors
+(Helsinki) as the place of publication.
+[Commons facsimile](https://commons.wikimedia.org/wiki/File:Nordiska_Essayer.djvu) ·
+[Swedish Wikisource index](https://sv.wikisource.org/wiki/Index:Nordiska_Essayer.djvu) ·
+[Helsinki coordinates](https://www.geonames.org/658225/helsinki.html).
+
+Commons marks the facsimile public domain. The reference comes from
+40 proofread Wikisource pages under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+with credits at the pinned revision links in the manifest. The benchmark
+publishes provenance, digests and scores. Source images, reference text
+and raw replies stay outside the repository.
+
+To reconstruct, download the [pinned DjVu](https://upload.wikimedia.org/wikipedia/commons/f/f0/Nordiska_Essayer.djvu).
+Query the [Wikisource revisions API](https://sv.wikisource.org/w/api.php?action=help&modules=query%2Brevisions)
+with the 40 L27 manifest revision IDs joined by pipes in `revids`.
+Use `action=query`, `prop=revisions`, `rvprop=ids|content`,
+`rvslots=main`, `format=json` and `formatversion=2`.
+Save the response’s `query.pages` array as `pinned.json`.
+Run the freezer with DjVuLibre `ddjvu` and Pillow 13.0.0.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l27_nordiska_essayer.py \
+  nordiska.djvu pinned.json /tmp/w52-wave5a-3000-stage
+```
+
+The freezer uses DjVu leaf `printed_page + 7` and renders each
+full leaf to a PNG with a long side of 1,800 pixels. It emits
+the body followed by the footnotes, with folios, printer signatures
+and footnote markers omitted. Check all 80 digests against
+`manifest-ext-v1.jsonl`. The
+[subscription runner](../../scripts/segbench/corpus/n7_sol.py)
+can score the frozen pages offline from the saved replies.
