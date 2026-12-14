@@ -40220,6 +40220,14 @@
     "pages": 40
    },
    {
+    "stratum": "L16",
+    "language": "Classical Nahuatl",
+    "script": "Latn",
+    "era": "1577",
+    "kind": "Handwritten illustrated codex",
+    "pages": 40
+   },
+   {
     "stratum": "N10",
     "language": "Urdu",
     "script": "Aran",
@@ -40684,6 +40692,19 @@
     "word_f1": 0.6588840900013342,
     "chars_read": 82787,
     "truth_chars": 100053,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "L16",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Nahuatl column prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7524806805029491,
+    "word_f1": 0.4064801434966457,
+    "chars_read": 26827,
+    "truth_chars": 26089,
     "terms_found": 0,
     "terms": 0
    },
@@ -57394,6 +57415,40 @@
      "note": "Forty full openings from the \u00c5l parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."
     },
     {
+     "id": "L16",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mesoamerica",
+     "region_label": "Mesoamerica",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1577",
+     "script": "Latin",
+     "languages": "Classical Nahuatl",
+     "kind": "Handwritten illustrated codex",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "MX"
+     ],
+     "place": "Tlatelolco, Mexico City, Mexico",
+     "place_precision": "provenance",
+     "place_basis": "Getty Research Institute places completion of the Florentine Codex at the Imperial Colegio de la Santa Cruz in Tlatelolco in 1577. Coordinates mark the college site at Plaza de las Tres Culturas.",
+     "lon": -99.136694,
+     "lat": 19.450889,
+     "x": 225.45,
+     "y": 189.12,
+     "best_cloud": {
+      "nes": 75.25,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty folio sides from Book XII of the Florentine Codex. The reference covers the Nahuatl column of each bilingual scan."
+    },
+    {
      "id": "N7",
      "corpus": "extension",
      "status": "scored",
@@ -57988,15 +58043,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 50,
-    "captured_pages": 2295,
+    "captured_strata": 51,
+    "captured_pages": 2335,
     "frozen_pages": 895,
-    "extension_pages": 1400,
+    "extension_pages": 1440,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
     "both_struggle": 14,
-    "awaiting_local": 20
+    "awaiting_local": 21
    }
   }
  },

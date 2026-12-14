@@ -886,6 +886,35 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e11_yiddish_print.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e11-western-yiddish-print-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement card](ext-e11-gpt-6.2-sol.md).
 
+### L16 · Classical Nahuatl handwriting (1577)
+
+Book XII of the Florentine Codex, by Bernardino de Sahagún and Nahua
+collaborators, describes the conquest of Mexico. The draw uses both sides
+of 20 evenly spaced folios from 2 through 86. Credit Biblioteca Medicea
+Laurenziana, Mediceo Palatino 220, via the World Digital Library and Library
+of Congress. The Library of Congress records no known restrictions for its
+World Digital Library facsimile of the public-domain manuscript. Valery A.
+Berthoud F. edited the Nahuatl transcription, released under CC BY 4.0.
+[Catalogue and rights](https://www.loc.gov/resource/gdcwdl.wdl_10623/?sp=1&st=list) ·
+[Transcription deposit and licence](https://zenodo.org/records/7213020) ·
+[Deposit metadata](https://zenodo.org/api/records/7213020).
+
+Download the [World Digital Library PDF](https://tile.loc.gov/storage-services/service/gdc/gdcwdl/wd/l_/10/62/3/wdl_10623/wdl_10623.pdf)
+and the deposit's Book XII text file. The builder verifies both source
+digests and extracts the PDF's original JPEGs with Poppler. It splits the
+deposit at the verified verso starts, strips editorial numeric callouts,
+and retains the deposit's spelling and spacing. Each image contains the
+whole folio side. The reference covers the right-hand Nahuatl column.
+
+```sh
+python3 -B ArchiveProcessor/scripts/segbench/corpus/l16_florentine_codex.py \
+  --pdf "$l16_pdf" --transcript "$l16_transcript" \
+  --output "$l16_output" --manifest "$l16_manifest"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l16-florentine-codex-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement card](ext-l16-gpt-6.2-sol.md).
+
 ### N23 · Thai diplomatic print (1923)
 
 N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived

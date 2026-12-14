@@ -78,6 +78,13 @@
       "precision": "provenance",
       "basis": "The Danish National Archives DiEm HTR record identifies register 0834247701 as Ål Sogn, 1691–1726. The pin uses the National Museum of Denmark's Ål Kirke coordinates, catalogue asset 227834."
     },
+    "L16": {
+      "lon": -99.136694,
+      "lat": 19.450889,
+      "place": "Tlatelolco, Mexico City, Mexico",
+      "precision": "provenance",
+      "basis": "Getty Research Institute places completion of the Florentine Codex at the Imperial Colegio de la Santa Cruz in Tlatelolco in 1577. Coordinates mark the college site at Plaza de las Tres Culturas."
+    },
     "N1": {
       "lon": 35.8,
       "lat": 33.9,

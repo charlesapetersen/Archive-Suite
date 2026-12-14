@@ -66,8 +66,22 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT}
+L16_PROMPT = """This is a folio side of a bilingual historical manuscript. Transcribe the handwritten
+Nahuatl text in the right-hand column only, from top to bottom. Include Nahuatl chapter headings.
+Ignore the Spanish column, running headers, folio numbers, and illustrations. Read only what appears
+on this side, including any partial words at the page boundaries. Preserve historical spelling, letter
+forms, punctuation, and line breaks as closely as you can. Use [illegible] for unreadable text.
+Do not supply missing text, translate, modernise, or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: handwritten
+TABLE: no
+TEXT:
+<the transcription>"""
+PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
+           'N14': N14_PROMPT, 'N22': N22_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
+            'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
@@ -79,7 +93,7 @@ def extension_pages(stratum):
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15',
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16',
                                   'N13', 'N14', 'N22', 'N27', 'N28') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
@@ -202,7 +216,7 @@ if __name__ == '__main__':
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
-                                 'L10', 'L13', 'L15',
+                                 'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N27', 'N28'),
                         default='N7')
