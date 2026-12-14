@@ -38438,6 +38438,19 @@
    }
   ]
  },
+ "seg_1c1_kernel_sizing": {
+  "pack": "seg-1c1-kernel-bench-20261213",
+  "freeze_sha256": "c0f5e8dc2ab13ee19e05536e97c05387d6b43f243b936a3acd01d29f55c8dd0d",
+  "source": "seed-41/kernel-benchmark.json",
+  "gpu": "NVIDIA L4",
+  "backend": "PyTorch",
+  "windows": 16,
+  "mean_seconds_per_window": 27.8125,
+  "p02_seconds_per_window": 27.79,
+  "peak_allocated_gib": 10.134,
+  "peak_reserved_gib": 12.445,
+  "measured_compute_units": 0.62
+ },
  "seg_general_eval_ship": {
   "item": "W46.seg-general-eval-ship",
   "date": "2026-12-13",

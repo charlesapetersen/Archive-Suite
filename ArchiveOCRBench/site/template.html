@@ -306,6 +306,11 @@ footer p { font-size: 13px; }
     <p class="note">The models used low reasoning effort on the same archived prompts and images as the open-model teacher check. SC0122 measures agreement with partly teacher-drafted truth. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md">GPT-6.2 results</a> · <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-gemini.md">Gemini results and relabel costs</a></p>
   </section>
 
+  <section class="panel" id="seg-1c1-kernel-sizing">
+    <div class="head"><h2>Colab segmentation training throughput</h2></div>
+    <p id="seg-1c1-sizing-result"></p>
+  </section>
+
   <section class="panel" id="seg-general-train" hidden>
     <div class="head"><h2>Mac segmentation training recipes</h2><span class="meta" id="sgt-support"></span></div>
     <p class="note">All five 8-bit models saw the same windows and Apple Vision text. The screen uses known label photos and excludes unsure gaps. Exact grouping covers fully resolved document pages and is omitted for a box when any known gap went unanswered. Lincoln II uses catalogue starts.</p>
@@ -1490,6 +1495,14 @@ if (c3TeacherReports.length) {
   document.getElementById('sct-targets').textContent = 'Targets were ' + targets + '. ' + models.join(' ');
   document.getElementById('seg-kit-c3-chatgpt').hidden = false;
 }
+
+const segSizing = DATA.seg_1c1_kernel_sizing;
+document.getElementById('seg-1c1-sizing-result').textContent =
+  segSizing.gpu + ' trained ' + segSizing.windows + ' matched windows with ' + segSizing.backend +
+  ' at ' + segSizing.mean_seconds_per_window.toFixed(2) + ' seconds per window, compared with ' +
+  segSizing.p02_seconds_per_window.toFixed(2) + ' in the original P0-2 run. The fused-kernel install timed out. ' +
+  'Peak allocated memory was ' + segSizing.peak_allocated_gib.toFixed(2) + ' GiB. The probe used ' +
+  segSizing.measured_compute_units.toFixed(2) + ' compute units.';
 
 const generalSeg = DATA.seg_general_train;
 if (generalSeg) {

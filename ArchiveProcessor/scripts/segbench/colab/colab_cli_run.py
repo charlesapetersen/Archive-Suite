@@ -12,10 +12,10 @@ Commands:
                                  [--session NAME] [--dest DIR] [--tag TAG]
                                  [--artifact DIR] [--no-upload] [--no-download]
                                  [--no-release] [--keep-session]
-      1. Provision a named Colab runtime (`colab new`) and mount Drive (`colab drivemount`).
-      2. Upload `<dest>/packs/<PACK_NAME>` to Drive via `colab upload` (unless `--no-upload`).
-      3. Execute `run_pack_remote.py` with `PACK_NAME` (`colab exec --timeout 0`).
-      4. Download Drive `results/<PACK_NAME>` to `<dest>/results/<PACK_NAME>` via `colab download`
+      1. Provision a named Colab runtime (`colab new`), using /content unless a Drive root was selected.
+      2. Upload `<dest>/packs/<PACK_NAME>` in chunks (unless `--no-upload`).
+      3. Execute `run_pack_remote.py` with `PACK_NAME` and the `--max-wall-s` bound.
+      4. Download `results/<PACK_NAME>` to `<dest>/results/<PACK_NAME>` via `colab download`
          (unless `--no-download`).
       5. Always stop the Colab runtime (`colab stop`) in `finally:` unless `--keep-session`.
       6. If `--tag TAG` is supplied, invoke `colab_pack.py fetch` to import results and release TAG.
@@ -32,10 +32,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+from contextlib import contextmanager
+from contextvars import ContextVar
+import fcntl
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -51,6 +55,16 @@ VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
 SINGLE_SHAPE_GPUS = {"L4", "G4"}
 CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
 EXEC_UPLOAD_BYTES = 4 * 1024 * 1024  # Bound each base64-encoded kernel message.
+COMMAND_DEADLINE = ContextVar("command_deadline", default=None)
+
+
+@contextmanager
+def command_budget(seconds: int):
+    token = COMMAND_DEADLINE.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        COMMAND_DEADLINE.reset(token)
 
 
 def find_colab_bin() -> str:
@@ -72,6 +86,12 @@ def sanitize_session(pack_name: str, prefix: str = "as") -> str:
 
 
 def run_cmd(cmd: list[str], *, check: bool = True, capture: bool = False, timeout: int | None = None) -> subprocess.CompletedProcess:
+    deadline = COMMAND_DEADLINE.get()
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Colab phase exhausted its wall-time budget")
+        timeout = remaining if timeout is None else min(timeout, remaining)
     print(f"+ {' '.join(cmd)}", flush=True)
     return subprocess.run(
         cmd,
@@ -151,25 +171,31 @@ def start_session(
         run_cmd([colab_bin, "drivemount", "-s", session, "/content/drive"])
 
 
-def session_is_active(colab_bin: str, session: str) -> bool:
-    """Return True if `session` is still listed by `colab sessions`."""
-    proc = run_cmd([colab_bin, "sessions"], check=False, capture=True, timeout=30)
+def session_is_active(colab_bin: str, session: str | None) -> bool:
+    """When no name is supplied, require a positively empty account session list."""
+    try:
+        proc = run_cmd([colab_bin, "sessions"], check=False, capture=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return True
     if proc.returncode != 0:
         return True  # Conservative: assume active if query failed
     out = (proc.stdout or "") + "\n" + (proc.stderr or "")
     if "no active" in out.lower() or "0 active" in out.lower():
         return False
+    if session is None:
+        return True
     return bool(re.search(rf"(?:^|\s){re.escape(session)}(?:\s|$)", out, flags=re.MULTILINE))
 
 
-def stop_session(colab_bin: str, session: str, *, verify_retries: int = 3, poll_sleep_s: float = 2.0) -> bool:
+def stop_session(colab_bin: str, session: str, *, verify_retries: int = 3, poll_sleep_s: float = 2.0,
+                 require_empty: bool = False) -> bool:
     """Stop `session` and positively verify it disappears from `colab sessions`."""
     for attempt in range(max(1, verify_retries)):
         try:
             run_cmd([colab_bin, "stop", "-s", session], check=False, timeout=60)
         except Exception as exc:
             print(f"WARN: failed to stop session {session} (attempt {attempt + 1}): {exc}", file=sys.stderr, flush=True)
-        if not session_is_active(colab_bin, session):
+        if not session_is_active(colab_bin, None if require_empty else session):
             return True
         if attempt + 1 < verify_retries:
             time.sleep(poll_sleep_s * (attempt + 1))
@@ -297,11 +323,11 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             "    shutil.rmtree(target)\n"
             "print('extracting tar...', flush=True)\n"
             "with tarfile.open(remote_tar, 'r:') as tf:\n"
-            "    tf.extractall(drive_packs)\n"
+            "    tf.extractall(drive_packs, filter='data')\n"
             "remote_tar.unlink()\n"
             "print('UPLOAD_EXTRACT_OK', target, flush=True)\n"
         )
-        proc = exec_code(colab_bin, session, extract_code, timeout=0, capture=True)
+        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
         if "UPLOAD_EXTRACT_OK" not in proc.stdout:
             raise RuntimeError(f"Remote pack extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
@@ -317,20 +343,22 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
         chunk_names: list[str] = []
         total_bytes = 0
         buf = bytearray()
+        use_contents_api = True
 
         def flush_chunk(data: bytes) -> None:
-            nonlocal total_bytes
+            nonlocal total_bytes, use_contents_api
             idx = len(chunk_names)
             chunk_name = f"_ur_{slug}_{idx:04d}.part"
             chunk_local = Path(tmpdir) / chunk_name
-            chunk_local.write_bytes(data)
+            if use_contents_api:
+                chunk_local.write_bytes(data)
             try:
                 for attempt in range(4):
                     try:
-                        run_cmd(
-                            [colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"],
-                            timeout=180,
-                        )
+                        if use_contents_api:
+                            use_contents_api = upload_chunk_via_contents(colab_bin, session, chunk_local)
+                        if not use_contents_api:
+                            upload_chunk_via_exec(colab_bin, session, chunk_name, data)
                         break
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
@@ -371,7 +399,7 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
             "if target.exists():\n"
             "    shutil.rmtree(target)\n"
             "with tarfile.open(remote_tar, 'r:gz') as tf:\n"
-            "    tf.extractall(drive_res)\n"
+            "    tf.extractall(drive_res, filter='data')\n"
             "remote_tar.unlink()\n"
             "print('UPLOAD_RESULTS_OK', target, flush=True)\n"
         )
@@ -388,6 +416,7 @@ def download_results_from_session(
     drive_root: str,
     *,
     exclude_resume: bool = True,
+    verify=None,
 ) -> Path:
     slug = sanitize_session(pack_name, "rs")
     pack_code = (
@@ -398,7 +427,7 @@ def download_results_from_session(
         "    raise SystemExit(f'Missing results dir: {res_dir}')\n"
         f"exclude_resume = {bool(exclude_resume)!r}\n"
         "def _filter(ti):\n"
-        "    if exclude_resume and (ti.name.endswith('/resume.pt') or ti.name.endswith('/resume.tmp')):\n"
+        "    if ti.name.endswith('/resume.tmp') or (exclude_resume and ti.name.endswith('/resume.pt')):\n"
         "        return None\n"
         "    return ti\n"
         f"remote_tar = Path('/content') / {f'_rs_{slug}.tar.gz'!r}\n"
@@ -454,20 +483,38 @@ def download_results_from_session(
                         time.sleep(5 * (attempt + 1))
                 out.write(local_chunk.read_bytes())
         with tarfile.open(local_tar, "r:gz") as tf:
-            # Safe extraction: refuse path traversal outside local_results_root.
-            root_resolved = local_results_root.resolve()
-            for member in tf.getmembers():
-                member_path = (local_results_root / member.name).resolve()
-                if not str(member_path).startswith(str(root_resolved) + os.sep) and member_path != root_resolved:
-                    raise RuntimeError(f"Refusing unsafe archive member: {member.name}")
-            tf.extractall(local_results_root)
+            if verify is None:
+                tf.extractall(local_results_root, filter="data")
+            else:
+                # Keep the previous Mac checkpoint until the entire replacement is verified.
+                with tempfile.TemporaryDirectory(prefix=".incoming-", dir=local_results_root) as incoming:
+                    stage = Path(incoming)
+                    tf.extractall(stage, filter="data")
+                    candidate = stage / pack_name
+                    verify(candidate)
+                    target = local_results_root / pack_name
+                    backup = target.with_name(f".{target.name}.previous")
+                    if backup.exists():
+                        shutil.rmtree(backup)
+                    try:
+                        if target.exists():
+                            target.rename(backup)
+                        candidate.rename(target)
+                    except BaseException:
+                        if backup.exists() and not target.exists():
+                            backup.rename(target)
+                        raise
+                    if backup.exists():
+                        shutil.rmtree(backup)
 
     cleanup_code = (
         "from pathlib import Path\n"
         f"for n in {chunk_names!r}:\n"
         "    (Path('/content') / n).unlink(missing_ok=True)\n"
     )
-    exec_code(colab_bin, session, cleanup_code, timeout=60, check=False)
+    if verify is None:
+        exec_code(colab_bin, session, cleanup_code, timeout=60, check=False)
+    # Sliced Arm A tears down the runtime immediately. Leave its temp chunks to teardown.
     return local_results_root / pack_name
 
 
@@ -508,6 +555,102 @@ def read_remote_status(results_dir: Path | None) -> str | None:
 
 def cmd_run(args: argparse.Namespace) -> int:
     staged = args.dest / "packs" / args.pack_name
+    if args.pack_name.startswith("seg-1c1-arm-a-") and not Path(args.drive_root).is_relative_to(Path("/content/drive")):
+        if Path(args.drive_root) != Path(DEFAULT_LOCAL_ROOT):
+            raise ValueError(f"Use {DEFAULT_LOCAL_ROOT} for Arm A CLI slices")
+        # A second invocation with the same staging root could replace the first one's checkpoint.
+        with (args.dest / f".{args.pack_name}.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            verify = arm_a_preflight(args, staged)
+            previous_handler = signal.signal(signal.SIGTERM, signal.default_int_handler)
+            try:
+                return run_session(args, verify=verify)
+            finally:
+                signal.signal(signal.SIGTERM, previous_handler)
+    return run_session(args)
+
+
+def arm_a_preflight(args, staged):
+    from seg_1c1_runtime import (SETUP_MARGIN_S, SLICE_ENV, TRAIN_DRAIN_S,
+                                 checkpoint_progress, completed_training, digest, read)
+
+    if args.gpu != "L4" or args.no_upload or args.no_download or args.keep_session or args.reuse_session:
+        raise ValueError("Arm A requires a fresh L4, upload/download and teardown")
+    if args.tag and not args.no_release:
+        raise ValueError("Use --no-release when fetching slices from this open item")
+    parameters = dict(item.split("=", 1) for item in args.env)
+    if len(parameters) != len(args.env) or set(parameters) - {SLICE_ENV, "SEG_1C1_SEED"}:
+        raise ValueError("Arm A accepts one value each for the seed and slice length")
+    seconds = int(parameters.get(SLICE_ENV, "0"))
+    if not 0 < seconds <= args.max_wall_s - SETUP_MARGIN_S - TRAIN_DRAIN_S or args.max_wall_s > DEFAULT_MAX_WALL_S:
+        raise ValueError("Arm A requires a positive slice length with at least 1200 seconds of --max-wall-s headroom")
+    seed = int(parameters.get("SEG_1C1_SEED", "41"))
+    manifest = staged / "freeze.json"
+    input_id = digest(manifest)
+    files = read(manifest)["files"]
+    for source in (HERE / "seg_1c1_runtime.py", HERE / "run_pack_remote.py",
+                   HERE.parent / "institutional-compute/train_seg.py"):
+        if files.get(source.name) != digest(source) or digest(staged / source.name) != files[source.name]:
+            raise ValueError("Stage the current Arm A CLI pack before launch")
+    config_path = staged / "pack-type.json"
+    if digest(config_path) != files["pack-type.json"]:
+        raise ValueError("Arm A configuration digest mismatch")
+    cfg = read(config_path)
+    if cfg["pack_type"] != "seg-1c1" or cfg["mode"] != "arm-a" or seed not in cfg["seeds"]:
+        raise ValueError("Arm A seed must be in the frozen Arm A pack")
+
+    def progress(root):
+        found = {}
+        complete = []
+        folder = root / input_id
+        if any(item.name != input_id for item in root.iterdir() if item.is_dir()):
+            raise ValueError("Arm A results belong to a different freeze")
+        for number in cfg["seeds"]:
+            out = folder / f"seed-{number}"
+            if (out / "train.json").is_file():
+                found[number] = completed_training(out, cfg, number, input_id)["windows_seen"]
+                complete.append(number)
+            elif (out / "resume.pt").is_file():
+                found[number] = checkpoint_progress(out, cfg, number, input_id)
+        return found, complete
+
+    previous = args.dest / "results" / args.pack_name
+    backup = previous.with_name(f".{previous.name}.previous")
+    if backup.is_dir() and not previous.exists():
+        backup.rename(previous)
+    if previous.exists() != args.upload_results:
+        raise ValueError("Use --upload-results exactly when there are downloaded Arm A results")
+    before = {}
+    before_complete = []
+    if args.upload_results:
+        before, before_complete = progress(previous)
+        if not before or seed in before_complete:
+            raise ValueError("Resume requires a verified checkpoint or adapter and an unfinished selected seed")
+
+    def verify_download(candidate):
+        status = read(candidate / "run_status.json")
+        if status.get("input_id") != input_id or status.get("seed") != seed:
+            raise ValueError("Arm A result does not match the active seed and freeze")
+        after, complete = progress(candidate)
+        advanced = after.get(seed, 0) > before.get(seed, 0) or seed in complete
+        if (any(after.get(s, 0) < n for s, n in before.items())
+                or not set(before_complete).issubset(complete) or not advanced):
+            raise ValueError("Arm A result regressed or contains no newly verified progress")
+        state = status["state"]
+        if state in {"COMPLETED", "PAUSED_SLICE"}:
+            expected = "COMPLETED" if complete == cfg["seeds"] else "PAUSED_SLICE"
+            if (state != expected or status["completed_seeds"] != complete
+                    or status["windows_seen"] != after[seed]):
+                raise ValueError("Arm A slice status disagrees with downloaded progress")
+        elif state not in {"FAILED", "RUNNING"}:
+            raise ValueError(f"Unexpected Arm A result state: {state}")
+        print(f"Verified downloaded Arm A seed {seed}: {after[seed]}/{cfg['splits']['train']} windows", flush=True)
+
+    return verify_download
+
+
+def run_session(args: argparse.Namespace, *, verify=None) -> int:
+    staged = args.dest / "packs" / args.pack_name
     meta_path = staged / "colab-pack.json"
     definition_reader = (meta_path.is_file()
                          and json.loads(meta_path.read_text()).get("pack_type") == "note-def-reader")
@@ -531,6 +674,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"Colab preflight ok: {msg}", flush=True)
 
     session = args.session or sanitize_session(args.pack_name)
+    if verify is not None and session_is_active(colab_bin, None):
+        raise RuntimeError("Arm A requires an empty Colab session list before allocating")
     runner_script = HERE / "run_pack_remote.py"
     if not runner_script.is_file():
         raise SystemExit(f"ERROR: Missing remote runner script: {runner_script}")
@@ -548,7 +693,16 @@ def cmd_run(args: argparse.Namespace) -> int:
         started = True
 
     try:
-        if not args.reuse_session:
+        if verify is not None:
+            # An interrupted allocation can succeed server-side before the CLI returns.
+            started = True
+            with command_budget(180):
+                start_session(colab_bin, session, args.gpu, high_mem, args.drive_root)
+            with command_budget(1200):
+                upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+                if args.upload_results:
+                    upload_results_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+        elif not args.reuse_session:
             start_session(
                 colab_bin,
                 session,
@@ -560,9 +714,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             started = True
         else:
             started = True
-        if not args.no_upload:
+        if verify is None and not args.no_upload:
             upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
-        if args.upload_results:
+        if verify is None and args.upload_results:
             upload_results_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
         exec_cmd = [
             colab_bin,
@@ -589,15 +743,17 @@ def cmd_run(args: argparse.Namespace) -> int:
             if started and not args.no_download:
                 try:
                     # Include resume.pt automatically on failure/interruption or when --include-resume is set.
-                    want_resume = include_resume or definition_reader or (exec_error is not None)
-                    results_dir = download_results_from_session(
-                        colab_bin,
-                        session,
-                        args.dest,
-                        args.pack_name,
-                        args.drive_root,
-                        exclude_resume=not want_resume,
-                    )
+                    if verify is not None:
+                        with command_budget(900):
+                            results_dir = download_results_from_session(
+                                colab_bin, session, args.dest, args.pack_name, args.drive_root,
+                                exclude_resume=False, verify=verify,
+                            )
+                    else:
+                        results_dir = download_results_from_session(
+                            colab_bin, session, args.dest, args.pack_name, args.drive_root,
+                            exclude_resume=not (include_resume or definition_reader or exec_error is not None),
+                        )
                 except Exception as dl_exc:
                     print(
                         f"WARN: download before teardown failed for {args.pack_name}: {dl_exc}",
@@ -613,11 +769,13 @@ def cmd_run(args: argparse.Namespace) -> int:
             raise RuntimeError(f"Remote pack {args.pack_name} reported terminal state FAILED")
         if definition_reader and remote_state not in {"COMPLETED", "PAUSED_SLICE"}:
             raise RuntimeError(f"Missing verified definition-reader results for {args.pack_name}")
+        if verify is not None and remote_state not in {"COMPLETED", "PAUSED_SLICE"}:
+            raise RuntimeError(f"Missing a verified terminal Arm A slice for {args.pack_name}")
         succeeded = True
     finally:
         if started and (not args.keep_session or not succeeded):
-            stopped = stop_session(colab_bin, session)
-            if definition_reader and not stopped:
+            stopped = stop_session(colab_bin, session, require_empty=verify is not None)
+            if (definition_reader or verify is not None) and not stopped:
                 raise RuntimeError(f"Colab teardown could not be verified for {session}")
 
     if results_dir is not None:

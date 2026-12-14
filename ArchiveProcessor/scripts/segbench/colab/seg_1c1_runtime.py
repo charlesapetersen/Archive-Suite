@@ -17,6 +17,9 @@ import time
 
 
 PIP = [sys.executable, "-m", "pip", "--disable-pip-version-check"]
+SLICE_ENV = "SEG_1C1_MAX_SLICE_SECONDS"
+TRAIN_DRAIN_S = 720  # finish one accumulation group, persist its checkpoint and verify the write
+SETUP_MARGIN_S = 480  # stage inputs, install packages and leave room before colab exec times out
 
 
 def read(path):
@@ -71,6 +74,19 @@ def completed_training(out, cfg, seed, input_id):
     if not all(math.isfinite(row["loss"]) for row in map(json.loads, (out / "train-log.jsonl").read_text().splitlines())):
         raise ValueError(f"non-finite training loss in {out}")
     return receipt
+
+
+def checkpoint_progress(out, cfg, seed, input_id):
+    receipt = read(out / "checkpoint.json")
+    seen = receipt["windows_seen"]
+    accum, windows = cfg["train"]["accum"], cfg["splits"]["train"]
+    if (receipt["input_id"] != input_id or receipt["seed"] != seed
+            or type(seen) is not int or not 0 < seen <= windows
+            or (seen != windows and seen % accum)
+            or receipt["step"] != math.ceil(seen / accum)
+            or receipt["sha256"] != digest(out / "resume.pt")):
+        raise ValueError(f"invalid checkpoint receipt in {out}")
+    return seen
 
 
 def timings(log):
@@ -157,9 +173,12 @@ def offline_reload(parent):
     return sorted(dtypes)
 
 
-def merged_parent(local, out, receipt, dtype):
-    parent = out / "merged-parent"
-    marker = out / "merged-parent.json"
+def merged_parent(local, out, receipt, dtype, *, export=None):
+    scratch_root = local if export is None else export
+    export = out if export is None else export
+    export.mkdir(parents=True, exist_ok=True)
+    parent = export / "merged-parent"
+    marker = export / "merged-parent.json"
     lineage = {key: receipt[key] for key in ("model", "revision", "seed", "input_id", "adapter_sha256")}
     lineage.update(dtype=dtype, offline_model_and_processor_reload=True)
     if marker.exists():
@@ -167,16 +186,16 @@ def merged_parent(local, out, receipt, dtype):
         files = inventory(parent)
         if files and saved == {**lineage, "files": files}:
             return
-        raise ValueError("existing merged parent differs from its lineage or Drive hashes")
+        raise ValueError("existing merged parent differs from its lineage or file hashes")
     # Only paths dedicated to this seed are replaced. An unreceipted parent from a
     # disconnect is rebuilt, so no partially copied checkpoint can be marked complete.
-    partial = out / ".merged-parent-partial"
-    with TemporaryDirectory(prefix="merged-", dir=local) as temp:
+    partial = export / ".merged-parent-partial"
+    with TemporaryDirectory(prefix="merged-", dir=scratch_root) as temp:
         scratch = Path(temp) / "parent"
         command([sys.executable, "-u", str(local / "train_seg.py"), "merge", "--adapter", str(out / "adapter"),
-                 "--out", str(scratch), "--dtype", dtype], out / "merge.log", 900)
+                 "--out", str(scratch), "--dtype", dtype], export / "merge.log", 900)
         empty_hf = Path(temp) / "empty-hf"
-        command([sys.executable, str(local / "seg_1c1_runtime.py"), str(scratch)], out / "merge.log", 600,
+        command([sys.executable, str(local / "seg_1c1_runtime.py"), str(scratch)], export / "merge.log", 600,
                 env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
                      "HF_HOME": str(empty_hf), "HF_HUB_CACHE": str(empty_hf / "hub"),
                      "HUGGINGFACE_HUB_CACHE": str(empty_hf / "hub")})
@@ -185,7 +204,7 @@ def merged_parent(local, out, receipt, dtype):
             shutil.rmtree(partial)
         shutil.copytree(scratch, partial)
         if inventory(partial) != expected:
-            raise ValueError("Drive merged parent differs from the offline-verified files")
+            raise ValueError("Saved merged parent differs from the offline-verified files")
         if parent.exists():
             shutil.rmtree(parent)
         partial.rename(parent)
@@ -193,11 +212,14 @@ def merged_parent(local, out, receipt, dtype):
 
 
 def run(local, results, cfg, input_id, train_command):
+    slice_seconds = int(os.environ[SLICE_ENV]) if SLICE_ENV in os.environ else None
+    is_bench = cfg["mode"] == "kernel-bench"
+    if slice_seconds is not None and (slice_seconds <= 0 or is_bench):
+        raise ValueError("A positive slice length is only supported for Arm A")
     gpu = subprocess.check_output(
         ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"], text=True).strip()
     if len(gpu.splitlines()) != 1 or gpu.split(",")[0].strip().split()[-1] != "L4":
         raise RuntimeError(f"Expected one NVIDIA L4, got {gpu!r}")
-    is_bench = cfg["mode"] == "kernel-bench"
     seed = 41 if is_bench else int(os.environ.get("SEG_1C1_SEED", "41"))
     if seed not in cfg["seeds"]:
         raise ValueError("seed must be one of the frozen pack seeds")
@@ -206,6 +228,7 @@ def run(local, results, cfg, input_id, train_command):
     out.mkdir(parents=True, exist_ok=True)
     status = results / "run_status.json"
     write(status, {"state": "RUNNING", "input_id": input_id, "seed": seed})
+    windows_seen = None
     try:
         command([*PIP, "uninstall", "-y", "torchao"], out / "setup.log", 60)
         command([*PIP, "install", *cfg["pip"]], out / "setup.log", 180)
@@ -219,18 +242,60 @@ def run(local, results, cfg, input_id, train_command):
                 raise ValueError("seed was started with different package versions or GPU")
             write(setting, env)
             if not (out / "train.json").exists():
-                command([*train_command(local, out, cfg, seed, input_id), "--gdn-backend", "pytorch"],
-                        out / "training.log", 32400)
-            receipt = completed_training(out, cfg, seed, input_id)
-            merged_parent(local, out, receipt, cfg["merged_dtype"])
+                cmd = [*train_command(local, out, cfg, seed, input_id), "--gdn-backend", "pytorch"]
+                if slice_seconds is not None:
+                    cmd += ["--slice-seconds", str(slice_seconds)]
+                command(cmd, out / "training.log",
+                        32400 if slice_seconds is None else slice_seconds + TRAIN_DRAIN_S)
+            if (out / "train.json").exists():
+                receipt = completed_training(out, cfg, seed, input_id)
+                windows_seen = receipt["windows_seen"]
+                if slice_seconds is None:
+                    merged_parent(local, out, receipt, cfg["merged_dtype"])
+                else:
+                    (out / "resume.pt").unlink(missing_ok=True)
+                    (out / "checkpoint.json").unlink(missing_ok=True)
+            elif slice_seconds is not None:
+                windows_seen = checkpoint_progress(out, cfg, seed, input_id)
+            else:
+                raise RuntimeError("Trainer exited without a training receipt")
     except BaseException:
         write(status, {"state": "FAILED", "input_id": input_id, "seed": seed})
         raise
-    complete = [s for s in cfg["seeds"] if (results / input_id / f"seed-{s}" /
-                ("kernel-benchmark.json" if is_bench else "merged-parent.json")).is_file()]
+    marker = "kernel-benchmark.json" if is_bench else "merged-parent.json"
+    if slice_seconds is not None:
+        marker = "train.json"
+    complete = [s for s in cfg["seeds"] if (results / input_id / f"seed-{s}" / marker).is_file()]
     state = "COMPLETED" if complete == cfg["seeds"] else "PAUSED_SLICE"
-    write(status, {"state": state, "input_id": input_id, "seed": seed, "completed_seeds": complete})
+    write(status, {"state": state, "input_id": input_id, "seed": seed, "completed_seeds": complete,
+                   **({"windows_seen": windows_seen} if slice_seconds is not None else {})})
 
 
 if __name__ == "__main__":
-    print("Offline reload verified. Tensor dtypes:", offline_reload(Path(sys.argv[1])))
+    if len(sys.argv) == 2:
+        print("Offline reload verified. Tensor dtypes:", offline_reload(Path(sys.argv[1])))
+    else:
+        import argparse
+
+        parser = argparse.ArgumentParser(description="Merge a verified downloaded Arm A adapter locally")
+        parser.add_argument("command", choices=("merge-downloaded",))
+        parser.add_argument("pack", type=Path)
+        parser.add_argument("results", type=Path)
+        parser.add_argument("seed", type=int)
+        parser.add_argument("export", type=Path)
+        args = parser.parse_args()
+        manifest = args.pack / "freeze.json"
+        files = read(manifest)["files"]
+        for name in ("pack-type.json", "train_seg.py", "seg_1c1_runtime.py"):
+            if digest(args.pack / name) != files[name]:
+                raise ValueError(f"Pack digest mismatch: {name}")
+        cfg = read(args.pack / "pack-type.json")
+        if cfg["mode"] != "arm-a" or args.seed not in cfg["seeds"]:
+            raise ValueError("Select a frozen Arm A seed")
+        if args.export.resolve().is_relative_to(args.results.resolve()):
+            raise ValueError("Keep merged model weights outside the CLI sync folder")
+        input_id = digest(manifest)
+        out = args.results / input_id / f"seed-{args.seed}"
+        receipt = completed_training(out, cfg, args.seed, input_id)
+        merged_parent(args.pack, out, receipt, cfg["merged_dtype"], export=args.export)
+        print(f"Verified FP32 merged parent at {args.export}")

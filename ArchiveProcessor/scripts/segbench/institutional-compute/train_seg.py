@@ -230,6 +230,10 @@ def configure_gdn(backend):
 
 
 def cmd_train(a):
+    slice_seconds = getattr(a, "slice_seconds", None)
+    if slice_seconds is not None and (slice_seconds <= 0 or not a.resume):
+        raise ValueError("--slice-seconds requires --resume and a positive duration")
+    deadline = time.monotonic() + slice_seconds if slice_seconds is not None else math.inf
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
     from peft import LoraConfig, get_peft_model
@@ -267,15 +271,27 @@ def cmd_train(a):
                                             "max_len", "max_windows", "input_id", "seed")}
     if backend:
         signature["gdn_implementations"] = backend
-    start, step, elapsed, prior_peak = 0, 0, 0, 0
+    start, step, elapsed, prior_peak, run_loss, run_n = 0, 0, 0, 0, 0.0, 0
+    log_path = out / "train-log.jsonl"
     if a.resume:
         signature["data_sha256"] = sha256_of(data / "train.jsonl")
         if resume.is_file():
-            start, step, elapsed, prior_peak = load_resume(resume, model, opt, sched, signature)
+            cursor = load_resume(resume, model, opt, sched, signature)
+            start, step, elapsed, prior_peak = cursor[:4]
+            if slice_seconds is not None:
+                run_loss, run_n = cursor[4:]
+                # A crash after logging but before saving can leave uncommitted rows.
+                if log_path.is_file():
+                    lines = log_path.read_text().splitlines()
+                    committed = [line for line in lines if json.loads(line)["step"] <= step]
+                    if committed != lines:
+                        temp = log_path.with_suffix(".tmp")
+                        temp.write_text("".join(line + "\n" for line in committed))
+                        temp.replace(log_path)
             print(f"resuming step {step} at window {start}", flush=True)
-    log = (out / "train-log.jsonl").open("a")
+    log = log_path.open("a")
     model.train()
-    t0, seen, run_loss, run_n = time.time() - elapsed, start, 0.0, 0
+    t0, seen = time.monotonic() - elapsed, start
     for epoch in range(math.ceil(a.epochs)):
         order = list(range(len(rows)))
         random.Random(a.seed + epoch).shuffle(order)
@@ -294,7 +310,10 @@ def cmd_train(a):
             divisor = min(a.accum, len(order) - (k // a.accum) * a.accum) if a.resume else a.accum
             loss = reply_loss(model, enc) / divisor
             loss.backward()
-            run_loss += loss.item() * divisor; run_n += 1; seen += 1
+            score = loss.item() * divisor
+            if slice_seconds is not None and not math.isfinite(score):
+                raise ValueError(f"non-finite loss at window {i}")
+            run_loss += score; run_n += 1; seen += 1
             if telemetry:
                 metrics = {"win_idx": seen, "text": rows[i]["text"], "tokens": enc["input_ids"].shape[1],
                            "win_s": round(time.monotonic() - window_start, 2),
@@ -306,14 +325,29 @@ def cmd_train(a):
                 opt.step(); sched.step(); opt.zero_grad(); step += 1
                 if step % 10 == 0 or step == steps:
                     rec = {"step": step, "of": steps, "loss": round(run_loss / max(1, run_n), 4), "lr": sched.get_last_lr()[0],
-                           "elapsed_s": round(time.time() - t0), "epoch": epoch}
+                           "elapsed_s": round(time.monotonic() - t0), "epoch": epoch}
                     log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
                     run_loss, run_n = 0.0, 0
-                if a.save_every and step % a.save_every == 0:
+                if slice_seconds is None and a.save_every and step % a.save_every == 0:
                     model.save_pretrained(out / f"step-{step}")
-                if a.resume and (step % a.save_every == 0 or step == steps):
+                pause = step < steps and time.monotonic() >= deadline
+                if a.resume and (pause or step % a.save_every == 0 or step == steps):
                     peak = max(prior_peak, torch.cuda.max_memory_allocated())
-                    save_resume(resume, model, opt, sched, (k + 1, step, round(time.time() - t0), peak), signature)
+                    cursor = (k + 1, step, round(time.monotonic() - t0), peak)
+                    if slice_seconds is not None:
+                        cursor += (run_loss, run_n)
+                    save_resume(resume, model, opt, sched, cursor, signature)
+                    if slice_seconds is not None:
+                        progress = out / "checkpoint.json"
+                        tmp = progress.with_suffix(".tmp")
+                        tmp.write_text(json.dumps({"input_id": a.input_id, "seed": a.seed,
+                                                   "windows_seen": seen, "step": step,
+                                                   "sha256": sha256_of(resume)}))
+                        tmp.replace(progress)
+                if pause:
+                    log.close()
+                    print(f"paused at step {step} after {seen} windows", flush=True)
+                    return
     log.close()
     model.save_pretrained(out / "adapter")
     processor.save_pretrained(out / "adapter")
@@ -322,7 +356,7 @@ def cmd_train(a):
     temp = out / "train.tmp"
     temp.write_text(json.dumps({"model": a.model, "revision": a.revision, "windows": len(rows),
                                 "windows_seen": seen, "epochs": a.epochs, "rank": a.rank, "lr": a.lr,
-                                "accum": a.accum, "seed": a.seed, "steps": step, "wall_s": round(time.time() - t0),
+                                "accum": a.accum, "seed": a.seed, "steps": step, "wall_s": round(time.monotonic() - t0),
                                 "device": dev, "input_id": a.input_id,
                                 **({"gdn_implementations": backend} if backend else {}),
                                 "adapter_sha256": adapter_digests,
@@ -979,6 +1013,7 @@ def main():
     p.add_argument("--max-len", type=int, default=16384); p.add_argument("--save-every", type=int, default=0)
     p.add_argument("--revision"); p.add_argument("--input-id", help="verified input pack digest")
     p.add_argument("--resume", action="store_true", help="persist and resume one CUDA epoch without skipping windows")
+    p.add_argument("--slice-seconds", type=int, help="pause resumable training at the next optimizer boundary")
     p.add_argument("--seed", type=int, default=SEED, help="LoRA initialisation and window order (W47.wh-seg-kit-c3: a second seed)")
     p.add_argument("--gdn-backend", choices=("fused", "pytorch"), help="explicit Qwen3.5 Gated DeltaNet path")
     p.add_argument("--window-telemetry", action="store_true", help="report token count, timing and CUDA memory per window")

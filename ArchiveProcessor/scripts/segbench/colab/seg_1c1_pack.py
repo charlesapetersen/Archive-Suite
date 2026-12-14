@@ -323,16 +323,52 @@ subprocess.run([sys.executable, '-u', str(runner)],
     })
 
 
+def stage_cli(source, dest):
+    """Retain the original pack and reuse its frozen data with the sliced runner."""
+    original = verify(source)
+    scripts = {path.name: path for path in (
+        HERE / "seg_1c1_runtime.py", HERE / "run_pack_remote.py",
+        HERE.parent / "institutional-compute/train_seg.py",
+    )}
+    dest.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with TemporaryDirectory(dir=dest, prefix=".stage-") as temp:
+        out = Path(temp) / ARM
+        out.mkdir(mode=0o700)
+        files = {}
+        for rel, sha in original["files"].items():
+            target = out / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if rel in scripts:
+                shutil.copyfile(scripts[rel], target)
+                sha = general.sha256(target)
+            else:
+                target.hardlink_to(source / rel)
+            files[rel] = sha
+        general.write_json(out / "freeze.json", {"files": files})
+        target = dest / ARM
+        if target.exists():
+            if verify(target) != {"files": files}:
+                raise ValueError(f"Different CLI freeze already staged at {target}")
+        else:
+            verify(out)
+            out.rename(target)
+    print(f"Verified CLI pack {target} (freeze {general.sha256(target / 'freeze.json')})", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "verify"))
+    parser.add_argument("command", choices=("build", "verify", "stage-cli"))
     parser.add_argument("name", choices=(BENCH, ARM))
-    parser.add_argument("--dest", type=Path, default=DEST / "packs")
+    parser.add_argument("--dest", type=Path)
     args = parser.parse_args()
     if args.command == "build":
-        build(args.name, args.dest)
+        build(args.name, args.dest or DEST / "packs")
+    elif args.command == "stage-cli":
+        if args.name != ARM:
+            parser.error("stage-cli only applies to Arm A")
+        stage_cli(DEST / "packs" / ARM, args.dest or DEST / "cli" / "packs")
     else:
-        print(json.dumps(verify(args.dest / args.name), indent=2))
+        print(json.dumps(verify((args.dest or DEST / "packs") / args.name), indent=2))
 
 
 if __name__ == "__main__":

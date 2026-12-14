@@ -1,11 +1,14 @@
 """Local regression checks for the 1C-1 packs. No Colab program is invoked."""
 import json
+import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import run_pack_remote as remote
@@ -92,10 +95,17 @@ class RemoteRunnerTest(unittest.TestCase):
                 if mode is not None:
                     cfg["mode"] = mode
                 self.freeze_pack(cfg)
-                with self.assertRaisesRegex(ValueError, "requires a mounted Drive root"):
+                with self.assertRaisesRegex(ValueError, "requires a bounded Arm A slice"):
                     remote.run_seg_train_pack(self.pack_dir, self.results)
                 self.assertFalse(self.content.exists())
         self.load_runtime.assert_not_called()
+
+    def test_bounded_arm_can_use_cli_local_root(self):
+        cfg = {"pack_type": "seg-1c1", "mode": "arm-a"}
+        input_id = self.freeze_pack(cfg)
+        with patch.dict(remote.os.environ, {runtime.SLICE_ENV: "7800"}):
+            remote.run_seg_train_pack(self.pack_dir, self.results)
+        self.assert_dispatched(cfg, input_id)
 
     def test_training_can_still_use_drive(self):
         cfg = {"pack_type": "seg-1c1", "mode": "arm-a"}
@@ -116,6 +126,36 @@ class RemoteRunnerTest(unittest.TestCase):
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_arm_slice_reports_exact_optimizer_boundary_and_skips_remote_merge(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            results = root / "results"
+            cfg = {"mode": "arm-a", "pip": [], "seeds": [41, 47], "train": {"accum": 8},
+                   "splits": {"train": 1000}}
+            out = results / "freeze" / "seed-41"
+
+            def command(cmd, _log, timeout):
+                if cmd[0] == "trainer":
+                    self.assertEqual(cmd[-2:], ["--slice-seconds", "7800"])
+                    self.assertEqual(timeout, 8520)
+                    checkpoint = out / "resume.pt"
+                    checkpoint.write_bytes(b"optimizer+adapter+scheduler+rng")
+                    runtime.write(out / "checkpoint.json", {
+                        "seed": 41, "input_id": "freeze", "windows_seen": 8, "step": 1,
+                        "sha256": runtime.digest(checkpoint),
+                    })
+
+            with (patch.dict(runtime.os.environ, {runtime.SLICE_ENV: "7800"}),
+                  patch.object(runtime.subprocess, "check_output", return_value="NVIDIA L4, 580.82.07"),
+                  patch.object(runtime, "version", return_value="same-version"),
+                  patch.object(runtime, "command", side_effect=command),
+                  patch.object(runtime, "merged_parent") as merge):
+                runtime.run(root, results, cfg, "freeze", lambda *a: ["trainer"])
+                merge.assert_not_called()
+            self.assertEqual(runtime.read(results / "run_status.json"),
+                             {"seed": 41, "input_id": "freeze", "windows_seen": 8,
+                              "completed_seeds": [], "state": "PAUSED_SLICE"})
+
     def test_timed_out_build_kills_compiler_subprocess(self):
         with tempfile.TemporaryDirectory() as temp:
             log = Path(temp) / "build.log"
@@ -175,6 +215,100 @@ class RuntimeTest(unittest.TestCase):
             (out / "merged-parent/model.safetensors").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "differs"):
                 runtime.merged_parent(out, out, receipt, "float32")
+
+
+class TrainerSliceTest(unittest.TestCase):
+    def test_resumed_training_matches_uninterrupted_optimizer_and_rng(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch is unavailable")
+
+        source = Path(runtime.__file__).resolve().parents[1] / "institutional-compute/train_seg.py"
+        spec = importlib.util.spec_from_file_location("train_seg_slice_test", source)
+        trainer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(trainer)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / "train.jsonl").write_text("".join(json.dumps({"id": i}) + "\n" for i in range(10)))
+
+        class Model(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.weight = torch.nn.Parameter(torch.randn(3))
+
+            def to(self, _device):
+                return self
+
+            def gradient_checkpointing_enable(self):
+                pass
+
+            enable_input_require_grads = print_trainable_parameters = gradient_checkpointing_enable
+
+            def save_pretrained(self, directory):
+                directory.mkdir(exist_ok=True)
+                (directory / "adapter_config.json").write_text("{}")
+                torch.save(self.state_dict(), directory / "adapter_model.safetensors")
+
+        processor = SimpleNamespace(save_pretrained=lambda _: None)
+        transformers = SimpleNamespace(
+            AutoModelForImageTextToText=SimpleNamespace(from_pretrained=lambda *a, **kw: Model()),
+            AutoProcessor=SimpleNamespace(from_pretrained=lambda *a, **kw: processor),
+        )
+        peft = SimpleNamespace(
+            LoraConfig=lambda **kw: kw, get_peft_model=lambda model, _config: model,
+            get_peft_model_state_dict=lambda model: model.state_dict(),
+            set_peft_model_state_dict=lambda model, weights: model.load_state_dict(weights),
+        )
+        visited = []
+        tick = [0]
+
+        def encode(_processor, row, _images):
+            visited.append(row["id"])
+            tick[0] += 1
+            value = SimpleNamespace(shape=(1, 1), to=lambda _: value)
+            return {"input_ids": value}
+
+        def loss(model, _encoding):
+            return (model.weight * torch.rand(3)).square().sum()
+
+        def train(out, seconds):
+            tick[0] = 0
+            trainer.cmd_train(SimpleNamespace(
+                data=str(root), images="unused", out=str(out), model="tiny", revision="rev", input_id="freeze",
+                epochs=1, accum=4, lr=0.01, seed=41, resume=True, rank=2, max_windows=None, max_len=4,
+                save_every=25, slice_seconds=seconds,
+            ))
+
+        sliced, control = root / "sliced", root / "control"
+        with (patch.dict(sys.modules, {"transformers": transformers, "peft": peft}),
+              patch.object(torch.cuda, "is_available", return_value=True),
+              patch.object(torch.cuda, "is_current_stream_capturing", return_value=False),
+              patch.object(torch.cuda, "get_rng_state_all", return_value=[torch.zeros(1, dtype=torch.uint8)]),
+              patch.object(torch.cuda, "set_rng_state_all"),
+              patch.object(torch.cuda, "max_memory_allocated", return_value=123),
+              patch.object(trainer, "time", SimpleNamespace(monotonic=lambda: tick[0])),
+              patch.object(trainer, "encode", side_effect=encode),
+              patch.object(trainer, "reply_loss", side_effect=loss)):
+            train(sliced, 1)
+            self.assertEqual(runtime.read(sliced / "checkpoint.json")["windows_seen"], 4)
+            self.assertFalse((sliced / "train.json").exists())
+            train(sliced, 100)
+            resumed_order = visited[:]
+            visited.clear()
+            train(control, 100)
+
+        self.assertEqual(resumed_order, visited)
+        self.assertEqual(sorted(visited), list(range(10)))
+        weights = []
+        for out in (sliced, control):
+            with (out / "adapter/adapter_model.safetensors").open("rb") as handle:
+                weights.append(torch.load(handle, weights_only=True)["weight"])
+        self.assertTrue(torch.equal(*weights))
+        for out in (sliced, control):
+            receipt = runtime.read(out / "train.json")
+            self.assertEqual((receipt["steps"], receipt["windows_seen"]), (3, 10))
+        self.assertEqual(runtime.read(sliced / "train-log.jsonl")["loss"],
+                         runtime.read(control / "train-log.jsonl")["loss"])
 
 
 if __name__ == "__main__":

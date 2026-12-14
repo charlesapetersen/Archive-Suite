@@ -34,8 +34,9 @@ Requires `google-colab-cli` (`uv tool install google-colab-cli` + one-time `cola
    python3 ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py run <PACK_NAME> --gpu L4 --tag <ITEM_TAG>
    ```
    - Use `--gpu A100` or `--gpu H100` for 27B FP8 models or large sweeps (`--high-mem` is added automatically for multi-shape GPUs).
-   - `colab_cli_run.py` mounts Drive via `colab drivemount`, uploads the pack via `colab upload`, executes `run_pack_remote.py` (`--timeout 0`), downloads `results/<PACK_NAME>/` via `colab download`, always runs `colab stop` in `finally:`, and invokes `colab_pack.py fetch` when `--tag` is given.
+   - `colab_cli_run.py` defaults to `/content/ArchiveSuite-Colab` and mounts Drive only with a Drive-backed `--drive-root`. It uploads the pack in chunks, executes `run_pack_remote.py` with `--max-wall-s`, downloads the results before runtime teardown, and invokes `colab_pack.py fetch` when `--tag` is given.
    - Use `colab_cli_run.py check` to verify auth/balance (`colab usage`), or `upload` / `download` for CPU-only Drive transfers.
+   - [Priority 1C-1 Arm A](../../../segbench-results/seg-1c1-prep-summary.md#bounded-cli-launch-on-l4) uses a fresh L4 per slice, verifies the downloaded checkpoint before replacing the local copy, and restores it with `--upload-results`.
 
 ## Per-pack workflow (browser notebook fallback)
 

@@ -2779,6 +2779,7 @@ def main():
              "seg_kit_c3_chatgpt": seg_kit_c3_teacher("seg-kit-c3-chatgpt.json"),
              "seg_kit_c3_gemini": seg_kit_c3_teacher("seg-kit-c3-gemini.json"),
              "seg_general_train": seg_general_train(),
+             "seg_1c1_kernel_sizing": json.loads((HERE / "data" / "seg-1c1-kernel-sizing.json").read_text()),
              "seg_general_eval_ship": seg_general_eval_ship(),
              "seg_magazine_rule": seg_magazine_rule(),
              "seg_magazine_c1": seg_magazine_c1(),

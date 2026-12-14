@@ -492,14 +492,16 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
     is_1c1 = "seg_1c1_runtime.py" in freeze["files"]
     if is_1c1:
         if not DRIVE_ROOT.is_relative_to(Path("/content/drive")):
-            # The CLI downloads the short probe's results before stopping the runtime.
-            # Verify the mode before staging any training inputs on a non-Drive root.
+            # CLI results only survive teardown if the runner stops for collection.
+            # Verify the mode before staging anything onto ephemeral storage.
             config_bytes = (pack_dir / "pack-type.json").read_bytes()
             if hashlib.sha256(config_bytes).hexdigest() != freeze["files"].get("pack-type.json"):
                 raise RuntimeError("pack digest mismatch: pack-type.json")
             config = json.loads(config_bytes)
-            if config.get("pack_type") != "seg-1c1" or config.get("mode") != "kernel-bench":
-                raise ValueError("1C-1 requires a mounted Drive root for durable results")
+            bounded_arm = (config.get("mode") == "arm-a"
+                           and int(os.environ.get("SEG_1C1_MAX_SLICE_SECONDS", "0")) > 0)
+            if config.get("pack_type") != "seg-1c1" or not (config.get("mode") == "kernel-bench" or bounded_arm):
+                raise ValueError("1C-1 local training requires a bounded Arm A slice")
         local /= input_id
     local.mkdir(parents=True, exist_ok=True)
     for rel, digest in freeze["files"].items():

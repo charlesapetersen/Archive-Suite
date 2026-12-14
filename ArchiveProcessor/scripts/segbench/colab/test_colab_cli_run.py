@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import colab_cli_run
+import seg_1c1_runtime as seg_runtime
 
 HERE = Path(__file__).resolve().parent
 CLI_RUN = HERE / "colab_cli_run.py"
@@ -57,6 +59,9 @@ if cmd == "usage":
         raise SystemExit({usage_rc})
     print("Current balance: 500.00 compute units")
     raise SystemExit(0)
+if cmd == "sessions":
+    print("[colab] No active sessions found on server.")
+    raise SystemExit(0)
 if cmd == "download":
     # args: download -s <sess> <remote> <local>
     local_dst = Path(args[-1])
@@ -70,6 +75,8 @@ if cmd == "exec":
     source = script.read_text()
     if "UPLOAD_EXTRACT_OK" in source:
         print("UPLOAD_EXTRACT_OK")
+    if "UPLOAD_RESULTS_OK" in source:
+        print("UPLOAD_RESULTS_OK")
     if "RESULT_CHUNKS:" in source:
         print("RESULT_CHUNKS:1")
 raise SystemExit(0)
@@ -154,6 +161,86 @@ raise SystemExit(0)
         self.assertGreater(remote_exec.call_count, 3)
         self.assertEqual((remote_root / "packs" / "demo-pack" / "binary.dat").read_bytes(), payload)
         self.assertEqual(list(remote_content.glob("_up_*")), [])
+
+    def test_arm_a_slices_download_and_resume_before_confirmed_teardown(self) -> None:
+        name = "seg-1c1-arm-a-20261213"
+        staged = self.dest / "packs" / name
+        staged.mkdir()
+        config = {"mode": "arm-a", "pack_type": "seg-1c1", "model": "pinned", "revision": "rev",
+                  "seeds": [41, 47], "splits": {"train": 16}, "train": {"accum": 8, "rank": 16, "lr": 0.0001}}
+        (staged / "pack-type.json").write_text(json.dumps(config))
+        for source in (HERE / "seg_1c1_runtime.py", HERE / "run_pack_remote.py",
+                       HERE.parent / "institutional-compute/train_seg.py"):
+            (staged / source.name).write_bytes(source.read_bytes())
+        manifest = staged / "freeze.json"
+        manifest.write_text(json.dumps({"files": {p.name: seg_runtime.digest(p) for p in staged.iterdir()}}))
+        input_id = seg_runtime.digest(manifest)
+        remote = self.root / "fake-res-src" / name
+        seed = remote / input_id / "seed-41"
+        seed.mkdir(parents=True)
+        (seed / "resume.pt").write_bytes(b"finished optimizer group 1")
+        progress = {"seed": 41, "input_id": input_id, "windows_seen": 8, "step": 1,
+                    "sha256": seg_runtime.digest(seed / "resume.pt")}
+        seg_runtime.write(seed / "checkpoint.json", progress)
+        status = {"seed": 41, "input_id": input_id, "windows_seen": 8, "completed_seeds": [],
+                  "state": "PAUSED_SLICE"}
+        seg_runtime.write(remote / "run_status.json", status)
+
+        def archive():
+            with tarfile.open(self.fake_results_tar, "w:gz") as tf:
+                tf.add(remote, arcname=name)
+
+        args = ("run", name, "--dest", str(self.dest), "--gpu", "L4", "--max-wall-s", "9000",
+                "--env", "SEG_1C1_MAX_SLICE_SECONDS=7800")
+        local = self.dest / "results" / name / input_id / "seed-41"
+        archive()
+        first = self._run(*args)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertEqual((local / "resume.pt").read_bytes(), b"finished optimizer group 1")
+        self.assertIn("REMOTE_STATE:PAUSED_SLICE", first.stdout)
+
+        self.calls_log.unlink()
+        invalid = self._run(*args)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertFalse(self.calls_log.exists(), "missing --upload-results should fail before Colab")
+
+        # A bad fresh transfer must leave the previous verified checkpoint untouched.
+        (seed / "resume.pt").write_bytes(b"corrupted transfer")
+        archive()
+        failed = self._run(*args, "--upload-results")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual((local / "resume.pt").read_bytes(), b"finished optimizer group 1")
+        self.assertEqual(self.calls_log.read_text().splitlines()[-2:],
+                         ["stop -s as-seg-1c1-arm-a-20261213", "sessions"])
+
+        (seed / "resume.pt").unlink()
+        (seed / "checkpoint.json").unlink()
+        adapter = seed / "adapter"
+        adapter.mkdir()
+        for filename in ("adapter_config.json", "adapter_model.safetensors"):
+            (adapter / filename).write_bytes(b"adapter fixture")
+        seg_runtime.write(seed / "train.json", {
+            **config["train"], "model": "pinned", "revision": "rev", "seed": 41, "input_id": input_id,
+            "windows": 16, "windows_seen": 16, "device": "cuda", "epochs": 1,
+            "adapter_sha256": seg_runtime.inventory(adapter),
+        })
+        (seed / "train-log.jsonl").write_text('{"step": 2, "loss": 0.5}\n')
+        seg_runtime.write(remote / "run_status.json", {**status, "windows_seen": 16, "completed_seeds": [41]})
+        archive()
+        self.calls_log.unlink()
+        resumed = self._run(*args, "--upload-results")
+        self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
+        self.assertFalse((local / "resume.pt").exists())
+        self.assertTrue((local / "train.json").is_file())
+        calls = self.calls_log.read_text().splitlines()
+        upload = next(i for i, line in enumerate(calls) if "content/_ur_" in line)
+        execute = next(i for i, line in enumerate(calls) if "run_pack_remote.py" in line)
+        download = next(i for i, line in enumerate(calls) if line.startswith("download "))
+        self.assertLess(upload, execute)
+        self.assertLess(execute, download)
+        self.assertFalse(any(line.startswith("drivemount ") for line in calls))
+        self.assertIn("--timeout 9000", calls[execute])
+        self.assertEqual(calls[-2:], ["stop -s as-seg-1c1-arm-a-20261213", "sessions"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Priority 1C-1 Colab L4 preparation
 
-2026-12-13 PT · `W46.seg-general-label-expand-gpu` · **0 CU, zero Colab or GPU calls, zero mac-heavy-lock acquisitions.**
+2026-12-13 PT · `W46.seg-general-label-expand-gpu` · Local pack preparation used 0 CU.
 
 The two frozen packs are under `~/Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-label-expand-gpu-20261213/packs/`.
 Each pack ships its own notebook. Full file hashes are in its `freeze.json`.
@@ -30,7 +30,7 @@ share zero source JPEG hashes or image keys. The largest three training collecti
 Validation is reserved for later scoring. These checks cover the frozen inventories and exact JPEG copies.
 [Action 3 audit](seg-general-label-expand-audit.md)
 
-### SHA-256
+### Original pack SHA-256
 
 | File | Kernel probe | Arm A |
 |---|---|---|
@@ -41,52 +41,101 @@ Validation is reserved for later scoring. These checks cover the frozen inventor
 | `train/val.jsonl` | — | `ec0406196181dfcc61fda1c8464df3e7c0ed780e13bc4b4045d4756b975c22b4` |
 | `run_pack.ipynb` | `3e20e2567d483d97aff556c794960915b550490dea5412e42a79b7ea03eedaee` | `e534074328e53fa6134fbcffe6dde0c205e1f9c72dbd018b34aefa7898c1cfcf` |
 
-### L4 launch
+### Kernel result and Arm A projection
 
-Run from the suite checkout containing this prep. The [CU ledger and dispatch rules](../../execution-plans/colab-dec27-finetune-plan.md#11-account-wide-atomic-cu-ledger--dispatch-rules)
-apply before allocating L4. Run the probe first. At the P0-2 rate, 1,000 training windows at 27.79 s/window
-project to 7.72 training hours per seed, or 46.32 CU for both at the 3.00 CU/h ceiling before setup and merges.
-The commands allow up to 36 minutes of probe execution and 9 h 40 min per training seed. With 15 minutes
-per allocation for upload, collection and teardown, the three reservations total **62.05 CU** against the
-64.00 CU cap. Reconcile actuals before each subsequent allocation.
+The L4 probe completed seed 41 on 16 windows. The fused-kernel installation reached its timeout and the
+fresh PyTorch fallback averaged **27.81 s/window**, compared with **27.79 s/window** in the P0-2 replay of
+the same windows and PyTorch build. The first window took 22.19 s and the other 15 averaged 28.19 s.
+Peak CUDA memory was 10.13 GiB allocated and 12.45 GiB reserved. The benchmark phase wrote 852.97 s
+to its receipt, including the aborted fused attempt. The Colab meter charged **0.62 CU** for the run.
+
+The private receipt is `results/seg-1c1-kernel-bench-20261213/<probe-freeze-sha256>/seed-41/kernel-benchmark.json`
+under the staging root above. Its freeze ID matches the completed `run_status.json` and the probe pack.
+[Aggregate bench record](../../ArchiveOCRBench/data/seg-1c1-kernel-sizing.json)
+
+| Arm A training estimate from 27.8125 s/window | Time | At 2.73 CU/h | At the 3.00 CU/h ceiling |
+|---|---:|---:|---:|
+| One seed, 1,000 windows | 7 h 44 min | 21.09 CU | 23.18 CU |
+| Both seeds, 2,000 windows | 15 h 27 min | 42.18 CU | 46.35 CU |
+| Both seeds plus the measured probe | | 42.80 CU | 46.97 CU |
+
+The 100 held-out windows are for later scoring and add no training passes. Setup, model loading,
+checkpoint transfer, teardown and later scoring are outside the training estimate. At the ceiling,
+the measured probe plus projected training leaves **17.03 CU** (about **5 h 41 min of L4 time**) under
+the **64.00 CU** cap for all other work. The plan's 28-CU threshold admits only Arm A, with seeds
+41 and 47. Forecast about four slices per seed with the command below and reprice using actual
+progress, elapsed time and meter change after each slice. Reserve and reconcile through the
+[account-wide CU ledger](../../execution-plans/colab-dec27-finetune-plan.md#11-account-wide-atomic-cu-ledger--dispatch-rules).
+Allow up to 3 minutes to provision, 20 minutes for input and resume upload, 150 minutes for remote
+execution, 2 minutes of CLI timeout tolerance, 15 minutes for collection, and 5 minutes for teardown
+and retries. Reserve **9.75 CU** for a full slice against that envelope and shorten later slices when
+the remaining window count allows it. Stop dispatching when the forecast and next reservation no
+longer fit the remaining cap. Allow for transfer variability, especially when the Contents API falls
+back to sending uploads through the kernel.
+
+### Bounded CLI launch on L4
+
+From the Archive Suite checkout, with the original pack still in the private cache, verify or stage the
+CLI edition. It reuses the original image archive, rows and configuration byte for byte and freezes the
+updated trainer and runner separately. The staged CLI freeze is
+`79076de56623ec89c17149f7793931d8fab54451005e4dac50665b3bba6a1e87`.
+The installed Colab CLI uses its existing account login.
 
 ```sh
-dest="$HOME/Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-label-expand-gpu-20261213"
-runner=ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py
-drive=/content/drive/MyDrive/ArchiveSuite-Colab
+pack=seg-1c1-arm-a-20261213
+dest="$HOME/Library/Caches/ArchiveSuiteRehearsal/W46.seg-general-label-expand-gpu-20261213/cli"
+colab_dir=ArchiveProcessor/scripts/segbench/colab
+bench_python="$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python"
 
-python3 "$runner" run seg-1c1-kernel-bench-20261213 \
-  --dest "$dest" --drive-root "$drive" --gpu L4 --session seg-1c1-kernels \
-  --max-wall-s 2160 --no-release
-
-python3 "$runner" run seg-1c1-arm-a-20261213 \
-  --dest "$dest" --drive-root "$drive" --gpu L4 --session seg-1c1-arm-a-41 \
-  --env SEG_1C1_SEED=41 --max-wall-s 34800 --no-download --no-release
-
-python3 "$runner" run seg-1c1-arm-a-20261213 \
-  --dest "$dest" --drive-root "$drive" --gpu L4 --session seg-1c1-arm-a-47 \
-  --env SEG_1C1_SEED=47 --max-wall-s 34800 --no-upload --no-download --no-release
+"$bench_python" -B "$colab_dir/seg_1c1_pack.py" stage-cli "$pack"
+python3 -B "$colab_dir/colab_cli_run.py" check
 ```
 
-For the browser bundle, reveal each staged folder with the commands below and upload it as a folder to
-`My Drive/ArchiveSuite-Colab/packs/` in the private account. Open each folder's `run_pack.ipynb` in Colab,
-select **L4 GPU** with background execution, then run its cell. Arm A defaults to seed 41. After verifying its
-result and ending that session, start a fresh L4 session and change the notebook's `seed = 41` to `seed = 47`.
-Disconnect and delete each runtime after the cell finishes.
+When the account session list is empty and the first slice is reserved, launch seed 41 on a fresh L4.
+The default runtime folder is `/content/ArchiveSuite-Colab`, which uses the verified 16 MiB chunked
+CLI transfer path without a Drive OAuth prompt.
 
 ```sh
-open -R "$dest/packs/seg-1c1-kernel-bench-20261213/run_pack.ipynb"
-open -R "$dest/packs/seg-1c1-arm-a-20261213/run_pack.ipynb"
+python3 -B "$colab_dir/colab_cli_run.py" run "$pack" \
+  --dest "$dest" --gpu L4 --no-high-mem --no-release --include-resume \
+  --max-wall-s 9000 --env SEG_1C1_MAX_SLICE_SECONDS=7800 --env SEG_1C1_SEED=41
 ```
 
-Arm A uses the pinned Qwen3.5-2B revision `15852e8c16360a2fea060d615a32b45270f8a8fc`, one resumable
-epoch per seed, rank 16, alpha 32, learning rate `1e-4`, accumulation 8, length cap 24,576 and the measured
-PyTorch path. Drive results live under `ArchiveSuite-Colab/results/seg-1c1-arm-a-20261213/<freeze-sha256>/seed-{41,47}/`.
-Each seed must have `adapter/`, `train.json`, `merged-parent/`, and `merged-parent.json`. The runner verifies the
-adapter against its receipt, merges into FP32 safetensors, reloads the standalone model and processor offline, then
-checks each Drive copy against the verified local file hash before recording completion. Repeat the same seed command
-to resume from its Drive checkpoint. The Arm A CLI commands keep both large parents on Drive for later transfer
-to the model archive. Allow at least 22 GiB of free Drive space for both FP32 parents, the adapters and staging.
+For each subsequent allocation, including the first slice of seed 47, upload the downloaded results
+along with the same frozen pack. Set `seed=41` while seed 41 is unfinished, then set `seed=47`.
+Use the reported `windows_seen` to size a final slice, keeping the trainer limit at least 1,200
+seconds below `--max-wall-s` so setup and checkpointing have time to finish.
+
+```sh
+seed=41  # Change to 47 after seed 41 has a verified train.json.
+python3 -B "$colab_dir/colab_cli_run.py" run "$pack" \
+  --dest "$dest" --gpu L4 --no-high-mem --no-release --include-resume --upload-results \
+  --max-wall-s 9000 --env SEG_1C1_MAX_SLICE_SECONDS=7800 --env "SEG_1C1_SEED=$seed"
+```
+
+The trainer lets the current eight-window optimizer group finish, then saves the adapter, optimizer,
+learning-rate schedule, random state and exact row cursor. The wrapper checks the downloaded
+checkpoint hash and cursor before replacing the previous Mac copy, then stops Colab and verifies
+the account has no active assignments. `PAUSED_SLICE` covers an unfinished epoch or a finished
+seed with another outstanding. `completed_seeds` identifies finished seeds and `COMPLETED` means
+both adapters verified. If a runtime is forcibly lost, use the last verified Mac copy. Work since
+that checkpoint may need replay. [Proven 1B CLI pattern](note-link-1b-def-reader-prep.md#local-preflight-and-later-launch)
+
+Arm A uses Qwen3.5-2B revision `15852e8c16360a2fea060d615a32b45270f8a8fc`, one resumable epoch
+per seed, rank 16, alpha 32, learning rate `1e-4`, accumulation 8, a 24,576-token limit and the measured
+PyTorch path. Results live in `$dest/results/$pack/<cli-freeze-sha256>/seed-{41,47}/`. After training,
+merge each adapter to FP32 on the Mac, outside the synced results folder. The merge verifies the
+adapter SHA-256, reloads the model and processor from local files with an empty Hub cache, and
+records the merged file hashes and lineage. Use the shared bench Python with compatible PyTorch,
+Transformers, PEFT and safetensors installed and keep at least 25 GiB free on the export volume.
+
+```sh
+for seed in 41 47; do
+  python3 ops/autonomous/heavy-run.py run -- "$bench_python" -B \
+    "$colab_dir/seg_1c1_runtime.py" merge-downloaded "$dest/packs/$pack" \
+    "$dest/results/$pack" "$seed" "$dest/merged/seed-$seed" || break
+done
+```
 
 For 1C-2, bind continuation to the exact selected parent by its merge receipt and file hashes. The existing
 pre-study also names the original shipped-c1 checkpoint, which is a separate lineage and still requires its
@@ -100,8 +149,19 @@ Both packs passed `colab_pack.py` staging, per-file SHA-256 verification and ful
 confirmed zero overlap. The cached Qwen processor's tokenizer and image-patch counts put the longest sequences
 at 12,298 (probe), 20,234 (training) and 11,768 (validation), all below 24,576.
 
-The focused unit runs passed 63 tests with three skips. A broader run hit a pre-existing cloud-scoring test
-that still expects a threshold value to select logprob scoring. The scorer now takes that choice explicitly.
+The original preparation's focused unit runs passed 63 tests with three skips. A broader run hit a
+pre-existing cloud-scoring test that still expects a threshold value to select logprob scoring.
+The scorer now takes that choice explicitly.
 A tiny CPU Qwen3.5 fixture verified FP32 tensors, offline reload, and a maximum logit difference of `2.09e-7`
-between the active adapter and its merged checkpoint. CUDA kernel timing and the actual trained parent exports
-remain for the L4 runs.
+between the active adapter and its merged checkpoint. The sliced workflow passed the Colab Python
+test suite, including the download and resume round trip, preservation of the previous checkpoint on
+a corrupt download, and identical adapter weights and window order in a small interrupted and
+uninterrupted training pair. Arm A training and the actual parent exports are pending.
+
+## Measurement card
+
+- **Truth.** The timers and CUDA counters are from the trainer receipt. The probe measured throughput and memory.
+- **Selection.** The probe reused the exact P0-2 set of 16 windows (12 with Vision text and four image-only).
+- **Comparison.** Both PyTorch runs used the same L4 shape, frozen rows and Torch 2.14.1+cu130.
+- **Noise.** One repeat on 16 windows, with a 0.02 s/window mean difference. There is no measured fused-kernel speedup.
+- **Scope.** The timing projects Arm A training time. It does not measure full-pack speed, transfer overhead or segmentation accuracy.
