@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_800)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_695)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_840)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_735)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -528,6 +528,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gothic_sol["pages"], gothic_sol["setting"]),
                          (40, "Gothic manuscript main column prompt, low effort"))
         self.assertEqual(gothic["best_cloud"]["nes"], round(100 * gothic_sol["nes"], 2))
+        balinese = next(row for row in world_era["items"] if row["id"] == "N37")
+        self.assertEqual((balinese["pages"], balinese["region"], balinese["era"], balinese["medium"],
+                          balinese["countries"], balinese["place"], balinese["place_precision"]),
+                         (40, "se_asia_other", "1900_present", "handwriting", ["ID"],
+                          "Singaraja, Bali, Indonesia", "regional_anchor"))
+        balinese_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "N37")
+        self.assertEqual((balinese_coverage["language"], balinese_coverage["script"], balinese_coverage["pages"]),
+                         ("Balinese", "Bali", 40))
+        balinese_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                            if row["stratum"] == "N37" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((balinese_sol["pages"], balinese_sol["setting"]),
+                         (40, "Balinese palm-leaf body text prompt, low effort"))
+        self.assertEqual(balinese["best_cloud"]["nes"], round(100 * balinese_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

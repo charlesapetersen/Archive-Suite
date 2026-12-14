@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n37-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N37",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Balinese palm-leaf body text prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.0023615940852891953,
+   "word_f1": 0.0,
+   "chars_read": 2368,
+   "truth_chars": 35477,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 47.983999999999995,
+  "total_min": 24.7,
+  "output_tokens": 2649
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "p003",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0021413276231263545,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p005",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002331002331002363,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p006",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002331002331002363,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p008",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002277904328018221,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p010",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002409638554216831,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p011",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002358490566037763,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p013",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023419203747072626,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p015",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023529411764705577,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p017",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023474178403756207,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p018",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002293577981651418,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p020",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002450980392156854,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p022",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002421307506053294,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p023",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023419203747072626,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p025",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0024390243902439046,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p027",
+    "ok": true,
+    "chars": 190,
+    "nes": 0.002336448598130869,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p028",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0024154589371980784,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p030",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023809523809523725,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p032",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0024330900243308973,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p033",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023640661938534313,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p035",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023148148148147696,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p037",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0024630541871921707,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p039",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023696682464454666,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p040",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002358490566037763,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p042",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023809523809523725,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p044",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002309468822170868,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p045",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023148148148147696,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p047",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023809523809523725,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p049",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0022471910112359383,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p050",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002277904328018221,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p052",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023866348448687846,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p054",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0023419203747072626,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p055",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0022988505747126853,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p057",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002450980392156854,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p059",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002336448598130869,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p061",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0024390243902439046,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p062",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0023923444976076125,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p064",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.002293577981651418,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p066",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.002375296912114022,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p067",
+    "ok": true,
+    "chars": 22,
+    "nes": 0.0024691358024691024,
+    "word_f1": 0.0,
+    "terms": 0
+   },
+   {
+    "page": "p069",
+    "ok": true,
+    "chars": 88,
+    "nes": 0.0024937655860348684,
+    "word_f1": 0.0,
+    "terms": 0
+   }
+  ]
+ }
+}

@@ -1476,3 +1476,42 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n36_argenteus.py "$scratch" \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n36-gothic-gospel-manuscript-freeze--2026-12-14) ·
 [Measurement card](ext-n36-gpt-6.2-sol.md).
+
+### N37 — Balinese palm-leaf manuscript
+
+*Gaguritan Balangtamak* comes from Buleleng, Bali. The Documentation
+Center of the Bali Provincial Culture Office holds the scanned copy
+as G/II/11/DOKBUD. Its catalogue dates the copy to about 1991. The
+World/Eras pin uses Singaraja as the Buleleng regional anchor.
+[Catalogue](https://ban.wikisource.org/wiki/Wikisource:Bali_Genah_lontar) ·
+[Inventory card and photographed sides](https://palmleaf.org/wiki/gaguritan-balangtamak) ·
+[Singaraja coordinates](https://www.geonames.org/1626932/singaraja.html).
+
+Wikimedia Commons marks the scan as public domain in Indonesia. The
+proofread page transcriptions from Balinese Wikisource are CC BY-SA 4.0.
+The benchmark links to the individual revisions for attribution. It
+publishes page IDs, digests and scores. [Scan and rights record](https://ban.wikisource.org/wiki/Berkas:Bali-lontar-gaguritan-balangtamak-300ppi.pdf) ·
+[Transcription index](https://ban.wikisource.org/wiki/Ind%C3%A9ks:Bali-lontar-gaguritan-balangtamak-300ppi.pdf) ·
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+The draw uses 40 evenly spaced PDF pages from the interior span 3–69.
+Each uncropped photograph shows two sides and is scored as one page.
+The reference joins the four body lines per side, upper side before
+lower, preserving Balinese characters and punctuation. It drops the
+folio labels, written leaf numbers and invisible formatting controls.
+The physical labels on all 80 sides confirm the page pairing. The
+reference on PDF page 35 calls its lower side 35B, where the photographed
+label reads 35A. The benchmark scores its four body lines in place.
+
+From the repository root, reconstruct the 40 pairs in scratch with
+Poppler `pdftoppm` 26.07.0 and Pillow. The script verifies the Commons
+PDF, retrieves the pinned Wikisource revisions and compares the 80
+derived file hashes with the manifest.
+
+```sh
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n37_balangtamak.py "$scratch" \
+  --frozen ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n37-balinese-palm-leaf-manuscript-freeze--2026-12-14) ·
+[Measurement card](ext-n37-gpt-6.2-sol.md).
