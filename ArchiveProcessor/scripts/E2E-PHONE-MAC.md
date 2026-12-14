@@ -34,7 +34,7 @@ The signed Release run uses the emulator's camera feed. [Signed Release run](#si
 ## The three seams it depends on
 - **B1 (Android, debug-only):** at the shutter, if `filesDir/test_inject.jpg` exists, its bytes are used
   instead of the camera and routed through the same `addDocumentPhoto`/`captureMarker`; consumed per tap.
-  Push the next image with `adb shell run-as com.archiveprocessor.capture cp /data/local/tmp/inject.jpg files/test_inject.jpg`.
+ Push the next image with `adb shell run-as com.archivelabapp.capture cp /data/local/tmp/inject.jpg files/test_inject.jpg`.
 - **B2 (Mac, env-gated — prod-unchanged when unset), all requiring `LIVECAPTURE_AUTOSTART=1`:**
   - `ARCHIVEPROC_HEADLESS` + `LIVECAPTURE_OCRKEY=<key>` → OCR key for the headless live pipeline (used only if the Keychain is empty).
   - `LIVECAPTURE_AUTOSKIPTAGS=1` → auto-resolve each Mac tag card via the existing `skipMacTags` (LLM tags, no GUI).
@@ -139,7 +139,9 @@ ArchiveProcessor/scripts/capture-chaos-ios-vm.sh --seed 73 --scenario recovery
 Build the Mac Debug target using `ArchiveProcessor/macOS/build/DD` and run
 `ArchiveProcessor/scripts/android-ui-drive.sh assemble` before the Android command. The iPhone runner
 builds both Debug apps on the host, copies them to the guest, and copies reports out before
-stopping it. Run either command outside the app-launch sandbox.
+stopping it. The Android runner verifies the package ID in the Debug APK before starting the
+emulator. The iPhone runner reads the bundle ID from the copied app's Info.plist. Run either
+command outside the app-launch sandbox.
 
 - `recovery` shuffles the three fixtures and uses the seed to choose when to kill the phone and whether
   to kill the Mac after the first segment. The phone loses its connection and the Mac declines to close

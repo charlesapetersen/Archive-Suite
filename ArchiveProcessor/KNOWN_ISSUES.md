@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-13) — The capture soak targeted old phone app IDs
+
+- After the bundle ID rename, the Android soak still launched the legacy app on the emulator and the iPhone soak looked for the legacy app's data container. The Android runner now checks the APK package before launching the current app, and the iPhone runner reads the bundle ID from the installed build. [Verification record](../verification/evidence/capture/W50.rc3-capture-chaos-soak.md) (accepted: fixed by the W50.rc3-capture-chaos-soak replay)
+
 ## MITIGATED (2026-12-13) — Apple Vision can stall during offline corpus assembly
 
 Both serial and parallel W49 assembly have stopped inside Apple Vision while placing the PDF text layer. The offline converter now gives each native assembly attempt two minutes per page, up to 30 minutes, and retries a timeout once with the same filing request. A changed request or output directory requires a fresh run through preflight. A second timeout stops the slice so it can resume from verified receipts. The synthetic pilot injected a timeout after native publication and verified the replayed pair, all six PDF/A-2b outputs, and source preservation.

@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import plistlib
 import random
 import re
 import secrets
@@ -26,9 +27,9 @@ from urllib.parse import parse_qs, urlsplit
 HERE = Path(__file__).resolve().parent
 APP = HERE / "../macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor"
 APK = HERE / "../ArchiveCapture/app/build/outputs/apk/debug/app-debug.apk"
-BUNDLE = "com.archiveprocessor.capture"
+ANDROID_BUNDLE = "com.archivelabapp.capture"
+ANDROID_ACTIVITY = f"{ANDROID_BUNDLE}/com.archiveprocessor.capture.MainActivity"
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-IOS_BUNDLE = "com.archiveprocessor.capture.ios"
 IOS_APP = HERE / "../ArchiveCaptureiOS/build/DD/Build/Products/Debug-iphonesimulator/ArchiveCaptureiOS.app"
 
 
@@ -345,6 +346,15 @@ class Android:
 
     @contextmanager
     def start(self):
+        aapt = max(self.sdk.glob("build-tools/*/aapt2"), default=None)
+        if aapt is None:
+            raise RuntimeError("Android SDK Build Tools are needed to verify the scratch APK identity")
+        badging = command(aapt, "dump", "badging", APK).decode()
+        package = badging.partition("\n")[0]
+        if not package.startswith(f"package: name='{ANDROID_BUNDLE}' "):
+            raise RuntimeError(f"expected an APK for {ANDROID_BUNDLE}, got {package!r}")
+        if "application-debuggable" not in badging.splitlines():
+            raise RuntimeError("capture chaos requires the debuggable Android APK")
         # adb's server is shared. Start it without the caller's heavy-lock descriptors.
         subprocess.run([self.adb, "start-server"], check=True, start_new_session=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
@@ -366,7 +376,8 @@ class Android:
             self.shell("shell", "input", "keyevent", "82")
             self.shell("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
             self.shell("install", "-r", APK, timeout=90)
-            self.shell("shell", "pm", "clear", BUNDLE)
+            if self.shell("shell", "pm", "clear", ANDROID_BUNDLE).strip() != b"Success":
+                raise RuntimeError(f"could not clear scratch Android app {ANDROID_BUNDLE}")
             yield
 
     def emulator_slot_free(self):
@@ -384,9 +395,7 @@ class Android:
         self.driver("switch-to-cable", str(port), stdin=f"{token}\n".encode())
 
     def switch_to_cloud(self, port):
-        self.shell("shell", "am", "force-stop", BUNDLE)
-        self.shell("shell", "am", "start", "-W", "-n", f"{BUNDLE}/.MainActivity",
-                   "--ei", "scratchDrivePort", str(port))
+        self.restart("--ei", "scratchDrivePort", str(port))
 
     def capture(self, fixture):
         self.driver("capture-one", fixture)
@@ -394,11 +403,11 @@ class Android:
     def end(self):
         self.driver("end-segment")
 
-    def restart(self):
-        self.shell("shell", "am", "force-stop", BUNDLE)
-        result = self.shell("shell", "am", "start", "-W", "-n", f"{BUNDLE}/.MainActivity")
+    def restart(self, *extras):
+        self.shell("shell", "am", "force-stop", ANDROID_BUNDLE)
+        result = self.shell("shell", "am", "start", "-W", "-n", ANDROID_ACTIVITY, *extras)
         if b"Status: ok" not in result:
-            raise RuntimeError("Android did not relaunch")
+            raise RuntimeError(f"Android did not relaunch {ANDROID_ACTIVITY}: {result.decode(errors='replace').strip()}")
 
     def recovery_status(self):
         view = self.driver("view-state").decode()
@@ -408,18 +417,18 @@ class Android:
         return None
 
     def corrupt_queue(self):
-        self.shell("shell", "am", "force-stop", BUNDLE)
-        command(self.adb, "-s", self.serial, "shell", "run-as", BUNDLE, "tee", "files/session.json",
+        self.shell("shell", "am", "force-stop", ANDROID_BUNDLE)
+        command(self.adb, "-s", self.serial, "shell", "run-as", ANDROID_BUNDLE, "tee", "files/session.json",
                 stdin=b"malformed\n", env=self.env)
         self.restart()
 
     def originals(self):
-        names = self.shell("shell", "run-as", BUNDLE, "ls", "files/capture").decode().splitlines()
-        return {digest(self.shell("exec-out", "run-as", BUNDLE, "cat", f"files/capture/{name}"))
+        names = self.shell("shell", "run-as", ANDROID_BUNDLE, "ls", "files/capture").decode().splitlines()
+        return {digest(self.shell("exec-out", "run-as", ANDROID_BUNDLE, "cat", f"files/capture/{name}"))
                 for name in names if re.fullmatch(r"img_[A-Za-z0-9_.-]+", name)}
 
     def saved_identity(self, fingerprint):
-        data = self.shell("exec-out", "run-as", BUNDLE, "cat", "files/session.json")
+        data = self.shell("exec-out", "run-as", ANDROID_BUNDLE, "cat", "files/session.json")
         if not data or data.startswith(b"cat: files/session.json: No such file"):
             return None
         if not data.startswith(b"{"):
@@ -428,7 +437,7 @@ class Android:
             name = Path(item["path"]).name
             if not re.fullmatch(r"img_[A-Za-z0-9_.-]+", name):
                 raise RuntimeError("unexpected path in Android's scratch queue")
-            raw = self.shell("exec-out", "run-as", BUNDLE, "cat", f"files/capture/{name}")
+            raw = self.shell("exec-out", "run-as", ANDROID_BUNDLE, "cat", f"files/capture/{name}")
             if digest(raw) == fingerprint:
                 return item["groupId"], item["seq"]
         return None
@@ -449,11 +458,16 @@ class IOS:
         self.root = root
         self.device = device.udid
         self.device_state = device
+        with (IOS_APP / "Info.plist").open("rb") as plist:
+            self.bundle_id = plistlib.load(plist)["CFBundleIdentifier"]
         self.launch_env = dict(os.environ, SIMCTL_CHILD_ARCHIVECAP_CAPTURE_CHAOS="1")
 
     @staticmethod
     def sim(*args, timeout=90, env=None):
-        return command("xcrun", "simctl", *args, timeout=timeout, env=env)
+        try:
+            return command("xcrun", "simctl", *args, timeout=timeout, env=env)
+        except RuntimeError as exc:
+            raise RuntimeError(f"simctl {args[0]} failed: {exc}") from exc
 
     @classmethod
     @contextmanager
@@ -494,10 +508,11 @@ class IOS:
     def start(self):
         try:
             if self.device_state.installed:
-                self.sim("uninstall", self.device, IOS_BUNDLE)
-            self.sim("install", self.device, IOS_APP, timeout=120)
+                self.sim("uninstall", self.device, self.bundle_id)
+            # The cold Tart guest can exceed two minutes in CoreSimulator setup.
+            self.sim("install", self.device, IOS_APP.resolve(), timeout=240)
             self.device_state.installed = True
-            self.data = Path(self.sim("get_app_container", self.device, IOS_BUNDLE, "data").decode().strip())
+            self.data = Path(self.sim("get_app_container", self.device, self.bundle_id, "data").decode().strip())
         except subprocess.TimeoutExpired as exc:
             raise SimulatorUnavailable(f"CoreSimulator did not complete app setup: {exc}") from exc
         try:
@@ -519,24 +534,24 @@ class IOS:
                    SIMCTL_CHILD_ARCHIVECAP_E2E_CABLE="1" if cable else "0")
         for attempt in range(3):
             (self.documents / "e2e-status.txt").unlink(missing_ok=True)
-            self.sim("launch", self.device, IOS_BUNDLE, env=env)
+            self.sim("launch", self.device, self.bundle_id, env=env)
             status = until("iOS scratch pairing", lambda: self.read_documents("e2e-status.txt")).strip()
             if status == "paired":
                 return
             if attempt == 2 or ("unreachable" not in status.lower() and "unavailable" not in status.lower()):
                 raise RuntimeError(f"iOS pairing attempt {attempt + 1}: {status}")
-            self.sim("terminate", self.device, IOS_BUNDLE)
+            self.sim("terminate", self.device, self.bundle_id)
 
     def switch_to_cable(self, port, token):
         self.action("disconnect")
-        self.sim("terminate", self.device, IOS_BUNDLE)
+        self.sim("terminate", self.device, self.bundle_id)
         self.pair(port, token, cable=True)
 
     def switch_to_cloud(self, port):
         self.action("disconnect")
-        self.sim("terminate", self.device, IOS_BUNDLE)
+        self.sim("terminate", self.device, self.bundle_id)
         (self.documents / "e2e-status.txt").unlink(missing_ok=True)
-        self.sim("launch", self.device, IOS_BUNDLE,
+        self.sim("launch", self.device, self.bundle_id,
                  env=dict(self.launch_env, SIMCTL_CHILD_ARCHIVECAP_CHAOS_DRIVE_PORT=str(port)))
         until("iOS scratch Cloud pairing", lambda: self.read_documents("e2e-status.txt") == "paired\n")
 
@@ -565,8 +580,8 @@ class IOS:
             raise RuntimeError(reply)
 
     def restart(self):
-        self.sim("terminate", self.device, IOS_BUNDLE)
-        self.sim("launch", self.device, IOS_BUNDLE, env=self.launch_env)
+        self.sim("terminate", self.device, self.bundle_id)
+        self.sim("launch", self.device, self.bundle_id, env=self.launch_env)
 
     def recovery_status(self):
         status = self.action("status")
@@ -576,9 +591,9 @@ class IOS:
         return status
 
     def corrupt_queue(self):
-        self.sim("terminate", self.device, IOS_BUNDLE)
+        self.sim("terminate", self.device, self.bundle_id)
         (self.support / "capture-session.json").write_bytes(b"malformed")
-        self.sim("launch", self.device, IOS_BUNDLE, env=self.launch_env)
+        self.sim("launch", self.device, self.bundle_id, env=self.launch_env)
 
     def originals(self):
         return {digest(path.read_bytes()) for path in (self.support / "capture").glob("img_*.jpg")}
@@ -651,7 +666,7 @@ def run_phone(root, seed, report, phone, scenario):
     kill_receiver = bool(randomizer.randrange(2))
     kill_phone_after_ack = bool(randomizer.randrange(2))
     phone_kill_phase = "after durable ack" if kill_phone_after_ack else "before durable ack"
-    report(f"fixture order: {[f.name for f in fixtures]}; phone kill {phone_kill_phase}; Mac restart: {kill_receiver}")
+    report(f"fixture order: {[f.name for f in fixtures]}")
     mac = Mac(root, token)
     relay = Relay(token, report)
     expected_ids = {}
@@ -670,6 +685,8 @@ def run_phone(root, seed, report, phone, scenario):
                 run_switch(mac, phone, relay, fixtures[0], port, scenario, report)
                 return
 
+            report(f"recovery schedule: phone kill {phone_kill_phase}; "
+                   f"Mac restart: {kill_receiver or scenario == 'manifest-damage'}")
             # Disconnect during a real pending upload, then kill the phone before any ack.
             first = digest(fixtures[0].read_bytes())
             relay.drop = True

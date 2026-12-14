@@ -42,8 +42,9 @@ AVDMANAGER="$SDK/cmdline-tools/latest/bin/avdmanager"
 SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 AVD="${AVD:-ap_test36}"
 SYSIMG="${SYSIMG:-system-images;android-36;google_apis;arm64-v8a}"
-PKG="com.archiveprocessor.capture"
-ACT="$PKG/.MainActivity"
+PKG="com.archivelabapp.capture"
+# The installed package and the Kotlin namespace differ.
+ACT="$PKG/com.archiveprocessor.capture.MainActivity"
 MACHOST="10.0.2.2"                 # emulator's alias for the Mac host loopback (Wi-Fi mode)
 OUT="${OUT:-/tmp/ap-ui-shots}"; mkdir -p "$OUT"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"   # the Android project root (…/ArchiveCapture)
