@@ -246,6 +246,13 @@
       "precision": "provenance",
       "basis": "The 1893 volume gives Buenos Ayres as the place of publication. The pin uses the Argentine geographic institute's city coordinates as listed by UNGEGN."
     },
+    "L14": {
+      "lon": -157.85833,
+      "lat": 21.30694,
+      "place": "Honolulu, Hawaiʻi",
+      "precision": "provenance",
+      "basis": "The 1916–1917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates."
+    },
     "N7": {
       "lon": 139.6917,
       "lat": 35.6895,

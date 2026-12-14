@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_000)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_895)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_040)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_935)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -329,6 +329,19 @@ class PublicPageTests(unittest.TestCase):
                           buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
                          (40, "extension", "south_america", "1750_1900", "print", ["AR"]))
         self.assertEqual(buenos_aires["place"], "Buenos Aires, Argentina")
+        hawaiian = next(row for row in world_era["items"] if row["id"] == "L14")
+        self.assertEqual((hawaiian["pages"], hawaiian["corpus"], hawaiian["region"], hawaiian["era"],
+                          hawaiian["medium"], hawaiian["countries"], hawaiian["place"], hawaiian["place_precision"]),
+                         (40, "extension", "oceania", "1900_present", "print", ["US"], "Honolulu, Hawaiʻi", "provenance"))
+        hawaiian_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "L14")
+        self.assertEqual((hawaiian_coverage["language"], hawaiian_coverage["script"], hawaiian_coverage["pages"]),
+                         ("Hawaiian", "Latin", 40))
+        hawaiian_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "L14" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((hawaiian_score["pages"], hawaiian_score["setting"]),
+                         (40, "Historical Hawaiian body text prompt, low effort"))
+        self.assertEqual(hawaiian["best_cloud"]["nes"], round(100 * hawaiian_score["nes"], 2))
         parish = next(row for row in world_era["items"] if row["id"] == "L15")
         self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
                           parish["countries"], parish["place"]),

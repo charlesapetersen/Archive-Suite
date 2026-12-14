@@ -40225,6 +40225,14 @@
     "pages": 8
    },
    {
+    "stratum": "L14",
+    "language": "Hawaiian",
+    "script": "Latn",
+    "era": "Early 20th century (1916\u20131917)",
+    "kind": "Printed prose",
+    "pages": 40
+   },
+   {
     "stratum": "L15",
     "language": "Danish",
     "script": "Latn",
@@ -40804,6 +40812,19 @@
     "word_f1": 0.949452914276631,
     "chars_read": 66468,
     "truth_chars": 78510,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "L14",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Historical Hawaiian body text prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9964826313655901,
+    "word_f1": 0.9993532815257715,
+    "chars_read": 82711,
+    "truth_chars": 106588,
     "terms_found": 0,
     "terms": 0
    },
@@ -57129,6 +57150,10 @@
     {
      "id": "se_asia_other",
      "label": "Southeast Asia & Other"
+    },
+    {
+     "id": "oceania",
+     "label": "Oceania"
     }
    ],
    "eras": [
@@ -58402,6 +58427,40 @@
      "note": "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The validated Spanish Wikisource references retain historical spelling and printed footnotes."
     },
     {
+     "id": "L14",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "oceania",
+     "region_label": "Oceania",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1916\u20131917",
+     "script": "Latin",
+     "languages": "Hawaiian",
+     "kind": "Printed prose",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "US"
+     ],
+     "place": "Honolulu, Hawai\u02bbi",
+     "place_precision": "provenance",
+     "place_basis": "The 1916\u20131917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates.",
+     "lon": -157.85833,
+     "lat": 21.30694,
+     "x": 76.16,
+     "y": 183.49,
+     "best_cloud": {
+      "nes": 99.65,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty Hawaiian-language pages from the first series of the Fornander Collection, printed by Bishop Museum Press in Honolulu. The references use the Distributed Proofreaders edition."
+    },
+    {
      "id": "L15",
      "corpus": "extension",
      "status": "scored",
@@ -59561,15 +59620,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 65,
-    "captured_pages": 2895,
+    "captured_strata": 66,
+    "captured_pages": 2935,
     "frozen_pages": 895,
-    "extension_pages": 2000,
+    "extension_pages": 2040,
     "open_gaps": 0,
     "local_ready": 17,
     "cloud_leads": 12,
     "both_struggle": 16,
-    "awaiting_local": 20
+    "awaiting_local": 21
    }
   }
  },

@@ -1663,3 +1663,52 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n40_rasam.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n40-maghrebi-arabic-manuscript-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement](ext-n40-gpt-6.2-sol.md).
+
+### L14 — Hawaiian print from Honolulu
+
+Forty Hawaiian-language pages come from the first series of the
+*Fornander Collection of Hawaiian Antiquities and Folk-Lore*, published
+in Honolulu by Bishop Museum Press in 1916–1917. The original edition
+places Hawaiian text on facing pages with an English translation. The
+draw uses only Hawaiian pages. The edition is in the U.S. public domain.
+[Publisher's catalogue](https://hbs.bishopmuseum.org/pubs-online/bpbm-memoirs.html) ·
+[Internet Archive scans](https://archive.org/details/FornanderCollection4) ·
+[Project Gutenberg #72686](https://www.gutenberg.org/ebooks/72686).
+
+Distributed Proofreaders volunteers checked the transcription against
+scans before it was published by Project Gutenberg. The freeze script
+uses the Hawaiian column and its original page-break markers. It takes
+forty evenly spaced positions from 148 eligible prose pages with at
+least 1,200 reference characters. The reference keeps body text,
+section headings and visible word fragments at page boundaries. It
+omits running titles, folios, printer signatures and digitization marks.
+Pages marked as verse, tables, illustrations or editorial corrections
+are excluded. The script restores five split-word boundaries checked
+against the printed scans.
+[Proofreading and edition notes](https://blog.pgdp.net/2024/03/01/post-processing-fornander/).
+
+Download the three pinned files into a scratch directory and run the
+freeze with Poppler 26.07.0 and Python with Beautiful Soup and Pillow.
+The script checks the three source SHA-256s before rendering full scans
+at 1,800 px on the long side.
+
+```sh
+scratch=/tmp/w52-wave5a-p2-stage
+mkdir -p "$scratch"
+curl -fL 'https://archive.org/download/FornanderCollection4/Fornander_collection_of_Hawaiian_antiqui4.pdf' -o "$scratch/fornander.pdf"
+curl -fL 'https://archive.org/download/FornanderCollection4/Fornander_collection_of_Hawaiian_antiqui4_scandata.xml' -o "$scratch/scandata.xml"
+curl -fL 'https://www.gutenberg.org/cache/epub/72686/pg72686-images.html' -o "$scratch/fornander-v1.html"
+python3 ArchiveProcessor/scripts/segbench/corpus/l14_fornander.py "$scratch" "$scratch"
+```
+
+To reproduce the scores offline, copy the verified L14 receipts to
+`$scratch/receipts/` and run the report in the shared benchmark
+environment. The benchmark publishes provenance, hashes and scores.
+
+```sh
+"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" \
+  ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum L14 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l14-hawaiian-print-freeze--2026-12-14) ·
+[Measurement card](ext-l14-gpt-6.2-sol.md).

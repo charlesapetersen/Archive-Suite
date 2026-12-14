@@ -2121,6 +2121,7 @@ def build_world_era(built: dict) -> dict:
         {"id": "himalayas_tibetan_plateau", "label": "Himalayas & Tibetan Plateau"},
         {"id": "south_asia", "label": "South Asia"},
         {"id": "se_asia_other", "label": "Southeast Asia & Other"},
+        {"id": "oceania", "label": "Oceania"},
     ]
     eras = [
         {"id": "pre1500", "label": "Pre-1500 (Medieval)"},
@@ -2166,6 +2167,7 @@ def build_world_era(built: dict) -> dict:
         "E16": ("se_asia_other", "1900_present", "1960–1965", "Latin", "Indonesian", "Post-independence newspapers", "extension", "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout."),
         "L10": ("central_eastern_europe", "1750_1900", "1891–1908", "Latin", "Polish", "Printed memoirs & fiction", "extension", ""),
         "L13": ("south_america", "1750_1900", "1893", "Latin", "Spanish", "Printed scientific periodical", "extension", "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The validated Spanish Wikisource references retain historical spelling and printed footnotes."),
+        "L14": ("oceania", "1900_present", "1916–1917", "Latin", "Hawaiian", "Printed prose", "extension", "Forty Hawaiian-language pages from the first series of the Fornander Collection, printed by Bishop Museum Press in Honolulu. The references use the Distributed Proofreaders edition."),
         "L15": ("northern_europe", "1500_1750", "1692–1720", "Latin", "Danish", "Handwritten parish register", "extension", "Forty full openings from the Ål parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."),
         "L16": ("mesoamerica", "1500_1750", "1577", "Latin", "Classical Nahuatl", "Handwritten illustrated codex", "extension", "Forty folio sides from Book XII of the Florentine Codex. The reference covers the Nahuatl column of each bilingual scan."),
         "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
@@ -2294,6 +2296,7 @@ def build_world_era(built: dict) -> dict:
         "E16": ["ID"],
         "L10": ["PL"],
         "L13": ["AR"],
+        "L14": ["US"],
         "L15": ["DK"],
         "L16": ["MX"],
         "N7": ["JP"],
@@ -2372,7 +2375,7 @@ def build_world_era(built: dict) -> dict:
         "E1": "print", "E2": "print", "E3": "typescript", "E4": "print", "E5": "print",
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
         "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper",
-        "L10": "print", "L13": "print", "L15": "handwriting", "L16": "handwriting",
+        "L10": "print", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
         "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
