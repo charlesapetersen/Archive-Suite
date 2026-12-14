@@ -41460,6 +41460,89 @@
     }
    },
    {
+    "stratum": "E7",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.942359768909373,
+    "word_f1": 0.8667313003419659,
+    "chars_read": 56377,
+    "truth_chars": 70369,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 39,
+     "empty": 1
+    },
+    "nes_ci95": [
+     0.8831792091111864,
+     0.9823080635156626
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "LightOnOCR-3 4B (Colab L4)",
+    "setting": "Whole page, image only, greedy",
+    "pages": 40,
+    "with_text": 38,
+    "nes": 0.6748725608713209,
+    "word_f1": 0.5043244567183289,
+    "chars_read": 44153,
+    "truth_chars": 67400,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 38,
+     "cap": 2
+    },
+    "nes_ci95": [
+     0.5943114272710781,
+     0.7521679955660259
+    ]
+   },
+   {
+    "stratum": "E7",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9756698070359011,
+    "word_f1": 0.8960787341306821,
+    "chars_read": 60070,
+    "truth_chars": 70369,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.9678120154681465,
+     0.9805777249384211
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "Whole page, native plain OCR prompt, greedy",
+    "pages": 40,
+    "with_text": 25,
+    "nes": 0.36740346850018624,
+    "word_f1": 0.12979289137719047,
+    "chars_read": 13735,
+    "truth_chars": 67400,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "cap": 15,
+     "ok": 25
+    },
+    "nes_ci95": [
+     0.25774553523612553,
+     0.4812069587055647
+    ]
+   },
+   {
     "stratum": "E8",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Whole scan, panel prompt",
@@ -57286,9 +57369,12 @@
       "nes": 97.5,
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 97.57,
+      "reader": "OvisOCR3 (Colab L4)"
+     },
+     "cloud_local_gap": -0.07,
+     "verdict": "local_ready",
      "note": ""
     },
     {
@@ -57772,9 +57858,12 @@
       "nes": 92.1,
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
-     "best_local": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "best_local": {
+      "nes": 67.49,
+      "reader": "LightOnOCR-3 4B (Colab L4)"
+     },
+     "cloud_local_gap": 24.61,
+     "verdict": "cloud_leads",
      "note": ""
     },
     {
@@ -58448,10 +58537,10 @@
     "frozen_pages": 895,
     "extension_pages": 1600,
     "open_gaps": 0,
-    "local_ready": 11,
-    "cloud_leads": 6,
+    "local_ready": 12,
+    "cloud_leads": 7,
     "both_struggle": 14,
-    "awaiting_local": 24
+    "awaiting_local": 22
    }
   }
  },
