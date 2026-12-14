@@ -371,6 +371,13 @@
       "place": "Mangaluru (Mangalore), India",
       "precision": "provenance",
       "basis": "The second edition’s 1868 title page identifies Stolz & Reuther, Basel Mission Press, Mangalore. Coordinates are the city point in GeoNames record 1263780."
+    },
+    "N30": {
+      "lon": 85.87927,
+      "lat": 20.46497,
+      "place": "Cuttack, Odisha, India",
+      "precision": "provenance",
+      "basis": "The 1927 title page of Kathalahari (PDF page 2, Wikimedia Commons revision 1122797328) names H. M. Dutta at the Dutta Press, Cuttack. Coordinates are the city point in GeoNames record 1273780."
     }
   }
 }

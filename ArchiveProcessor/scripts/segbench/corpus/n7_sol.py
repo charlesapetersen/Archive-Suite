@@ -6,6 +6,7 @@ import asyncio
 import fcntl
 import hashlib
 import json
+from pathlib import Path
 import re
 import statistics
 import time
@@ -90,19 +91,32 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+N30_PROMPT = """This is a full page from a historical book of folk tales printed in Odia.
+Transcribe the main text in Odia, including in-body headings and verse. Put any printed footnotes
+after the main text. Omit running headers, page numbers, decorative rules, footnote markers,
+and the digitization watermark. Keep the original spelling, punctuation and Odia numerals.
+Join words split by line wrapping within the page and retain partial words at the page edges.
+Use [illegible] for unreadable words. Do not translate, modernise or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
-           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N29': N29_PROMPT}
+           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort',
-            'N29': 'Malayalam body text and footnotes prompt, low effort'}
+            'N29': 'Malayalam body text and footnotes prompt, low effort',
+            'N30': 'Odia body text and footnotes prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
 
-def extension_pages(stratum):
-    root = extension.kept_root() / stratum
+def extension_pages(stratum, root=None):
+    root = root if root is not None else extension.kept_root() / stratum
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
@@ -114,8 +128,8 @@ def extension_pages(stratum):
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
 
-def frozen_pages(stratum):
-    rows = list(pages() if stratum == 'N7' else extension_pages(stratum))
+def frozen_pages(stratum, root=None):
+    rows = list(pages() if stratum == 'N7' else extension_pages(stratum, root))
     if len(rows) != PAGE_COUNT or len({row['page_id'] for row, _, _ in rows}) != PAGE_COUNT:
         raise SystemExit(f'Expected {PAGE_COUNT} distinct frozen {stratum} pages.')
     for row, image, truth in rows:
@@ -231,13 +245,16 @@ if __name__ == '__main__':
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
-                                 'N22', 'N23', 'N25', 'N27', 'N28', 'N29'),
+                                 'N22', 'N23', 'N25', 'N27', 'N28', 'N29', 'N30'),
                         default='N7')
+    parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':
         raise SystemExit('This runner requires exact gpt-6.2-sol with low effort.')
-    rows = frozen_pages(args.stratum)
-    cache = RUN / KEY / args.stratum
+    if args.stage_root and args.stratum == 'N7':
+        parser.error('--stage-root requires an extension stratum other than N7')
+    rows = frozen_pages(args.stratum, args.stage_root / 'pages' if args.stage_root else None)
+    cache = args.stage_root / 'receipts' if args.stage_root else RUN / KEY / args.stratum
     try:
         if args.command == 'run':
             asyncio.run(run(rows, args.stratum, cache))

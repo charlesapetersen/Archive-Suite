@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_480)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_375)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_520)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_415)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -422,6 +422,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((malayalam_sol["pages"], malayalam_sol["setting"]),
                          (40, "Malayalam body text and footnotes prompt, low effort"))
         self.assertEqual(malayalam["best_cloud"]["nes"], round(100 * malayalam_sol["nes"], 2))
+        odia = next(row for row in world_era["items"] if row["id"] == "N30")
+        self.assertEqual((odia["pages"], odia["region"], odia["era"], odia["medium"],
+                          odia["countries"], odia["place"]),
+                         (40, "south_asia", "1900_present", "print", ["IN"], "Cuttack, Odisha, India"))
+        odia_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                             if row["stratum"] == "N30")
+        self.assertEqual((odia_coverage["language"], odia_coverage["script"], odia_coverage["pages"]),
+                         ("Odia", "Orya", 40))
+        odia_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                        if row["stratum"] == "N30" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((odia_sol["pages"], odia_sol["setting"]),
+                         (40, "Odia body text and footnotes prompt, low effort"))
+        self.assertEqual(odia["best_cloud"]["nes"], round(100 * odia_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

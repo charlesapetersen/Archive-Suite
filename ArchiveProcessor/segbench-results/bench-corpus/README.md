@@ -1170,3 +1170,40 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n29_malayalam_print.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n29-malayalam-print-freeze--2026-12-14) ·
 [Measurement card](ext-n29-gpt-6.2-sol.md).
+
+### N30 — Odia print, 1927
+
+The draw uses 40 pages from the sixth edition of Raghabananda Das’s
+*Kathalahari (Folk Tales of Orissa)*. The title page lists H. M. Dutta,
+Dutta Press, Cuttack, 1927. Srujanika digitized the book. Wikimedia
+Commons lists Odia Bibhaba as the source and CC BY-SA 4.0 as the scan
+licence. Odia Wikisource contributors provided the validated page
+transcriptions under CC BY-SA 4.0. The manifest links each PDF leaf
+to its matching reference.
+[Scan and licence](https://commons.wikimedia.org/w/index.php?title=File:Kathalahari_(RN_Das,_1927)_opt.pdf&oldid=1122797328) ·
+[Odia Wikisource index](https://or.wikisource.org/wiki/ସୂଚୀ:Kathalahari_(RN_Das,_1927)_opt.pdf) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+Place the original Commons PDF as `kathalahari.pdf` and the pinned
+Odia Wikisource snapshot as `or.parquet` in the scratch directory.
+The generator verifies both downloads and writes full-page 961 × 1,600
+PNGs plus UTF-8 references. The frozen renders used Poppler 26.07.0.
+With PyArrow, Pillow and `pdftoppm` available, run from the repository root.
+[Pinned Wikisource snapshot](https://huggingface.co/datasets/ramSeraph/indic_wikisource/resolve/c4212543644de27c08779061f1b5bbc79715477a/or.parquet).
+
+```bash
+scratch=/tmp/w52-newstratum2-stage
+python3 ArchiveProcessor/scripts/segbench/corpus/n30_odia_print.py \
+  --source "$scratch" --output "$scratch/pages" --manifest "$scratch/n30-draw.jsonl"
+```
+
+The Sol runner checks the restored pages against the committed manifest.
+The optional scratch path puts its receipts alongside the staged data.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N30 --stage-root "$scratch"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N30 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n30-odia-print-freeze--2026-12-14) ·
+[Measurement card](ext-n30-gpt-6.2-sol.md).
