@@ -441,6 +441,13 @@
       "place": "Colombo, Sri Lanka",
       "precision": "regional_anchor",
       "basis": "Dilhara and Jayatilleke's source dataset uses official Sri Lankan government scans of the acts. GeoNames 1248991 anchors the national collection at Colombo."
+    },
+    "N39": {
+      "lon": 120.9822,
+      "lat": 14.6042,
+      "place": "Manila, Philippines",
+      "precision": "provenance",
+      "basis": "The 1911 title page names I. R. Morales at Liwasang Miranda, Quiapo, Manila. Duke University Libraries' scan and Project Gutenberg ebook 47629 preserve the imprint. GeoNames 1701668 supplies the Manila coordinates."
     }
   }
 }

@@ -216,10 +216,22 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+N39_PROMPT = """Transcribe this full page from the 1911 Tagalog edition of Ang Filibusterismo.
+Read the body in printed order and keep chapter headings. Omit running titles and page numbers.
+Preserve the historical spelling, accents, punctuation, and tildes in forms such as ng̃ and mg̃a.
+Join words split by typographic hyphenation across lines within the page. Preserve true hyphens.
+Use [illegible] for unreadable words. Do not translate, modernize, or add Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L16': L16_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
-           'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT}
+           'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
+           'N39': N39_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
@@ -234,7 +246,8 @@ SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper
             'N35': 'Old Church Slavonic main column prompt, low effort',
             'N36': 'Gothic manuscript main column prompt, low effort',
             'N37': 'Balinese palm-leaf body text prompt, low effort',
-            'N38': 'Sinhala legislative page prompt, low effort'}
+            'N38': 'Sinhala legislative page prompt, low effort',
+            'N39': 'Historical Tagalog body text prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
@@ -370,7 +383,7 @@ if __name__ == '__main__':
                                  'L10', 'L13', 'L15', 'L16',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
-                                 'N35', 'N36', 'N37', 'N38'),
+                                 'N35', 'N36', 'N37', 'N38', 'N39'),
                         default='N7')
     parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()

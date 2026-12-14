@@ -1547,3 +1547,39 @@ rg '"stratum": "N38"' ArchiveProcessor/segbench-results/bench-corpus/manifest-ex
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n38-sinhala-legislative-print-freeze--2026-12-14) ·
 [Measurement card](ext-n38-gpt-6.2-sol.md).
+
+### N39 — Tagalog literary print
+
+The draw uses the 1911 Manila first edition of Patricio Mariano’s
+Tagalog translation of José Rizal’s *Ang Filibusterismo*. Duke
+University Libraries supplied the public-domain edition’s scans to the
+Internet Archive. Marie Bartolo’s Project Gutenberg transcription
+identifies the same scan and marks the printed page breaks. The map pin
+marks Manila, the city named on the title page.
+[Duke facsimile](https://archive.org/details/angfilibusterism00riza) ·
+[Transcription and U.S. public-domain status](https://www.gutenberg.org/ebooks/47629) ·
+[Manila coordinates](https://www.geonames.org/1701668/manila.html).
+
+The draw uses 40 midpoints of equal bins in the 229 eligible references,
+ordered by printed page number. Eligible pages have consecutive page
+anchors, at least 1,000 characters of body text, and neither a footnote
+nor a listed word correction. Scoring keeps chapter titles and historical
+spelling and diacritics. It omits folios and running titles and follows
+the published transcription’s punctuation and line joining. The manifest
+records the printed number, one-based PDF page, scan leaf and all source
+and output digests.
+
+To reconstruct the pairs, set `scratch` to an existing scratch directory
+and run the following from the repository root with Beautiful Soup 4,
+Pillow and Poppler 26.07.0 installed.
+
+```sh
+curl -fL 'https://archive.org/download/angfilibusterism00riza/angfilibusterism00riza.pdf' -o "$scratch/fili.pdf"
+curl -fL 'https://archive.org/download/angfilibusterism00riza/angfilibusterism00riza_scandata.xml' -o "$scratch/fili-scandata.xml"
+curl -fL 'https://www.gutenberg.org/files/47629/47629-h/47629-h.htm' -o "$scratch/fili.html"
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n39_tagalog_print.py "$scratch" "$scratch"
+rg '"stratum": "N39"' ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl | diff - "$scratch/source-pairs.jsonl"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n39-tagalog-literary-print-freeze--2026-12-14) ·
+[Measurement card](ext-n39-gpt-6.2-sol.md).
