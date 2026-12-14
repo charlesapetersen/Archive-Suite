@@ -41121,6 +41121,14 @@ true,
 "pages":20
 },
 {
+"stratum":"L11",
+"language":"Swahili",
+"script":"Latn",
+"era":"19th century (1870)",
+"kind":"Printed book",
+"pages":40
+},
+{
 "stratum":"L13",
 "language":"Spanish",
 "script":"Latn",
@@ -41711,6 +41719,19 @@ true,
 "word_f1":0.8994856832020159,
 "chars_read":25982,
 "truth_chars":30453,
+"terms_found":0,
+"terms":0
+},
+{
+"stratum":"L11",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Historical Swahili body text prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9958907896947254,
+"word_f1":0.9821864419532093,
+"chars_read":46031,
+"truth_chars":53576,
 "terms_found":0,
 "terms":0
 },
@@ -63669,6 +63690,55 @@ true,
 "note":""
 },
 {
+"id":"L11",
+"corpus":"extension",
+"status":"scored",
+"region":"east_africa",
+"region_label":"East Africa",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1870",
+"script":"Latin",
+"languages":"Swahili",
+"kind":"Printed book",
+"medium":"print",
+"medium_label":"Print",
+"pages":40,
+"countries":[
+"TZ"
+],
+"place":"Zanzibar, Tanzania",
+"place_precision":"regional_anchor",
+"place_basis":"The 1870 Bell & Daldy title page and preface identify Zanzibar as the origin of the Swahili tales and London as the place of publication. The pin uses GeoNames 148730 for Zanzibar City.",
+"lon":39.19793,
+"lat":-6.16394,
+"x":582.28,
+"y":266.64,
+"best_cloud":{
+"nes":99.59,
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":99.59,
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Forty Swahili pages of tales and riddles from Zanzibar, published in London in 1870. The references are proofread Wikisource transcriptions."
+},
+{
 "id":"L13",
 "corpus":"extension",
 "status":"scored",
@@ -65712,15 +65782,15 @@ true,
 }
 ],
 "summary":{
-"captured_strata":72,
-"captured_pages":2935,
+"captured_strata":73,
+"captured_pages":2975,
 "frozen_pages":895,
-"extension_pages":2040,
+"extension_pages":2080,
 "open_gaps":0,
 "local_ready":22,
 "cloud_leads":12,
 "both_struggle":17,
-"awaiting_local":21
+"awaiting_local":22
 }
 }
 },

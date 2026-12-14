@@ -281,6 +281,13 @@
       "precision": "provenance",
       "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
     },
+    "L11": {
+      "lon": 39.19793,
+      "lat": -6.16394,
+      "place": "Zanzibar, Tanzania",
+      "precision": "regional_anchor",
+      "basis": "The 1870 Bell & Daldy title page and preface identify Zanzibar as the origin of the Swahili tales and London as the place of publication. The pin uses GeoNames 148730 for Zanzibar City."
+    },
     "L13": {
       "lon": -58.383,
       "lat": -34.6,

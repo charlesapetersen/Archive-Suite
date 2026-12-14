@@ -217,8 +217,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_040)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_935)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_080)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_975)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -335,6 +335,20 @@ class PublicPageTests(unittest.TestCase):
             [("1912", "Chinese", "Traditional Chinese", "Gazette prose", 32),
              ("1912", "Chinese", "Traditional Chinese", "Gazette tables", 8)],
         )
+        swahili = next(row for row in world_era["items"] if row["id"] == "L11")
+        self.assertEqual((swahili["pages"], swahili["corpus"], swahili["region"], swahili["era"],
+                          swahili["medium"], swahili["countries"], swahili["place"], swahili["place_precision"]),
+                         (40, "extension", "east_africa", "1750_1900", "print", ["TZ"], "Zanzibar, Tanzania",
+                          "regional_anchor"))
+        swahili_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                if row["stratum"] == "L11")
+        self.assertEqual((swahili_coverage["language"], swahili_coverage["script"], swahili_coverage["pages"]),
+                         ("Swahili", "Latin", 40))
+        swahili_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                             if row["stratum"] == "L11" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((swahili_score["pages"], swahili_score["setting"]),
+                         (40, "Historical Swahili body text prompt, low effort"))
+        self.assertEqual(swahili["best_cloud"]["nes"], round(100 * swahili_score["nes"], 2))
         buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
         self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
                           buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),

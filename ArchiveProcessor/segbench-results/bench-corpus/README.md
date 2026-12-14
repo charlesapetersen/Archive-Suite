@@ -1712,3 +1712,47 @@ environment. The benchmark publishes provenance, hashes and scores.
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l14-hawaiian-print-freeze--2026-12-14) ·
 [Measurement card](ext-l14-gpt-6.2-sol.md).
+
+### L11 — Swahili print from Zanzibar (1870)
+
+Forty Swahili leaves from the first edition of *Swahili Tales, as Told
+by Natives of Zanzibar*, collected and translated by Edward Steere
+(Bell & Daldy, London, 1870). The material is the work of Zanzibari
+storytellers. The World/Eras pin marks that origin. The publisher was
+in London. The selected leaves include prose, inset verse and riddles.
+The English translation occupies separate leaves.
+[Scanned edition](https://archive.org/details/swahilitalesasto00stee) ·
+[National Library of Scotland PDF](https://deriv.nls.uk/dcn23/8212/82127602.23.pdf) ·
+[Wikisource page index](https://wikisource.org/wiki/Index:Swahili_tales.djvu) ·
+[Zanzibar coordinates](https://www.geonames.org/148730/zanzibar.html).
+
+The 1870 edition is in the public domain. The reference uses 39
+proofread Wikisource pages and one validated page, attributed to the
+contributors at the exact revision URLs in the manifest under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The benchmark publishes provenance, hashes and scores. Scans,
+transcriptions and model replies stay out of the repository.
+
+For reconstruction, read the 40 `reference_revision` values in the
+L11 manifest rows. Fetch them as pipe-separated `revids` in one
+[Wikisource API query](https://wikisource.org/w/api.php?action=help&modules=query%2Brevisions)
+with `action=query`, `prop=revisions`, `rvprop=ids|content`,
+`rvslots=main`, `format=json` and `formatversion=2`. Save that
+response as `revisions.json`. Save the pinned NLS scan as
+`swahili-tales.pdf`. Run the freezer with Poppler
+`pdftoppm` 26.07.0 and Pillow available.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l11_swahili_tales.py \
+  swahili-tales.pdf revisions.json /tmp/w52-wave5a-africa2-stage
+```
+
+The freezer uses PDF leaf `printed_page + 20` and renders the full
+leaf to a portrait PNG with a 1,800-pixel long side. It omits running
+heads and folios from the reference, keeps visible fragments of
+words split across pages, and uses the published spelling and
+punctuation. Match all generated image and truth hashes to
+`manifest-ext-v1.jsonl` before scoring. The frozen pages and receipts
+can be used by the same
+[subscription runner](../../scripts/segbench/corpus/n7_sol.py) for
+offline reproduction of the score.
