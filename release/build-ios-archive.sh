@@ -25,6 +25,9 @@
 #   SIGN_STYLE           CODE_SIGN_STYLE (default: Automatic)
 #   SIGN_IDENTITY        CODE_SIGN_IDENTITY (default: "Apple Distribution" for distribution methods,
 #                        "Apple Development" for development)
+#   ASC_AUTH_KEY_PATH    Optional App Store Connect API .p8 key path (requires ASC_AUTH_KEY_ID and ASC_AUTH_ISSUER_ID)
+#   ASC_AUTH_KEY_ID      Optional App Store Connect API Key ID (e.g. 5T2FLVSJF2)
+#   ASC_AUTH_ISSUER_ID   Optional App Store Connect API Issuer UUID
 #   ARCHIVE_PATH         Output .xcarchive path (default: /tmp/ArchiveCaptureiOS-<ver>-<build>.xcarchive)
 #   EXPORT_PATH          Output export directory (default: /tmp/ArchiveCaptureiOS-<ver>-<build>-export)
 #
@@ -201,6 +204,20 @@ if [ "$MODE" = "unsigned-check" ]; then
   exit 0
 fi
 
+AUTH_ARGS=()
+if [ -n "${ASC_AUTH_KEY_PATH:-}" ] || [ -n "${ASC_AUTH_KEY_ID:-}" ] || [ -n "${ASC_AUTH_ISSUER_ID:-}" ]; then
+  if [ -z "${ASC_AUTH_KEY_PATH:-}" ] || [ -z "${ASC_AUTH_KEY_ID:-}" ] || [ -z "${ASC_AUTH_ISSUER_ID:-}" ]; then
+    echo "✗ ASC_AUTH_KEY_PATH, ASC_AUTH_KEY_ID, and ASC_AUTH_ISSUER_ID must all be set together." >&2
+    exit 2
+  fi
+  AUTH_ARGS=(-authenticationKeyPath "$ASC_AUTH_KEY_PATH" -authenticationKeyID "$ASC_AUTH_KEY_ID" -authenticationKeyIssuerID "$ASC_AUTH_ISSUER_ID")
+fi
+
+ARCHIVE_SIGN_ARGS=("CODE_SIGN_STYLE=$SIGN_STYLE")
+if [ "$SIGN_STYLE" = "Manual" ]; then
+  ARCHIVE_SIGN_ARGS+=("CODE_SIGN_IDENTITY=$SIGN_IDENTITY")
+fi
+
 rm -rf "$ARCHIVE_PATH"
 ARCHIVE_LOG="/tmp/ios-release-archive.log"
 echo "▸ Archiving ArchiveCaptureiOS (Release, v$VER build $BUILD_NUMBER, $GIT_SHA, team $DEVELOPMENT_TEAM, $BUNDLE_ID)…"
@@ -211,13 +228,13 @@ if ! ( cd "$IOS_DIR" && xcodebuild \
     -destination 'generic/platform=iOS' \
     -archivePath "$ARCHIVE_PATH" \
     -allowProvisioningUpdates \
+    ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
     "DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM" \
     "PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE_ID" \
     "MARKETING_VERSION=$VER" \
     "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" \
     "ARCHIVE_GIT_SHA=$GIT_SHA" \
-    "CODE_SIGN_STYLE=$SIGN_STYLE" \
-    "CODE_SIGN_IDENTITY=$SIGN_IDENTITY" \
+    "${ARCHIVE_SIGN_ARGS[@]}" \
     CODE_SIGNING_REQUIRED=YES \
     archive >"$ARCHIVE_LOG" 2>&1 ); then
   echo "✗ Archive failed — see $ARCHIVE_LOG" >&2
@@ -277,7 +294,8 @@ if ! xcodebuild \
     -archivePath "$ARCHIVE_PATH" \
     -exportPath "$EXPORT_PATH" \
     -exportOptionsPlist "$EXPORT_OPTS" \
-    -allowProvisioningUpdates >"$EXPORT_LOG" 2>&1; then
+    -allowProvisioningUpdates \
+    ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} >"$EXPORT_LOG" 2>&1; then
   echo "✗ Export failed — see $EXPORT_LOG" >&2
   tail -40 "$EXPORT_LOG" >&2
   exit 1

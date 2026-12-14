@@ -102,7 +102,7 @@ build_one() {  # $1 = "projDir:scheme:appName"
     "ARCHIVE_GIT_SHA=$GIT_SHA"
   )
   if [ -n "$SIGN_IDENTITY" ]; then
-    xcargs+=("CODE_SIGN_IDENTITY=$SIGN_IDENTITY")
+    xcargs+=("CODE_SIGN_STYLE=Manual" "CODE_SIGN_IDENTITY=$SIGN_IDENTITY")
     if [ "$IS_DEV_ID" = 1 ]; then
       xcargs+=("OTHER_CODE_SIGN_FLAGS=--timestamp")
     fi
