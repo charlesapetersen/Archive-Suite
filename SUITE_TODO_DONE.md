@@ -22977,3 +22977,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261214-n25-sol — Score GPT-6.2 Sol on Javanese book print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-14 (this commit).
   Exact GPT-6.2 Sol at low effort scored 5.89% NES and 2.45% word F1 on 40 pages. All pages produced text and included an illegibility marker. Seven included Javanese letters. A cache-only replay reproduced the score. Rebuilt Part 7 and World/Eras and passed all 36 site tests. Used $0 API spend, 0 Colab compute units, zero Colab calls, zero Mac-heavy-lock acquisitions and zero Gemini or Claude calls. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n25-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261214-n25-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261214-wave4-hydrogen — Score Gemini 4 Hydrogen Low on 160 frozen Wave 4 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Completed 2026-12-14 (this commit).
+  Scored all 160 pages across N9, N10, N11 and N12, with text on 160/160. Strict NES was N9 65.73%, N10 90.81%, N11 98.05%, N12 99.00%. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave4-hydrogen-20261214.md).
+  <!-- /W52.bench-lang-script-expand-20261214-wave4-hydrogen -->
