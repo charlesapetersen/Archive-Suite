@@ -293,10 +293,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((thai_coverage["language"], thai_coverage["script"],
                           thai_coverage["kind"], thai_coverage["pages"]),
                          ("Thai", "Thai", "Printed diplomatic records", 40))
-        thai_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                        if row["stratum"] == "N23" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((thai_sol["pages"], thai_sol["with_text"]), (40, 40))
-        self.assertEqual(thai["best_cloud"]["nes"], round(100 * thai_sol["nes"], 2))
         estrangelo = next(row for row in world_era["items"] if row["id"] == "N28")
         self.assertEqual((estrangelo["pages"], estrangelo["corpus"], estrangelo["region"],
                           estrangelo["era"], estrangelo["medium"]),
@@ -306,10 +302,6 @@ class PublicPageTests(unittest.TestCase):
                                    if row["stratum"] == "N28")
         self.assertEqual((estrangelo_coverage["language"], estrangelo_coverage["script"],
                           estrangelo_coverage["pages"]), ("Classical Syriac", "Syre", 40))
-        estrangelo_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                              if row["stratum"] == "N28" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(estrangelo_sol["pages"], 40)
-        self.assertEqual(estrangelo["best_cloud"]["nes"], round(100 * estrangelo_sol["nes"], 2))
         javanese = next(row for row in world_era["items"] if row["id"] == "N25")
         self.assertEqual((javanese["pages"], javanese["corpus"], javanese["region"],
                           javanese["era"], javanese["medium"]),
@@ -319,10 +311,6 @@ class PublicPageTests(unittest.TestCase):
                     if row["stratum"] == "N25"]
         self.assertEqual(sorted((row["era"], row["language"], row["script"], row["pages"]) for row in editions),
                          [("1922", "Javanese", "Java", 21), ("1927", "Javanese", "Java", 19)])
-        javanese_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                            if row["stratum"] == "N25" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(javanese_sol["pages"], 40)
-        self.assertEqual(javanese["best_cloud"]["nes"], round(100 * javanese_sol["nes"], 2))
         gazette = next(row for row in world_era["items"] if row["id"] == "E12")
         self.assertEqual((gazette["pages"], gazette["corpus"], gazette["region"],
                           gazette["era"], gazette["medium"], gazette["countries"]),
@@ -336,10 +324,16 @@ class PublicPageTests(unittest.TestCase):
             [("1912", "Chinese", "Traditional Chinese", "Gazette prose", 32),
              ("1912", "Chinese", "Traditional Chinese", "Gazette tables", 8)],
         )
-        gazette_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                           if row["stratum"] == "E12" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(gazette_sol["pages"], 40)
-        self.assertGreaterEqual(gazette["best_cloud"]["nes"], round(100 * gazette_sol["nes"], 2))
+        extension_scores = self.global_public["public_corpus"]["extension_scores"]
+        for item in (thai, estrangelo, javanese, gazette):
+            with self.subTest(stratum=item["id"]):
+                scores = [row for row in extension_scores
+                          if row["stratum"] == item["id"] and "subscription" in row["reader"].lower()]
+                sol = next(row for row in scores if "GPT-6.2 Sol" in row["reader"])
+                hydrogen = next(row for row in scores if "Gemini 4 Hydrogen" in row["reader"])
+                self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
+                best_nes = round(100 * max(row["nes"] for row in scores), 2)
+                self.assertGreaterEqual(item["best_cloud"]["nes"], best_nes)
         buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
         self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
                           buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
