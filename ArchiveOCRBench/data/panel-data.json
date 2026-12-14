@@ -41365,6 +41365,94 @@
    },
    {
     "stratum": "N13",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.08537952652511063,
+    "nes_answered": 0.08537952652511063,
+    "word_f1": 0.049017449237816355,
+    "cer": 0.9351451559146676,
+    "nes_ci95": [
+     0.038874340272399305,
+     0.14208525071010922
+    ],
+    "chars_read": 8216,
+    "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "L10",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9769345545295167,
+    "nes_answered": 0.9769345545295167,
+    "word_f1": 0.8986761588524116,
+    "cer": 0.023654373693662148,
+    "nes_ci95": [
+     0.9737048854410564,
+     0.9799266067309921
+    ],
+    "chars_read": 25988,
+    "truth_chars": 30453,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "N27",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8891273491368177,
+    "nes_answered": 0.8891273491368177,
+    "word_f1": 0.6309090782727299,
+    "cer": 0.11125089982210495,
+    "nes_ci95": [
+     0.8829587429351706,
+     0.8946444614905429
+    ],
+    "chars_read": 101754,
+    "truth_chars": 124418,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "N16",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Whole scan, panel prompt",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9819649816107916,
+    "nes_answered": 0.9819649816107916,
+    "word_f1": 0.9735069034579604,
+    "cer": 0.018074188003280773,
+    "nes_ci95": [
+     0.9792207689460636,
+     0.9847331283315609
+    ],
+    "chars_read": 19185,
+    "truth_chars": 22881,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    }
+   },
+   {
+    "stratum": "N13",
     "reader": "LightOnOCR-3 4B (Colab L4)",
     "setting": "Whole page, image only, greedy",
     "pages": 40,
@@ -57019,8 +57107,8 @@
      "x": 572.56,
      "y": 105.54,
      "best_cloud": {
-      "nes": 90.74,
-      "reader": "GPT-6.2 Sol (Codex subscription)"
+      "nes": 98.2,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)"
      },
      "best_local": null,
      "cloud_local_gap": null,
