@@ -254,6 +254,7 @@ Once Colab stops on **2026-12-27**, zero 1.x or 2.0 workflows may depend on Cola
 ### 6.1 Two-Location Storage (owner, 2026-12-13)
 - **Local archive and conversion scratch.** `/Volumes/Archive Test/ModelArchive-202612/` (also backed up via CrashPlan) — holds ALL pinned base snapshots (~12.5 GiB), ALL merged parent checkpoints (required for `train_seg.py merge` on continuation adapters!), ALL 4-bit & 8-bit MLX bundles, ALL raw PEFT adapters (~126–504 MiB each), private input packs/manifests/lineage, eval receipts, open-bench caches, and +15–20 GiB temporary conversion buffers.
 - **Private Google Drive copy.** Mirror the archive to `My Drive/ArchiveSuite-Colab/ModelArchive-202612/` in the owner's personal account. Verify the Drive copy by checksum on read-back. The internal SSD holds active shipping 4-bit/8-bit inference bundles (`~6–10 GiB`).
+- **CrashPlan placement (owner, 2026-12-14).** Keep custom fine-tuned weights, LoRA adapters, and trained checkpoints in `~/Models/archive-suite/<model-name>/` for CrashPlan, alongside the verified Archive Test and private Google Drive copies. Keep downloaded Hugging Face base-model caches under `~/.cache/huggingface/` and disposable scratch in directories named with `_NoBackup`.
 - **HF symlink materialization.** Use materialized snapshot files (`rsync -aL`) or a self-contained archive of the complete `blobs/`, `snapshots/` and `refs/` tree. Verify both copies have zero dangling or out-of-tree links after extraction.
 
 ### 6.2 Immutable Per-Experiment Reproducibility Manifest (Required for Every Retained Run)
