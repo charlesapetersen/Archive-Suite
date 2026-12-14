@@ -102,10 +102,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .wordmark { color: inherit; text-decoration: none; }
 .mast-subtitle { margin-top: .24rem; color: #d9d3c7; font: italic 400 1.05rem/1.3 var(--serif); }
 .mast-actions { display: flex; flex: 1 1 41rem; min-width: 0; align-items: center; justify-content: flex-end; gap: .8rem; }
-.mast-nav { display: flex; min-width: 0; gap: .8rem; overflow-x: auto; padding: .32rem .2rem; scrollbar-width: thin; }
+.mast-nav { display: flex; min-width: 0; flex-wrap: wrap; gap: .3rem .65rem; overflow: visible; padding: .32rem .2rem; }
 .mast-nav a { flex: none; color: #fff; text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: .2rem; font: 600 .78rem/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
 .mast-nav a:hover, .mast-nav a:focus-visible { color: var(--light-blue); border-bottom-color: var(--orange); }
-.theme { flex: none; color: #fff; border: 1px solid #a39a90; border-radius: 4em; background: transparent; padding: .26rem .65rem; font: 700 .78rem/1.25 var(--sans); }
+.theme { flex: none; white-space: nowrap; color: #fff; border: 1px solid #a39a90; border-radius: 4em; background: transparent; padding: .26rem .65rem; font: 700 .78rem/1.25 var(--sans); }
 .theme:hover { color: var(--light-blue); border-color: var(--light-blue); }
 h1, h2, h3, h4 { margin: 0; font-family: var(--sans); text-wrap: balance; }
 h2 { font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -.015em; }
@@ -297,7 +297,6 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-zoom-bar button { border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); padding: 3px 7px; font: 700 .8rem/1 var(--sans); min-width: 26px; }
 .we-zoom-bar button:hover:not(:disabled) { border-color: var(--orange); color: var(--accent-ink); }
 .we-zoom-bar button:disabled { opacity: .4; cursor: default; }
-.we-zoom-lvl { padding: 0 4px; color: var(--dim); min-width: 34px; text-align: center; }
 .we-locus { cursor: pointer; stroke: #242424; stroke-width: 1.1; transition: opacity .15s ease; }
 [data-theme="dark"] .we-locus { stroke: #f6f2eb; }
 .we-locus:hover { stroke: var(--orange); stroke-width: 2; }
@@ -412,7 +411,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <section class="chapter" id="external-medieval" aria-labelledby="external-medieval-title">
       <div class="section-heading"><h2 id="external-medieval-title">ICDAR Medieval Handwriting Retest</h2><p>An external sample with its own line-crop task and character-error scoring.</p></div>
       <article class="card">
-        <p>Two subscription readers transcribed supplied line crops from 40 Latin, Occitan, and Czech test pages. These results sit outside the 895-page corpus and its accuracy charts.</p>
+        <p>Two hosted readers transcribed supplied line crops from 40 Latin, Occitan, and Czech test pages. These results sit outside the 895-page corpus and its accuracy charts.</p>
         <div class="scroll" tabindex="0" role="region" aria-label="ICDAR character error rates"><table>
           <caption>Character error rate on supplied line crops</caption>
           <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published Kraken / CATMuS 1.6</th><th scope="col">Published on-time winner</th></tr></thead>
@@ -429,7 +428,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <section class="chapter" id="external-kitab" aria-labelledby="external-kitab-title">
       <div class="section-heading"><h2 id="external-kitab-title">KITAB-Bench Arabic OCR &amp; Layout Retest</h2><p>External Arabic transcription and region-detection measurements.</p></div>
       <article class="card">
-        <p>Two subscription readers worked on 40 released Arabic pages: 10 HistoricalBooks, 10 Hindawi, and 20 BCE-Arabic-v1 pages selected for tables and charts.</p>
+        <p>Two hosted readers worked on 40 released Arabic pages: 10 HistoricalBooks, 10 Hindawi, and 20 BCE-Arabic-v1 pages selected for tables and charts.</p>
         <div class="scroll" tabindex="0" role="region" aria-label="KITAB-Bench transcription scores"><table>
           <caption>Character error rate on full pages, lower is better</caption>
           <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published GPT-4o</th><th scope="col">Published Gemini 2.0 Flash</th></tr></thead>

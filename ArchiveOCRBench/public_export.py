@@ -48,6 +48,12 @@ SCRIPTS = {
 def sanitize_text(value: str) -> str:
     """Rewrite known private labels in display text. Exported fields are selected separately."""
     replacements = (
+        (r"\s*\((?:(?:subscription|low effort route|signed-in subscription route|low|high)[^)]*|[^)]*Antigravity subscription)[^)]*\)", ""),
+        (r"\s*(?:signed-in subscription route|via Antigravity CLI|via Google subscription|at \$0 in API charges)", ""),
+        (r"\s*\(app OCR request[^)]*\)", ""),
+        (r"\bCompact Colab L4 Batch\b", "Cloud GPU batch"),
+        (r"\b(?:Wave|wave)\s*[123](?:\s*[A-Za-z0-9._-]+)?\b", ""),
+        (r"\b(?:Codex|ChatGPT|Gemini|Claude) subscription(?: route)?\b", ""),
         (r"\(Stanford gateway, price estimated\)", "(hosted API, est. price)"),
         (r"\b(?:Stanford )?gateway\b", "hosted API"),
         (r"\((?:FarmShare|Sherlock)\)", "(open GPU)"),
@@ -93,7 +99,10 @@ def sanitize_route_name(value: str) -> str:
         value, flags=re.IGNORECASE,
     )
     value = re.sub(r"; not in the app(?=\))|\s*\(no key\)", "", value, flags=re.IGNORECASE)
-    return sanitize_text(value)
+    value = sanitize_text(value)
+    # Keep public headings about the reader, not the account or orchestration path.
+    value = re.sub(r"\s*\((?:hosted API|app OCR request via Google)\)\s*$", "", value, flags=re.I)
+    return " ".join(value.split()).strip(" ,;")
 
 
 def reader_name(value, where=None):
@@ -106,7 +115,7 @@ def reader_name(value, where=None):
     )
     name = re.sub(r"(?<!\w)(?:4-bit|8-bit|bf16|fp8|q8_0|mlx-vlm|llama\.cpp)\b", "", name, flags=re.I)
     name = re.sub(r"(?:-|\s)+(?=$)", "", name)
-    return name + (f" ({where})" if where else "")
+    return name + (f" ({sanitize_text(where)})" if where else "")
 
 
 def gpu_rental_usd(gpu_hours_per_100k):
@@ -166,7 +175,7 @@ def export_route(route):
     if route["id"] == "qwen3.8-27b-sherlock":
         where += ", second test setup"
     if route["id"] == "gemini4-hydrogen-app":
-        where = "app OCR request via Google subscription"
+        where = "Hosted reading"
     row = {
         "id": public_route_id(route["id"]),
         "name": reader_name(route["name"], where) + (" (earlier truth)" if route.get("prior_ocr_truth") else ""),
@@ -354,13 +363,13 @@ def public_corpus(public, scorers, vision, names, *, sol_run=None, luna_run=None
     hydrogen = scorers.get("hydrogen_public")
     if hydrogen:
         models.append({
-            "name": "Gemini 4 Hydrogen (Low, Antigravity subscription)", "mode": "cloud",
+        "name": "Gemini 4 Hydrogen", "mode": "cloud",
             "nes": hydrogen["strict_nes"], "answered": hydrogen["read"], "pages": hydrogen["pages"],
             "original": None, "gpu_minutes": None,
             "strata": {key: row["strict_h2"] for key, row in hydrogen["by_stratum"].items()},
         })
-    for name, run, grouping in (("GPT-6.2 Sol (low)", sol_run, "strata"),
-                                ("GPT-6 Luna (low)", luna_run, "groups")):
+    for name, run, grouping in (("GPT-6.2 Sol", sol_run, "strata"),
+                                ("GPT-6 Luna", luna_run, "groups")):
         if not run:
             continue
         route = run["routes"]["gpt"]
@@ -471,6 +480,16 @@ def export_world_era(world_era):
                 "cloud_local_gap": item.get("cloud_local_gap"),
                 "verdict": item["verdict"],
                 "note": sanitize_text(item.get("note") or ""),
+                "source_links": [
+                    {"label": sanitize_text(link.get("label") or "Original archive / source ↗"),
+                     "url": link.get("url")}
+                    for link in item.get("source_links", [])
+                    if link.get("url")
+                ],
+                "licences": [sanitize_text(licence) for licence in item.get("licences", []) if licence],
+                "has_sample": bool(item.get("has_sample")),
+                "sample_url": item.get("sample_url"),
+                "sample_image_url": item.get("sample_image_url"),
             }
             for item in world_era.get("items", [])
         ],

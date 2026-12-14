@@ -36,13 +36,6 @@
       "precision": "regional_anchor",
       "basis": "The 78 U.S. By the People typescript pages are a national corpus rather than a single creation site; Washington, D.C. is used as the transparent national anchor."
     },
-    "L3b": {
-      "lon": 2.3522,
-      "lat": 48.8566,
-      "place": "France",
-      "precision": "regional_anchor",
-      "basis": "The two French TAPUS typescript pages identify France but not one creation city; Paris is used as the transparent national anchor."
-    },
     "L4": {
       "lon": -82.0,
       "lat": 33.5,
@@ -63,13 +56,6 @@
       "place": "Portugal",
       "precision": "regional_anchor",
       "basis": "The 26 iForal pages are Portuguese medieval foral documents spanning the country; Lisbon is used as the transparent national anchor."
-    },
-    "L5c": {
-      "lon": 4.9041,
-      "lat": 52.3676,
-      "place": "Netherlands",
-      "precision": "regional_anchor",
-      "basis": "The three VOC pages are Dutch East India Company records from the Netherlands; Amsterdam is used as the transparent national anchor."
     },
     "L6": {
       "lon": 10.5,

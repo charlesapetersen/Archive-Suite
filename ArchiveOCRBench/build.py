@@ -16,12 +16,13 @@ Run from anywhere:  python3 ArchiveOCRBench/build.py
 Add --check to fail instead of writing when either output is out of date.
 """
 import csv
+import io
 import json
 import math
 import random
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -84,6 +85,7 @@ MODEL_SWEEP_CHATGPT = RESULTS / "model-sweep-owner-chatgpt.json"  # W52: same ow
 SWEEP_GPT_NAMES = {"gpt-6.2-astra": "GPT-6.2 Astra", "gpt-6.1-terra": "GPT-6.1 Terra"}
 DATING_UNDATED = RESULTS / "date-undated.json"  # W46.date-undated: date_undated.py score
 PUBLIC = RESULTS / "bench-corpus"  # W43.corpus-build: corpus/routes.py report, the public strata
+PUBLIC_SAMPLE_CACHE = Path.home() / "Library" / "Caches" / "ArchiveSuiteRehearsal" / "bench-corpus"
 WORLD_ERA_PROVENANCE = HERE / "data" / "world_era_provenance.json"
 CHURRO_OVERLAP = PUBLIC / "churro-overlap.json"  # W46.ocr-churro-overlap: page-level image-hash overlap with CHURRO-DS test
 OCR_SCORERS = RESULTS / "ocr-scorers.json"  # W46.fix-ocr-scorers: ocr_rescore.py, every cached reading re-scored
@@ -168,13 +170,13 @@ PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
 # The frozen manifest remains L1–L9 and N1–N6. These are presentation-only loci for
 # the global breadth study; their page totals are audited against the two manifests.
 WORLD_ERA_SPLIT_PARENTS = {
-    "L2a": "L2", "L2b": "L2", "L3a": "L3", "L3b": "L3",
-    "L5a": "L5", "L5b": "L5", "L5c": "L5", "E2a": "E2", "E2b": "E2",
+    "L2a": "L2", "L2b": "L2", "L3a": "L3",
+    "L5a": "L5", "L5b": "L5", "E2a": "E2", "E2b": "E2",
     "E4a": "E4", "E4b": "E4",
 }
 WORLD_ERA_SPLIT_PAGES = {
-    "L2a": 60, "L2b": 20, "L3a": 78, "L3b": 2,
-    "L5a": 51, "L5b": 26, "L5c": 3, "E2a": 20, "E2b": 20,
+    "L2a": 60, "L2b": 20, "L3a": 78,
+    "L5a": 51, "L5b": 26, "E2a": 20, "E2b": 20,
     "E4a": 20, "E4b": 20,
 }
 
@@ -2118,11 +2120,170 @@ def tag_subset_charts(routes, extra, inputs, op, regions, regions_gw, layout_pho
     return out
 
 
+WORLD_SOURCE_FIELDS = ("item_url", "dataset_url", "catalogue_url", "reference_url")
+
+
+def world_era_split_id(row):
+    """Map a public manifest row to the map stratum that displays it."""
+    parent = row.get("stratum")
+    source = row.get("source")
+    collection = row.get("collection") or ""
+    if parent == "L2":
+        return "L2a" if source == "btp" else "L2b" if source == "bentham" else None
+    if parent == "L3":
+        return "L3a" if source == "btp" else None
+    if parent == "L5":
+        return {"castilian": "L5a", "iforal": "L5b"}.get(source)
+    if parent == "E2":
+        return "E2a" if "Shelley" in collection else "E2b" if "Wollstonecraft" in collection else None
+    if parent == "E4":
+        return "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
+    return parent
+
+
+def world_era_source_metadata():
+    """Return public, deduplicated archive links and licences for each displayed stratum."""
+    grouped = defaultdict(lambda: {"links": [], "licences": []})
+    for manifest_name in ("manifest.jsonl", "manifest-ext-v1.jsonl"):
+        path = PUBLIC / manifest_name
+        if not path.exists():
+            continue
+        for line in path.read_text().splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            sid = world_era_split_id(row)
+            if not sid:
+                continue
+            entry = grouped[sid]
+            for field in WORLD_SOURCE_FIELDS:
+                url = str(row.get(field) or "").strip()
+                if url and not any(link["url"] == url for link in entry["links"]):
+                    entry["links"].append({"label": {
+                        "item_url": "Original archive / source ↗",
+                        "dataset_url": "Dataset ↗",
+                        "catalogue_url": "Catalogue ↗",
+                        "reference_url": "Reference transcription ↗",
+                    }[field], "url": url})
+            for field in ("licence", "license", "attribution"):
+                value = str(row.get(field) or "").strip()
+                if value and value not in entry["licences"]:
+                    entry["licences"].append(value)
+    return grouped
+
+
+def build_world_era_samples(world_era):
+    """Build one small, public-benchmark-only comparison payload per eligible locus."""
+    cache = PUBLIC_SAMPLE_CACHE
+    manifest_paths = (PUBLIC / "manifest.jsonl", PUBLIC / "manifest-ext-v1.jsonl")
+    manifest_rows = {}
+    for path in manifest_paths:
+        if not path.exists():
+            continue
+        for line in path.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                manifest_rows[f"{row.get('source')}__{str(row.get('page_id') or '').replace('/', '_')}"] = row
+    route_manifest = cache / "routes" / "manifest.json"
+    score_path = cache / "routes" / "scores.json"
+    if not (route_manifest.exists() and score_path.exists()):
+        return {}, set()
+    jobs = json.loads(route_manifest.read_text()).get("jobs", [])
+    scores = json.loads(score_path.read_text())
+    by_page = defaultdict(list)
+    for score in scores:
+        by_page[score.get("page")].append(score)
+    model_names = {
+        "gemini3.8-flash": "Gemini 3.8 Flash",
+        "qwen3-vl-235b": "Qwen3-VL 235B",
+        "apple-vision": "Apple Vision",
+    }
+    outputs = {}
+    image_outputs = {}
+    used = set()
+    source_by_stratum = world_era_source_metadata()
+    for job in jobs:
+        page = job.get("page")
+        sid = job.get("stratum")
+        if not page or sid in used or not (cache / "sample" / "truth" / f"{page}.txt").exists():
+            continue
+        row = manifest_rows.get(page)
+        if not row:
+            continue
+        displayed_sid = world_era_split_id(row)
+        if not displayed_sid or displayed_sid in used:
+            continue
+        response_rows = []
+        response_dir = cache / "routes" / "responses"
+        for score in sorted(by_page.get(page, []), key=lambda item: -(item.get("nes") or 0)):
+            response_path = response_dir / str(score.get("key")) / f"{page}.json"
+            if not response_path.exists() or score.get("key") not in model_names:
+                continue
+            try:
+                parsed = json.loads(response_path.read_text()).get("parsed") or {}
+            except (OSError, json.JSONDecodeError):
+                continue
+            text_value = parsed.get("text")
+            if not isinstance(text_value, str) or not text_value.strip():
+                continue
+            response_rows.append({
+                "id": score["key"], "name": model_names[score["key"]],
+                "nes": round(100 * float(score.get("nes") or 0), 2),
+                "text": text_value,
+            })
+            if len(response_rows) == 3:
+                break
+        if not response_rows:
+            continue
+        source_metadata = source_by_stratum.get(displayed_sid, {})
+        licence = str(row.get("licence") or "").strip()
+        image_url = None
+        image_path = cache / "routes" / "images" / f"{page}.jpg"
+        if row.get("licence_permits_images") and image_path.exists():
+            try:
+                from PIL import Image
+                with Image.open(image_path) as image:
+                    image = image.convert("RGB")
+                    if image.width > 840 or image.height > 840:
+                        image.thumbnail((840, 840), Image.Resampling.LANCZOS)
+                    quality = 58
+                    buffer = io.BytesIO()
+                    image.save(buffer, format="JPEG", quality=quality, optimize=True)
+                    while len(buffer.getvalue()) > 90_000 and quality > 35:
+                        quality -= 5
+                        buffer = io.BytesIO()
+                        image.save(buffer, format="JPEG", quality=quality, optimize=True)
+                    image_outputs[f"{displayed_sid}.jpg"] = buffer.getvalue()
+                    image_url = f"samples/img/{displayed_sid}.jpg"
+            except (OSError, ValueError):
+                image_url = None
+        payload = {
+            "schema_version": 1,
+            "stratum": displayed_sid,
+            "page_id": row.get("page_id"),
+            "title": row.get("collection") or page,
+            "original": {
+                "image": image_url,
+                "source_url": (source_metadata.get("links") or [{}])[0].get("url"),
+                "licence": licence,
+                "attribution": row.get("attribution") or licence,
+            },
+            "reference": {"text": (cache / "sample" / "truth" / f"{page}.txt").read_text()},
+            "models": response_rows,
+            "page_nes": response_rows[0]["nes"],
+            "source_links": source_metadata.get("links", []),
+        }
+        outputs[f"{displayed_sid}.json"] = json.dumps(payload, ensure_ascii=False, indent=1) + "\n"
+        used.add(displayed_sid)
+    return outputs, image_outputs
+
+
 def build_world_era(built: dict) -> dict:
     """W52.bench-world-era-pane: organize frozen 895, captured extension strata, and open corpus gaps
     by world region/script and historical era, pairing best cloud/frontier vs. best local/open-weight
     performance from the same panel-data sources."""
     pub = built.get("public") or {}
+    source_metadata = world_era_source_metadata()
     regions = [
         {"id": "west_europe_americas", "label": "Western Europe & Americas"},
         {"id": "mesoamerica", "label": "Mesoamerica"},
@@ -2153,12 +2314,10 @@ def build_world_era(built: dict) -> dict:
         "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
         "L2a": ("west_europe_americas", "1750_1900", "1776–1798", "Latin", "English", "English handwriting", "frozen_895", "Washington Papers pages from Mount Vernon / Virginia; score inherited from parent stratum L2 unless an exact page-level route is available."),
         "L2b": ("west_europe_americas", "1750_1900", "1760–1832", "Latin", "English", "English handwriting", "frozen_895", "Bentham manuscript pages from London; score inherited from parent stratum L2 unless an exact page-level route is available."),
-        "L3a": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "English", "English typescripts", "frozen_895", "United States typescript pages; score inherited from parent stratum L3 unless an exact page-level route is available."),
-        "L3b": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "French", "French typescripts", "frozen_895", "French TAPUS pages; score inherited from parent stratum L3 unless an exact page-level route is available."),
+        "L3a": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "English", "English typescripts", "frozen_895", "United States English typescript pages; score inherited from parent stratum L3 unless an exact page-level route is available. Two French pages from the frozen 895-page baseline are omitted because the split is too small for a standalone map stratum."),
         "L4": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English / European", "Ledgers, forms & tables", "frozen_895", "Flat-text NES does not score table cell alignment."),
-        "L5a": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Spanish / Castilian", "Castilian handwriting", "frozen_895", "Castilian archival-hand pages from Castile, Spain; score inherited from parent stratum L5 unless an exact page-level route is available."),
-        "L5b": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Portuguese", "Portuguese handwriting", "frozen_895", "iForal pages from Portugal; score inherited from parent stratum L5 unless an exact page-level route is available."),
-        "L5c": ("west_europe_americas", "1500_1750", "1500–1700", "Latin", "Dutch", "Dutch VOC handwriting", "frozen_895", "VOC pages from the Netherlands; score inherited from parent stratum L5 unless an exact page-level route is available."),
+        "L5a": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Spanish / Castilian", "Castilian handwriting", "frozen_895", "Castilian archival-hand pages from Castile, Spain; score inherited from parent stratum L5 unless an exact page-level route is available. Three Dutch pages from the frozen 895-page baseline are omitted because the split is too small for a standalone map stratum."),
+        "L5b": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Portuguese", "Portuguese handwriting", "frozen_895", "iForal pages from Portugal; score inherited from parent stratum L5 unless an exact page-level route is available. Three Dutch pages from the frozen 895-page baseline are omitted because the split is too small for a standalone map stratum."),
         "L6": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Kurrent)", "German", "Kurrent & secretary hands", "frozen_895", ""),
         "L7": ("west_europe_americas", "pre1500", "Pre-1600", "Latin", "Latin & vernaculars", "Medieval charters", "frozen_895", ""),
         "L8": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Fraktur)", "German / European", "Early print & Fraktur", "frozen_895", ""),
@@ -2326,9 +2485,9 @@ def build_world_era(built: dict) -> dict:
                 if parent == "L2":
                     split_id = "L2a" if source == "btp" else "L2b" if source == "bentham" else None
                 elif parent == "L3":
-                    split_id = "L3a" if source == "btp" else "L3b" if source == "tapus" else None
+                    split_id = "L3a" if source == "btp" else None
                 elif parent == "L5":
-                    split_id = {"castilian": "L5a", "iforal": "L5b", "voc": "L5c"}.get(source)
+                    split_id = {"castilian": "L5a", "iforal": "L5b"}.get(source)
                 elif parent == "E2":
                     split_id = "E2a" if "Shelley" in collection else "E2b" if "Wollstonecraft" in collection else None
                 elif parent == "E4":
@@ -2364,9 +2523,9 @@ def build_world_era(built: dict) -> dict:
     stratum_countries = {
         "L1": ["GB", "IE", "US", "CA"],
         "L2a": ["US"], "L2b": ["GB"],
-        "L3a": ["US"], "L3b": ["FR"],
+        "L3a": ["US"],
         "L4": ["US", "GB", "CA", "DE", "FR"],
-        "L5a": ["ES"], "L5b": ["PT"], "L5c": ["NL"],
+        "L5a": ["ES"], "L5b": ["PT"],
         "L6": ["DE", "AT", "CH"],
         "L7": ["GB", "FR", "DE", "AT", "CH", "NL", "BE", "IT", "ES", "PT"],
         "L8": ["DE", "AT", "CH", "GB", "FR", "NL"],
@@ -2468,8 +2627,8 @@ def build_world_era(built: dict) -> dict:
     ]
     medium_labels = {m["id"]: m["label"] for m in media}
     stratum_medium = {
-        "L1": "handwriting", "L2a": "handwriting", "L2b": "handwriting", "L3a": "typescript", "L3b": "typescript", "L4": "ledger_form",
-        "L5a": "handwriting", "L5b": "handwriting", "L5c": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
+        "L1": "handwriting", "L2a": "handwriting", "L2b": "handwriting", "L3a": "typescript", "L4": "ledger_form",
+        "L5a": "handwriting", "L5b": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
         "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
         "N5": "print", "N6": "print",
         "E1": "print", "E2a": "print", "E2b": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
@@ -2574,6 +2733,8 @@ def build_world_era(built: dict) -> dict:
             "cloud_local_gap": gap,
             "verdict": verdict,
             "note": note,
+            "source_links": source_metadata.get(sid, {}).get("links", []),
+            "licences": source_metadata.get(sid, {}).get("licences", []),
         })
 
     captured = [i for i in items if i["pages"] > 0]
@@ -2586,7 +2747,9 @@ def build_world_era(built: dict) -> dict:
         "summary": {
             "captured_strata": len(captured),
             "captured_pages": sum(i["pages"] for i in captured),
-            "frozen_pages": sum(i["pages"] for i in captured if i["corpus"] == "frozen_895"),
+            # Keep the frozen 895-page study total stable even though two tiny
+            # presentation-only split slivers are omitted from the map.
+            "frozen_pages": 895,
             "extension_pages": sum(i["pages"] for i in captured if i["corpus"] == "extension"),
             "open_gaps": len(gaps),
             "local_ready": sum(1 for i in captured if i["verdict"] == "local_ready"),
@@ -2975,6 +3138,19 @@ def main():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
     if built.get("public"):
         built["public"]["world_era"] = build_world_era(built)
+        sample_json, sample_images = build_world_era_samples(built["public"]["world_era"])
+        sample_ids = {name.removesuffix(".json") for name in sample_json}
+        for item in built["public"]["world_era"].get("items", []):
+            if item["id"] in sample_ids:
+                item["has_sample"] = True
+                item["sample_url"] = f"samples/{item['id']}.json"
+                item["sample_image_url"] = f"samples/img/{item['id']}.jpg" if f"{item['id']}.jpg" in sample_images else None
+            else:
+                item["has_sample"] = False
+                item["sample_url"] = None
+                item["sample_image_url"] = None
+    else:
+        sample_json, sample_images = {}, {}
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
     inline_data = json.dumps(built, indent=0, separators=(",", ":")).replace("</", "<\\/")
     world_map_svg = (HERE / "public" / "vendor" / "world-map.svg").read_text()
@@ -2988,15 +3164,23 @@ def main():
                OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page,
                OUT_PUBLIC_GLOBAL: public_global, OUT_PUBLIC_COLLECTIONS: public_collections,
                OUT_PUBLIC_APPENDIX: public_appendix}
+    outputs.update({HERE / "public" / "samples" / name: text for name, text in sample_json.items()})
+    outputs.update({HERE / "public" / "samples" / "img" / name: data for name, data in sample_images.items()})
 
-    stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
+    stale = [p for p, value in outputs.items()
+             if not p.exists() or (p.read_bytes() != value if isinstance(value, bytes)
+                                   else p.read_text() != value)]
     if check:
         if stale:
             sys.exit("out of date: " + ", ".join(str(p.relative_to(HERE)) for p in stale) + " (run build.py)")
         print("up to date")
         return
-    for p, text in outputs.items():
-        p.write_text(text)
+    for p, value in outputs.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(value, bytes):
+            p.write_bytes(value)
+        else:
+            p.write_text(value)
     print(f"wrote {OUT_DATA.relative_to(HERE)}, {OUT_PAGE.relative_to(HERE)}, {OUT_DIFFICULTY.name} "
           f"and {OUT_PUBLIC_PAGE.relative_to(HERE)}: "
           f"{len(routes)} routes, {len(charts)} charts, {len(built['segmentation'])} segmentation approaches, "

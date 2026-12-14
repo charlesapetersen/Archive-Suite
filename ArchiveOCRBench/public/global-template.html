@@ -102,10 +102,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .wordmark { color: inherit; text-decoration: none; }
 .mast-subtitle { margin-top: .24rem; color: #d9d3c7; font: italic 400 1.05rem/1.3 var(--serif); }
 .mast-actions { display: flex; flex: 1 1 41rem; min-width: 0; align-items: center; justify-content: flex-end; gap: .8rem; }
-.mast-nav { display: flex; min-width: 0; gap: .8rem; overflow-x: auto; padding: .32rem .2rem; scrollbar-width: thin; }
+.mast-nav { display: flex; min-width: 0; flex-wrap: wrap; gap: .3rem .65rem; overflow: visible; padding: .32rem .2rem; }
 .mast-nav a { flex: none; color: #fff; text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: .2rem; font: 600 .78rem/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
 .mast-nav a:hover, .mast-nav a:focus-visible { color: var(--light-blue); border-bottom-color: var(--orange); }
-.theme { flex: none; color: #fff; border: 1px solid #a39a90; border-radius: 4em; background: transparent; padding: .26rem .65rem; font: 700 .78rem/1.25 var(--sans); }
+.theme { flex: none; white-space: nowrap; color: #fff; border: 1px solid #a39a90; border-radius: 4em; background: transparent; padding: .26rem .65rem; font: 700 .78rem/1.25 var(--sans); }
 .theme:hover { color: var(--light-blue); border-color: var(--light-blue); }
 h1, h2, h3, h4 { margin: 0; font-family: var(--sans); text-wrap: balance; }
 h2 { font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -.015em; }
@@ -192,10 +192,12 @@ th[aria-sort=descending] button::after { content: " ↓"; }
 .we-matrix td { vertical-align: top; min-width: 148px; }
 .we-cell { display: flex; flex-wrap: wrap; gap: 5px; }
 .we-badge { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--dark-tan); padding: 3px 7px; font: 600 .74rem/1.2 var(--mono); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
-.we-badge.local_ready { background: rgba(34,159,226,.16); border-color: var(--blue); }
-.we-badge.cloud_leads { background: rgba(206,79,37,.13); border-color: var(--orange); }
-.we-badge.awaiting_local { background: rgba(154,85,18,.14); border-color: #9a5512; }
-.we-badge.both_struggle { background: rgba(180,35,24,.18); border-color: #b42318; }
+.we-badge.band-strong, .we-tag.band-strong { background: rgba(26,122,184,.18); border-color: #1a7ab8; }
+.we-badge.band-good, .we-tag.band-good { background: rgba(86,179,230,.24); border-color: #56b3e6; }
+.we-badge.band-inadequate, .we-tag.band-inadequate { background: rgba(224,176,75,.28); border-color: #b88718; }
+.we-badge.band-poor, .we-tag.band-poor { background: rgba(217,107,56,.22); border-color: #c2572a; }
+.we-badge.band-very-poor, .we-tag.band-very-poor { background: rgba(168,44,29,.22); border-color: #a82c1d; }
+.we-badge.band-non-functional, .we-tag.band-non-functional { background: rgba(92,22,32,.22); border-color: #5c1620; color: #4c111a; }
 .we-badge.gap { background: transparent; border-style: dashed; color: var(--dim); }
 .we-badge[aria-pressed="true"] { outline: 2px solid var(--orange); outline-offset: 1px; }
 .we-tag { display: inline-block; padding: 2px 7px; font: 700 .7rem/1.2 var(--sans); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--dark-tan); white-space: nowrap; }
@@ -303,7 +305,6 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-zoom-bar button { flex: none; border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); padding: 3px 8px; font: 700 .78rem/1 var(--sans); }
 .we-zoom-bar button:hover:not(:disabled) { border-color: var(--orange); color: var(--accent-ink); }
 .we-zoom-bar button:disabled { opacity: .4; cursor: default; }
-.we-zoom-lvl { padding: 0 4px; color: var(--dim); min-width: 34px; text-align: center; }
 .we-basemap-caption { margin-top: .45rem; font: 600 .8rem/1.35 var(--sans); color: var(--dim); }
 .we-locus { cursor: pointer; stroke: #242424; stroke-width: 1.1; transition: none; }
 [data-theme="dark"] .we-locus { stroke: #f6f2eb; }
@@ -313,7 +314,8 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-locus.we-label-hover { stroke: var(--orange); }
 .we-locus-label { font-family: var(--sans); font-weight: 700; fill: var(--ink); pointer-events: auto; cursor: pointer; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 .we-locus-leader { fill: none; stroke: var(--dim); pointer-events: stroke; }
-.we-locus-label.hover, .we-locus-leader.hover { fill: var(--orange); stroke: var(--orange); }
+.we-locus-label.hover { fill: var(--ink); stroke: var(--bg); }
+.we-locus-leader.hover { stroke: var(--orange); }
 .we-world-svg.is-motion .we-locus, .we-world-svg.is-motion .wcountry { transition: none; }
 .we-active-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: .65rem 1rem; background: var(--hit); border: 1px solid var(--orange); border-left: 4px solid var(--orange); font: 600 .88rem/1.4 var(--sans); }
 .we-shape-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; margin: .25rem 0 .5rem; font: 600 .78rem/1.3 var(--sans); color: var(--dim); }
@@ -321,9 +323,31 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-shape-legend svg { width: 13px; height: 13px; flex: none; }
 .carto-note { margin-top: .75rem; font: 400 .85rem/1.55 var(--serif); color: var(--dim); border-left: 2px solid var(--dark-tan); padding-left: .75rem; }
 .carto-disclosure { margin-top: .85rem; }
-.we-row-details { min-width: 11rem; border-top: 0; }
-.we-row-details > summary { padding: .15rem 0; color: var(--accent-ink); font-size: .78rem; }
-.we-row-evidence { min-width: 20rem; max-width: 34rem; padding: .55rem .75rem; border-left: 2px solid var(--dark-tan); background: var(--tan); color: var(--dim); font-size: .78rem; line-height: 1.45; }
+.we-detail-row > td { padding: 0; background: var(--tan); }
+.we-detail-panel { width: 100%; max-width: 100%; min-width: 0; padding: .75rem; border-left: 3px solid var(--dark-tan); color: var(--dim); font-size: .78rem; line-height: 1.45; overflow-wrap: anywhere; }
+.we-detail-panel p + p { margin-top: .45rem; }
+.we-detail-toggle { border: 0; background: transparent; color: var(--accent-ink); padding: .2rem 0; font: 700 .78rem/1.3 var(--sans); white-space: nowrap; }
+.we-source-links { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.we-source-links a { color: var(--accent-ink); }
+.we-sample-button { margin-top: .55rem; }
+.sample-dialog { width: min(1100px, calc(100vw - 2rem)); max-width: 100%; max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--dark-tan); background: var(--bg); color: var(--ink); padding: 0; }
+.sample-dialog::backdrop { background: rgba(20, 18, 15, .65); }
+.sample-dialog-inner { padding: clamp(1rem, 3vw, 1.6rem); }
+.sample-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.sample-head h3 { font-size: 1.35rem; }
+.sample-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
+.sample-controls button { border: 1px solid var(--dark-tan); background: var(--surface); padding: .35rem .65rem; font: 700 .78rem/1.2 var(--sans); }
+.sample-controls button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.sample-layout { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); gap: 1rem; }
+.sample-scan img { display: block; width: 100%; max-height: 62vh; object-fit: contain; background: #fff; }
+.sample-scan figcaption, .sample-text-box { margin-top: .45rem; color: var(--dim); font: .8rem/1.45 var(--sans); }
+.sample-text-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.sample-text-box { min-width: 0; padding: .75rem; border: 1px solid var(--light-tan); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sample-text-box h4 { margin-bottom: .4rem; color: var(--ink); }
+.sample-summary { margin-top: .8rem; padding: .6rem .75rem; border-left: 3px solid var(--orange); background: var(--tan); font: .82rem/1.45 var(--sans); }
+.diff-del { background: #f5c7c0; color: #671b14; text-decoration: line-through; }
+.diff-add { background: #c9e8c4; color: #184d1d; }
+@media (max-width: 700px) { .sample-layout, .sample-text-grid { grid-template-columns: 1fr; } }
 .we-row-evidence p + p { margin-top: .45rem; }
 .collection.is-dim { opacity: .35; }
 .collection.is-hit { border-color: var(--orange); outline: 2px solid var(--orange); }
@@ -402,7 +426,6 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <div class="we-zoom-bar" id="we-zoom-bar" role="group" aria-label="Map zoom controls">
           <button type="button" id="we-zoom-in" aria-label="Zoom in">+</button>
           <button type="button" id="we-zoom-out" aria-label="Zoom out" disabled>−</button>
-          <span class="we-zoom-lvl" id="we-zoom-lvl">1.0×</span>
           <button type="button" id="we-zoom-reset" aria-label="Reset map zoom" disabled>Reset</button>
         </div>
         __WORLD_MAP_SVG__
@@ -444,17 +467,29 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
           <option value="gap">Open gaps only</option>
           <option value="local_ready">Local / open ready</option>
           <option value="cloud_leads">Cloud leads</option>
-          <option value="both_struggle">Hardest (&lt;75%)</option>
+          <option value="band_strong">Strong (≥92%)</option>
+          <option value="band_good">Good (85–92%)</option>
+          <option value="band_inadequate">Inadequate (75–85%)</option>
+          <option value="band_poor">Poor (50–75%)</option>
+          <option value="band_very-poor">Very poor (25–50%)</option>
+          <option value="band_non-functional">Non-functional (0–25%)</option>
         </select>
         <button type="button" class="we-pill" id="world-era-reset">Reset filters</button>
       </div>
       <p class="note" id="world-era-count" aria-live="polite"></p>
       <div id="world-era-table"></div>
-      <p class="note">Scores reflect character edit similarity (NES) on each stratum’s own published reference conventions and are comparable across readers within a stratum rather than directly across different scripts or media. Vertical Meiji Japanese (N7) cloud and local figures from subscription/Mac runs remain subject to app-route verification.</p>
+      <p class="note">Scores reflect character edit similarity (NES) on each stratum’s own published reference conventions and are comparable across readers within a stratum rather than directly across different scripts or media. Vertical Meiji Japanese (N7) cloud and local figures remain subject to route verification.</p>
     </article>
   </section>
 
 </main>
+<dialog class="sample-dialog" id="sample-dialog" aria-labelledby="sample-title">
+  <div class="sample-dialog-inner">
+    <div class="sample-head"><div><h3 id="sample-title">Sample-page comparison</h3><p class="note" id="sample-meta"></p></div><button class="button" id="sample-close" type="button">Close</button></div>
+    <p class="note" id="sample-status" aria-live="polite">Loading public benchmark sample…</p>
+    <div id="sample-content"></div>
+  </div>
+</dialog>
 <footer id="methodology" aria-labelledby="method-title">
   <div class="wrap">
     <h2 id="method-title">Methodology &amp; Honest Limitations</h2>
@@ -462,9 +497,9 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <details class="methods-item" open><summary>How we score reading accuracy</summary><p>We count the character edits needed to match the reference and divide by the length of the longer text. Reading accuracy subtracts that share from 100% and averages the page scores. The formal name is Normalized Edit Similarity (NES).</p></details>
       <details class="methods-item" open><summary>When a small lead is a tie</summary><p>We count a difference as a tie if it’s smaller than twice the larger change seen on repeat readings, or if the 95% uncertainty range for the difference on the same pages includes zero. When a reader was tested once, we use repeat results from a comparable tool. Results on small groups of pages can vary more.</p><p id="rerun-note"></p></details>
       <details class="methods-item" open><summary>What the prices cover</summary><p>Costs are in US dollars per 1,000 pages unless stated otherwise. An API is a service that receives images and returns text. Its prices use recorded charges or published rates applied to measured use. “Same model at OpenRouter rates” is what the service would have charged for the open-weight model, which you can also download and run yourself.</p><p id="gpu-method"></p><p>Rental estimates cover machine time. Actual bills can vary with the vendor, hardware and setup time. A free Mac reading still requires a Mac. Discount points show recorded bulk rates where available. On the price charts, moving from $1 to $2 covers the same distance as moving from $5 to $10.</p></details>
-      <details class="methods-item" open><summary>How the transcripts were checked</summary><p>Claude Opus 5.5 and Gemini 3.8 Flash drafted transcripts of the reading-room photographs. A person resolved differences and reviewed a sample of words the tools agreed on without seeing which reader supplied each version. Undetected errors may still favor the drafting tools.</p><p id="bias-note"></p></details>
+      <details class="methods-item" open><summary>How the transcripts were checked</summary><p>Claude Sonnet 5.5 and Gemini 3.8 Flash drafted transcripts of the reading-room photographs. A person resolved differences and reviewed a sample of words the tools agreed on without seeing which reader supplied each version. Undetected errors may still favor the drafting tools.</p><p id="bias-note"></p></details>
       <details class="methods-item" open><summary>Pages shared with CHURRO-DS</summary><p id="overlap-note"></p><p>Transcription conventions, scripts and document types vary between collections. Compare readers on the same pages using the same scoring rules.</p></details>
-      <details class="methods-item" open><summary>Coverage and privacy</summary><p>The page publishes aggregate results only. It includes zero archival images and zero raw document text. Results on the photographs, the two archival boxes and one person’s handwriting reflect the material used in each test.</p></details>
+      <details class="methods-item" open><summary>Coverage and privacy</summary><p>The page publishes aggregate results and a small number of public benchmark sample pages. Bundled scans and text appear only when the source licence permits them; otherwise the viewer links directly to the archive. Private library material is never included.</p></details>
     </div>
     <div class="endmark"><span>ArchiveOCRBench</span><a href="#top">Back to top ↑</a></div>
   </div>
@@ -495,7 +530,7 @@ const node = (tag, text, className) => {
   if (className) element.className = className;
   return element;
 };
-const tableUI = (columns, rows, {className = "", label = "Results", sort, onSort, divider} = {}) => {
+const tableUI = (columns, rows, {className = "", label = "Results", sort, onSort, divider, expand} = {}) => {
   const scroll = node("div", null, "scroll " + className);
   scroll.tabIndex = 0;
   scroll.setAttribute("role", "region");
@@ -533,6 +568,25 @@ const tableUI = (columns, rows, {className = "", label = "Results", sort, onSort
       if (cell.firstChild?.dataset?.score) cell.style.setProperty("--score", cell.firstChild.dataset.score);
       tr.append(cell);
     });
+    const toggle = tr.querySelector(".we-detail-toggle");
+    if (toggle && expand) {
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", () => {
+        const detail = tr.nextElementSibling;
+        const open = detail && !detail.hidden;
+        if (detail) detail.hidden = open;
+        toggle.setAttribute("aria-expanded", String(!open));
+        toggle.textContent = open ? "Details ▸" : "Details ▾";
+      });
+    }
+    if (expand) {
+      const detail = body.insertRow();
+      detail.className = "we-detail-row";
+      detail.hidden = true;
+      const cell = detail.insertCell();
+      cell.colSpan = columns.length;
+      cell.append(expand(row));
+    }
   });
   if (!rows.length) {
     const cell = body.insertRow().insertCell();
@@ -752,20 +806,38 @@ const weVerdictLabel = {
   local_ready: "Local ready",
   cloud_leads: "Cloud leads",
   awaiting_local: "Awaiting local",
-  both_struggle: "Best measured below 75%",
+  both_struggle: "Poor or worse",
   gap: "Open gap",
   frozen_unscored: "Awaiting scores",
 };
 function weScoreColor(nes) {
   if (nes >= 92) return "#1a7ab8";
   if (nes >= 85) return "#56b3e6";
-  if (nes >= 75) return "#d49b38";
-  return "#ce4f25";
+  if (nes >= 75) return "#e0b04b";
+  if (nes >= 50) return "#d96b38";
+  if (nes >= 25) return "#a82c1d";
+  return "#5c1620";
+}
+function weScoreBand(nes) {
+  if (nes == null) return null;
+  if (nes >= 92) return {id: "strong", label: "Strong"};
+  if (nes >= 85) return {id: "good", label: "Good"};
+  if (nes >= 75) return {id: "inadequate", label: "Inadequate"};
+  if (nes >= 50) return {id: "poor", label: "Poor"};
+  if (nes >= 25) return {id: "very-poor", label: "Very poor"};
+  return {id: "non-functional", label: "Non-functional"};
+}
+function weBestScore(item) {
+  return Math.max(item.best_cloud?.nes ?? -1, item.best_local?.nes ?? -1);
+}
+function weBandClass(item) {
+  const band = weScoreBand(weBestScore(item));
+  return band ? "band-" + band.id : "band-none";
 }
 function weGapColor(gap) {
   if (gap <= 5) return "#1a7ab8";
-  if (gap <= 15) return "#d49b38";
-  return "#ce4f25";
+  if (gap <= 15) return "#e0b04b";
+  return "#d96b38";
 }
 function wePlacementLabel(item) {
   const prefix = {
@@ -1001,11 +1073,10 @@ function syncMapZoom(skipLabels = false) {
     }
     el.style.strokeWidth = ((el.classList.contains("we-selected") ? 2.6 : 1.1) * sc).toFixed(2);
   }
-  const bIn = get("we-zoom-in"), bOut = get("we-zoom-out"), bRst = get("we-zoom-reset"), lvl = get("we-zoom-lvl");
+  const bIn = get("we-zoom-in"), bOut = get("we-zoom-out"), bRst = get("we-zoom-reset");
   if (bIn) bIn.disabled = weZoom.zoom >= 35.99;
   if (bOut) bOut.disabled = weZoom.zoom <= 1.001;
   if (bRst) bRst.disabled = weZoom.zoom <= 1.001;
-  if (lvl) lvl.textContent = weZoom.zoom.toFixed(1) + "×";
   if (!skipLabels) syncZoomLabels(svg);
 }
 
@@ -1253,18 +1324,20 @@ function renderWorldMap() {
     legendHost.replaceChildren();
     const entries = weMetric === "gap" ? [
       ["#1a7ab8", "Local within 5 pts of cloud (or ahead)"],
-      ["#d49b38", "Cloud ahead by 5–15 pts"],
-      ["#ce4f25", "Cloud ahead by >15 pts"],
+      ["#e0b04b", "Cloud ahead by 5–15 pts"],
+      ["#d96b38", "Cloud ahead by >15 pts"],
       ["transparent", "Hollow dashed: awaiting local sweep / sample"],
     ] : weMetric === "coverage" ? [
       ["#1a7ab8", "Frozen 895 baseline stratum"],
       ["#56b3e6", "Public extension stratum"],
       ["transparent", "Hollow dashed: awaiting sample"],
     ] : [
-      ["#1a7ab8", "≥92% NES (near-ready)"],
-      ["#56b3e6", "85–92% NES (strong)"],
-      ["#d49b38", "75–85% NES (usable with review)"],
-      ["#ce4f25", "<75% NES (still hard)"],
+      ["#1a7ab8", "≥92% NES (strong)"],
+      ["#56b3e6", "85–92% NES (good)"],
+      ["#e0b04b", "75–85% NES (inadequate)"],
+      ["#d96b38", "50–75% NES (poor)"],
+      ["#a82c1d", "25–50% NES (very poor)"],
+      ["#5c1620", "0–25% NES (non-functional)"],
       ["transparent", weMetric === "local" ? "Hollow dashed: awaiting local sweep" : "Hollow dashed: awaiting scores / sample"],
     ];
     for (const [bg, text] of entries) {
@@ -1370,6 +1443,93 @@ function syncCollectionTablesWithSelection() {
   }
 }
 
+let sampleState = {payload: null, item: null, model: 0, view: "side"};
+function sampleTokens(text) { return String(text || "").match(/\s+|[^\s]+/g) || []; }
+function sampleDiff(reference, machine) {
+  const left = sampleTokens(reference), right = sampleTokens(machine), parts = [];
+  let i = 0, j = 0, additions = 0, deletions = 0, substitutions = 0;
+  const add = (tag, text, className) => { const mark = node(tag, text, className); parts.push(mark); };
+  while (i < left.length || j < right.length) {
+    if (left[i] === right[j]) { if (left[i]) parts.push(document.createTextNode(left[i])); i++; j++; continue; }
+    if (left[i + 1] === right[j]) { add("mark", left[i], "diff-del"); deletions++; i++; continue; }
+    if (left[i] === right[j + 1]) { add("mark", right[j], "diff-add"); additions++; j++; continue; }
+    if (left[i] || right[j]) {
+      if (left[i]) { add("mark", left[i], "diff-del"); deletions++; i++; }
+      if (right[j]) { add("mark", right[j], "diff-add"); additions++; j++; }
+      substitutions++;
+    }
+  }
+  return {parts, additions, deletions, substitutions};
+}
+function renderSample() {
+  const payload = sampleState.payload, item = sampleState.item;
+  const content = get("sample-content");
+  if (!payload || !content) return;
+  content.replaceChildren();
+  get("sample-title").textContent = `${payload.stratum} · Sample page`;
+  get("sample-meta").textContent = `${payload.page_id || "Public benchmark page"} · ${payload.title || ""}`;
+  const controls = node("div", null, "sample-controls");
+  const modelButtons = (payload.models || []).map((model, index) => {
+    const button = node("button", model.name); button.type = "button"; button.setAttribute("aria-selected", String(index === sampleState.model));
+    button.addEventListener("click", () => { sampleState.model = index; renderSample(); }); return button;
+  });
+  modelButtons.forEach(button => controls.append(button));
+  const side = node("button", "Side-by-side"); side.type = "button"; side.setAttribute("aria-selected", String(sampleState.view === "side"));
+  side.addEventListener("click", () => { sampleState.view = "side"; renderSample(); });
+  const errors = node("button", "Highlighted errors"); errors.type = "button"; errors.setAttribute("aria-selected", String(sampleState.view === "diff"));
+  errors.addEventListener("click", () => { sampleState.view = "diff"; renderSample(); });
+  controls.append(side, errors); content.append(controls);
+  const layout = node("div", null, "sample-layout");
+  const figure = node("figure", null, "sample-scan");
+  const image = payload.original?.image;
+  if (image) {
+    const img = document.createElement("img"); img.src = image; img.alt = `Original scan for ${payload.page_id || payload.stratum}`; figure.append(img);
+  } else {
+    figure.append(node("p", "The scan is not bundled for redistribution.", "note"));
+  }
+  const source = payload.original?.source_url || (item?.source_links || [])[0]?.url;
+  if (source) { const link = node("a", "Open original scan at source archive ↗"); link.href = source; link.target = "_blank"; link.rel = "noreferrer noopener"; figure.append(link); }
+  if (payload.original?.licence) figure.append(node("figcaption", `Licence / attribution: ${payload.original.licence}`));
+  layout.append(figure);
+  const textArea = node("div");
+  const model = payload.models?.[sampleState.model] || payload.models?.[0];
+  const ref = payload.reference?.text || "", machine = model?.text || "";
+  const boxes = node("div", null, "sample-text-grid");
+  if (sampleState.view === "side") {
+    const refBox = node("div", null, "sample-text-box"); refBox.append(node("h4", "Reference transcription"), node("div", ref));
+    const machineBox = node("div", null, "sample-text-box"); machineBox.append(node("h4", `${model?.name || "Machine transcription"} · ${number(model?.nes, 1)}% NES`), node("div", machine));
+    boxes.append(refBox, machineBox); textArea.append(boxes);
+  } else {
+    const diff = sampleDiff(ref, machine);
+    const diffBox = node("div", null, "sample-text-box"); diffBox.append(node("h4", `${model?.name || "Machine transcription"} · highlighted against reference`), ...diff.parts);
+    const summary = node("p", `${diff.substitutions} substitutions · ${diff.additions} insertions · ${diff.deletions} deletions · page NES ${number(model?.nes, 1)}%. Red text is present in the reference but absent from the machine reading; green text is machine-added.` , "sample-summary");
+    textArea.append(diffBox, summary);
+  }
+  layout.append(textArea); content.append(layout);
+}
+async function openSample(item) {
+  const dialog = get("sample-dialog"), status = get("sample-status");
+  sampleState = {payload: null, item, model: 0, view: "side"};
+  status.textContent = "Loading public benchmark sample…";
+  if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+  try {
+    const response = await fetch(item.sample_url || `samples/${item.id}.json`, {cache: "no-store"});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    sampleState.payload = await response.json();
+    status.textContent = "Public benchmark sample. Choose a reader and comparison view.";
+    renderSample();
+  } catch (error) {
+    const source = (item.source_links || [])[0]?.url;
+    status.textContent = location.protocol === "file:"
+      ? "Sample data needs a local HTTP server when this page is opened as file://. You can still open the original archive below."
+      : "This sample could not be loaded. You can still open the original archive below.";
+    const content = get("sample-content"); content.replaceChildren();
+    if (source) { const link = node("a", "Open original scan at source archive ↗"); link.href = source; link.target = "_blank"; link.rel = "noreferrer noopener"; content.append(link); }
+  }
+}
+get("sample-close")?.addEventListener("click", () => get("sample-dialog")?.close());
+get("sample-dialog")?.addEventListener("click", event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+
 function renderWorldEra() {
   if (!worldEra) return;
   renderWorldMap();
@@ -1437,7 +1597,7 @@ function renderWorldEra() {
         for (const item of matched) {
           const top = item.best_cloud || item.best_local;
           const scoreTxt = item.status === "gap" ? "gap" : (top ? `${top.nes.toFixed(0)}%` : `${item.pages}p`);
-          const btn = node("button", `${item.id} · ${scoreTxt}`, "we-badge " + item.verdict);
+          const btn = node("button", `${item.id} · ${scoreTxt}`, "we-badge " + item.verdict + " " + weBandClass(item));
           btn.type = "button";
           btn.dataset.stratum = item.id;
           btn.title = `${item.id} [${item.medium_label}]: ${item.languages} (${item.script}) — ${item.kind}`;
@@ -1460,6 +1620,7 @@ function renderWorldEra() {
     if (weStatus === "captured" && item.status === "gap") return false;
     if (weStatus === "gap" && item.status !== "gap") return false;
     if (["local_ready", "cloud_leads", "both_struggle"].includes(weStatus) && item.verdict !== weStatus) return false;
+    if (weStatus.startsWith("band_") && weBandClass(item) !== weStatus.replace("_", "-")) return false;
     return true;
   });
   const countEl = get("world-era-count");
@@ -1470,9 +1631,7 @@ function renderWorldEra() {
   }
   const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
   const rowDetails = row => {
-    const details = node("details", null, "we-row-details");
-    details.append(node("summary", "Details"));
-    const body = node("div", null, "we-row-evidence");
+    const body = node("div", null, "we-detail-panel");
     const placement = row.place_precision ? `${row.place_precision.replaceAll("_", " ")} · ` : "";
     body.append(node("p", `${row.place}. ${placement}${row.place_basis}`));
     body.append(node("p", `Coordinates: ${row.lat.toFixed(4)}, ${row.lon.toFixed(4)} · Cohort: ${row.corpus === "frozen_895" ? "Frozen 895" : "Extension"}${row.parent_stratum ? ` · Parent stratum: ${row.parent_stratum}` : ""}`));
@@ -1483,8 +1642,25 @@ function renderWorldEra() {
       p.append(document.createTextNode(scores?.length ? scores.map(score => `${score.reader} ${score.nes.toFixed(1)}%${score.scope === "parent_stratum" ? " (parent aggregate)" : ""}`).join(" · ") : "No scored reader"));
       body.append(p);
     }
-    details.append(body);
-    return details;
+    if (row.source_links?.length) {
+      const source = node("p");
+      source.append(node("strong", "Original sources: "));
+      const links = node("span", null, "we-source-links");
+      row.source_links.forEach(link => {
+        const anchor = node("a", link.label || "Original archive / source ↗");
+        anchor.href = link.url; anchor.target = "_blank"; anchor.rel = "noreferrer noopener";
+        links.append(anchor);
+      });
+      source.append(links); body.append(source);
+    }
+    if (row.licences?.length) body.append(node("p", `Licence / attribution: ${row.licences.join(" · ")}`));
+    if (row.has_sample) {
+      const compare = node("button", "Compare sample page", "button we-sample-button");
+      compare.type = "button"; compare.dataset.sampleId = row.id;
+      compare.addEventListener("click", () => openSample(row));
+      body.append(compare);
+    }
+    return body;
   };
   const columns = [
     ["Stratum", row => row.id, false, "id"],
@@ -1497,8 +1673,8 @@ function renderWorldEra() {
     ["Best cloud", row => fmtPick(row.best_cloud), false, "best_cloud"],
     ["Best local", row => fmtPick(row.best_local), false, "best_local"],
     ["Gap", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true, "cloud_local_gap"],
-    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict), false, "verdict"],
-    ["Details", row => rowDetails(row), false, "details"],
+    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict + " " + weBandClass(row)), false, "verdict"],
+    ["Details", row => { const button = node("button", "Details ▸", "we-detail-toggle"); button.type = "button"; return button; }, false, "details"],
   ];
   const sortValue = (row, key) => {
     if (key === "best_cloud") return row.best_cloud?.nes ?? null;
@@ -1516,6 +1692,7 @@ function renderWorldEra() {
   });
   showTable("world-era-table", columns, sorted, {
     label: "Global scripts, eras, and media performance comparison", sort: weSort,
+    expand: row => rowDetails(row),
     onSort: key => { weSort = {key, direction: weSort.key === key && weSort.direction === "ascending" ? "descending" : "ascending"}; renderWorldEra(); },
   });
 }

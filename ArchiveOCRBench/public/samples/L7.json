@@ -1,0 +1,36 @@
+{
+ "schema_version": 1,
+ "stratum": "L7",
+ "page_id": "U-17_0333_r",
+ "title": "U-17_0333",
+ "original": {
+  "image": "samples/img/L7.jpg",
+  "source_url": "https://zenodo.org/records/5179361",
+  "licence": "CC-BY-4.0",
+  "attribution": "CC-BY-4.0"
+ },
+ "reference": {
+  "text": "Allen den, die disen brief sehent odˀ hoͤrent lesen, kùnd un̄ vˀgih ich, Uͦlr₎ Schulth̄, undˀ\nvogt ze Baden, das ich enpfangen han von den erwirdign̄, gaistlichn̄ frowen, ✳ der\nebtissenē un̄ dem convent ze Kùngsvelt, Sant Claren ordens, ✳ un̄ si mir un̄ minē\nerbn̄ recht un̄ redlich ze ainē rechtē erbn̄ ir hus ze Lentzburg, das gelegn̄ ist\nzwischent Welti von Scherentz ze ainˀ siten, un̄ zuͦ der andrē siten Ruͦtzman von\nBottenwile, umb drithalb pfunt Zovingˀ mùntz, die des jares geng un̄ gebe sint,\ndie ich odˀ min erbn̄ den vorgn̄tē frôwen sol wˀen uff sant Martis tag. ✳ wa ich odˀ\nmin erbn̄ das guͦt nit wˀten uff den vorgn̄ten tag den erwirdign̄, gaistlichn̄\nfroͧwē ze Kùngsvelt odˀ ir nachkomē, so sol ir amptmā lign̄ bi vailem guͦt uff min\nodˀ minˀ erbn̄ schadn̄. mit solichn̄ gedingn̄, wˀi, das das hus ab brūni, da vor got si, so sol\nich odˀ min erbn̄ den vorgn̄ten frôwen ir hus widˀ machn̄ in allen weg, als es jetz\ngemachet ist, ân dˀ vorgn̄tē frowē schadn̄, ân all gewˀd. wa ich odˀ min erbn̄ des\nnit tettint, so mugent die erwirdign̄, gaistlichn̄ frowen odˀ ir amptlùt wol mir odˀ\nminē erbn̄ guͦt vasen un̄ an griffen, es si indˀt hus odˀ ussrent hus, untz das ich odˀ min\nerbn̄ den vorgn̄tē frôwen ir hus widˀ gemachn̄ ân all gevˀd, als es och jetz gemachet\nun̄ volbraht ist. ✳ und des ze ainē waren, stetten urkùnd un̄ ewigˀ gezùgsami\naller vor geschribnˀ ding, so hân ich gebetten die erbˀn, wolbeschaidē den schulth̄ un̄\nden rât ze Lentzburg, das si ir stat insigel henkent an disen brief fùr mich un̄ min\nerbn̄. wir, die burgˀ ze Lentzburg, vˀjaͤhen offenlich, das wir durch baͤtt willē des\nerbˀn, wolbeschaides Uͦlr₎ Schulth̄, undˀ vogt ze Baden, un̄ sinˀ erbn̄ habin unsˀ stat\ninsigel gehenkt an disen brief, ✳ der gebn̄ wart ze Lentzburg in dem jar, do mā zalt\nvon gottes geburt tusent drùhundˀt jar, dar nach in dem sechs un̄ sechtzigosten\njar, an dem ain un̄ zwainzigosten tag mertzen."
+ },
+ "models": [
+  {
+   "id": "gemini3.8-flash",
+   "name": "Gemini 3.8 Flash",
+   "nes": 81.43,
+   "text": "Allen den die disen brief sehent od hörent lesen künd tun ich v̊lrich schultes vnd\nvogt ze Baden das ich enpfangen han von den Erwirdigen gaistlichen frowen der\nEbtissenn vn dem Convent ze Küngsvelt sant Claren ordens vn fienen vn mine\nerbn recht vn redlich ze aine rechte erbi in hus ze lenczburg das gelegen ist\nzwischent walti von scharnz ze aine siten vn zu der andre siten Půzman von\nBortenwile vmb drithalb pfunt zorich dunnz die ich iares geng vm gebe fúr\ndie ich od min erbn den vorgnnt frowen sol wen vff sant Martins tag. Wa ich od\nmin erbn das gůt nit weren vff den dorgnnten tag den Erwirdign Gaistlichn\nfrowē ze Kúngsvelt od ir nachkome so sol ir Amptmā ligen bi vnserm gůt vff min\nod min erbn schadn mit solichn gedingn wj das das hus Ab bruni da vor got si so sol\nich od min erbn den vorgnten frowen ir hus wid' machn in Allen weg Als es ietz\ngemachet ist an ir vorgnntz frowē schadn An all gevd Wa ich od min erbn des\nnit tetint so mugent die erwirdign gaistlichn frowen od ir amptlút wolmin od\nmine erbn gůt välen vn angriffen es si mitt hus od vssrent hus vntz das ich od min\nerbn den vorgnntz frowen ir hus wid' gemachn an all gevd Als es och ietz gemachet\nvn vollendet ist. Vnd des ze aine wärem starken vrkúnd vn ewig gezugknus\nAller vor geschribn ding so han ich gebetten die erbn wolbeschaidē den schultes vn\nden rät ze lenczburg das si ir statt Insigel henkent An disen brief fúr mich vn min\nerbn Vñ die burg ze lenczburg veriehen offenlich das wir durch bäte wille des\nErbeñ wolbeschaidet v̊lri schultes vnd vogt ze Baden vn sin erbn habin vns' statt\nInsigel gehenkt an disen brief. Der gebn wart ze lenczburg in dem iar do mā zalte\nvon gottes geburt tusent dri hundt drt iar nach in dem sechs vn sechczigosten\nIar An dem dri vn zwentzigosten tag Hértzen"
+  },
+  {
+   "id": "qwen3-vl-235b",
+   "name": "Qwen3-VL 235B",
+   "nes": 69.55,
+   "text": "Allen den die oßen brief fefent od hören- lafen künd am vork ich eßl schuldt und\nvogt ge ubaden das idt empfangen han von den erwirdigen gästlichen frowen der\nebnene am dem convent ze bingvelt samr fläten ordens an f mir vn mine\nerbn recht vn grelich ze ame recht erbin ir hus ge lengbing das gelegt ist\nzwischen auch von scherenz ze am firen vn zu der andrz firen pugman von\nhortenwile umb durchab ahm- gowing aum die des 1426 gang vn gebe mir\ndie idt oßmm erbn den vorgntz frowen fol wden off samr ahnab rag. Ova ich oß\nmin erbn das gir mir wren off den vorgniten rag den erwirdigen gästlichen\nfrowe ze bingvelt odn- machtpome fo fil n- ampmd ligt bi vanken gir off min\noßmm erbn schadn mir schadn gedingen vn das das hus ab brinn da vor-gor h fo fol\nich oßmm erbn den vorgniten frowen ir hus vnd macht in allen weg ats es ver\ngemacher st an 9 dor-gntz frowe fagan an all gewd wa idt oß min erbn des\nmir restnir fo mugenir die erwir-dign gästlichen frowen odn amptlir wolmir oß\nimme erbn gir vaten vn angrifen es h midt hus odn vhanr hus ona das ich oßmin\nerbn den vorgnte frowen ir hus vnd gemacht an all gewd ats es och ver gemachter\nvn wolh-ther ir. vnd des ge ame waren fterten verbünd vn ewig gequiglenn\naller vor gefchuld dmsg fo han ich geberten die erbn wollechande den schuldt vn\nden car ge lengburg das h ir hir anfget hantzn- an disen brief für-mich vn min\nerbn wir die oußf ge lengburg vifchen offenlich das wir durch bätt-aville des\nerbn wolbestandes eßl schuldt vnd vogt ge baden vn fm erbn hän vn f stin\nanliget gehorbt an disen brief. Der gebn wahr ge lengburg in dem jhr 90 ma gäbe\nvon gottes gebnur rufent dni hundt ihr ver- mach vn dem recht vn sachzigosten\njar an dem im vn zwainzigosten tag Aergen"
+  }
+ ],
+ "page_nes": 81.43,
+ "source_links": [
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://zenodo.org/records/5179361"
+  }
+ ]
+}

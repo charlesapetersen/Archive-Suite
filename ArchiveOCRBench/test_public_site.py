@@ -105,7 +105,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "language": "Japanese", "script": "Japanese", "era": "19th century",
              "kind": "print", "pages": 12},
         ])
-        self.assertIn("hidden", self.collections_parsed.by_id["extension-coverage"][1])
+        self.assertNotIn("extension-coverage", self.collections_html)
 
     def test_extension_scores_export_only_summary_figures(self):
         public = {"strata": {}, "extension_scores": [
@@ -117,7 +117,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
              "nes": 0.0029, "chars_read": 61, "truth_chars": 15347, "terms_found": 0, "terms": 4},
         ])
-        self.assertIn("hidden", self.collections_parsed.by_id["extension-scores"][1])
+        self.assertNotIn("extension-scores", self.collections_html)
 
     def test_canonical_routes_and_exact_chart_scores_and_prices(self):
         prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
@@ -218,7 +218,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_080)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_975)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_970)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -439,8 +439,7 @@ class PublicPageTests(unittest.TestCase):
         for item in (thai, estrangelo, javanese, gazette, buenos_aires, parish, ajami,
                      indonesian, gujarati, ethiopic, yiddish):
             with self.subTest(stratum=item["id"]):
-                scores = [row for row in extension_scores
-                          if row["stratum"] == item["id"] and "subscription" in row["reader"].lower()]
+                scores = [row for row in extension_scores if row["stratum"] == item["id"]]
                 sol = next(row for row in scores if "GPT-6.2 Sol" in row["reader"])
                 hydrogen = next(row for row in scores if "Gemini 4 Hydrogen" in row["reader"])
                 self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
@@ -649,7 +648,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((wolof_score["pages"], wolof_score["setting"]),
                          (40, "Wolof Ajami manuscript prompt, low effort"))
         self.assertEqual(wolof["best_cloud"]["nes"], round(100 * wolof_score["nes"], 2))
-        self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
+        self.assertIn('both_struggle: "Poor or worse"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)
@@ -697,9 +696,9 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn("fifteen frozen historical collections", self.collections_html)
         self.assertNotIn("top 15 collections", self.collections_html.lower())
         self.assertIn("Cartographic &amp; provenance notes", self.global_html)
-        self.assertIn(".we-row-details", self.global_html)
-        self.assertIn('node("details", null, "we-row-details")', self.global_html)
-        self.assertIn('details.append(node("summary", "Details"))', self.global_html)
+        self.assertIn(".we-detail-row", self.global_html)
+        self.assertIn('node("button", "Details ▸", "we-detail-toggle")', self.global_html)
+        self.assertIn("cell.colSpan = columns.length", self.global_html)
         self.assertNotIn("Basis:", self.global_html)
         self.assertIn('"score_details"', self.global_html)
 
@@ -712,16 +711,54 @@ class PublicPageTests(unittest.TestCase):
 
     def test_split_strata_keep_frozen_totals_and_audited_scope(self):
         items = {row["id"]: row for row in self.global_public["public_corpus"]["world_era"]["items"]}
-        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L3b": 2, "L5a": 51, "L5b": 26,
-                    "L5c": 3, "E2a": 20, "E2b": 20, "E4a": 20, "E4b": 20}
+        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26,
+                    "E2a": 20, "E2b": 20, "E4a": 20, "E4b": 20}
         self.assertEqual({key: items[key]["pages"] for key in expected}, expected)
         self.assertFalse(set(expected) & {"L2", "L3", "L5", "E2", "E4"})
+        self.assertNotIn("L3b", items)
+        self.assertNotIn("L5c", items)
         for sid in expected:
             self.assertEqual(items[sid]["parent_stratum"], sid[:2])
             self.assertTrue(items[sid]["place"])
             self.assertTrue(items[sid]["place_basis"])
             self.assertIn("score_scope", items[sid])
             self.assertIn("score_details", items[sid])
+
+    def test_global_six_band_scale_sources_and_samples(self):
+        page = self.global_html
+        for label, color in (
+            ("Strong", "#1a7ab8"), ("Good", "#56b3e6"), ("Inadequate", "#e0b04b"),
+            ("Poor", "#d96b38"), ("Very poor", "#a82c1d"), ("Non-functional", "#5c1620"),
+        ):
+            self.assertIn(label, page)
+            self.assertIn(color, page)
+        self.assertNotIn("we-zoom-lvl", page)
+        self.assertIn('.we-locus-label.hover { fill: var(--ink); stroke: var(--bg); }', page)
+        self.assertIn('.we-locus-leader.hover { stroke: var(--orange); }', page)
+        self.assertNotIn('fill: var(--orange); stroke: var(--orange)', page)
+        items = self.global_public["public_corpus"]["world_era"]["items"]
+        self.assertTrue(all(row["source_links"] for row in items))
+        self.assertTrue(all(link["url"].startswith(("http://", "https://"))
+                        for row in items for link in row["source_links"]))
+        sample_ids = {row["id"] for row in items if row["has_sample"]}
+        self.assertGreaterEqual(len(sample_ids), 5)
+        for sid in sample_ids:
+            payload = json.loads((HERE / "public" / "samples" / f"{sid}.json").read_text())
+            self.assertEqual(payload["schema_version"], 1)
+            self.assertEqual(payload["stratum"], sid)
+            self.assertTrue(payload["reference"]["text"])
+            self.assertTrue(payload["models"])
+            self.assertTrue(all("nes" in model and model["text"] for model in payload["models"]))
+
+    def test_collections_visual_parity_and_no_global_extension_tables(self):
+        self.assertIn('.skip{position:fixed', self.collections_html)
+        self.assertIn('.tabs{display:flex', self.collections_html)
+        self.assertIn('class="tabs"', self.collections_html)
+        self.assertIn('score-high', self.collections_html)
+        self.assertIn('score-mid', self.collections_html)
+        self.assertIn('score-low', self.collections_html)
+        self.assertNotIn('id="extension-coverage"', self.collections_html)
+        self.assertNotIn('id="extension-scores"', self.collections_html)
 
     def test_new_model_flows_through_without_allowlist(self):
         original = copy.deepcopy(self.internal)
@@ -755,7 +792,7 @@ class PublicPageTests(unittest.TestCase):
         hosted = [row for row in self.internal["ocr_scorers"]["public895"]
                   if row["family"] == "gateway" and row["n"] == corpus["pages"]]
         hydrogen = self.internal["ocr_scorers"]["hydrogen_public"]
-        subscription = [row for row in corpus["open_sweep"] if "Antigravity subscription" in row["name"]]
+        subscription = [row for row in corpus["open_sweep"] if row["name"] == "Gemini 4 Hydrogen"]
         self.assertEqual(len(subscription), 1)
         self.assertEqual((subscription[0]["nes"], subscription[0]["pages"], subscription[0]["answered"]),
                          (hydrogen["strict_nes"], 895, 891))
@@ -763,7 +800,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"], hydrogen["paired_vs_38_on_440"])
         self.assertEqual(corpus["hydrogen"]["paired_vs_38_on_440"]["n"], 418)
         full_sol = self.internal["gpt_subscription_ocr_full"]["public"]
-        sol_rows = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6.2 Sol (low)"]
+        sol_rows = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6.2 Sol"]
         self.assertEqual(len(sol_rows), 1)
         self.assertEqual((sol_rows[0]["nes"], sol_rows[0]["pages"], sol_rows[0]["answered"]),
                          (full_sol["routes"]["gpt"]["strict_nes"], 895, 895))
@@ -771,7 +808,7 @@ class PublicPageTests(unittest.TestCase):
             key: row["routes"]["gpt"]["strict_nes"] for key, row in full_sol["strata"].items()
         })
         full_luna = self.internal["gpt_luna_ocr"]["sets"]["895"]
-        luna, = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6 Luna (low)"]
+        luna, = [row for row in corpus["open_sweep"] if row["name"] == "GPT-6 Luna"]
         stats = full_luna["routes"]["gpt"]
         self.assertEqual((luna["nes"], luna["pages"], luna["answered"]),
                          (stats["strict_nes"], 895, stats["answered"]))
@@ -832,6 +869,13 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(public_export.sanitize_machine("four NVIDIA L40S, Stanford FarmShare"), "4x NVIDIA L40S")
         self.assertEqual(public_export.sanitize_machine("Apple M3 Pro, 18 GB"), "Apple Silicon Mac (M3 Pro, 18 GB)")
         self.assertEqual(public_export.sanitize_text("A W53.example report"), "A report")
+        for internal, public in (
+            ("Gemini 4 Hydrogen (Low, Antigravity subscription)", "Gemini 4 Hydrogen"),
+            ("GPT-6.2 Sol (subscription, low effort)", "GPT-6.2 Sol"),
+            ("Reader via Antigravity CLI at $0 in API charges Wave 2", "Reader"),
+        ):
+            with self.subTest(internal=internal):
+                self.assertEqual(public_export.sanitize_route_name(internal), public)
 
     def test_json_script_boundary_and_privacy_failure(self):
         template = '<script id="public-data" type="application/json">__DATA__</script>'

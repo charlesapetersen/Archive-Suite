@@ -1,0 +1,40 @@
+{
+ "schema_version": 1,
+ "stratum": "L6",
+ "page_id": "HufelandOtto/hufeland_otto_kosmos_vortraege_1829_Seite_26",
+ "title": "HufelandOtto",
+ "original": {
+  "image": "samples/img/L6.jpg",
+  "source_url": "https://zenodo.org/records/17252677",
+  "licence": "CC-BY-4.0",
+  "attribution": "CC-BY-4.0"
+ },
+ "reference": {
+  "text": "Fussen der uns bekannten Rinde auf den Durchmesser der Erdmasse\n1720 Meilen zu 23000' machen müssen!\nMan glaubte früher, annehmen zu dürfen, daß Licht und Organismus in\nder engsten Verbindung stehen, daß Licht zur Hervorbringung eines je-\nden organischen Lebens erforderlich sei. Lavoisier erklärte daher durch\ndie Behauptung, daß Feuer die organischen Stoffe hervorrufe, auf eine\ngeistreiche Weise die alten scythischen Mythen und die Fabel vom\nPrometheus. - So unläugbar nun aber der Einfluß des Sonnenlichts auf\ndie ganze Organisation ist, so hat man sich doch in der neusten Zeit\nüberzeugt, daß auch ohne Licht ein organisches Dasein statt finden kañ:\nein Gegenstand, mit dem ich mich seit meiner frühesten Jugend beschäf-\ntigt habe. - In den tiefsten Bergwerken, selbst in solchen, welche ohne\nZimmerung fortgeführt werden, finden wir unterirdische Pflanzen\nvegetirend u grüne Keime, selbst phosphorescirend, in Luft-Arten, (Koh-\nlen- und Wasserstoff-Gas) die der Vegetation nicht günstig sind. Beim\nSprengen unterirdischer uneröffneter Höhlen, in die nie ein Lichtstrahl\ngedrungen war, hat man die Stalaktiten undmit Usneen, einem\nflechtenartigen Gebilde überzogen gefunden. - Auch in der Tiefe des\nMeeres, wo fast ebenso vollkommen, als die Bergwerken, jeder Licht-\nstrahl ausgeschlossen ist, existiren grünende Vegetabilien. Ienseit der\ncanarischen Inseln holte ich aus der Tiefe des atlantischen Meeres\n240' tief, h mit dem Senkblei einen vollkom̃en grünen Fucus hervor,\ndessen Blätter Aehnlichkeit mit dem Weinlaube haben. Diese Fucus-Arten,\nwelche in einer Tiefe von 6 bis 800' üppig vegetiren, dienen zur Bezeich-\nnung der Richtung der Meere. Von ihrem Standort losgerissen, schwimmen\nsie von einer Breite zur andern und bilden zusam̃engetrieben an der"
+ },
+ "models": [
+  {
+   "id": "gemini3.8-flash",
+   "name": "Gemini 3.8 Flash",
+   "nes": 95.52,
+   "text": "22\n\nführen der uns bekannten Rinde auf den Durchmesser der Erdmasse\n1720 Meilen zu 23000' machen müssen.\nMan glaubte früher, annehmen zu dürfen, daß Licht u Organismus in\nder engsten Verbindung stehn, daß Licht zur Hervorbringung eines je-\nden organischen Lebens erforderlich sei. Lavoisier erklärte daher durch\ndie Behauptung, daß Fäule die organischen Stoffe hervorrufe, auf eine\ngeistreiche Weise die alten ägyptischen Mythen und die Fabel vom\nPrometheus. – So unläugbar nun aber der Einfluß des Sonnenlichts auf\ndie ganze Organisation ist, so hat man sich doch in der neußten Zeit\nüberzeugt, daß auch ohne Licht ein organisches Dasein statt finden kan.\nein Gegenstand, mit dem ich mich seit meiner frühesten Jugend beschäf-\ntigt habe. – In den tiefsten Bergwerken, selbst in solchen, welche ohne\nZimmerung fortgeführt werden, finden wir unterirdische Pflanzen\nvegetirend u grünn sauer, selbst phosphorescirend, in Luftarten/Koh-\nlen-, und Wasserstoffgas/die der Vegetation nicht günstig sind. Beim\nSprengen unterirdischer uneröfneter Höhlen, in die nie ein Lichtstral\ngedrungen war, hat man die Stalaktiten mit Uhvann, einem\nflechtenartigen Gebilde überzogen gefunden. Auch in der Tiefe des\nMeeres, wo fast ebenso vollkommen, als in Bergwerken, jedes Licht-\nstral ausgeschlossen ist, existiren grünende Vegetabilien. Jenseit der\ncanarischen Inseln holte ich aus der Tiefe des atlantischen Meeres\n240' tief, [illegible] mit dem Senkblei einen vollkommen grünen Fucus hervor,\ndessen Blätter Aehnlichkeit mit dem Weinlaube haben. Diese FucusArten,\nwelche in einer Tiefe von 6 bis 300' üppig vegetiren, dienen zur Bezeich-\nnung der Kühlung der Meere. Von ihrem Standort losgerissen, schwimmen\nsie von einer Breite zur andern und bilden zusammengetrieben weite"
+  },
+  {
+   "id": "qwen3-vl-235b",
+   "name": "Qwen3-VL 235B",
+   "nes": 66.4,
+   "text": "Fügung der sich bekundenden Kräfte auf den Vierpunktplan der Erdmasse\n1720 Meilen zu 23000' machen müssen.\nMan glaubt früher, occupiren zu dürfen, daß Life & Organicismus in\nder äußern Verbindung stehe, daß Life zur Hervorbringung auch in\nden organischen Leben unentbehrlich sei. Lavoisier erklärte beharrlich\ndie Behauptung, daß früher ein organisches Stoffe hervorbringe, auf eine\ngrößernähe Schule die alten physikalischen Mythen und die Fabel vom\nPrometheus. — So unläugbar nun aber der Einfluß des Sonnenlichts auf\ndie ganze Organisation ist, so fast muss auf ihn in der äußern Zeit\nüberzeugt, daß man ohne Life nie organisches Organisiren kann.\nein Organismus, mit dem es nie feil nehmen sollte, denn zugrund\nliegt jene. — Zu den kürzern Organismen, selbst in solchen, welche ohne\nZusammenhang fortgeführt werden, finden wir mechanische Abläufen\nmagazinirt in grünen Pflanzen, selbst phlogistonbrinnend, in Eukalyptus,\nund Wurzelstoffe; in der Vegetation nicht günstig sind. Sein\nGewinn, mechanische hervorbringen sollen, in die ein ein Eukalyptus\ngebrauchen muss, daß man die Kalakilien mit übersäen, einen\nfließwärtsigen Gebildet hervorgehen gründen. Dies in der Tiefe des\nMeeres, wo fast kaum vollkommen, als in Organismen, jede Life\ndurch mitzugehören ist, epikurisch gewinnende Vegetabilien. Jaupits\nunwürdige Fische sollen es mit der Tiefe des atlantischen Meeres\n240' tief, mit dem Knoblauch einen vollkommen grünen Ficus form,\ndessen Blätter Anfänglichkeit mit dem Schmelzleibe haben. Viele Ficusblätter\nwollen in einem Tiefe von 6 bis 800' üppig magazinirt, können zur Vergrößerung\nder Bildung der Meere. Von ihnen Knoblauch lobyanisiren, zynischen\nfür man, einen Schritt zur reichen und leiden zur reichen vegetabilien milde"
+  }
+ ],
+ "page_nes": 95.52,
+ "source_links": [
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://zenodo.org/records/17252677"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://zenodo.org/records/835489"
+  }
+ ]
+}

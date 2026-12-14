@@ -1,0 +1,136 @@
+{
+ "schema_version": 1,
+ "stratum": "L5b",
+ "page_id": "foral_de_salvaterra_1475/5",
+ "title": "foral_de_salvaterra_1475",
+ "original": {
+  "image": "samples/img/L5b.jpg",
+  "source_url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_castreicao_1222/1.jpg",
+  "licence": "CC-BY-4.0 (HTR-United catalogue)",
+  "attribution": "CC-BY-4.0 (HTR-United catalogue)"
+ },
+ "reference": {
+  "text": "si uoluerint ee pct⁊ V mrs concilio. ¶ Concedo uobis ut detis mi p colecta\nde unaquaque domo una uice ĩ ano VI d et concedo uobis ut habeatis\nuestros locus cautatus ⁊ si aliquis pignorauerit uos ĩ uestis locis\npectet LX sl rancurosꝰ ⁊ septimã palacio ptor uel dominꝰ nõ sit\nĩ uozaria si aliquis habuerit pactum cum pretore uel cũ rico homine\nuel cum cõcilio si se uoluerit alcare ad meã curiam alcet e mãdo q nõ\nhabeatis alium dnm n me uel filium meum ⁊ nõ aliũ ni uolueritis uicinꝰ\nde Saluaterra nõ capiatr nec desonretr p calũpnia q faciat si haberit\np q sanet eam ul dederit suficientẽ fideiussorẽ termini aut q ub do\n⁊ concedo in ppetuũ suũt isti comodo incipit in serra de Palares et uadit\nad fluuium de elgia ⁊ qomodo intrat elgia ĩ Tagũ de inde qomo p uenã\nTagi usq ad uadum de Godiana ⁊ de inde qomo uenit de Tago p ualem\nde Godiana usq ad Cabeças Mesadas de Cima de execana de inde qomo\nuadit p Valem Longum ⁊ de inde qomo uadit ad castelum Bucatum ⁊ de inde\nqomo uenit p diuisiones ad tauulam de toula de inde qomo uenit ad Cabeçam\nde Morachi ⁊ de inde qomo uadit ad Morachel ⁊ de inde qomo uadit ad Serrã\nde Pallares. Facta carta apd Guardam II.ᵃ die Maii, e M.ᵃ CC.ᵃ LXVII.\nEgo Sanciꝰ Secundꝰ Dei gra Port rex qi hanc cartam iusi fieri eam\ncoram sub scptis ppriis manibꝰ roboraui ⁊ meo sigilo feci comuniri. Qi psẽtes\nfuerunt:\nEgo Dõnꝰ P. Iohais maiordomꝰ curie\nEgo Dõnꝰ Mtinꝰ Iohis signifer curie\nEgo Dõnꝰ Fenãdꝰ Fernãdi tenẽs Bragãcia\nEgo Dõnꝰ Rodicꝰ Sancii tenẽs a Dorio usq ad Limã\nEgo Dõnꝰ Apl Peti tenẽs Lamecũ ⁊ Viseũ\nEgo Dõnꝰ Egidii Valasqi tenẽs Sausã\nEgo Dõnꝰ Ponciꝰ Alfonsi tenẽs Bayã ⁊ Beyrã\nEgo Dõnꝰ Sueriꝰ Pelagii tenẽs Ripã Miini\nEgo Dõnꝰ Fernãdꝰ Iohis tenẽs Terrã de Sta M.\nꝯff .\nPetrꝰ Fnãdi Port.\nStephanꝰ Suerii filiꝰ doni Suerii Didadi\nPetrꝰ Suerii eiꝰ ffr\nPetrꝰ Martini supiudex Regi\nPetrꝰ Pelagii capellanꝰ dni Regis\nts ."
+ },
+ "models": [
+  {
+   "id": "gemini3.8-flash",
+   "name": "Gemini 3.8 Flash",
+   "nes": 57.63,
+   "text": "Si boluerint ee ptes e benyge. amslio qͦ comedo nobis ut dtisͥis prelata\nde unaquaque domo bua Gure tano by. d. Et amoiͥs nobiscut habiant\nnostros lore tantatus, si aliquys pignorauierit iue. Tuostis loric\n[illegible] [illegible] et qanouyosii [illegible] sytimā prilano ptor uel dinynis nostr\nTuozaria Si aliquys habuerit pactum cum pictore uel cu biro hoiiyne\nuel cum ociho si se coluerit alonze admon tuyrary alot Enrado p no\nhabietis alium, dum ig me uel filium moum ono alui si bolueritis broii\net silua terra no cariat nec destruyet pratuprya qͦ fuerat si balierit\nqͦ qͦ fuerit cum ut deducts suficiento fideiusserd Geriiyrij ant qͦ ut d\n[illegible] eriumis mrpetuu siuit isti termini fuerpt In fessa de pala poiiet cadyt\nad flumini de clera et quomodo intrat clyra ttages de inde qͦuis pbena\ntrgt ustq ad uadum [illegible] de godiana et de inde qͦuis benyt dectager pbalon [illegible]\nde crodriana ustq ad teberas mescadie detrima de oreariua de inde qͦuis\ncadit pbilay lonquy et de inde qͦuis cadit adorsteliuii buraturus et de inde\nqͦuis benyt p deppssionas ad tabulam depouila de inde qͦuis benyt ad calcones\nde azorache et de inde qͦuis cadit ad azorachiele et de inde qͦuis cadit ad feyti\nde pillaye et facti carter apd guariam .ij. die May .E. M. CC. Lxij.\nEgo pmoˢ pmudi Egm pest Rse qͦ haus cartam ueste fieri can\n[illegible] sub spione pprye manyby roborauy et meo feyello fici cõmuniij qͦ psest\nfuerunt\nEgo dnˢ .P. rotrang dgarordmͥi tunc\nEgo dnˢ .Petrˢ iolnis feyrij fez Capo\nEgo dnˢ fernadi fernaditenco lragodria\nEgo dnˢ Rodricy piuroy tenoe adrioi ustq ad lima\nEgo dnˢ ayll pet tenoe lanicens bestu\nEgo dnˢ egridy balaspj tenoe daupo\nEgo dnˢ yuonguil soust tenoe bauarielomͥ\nEgo dnˢ suerij pelagy tenoe ripa maiy\nEgo dnˢ fernadiy iolnis tenoe terra de ffierij\nPetrˢ fnuadi port\nStephanˢ suerij filegady suery dedede\nPetrˢ peery curtffy\nPetry martiny supprioris Regis\nPetrˢ pelagy capellang dny Regis\n[STAMP: DA TORRE DO TOMBO\nARQUIVO NACIONAL]"
+  },
+  {
+   "id": "qwen3-vl-235b",
+   "name": "Qwen3-VL 235B",
+   "nes": 30.6,
+   "text": "h. bolungit scritz. 6. mprz. ann. lio. 4. Conrado nobis at dng. in prelata\nd. bar. quaque domo bna. Gue. Tano bp. d. Et annuid subieat habens\nus. ho. o long. rantang. o h. aligay. o. pigno. pauri. p. one. T. ue. the lone.\npost. 2.70. A. 7. annuys. b. 2. f. phund. palano. 5. br. acl. d. mps. u. fit.\nFuzera. Diala. qu. habucit. pactum. rum. ph. toric. acl. tu. bre. honyre\nacl. rum. nralu. h. h. w. huryt. ala. re. ad. nute. m. p. ram. alat. E. mad. p. ro\nhabo. ris. alium. 3. my. y. me. acl. f. lum. mrum. one. alu. h. bolung. he. b. r. n.\nd. p. d. lus. my. ja. no. m. p. al. e. urd. f. oup. t. pr. t. u. p. y. a. p. f. anat. h. l. a. t. r. i. t.\np. f. anat. am. ut. d. d. y. p. f. u. f. a. c. u. d. h. d. m. p. r. id. G. e. n. y. y. a. u. f. q. ut. D.\nz. m. und. m. p. p. e. t. i. u. f. u. at. f. i. a. m. od. 1. m. p. t. 1. m. f. e. p. a. 2. p. ala. p. r. e. t. l. a. d. y.\nad. f. lum. m. d. d. e. r. a. i. p. u. e. d. m. y. at. d. r. a. H. a. g. e. d. u. d. q. u. p. b. e. u. d.\nt. a. g. i. u. f. f. ad. n. a. d. u. m. D. g. o. d. i. a. n. a. o. d. u. d. q. u. b. e. n. p. d. t. a. g. o. p. b. a. l. e. n.\nD. o. d. i. a. n. a. u. f. p. a. d. u. b. a. r. a. s. u. r. f. a. d. i. s. d. r. i. m. a. d. e. x. e. r. a. n. a. d. u. d. q. u. g.\nG. u. d. i. t. p. b. a. l. a. n. l. o. n. g. u. m. z. d. u. d. q. u. G. u. d. i. t. a. d. e. r. f. e. l. u. m. b. u. r. a. t. u. m. i. d. u. d.\nq. u. b. e. n. p. p. d. m. y. f. f. e. n. c. e. a. d. t. a. b. u. l. a. m. d. i. m. u. l. a. d. u. d. q. u. b. e. n. p. a. d. a. l. b. u. m.\nd. e. b. r. a. c. h. i. d. u. d. q. u. b. e. d. i. t. a. d. a. m. a. c. h. i. e. d. u. d. q. u. b. e. d. i. t. a. d. f. e. y. n.\nd. p. a. l. l. a. y. e. f. u. c. e. r. a. t. a. a. p. d. g. u. a. r. d. i. a. m. q. d. i. e. 1. m. a. y. E. 4. 5. E. L. b. i. j.\nE. g. e. p. u. d. p. r. u. d. 2. 1. y. n. p. a. t. R. e. f. h. a. n. t. e. n. t. a. m. u. f. h. f. e. r. i. e. n. e.\nm. p. r. a. f. u. b. f. h. t. i. n. g. p. p. y. e. m. a. n. y. b. y. s. u. b. r. a. n. y. z. m. e. r. f. u. g. i. l. l. e. f. m. a. n. n. u. a. y. e. d. p. a. k. e.\nf. e. r. e. n. e.\nE. g. o. d. u. ? p. u. b. a. n. g. a. y. a. o. r. d. n. e. r. u. n. e.\nE. g. o. d. u. ? p. h. n. u. e. o. b. i. g. f. e. g. u. y. f. e. C. a. p. e.\nE. g. o. d. u. ? f. u. n. a. d. i. f. e. n. a. d. d. i. t. u. n. a. b. r. a. g. a. d. n. a.\nE. g. o. d. u. ? b. d. i. m. p. a. u. r. y. t. e. n. e. s. a. d. r. i. o. u. f. p. a. d. h. m. a.\nE. g. o. d. u. ? a. y. l. p. f. t. r. u. n. g. l. a. u. e. n. t. e. r. b. i. f. t. u.\nE. g. o. d. u. ? a. g. r. i. d. y. b. a. l. a. f. i. t. e. n. e. s. S. a. m. p. d.\nE. g. o. d. u. ? m. u. n. a. g. a. l. f. o. r. f. i. t. r. u. n. g. b. a. v. a. d. l. i. n. d.\nE. g. o. d. u. ? f. u. e. z. i. y. p. l. a. g. y. t. e. n. e. s. s. i. p. e. t. m. a. n. y.\nE. g. o. d. u. ? f. r. u. d. d. i. e. o. b. i. g. t. r. u. n. g. t. i. p. e. d. f. h. e. n.\nP. e. h. ? f. u. a. d. i. p. o. t.\nS. t. e. p. h. a. n. ? f. u. e. y. f. i. l. e. d. m. y. f. u. e. y. d. i. d. o.\np. e. t. r. ? f. u. e. y. e. u. f. f.\np. e. h. m. a. r. t. i. n. y. f. u. p. h. u. d. o. b. a. n.\np. e. h. ? p. l. a. g. y. r. a. p. e. l. l. a. n. g. d. u. y. b. e. n. g."
+  }
+ ],
+ "page_nes": 57.63,
+ "source_links": [
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_castreicao_1222/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_condado_1255/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_contrasta_1395/4.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_estremoz_1_1258/4.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_estremoz_1_1258/8.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_estremoz_1_1258/9.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_estremoz_2_1258/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_evora_1218/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_folgosinho_1217/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_guarda_1217/2.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_guardao_1380/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_marialva_1222/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_monsanto_1217/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_moreira_1217/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_moreira_1222/3.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_penela_1222/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_penela_1222/2.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_pinhel_1217/2.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_salvaterra_1475/5.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_sortelha_1395/2.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_teloes_de_aguiar_1491/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_teloes_de_aguiar_2_1255/1.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_torres_novas_1251/3.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_torres_novas_1251/4.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_trancoso_1395/3.jpg"
+  },
+  {
+   "label": "Original archive / source ↗",
+   "url": "https://github.com/Arch-W/iForal-Dataset/blob/main/data/foral_de_valhelhas_1222/2.jpg"
+  }
+ ]
+}
