@@ -156,6 +156,8 @@ OUT_PAGE = HERE / "site" / "index.html"
 OUT_DIFFICULTY = HERE / "difficulty.md"
 OUT_PUBLIC_PAGE = HERE / "public" / "index.html"
 PUBLIC_TEMPLATE = HERE / "public" / "template.html"
+OUT_PUBLIC_GLOBAL = HERE / "public" / "global.html"
+PUBLIC_GLOBAL_TEMPLATE = HERE / "public" / "global-template.html"
 
 
 def table_after(md, heading, nth=0):
@@ -2253,6 +2255,26 @@ def build_world_era(built: dict) -> dict:
         "N13": ["SY", "IQ", "TR", "LB"],
     }
 
+    # Document medium taxonomy so every map view and table distinguishes handwriting, print, newspapers, typescripts, and ledgers.
+    media = [
+        {"id": "handwriting", "label": "Handwriting"},
+        {"id": "print", "label": "Print"},
+        {"id": "newspaper", "label": "Newspapers"},
+        {"id": "typescript", "label": "Typescripts"},
+        {"id": "ledger_form", "label": "Ledgers & Forms"},
+    ]
+    medium_labels = {m["id"]: m["label"] for m in media}
+    stratum_medium = {
+        "L1": "handwriting", "L2": "handwriting", "L3": "typescript", "L4": "ledger_form",
+        "L5": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
+        "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
+        "N5": "print", "N6": "print",
+        "E1": "print", "E2": "print", "E3": "typescript", "E4": "print", "E5": "print",
+        "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print",
+        "L10": "print", "N7": "print", "N8": "newspaper", "N9": "print",
+        "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting",
+    }
+
     frozen_strata = pub.get("strata") or {}
     items = []
     for sid, (region, era, period_detail, script, languages, kind, default_corpus, note) in catalogue.items():
@@ -2304,6 +2326,8 @@ def build_world_era(built: dict) -> dict:
             "script": script,
             "languages": languages,
             "kind": kind,
+            "medium": stratum_medium.get(sid, "print"),
+            "medium_label": medium_labels[stratum_medium.get(sid, "print")],
             "pages": pages,
             "countries": stratum_countries.get(sid, []),
             "best_cloud": best_cloud,
@@ -2318,6 +2342,7 @@ def build_world_era(built: dict) -> dict:
     return {
         "regions": regions,
         "eras": eras,
+        "media": media,
         "items": items,
         "summary": {
             "captured_strata": len(captured),
@@ -2710,8 +2735,10 @@ def main():
     page = TEMPLATE.read_text().replace("__DATA__", inline_data).replace("__WORLD_MAP_SVG__", world_map_svg)
     public_payload = public_export.build_public_payload(built)
     public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
+    public_global = public_export.render_public_page(PUBLIC_GLOBAL_TEMPLATE.read_text(), public_payload)
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,
-               OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page}
+               OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page,
+               OUT_PUBLIC_GLOBAL: public_global}
 
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if check:

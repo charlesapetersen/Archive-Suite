@@ -429,6 +429,7 @@ def export_world_era(world_era):
     return {
         "regions": [{"id": r["id"], "label": sanitize_text(r["label"])} for r in world_era.get("regions", [])],
         "eras": [{"id": e["id"], "label": sanitize_text(e["label"])} for e in world_era.get("eras", [])],
+        "media": [{"id": m["id"], "label": sanitize_text(m["label"])} for m in world_era.get("media", [])],
         "summary": dict(world_era.get("summary") or {}),
         "items": [
             {
@@ -443,6 +444,8 @@ def export_world_era(world_era):
                 "script": sanitize_text(item["script"]),
                 "languages": sanitize_text(item["languages"]),
                 "kind": sanitize_text(item["kind"]),
+                "medium": item.get("medium") or "print",
+                "medium_label": sanitize_text(item.get("medium_label") or "Print"),
                 "pages": item["pages"],
                 "countries": list(item.get("countries") or []),
                 "best_cloud": clean_pick(item.get("best_cloud")),

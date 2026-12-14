@@ -54919,6 +54919,28 @@
      "label": "1900\u20131999 (20th c.)"
     }
    ],
+   "media": [
+    {
+     "id": "handwriting",
+     "label": "Handwriting"
+    },
+    {
+     "id": "print",
+     "label": "Print"
+    },
+    {
+     "id": "newspaper",
+     "label": "Newspapers"
+    },
+    {
+     "id": "typescript",
+     "label": "Typescripts"
+    },
+    {
+     "id": "ledger_form",
+     "label": "Ledgers & Forms"
+    }
+   ],
    "items": [
     {
      "id": "L1",
@@ -54932,6 +54954,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Handwritten letters & diaries",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 80,
      "countries": [
       "GB",
@@ -54963,6 +54987,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Handwritten manuscripts",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 80,
      "countries": [
       "GB",
@@ -54993,6 +55019,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Typescripts & telegrams",
+     "medium": "typescript",
+     "medium_label": "Typescripts",
      "pages": 80,
      "countries": [
       "US",
@@ -55023,6 +55051,8 @@
      "script": "Latin",
      "languages": "English / European",
      "kind": "Ledgers, forms & tables",
+     "medium": "ledger_form",
+     "medium_label": "Ledgers & Forms",
      "pages": 80,
      "countries": [
       "US",
@@ -55055,6 +55085,8 @@
      "script": "Latin",
      "languages": "Dutch & Romance",
      "kind": "Medieval archival hands",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 80,
      "countries": [
       "NL",
@@ -55088,6 +55120,8 @@
      "script": "Latin (Kurrent)",
      "languages": "German",
      "kind": "Kurrent & secretary hands",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 80,
      "countries": [
       "DE",
@@ -55118,6 +55152,8 @@
      "script": "Latin",
      "languages": "Latin & vernaculars",
      "kind": "Medieval charters",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 80,
      "countries": [
       "GB",
@@ -55155,6 +55191,8 @@
      "script": "Latin (Fraktur)",
      "languages": "German / European",
      "kind": "Early print & Fraktur",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 80,
      "countries": [
       "DE",
@@ -55188,6 +55226,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Microfilm newspapers",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
      "pages": 15,
      "countries": [
       "US",
@@ -55218,6 +55258,8 @@
      "script": "Arabic",
      "languages": "Arabic",
      "kind": "Handwritten manuscripts",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "EG",
@@ -55254,6 +55296,8 @@
      "script": "Cyrillic",
      "languages": "Russian",
      "kind": "Handwritten manuscripts",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "RU",
@@ -55284,6 +55328,8 @@
      "script": "Greek",
      "languages": "Greek",
      "kind": "Minuscule handwriting",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "GR",
@@ -55313,6 +55359,8 @@
      "script": "Hebrew",
      "languages": "Hebrew",
      "kind": "Medieval book hands",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "IL",
@@ -55342,6 +55390,8 @@
      "script": "Chinese",
      "languages": "Chinese",
      "kind": "Printed books & pages",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "CN",
@@ -55371,6 +55421,8 @@
      "script": "Devanagari",
      "languages": "Hindi / Sanskrit",
      "kind": "Printed books",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "IN",
@@ -55400,6 +55452,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Early Modern letterpress (long s)",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "GB"
@@ -55428,6 +55482,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "18th\u201319th c. letterpress books",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "GB",
@@ -55457,6 +55513,8 @@
      "script": "Latin",
      "languages": "English",
      "kind": "Degraded archival and government typescripts",
+     "medium": "typescript",
+     "medium_label": "Typescripts",
      "pages": 40,
      "countries": [
       "US"
@@ -55482,6 +55540,8 @@
      "script": "Latin",
      "languages": "French & Italian",
      "kind": "Printed pamphlets, journals & novels",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "FR",
@@ -55508,6 +55568,8 @@
      "script": "Latin",
      "languages": "German",
      "kind": "Antiqua book print",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "DE",
@@ -55535,6 +55597,8 @@
      "script": "Arabic",
      "languages": "Arabic",
      "kind": "Printed books",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "EG",
@@ -55568,6 +55632,8 @@
      "script": "Cyrillic",
      "languages": "Russian",
      "kind": "Pre-reform printed books & pamphlets",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "RU",
@@ -55595,6 +55661,8 @@
      "script": "Greek",
      "languages": "Greek",
      "kind": "Polytonic printed books",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "GR",
@@ -55621,6 +55689,8 @@
      "script": "Hebrew",
      "languages": "Hebrew",
      "kind": "Printed books (1\u20132 columns)",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "IL",
@@ -55649,6 +55719,8 @@
      "script": "Traditional Han",
      "languages": "Classical Chinese",
      "kind": "Vertical woodblock print",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "CN"
@@ -55671,6 +55743,8 @@
      "script": "Latin",
      "languages": "Polish",
      "kind": "Printed memoirs & fiction",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "PL"
@@ -55696,6 +55770,8 @@
      "script": "Japanese",
      "languages": "Japanese",
      "kind": "Vertical print spreads",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "JP"
@@ -55724,6 +55800,8 @@
      "script": "Arabic (Perso-Arabic)",
      "languages": "Persian",
      "kind": "Lithographed newspapers, pamphlets & Nastaliq",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
      "pages": 40,
      "countries": [
       "IR"
@@ -55749,6 +55827,8 @@
      "script": "Hangul / Hanja",
      "languages": "Korean",
      "kind": "Historical print & woodblock spreads",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "KR",
@@ -55775,6 +55855,8 @@
      "script": "Arabic (Nastaliq)",
      "languages": "Urdu",
      "kind": "Printed pamphlet & fiction",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "PK",
@@ -55801,6 +55883,8 @@
      "script": "Bengali",
      "languages": "Bengali",
      "kind": "Printed verse & short stories",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "BD",
@@ -55828,6 +55912,8 @@
      "script": "Latin (Qu\u1ed1c ng\u1eef)",
      "languages": "Vietnamese",
      "kind": "Printed novels",
+     "medium": "print",
+     "medium_label": "Print",
      "pages": 40,
      "countries": [
       "VN"
@@ -55853,6 +55939,8 @@
      "script": "Syriac",
      "languages": "Classical Syriac",
      "kind": "Handwritten manuscript (\u00d6NB Cod. Syr. 1)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "SY",

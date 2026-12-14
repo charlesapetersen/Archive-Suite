@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Compare tools for reading, sorting and dating reading-room photographs and published historical collections.">
-<title>ArchiveOCRBench · Reading the historical record</title>
+<title>ArchiveOCRBench · Study I: Reading-Room Photographs</title>
 <link rel="icon" href="data:,">
 <script>
   document.documentElement.dataset.theme = "light";
@@ -85,7 +85,7 @@ __LICENSE_JETBRAINSMONO__
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 8.8rem; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 var(--serif); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.03rem/1.68 var(--serif); }
 a { color: var(--accent-ink); text-underline-offset: .16em; }
 button, input, select { color: inherit; font: inherit; }
 button { cursor: pointer; }
@@ -119,12 +119,6 @@ p { margin: 0; }
 .comparison > div + div { border-left: 1px solid var(--rule); padding-left: 1rem; }
 .comparison h3 { font-size: 1.05rem; }
 .comparison p { margin-top: .22rem; font-size: .92rem; }
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 1.25rem 1.5rem; gap: .75rem; font-family: var(--sans); }
-.kpi { min-width: 0; border: 1px solid var(--light-tan); border-top: 3px solid var(--orange); background: var(--tan); padding: .85rem 1rem; }
-.kicker { display: block; margin-bottom: .25rem; color: var(--accent-ink); font: 700 .78rem/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
-.kpi strong { display: block; font: 800 2.05rem/1.05 var(--sans); letter-spacing: -.02em; }
-.kpi .model { font-weight: 700; overflow-wrap: anywhere; }
-.kpi p { color: var(--dim); font-size: .82rem; line-height: 1.35; margin-top: .16rem; }
 .chapter { border-top: 1px solid var(--rule); padding: 1.6rem 0 1.85rem; }
 .chapter:last-child { padding-bottom: 0; }
 .section-heading { margin-bottom: 1rem; max-width: 48rem; }
@@ -143,11 +137,6 @@ p { margin: 0; }
 .tabs button[aria-selected="true"] { border-color: var(--rule-strong); border-bottom-color: var(--tan); background: var(--tan); color: var(--ink); }
 .tabs button:hover { color: var(--accent-ink); }
 .tabs button:focus-visible { outline-offset: -3px; }
-.benchmark-tabs { gap: 0; }
-.benchmark-tabs button { flex: 1 1 0; text-align: left; min-width: 0; padding: .8rem clamp(.55rem, 2vw, 1.2rem); }
-.benchmark-tabs button[aria-selected="true"] { border-top: 3px solid var(--orange); }
-.benchmark-tabs strong { display: block; margin-bottom: .2rem; font: 800 clamp(1rem, 2.4vw, 1.45rem)/1.1 var(--sans); text-transform: none; letter-spacing: 0; }
-.benchmark-tabs span { display: block; font: 600 .79rem/1.18 var(--sans); text-transform: none; letter-spacing: 0; }
 .jump-links { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin-block: .9rem 1.15rem; font: 700 .86rem/1.45 var(--sans); }
 [hidden] { display: none !important; }
 [role="tabpanel"] > * + * { margin-top: 12px; }
@@ -268,7 +257,6 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
   .mast-actions { display: contents; }
   .mast-nav { order: 1; flex: 0 0 100%; flex-wrap: wrap; gap: .27rem .65rem; overflow: visible; padding-inline: 0; }
   .theme { align-self: center; }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair, .methods { grid-template-columns: minmax(0, 1fr); }
   .tabs button { padding-inline: .55rem; }
 }
@@ -279,56 +267,69 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
   .mast-subtitle { font-size: .86rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.mast-nav a[aria-current="page"] { color: #fff; border-bottom-color: var(--orange); }
+.study-header { padding: .35rem 0 1.4rem; }
+.study-kicker { display: block; margin-bottom: .35rem; color: var(--accent-ink); font: 700 .76rem/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.study-title { font: 800 clamp(1.75rem, 3vw, 2.35rem)/1.12 var(--sans); letter-spacing: -.018em; max-width: 44rem; }
+.study-deck { margin-top: .55rem; max-width: 48rem; color: var(--dim); font: italic 400 1.08rem/1.55 var(--serif); }
+.abstract { max-width: 56rem; margin: 1.15rem 0 1.1rem; padding: 1.1rem 1.35rem; border: 1px solid var(--light-tan); border-left: 3px solid var(--rule-strong); background: var(--tan); }
+.abstract-kicker { display: block; margin-bottom: .4rem; color: var(--accent-ink); font: 700 .74rem/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; }
+.abstract p { max-width: 52rem; font: 400 1rem/1.7 var(--serif); }
+.abstract p + p { margin-top: .7rem; }
+.companion-note { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--rule); font: 400 .9rem/1.55 var(--sans); color: var(--dim); }
+.companion-note a { font-weight: 700; }
+.section-num { display: block; margin-bottom: .2rem; color: var(--accent-ink); font: 700 .74rem/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; }
+.we-med { display: inline-block; padding: 2px 7px; font: 600 .72rem/1.2 var(--sans); border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); white-space: nowrap; }
+.we-med.handwriting { border-color: var(--orange); color: var(--accent-ink); }
+.we-med.print { border-color: var(--dark-blue); color: var(--cloud-ink); }
+.we-med.newspaper { border-color: var(--warn); color: var(--warn); }
+.we-med.typescript { border-color: var(--rule-strong); }
+.we-med.ledger_form { border-color: var(--dark-tan); }
+.we-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; font-family: var(--sans); }
+.we-control-label { font: 700 .74rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-right: .2rem; }
 </style>
 </head>
-<body id="top">
+<body>
 <a class="skip" href="#overview">Skip to content</a>
-<header class="masthead">
+<header class="masthead" id="top">
   <div class="wrap navbar">
     <div class="mast-brand">
-      <span class="mast-kicker">Historical document benchmark</span>
-      <h1><a class="wordmark" href="#top">ArchiveOCRBench</a></h1>
-      <p class="mast-subtitle">Reading the historical record</p>
+      <span class="mast-kicker">ArchiveOCRBench · Study I</span>
+      <h1><a class="wordmark" href="index.html">ArchiveOCRBench</a></h1>
+      <p class="mast-subtitle">Reading-room photographs from a historian’s archival workflow</p>
     </div>
     <div class="mast-actions">
-      <nav class="mast-nav" aria-label="Sections">
-        <a href="#overview">Overview</a><a href="#reading-room">Reading-Room Photos</a>
-        <a href="#published-collections">Published Collections</a><a href="#world-era">Scripts &amp; Eras</a><a href="#methodology">Methodology</a>
+      <nav class="mast-nav" aria-label="ArchiveOCRBench studies">
+        <a href="index.html" aria-current="page">Reading-Room Photos</a>
+        <a href="global.html">Global Scripts &amp; Eras</a>
+        <a href="#methodology">Methodology</a>
       </nav>
       <button class="theme" id="theme" type="button" aria-label="Toggle dark theme" aria-pressed="false">Dark mode</button>
     </div>
   </div>
 </header>
 <main class="page-wrap" id="overview" tabindex="-1">
-  <section class="intro" aria-labelledby="intro-title">
-    <div class="section-heading"><h2 id="intro-title">Why Reading-Room Photographs Challenge Ordinary OCR</h2></div>
-    <p class="lede">Optical character recognition (OCR) turns an image of a page into text you can search or quote. In a reading room, a historian may have an afternoon to photograph several folders with a phone or handheld camera. Fluorescent lights glare off the paper, hands and bindings cast shadows, and tight spines force curved pages and skewed shots. A return visit for a better photograph may be impossible.</p>
-    <p class="lede">One folder can move from onion-skin carbon copies and faded mimeographs to pasted newsprint, typescripts with handwritten notes in the margins, or whole pages of cursive. Divider sheets mark changes in boxes and folders. A reader has to recognize these shifts as it goes.</p>
-    <div class="comparison">
-      <div><h3>Typical Library Scans &amp; PDFs</h3><p>Flat pages, even lighting and consistent framing make individual pages easier to read.</p></div>
-      <div><h3>Historian Reading-Room Photographs</h3><p>Lighting, angle and legibility can change from shot to shot, even within a single document.</p></div>
+  <section class="study-header" aria-labelledby="intro-title">
+    <span class="study-kicker">Study I · Field Photography</span>
+    <h2 class="study-title" id="intro-title">Why Reading-Room Photographs Challenge Ordinary OCR</h2>
+    <p class="study-deck">An empirical comparison of cloud, rented-GPU, and local Mac readers on handheld photographs from a single historian’s modern archival corpus.</p>
+    <div class="abstract">
+      <span class="abstract-kicker">Abstract &amp; Scope</span>
+      <p>In an archival reading room, a historian may have a single afternoon to photograph several folders with a phone or handheld camera. Overhead lights glare off glossy paper, hands and bindings cast shadows, tight spines curve the margins, and one folder shifts without warning from onion-skin carbon copies and faded mimeographs to pasted newsprint, annotated typescripts, and pages of cursive handwriting.</p>
+      <p>This study evaluates OCR accuracy, cost, document-boundary sorting, on-device handwriting, and document dating on handheld photographs drawn from one historian’s archival corpus (96 adjudicated pages for OCR, two archival boxes totaling 363 pages for sorting, 19 handwritten pages for local handwriting models, and 300 documents for dating). Because flatbed library scans often overstate field-photography performance, these results are reported separately from institutional scan benchmarks.</p>
+      <div class="companion-note"><strong>Companion study:</strong> For standard institutional scans across world scripts, centuries, and document media (explicitly distinguishing handwriting, print, newspapers, typescripts, and ledgers), see <a href="global.html">Study II: Global Scripts, Eras &amp; Published Collections →</a></div>
     </div>
-    <p class="lede">Tests based mainly on flatbed scans can overstate how well a tool works on photographs taken in the field. The two views below let you compare tools on reading-room photographs and, separately, on the wider range of scripts and periods in published collections.</p>
-  </section>
-  <div id="benchmark-tabs" class="tabs benchmark-tabs" role="tablist" aria-label="Choose a benchmark set">
-    <button id="reading-room-tab" type="button" role="tab" aria-selected="true" aria-controls="reading-room">
-      <strong>Reading-Room Photographs</strong><span>96 archival photos · real historian workflow</span>
-    </button>
-    <button id="published-collections-tab" type="button" role="tab" aria-selected="false" aria-controls="published-collections" tabindex="-1">
-      <strong>Published Historical Collections</strong><span>895 pages across 15 scripts &amp; eras · public benchmarks</span>
-    </button>
-    <button id="world-era-tab" type="button" role="tab" aria-selected="false" aria-controls="world-era" tabindex="-1">
-      <strong>Global Scripts &amp; Eras</strong><span>Coverage &amp; local vs. cloud performance by region and century</span>
-    </button>
-  </div>
-  <noscript><p class="note">Enable JavaScript to use the charts and tables.</p></noscript>
-  <section id="reading-room" role="tabpanel" aria-labelledby="reading-room-tab" tabindex="0">
     <nav class="jump-links" aria-label="Reading-room sections">
-      <a href="#ocr">Accuracy &amp; cost</a><a href="#mac-gpu">Mac &amp; rented GPU</a><a href="#two-step">Two-Step Reading</a>
-      <a href="#document-sorting">Sorting photos</a><a href="#handwriting">Handwriting &amp; dating</a>
+      <a href="#ocr">I. Accuracy &amp; cost</a>
+      <a href="#mac-gpu">II. Mac &amp; rented GPU</a>
+      <a href="#two-step">III. Two-step reading</a>
+      <a href="#document-sorting">IV. Sorting photos</a>
+      <a href="#handwriting">V. Handwriting &amp; dating</a>
     </nav>
-    <div class="kpis" id="reading-kpis" aria-label="Leading results on reading-room photographs"></div>
-    <section class="chapter" id="ocr" aria-labelledby="ocr-title">
+  </section>
+  <noscript><p class="note">Enable JavaScript to use the charts and tables.</p></noscript>
+  <section class="chapter" id="ocr" aria-labelledby="ocr-title">
       <div class="section-heading"><h2 id="ocr-title">Reading Accuracy vs. Cost</h2>
         <p>96% accuracy means roughly 4 characters out of every 100 would need fixing. Unfinished pages count as 0%. “Completed pages only” shows how well a tool read the pages it finished.</p>
       </div>
@@ -431,157 +432,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <details><summary>Show evidence-checked dating table</summary><div id="trace-table"></div></details>
       </article>
     </section>
-  </section>
-  <section id="published-collections" role="tabpanel" aria-labelledby="published-collections-tab" tabindex="0" hidden>
-    <nav class="jump-links" aria-label="Published collection sections">
-      <a href="#collections">The collections</a><a href="#collection-scores">Accuracy</a><a href="#newspapers">Broadsheets</a>
-      <a href="#script-readers">Scripts &amp; languages</a><a href="#published-sorting">Document sorting</a>
-      <a href="#teaching">Teaching from corrections</a><a href="#single-hand">Handwriting</a><a href="#published-dating">Dating</a>
-    </nav>
-    <p class="lede">These results draw on published scholarly transcriptions and public digitization tests. The 895 pages include early modern handwriting, German Kurrent, charters written before 1600, historical newspapers and material in Arabic, Cyrillic, Greek, Hebrew, Chinese and Devanagari. Other published tests cover document sorting, training a reader on one person’s handwriting and dating documents.</p>
-    <div class="kpis" id="published-kpis" aria-label="Leading results on published historical collections"></div>
-    <section class="chapter" id="collections" aria-labelledby="collections-title">
-      <div class="section-heading"><h2 id="collections-title">The 15 Historical Collections</h2></div>
-      <article class="card"><h3 id="inventory-latin-title">Latin scripts</h3><div class="collections-grid" id="inventory-latin"></div>
-        <h3 id="inventory-non-latin-title">Non-Latin scripts</h3><div class="collections-grid" id="inventory-non-latin"></div>
-      </article>
-      <article class="card" id="extension-coverage" hidden>
-        <h3>Public OCR extension coverage</h3>
-        <p class="note">Page counts for the extension. The accuracy comparison uses the original 895 pages.</p>
-        <div id="extension-coverage-table"></div>
-        <div id="extension-scores" hidden>
-          <h3>Extension scores</h3>
-          <p class="note">Apple Vision reads horizontal Japanese but returned no lines for the vertical columns of the Meiji print, so it is no help for these pages.</p>
-          <div id="extension-scores-table"></div>
-        </div>
-      </article>
-    </section>
-    <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
-      <div class="section-heading"><h2 id="collection-scores-title">Accuracy Across All 15 Collections</h2><p>The chart ranks tools measured on all 895 pages. The table also includes tools measured on smaller sets.</p></div>
-      <article class="card">
-        <div class="chart tall"><canvas id="public-plot" role="img" aria-label="Reading accuracy for the top 15 models measured across all 895 pages"></canvas></div>
-        <details><summary id="matrix-summary">Show full 15-collection score matrix</summary>
-          <p class="note">Blue marks higher accuracy, amber marks the middle and terracotta marks lower accuracy. A dash means the result isn’t available. Hover over a short heading for its full collection name.</p>
-          <div id="strata-tabs" class="tabs" role="tablist" aria-label="Scripts in the score matrix"></div><div id="heatmap" role="tabpanel" tabindex="0"></div>
-        </details>
-        <details id="hydrogen-measurement" hidden>
-          <summary>Gemini 4 Hydrogen measurement card</summary>
-          <p id="hydrogen-result"></p>
-          <p>On 3 December 2026, Gemini 4 Hydrogen (Low) read the fixed public benchmark through the signed-in Antigravity command-line tool at $0 in API charges. The tool opened one frozen JPEG per request and used the benchmark transcription prompt. Each page was scored against its existing reference transcription. A missing or unparsed reply counted as zero in the all-page score.</p>
-          <p>Matched scores include pages both routes finished. They compare the observed routes, including their request and thinking settings. The new Processor API configurations use the direct Gemini API and OpenRouter pinned to standard Google AI Studio. The public benchmark measured the subscription configuration.</p>
-        </details>
-      </article>
-    </section>
-    <section class="chapter" id="newspapers" aria-labelledby="newspapers-title">
-      <div class="section-heading"><h2 id="newspapers-title">Historical Broadsheet Newspapers (NewsBench)</h2><p>Reading columns in the right order matters as much as recognizing the words. NewsBench uses its own character-error scoring and includes a separate score for broadsheets.</p></div>
-      <article class="card">
-        <div id="news-tabs" class="tabs" role="tablist" aria-label="NewsBench measures"></div>
-        <div id="news-view" role="tabpanel" tabindex="0">
-          <div class="chart tall"><canvas id="news-plot" role="img" aria-label="Comparison of newspaper readers on NewsBench"></canvas></div>
-          <details><summary>Show NewsBench numbers</summary><div id="news-table"></div></details>
-        </div>
-      </article>
-    </section>
-    <section class="chapter" id="script-readers" aria-labelledby="script-readers-title">
-      <div class="section-heading"><h2 id="script-readers-title">Script-Specialist Readers &amp; Automatic Language Detection</h2><p>A specialist may help when you know the script. When you don’t know the language, automatic detection may also help. The gains vary by collection.</p></div>
-      <article class="card">
-        <h3>What changes when Apple Vision detects the language?</h3><p class="note" id="language-note"></p>
-        <div class="chart tall"><canvas id="language-plot" role="img" aria-label="Change in reading accuracy when Apple Vision detects the language automatically"></canvas></div>
-        <details><summary id="script-summary">Show script-specialist &amp; language-detection tables</summary>
-          <h4>Readers trained for particular scripts</h4><div id="specialists"></div><h4>Automatic language detection</h4><div id="language"></div>
-        </details>
-      </article>
-      <article class="card">
-        <h3>Page preparation on published collections</h3><p class="note">On published scans we also tested reading cropped sections, correcting page rotation and finishing pages where the first reader got stuck.</p>
-        <details><summary>Show whole-page and cropped-section results</summary><div id="published-regions"></div></details>
-        <details><summary id="published-rotation-summary">Show rotation and retry results</summary>
-          <h4>Turning scans upright</h4><div id="published-rotation"></div>
-          <h4>Trying again after a reading stalled</h4>
-          <p class="note">The table gives accuracy across all 895 pages before and after rereading only the stalled pages. The order for trying other readers was picked using results from these pages.</p><div id="published-loops"></div>
-        </details>
-      </article>
-    </section>
-    <section class="chapter" id="published-experiments" aria-labelledby="published-experiments-title">
-      <div class="section-heading"><h2 id="published-experiments-title">Public Benchmarks for Document Sorting, Single-Hand Training &amp; Dating</h2></div>
-      <article class="card" id="published-sorting">
-        <h3>Sorting pages into separate documents</h3>
-        <div id="generalization-tabs" class="tabs" role="tablist" aria-label="Published document-sorting tests"></div>
-        <div id="generalization-view" role="tabpanel" tabindex="0"></div>
-      </article>
-      <article class="card" id="teaching">
-        <h3>Teaching a Local Model from Your Own Corrections</h3><p class="note">On the Lincoln Papers, the test compared a reader taught with 50 or 200 corrections with the same reader before training. It scored the models on gaps between pages they hadn’t seen during training.</p>
-        <div class="chart"><canvas id="teaching-plot" role="img" aria-label="Document-sorting mistakes before and after teaching a model with checked Lincoln Papers examples"></canvas></div>
-        <details><summary>Show Lincoln Papers correction results</summary><div id="teaching-table"></div></details>
-      </article>
-      <article class="card" id="single-hand">
-        <h3>Training a Local Reader on One Person’s Handwriting</h3><p class="note" id="tune-note"></p>
-        <div class="chart"><canvas id="tune-plot" role="img" aria-label="Blackwell diary reading accuracy by number of corrected training lines"></canvas></div>
-        <details><summary>Show handwriting training table</summary><div id="tune-table"></div></details>
-      </article>
-      <article class="card" id="published-dating">
-        <h3>Dating Published Documents</h3><p class="note" id="published-date-note"></p>
-        <div class="chart"><canvas id="public-date-plot" role="img" aria-label="Share of exact years found for published historical documents"></canvas></div>
-        <details><summary>Show published dating table</summary><div id="public-date-table"></div></details>
-      </article>
-    </section>
-  </section>
-  <section id="world-era" role="tabpanel" aria-labelledby="world-era-tab" tabindex="0" hidden>
-    <p class="lede">Organizes the frozen 895-page benchmark and the expanding public extension strata by world region, script, and historical era—showing where coverage is captured versus still open, and where local or open-weight readers already match cloud frontier models versus where cloud readers still lead or all readers struggle.</p>
-    <div class="kpis" id="world-era-kpis" aria-label="Global scripts and eras summary"></div>
-    <section class="chapter" id="world-era-grid-section" aria-labelledby="world-era-grid-title">
-      <div class="section-heading"><h2 id="world-era-grid-title">World Map of Historical OCR Coverage &amp; Accuracy</h2>
-        <p>Slide through time periods and switch between cloud, local/open-weight, cloud-vs-local gap, and coverage views. Hover any shaded country for details or click it to filter the table below.</p>
-      </div>
-      <article class="card">
-        <div class="we-map-controls">
-          <div class="we-slider-box">
-            <div class="we-slider-head">
-              <strong>Time period</strong>
-              <span id="we-era-readout">All eras (Medieval – 1999)</span>
-            </div>
-            <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter world map by historical era">
-            <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
-          </div>
-          <div class="we-filters" id="we-metric-pills" role="group" aria-label="Map shading metric"></div>
-        </div>
-        <div class="we-legend" id="we-map-legend" aria-label="Map color legend"></div>
-        <div class="we-map-wrap" id="we-map-wrap">
-          __WORLD_MAP_SVG__
-          <div class="we-tooltip" id="we-tooltip" hidden></div>
-        </div>
-        <details style="margin-top:.85rem">
-          <summary>Show Region × Era stratum grid</summary>
-          <p class="note">Click any stratum badge to filter the comparison table below. Dashed badges mark planned open gaps not yet frozen.</p>
-          <div class="scroll"><table class="we-matrix" id="world-era-matrix"></table></div>
-        </details>
-      </article>
-    </section>
-    <section class="chapter" id="world-era-detail" aria-labelledby="world-era-detail-title">
-      <div class="section-heading"><h2 id="world-era-detail-title">Local vs. Cloud Performance by Stratum</h2>
-        <p>Filter by world region, historical era, or coverage status. Extension strata are scored separately from the frozen 895-page baseline.</p>
-      </div>
-      <article class="card">
-        <div class="we-filters" id="world-era-region-pills" role="group" aria-label="Filter by world region"></div>
-        <div class="controls">
-          <label for="world-era-era-filter">Era</label>
-          <select id="world-era-era-filter"><option value="all">All eras</option></select>
-          <label for="world-era-status-filter">Status</label>
-          <select id="world-era-status-filter">
-            <option value="all">All strata</option>
-            <option value="captured">Captured &amp; scored</option>
-            <option value="gap">Open gaps only</option>
-            <option value="local_ready">Local / open ready</option>
-            <option value="cloud_leads">Cloud leads</option>
-            <option value="both_struggle">Hardest (&lt;75%)</option>
-          </select>
-          <button type="button" class="we-pill" id="world-era-reset">Reset filters</button>
-        </div>
-        <p class="note" id="world-era-count" aria-live="polite"></p>
-        <div id="world-era-table"></div>
-        <p class="note">Scores reflect character edit similarity (NES) on each stratum's own published reference conventions and are comparable across readers within a stratum rather than directly across different scripts. Vertical Meiji Japanese (N7) cloud and Mac figures from subscription/local runs remain subject to app-route verification.</p>
-      </article>
-    </section>
-  </section>
+
 </main>
 <footer id="methodology" aria-labelledby="method-title">
   <div class="wrap">
@@ -780,25 +631,6 @@ for (const [kind, name] of Object.entries(panelNames)) {
   legendItems.append(item);
 }
 legendItems.append(node("span", "— Best value", "legend-item"));
-function renderKPIs(id, entries) {
-  for (const [label, value, name, detail] of entries) {
-    if (value == null) continue;
-    const card = node("div", null, "kpi");
-    card.append(node("div", label, "kicker"), node("strong", value), node("div", name, "model"));
-    if (detail) card.append(node("p", detail));
-    get(id).append(card);
-  }
-}
-const costCaption = row => row?.std == null ? row?.price_basis :
-  `${row.price_basis.startsWith("Est.") ? "Estimated " : ""}${dollars(row.std)} per 1,000 pages · ${row.price_basis}`;
-const topResult = (label, row, detail) => [label, row && pct(row.nes, 2), row?.name, detail];
-renderKPIs("reading-kpis", [
-  topResult("Best Cloud Service", summary.best_cloud, costCaption(summary.best_cloud)),
-  topResult("Best Open-Weight Model (Rented GPU)", summary.best_gpu, costCaption(summary.best_gpu)),
-  topResult("Best Free Local Mac Model", summary.best_mac, "No charge per page"),
-  topResult("Best Two-Step Budget Setup", summary.best_two_step, "Best accuracy with no per-page charge"),
-]);
-
 const landmarkLabels = {
   id: "landmarkLabels",
   afterDatasetsDraw(chart) {
@@ -1021,154 +853,18 @@ function drawMac() {
   barChart("mac-plot", CL.slice(0, 9), "Reading accuracy (%)", accuracySeries(row => row.nes), accuracyRange);
 }
 
-const news = [
-  ...data.newsbench.runs.map(row => ({...row, label: row.name + " · " + row.method.replace(/ 1280 regions/g, " page sections (hi-res)").replace(/ regions/g, " page sections")})),
-  ...data.newsbench.references.map(row => ({...row, label: row.name, reference: true})),
-];
-let newsKey = "overall";
-function drawNews() {
-  const rows = [...news].filter(row => row[newsKey] != null).sort((a, b) => b[newsKey] - a[newsKey]);
-  const maxLabel = get("news-plot").parentElement.clientWidth < 650 ? 22 : 54;
-  const short = name => name.length > maxLabel ? name.slice(0, maxLabel - 1) + "…" : name;
-  if (!get("published-collections").hidden) makeChart("news-plot", {
-    type: "bar",
-    data: {labels: rows.map(row => short(row.label)), datasets: [{
-      data: rows.map(row => 100 * row[newsKey]), borderRadius: 3, maxBarThickness: 20,
-      backgroundColor: rows.map(row => css(row.reference ? "cluster" : "gpu")),
-    }]},
-    options: {
-      indexAxis: "y", scales: {
-        x: axis("Character accuracy (%)", {min: 0, max: 100}),
-        y: {ticks: {color: css("dim"), font: {size: 10}}, grid: {display: false}},
-      },
-      plugins: {tooltip: {callbacks: {
-        title: items => rows[items[0].dataIndex].label,
-        label: item => pct(item.raw, 1) + (rows[item.dataIndex].reference ? " · published reference" : " · benchmark run"),
-        afterLabel: item => {
-          const row = rows[item.dataIndex];
-          return row.reference ? [] : [
-            `${row.answered} scans finished · ${number(row.per_hour)} pages/hour`,
-            ...(row.usd_1000 == null ? [] : [`Est. cloud charge ${dollars(row.usd_1000)} per 1,000 pages`]),
-          ];
-        },
-      }}},
-    },
-  });
-  showTable("news-table", [
-    ["Reader and method", row => row.label], ["Source", row => row.reference ? "Published reference" : "Benchmark run"],
-    ["Overall", row => ratioPct(row.overall), true], ["Broadsheet", row => ratioPct(row.broadsheet), true],
-    ["Page", row => ratioPct(row.page), true],
-  ], rows, {label: "NewsBench character accuracy"});
-}
-tabs("news-tabs", "news-view", [["overall", "Overall"], ["broadsheet", "Broadsheets"], ["page", "Other newspaper pages"]], key => {
-  newsKey = key;
-  drawNews();
-});
 
-const corpus = data.public_corpus;
-if (corpus.extension_coverage?.length) {
-  showTable("extension-coverage-table", [
-    ["Stratum", row => row.stratum], ["Language", row => row.language], ["Script", row => row.script],
-    ["Period", row => row.era], ["Document type", row => row.kind], ["Pages", row => number(row.pages), true],
-  ], corpus.extension_coverage, {label: "Public OCR extension coverage"});
-  get("extension-coverage").hidden = false;
+{
+  const readingLanguage = (data.public_corpus?.vision_language_auto || []).filter(row => row.reading_room);
+  const langNames = {"Archival 96": "All reading-room photographs", "Archival non-English": "Non-English reading-room photographs"};
+  if (get("reading-language") && readingLanguage.length) {
+    showTable("reading-language", [
+      ["Group", row => langNames[row.group] || row.group], ["Pages", row => number(row.n), true],
+      ["English setting", row => ratioPct(row.english), true], ["Auto-detect", row => ratioPct(row.auto), true],
+      ["Change (95% range)", row => `${pp(100 * row.delta)} (${pp(100 * row.lo)} to ${pp(100 * row.hi)})`, true],
+    ], readingLanguage, {label: "Automatic language detection on reading-room photographs"});
+  }
 }
-if (corpus.extension_scores?.length) {
-  showTable("extension-scores-table", [
-    ["Stratum", row => row.stratum], ["Reader", row => row.reader], ["Setting", row => row.setting],
-    ["Pages with text", row => `${number(row.with_text)} of ${number(row.pages)}`, true],
-    ["NES", row => `${(100 * row.nes).toFixed(2)}%`, true],
-    ["Characters read", row => `${number(row.chars_read)} of ${number(row.truth_chars)}`, true],
-    ["Search terms found", row => row.terms ? `${number(row.terms_found)} of ${number(row.terms)}` : "—", true],
-  ], corpus.extension_scores, {label: "Public OCR extension scores"});
-  get("extension-scores").hidden = false;
-}
-const strata = Object.entries(corpus.strata);
-for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) {
-  const collections = strata.filter(([, row]) => row.group === group).map(([, row]) => row);
-  const pages = collections.reduce((sum, row) => sum + row.pages, 0);
-  get(`inventory-${suffix}-title`).textContent += ` · ${number(pages)} pages`;
-  get(`inventory-${suffix}`).append(...collections.map(row => {
-    const card = node("div", null, "collection");
-    card.append(node("strong", row.title), node("small", `${row.script} · ${row.pages} pages`));
-    return card;
-  }));
-}
-const hydrogen = corpus.hydrogen;
-if (hydrogen?.pages) {
-  const points = n => (n > 0 ? "+" : "") + number(100 * n, 2);
-  const comparison = (row, name, pages) =>
-    `Against ${name}, the difference was ${points(row.delta)} points on ${row.n} matched pages of ${pages} (95% interval ${points(row.lo)} to ${points(row.hi)}, p = ${row.p.toFixed(4)}).`;
-  get("hydrogen-measurement").hidden = false;
-  get("hydrogen-result").textContent =
-    `${hydrogen.read} of ${hydrogen.pages} pages finished. Text similarity was ${pct(100 * hydrogen.strict_nes, 2)} across all pages and ${pct(100 * hydrogen.answered_nes, 2)} on finished pages. ` +
-    comparison(hydrogen.paired_vs_38_on_440, "Gemini 3.8 Flash", corpus.reference_pages) + " " +
-    comparison(hydrogen.paired_vs_37_on_895, "Gemini 3.7 Flash", corpus.pages);
-}
-const matrixRows = [...corpus.open_sweep, ...corpus.references];
-function scoreCell(score, title) {
-  if (score == null) return dash;
-  const shade = score < .55 ? "low" : score < .78 ? "mid" : "high";
-  const cell = node("span", ratioPct(score));
-  cell.title = title + " · " + ratioPct(score);
-  cell.dataset.score = `var(--${shade})`;
-  return cell;
-}
-tabs("strata-tabs", "heatmap", [["all", `All ${strata.length} Collections`], ["Latin", "Latin Scripts"],
-  ["Non-Latin", "Non-Latin Scripts"]], key => {
-  showTable("heatmap", [
-    ["Model", row => row.mode === "reference" ? row.name + " · earlier test" : row.name],
-    ...strata.filter(([, row]) => key === "all" || row.group === key).map(([id, row]) =>
-      [[id, row.title], model => scoreCell(model.strata[id], row.title), true]),
-    [`All ${corpus.pages} pages`, row => scoreCell(row.nes, "All published collection pages"), true],
-    [`Earlier ${corpus.reference_pages}-page test`, row => scoreCell(row.original,
-      row.pages && row.pages < corpus.reference_pages ? `Subset of ${row.pages} earlier test pages` : "Earlier test pages"), true],
-    ["Pages finished", row => fraction(row.answered, row.pages), true],
-    ["GPU minutes", row => number(row.gpu_minutes), true],
-  ], matrixRows, {className: "matrix", label: "Reading accuracy by historical collection",
-    divider: (_, index) => index === corpus.open_sweep.length});
-  disclosureCount(get("matrix-summary"), matrixRows.length, "models");
-});
-function drawPublicAccuracy() {
-  barChart("public-plot", corpus.open_sweep.slice(0, 15), "Reading accuracy (%)",
-    accuracySeries(row => 100 * row.nes, row => row.mode === "open" ? "gpu" : "cloud"), accuracyRange);
-}
-showTable("specialists", [
-  ["Reader", row => row.name], ["Collection", row => corpus.strata[row.stratum]?.title],
-  ["Reading accuracy", row => ratioPct(row.nes), true],
-  ["Pages finished", row => fraction(row.ok, row.n), true],
-  ["Possible overlap with training material", row => row.overlap || dash],
-], corpus.specialists, {className: "limit", label: "Script specialist results"});
-const language = corpus.vision_language_auto.filter(row => !row.reading_room);
-const nonEnglish = language.find(row => row.group === "Public non-English");
-get("language-note").textContent = nonEnglish ?
-  `Apple Vision read the same ${number(nonEnglish.n)} non-English pages twice, once set to English and once with automatic detection. Accuracy moved from ${ratioPct(nonEnglish.english)} to ${ratioPct(nonEnglish.auto)} across those pages.` : "";
-const languageName = row => ({
-  "Public non-English": "All non-English published collections",
-  "Archival 96": "All reading-room photographs",
-  "Archival non-English": "Non-English reading-room photographs",
-}[row.group] ?? row.group);
-const languageColumns = [
-  ["Collection or group", languageName], ["Pages", row => number(row.n), true], ["English only", row => ratioPct(row.english), true],
-  ["Automatic detection", row => ratioPct(row.auto), true], ["Change", row => pp(100 * row.delta), true],
-];
-showTable("language", languageColumns, language, {className: "limit", label: "Automatic language detection on published collections"});
-const readingLanguage = corpus.vision_language_auto.filter(row => row.reading_room);
-showTable("reading-language", languageColumns, readingLanguage, {label: "Automatic language detection on reading-room photographs"});
-disclosureCount(get("script-summary"), corpus.specialists.length + language.length);
-function drawLanguage() {
-  barChart("language-plot", language.filter(row => row !== nonEnglish).map(row => ({...row, name: languageName(row)})),
-    "Change in reading accuracy (percentage points)", [["Change (points)", row => 100 * row.delta, row => row.delta < 0 ? "gpu" : "cloud"]]);
-}
-const bestOpen = corpus.open_sweep.find(row => row.mode === "open");
-const bestBroadsheet = [...news].filter(row => row.broadsheet != null).sort((a, b) => b.broadsheet - a.broadsheet)[0];
-renderKPIs("published-kpis", [
-  ["Best Overall Across 895 Pages", summary.best_public && ratioPct(summary.best_public.nes), summary.best_public?.name],
-  ["Best Open-Weight Across 895 Pages", bestOpen && ratioPct(bestOpen.nes), bestOpen?.name, "Model you can download and run"],
-  ["Best Broadsheet Newspaper Accuracy", bestBroadsheet && ratioPct(bestBroadsheet.broadsheet), bestBroadsheet?.label, "NewsBench"],
-  ["Automatic Language Detection Gain", nonEnglish && "+" + number(100 * nonEnglish.delta, 1) + " pts", "Apple Vision", "On non-English pages"],
-]);
-
 const difficulty = data.difficulty;
 const curves = difficulty.curves.routes;
 const curveOptions = get("curve-model");
@@ -1267,15 +963,6 @@ const loopColumns = [
   ["Accuracy when retrying first", row => pct(row.retry_first), true],
   ["Accuracy when trying other readers first", row => pct(row.second_reader_first), true],
 ];
-const publishedRotation = lessons.rotation.filter(row => row.published);
-showTable("published-regions", regionColumns, lessons.regions.filter(row => !row.reading_room),
-  {className: "limit", label: "Cropped sections and whole pages from published collections"});
-showTable("published-rotation", rotationColumns("published"), publishedRotation,
-  {className: "limit", label: "Turning published collection pages upright"});
-showTable("published-loops", [loopColumns[0], loopColumns[1], ["Original accuracy", row => pct(row.before), true],
-  ...loopColumns.slice(2)], lessons.loops, {className: "limit", label: "Retrying stalled reads on published collections"});
-disclosureCount(get("published-rotation-summary"), publishedRotation.length + lessons.loops.length);
-
 const takeaways = {
   capture: "Glare and heavy blur caused the clearest losses. Apple Vision was especially sensitive to motion blur.",
   dewarp: "Straightening can help on a curved page. Check the edges after cropping, where words can disappear.",
@@ -1373,79 +1060,6 @@ showTable("seg-table", [
   ["Source of price", row => row.price_basis],
 ], seg.rows, {className: "limit", label: "Accuracy and review effort on two archival boxes"});
 
-const tabme = seg.seg_tabme;
-const sortingTests = [
-  ...seg.public_segmentation.map(box => [box.name, box]),
-  ["TABME++", {name: "TABME++", pages: tabme.pages, documents: tabme.documents, rows: tabme.rows}],
-];
-let sortingTest = sortingTests[0]?.[1];
-const exactGrouping = row => row.pages_in_exact_doc ?? row.pages_exact;
-function drawPublishedSorting() {
-  if (!sortingTest || get("published-collections").hidden) return;
-  const leaders = sortingTest.rows.filter(row => exactGrouping(row) != null)
-    .sort((a, b) => exactGrouping(b) - exactGrouping(a)).slice(0, 8);
-  barChart("public-sorting-plot", leaders, "Pages grouped exactly (%)",
-    [["Pages grouped exactly (%)", row => 100 * exactGrouping(row), "cloud"]], accuracyRange);
-}
-const sortingColumns = [
-  ["Approach", row => row.name], ["Pages grouped exactly", row => row.status || ratioPct(exactGrouping(row)), true],
-  ["Accuracy at finding document breaks", row => number(row.boundary_f1, 3), true],
-  ["Incorrect splits", row => number(row.false_splits), true], ["Missed splits", row => number(row.false_merges), true],
-];
-tabs("generalization-tabs", "generalization-view", sortingTests.map(([name], index) => [String(index), name]), key => {
-  sortingTest = sortingTests[Number(key)][1];
-  const {name, pages, documents, rows} = sortingTest, panel = get("generalization-view");
-  panel.replaceChildren(node("p", `${name} has ${number(pages)} pages across ${number(documents)} documents. The chart shows which tools put the most pages in the exact right document.`, "note"));
-  const chart = node("div", null, "chart");
-  const canvas = node("canvas");
-  canvas.id = "public-sorting-plot";
-  canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", `Share of pages grouped exactly in ${name}`);
-  chart.append(canvas);
-  panel.append(chart);
-  const content = node("div");
-  content.append(node("p", "The score for finding document breaks combines how many real breaks the tool finds and how often the breaks it marks are correct. A score of 1 means every break was found with no incorrect splits.", "note"));
-  let total = rows.length;
-  if (name === "TABME++") {
-    const columns = [...sortingColumns, ["Whole-document score", row => number(row.doc_f1, 3), true]];
-    appendTable(content, "Full test", columns, rows);
-    if (tabme.hosted_subset.rows.length) {
-      appendTable(content, `Cloud services on the same subset of ${tabme.hosted_subset.pages} pages`, columns, tabme.hosted_subset.rows);
-      content.append(node("p", `Estimated cloud charge for the subset was ${dollars(tabme.hosted_subset.cost_estimate)}.`, "note"));
-    }
-    appendTable(content, "Previously published results", [
-      ["Approach", row => row[0]], ["Reported break or page score", row => number(row[1], 3), true],
-    ], tabme.references);
-    total += tabme.hosted_subset.rows.length + tabme.references.length;
-  } else {
-    appendTable(content, "", [...sortingColumns,
-      ["Est. cloud charge for the test", row => dollars(row.cost_estimate), true]], rows);
-  }
-  addDisclosure(panel, `Show ${name} comparison tables`, content, total);
-  drawPublishedSorting();
-});
-
-const teachingRows = seg.seg_adapt_lora;
-const teachingSet = row => row.set.replace("gaps after ", "With ");
-showTable("teaching-table", [
-  ["Examples supplied", row => row.arm], ["Test group", teachingSet], ["Gaps between pages", row => number(row.gaps), true],
-  ["Mistakes per 100 gaps", row => number(row.err_per_100, 1), true],
-  ["Change with 95% uncertainty range", row => row.paired.diff == null ? dash :
-    `${pp(row.paired.diff)} (${pp(row.paired.lo)} to ${pp(row.paired.hi)})`, true],
-], teachingRows, {className: "limit", label: "Teaching a reader to find document breaks"});
-function drawTeaching() {
-  const groups = [...new Set(teachingRows.map(row => row.set))];
-  const pairs = groups.map(set => {
-    const matched = teachingRows.filter(row => row.set === set);
-    const trained = matched.find(row => /^\d+ corrections$/.test(row.arm));
-    return {name: trained?.arm ?? set, before: matched.find(row => row.arm === "Same model, no fine-tuning")?.err_per_100,
-      after: trained?.err_per_100};
-  });
-  barChart("teaching-plot", pairs, "Mistakes per 100 gaps between pages", [
-    ["Before corrections", row => row.before, "dim"], ["After corrections", row => row.after, "cloud"],
-  ], {min: 0});
-}
-
 const hand = data.handwriting_dating;
 get("hand-note").textContent = `This handwriting test used ${hand.handwriting.pages} pages and ${number(hand.handwriting.words)} reference words. Bars show missed and extra words per 1,000 reference words. Lower is better.`;
 showTable("hand-table", [
@@ -1459,33 +1073,7 @@ function drawHandwriting() {
   ], {min: 0});
 }
 
-const tunes = hand.ppocrv6_hands.tunes;
-const tuneCounts = [...new Set(tunes.map(row => row.n))].sort((a, b) => a - b);
-const devices = [...new Set(tunes.map(row => row.device))];
-const deviceName = device => device === "mps" ? "Mac graphics processor" : "Mac main processor";
-get("tune-note").textContent = tunes.length ?
-  `PP-OCRv6 learned from ${tuneCounts[0]} to ${tuneCounts.at(-1)} corrected lines from Blackwell’s 19th-century diary. Each version was tested on ${tunes[0].pages} other pages in the same handwriting.` : "";
-function drawTunes() {
-  if (!tunes.length) return;
-  const series = devices.map((device, index) => line(deviceName(device),
-    tuneCounts.map(n => tunes.find(row => row.n === n && row.device === device)?.tuned), index ? "gpu" : "cloud"));
-  if (tunes[0].base != null) {
-    series.push(line("Before training", tuneCounts.map(() => tunes[0].base), "dim", {borderDash: [5, 4], pointRadius: 0}));
-  }
-  makeChart("tune-plot", {
-    type: "line", data: {labels: tuneCounts, datasets: series},
-    options: {scales: {x: axis("Corrected lines used for training"), y: axis("Reading accuracy on other pages (%)")},
-      plugins: {legend: legends(), tooltip: {callbacks: {label: item => `${item.dataset.label} · ${pct(item.raw, 2)}`}}}},
-  });
-}
-showTable("tune-table", [
-  ["Corrected lines", row => number(row.n), true], ["Hardware", row => deviceName(row.device)],
-  ["Reading accuracy", row => pct(row.tuned, 2), true], ["Change with 95% uncertainty range", row =>
-    `${pp(row.delta)} (${pp(row.lo)} to ${pp(row.hi)})`, true],
-], [...tunes].sort((a, b) => a.n - b.n), {className: "limit", label: "Blackwell handwriting training results"});
-
 get("reading-dating-count").textContent = number(hand.dating.documents);
-get("published-date-note").textContent = `The readers were tested on ${number(hand.dating_public.documents)} published historical documents set aside for this test. The table uses the number of documents with a known year, month or day for each score.`;
 const dateColumns = [
   ["Exact year", row => yesFraction(row.exact), true], ["Year appears in text", row => yesFraction(row.in_text), true],
   ["Year absent from text", row => yesFraction(row.not_in_text), true],
@@ -1498,11 +1086,6 @@ showTable("trace-table", [
   ["Approach", row => row.name], ["Method", row => row.method], ...dateColumns,
   ["Dates with / without support", row => row.valid || row.unsupported ? `${row.valid} / ${row.unsupported}` : dash, true],
 ], hand.dating_traceable, {className: "limit", label: "Dates and supporting evidence"});
-showTable("public-date-table", [
-  ["Model", row => row.name], ["Exact year", row => yesFraction(row.year), true],
-  ["Exact month", row => yesFraction(row.month), true], ["Exact day", row => yesFraction(row.day), true],
-  ["Full date", row => yesFraction(row.full_date), true],
-], hand.dating_public.rows, {className: "limit", label: "Dating published documents"});
 function drawDating(id, rows, read, limit = 12) {
   const score = row => 100 * read(row)[0] / read(row)[1];
   const measured = rows.filter(row => read(row)?.[1]).sort((a, b) => score(b) - score(a));
@@ -1528,389 +1111,19 @@ if (overlap.overlap_895 != null) {
   get("overlap-note").textContent = `CHURRO-DS test images match ${overlap.overlap_895} of the ${overlap.bench_pages} pages in the published collections (${overlap.overlap_440} in the earlier set and ${overlap.overlap_455} in the added set). The matrix includes all of them. Keep that overlap in mind when comparing CHURRO-3B with other readers.`;
 }
 
-const worldEra = corpus.world_era;
-let weRegion = "all", weEra = "all", weStatus = "all", weSelected = null, weCountry = null, weCountryName = null;
-let weMetric = "cloud", weByIso = new Map();
-const weEraStops = [
-  {id: "all", label: "All eras", full: "All eras (Medieval – 1999)"},
-  {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
-  {id: "1500_1750", label: "1500–1750", full: "1500–1750 (Early Modern)"},
-  {id: "1750_1900", label: "1750–1900", full: "1750–1900 (18th–19th c.)"},
-  {id: "1900_1999", label: "1900–1999", full: "1900–1999 (20th c.)"},
-];
-const weMetrics = [
-  {id: "cloud", label: "Best Cloud / Frontier"},
-  {id: "local", label: "Best Local / Open"},
-  {id: "gap", label: "Cloud − Local Gap"},
-  {id: "coverage", label: "Corpus Coverage"},
-];
-const weVerdictLabel = {
-  local_ready: "Local ready",
-  cloud_leads: "Cloud leads",
-  awaiting_local: "Awaiting local",
-  both_struggle: "Both struggle",
-  gap: "Open gap",
-  frozen_unscored: "Frozen",
-};
-function weScoreColor(nes) {
-  if (nes >= 92) return "#1a7ab8";
-  if (nes >= 85) return "#56b3e6";
-  if (nes >= 75) return "#d49b38";
-  return "#ce4f25";
-}
-function weGapColor(gap) {
-  if (gap <= 5) return "#1a7ab8";
-  if (gap <= 15) return "#d49b38";
-  return "#ce4f25";
-}
-function renderWorldMap() {
-  if (!worldEra) return;
-  const wrap = get("we-map-wrap");
-  const svg = wrap?.querySelector("svg.we-world-svg");
-  if (!svg) return;
-  const eraStop = weEraStops.find(s => s.id === weEra) || weEraStops[0];
-  const readout = get("we-era-readout");
-  if (readout) readout.textContent = eraStop.full;
-  const slider = get("we-era-slider");
-  if (slider) slider.value = String(weEraStops.indexOf(eraStop));
-  const ticksHost = get("we-slider-ticks");
-  if (ticksHost && !ticksHost.childElementCount) {
-    weEraStops.forEach((stop, idx) => {
-      const btn = node("button", stop.label, "we-tick");
-      btn.type = "button";
-      btn.dataset.era = stop.id;
-      btn.setAttribute("aria-pressed", String(stop.id === weEra));
-      btn.addEventListener("click", () => {
-        weEra = stop.id;
-        weSelected = null;
-        if (get("world-era-era-filter")) get("world-era-era-filter").value = weEra;
-        renderWorldEra();
-      });
-      ticksHost.append(btn);
-    });
-  } else if (ticksHost) {
-    for (const btn of ticksHost.querySelectorAll("button")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.era === weEra));
-    }
-  }
-  const metricHost = get("we-metric-pills");
-  if (metricHost && !metricHost.childElementCount) {
-    for (const m of weMetrics) {
-      const btn = node("button", m.label, "we-pill");
-      btn.type = "button";
-      btn.dataset.metric = m.id;
-      btn.setAttribute("aria-pressed", String(m.id === weMetric));
-      btn.addEventListener("click", () => { weMetric = m.id; renderWorldMap(); });
-      metricHost.append(btn);
-    }
-  } else if (metricHost) {
-    for (const btn of metricHost.querySelectorAll("button")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.metric === weMetric));
-    }
-  }
-  const legendHost = get("we-map-legend");
-  if (legendHost) {
-    legendHost.replaceChildren();
-    const entries = weMetric === "gap" ? [
-      ["#1a7ab8", "Local within 5 pts of cloud (or ahead)"],
-      ["#d49b38", "Cloud ahead by 5–15 pts"],
-      ["#ce4f25", "Cloud ahead by >15 pts"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Awaiting local sweep / open gap"],
-      ["#e3dccf", "Not benchmarked in this era"],
-    ] : weMetric === "coverage" ? [
-      ["#1a7ab8", "Frozen 895 + extension pages"],
-      ["#56b3e6", "Captured (frozen or extension)"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Open corpus gap"],
-      ["#e3dccf", "Not benchmarked in this era"],
-    ] : [
-      ["#1a7ab8", "≥92% NES (near-ready)"],
-      ["#56b3e6", "85–92% NES (strong)"],
-      ["#d49b38", "75–85% NES (usable with review)"],
-      ["#ce4f25", "<75% NES (still hard)"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", weMetric === "local" ? "Awaiting local sweep / open gap" : "Open corpus gap"],
-      ["#e3dccf", "Not benchmarked in this era"],
-    ];
-    for (const [bg, text] of entries) {
-      const span = node("span");
-      const sw = node("i", null, "we-swatch");
-      sw.style.background = bg;
-      span.append(sw, document.createTextNode(text));
-      legendHost.append(span);
-    }
-  }
-  weByIso = new Map();
-  for (const item of worldEra.items || []) {
-    if (weEra !== "all" && item.era !== weEra) continue;
-    for (const iso of item.countries || []) {
-      if (!weByIso.has(iso)) weByIso.set(iso, []);
-      weByIso.get(iso).push(item);
-    }
-  }
-  const tip = get("we-tooltip");
-  for (const path of svg.querySelectorAll("path.wcountry")) {
-    const iso = path.dataset.iso;
-    const cname = path.dataset.name || iso;
-    const matched = weByIso.get(iso) || [];
-    path.classList.toggle("we-active", matched.length > 0);
-    path.classList.toggle("we-selected", weCountry === iso);
-    if (!matched.length) {
-      path.style.fill = "";
-    } else {
-      const captured = matched.filter(m => m.status !== "gap");
-      const clouds = captured.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
-      const locals = captured.filter(m => m.best_local).map(m => m.best_local.nes);
-      const gaps = captured.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
-      if (weMetric === "cloud") {
-        path.style.fill = clouds.length ? weScoreColor(Math.max(...clouds)) : "url(#we-gap-hatch)";
-      } else if (weMetric === "local") {
-        path.style.fill = locals.length ? weScoreColor(Math.max(...locals)) : "url(#we-gap-hatch)";
-      } else if (weMetric === "gap") {
-        path.style.fill = gaps.length ? weGapColor(Math.min(...gaps)) : "url(#we-gap-hatch)";
-      } else {
-        const hasFrozen = captured.some(m => m.corpus === "frozen_895");
-        const hasExt = captured.some(m => m.corpus === "extension");
-        path.style.fill = captured.length ? (hasFrozen && hasExt ? "#1a7ab8" : "#56b3e6") : "url(#we-gap-hatch)";
-      }
-    }
-    if (!path.dataset.weBound) {
-      path.dataset.weBound = "1";
-      path.addEventListener("mousemove", ev => {
-        const cur = weByIso.get(iso) || [];
-        if (!cur.length || !tip) return;
-        const rect = wrap.getBoundingClientRect();
-        tip.replaceChildren();
-        tip.append(node("strong", cname));
-        const ids = cur.map(m => m.id).join(", ");
-        const pages = cur.reduce((a, m) => a + (m.pages || 0), 0);
-        tip.append(node("div", `${ids} · ${pages ? number(pages) + " pages" : "Open gap"}`, "we-tip-meta"));
-        const bestC = cur.filter(m => m.best_cloud).sort((a, b) => b.best_cloud.nes - a.best_cloud.nes)[0];
-        const bestL = cur.filter(m => m.best_local).sort((a, b) => b.best_local.nes - a.best_local.nes)[0];
-        if (bestC) tip.append(node("div", `Cloud: ${bestC.best_cloud.nes.toFixed(1)}% (${bestC.best_cloud.reader})`));
-        if (bestL) tip.append(node("div", `Local/open: ${bestL.best_local.nes.toFixed(1)}% (${bestL.best_local.reader})`));
-        if (!bestC && !bestL) tip.append(node("div", pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
-        tip.hidden = false;
-        const x = Math.min(rect.width - 290, Math.max(8, ev.clientX - rect.left + 14));
-        const y = Math.min(rect.height - 96, Math.max(8, ev.clientY - rect.top + 14));
-        tip.style.left = x + "px";
-        tip.style.top = y + "px";
-      });
-      path.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
-      path.addEventListener("click", () => {
-        if (!(weByIso.get(iso) || []).length) return;
-        weCountry = weCountry === iso ? null : iso;
-        weCountryName = weCountry ? cname : null;
-        weSelected = null;
-        renderWorldEra();
-      });
-    }
-  }
-}
-function renderWorldEra() {
-  if (!worldEra) return;
-  renderWorldMap();
-  const s = worldEra.summary || {};
-  const kpiHost = get("world-era-kpis");
-  if (kpiHost && !kpiHost.childElementCount) {
-    renderKPIs("world-era-kpis", [
-      ["Captured corpus", `${number(s.captured_pages || 0)} pages`, `${s.captured_strata || 0} strata`, `${number(s.frozen_pages || 0)} frozen + ${number(s.extension_pages || 0)} extension`],
-      ["Open corpus gaps", `${s.open_gaps || 0} strata`, "Planned strata awaiting a page sample"],
-      ["Local / open ready", `${s.local_ready || 0} strata`, "Strong local parity", "Best local/open reader ≥85% or within 5 pts of cloud"],
-      ["Cloud leads / hardest", `${s.cloud_leads || 0} · ${s.both_struggle || 0}`, "Cloud ahead · <75% best", `${s.awaiting_local || 0} extension strata awaiting local sweep`],
-    ]);
-  }
-  const eraSel = get("world-era-era-filter");
-  if (eraSel && eraSel.options.length === 1) {
-    for (const era of worldEra.eras || []) {
-      const opt = node("option", era.label);
-      opt.value = era.id;
-      eraSel.append(opt);
-    }
-  }
-  const pillsHost = get("world-era-region-pills");
-  if (pillsHost && !pillsHost.childElementCount) {
-    for (const reg of [{id: "all", label: "All regions"}, ...(worldEra.regions || [])]) {
-      const btn = node("button", reg.label, "we-pill");
-      btn.type = "button";
-      btn.dataset.region = reg.id;
-      btn.setAttribute("aria-pressed", String(reg.id === weRegion));
-      btn.addEventListener("click", () => { weRegion = reg.id; weSelected = null; renderWorldEra(); });
-      pillsHost.append(btn);
-    }
-  } else if (pillsHost) {
-    for (const btn of pillsHost.querySelectorAll("button")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.region === weRegion));
-    }
-  }
-  const matrix = get("world-era-matrix");
-  if (matrix) {
-    matrix.replaceChildren();
-    const theadRow = matrix.createTHead().insertRow();
-    const h0 = node("th", "World region");
-    h0.scope = "col";
-    theadRow.append(h0);
-    for (const e of worldEra.eras || []) {
-      const th = node("th", e.label);
-      th.scope = "col";
-      theadRow.append(th);
-    }
-    const tbody = matrix.createTBody();
-    for (const r of worldEra.regions || []) {
-      const tr = tbody.insertRow();
-      const rh = node("th", r.label);
-      rh.scope = "row";
-      tr.append(rh);
-      for (const e of worldEra.eras || []) {
-        const td = tr.insertCell();
-        const matched = (worldEra.items || []).filter(item => item.region === r.id && item.era === e.id);
-        if (!matched.length) {
-          const empty = node("span", dash);
-          empty.style.color = "var(--dim)";
-          td.append(empty);
-          continue;
-        }
-        const cell = node("div", null, "we-cell");
-        for (const item of matched) {
-          const top = item.best_cloud || item.best_local;
-          const scoreTxt = item.status === "gap" ? "gap" : (top ? `${top.nes.toFixed(0)}%` : `${item.pages}p`);
-          const btn = node("button", `${item.id} · ${scoreTxt}`, "we-badge " + item.verdict);
-          btn.type = "button";
-          btn.dataset.stratum = item.id;
-          btn.title = `${item.id}: ${item.languages} (${item.script}) — ${item.kind}`;
-          if (weSelected === item.id) btn.setAttribute("aria-pressed", "true");
-          btn.addEventListener("click", () => {
-            weSelected = weSelected === item.id ? null : item.id;
-            renderWorldEra();
-          });
-          cell.append(btn);
-        }
-        td.append(cell);
-      }
-    }
-  }
-  const filtered = (worldEra.items || []).filter(item => {
-    if (weSelected && item.id !== weSelected) return false;
-    if (weCountry && !(item.countries || []).includes(weCountry)) return false;
-    if (weRegion !== "all" && item.region !== weRegion) return false;
-    if (weEra !== "all" && item.era !== weEra) return false;
-    if (weStatus === "captured" && item.status === "gap") return false;
-    if (weStatus === "gap" && item.status !== "gap") return false;
-    if (["local_ready", "cloud_leads", "both_struggle"].includes(weStatus) && item.verdict !== weStatus) return false;
-    return true;
-  });
-  const countEl = get("world-era-count");
-  if (countEl) {
-    const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
-    const scope = weSelected ? ` · stratum ${weSelected}` : (weCountryName ? ` · country: ${weCountryName}` : "");
-    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${scope}.`;
-  }
-  const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
-  showTable("world-era-table", [
-    ["Stratum", row => row.id],
-    ["Region", row => row.region_label],
-    ["Script / language", row => `${row.script} (${row.languages})`],
-    ["Era", row => row.period_detail],
-    ["Material", row => row.kind],
-    ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],
-    ["Best cloud / frontier", row => fmtPick(row.best_cloud)],
-    ["Best local / open", row => fmtPick(row.best_local)],
-    ["Cloud − local", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true],
-    ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict)],
-  ], filtered, {label: "Global scripts and eras performance comparison"});
-}
-if (get("world-era-era-filter")) {
-  get("world-era-era-filter").addEventListener("change", event => { weEra = event.target.value; weSelected = null; renderWorldEra(); });
-  get("world-era-status-filter").addEventListener("change", event => { weStatus = event.target.value; weSelected = null; renderWorldEra(); });
-  get("we-era-slider")?.addEventListener("input", event => {
-    const stop = weEraStops[Number(event.target.value)] || weEraStops[0];
-    weEra = stop.id;
-    weSelected = null;
-    get("world-era-era-filter").value = weEra;
-    renderWorldEra();
-  });
-  get("world-era-reset").addEventListener("click", () => {
-    weRegion = "all"; weEra = "all"; weStatus = "all"; weSelected = null; weCountry = null; weCountryName = null;
-    get("world-era-era-filter").value = "all";
-    get("world-era-status-filter").value = "all";
-    renderWorldEra();
-  });
+
+function redrawCharts() {
+  drawOCR();
+  drawMac();
+  drawCurves();
+  drawCascades();
+  drawSegmentation();
+  drawHandwriting();
+  drawDating("date-plot", hand.dating.rows, row => row.exact);
+  drawDating("trace-plot", hand.dating_traceable.filter(row => row.exact?.[1] === hand.dating.rows[0]?.exact?.[1]),
+    row => row.exact, 6);
 }
 
-const paneIds = ["reading-room", "published-collections", "world-era"];
-let activePane = "reading-room";
-function redrawCharts() {
-  if (activePane === "reading-room") {
-    drawOCR();
-    drawMac();
-    drawCurves();
-    drawCascades();
-    drawSegmentation();
-    drawHandwriting();
-    drawDating("date-plot", hand.dating.rows, row => row.exact);
-    drawDating("trace-plot", hand.dating_traceable.filter(row => row.exact?.[1] === hand.dating.rows[0]?.exact?.[1]),
-      row => row.exact, 6);
-  } else if (activePane === "published-collections") {
-    drawPublicAccuracy();
-    drawNews();
-    drawLanguage();
-    drawPublishedSorting();
-    drawTeaching();
-    drawTunes();
-    drawDating("public-date-plot", hand.dating_public.rows, row => row.year);
-  } else if (activePane === "world-era") {
-    renderWorldEra();
-  }
-}
-function activatePane(id) {
-  if (id === activePane) return;
-  activePane = id;
-  for (const pane of paneIds) {
-    const selected = pane === id;
-    const button = get(pane + "-tab");
-    get(pane).hidden = !selected;
-    button.setAttribute("aria-selected", selected);
-    button.tabIndex = selected ? 0 : -1;
-  }
-  redrawCharts();
-}
-function selectPane(id, focus = false) {
-  activatePane(id);
-  if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
-  if (focus) get(id + "-tab").focus({preventScroll: true});
-}
-for (const [index, id] of paneIds.entries()) {
-  const button = get(id + "-tab");
-  button.addEventListener("click", () => selectPane(id));
-  button.addEventListener("keydown", event => {
-    const target = {
-      Home: paneIds[0],
-      End: paneIds.at(-1),
-      ArrowLeft: paneIds[(index + paneIds.length - 1) % paneIds.length],
-      ArrowRight: paneIds[(index + 1) % paneIds.length],
-    }[event.key];
-    if (!target) return;
-    event.preventDefault();
-    selectPane(target, true);
-  });
-}
-function revealAnchor() {
-  const target = get(location.hash.slice(1));
-  const pane = paneIds.find(id => target && get(id).contains(target));
-  if (pane) activatePane(pane);
-  return target;
-}
-document.addEventListener("click", event => {
-  const link = event.target.closest('a[href^="#"]');
-  if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const hash = link.getAttribute("href");
-  if (!get(hash.slice(1))) return;
-  event.preventDefault();
-  if (location.hash !== hash) history.pushState(null, "", hash);
-  const target = revealAnchor();
-  if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-  target.focus({preventScroll: true});
-  target.scrollIntoView();
-});
-window.addEventListener("hashchange", () => revealAnchor()?.scrollIntoView());
 const theme = get("theme");
 function showTheme() {
   const dark = document.documentElement.dataset.theme === "dark";
@@ -1925,12 +1138,7 @@ theme.addEventListener("click", () => {
   redrawCharts();
 });
 showTheme();
-const initialTarget = revealAnchor();
-if (initialTarget && activePane !== "reading-room") {
-  requestAnimationFrame(() => initialTarget.scrollIntoView({behavior: "instant"}));
-} else {
-  redrawCharts();
-}
+redrawCharts();
 document.fonts.ready.then(redrawCharts);
 </script>
 </body>

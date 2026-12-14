@@ -59,6 +59,9 @@ class PublicPageTests(unittest.TestCase):
         cls.html = (HERE / "public" / "index.html").read_text()
         cls.parsed = PublicHTML(cls.html)
         cls.public = json.loads("".join(cls.parsed.json_chunks))
+        cls.global_html = (HERE / "public" / "global.html").read_text()
+        cls.global_parsed = PublicHTML(cls.global_html)
+        cls.global_public = json.loads("".join(cls.global_parsed.json_chunks))
         cls.internal = json.loads((HERE / "data" / "panel-data.json").read_text())
 
     def test_build_check(self):
@@ -72,7 +75,10 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(REQUIRED_KEYS <= self.public.keys())
         self.assertEqual(self.public, public_export.build_public_payload(self.internal))
         self.assertEqual(self.parsed.external_assets, [])
+        self.assertEqual(self.global_parsed.external_assets, [])
+        self.assertEqual(self.global_public, self.public)
         self.assertIn("Chart.js v4.4.1", self.html)
+        self.assertIn("Chart.js v4.4.1", self.global_html)
         self.assertEqual(self.html.count("data:font/woff2;base64,"), 3)
         for family in ("Bitter", '"Source Sans 3"', '"JetBrains Mono"'):
             self.assertIn(f'@font-face {{ font-family: {family}; src: url("data:font/woff2;base64,', self.html)
@@ -88,7 +94,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "language": "Japanese", "script": "Japanese", "era": "19th century",
              "kind": "print", "pages": 12},
         ])
-        self.assertIn("hidden", self.parsed.by_id["extension-coverage"][1])
+        self.assertIn("hidden", self.global_parsed.by_id["extension-coverage"][1])
 
     def test_extension_scores_export_only_summary_figures(self):
         public = {"strata": {}, "extension_scores": [
@@ -100,7 +106,7 @@ class PublicPageTests(unittest.TestCase):
             {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
              "nes": 0.0029, "chars_read": 61, "truth_chars": 15347, "terms_found": 0, "terms": 4},
         ])
-        self.assertIn("hidden", self.parsed.by_id["extension-scores"][1])
+        self.assertIn("hidden", self.global_parsed.by_id["extension-scores"][1])
 
     def test_canonical_routes_and_exact_chart_scores_and_prices(self):
         prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
@@ -171,25 +177,23 @@ class PublicPageTests(unittest.TestCase):
                 self.assertFalse(row["price_estimated"])
 
     def test_benchmark_panes_have_separate_named_tabs_and_shared_methods(self):
-        by_id = self.parsed.by_id
-        self.assertEqual(by_id["benchmark-tabs"][1].get("role"), "tablist")
-        self.assertEqual(by_id["benchmark-tabs"][1].get("aria-label"), "Choose a benchmark set")
-        for pane, title in (("reading-room", "Reading-Room Photographs"),
-                            ("published-collections", "Published Historical Collections"),
-                            ("world-era", "Global Scripts &amp; Eras")):
-            with self.subTest(pane=pane):
-                tag, attrs = by_id[pane]
-                self.assertEqual((tag, attrs.get("role")), ("section", "tabpanel"))
-                self.assertEqual(attrs.get("aria-labelledby"), f"{pane}-tab")
-                self.assertEqual("hidden" in attrs, pane != "reading-room")
-                tab_tag, tab_attrs = by_id[f"{pane}-tab"]
-                self.assertEqual((tab_tag, tab_attrs.get("role")), ("button", "tab"))
-                self.assertEqual(tab_attrs.get("aria-controls"), pane)
-                self.assertIn(f"<strong>{title}</strong>", self.html)
-        world_era = self.public["public_corpus"]["world_era"]
+        # Two separate scholarly companion pages: Study I (index.html) and Study II (global.html), zero KPI sales cards.
+        for label, html, parsed in (("index.html", self.html, self.parsed),
+                                    ("global.html", self.global_html, self.global_parsed)):
+            with self.subTest(page=label):
+                self.assertNotIn('class="kpis"', html)
+                self.assertNotIn("renderKPIs", html)
+                self.assertEqual(parsed.by_id["methodology"][0], "footer")
+                self.assertIn("Methodology &amp; Honest Limitations", html)
+                self.assertNotRegex(html, r"Strict NES|Answered-only NES|Cluster-only weights")
+        self.assertIn('href="global.html"', self.html)
+        self.assertIn('href="index.html"', self.global_html)
+        self.assertNotIn("checked", self.parsed.by_id["show-lower"][1])
+        world_era = self.global_public["public_corpus"]["world_era"]
         self.assertIsNotNone(world_era)
         self.assertGreaterEqual(len(world_era["regions"]), 5)
         self.assertEqual(len(world_era["eras"]), 4)
+        self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreater(world_era["summary"]["extension_pages"], 0)
         self.assertEqual(
@@ -197,13 +201,11 @@ class PublicPageTests(unittest.TestCase):
             sum(row["status"] == "gap" for row in world_era["items"]),
         )
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
-        self.assertIn("we-era-slider", by_id)
-        self.assertIn("we-world-svg", self.html)
+        self.assertIn("we-era-slider", self.global_parsed.by_id)
+        self.assertIn("world-era-medium-filter", self.global_parsed.by_id)
+        self.assertIn("we-world-svg", self.global_html)
         self.assertTrue(any(row.get("countries") for row in world_era["items"]))
-        self.assertNotIn("checked", by_id["show-lower"][1])
-        self.assertEqual(by_id["methodology"][0], "footer")
-        self.assertIn("Methodology &amp; Honest Limitations", self.html)
-        self.assertNotRegex(self.html, r"Strict NES|Answered-only NES|Cluster-only weights")
+        self.assertTrue(all(row.get("medium") and row.get("medium_label") for row in world_era["items"]))
 
     def test_new_model_flows_through_without_allowlist(self):
         original = copy.deepcopy(self.internal)
@@ -289,10 +291,12 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row["parse_failures"] < row["documents"] for row in dating))
 
     def test_no_private_labels_wave_tags_or_images_in_html(self):
-        for marker in PRIVATE_MARKERS:
-            with self.subTest(marker=marker):
-                self.assertNotIn(marker, self.html.casefold())
-        self.assertNotRegex(self.html, re.compile(r"\bW(?:4[0-9]|5[0-9])\.[a-z0-9-]+\b", re.I))
+        for label, html in (("index.html", self.html), ("global.html", self.global_html)):
+            for marker in PRIVATE_MARKERS:
+                with self.subTest(page=label, marker=marker):
+                    self.assertNotIn(marker, html.casefold())
+            with self.subTest(page=label, check="wave_tags"):
+                self.assertNotRegex(html, re.compile(r"\bW(?:4[0-9]|5[0-9])\.[a-z0-9-]+\b", re.I))
 
     def test_sanitization_preserves_public_names_and_cleans_private_names(self):
         names = ("NewsBench", "CIA CREST", "Lincoln Papers", "TABME++", "CHURRO-DS",
