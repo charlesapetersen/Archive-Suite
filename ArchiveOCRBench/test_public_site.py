@@ -483,7 +483,8 @@ class PublicPageTests(unittest.TestCase):
                 self.assertIn("up to 36×", page)
 
                 self.assertIn("function syncZoomLabels(svg)", page)
-                self.assertIn("const maxLbl = weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6)", page)
+                self.assertIn("const selectedOnly = weZoom.zoom < 2.4", page)
+                self.assertIn("const maxLbl = selectedOnly ? 1 : (weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6))", page)
                 self.assertIn("const screenPx = Math.min(15, 11 + (weZoom.zoom - 2.4) * 0.7)", page)
                 self.assertIn("const candidates = weZoom.markers.filter", page)
                 self.assertIn('candidate.el.classList.toggle("we-label-hover", active)', page)

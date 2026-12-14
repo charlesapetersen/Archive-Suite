@@ -1288,13 +1288,16 @@ function syncZoomLabels(svg) {
   const y0 = weZoom.y - padY, y1 = weZoom.y + weZoom.h + padY;
   const viewPad = 2 * px;
   const vx0 = weZoom.x + viewPad, vx1 = weZoom.x + weZoom.w - viewPad;
-  const vy0 = weZoom.y + viewPad, vy1 = weZoom.y + weZoom.h - viewPad;
+  const vy0 = weZoom.y + Math.max(viewPad, fs * .45), vy1 = weZoom.y + weZoom.h - Math.max(viewPad, fs * .35);
   const markerScale = Math.pow(1 / weZoom.zoom, .72);
-  const maxLbl = weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6);
+  const selectedOnly = weZoom.zoom < 2.4;
+  const maxLbl = selectedOnly ? 1 : (weZoom.zoom >= 8.0 ? 18 : (weZoom.zoom >= 4.5 ? 10 : 6));
   const deep = weZoom.zoom >= 8;
   const candidates = weZoom.markers.filter(marker => {
     const {cx, cy, item} = marker;
-    return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 && item;
+    if (!item) return false;
+    if (selectedOnly && item.id !== weSelected) return false;
+    return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;
   }).map(marker => {
     const item = marker.item;
     const selected = item.id === weSelected;
@@ -1309,9 +1312,22 @@ function syncZoomLabels(svg) {
   leadersG.setAttribute("class", "we-locus-leaders");
   labelsG.append(leadersG);
   const placed = [];
+  const blocked = [];
+  const zoomBar = get("we-map-wrap")?.querySelector(".we-zoom-bar");
+  const svgRect = svg.getBoundingClientRect?.();
+  if (zoomBar && svgRect && svgRect.width > 0 && svgRect.height > 0) {
+    const zb = zoomBar.getBoundingClientRect();
+    const padPx = 4;
+    blocked.push({
+      x0: weZoom.x + ((zb.left - padPx - svgRect.left) / svgRect.width) * weZoom.w,
+      y0: weZoom.y + ((zb.top - padPx - svgRect.top) / svgRect.height) * weZoom.h,
+      x1: weZoom.x + ((zb.right + padPx - svgRect.left) / svgRect.width) * weZoom.w,
+      y1: weZoom.y + ((zb.bottom + padPx - svgRect.top) / svgRect.height) * weZoom.h,
+    });
+  }
   const rings = deep ? [18, 32, 48, 66] : [18, 32];
   const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-  const hitsPlaced = box => placed.some(other => overlaps(box, other));
+  const hitsPlaced = box => blocked.some(other => overlaps(box, other)) || placed.some(other => overlaps(box, other));
   const hitsMarker = (candidate, box) => candidates.some(other => {
     if (other === candidate) return false;
     const r = other.markerR + px;
