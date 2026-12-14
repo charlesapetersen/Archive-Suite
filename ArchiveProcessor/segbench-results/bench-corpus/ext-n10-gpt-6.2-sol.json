@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-n10-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "N10",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.8955120966367701,
+   "word_f1": 0.8481887090075627,
+   "chars_read": 36583,
+   "truth_chars": 46611,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 13.065999999999999,
+  "total_min": 8.9,
+  "output_tokens": 23261
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "asbab-004",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.8728971962616823,
+    "word_f1": 0.8836206896551724,
+    "terms": 0
+   },
+   {
+    "page": "asbab-005",
+    "ok": true,
+    "chars": 1103,
+    "nes": 0.8119298245614035,
+    "word_f1": 0.9088145896656535,
+    "terms": 0
+   },
+   {
+    "page": "asbab-020",
+    "ok": true,
+    "chars": 1265,
+    "nes": 0.9139851485148515,
+    "word_f1": 0.8888888888888888,
+    "terms": 0
+   },
+   {
+    "page": "asbab-040",
+    "ok": true,
+    "chars": 1153,
+    "nes": 0.8353658536585366,
+    "word_f1": 0.9119010819165378,
+    "terms": 0
+   },
+   {
+    "page": "asbab-041",
+    "ok": true,
+    "chars": 1092,
+    "nes": 0.9442090395480226,
+    "word_f1": 0.9691358024691358,
+    "terms": 0
+   },
+   {
+    "page": "asbab-042",
+    "ok": true,
+    "chars": 1017,
+    "nes": 0.9479326186830015,
+    "word_f1": 0.9233390119250426,
+    "terms": 0
+   },
+   {
+    "page": "asbab-043",
+    "ok": true,
+    "chars": 1127,
+    "nes": 0.9156794425087108,
+    "word_f1": 0.9096774193548387,
+    "terms": 0
+   },
+   {
+    "page": "asbab-044",
+    "ok": true,
+    "chars": 1044,
+    "nes": 0.9164802386278896,
+    "word_f1": 0.9259259259259259,
+    "terms": 0
+   },
+   {
+    "page": "asbab-045",
+    "ok": true,
+    "chars": 1142,
+    "nes": 0.8959616700889801,
+    "word_f1": 0.8860759493670886,
+    "terms": 0
+   },
+   {
+    "page": "asbab-046",
+    "ok": true,
+    "chars": 1276,
+    "nes": 0.8932515337423312,
+    "word_f1": 0.9201623815967523,
+    "terms": 0
+   },
+   {
+    "page": "asbab-047",
+    "ok": true,
+    "chars": 1347,
+    "nes": 0.8194925028835063,
+    "word_f1": 0.8748387096774194,
+    "terms": 0
+   },
+   {
+    "page": "asbab-048",
+    "ok": true,
+    "chars": 1316,
+    "nes": 0.8404761904761905,
+    "word_f1": 0.9085948158253752,
+    "terms": 0
+   },
+   {
+    "page": "asbab-049",
+    "ok": true,
+    "chars": 1284,
+    "nes": 0.967032967032967,
+    "word_f1": 0.9355742296918768,
+    "terms": 0
+   },
+   {
+    "page": "asbab-050",
+    "ok": true,
+    "chars": 1311,
+    "nes": 0.8714953271028038,
+    "word_f1": 0.9083665338645418,
+    "terms": 0
+   },
+   {
+    "page": "asbab-051",
+    "ok": true,
+    "chars": 1271,
+    "nes": 0.9507481296758105,
+    "word_f1": 0.896551724137931,
+    "terms": 0
+   },
+   {
+    "page": "asbab-052",
+    "ok": true,
+    "chars": 1284,
+    "nes": 0.9226519337016574,
+    "word_f1": 0.8888888888888888,
+    "terms": 0
+   },
+   {
+    "page": "asbab-053",
+    "ok": true,
+    "chars": 1168,
+    "nes": 0.7856182795698925,
+    "word_f1": 0.890282131661442,
+    "terms": 0
+   },
+   {
+    "page": "asbab-054",
+    "ok": true,
+    "chars": 1321,
+    "nes": 0.8090748379493223,
+    "word_f1": 0.931909212283044,
+    "terms": 0
+   },
+   {
+    "page": "asbab-055",
+    "ok": true,
+    "chars": 1332,
+    "nes": 0.899188876013905,
+    "word_f1": 0.9155107187894073,
+    "terms": 0
+   },
+   {
+    "page": "asbab-056",
+    "ok": true,
+    "chars": 1317,
+    "nes": 0.8157434402332362,
+    "word_f1": 0.91,
+    "terms": 0
+   },
+   {
+    "page": "bagh-003",
+    "ok": true,
+    "chars": 327,
+    "nes": 0.8761904761904762,
+    "word_f1": 0.5977011494252874,
+    "terms": 0
+   },
+   {
+    "page": "bagh-014",
+    "ok": true,
+    "chars": 662,
+    "nes": 0.923699421965318,
+    "word_f1": 0.8364611260053619,
+    "terms": 0
+   },
+   {
+    "page": "bagh-025",
+    "ok": true,
+    "chars": 599,
+    "nes": 0.9041614123581336,
+    "word_f1": 0.8418079096045198,
+    "terms": 0
+   },
+   {
+    "page": "bagh-037",
+    "ok": true,
+    "chars": 659,
+    "nes": 0.8910550458715596,
+    "word_f1": 0.7547169811320755,
+    "terms": 0
+   },
+   {
+    "page": "bagh-048",
+    "ok": true,
+    "chars": 655,
+    "nes": 0.9272943980929678,
+    "word_f1": 0.7619047619047619,
+    "terms": 0
+   },
+   {
+    "page": "bagh-060",
+    "ok": true,
+    "chars": 621,
+    "nes": 0.913375796178344,
+    "word_f1": 0.6979472140762464,
+    "terms": 0
+   },
+   {
+    "page": "bagh-071",
+    "ok": true,
+    "chars": 649,
+    "nes": 0.8849765258215962,
+    "word_f1": 0.7354497354497355,
+    "terms": 0
+   },
+   {
+    "page": "bagh-083",
+    "ok": true,
+    "chars": 653,
+    "nes": 0.8729411764705882,
+    "word_f1": 0.7880434782608695,
+    "terms": 0
+   },
+   {
+    "page": "bagh-094",
+    "ok": true,
+    "chars": 606,
+    "nes": 0.91625,
+    "word_f1": 0.7608695652173914,
+    "terms": 0
+   },
+   {
+    "page": "bagh-106",
+    "ok": true,
+    "chars": 683,
+    "nes": 0.9044444444444444,
+    "word_f1": 0.7469879518072289,
+    "terms": 0
+   },
+   {
+    "page": "bagh-117",
+    "ok": true,
+    "chars": 657,
+    "nes": 0.8698224852071006,
+    "word_f1": 0.6706231454005934,
+    "terms": 0
+   },
+   {
+    "page": "bagh-129",
+    "ok": true,
+    "chars": 652,
+    "nes": 0.9128329297820823,
+    "word_f1": 0.8173913043478261,
+    "terms": 0
+   },
+   {
+    "page": "bagh-140",
+    "ok": true,
+    "chars": 634,
+    "nes": 0.9446494464944649,
+    "word_f1": 0.8870967741935484,
+    "terms": 0
+   },
+   {
+    "page": "bagh-152",
+    "ok": true,
+    "chars": 650,
+    "nes": 0.9328621908127208,
+    "word_f1": 0.9293478260869565,
+    "terms": 0
+   },
+   {
+    "page": "bagh-163",
+    "ok": true,
+    "chars": 677,
+    "nes": 0.8985176738882554,
+    "word_f1": 0.8440860215053764,
+    "terms": 0
+   },
+   {
+    "page": "bagh-175",
+    "ok": true,
+    "chars": 627,
+    "nes": 0.9235511713933415,
+    "word_f1": 0.810958904109589,
+    "terms": 0
+   },
+   {
+    "page": "bagh-186",
+    "ok": true,
+    "chars": 677,
+    "nes": 0.953810623556582,
+    "word_f1": 0.8519480519480519,
+    "terms": 0
+   },
+   {
+    "page": "bagh-198",
+    "ok": true,
+    "chars": 642,
+    "nes": 0.9512195121951219,
+    "word_f1": 0.843501326259947,
+    "terms": 0
+   },
+   {
+    "page": "bagh-209",
+    "ok": true,
+    "chars": 602,
+    "nes": 0.910039113428944,
+    "word_f1": 0.7836990595611285,
+    "terms": 0
+   },
+   {
+    "page": "bagh-221",
+    "ok": true,
+    "chars": 649,
+    "nes": 0.8795749704840614,
+    "word_f1": 0.7789473684210526,
+    "terms": 0
+   }
+  ]
+ }
+}

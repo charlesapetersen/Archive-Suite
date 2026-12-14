@@ -41142,6 +41142,19 @@ true,
 "terms":0
 },
 {
+"stratum":"N10",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8955120966367701,
+"word_f1":0.8481887090075627,
+"chars_read":36583,
+"truth_chars":46611,
+"terms_found":0,
+"terms":0
+},
+{
 "stratum":"N13",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Panel prompt, low effort",
@@ -56299,7 +56312,7 @@ true,
 {
 "id":"N10",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"south_asia",
 "region_label":"South Asia",
 "era":"1900_1960",
@@ -56309,10 +56322,13 @@ true,
 "languages":"Urdu",
 "kind":"Printed pamphlet & fiction",
 "pages":40,
-"best_cloud":null,
+"best_cloud":{
+"nes":89.55,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
 "best_local":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Two editions with proofread Urdu Wikisource references."
 },
 {
@@ -56385,7 +56401,7 @@ true,
 "local_ready":10,
 "cloud_leads":5,
 "both_struggle":6,
-"awaiting_local":7
+"awaiting_local":8
 }
 }
 },
