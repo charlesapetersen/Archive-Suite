@@ -439,6 +439,23 @@ reference includes annotated marginalia and folio numbers. It omits vowel dots a
 and softening. Verify the JPEG and UTF-8 SHA-256 hashes against the N13 rows before scoring.
 [N13 freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n13-syriac-manuscript-freeze--2026-12-13).
 
+### N10 — Urdu Nastaliq print
+
+N10 contains 20 leaves each from the undated Lahore reprint of *Asbab-e-Baghawat-e-Hind*
+and the 1904 Calcutta edition of *Bagh-o-Bahar*. The PDFs are public-domain facsimiles
+and the Urdu Wikisource references are CC BY-SA 4.0. Each page ID ends with the
+one-based PDF leaf number. Each `item_url` pins the matching Wikisource revision.
+[Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n10-urdu-nastaliq-print-freeze--2026-12-13).
+
+The bench cache keeps the 40 PNG and UTF-8 pairs in `extension-v1/kept/N10/`.
+`extension-v1/sources/N10/` holds the two PDFs, source receipt, original Wikisource
+revisions and the local reconstruction script. Use Poppler 26.07.0 with
+`pdftoppm -f <leaf> -l <leaf> -singlefile -png -scale-to-x 1280 -scale-to-y -1 <pdf> <stem>`.
+The script removes Wiki apparatus and formatting, prepends the checked folio
+and running title where printed, flattens the published text in its original order,
+and saves NFC UTF-8 with a final newline. Verify both SHA-256 hashes against the
+manifest before scoring.
+
 ## The reference routes (2026-10-17)
 
 The 96's prompt, 2400 px inputs and scorer, through the panel's write-ahead ledger. NES %, failures scored 0;
