@@ -244,7 +244,7 @@ final class AuditLedger: @unchecked Sendable {
     private var _proven: [UUID: Int] = [:]   // unclosed actions whose files proved them complete, and on how many lines
     private var _recordingFailureCount: UInt64 = 0
     private var _segmentByteLimit: UInt64 = 4 << 20
-    private static let log = Logger(subsystem: "com.archivereader.app", category: "AuditLedger")
+    private static let log = Logger(subsystem: "com.archivelabapp.reader", category: "AuditLedger")
 
     init(fileURL: URL) { _fileURL = fileURL }
 
@@ -264,10 +264,10 @@ final class AuditLedger: @unchecked Sendable {
         set { lock.withLock { _segmentByteLimit = newValue } }
     }
 
-    /// `~/Library/Containers/com.archivereader.app/Data/Library/Application Support/ArchiveReader/
+    /// `~/Library/Containers/com.archivelabapp.reader/Data/Library/Application Support/ArchiveReader/
     /// audit-ledger.jsonl` in the sandboxed app. The unit-test host, and a UITest launch (which passes
     /// `-ARUITestRootPath` on the command line), get a per-launch scratch file, so tests never add lines
-    /// to the owner's ledger: both run as `com.archivereader.app` and share its container.
+    /// to the owner's ledger: both run as `com.archivelabapp.reader` and share its container.
     /// The process ID alone is not unique: the container's tmp outlives the process, and a VM booted the
     /// same way each time hands the app the same PID again, so a fresh launch inherited an older run's
     /// undoable history (W40.fix-reader-vm-nav-red). Fixed for the life of the process. A UITest that

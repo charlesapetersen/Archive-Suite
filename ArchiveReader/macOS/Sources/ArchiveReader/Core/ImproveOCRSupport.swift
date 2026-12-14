@@ -56,10 +56,10 @@ final class ImproveOCRSupport: @unchecked Sendable {
     }
 
     /// The unit-test host and a UITest launch keep their connection apart from the person's: both run as
-    /// `com.archivereader.app` and would otherwise share its defaults.
+    /// `com.archivelabapp.reader` and would otherwise share its defaults.
     static func defaultStore() -> UserDefaults {
         if ArchiveTestHost.isUnitTestHost || ProcessInfo.processInfo.arguments.contains("-ARUITestRootPath") {
-            return UserDefaults(suiteName: "com.archivereader.app.improveocr-test") ?? .standard
+            return UserDefaults(suiteName: "com.archivelabapp.reader.improveocr-test") ?? .standard
         }
         return .standard
     }

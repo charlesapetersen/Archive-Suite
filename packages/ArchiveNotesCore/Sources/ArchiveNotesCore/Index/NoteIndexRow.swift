@@ -43,7 +43,7 @@ public struct NoteIndexRow: Sendable {
 }
 
 extension NoteIndexRow {
-    private static let log = Logger(subsystem: "com.archivenotes.app", category: "Index")
+    private static let log = Logger(subsystem: "com.archivelabapp.notebook", category: "Index")
 
     /// Build a row from an item and mtime when there is no file reference to recheck.
     public init(item: Item, mtime: Double) {

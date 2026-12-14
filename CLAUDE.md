@@ -266,7 +266,7 @@ environment and what may move to the backup:
   — always `xcodegen generate` (or run the app's `bootstrap.sh`) after cloning/pulling. `brew install xcodegen`, Xcode 16, macOS 14+, Swift 6.
 - **Run:** `./launch.sh reader|processor|notes` from the root (build‑if‑stale, then launch), or `cd <app> && ./launch.sh`.
 - **Per‑worktree DerivedData** (`-derivedDataPath ./build/DD`) so concurrent agents/worktrees don't collide. `build/` is gitignored.
-- **Three apps, three bundle IDs** (`com.archiveprocessor.app`, `com.archivereader.app`, `com.archivenotes.app`) — never merged.
+- **Three apps, three bundle IDs** (`com.archivelabapp.processor`, `com.archivelabapp.reader`, `com.archivelabapp.notebook`) — never merged.
 - **Signing:** local self-signed `CODE_SIGN_IDENTITY: "Archive Suite Dev"`, never ad-hoc on the host;
   not notarized. Create it once per machine with [`ops/setup-signing-cert.sh`](ops/setup-signing-cert.sh).
   **Back up** `~/.local/share/archive-suite-signing/`; losing the key requires a new cert and every consent again.

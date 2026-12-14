@@ -37,7 +37,7 @@ Drive sign-in is disabled, with a message pointing here.
 
 4. **Create the Android OAuth client** (Credentials → Create credentials → OAuth client ID →
    Android):
-   - Package name: `com.archiveprocessor.capture`
+   - Package name: `com.archivelabapp.capture`
    - SHA-1: your debug signing certificate's fingerprint —
      ```sh
      keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
@@ -65,7 +65,7 @@ Drive sign-in is disabled, with a message pointing here.
 ## iPhone companion
 
 The iOS companion needs its own **iOS** OAuth client in the same project, registered against bundle
-ID `com.archiveprocessor.capture.ios`, with the same "Custom URI scheme" toggle enabled. Its client
+ID `com.archivelabapp.capture.ios`, with the same "Custom URI scheme" toggle enabled. Its client
 ID goes in the gitignored `ArchiveCaptureiOS/Config/DriveLocal.xcconfig`, one line:
 ```
 DRIVE_OAUTH_CLIENT_ID = 1234567890-abcdef.apps.googleusercontent.com

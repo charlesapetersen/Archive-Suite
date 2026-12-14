@@ -257,7 +257,7 @@ final class ProcessorUITests: XCTestCase {
             helpItems["Copy Diagnostics Info"].click()
             XCTAssertTrue(waitUntil { clipboard.changeCount > beforeCopy }, "the command copies fresh diagnostics")
             let diagnostics = clipboard.string(forType: .string) ?? ""
-            XCTAssertTrue(diagnostics.contains("com.archiveprocessor.app"), "diagnostics identify the app")
+            XCTAssertTrue(diagnostics.contains("com.archivelabapp.processor"), "diagnostics identify the app")
             XCTAssertTrue(diagnostics.contains("\nmacOS: "), "diagnostics include the OS version")
 
             if mode == "Light" {

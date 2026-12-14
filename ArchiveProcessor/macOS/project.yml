@@ -1,6 +1,6 @@
 name: ArchiveProcessor
 options:
-  bundleIdPrefix: com.archiveprocessor
+  bundleIdPrefix: com.archivelabapp
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "16"
@@ -108,7 +108,7 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdParty/compression
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.processor
         INFOPLIST_FILE: Sources/ArchiveProcessor/Info.plist
         SWIFT_VERSION: "6.0"
         SWIFT_INCLUDE_PATHS: "$(PROJECT_DIR)/PDFium"
@@ -165,7 +165,7 @@ targets:
       base:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.processor.tests
 
   ArchiveProcessorUITests:
     type: bundle.ui-testing
@@ -183,7 +183,7 @@ targets:
       base:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.processor.uitests
         TEST_TARGET_NAME: ArchiveProcessor
         # The disposable VM has neither the host development certificate nor credentials. The runner
         # must load its XCTest plug-in without hardened-runtime library validation.

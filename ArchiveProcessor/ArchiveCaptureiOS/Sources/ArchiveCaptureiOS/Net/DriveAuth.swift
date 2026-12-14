@@ -16,7 +16,7 @@ import UIKit
 /// an OAuth client in the same GCP project can see/write the folder the Mac created.
 ///
 /// **Setup (one-time, GCP console):** create an **iOS** OAuth client in your own project with
-/// bundle ID `com.archiveprocessor.capture.ios`, enable **"Custom URI scheme"** in its Advanced Settings
+/// bundle ID `com.archivelabapp.capture.ios`, enable **"Custom URI scheme"** in its Advanced Settings
 /// (off by default; Google blocks it otherwise — same gotcha as Android), and put its id in the gitignored
 /// `Config/DriveLocal.xcconfig` (`DriveOAuthConfig`). A build without one hides sign-in.
 @MainActor

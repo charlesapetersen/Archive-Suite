@@ -171,7 +171,7 @@ final class PageTurnStore: ObservableObject {
 
 /// The SQLite side of `PageTurnStore`. Its handle is used only on `queue`, which is what makes it safe to send.
 private final class PageTurnDatabase: @unchecked Sendable {
-    private static let log = Logger(subsystem: "com.archivereader.app", category: "PageTurnStore")
+    private static let log = Logger(subsystem: "com.archivelabapp.reader", category: "PageTurnStore")
     private let url: URL
     private let queue = DispatchQueue(label: "ArchiveReader.pageTurns", qos: .utility)
     private var db: OpaquePointer?

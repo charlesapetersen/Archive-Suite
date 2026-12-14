@@ -465,7 +465,7 @@ final class ViewerUITests: FixtureUITestCase {
             .appendingPathComponent(".archive-suite-root.json")
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: marker)) as? [String: Any])
         let guid = try XCTUnwrap(json["guid"] as? String)
-        let reader = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivereader.app")
+        let reader = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.reader")
             .first?.bundleURL)
 
         func follow(_ page: Int) throws {

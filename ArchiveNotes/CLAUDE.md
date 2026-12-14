@@ -58,7 +58,7 @@ per-file descriptions and backstory are in [`REFERENCE.md`](REFERENCE.md), read 
   his agreement (→ [`../ops/gui/README.md`](../ops/gui/README.md)).
 - **Durable-link E2E + safety (W8-S9):** `scripts/e2e-durable-links.sh` (build-free, GUI-free filesystem proof)
   plus `DurableLinkE2ETests` in the unit gate.
-- **Bundle ID:** `com.archivenotes.app`. Signed with the suite's local self‑signed cert
+- **Bundle ID:** `com.archivelabapp.notebook`. Signed with the suite's local self‑signed cert
   (`CODE_SIGN_IDENTITY: "Archive Suite Dev"`), not ad‑hoc and not notarized (root [`CLAUDE.md`](../CLAUDE.md)
   §*Conventions*). Notes' **Debug** entitlements (`ArchiveNotes.uitest.entitlements`) carry
   `disable-library-validation` + `get-task-allow`; the Release file must never gain either.

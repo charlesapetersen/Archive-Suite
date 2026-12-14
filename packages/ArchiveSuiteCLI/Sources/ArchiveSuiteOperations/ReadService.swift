@@ -232,8 +232,8 @@ public enum HandoffTarget: String, Sendable {
 
     public var applicationBundleID: String {
         switch self {
-        case .archive: "com.archivereader.app"
-        case .notes: "com.archivenotes.app"
+        case .archive: "com.archivelabapp.reader"
+        case .notes: "com.archivelabapp.notebook"
         }
     }
 }

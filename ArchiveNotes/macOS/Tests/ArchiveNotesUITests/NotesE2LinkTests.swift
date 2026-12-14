@@ -72,7 +72,7 @@ final class NotesE2LinkTests: NotesFixtureUITestCase {
     /// URL to the RUNNING instance through Launch Services, as a clicked link would.
     private func openInRunningApp(_ url: URL) throws {
         let running = try XCTUnwrap(NSRunningApplication
-            .runningApplications(withBundleIdentifier: "com.archivenotes.app").first?.bundleURL)
+            .runningApplications(withBundleIdentifier: "com.archivelabapp.notebook").first?.bundleURL)
         let delivered = expectation(description: "Launch Services delivered the link")
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true

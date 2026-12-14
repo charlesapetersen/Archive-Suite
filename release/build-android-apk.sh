@@ -63,7 +63,7 @@ trap 'rm -f "$tmp"' EXIT
 cp "$apk" "$tmp"
 "$tools/apksigner" verify --print-certs "$tmp"
 manifest="$("$tools/aapt2" dump badging "$tmp")"
-expected="package: name='com.archiveprocessor.capture' versionCode='$code' versionName='$version'"
+expected="package: name='com.archivelabapp.capture' versionCode='$code' versionName='$version'"
 [[ "$manifest" == "$expected"* ]] || die "signed APK package or version did not match"
 case "$manifest" in *application-debuggable*) die "signed APK is debuggable" ;; esac
 chmod 644 "$tmp"

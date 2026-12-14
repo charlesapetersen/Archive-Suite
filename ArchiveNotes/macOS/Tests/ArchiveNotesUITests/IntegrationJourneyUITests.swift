@@ -18,7 +18,7 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
     /// The lane writes this marker into the fixture's pristine copy after starting Zotero and building
     /// Reader; its absence means the run is not the integration lane.
     static var laneMarkerPath: String { fixturePath + "/.w40-d10-lane" }
-    static let readerID = "com.archivereader.app"
+    static let readerID = "com.archivelabapp.reader"
     static let zoteroID = "org.zotero.zotero"
     static let zoteroPort = 23119
     /// The APA rendering of the item `vm-zotero.sh` seeds, as Zotero itself formats it (measured in the VM).

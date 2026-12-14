@@ -1,6 +1,6 @@
 name: ArchiveNotes
 options:
-  bundleIdPrefix: com.archivenotes
+  bundleIdPrefix: com.archivelabapp
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "16"
@@ -56,7 +56,7 @@ targets:
       - sdk: AppIntents.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.archivenotes.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.notebook
         INFOPLIST_FILE: Sources/ArchiveNotes/Info.plist
         SWIFT_VERSION: "6.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -85,7 +85,7 @@ targets:
       base:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.archivenotes.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.notebook.tests
         # W40.e2: the leak-harvest hold (Tests/ArchiveNotesTests/LeakHarvestHold.swift), inert unless asked for.
         INFOPLIST_KEY_NSPrincipalClass: ANLeakHarvestHold
 
@@ -102,7 +102,7 @@ targets:
       base:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.archivenotes.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.notebook.uitests
         TEST_TARGET_NAME: ArchiveNotes
         # The UI runner may replace only the generated Tart fixture cache during live recovery.
         CODE_SIGN_ENTITLEMENTS: Sources/ArchiveNotes/ArchiveNotesUITests.entitlements

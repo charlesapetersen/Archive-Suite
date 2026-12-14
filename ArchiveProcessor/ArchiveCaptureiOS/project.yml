@@ -1,6 +1,6 @@
 name: ArchiveCaptureiOS
 options:
-  bundleIdPrefix: com.archiveprocessor
+  bundleIdPrefix: com.archivelabapp
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "16"
@@ -21,7 +21,7 @@ targets:
       Release: Config/Drive.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.capture.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.capture.ios
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGNING_REQUIRED: NO
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -67,7 +67,7 @@ targets:
       - target: ArchiveCaptureiOS
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.capture.ios.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.capture.ios.uitests
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGNING_REQUIRED: NO
         GENERATE_INFOPLIST_FILE: YES

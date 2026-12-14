@@ -598,7 +598,7 @@ final class SourceBlockPreviewState: ObservableObject {
     private static let rootGrantDefaults: UserDefaults = {
 #if DEBUG
         if isUITestHarness {
-            let suite = "com.archivenotes.app.uitest-reader-roots"
+            let suite = "com.archivelabapp.notebook.uitest-reader-roots"
             if let defaults = UserDefaults(suiteName: suite) {
                 defaults.removePersistentDomain(forName: suite)
                 return defaults

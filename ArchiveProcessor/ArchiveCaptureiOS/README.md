@@ -32,7 +32,7 @@ signed build, below; the signing settings go on the command line so `project.yml
 1. Add your Apple ID in Xcode ▸ Settings ▸ Accounts. Connect the phone by cable, unlock it and tap **Trust**.
    `xcrun devicectl list devices` should show it as connected.
 2. Build signed with your personal team, under a bundle id of your own (a free team cannot use
-   `com.archiveprocessor.capture.ios`):
+   `com.archivelabapp.capture.ios`):
    ```bash
    TEAM=$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier \
      | sed -n 's/.*teamID = \([A-Z0-9]*\);/\1/p' | head -1)
@@ -72,7 +72,7 @@ Installing on someone else's iPhone needs a paid **Apple Developer Program** mem
 free Apple ID can only install on your own devices). Two routes:
 
 - **TestFlight** (recommended): up to 10,000 testers by email or public link, no device list, builds last 90 days.
-  Register the bundle id `com.archiveprocessor.capture.ios` (or your own) under your team, create the app in App
+  Register the bundle id `com.archivelabapp.capture.ios` (or your own) under your team, create the app in App
   Store Connect, then run the repeatable release script from the repo root:
   ```bash
   # Build signed .xcarchive and export .ipa (ready for xcrun altool or Xcode Organizer):

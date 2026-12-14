@@ -5,7 +5,7 @@ import XCTest
 /// UITest launch neither reads nor writes the app's own key, so no other test starts with a note selected.
 final class ReopenLastNoteUITests: NotesFixtureUITestCase {
 
-    private static let lastOpenSuite = "com.archivenotes.app.uitest-last-open.\(UUID().uuidString)"
+    private static let lastOpenSuite = "com.archivelabapp.notebook.uitest-last-open.\(UUID().uuidString)"
 
     override var extraLaunchArguments: [String] { ["-ANUITestLastOpenSuite", Self.lastOpenSuite] }
 

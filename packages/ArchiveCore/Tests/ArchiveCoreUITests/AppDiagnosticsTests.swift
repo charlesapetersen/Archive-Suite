@@ -9,7 +9,7 @@ struct AppDiagnosticsTests {
     func summaryTextIncludesAllBuildFields() {
         let info = AppDiagnosticsInfo(
             appName: "Archive Reader",
-            bundleIdentifier: "com.archivereader.app",
+            bundleIdentifier: "com.archivelabapp.reader",
             version: "1.0",
             build: "42",
             gitSHA: "abc1234",
@@ -17,7 +17,7 @@ struct AppDiagnosticsTests {
             hardwareModel: "Mac15,6"
         )
         let text = info.summaryText
-        #expect(text.contains("Archive Reader (com.archivereader.app)"))
+        #expect(text.contains("Archive Reader (com.archivelabapp.reader)"))
         #expect(text.contains("Version: 1.0 (42)"))
         #expect(text.contains("Commit: abc1234"))
         #expect(text.contains("macOS: Version 15.2 (Build 24C101)"))
@@ -35,7 +35,7 @@ struct AppDiagnosticsTests {
     ) {
         let info = AppDiagnosticsInfo(
             appName: "Archive Reader",
-            bundleIdentifier: "com.archivereader.app",
+            bundleIdentifier: "com.archivelabapp.reader",
             version: version,
             build: "42",
             gitSHA: "abc1234",
@@ -50,7 +50,7 @@ struct AppDiagnosticsTests {
     func bugReportURLPrefillsTitleAndDiagnosticsBody() throws {
         let info = AppDiagnosticsInfo(
             appName: "Archive Notes",
-            bundleIdentifier: "com.archivenotes.app",
+            bundleIdentifier: "com.archivelabapp.notebook",
             version: "1.0",
             build: "7",
             gitSHA: "deadbeef",

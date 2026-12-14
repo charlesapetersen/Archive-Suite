@@ -9,7 +9,7 @@ import os
 actor ReaderCataloguePairMemory {
     static let shared = ReaderCataloguePairMemory(url: defaultURL)
 
-    private static let log = Logger(subsystem: "com.archivereader.app", category: "CataloguePairMemory")
+    private static let log = Logger(subsystem: "com.archivelabapp.reader", category: "CataloguePairMemory")
     private static var defaultURL: URL? {
         guard !ArchiveTestHost.isUnitTestHost else { return nil }
         #if DEBUG

@@ -6,8 +6,8 @@
 set -uo pipefail
 . "$(dirname "$0")/heavy-enter.sh"
 case "${1:-}" in
-  reader) app_dir=ArchiveReader; scheme=ArchiveReader;    target=ArchiveReaderTests; bundle=com.archivereader.app; label=Reader ;;
-  notes)  app_dir=ArchiveNotes;  scheme=ArchiveNotesUnit; target=ArchiveNotesTests;  bundle=com.archivenotes.app;  label=Notes ;;
+  reader) app_dir=ArchiveReader; scheme=ArchiveReader;    target=ArchiveReaderTests; bundle=com.archivelabapp.reader; label=Reader ;;
+  notes)  app_dir=ArchiveNotes;  scheme=ArchiveNotesUnit; target=ArchiveNotesTests;  bundle=com.archivelabapp.notebook;  label=Notes ;;
   *) echo "usage: $0 reader|notes" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/../../$app_dir/macOS" || exit 2

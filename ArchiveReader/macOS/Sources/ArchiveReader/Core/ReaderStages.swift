@@ -3,12 +3,12 @@ import os
 
 /// Named intervals around the stages one library change sets off (W40.reader-scale-measure).
 ///
-/// Each stage is an `os_signpost` interval in the `com.archivereader.app` / `Stages` log, so Instruments'
+/// Each stage is an `os_signpost` interval in the `com.archivelabapp.reader` / `Stages` log, so Instruments'
 /// Points of Interest and `xctrace` show the chain behind a stall in the running app. The at-size lane
 /// (`ReaderAtSizeTests`) also turns the in-process recorder on, which totals each stage's wall time per
 /// thread kind; with it off, a stage costs the signposter's enabled check and nothing else.
 enum ReaderStages {
-    static let signposter = OSSignposter(subsystem: "com.archivereader.app", category: "Stages")
+    static let signposter = OSSignposter(subsystem: "com.archivelabapp.reader", category: "Stages")
     static let recorder = StageRecorder()
 
     /// Run `body` as the stage `name`.

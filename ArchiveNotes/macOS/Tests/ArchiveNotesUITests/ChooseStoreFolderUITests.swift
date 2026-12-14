@@ -17,7 +17,7 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
     private static let adoptedNoteID = "55555555-5555-5555-5555-555555555555"
     /// One per test, not per process: a repeated run (`-test-iterations`) would otherwise start in the store the
     /// previous iteration picked.
-    private let bookmarkSuite = "com.archivenotes.app.uitest-store-bookmark.\(UUID().uuidString)"
+    private let bookmarkSuite = "com.archivelabapp.notebook.uitest-store-bookmark.\(UUID().uuidString)"
     private static var adoptedStorePath: String { canonicalFixturePath + " Adopted Store.archivenotes" }
 
     override var extraLaunchArguments: [String] {
@@ -44,7 +44,7 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
             let confirm = app.buttons["Restart and Switch"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: 10), "picking a store should ask before switching")
             let pid = try XCTUnwrap(NSRunningApplication.runningApplications(
-                withBundleIdentifier: "com.archivenotes.app").first?.processIdentifier)
+                withBundleIdentifier: "com.archivelabapp.notebook").first?.processIdentifier)
             confirm.click()
 
             // Restart and Switch (owner, notes-2 row 1): Notes quits and starts itself again, with no relaunch
@@ -52,7 +52,7 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
             // since a sandboxed relaunch is given none (W49.notes-relaunch-args-flake), so it opens the scratch stores.
             var relaunched: pid_t = 0
             XCTAssertTrue(pollUntil(timeout: 30) {
-                guard let new = NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+                guard let new = NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
                     .first(where: { $0.processIdentifier != pid && !$0.isTerminated }) else { return false }
                 relaunched = new.processIdentifier
                 return true
@@ -62,13 +62,13 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
             // `app` launched the old instance, and until XCUITest has registered the new one it reports the app not
             // running, so an `activate()` then starts an instance of its own (measured: a second instance, beside the
             // relaunch). Waiting for the running state attaches to the relaunched instance instead.
-            let restarted = XCUIApplication(bundleIdentifier: "com.archivenotes.app")
+            let restarted = XCUIApplication(bundleIdentifier: "com.archivelabapp.notebook")
             XCTAssertTrue(pollUntil(timeout: 20) { restarted.state != .notRunning },
                           "XCUITest should see the relaunched instance running")
             restarted.activate()
             let mainWindow = restarted.windows["Archive Notebook"]
             XCTAssertTrue(mainWindow.waitForExistence(timeout: 15), "the window should come back after the restart")
-            let instances = { NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+            let instances = { NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
                 .filter { !$0.isTerminated }.map(\.processIdentifier) }
             XCTAssertEqual(instances(), [relaunched], "the instance checked should be the one Notes started")
             let adopted = mainWindow.descendants(matching: .any)["an.cell.title.\(Self.adoptedNoteID)"]
@@ -85,11 +85,11 @@ final class ChooseStoreFolderUITests: NotesFixtureUITestCase {
 /// opened from Finder does that, W49.notes-store-format): it holds no library, only the welcome screen,
 /// and would take the relaunch's place. VM-only scratch instances with no store, so nothing is lost.
 func terminateStrayNotesInstances() {
-    for stray in NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app") {
+    for stray in NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook") {
         stray.forceTerminate()
     }
     let deadline = Date().addingTimeInterval(10)
-    while !NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app").isEmpty,
+    while !NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook").isEmpty,
           Date() < deadline {
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
     }

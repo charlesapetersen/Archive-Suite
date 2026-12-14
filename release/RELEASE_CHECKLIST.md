@@ -145,7 +145,7 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 - [ ] Set `ARCHIVE_ANDROID_KEYSTORE` and `ARCHIVE_ANDROID_KEY_ALIAS` to the established release
   identity and use the existing Keychain password entries. Confirm the encrypted offline
   keystore backup and recorded fingerprint. Verify the release Google Drive client matches
-  `com.archiveprocessor.capture` and the signing certificate. Use an unused `ANDROID_CODE`
+  `com.archivelabapp.capture` and the signing certificate. Use an unused `ANDROID_CODE`
   greater than every build already handed to testers, including the earlier signed smoke
   build. Keep the same signing key for upgrades. [Android release signing and backup](../ArchiveProcessor/ArchiveCapture/README.md)
 - [ ] Build with the suite version, then verify the package, release signature and certificate
@@ -162,7 +162,7 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 
 ## 5. Upload Archive Capture to TestFlight
 
-- [ ] Register `com.archiveprocessor.capture.ios` on the owner’s team. Confirm the app record,
+- [ ] Register `com.archivelabapp.capture.ios` on the owner’s team. Confirm the app record,
   provisioning, release Drive configuration for this bundle ID, privacy disclosures, export
   compliance and beta review contact/test instructions. Record whether Cloud is ready for
   `W40.i4`. Set `IOS_BUILD` to an unused positive build number higher than prior uploads for

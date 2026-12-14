@@ -4,7 +4,7 @@ import Security
 
 /// Stores and retrieves API keys from the macOS Keychain.
 struct KeychainHelper {
-    private static let service = "com.archiveprocessor.app"
+    private static let service = "com.archivelabapp.processor"
     private static let lock = NSLock()
 
     private enum ReadError: Error {

@@ -21,7 +21,7 @@ protocol DriveTokenVault: Sendable {
 /// or iTunes backup and not restored to another phone (W40.i-fix-ios-drive-token-keychain). Android keeps the
 /// same tokens in private SharedPreferences with `allowBackup=false`.
 struct KeychainTokenVault: DriveTokenVault {
-    static let service = "com.archiveprocessor.capture.ios.drive"
+    static let service = "com.archivelabapp.capture.ios.drive"
     static let account = "oauth-tokens"
 
     private var query: [String: Any] {

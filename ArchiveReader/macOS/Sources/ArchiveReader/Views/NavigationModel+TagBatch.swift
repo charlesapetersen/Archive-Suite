@@ -133,7 +133,7 @@ extension NavigationModel {
             control.cancel()
             guard let outcome = control.waitForOutcome(timeout: 30) as? ([Int: R], Set<URL>) else {
                 // Safe (an undo's unreached lines are lost, never replayed), but say so where it can be found.
-                Logger(subsystem: "com.archivereader.app", category: "TagBatch")
+                Logger(subsystem: "com.archivelabapp.reader", category: "TagBatch")
                     .error("quit: \(title, privacy: .public) did not stop within 30 s; its report was not recorded")
                 return
             }

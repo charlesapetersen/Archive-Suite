@@ -40,7 +40,7 @@ final class LibraryVisibilityUITests: NotesFixtureUITestCase {
 /// and bookmark suite keep creation and switching on scratch, as in `ChooseStoreFolderUITests`.
 final class NoLibraryOpenUITests: NotesFixtureUITestCase {
 
-    private static let bookmarkSuite = "com.archivenotes.app.uitest-no-library.\(UUID().uuidString)"
+    private static let bookmarkSuite = "com.archivelabapp.notebook.uitest-no-library.\(UUID().uuidString)"
     private static var adoptedStorePath: String { canonicalFixturePath + " Adopted Store.archivenotes" }
 
     override var waitsForSeededList: Bool { false }
@@ -88,7 +88,7 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
 
         let newLibrary = coldApp.buttons["an.list.noLibrary.new"].firstMatch
         XCTAssertTrue(newLibrary.waitForExistence(timeout: 15))
-        let pid = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+        let pid = try XCTUnwrap(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
             .first?.processIdentifier)
         newLibrary.click()
         let library = coldApp.descendants(matching: .any)["an.sidebar.library"].firstMatch
@@ -97,7 +97,7 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
         let empty = coldApp.descendants(matching: .any)["an.list.empty.library"].firstMatch
         XCTAssertTrue(empty.waitForExistence(timeout: 10), "the new library's index should settle")
         XCTAssertFalse(coldApp.buttons["Restart and Switch"].firstMatch.exists)
-        XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+        XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
             .first?.processIdentifier, pid)
         XCTAssertTrue(FileManager.default.fileExists(atPath: libraryURL.appendingPathComponent(".archive-suite-root.json").path))
         let toolbarNew = coldApp.descendants(matching: .any)["an.toolbar.new"].firstMatch
@@ -141,7 +141,7 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
             app.typeKey(.escape, modifierFlags: [])
 
             // The state's Open Library… is the menu's: the same check and confirmation. Cancel switches nothing.
-            let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+            let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
                 .first?.processIdentifier
             open.click()
             let cancel = app.buttons["Cancel"].firstMatch
@@ -149,7 +149,7 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
                           "Open Library… from the state should ask before switching")
             cancel.click()
             XCTAssertTrue(open.waitForExistence(timeout: 10), "after Cancel the state is still there")
-            XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivenotes.app")
+            XCTAssertEqual(NSRunningApplication.runningApplications(withBundleIdentifier: "com.archivelabapp.notebook")
                 .first?.processIdentifier, pid, "Cancel should not restart the app")
         }
     }

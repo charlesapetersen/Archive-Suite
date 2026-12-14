@@ -90,7 +90,7 @@ archive_app_field() {
     # container's index DB has no folders, so a container left from a previous run shadows the fixture's
     # folder graph and makes the folder-tree UITests (G7/G8) nondeterministic — the INDEX-DB CAVEAT in
     # make-notes-fixture.sh. This is the VM's throwaway container, never the owner's.
-    notes:prerun)     echo 'rm -rf "$HOME/Library/Containers/com.archivenotes.app"' ;;
+    notes:prerun)     echo 'rm -rf "$HOME/Library/Containers/com.archivelabapp.notebook"' ;;
 
     processor:spec)       echo "ArchiveProcessor/macOS/project.yml" ;;
     processor:proj)       echo "ArchiveProcessor/macOS/ArchiveProcessor.xcodeproj" ;;
@@ -276,9 +276,9 @@ tart_ensure_display() {
 # THE BUG THIS EXISTS FOR (measured 2026-08-10). The guest does NOT boot to an empty desktop. macOS
 # LaunchServices keeps a "reopen at login" resume list that survives `tart stop`, so whatever was running
 # when the VM last went down comes back ~7 s after boot. On a FRESH boot, before any test had run:
-#     358  application.com.archivenotes.app…      <- a stale APP-UNDER-TEST, already running
+#     358  application.com.archivelabapp.notebook…      <- a stale APP-UNDER-TEST, already running
 #     360  VisionReaderGUI   364  VisionOCR   362  TextEdit   359  Terminal
-# `notes:prerun` was therefore deleting `~/Library/Containers/com.archivenotes.app` while an instance of
+# `notes:prerun` was therefore deleting `~/Library/Containers/com.archivelabapp.notebook` while an instance of
 # ArchiveNotes held it open. The sighted lane has always killed first (`run_sighted`); the xcuitest lane
 # never did, in either entry point — which is precisely the one-copy-fixed asymmetry this file exists to
 # prevent, so the kill lives here and both lanes call it.

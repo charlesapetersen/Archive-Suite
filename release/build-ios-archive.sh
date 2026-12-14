@@ -16,7 +16,7 @@
 #
 # Environment variables (for signed archive / export):
 #   DEVELOPMENT_TEAM     Apple Developer Program 10-character Team ID (required unless --unsigned-check)
-#   BUNDLE_ID            PRODUCT_BUNDLE_IDENTIFIER (default: com.archiveprocessor.capture.ios)
+#   BUNDLE_ID            PRODUCT_BUNDLE_IDENTIFIER (default: com.archivelabapp.capture.ios)
 #   BUILD_NUMBER         CFBundleVersion integer (default: git rev-list --count HEAD)
 #   EXPORT_METHOD        ExportOptions.plist method (default: app-store-connect; also supports
 #                        release-testing, ad-hoc, development)
@@ -68,7 +68,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IOS_DIR="$ROOT/ArchiveProcessor/ArchiveCaptureiOS"
 GIT_SHA="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)}"
-BUNDLE_ID="${BUNDLE_ID:-com.archiveprocessor.capture.ios}"
+BUNDLE_ID="${BUNDLE_ID:-com.archivelabapp.capture.ios}"
 DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}"
 EXPORT_METHOD="${EXPORT_METHOD:-app-store-connect}"
 EXPORT_DESTINATION="${EXPORT_DESTINATION:-export}"

@@ -847,7 +847,7 @@ extension OCRProcessor {
             let resolved = URL(fileURLWithPath: root, isDirectory: true).resolvingSymlinksInPath()
             let runnerTemp = resolved.deletingLastPathComponent().deletingLastPathComponent()
             guard resolved.path == root, resolved.lastPathComponent == "state",
-                  runnerTemp.path.hasSuffix("/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp"),
+                  runnerTemp.path.hasSuffix("/Library/Containers/com.archivelabapp.processor.uitests.xctrunner/Data/tmp"),
                   let scoped = validatedPendingStateOverride(testFlag: "1", overrideRoot: root, fileManager: .default) else {
                 preconditionFailure("UI test recovery must be inside the test runner's scratch directory")
             }

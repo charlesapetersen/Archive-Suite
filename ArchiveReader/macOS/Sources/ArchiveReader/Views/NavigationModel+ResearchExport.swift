@@ -200,7 +200,7 @@ extension NavigationModel {
             if let refusal = context.refusal { reportResearchStatus(refusal, report: report) }
             return
         }
-        let bundleID = "com.archivenotes.app"
+        let bundleID = "com.archivelabapp.notebook"
         // Prefer the running copy: it owns the library the user has open, even when a second
         // Archive Notes installation is registered with Launch Services.
         let runningNotes = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)

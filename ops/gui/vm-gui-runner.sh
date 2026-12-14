@@ -999,7 +999,7 @@ collect_snapshot_reference() {
   fi
   path="$paths"
   case "$path" in
-    "$GUEST_HOME"/Library/Containers/com.archivereader.app/Data/tmp/ArchiveReaderSnapshotTests-*/testDeterministicViewMatchesReference.1.png) ;;
+    "$GUEST_HOME"/Library/Containers/com.archivelabapp.reader/Data/tmp/ArchiveReaderSnapshotTests-*/testDeterministicViewMatchesReference.1.png) ;;
     *)
       warn "refusing Reader snapshot recording outside the test host's expected temporary directory"
       return 0

@@ -385,8 +385,8 @@ unit_case() {
 }
 for app in notes reader; do
   case "$app" in
-    notes)  tgt=ArchiveNotesTests;  other=ArchiveReaderTests; bundle=com.archivenotes.app;  other_bundle=com.archivereader.app ;;
-    reader) tgt=ArchiveReaderTests; other=ArchiveNotesTests;  bundle=com.archivereader.app; other_bundle=com.archivenotes.app ;;
+    notes)  tgt=ArchiveNotesTests;  other=ArchiveReaderTests; bundle=com.archivelabapp.notebook;  other_bundle=com.archivelabapp.reader ;;
+    reader) tgt=ArchiveReaderTests; other=ArchiveNotesTests;  bundle=com.archivelabapp.reader; other_bundle=com.archivelabapp.notebook ;;
   esac
   killed="{\"failedTests\":1,\"testFailures\":[{\"targetName\":\"$tgt\",\"failureText\":\"Test crashed with signal kill.\"}]}"
   mixed="{\"failedTests\":2,\"testFailures\":[{\"targetName\":\"$tgt\",\"failureText\":\"Test crashed with signal kill.\"},{\"targetName\":\"$tgt\",\"failureText\":\"Expectation failed.\"}]}"
