@@ -27,7 +27,7 @@ extension MigrationSpec {
         }
         if documents.contains(where: { !$0.finderTags.isEmpty }) {
             for field in ["documentDate", "sentWith", "itemType", "quality", "readState", "subjects", "ocrPoor"] {
-                add(field, from: "finder-tags", parser: .tags, rationale: "Read Finder tags using the Archive Suite vocabulary.")
+                add(field, from: "finder-tags", parser: .tags, rationale: "Read Finder tags using the Archive Lab vocabulary.")
             }
         }
 

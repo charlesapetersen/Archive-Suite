@@ -89,7 +89,7 @@ fail() { echo "FAIL $1" >&2; cat "$scratch/run.log" >&2; failures=$((failures + 
 # 1. The release layout: five visible entries, the kit beside the DMG with the input's exact bytes.
 status=0
 PATH="$bin:$PATH" bash "$root/release/build-suite-dmg.sh" 3.0.0 --no-build >"$scratch/run.log" 2>&1 || status=$?
-dmg="$out/ArchiveSuite-3.0.0.dmg"
+dmg="$out/ArchiveLab-3.0.0.dmg"
 if [ "$status" != 0 ] || [ ! -f "$dmg" ]; then
   fail "release layout: packager exit $status"
 else

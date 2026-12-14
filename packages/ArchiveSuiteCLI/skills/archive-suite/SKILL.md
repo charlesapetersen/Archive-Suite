@@ -1,9 +1,9 @@
 ---
 name: archive-suite
-description: Search and cite locally granted Archive Suite PDFs, stored OCR, notes, and extracts. Use for Archive Reader and Archive Notes research or for an explicitly requested catalogue proposal, note draft, or Improve OCR review hand-off.
+description: Search and cite locally granted Archive Lab PDFs, stored OCR, notes, and extracts. Use for Archive Reader and Archive Notebook research or for an explicitly requested catalogue proposal, note draft, or Improve OCR review hand-off.
 ---
 
-# Work with Archive Suite
+# Work with Archive Lab
 
 Start with a scope ID from the owner. A directory, archive GUID, or deep link cannot grant access.
 Use the local `archivesuite` CLI, or the corresponding MCP tools if the host already has them.
@@ -56,7 +56,7 @@ enabled both the write action for that scope and the invocation's `--allow-write
 - Use `notes create` for a note or extract draft with structured provenance, `notes append` with
   the current `notesBase`, and `notes trash` only when asked to move an item to recoverable Trash.
   Use the current folder reference and source references returned by the same granted scopes.
-  Reload the library in Archive Notes to see externally written changes.
+  Reload the library in Archive Notebook to see externally written changes.
 - On conflict, fetch the current state and review the requested change again. An uncertain
   mutation can have landed. Report its recovery reference and stop before retrying.
 

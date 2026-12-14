@@ -12,7 +12,7 @@ public enum AppDiagnosticsBuildKind: String, Equatable, Sendable {
 
 /// Non-PII build and environment summary attached to tester bug reports and exported logs (W49.suite-tester-diagnostics).
 public struct AppDiagnosticsInfo: Equatable, Sendable {
-    public static let defaultRepositoryURL = "https://github.com/charlesapetersen/Archive-Suite"
+    public static let defaultRepositoryURL = "https://github.com/charlesapetersen/Archive-Lab"
 
     public let appName: String
     public let bundleIdentifier: String

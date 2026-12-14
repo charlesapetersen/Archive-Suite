@@ -58,7 +58,7 @@ WD_CACHE = os.path.join(CACHE, "wikidata")
 OUT = os.path.join(CACHE, "office.jsonl")
 CALLS = os.path.join(CACHE, "office-calls.json")
 API = "https://www.wikidata.org/w/api.php"
-UA = "ArchiveSuite-segbench/1.0 (research; https://github.com/charlesapetersen/Archive-Suite)"
+UA = "ArchiveSuite-segbench/1.0 (research; https://github.com/charlesapetersen/Archive-Lab)"
 MIN_GAP = 0.5            # seconds between network calls: <= 2 a second
 NOW = time.gmtime().tm_year
 

@@ -26,5 +26,5 @@ done
 expect "a relink kit is refused"                 2 "LIBUSB_RELINK_KIT is set" "${clean[@]}" LIBUSB_RELINK_KIT=/tmp/k.zip "$S" 9.9.9-local.9 --no-build
 # 9.9.9-local.9 was never built in this checkout, so --no-build must stop before any packaging.
 expect "apps not built for this version are refused" 1 "missing built app" "${clean[@]}" "$S" 9.9.9-local.9 --no-build
-[ -e /tmp/ArchiveSuite-9.9.9-local.9-local-test.dmg ] && { echo "FAIL a DMG was written"; fail=1; }
+[ -e /tmp/ArchiveLab-9.9.9-local.9-local-test.dmg ] && { echo "FAIL a DMG was written"; fail=1; }
 exit "$fail"

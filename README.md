@@ -31,7 +31,7 @@ The shared contracts are documented in [`SPEC/tag-format.md`](SPEC/tag-format.md
 
 The 1.0 Mac apps require an **Apple silicon Mac (M1 or later)** with **macOS 14 Sonoma or later**.
 The first distribution is a closed beta. Use the builds shared by the beta organizer. Public
-downloads will appear on the [Releases page](https://github.com/charlesapetersen/Archive-Suite/releases).
+downloads will appear on the [Releases page](https://github.com/charlesapetersen/Archive-Lab/releases).
 During release preparation you can also [build from source](#build-from-source).
 
 - **Mac.** Open the Apple-notarized Archive Lab DMG and drag **Archive Processor**, **Archive
@@ -125,7 +125,7 @@ deliberate edits to existing tagged archives. [Catalogue saves and recovery](SPE
 This is a **monorepo** — one clone, one place to maintain all three apps.
 
 ```
-Archive-Suite/
+Archive-Lab/
 ├── README.md                  ← you are here
 ├── CLAUDE.md · AGENTS.md       ← umbrella dev guides (link to per-app docs, which stay authoritative)
 ├── SPEC/                       ← shared contracts (`tag-format.md`, `catalogue.md`, `containers.md`, …)
@@ -142,7 +142,7 @@ Archive-Suite/
 Each app keeps its own authoritative `README.md`, `CLAUDE.md`, `AGENTS.md`, `launch.sh`, and
 `bootstrap.sh` inside its subdirectory. Start there for app‑specific detail:
 [Archive Processor](ArchiveProcessor/README.md) · [Archive Reader](ArchiveReader/README.md) ·
-[Archive Notes](ArchiveNotes/README.md).
+[Archive Notebook](ArchiveNotes/README.md).
 
 ## Build from source
 
@@ -161,9 +161,9 @@ root:
 ```bash
 ./launch.sh reader                 # Archive Reader (Release)
 ./launch.sh processor              # Archive Processor (Debug)
-./launch.sh notes                  # Archive Notes (Debug)
+./launch.sh notes                  # Archive Notebook (Debug)
 ./launch.sh processor --release    # Archive Processor (Release)
-./launch.sh notes --release        # Archive Notes (Release)
+./launch.sh notes --release        # Archive Notebook (Release)
 ```
 
 or per app: `cd ArchiveReader && ./bootstrap.sh && ./launch.sh`. See [CLAUDE.md](CLAUDE.md) for

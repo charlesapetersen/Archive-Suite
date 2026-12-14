@@ -60,12 +60,12 @@ final class StoreFolderChooser {
             case .unreadable:
                 "Archive Notes can't read it."
             case .markerUnreadable:
-                "Its Archive Suite marker can't be read, so Archive Notes can't tell what it holds."
+                "Its Archive Lab marker can't be read, so Archive Notebook can't tell what it holds."
             case .otherRootKind(.reader):
                 "That folder is an archive for Archive Reader, not a notes library. "
                     + "To preview its documents from Notes, use File ▸ Choose Archive Folder… instead."
             case .otherRootKind:
-                "It belongs to another Archive Suite app, not to Archive Notes."
+                "It belongs to another Archive Lab app, not to Archive Notebook."
             case .insideAnotherRoot:
                 "It is inside an archive or another notes library. "
                     + "Choose a place outside it, so notes are never saved into the archive."

@@ -1,4 +1,4 @@
-# Archive Suite 1.0 tag plan
+# Archive Lab 1.0 tag plan
 
 Use the fresh `archive-suite-v` prefix for every tag in the new public version line.
 
@@ -11,7 +11,7 @@ Use the fresh `archive-suite-v` prefix for every tag in the new public version l
 The three withdrawn builds retain their original historical refs, `suite-v1.0.0`,
 `suite-v1.1.0` and `suite-v1.2.0`. The repository also already has a plain `v1.0.0`.
 The new prefix lets releases start at 1.0.0 while retaining the historical refs and their
-existing targets. Use version `1.0.0` in the apps and **Archive Suite 1.0.0** as the GitHub release
+existing targets. Use version `1.0.0` in the apps and **Archive Lab 1.0.0** as the GitHub release
 title. The prefix is only part of the source tag.
 
 1. At each cut, set `VERSION` to the exact suite version and `RELEASE_COMMIT` to the full
@@ -35,7 +35,7 @@ title. The prefix is only part of the source tag.
 2. After owner Tier-3 approval, record the manifest and create the annotated tag once.
 
    ```bash
-   git tag -a "$TAG" "$RELEASE_COMMIT" -m "Archive Suite $VERSION"
+   git tag -a "$TAG" "$RELEASE_COMMIT" -m "Archive Lab $VERSION"
    git rev-parse "refs/tags/$TAG^{commit}"
    ```
 

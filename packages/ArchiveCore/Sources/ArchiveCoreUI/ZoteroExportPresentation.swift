@@ -61,7 +61,7 @@ private struct ZoteroDriftView: View {
                                 GridRow {
                                     Text("Field")
                                     Text("In Zotero")
-                                    Text("In Archive Suite")
+                                    Text("In Archive Lab")
                                 }
                                 .font(.subheadline.bold())
                                 ForEach(difference.changes, id: \.field) { change in

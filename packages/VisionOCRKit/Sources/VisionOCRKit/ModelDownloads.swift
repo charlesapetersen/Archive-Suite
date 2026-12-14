@@ -183,7 +183,7 @@ enum ModelDownloads {
         var hub: URL
 
         static let published = Source(
-            release: URL(string: "https://github.com/charlesapetersen/Archive-Suite/releases/download/visionocrkit-models-1/")!,
+            release: URL(string: "https://github.com/charlesapetersen/Archive-Lab/releases/download/visionocrkit-models-1/")!,
             hub: URL(string: "https://huggingface.co/")!)
 
         static func current(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> Source {

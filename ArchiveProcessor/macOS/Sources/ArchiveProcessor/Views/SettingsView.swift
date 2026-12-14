@@ -44,7 +44,7 @@ struct HelpButton: View {
 /// The Settings Handbook: `ArchiveProcessor/REFERENCE.md` §"Settings Handbook" in the public repository, where the
 /// measurements behind the Settings and Advisor figures are written out in full.
 enum Handbook {
-    static let base = "https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/REFERENCE.md"
+    static let base = "https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/REFERENCE.md"
 
     /// Each value is the section heading's anchor; `scripts/test-settings-tabs.sh` holds them to REFERENCE.md.
     enum Section: String, CaseIterable {

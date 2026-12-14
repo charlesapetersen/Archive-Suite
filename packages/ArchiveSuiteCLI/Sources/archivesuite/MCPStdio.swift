@@ -393,7 +393,7 @@ actor MCPStdio: Transport {
                 }
             }
         } catch {
-            try? FileHandle.standardError.write(contentsOf: Data("Archive Suite MCP stdio error.\n".utf8))
+            try? FileHandle.standardError.write(contentsOf: Data("Archive Lab MCP stdio error.\n".utf8))
         }
     }
 

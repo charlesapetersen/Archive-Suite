@@ -92,7 +92,7 @@ final class SuiteReleaseCheckTests: XCTestCase {
     }
 
     private func releasePage(_ tag: String) -> URL {
-        URL(string: "https://github.com/charlesapetersen/Archive-Suite/releases/tag/\(tag)")!
+        URL(string: "https://github.com/charlesapetersen/Archive-Lab/releases/tag/\(tag)")!
     }
 
     private func check(

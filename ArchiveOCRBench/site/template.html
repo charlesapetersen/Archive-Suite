@@ -71,7 +71,7 @@ footer p { font-size: 13px; }
 
 <main>
   <header class="lede">
-    <div class="eyebrow">Archive Suite · what the bench has measured</div>
+    <div class="eyebrow">Archive Lab · what the bench has measured</div>
     <h1>Archive OCR bench</h1>
     <p>Six parts: the W41 OCR panel (<span id="nroutes"></span> routes reading the same 96 truth pages), segmentation (how well each approach splits a box of photographs into documents), the on-device handwriting readers the Vision OCR lab measured, open-weight models run on Stanford's FarmShare GPUs, the panel's pages ranked by difficulty, with cheap-first cascades simulated from the measured readings, and how well the tagger dates a document. The page is rebuilt from the bench's result files whenever a measured result lands.</p>
   </header>
@@ -104,7 +104,7 @@ footer p { font-size: 13px; }
       <tr><th scope="col" rowspan="2">Set</th><th scope="col" rowspan="2">Reader</th><th scope="col" rowspan="2">Comparator</th><th scope="colgroup" colspan="4">Strict</th><th scope="colgroup" colspan="4">Both answered</th></tr>
       <tr><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th></tr>
     </thead><tbody id="scorable-photo-rows"></tbody></table></div>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/ocr-scorable-photos.md">Measurement card and original studies</a></p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/ocr-scorable-photos.md">Measurement card and original studies</a></p>
   </section>
 
   <section class="panel" id="gpt-subscription-ocr" aria-labelledby="gpt-subscription-title" hidden>
@@ -122,26 +122,26 @@ footer p { font-size: 13px; }
       <p class="note">Each reader column gives strict NES and the number of usable replies.</p>
       <div class="tbl"><table><thead><tr id="gpt-subscription-strata-header"><th scope="col">Group</th><th scope="col">Pages</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
     </details>
-    <p class="note"><a id="gpt-subscription-card" href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a><span id="gpt-luna-link" hidden> · <a href="#gpt-luna-ocr">Full Luna comparison</a></span></p>
+    <p class="note"><a id="gpt-subscription-card" href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a><span id="gpt-luna-link" hidden> · <a href="#gpt-luna-ocr">Full Luna comparison</a></span></p>
   </section>
 
   <section class="panel" id="claude-gateway-ocr" aria-labelledby="claude-gateway-title" hidden>
     <div class="head"><h2 id="claude-gateway-title">Claude Sonnet 5.5 through the Stanford gateway</h2></div>
     <p class="note" id="claude-gateway-status"></p>
     <div class="tbl"><table><thead><tr><th scope="col">Pilot set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th></tr></thead><tbody id="claude-gateway-rows"></tbody></table></div>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gateway-gpt-claude.md">Measurement card and paired intervals</a></p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gateway-gpt-claude.md">Measurement card and paired intervals</a></p>
   </section>
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
     <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on the owner photographs and public pages</h2></div>
     <p class="note">This table preserves the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
     <div class="tbl"><table><thead><tr><th scope="col">Test group</th><th scope="col">Colab complete / attempted</th><th scope="col">Colab Ovis strict NES %</th><th scope="col">Mac Ovis strict NES %</th><th scope="col">Comparator strict NES %</th></tr></thead><tbody id="ovis-full-rows"></tbody></table></div>
-    <p class="note">Strict text similarity (NES) scores output-limit failures as zero. The owner comparison uses cached Apple Vision for print, typescript and forms, and Mac LightOnOCR-3 for handwriting and mixed pages, selected by their known kind. Forms overlap the other groups. The public comparators are LightOnOCR-3 on all 895 pages and PaddleOCR-VL 1.6 on the 15 newspapers. The OvisOCR3 run read 880 public pages whole and used the Processor crop plan on the newspapers. See the <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md">full comparison</a> for timing, paired differences and failures.</p>
+    <p class="note">Strict text similarity (NES) scores output-limit failures as zero. The owner comparison uses cached Apple Vision for print, typescript and forms, and Mac LightOnOCR-3 for handwriting and mixed pages, selected by their known kind. Forms overlap the other groups. The public comparators are LightOnOCR-3 on all 895 pages and PaddleOCR-VL 1.6 on the 15 newspapers. The OvisOCR3 run read 880 public pages whole and used the Processor crop plan on the newspapers. See the <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md">full comparison</a> for timing, paired differences and failures.</p>
     <p class="note" id="ovis-mac-timing" hidden></p>
     <details>
       <summary>Earlier pilot on 18 owner photographs</summary>
       <div class="tbl"><table><thead><tr><th scope="col">Pilot group</th><th scope="col">Pages</th><th scope="col">OvisOCR3 NES %</th><th scope="col">Apple Vision NES %</th><th scope="col">LightOnOCR-3 NES %</th></tr></thead><tbody id="owner-photo-pilot-rows"></tbody></table></div>
-      <p class="note">All three readers completed all 18 pages, including the lower-sharpness cases. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md">pilot report</a> gives the paired intervals and timing.</p>
+      <p class="note">All three readers completed all 18 pages, including the lower-sharpness cases. The <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md">pilot report</a> gives the paired intervals and timing.</p>
     </details>
   </section>
 
@@ -149,7 +149,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Find and line selection on typed pages</h2><span class="meta">Mac-local replay · $0</span></div>
     <p class="note">Gap placement keeps the Apple Vision lines and adds runs for missing words. Find counts a hit anywhere on page 1. Find at the word also requires the highlight to touch the printed word. Values are means across pages. The 40-page Qwen replay uses Vision alone on the page with a failed reply.</p>
     <div class="tbl"><table><thead><tr><th scope="col">Reading</th><th scope="col">Reference lines</th><th scope="col">Pages</th><th scope="col">Gap rule</th><th scope="col">Line drag</th><th scope="col">Find</th><th scope="col">Find at the word</th></tr></thead><tbody id="typed-placement-rows"></tbody></table></div>
-    <p class="note">Each cell compares the existing aligner to the trial and gives the paired 95% interval for the change in percentage points. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/place-print-vision-hybrid.md">Measurement card and verdict</a></p>
+    <p class="note">Each cell compares the existing aligner to the trial and gives the paired 95% interval for the change in percentage points. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/place-print-vision-hybrid.md">Measurement card and verdict</a></p>
   </section>
 
   <div class="legend" aria-label="Chart legend">
@@ -285,7 +285,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Segmentation teachers on the local c3 request</h2><span class="meta" id="sct-support"></span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Box</th><th>Correct gaps</th><th>Gap accuracy</th><th>False splits</th><th>False merges</th><th>Pages in exact document</th><th>Failed windows</th></tr></thead><tbody id="sct-rows"></tbody></table></div>
     <p class="note" id="sct-targets"></p>
-    <p class="note">The models used low reasoning effort on the same archived prompts and images as the open-model teacher check. SC0122 measures agreement with partly teacher-drafted truth. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md">GPT-6.2 results</a> · <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-gemini.md">Gemini results and relabel costs</a></p>
+    <p class="note">The models used low reasoning effort on the same archived prompts and images as the open-model teacher check. SC0122 measures agreement with partly teacher-drafted truth. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md">GPT-6.2 results</a> · <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/seg-kit-c3-gemini.md">Gemini results and relabel costs</a></p>
   </section>
 
   <section class="panel" id="seg-general-train" hidden>
@@ -297,7 +297,7 @@ footer p { font-size: 13px; }
     <div id="sgt-overlap" hidden>
       <h3>Errors all five models made</h3>
       <div class="tbl"><table><thead><tr><th>Box</th><th>Shared false splits</th><th>Shared missed starts</th></tr></thead><tbody id="sgt-overlap-rows"></tbody></table></div>
-      <p class="note">Counts use the same known gaps as the training screen. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-general-scale.md">scale assessment</a> weighs this overlap against the cost and quality of earlier larger models.</p>
+      <p class="note">Counts use the same known gaps as the training screen. The <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/seg-general-scale.md">scale assessment</a> weighs this overlap against the cost and quality of earlier larger models.</p>
     </div>
   </section>
 
@@ -351,7 +351,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
     <div class="tbl"><table><thead><tr><th scope="col">Detector</th><th scope="col">Usable replies</th><th scope="col">Markers recalled</th><th scope="col">Links matched</th><th scope="col">Backmatter endnote links matched</th><th scope="col">Unmatched links</th><th scope="col">Median Codex seconds</th></tr></thead><tbody id="note-link-vlm-rows"></tbody></table></div>
     <p class="note">Each detector supplied only marker labels and boxes. All three sets of boxes were replayed through the same Archive Processor linker. Link credit matches the source page and destination type (same page or elsewhere in the work). Exact destinations were outside the reference answers. The GPT runs used included ChatGPT subscription usage at low effort with $0 in additional charges.</p>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-note-link-vlm-pilot.md">Measurement card and paired page comparisons</a></p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gpt-note-link-vlm-pilot.md">Measurement card and paired page comparisons</a></p>
   </section>
 
   <header class="part" id="farmshare">
@@ -504,7 +504,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="rotation" hidden>
     <div class="head"><h2>Turning the page upright</h2><span class="meta" id="rot-meta"></span></div>
     <p class="note" id="rot-note"></p>
-    <p class="note" id="rot-chatgpt" hidden>The ChatGPT rows use subscription replies on the held-out fallback calls. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
+    <p class="note" id="rot-chatgpt" hidden>The ChatGPT rows use subscription replies on the held-out fallback calls. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
     <label for="rot-group">Pages </label><select id="rot-group"></select>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Turns</th><th>Exact (95% CI)</th><th>Wrong axis</th><th>Flip</th><th>Abstain</th><th>Seconds a page</th><th>$ per 1,000 pages</th></tr></thead><tbody id="rot-rows"></tbody></table></div>
   </section>
@@ -609,7 +609,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="date-image" hidden>
     <div class="head"><h2>Dates read off the page images</h2><span class="meta">122 documents whose year is not in the OCR text</span></div>
     <div class="tbl"><table><thead><tr><th>Arm</th><th>Input</th><th>Documents</th><th>Document year exact</th><th>Within one year</th><th>Owner's year found written on the page</th></tr></thead><tbody id="date-image-rows"></tbody></table></div>
-    <p class="note" id="date-image-chatgpt" hidden>The ChatGPT rows use the same 118 documents as the matched Gemini rows. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
+    <p class="note" id="date-image-chatgpt" hidden>The ChatGPT rows use the same 118 documents as the matched Gemini rows. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
     <div class="tbl"><table><thead><tr><th>Class</th><th>Documents</th><th>Nearest dated before (exact / within one)</th><th>Nearest dated either side</th><th>Most similar page</th><th>Majority of 3 most similar</th></tr></thead><tbody id="date-image-retrieval"></tbody></table></div>
     <p class="note">The 122 are the owner's unprinted-year documents (classes A to D) that have a JPEG original of a first or second page. Each model was asked to quote every date on the pages and give the document's own date, with the images alone or with the OCR text as well; the owner's year is never in the prompt. "Found on the page" means a quoted date has the owner's year written in it. Gemini 3.7 Flash read the images alone through the Stanford gateway (about $0.34 for the 122, an estimate at 3.8's list price; the gateway serves no 3.8). The second table gives each document the year of the document whose first page looks most like its own (Apple Vision feature prints), against positional baselines; cells are exact / within one year ($0, this Mac). Full tables, and the typeface probe in <code>date-image-typeface.md</code>: <code>ArchiveProcessor/segbench-results/date-image.md</code>.</p>
   </section>
@@ -655,7 +655,7 @@ footer p { font-size: 13px; }
       <p class="note">Each gap subtracts the comparator’s score from Sol’s on the same pages. Intervals are in percentage points.</p>
       <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Comparator</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th></tr></thead><tbody id="gpt-full-pairs"></tbody></table></div>
     </details>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr-full.md">Measurement card and complete group scores</a> · <a href="#gpt-subscription-ocr">Original balanced sample</a></p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr-full.md">Measurement card and complete group scores</a> · <a href="#gpt-subscription-ocr">Original balanced sample</a></p>
   </section>
 
   <section class="panel" id="gpt-luna-ocr" aria-labelledby="gpt-luna-title" hidden>
@@ -667,7 +667,7 @@ footer p { font-size: 13px; }
       <p class="note">Each gap subtracts the comparator’s NES from Luna’s on the same pages. Intervals are in percentage points.</p>
       <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Comparator</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th><th scope="col">Median time gap</th></tr></thead><tbody id="gpt-luna-pairs"></tbody></table></div>
     </details>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-6-luna-subscription-ocr.md">Measurement card and complete group scores</a></p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gpt-6-luna-subscription-ocr.md">Measurement card and complete group scores</a></p>
   </section>
 
   <section class="panel" id="vision-language-auto" hidden>
@@ -679,31 +679,31 @@ footer p { font-size: 13px; }
   <section class="panel" id="printed-pilot" hidden>
     <div class="head"><h2>Printed OCR pilot</h2><span class="meta">Paired local readings · $0</span></div>
     <div class="tbl"><table><thead><tr><th>Material</th><th>Reader</th><th>Answered</th><th>NES %</th><th>Missed / added per 100</th><th>Order error %</th><th>Matched blocks</th></tr></thead><tbody id="printed-pilot-rows"></tbody></table></div>
-    <p class="note">Failures score zero. The table records the 22-page public pilot and the original owner attempts. See <a href="#scorable-photos">matched accuracy on scorable photos</a>. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
+    <p class="note">Failures score zero. The table records the 22-page public pilot and the original owner attempts. See <a href="#scorable-photos">matched accuracy on scorable photos</a>. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-inkling-pilot" hidden>
     <div class="head"><h2>Inkling 2 hosted pilot</h2><span class="meta">Six public pages · OpenRouter DeepInfra FP4</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Answered</th><th>NES</th><th>NES, answered</th><th>Median request time</th><th>Billed</th></tr></thead><tbody id="public-inkling-rows"></tbody></table></div>
-    <p class="note">Each of six document types contributed one page. NES is normalized edit similarity, with failed replies scored zero. The pilot covers public pages only. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md">Per-page comparisons and measurement card</a>.</p>
+    <p class="note">Each of six document types contributed one page. NES is normalized edit similarity, with failed replies scored zero. The pilot covers public pages only. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md">Per-page comparisons and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-colab-model-sweep-pilot" hidden>
     <div class="head"><h2>Colab document reader pilot</h2><span class="meta">Six public pages · one NVIDIA L4</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Attempted</th><th>Answered</th><th>Capped</th><th>NES</th><th>NES, answered</th><th>Load time</th></tr></thead><tbody id="public-colab-model-sweep-rows"></tbody></table></div>
-    <p class="note">Soma stopped after the three-page smoke in this run. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
+    <p class="note">Soma stopped after the three-page smoke in this run. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="reading-followups">
     <div class="head"><h2>Soma and OCRia reading follow-ups</h2></div>
     <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Page set</th><th scope="col">Answered</th><th scope="col">Capped</th><th scope="col">Reader NES</th><th scope="col">Comparison reader</th><th scope="col">Comparison NES</th><th scope="col">Paired difference (95% interval)</th></tr></thead><tbody id="reading-followup-rows"></tbody></table></div>
-    <p class="note">Scores compare readers on the same pages within each row. The two public samples cover different document types. Soma's four owner forms measure page transcription. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-benchmark-gaps-20261129.md">Route recommendations and measurement card</a>.</p>
+    <p class="note">Scores compare readers on the same pages within each row. The two public samples cover different document types. Soma's four owner forms measure page transcription. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-benchmark-gaps-20261129.md">Route recommendations and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-newspaper-crop-pilot" hidden>
     <div class="head"><h2>Local OCR on Processor newspaper crops</h2><span class="meta">One public scan</span></div>
     <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Crops read</th><th scope="col">Page NES</th><th scope="col">Words missed</th><th scope="col">Words added</th><th scope="col">Order error (matched)</th><th scope="col">Layout and reading</th></tr></thead><tbody id="public-newspaper-crop-rows"></tbody></table></div>
-    <p class="note">The 75 inputs include six outside-line crops. The owner declined the hosted Inkling crop comparison. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
+    <p class="note">The 75 inputs include six outside-line crops. The owner declined the hosted Inkling crop comparison. The <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
   </section>
 
   <section class="panel" id="family-rerun">
@@ -711,7 +711,7 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th scope="col">Page set</th><th scope="col">Answered</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th></tr></thead><tbody id="deepseek-public-rows"></tbody></table></div>
     <h3>Newspapers on the same Processor crop plan</h3>
     <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Complete pages</th><th scope="col">All 15</th><th scope="col">14 with regions</th><th scope="col">Whole-page fallback</th></tr></thead><tbody id="family-newspaper-rows"></tbody></table></div>
-    <p class="note">Each reader received 948 ordered regions across 14 newspapers and one whole-page fallback. A capped region makes its page incomplete and scores zero in these strict figures. MinerU2.5-Pro used its own layout detector on whole-page inputs and appears in the open-model table below. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#completed-rerun">Full results and comparisons</a>.</p>
+    <p class="note">Each reader received 948 ordered regions across 14 newspapers and one whole-page fallback. A capped region makes its page incomplete and scores zero in these strict figures. MinerU2.5-Pro used its own layout detector on whole-page inputs and appears in the open-model table below. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#completed-rerun">Full results and comparisons</a>.</p>
   </section>
 
   <section class="panel" id="pub-open" hidden>
@@ -2501,7 +2501,7 @@ if (subscription) {
         models[pair.right] + '</td><td>' + pair.strict.n + '</td><td>' + gap(pair.strict) + '</td><td>' +
         (pair.both_answered?.n || 0) + '</td><td>' + gap(pair.both_answered) + '</td></tr>')).join('');
     document.getElementById('gpt-subscription-card').href =
-      'https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.md';
+      'https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.md';
     document.getElementById('gpt-subscription-timing').hidden = false;
     document.getElementById('gpt-subscription-pairs').hidden = false;
   }

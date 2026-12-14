@@ -13829,7 +13829,7 @@ do {
         let url = published.url(plan, asset)
         check("\(asset.path) comes from the Archive Suite release",
               url.absoluteString ==
-                  "https://github.com/charlesapetersen/Archive-Suite/releases/download/visionocrkit-models-1/\(asset.path)",
+                  "https://github.com/charlesapetersen/Archive-Lab/releases/download/visionocrkit-models-1/\(asset.path)",
               url.absoluteString)
     }
     let configFile = MD.File(path: "config.json", bytes: 1, sha256: "")

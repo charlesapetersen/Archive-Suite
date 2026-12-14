@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
   "name": "archive-suite",
-  "display_name": "Archive Suite",
+  "display_name": "Archive Lab",
   "version": "1.0.0",
-  "description": "Search and cite PDFs, stored OCR, notes and extracts from selected local Archive Suite scopes.",
-  "author": { "name": "Archive Suite" },
+  "description": "Search and cite PDFs, stored OCR, notes and extracts from selected local Archive Lab scopes.",
+  "author": { "name": "Archive Lab" },
   "compatibility": { "platforms": ["darwin"] },
   "server": {
     "type": "binary",

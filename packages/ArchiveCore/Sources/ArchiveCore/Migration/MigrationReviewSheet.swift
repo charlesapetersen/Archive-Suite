@@ -32,13 +32,13 @@ enum MigrationReviewSheet {
         <head>
         <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-        <title>Migration review · Archive Suite</title>
+        <title>Migration review · Archive Lab</title>
         <style>\(styles)</style>
         </head>
         <body data-manifest="\(sha256)">
         <main>
         <header>
-          <p class="brand">Archive Suite</p>
+          <p class="brand">Archive Lab</p>
           <h1>Migration review</h1>
           <p>Check the proposed fields and source evidence. Choose Accept, Skip, or Needs review for each item.
           Accept keeps the listed proposals. Unresolved metadata is omitted. Leave a note for any correction.</p>

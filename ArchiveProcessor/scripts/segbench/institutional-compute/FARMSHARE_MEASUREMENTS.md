@@ -271,7 +271,7 @@ QOS, GPUs, `--time`, and the number of bulk shards.
    pack holds the 99 frozen truth images, byte-identical to what OpenRouter received, plus their truth text and
    the non-identifying strata. It is 74 MB.
 2. `ssh <sunet>@login.farmshare.stanford.edu` (two-step), then
-   `git clone https://github.com/charlesapetersen/Archive-Suite.git`, then
+   `git clone https://github.com/charlesapetersen/Archive-Lab.git`, then
    `scp -r /tmp/fs-truthpack <sunet>@login.farmshare.stanford.edu:`.
 3. In `Archive-Suite/ArchiveProcessor/scripts/segbench/institutional-compute/`:
    ```bash

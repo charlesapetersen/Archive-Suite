@@ -7,7 +7,7 @@
 #
 # Usage:  release/build-local-test-dmg.sh <version> [--no-build]
 #   <version>    must end in -local.N (e.g. 1.0.0-local.1), so the About box and the file name both say
-#                what it is. Produces /tmp/ArchiveSuite-<version>-local-test.dmg.
+#                what it is. Produces /tmp/ArchiveLab-<version>-local-test.dmg.
 #   --no-build   reuse the Release apps `build-suite-dmg.sh <version> --audit-only` already built here.
 #
 # It refuses when a signing or release variable is set (SIGN_IDENTITY, TEAM_ID, NOTARY_PROFILE,
@@ -38,8 +38,8 @@ done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HDIUTIL=/usr/bin/hdiutil
-DMG="/tmp/ArchiveSuite-${VER}-local-test.dmg"
-VOL="Archive Suite ${VER}"
+DMG="/tmp/ArchiveLab-${VER}-local-test.dmg"
+VOL="Archive Lab ${VER}"
 GIT_SHA="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 APPS=(ArchiveProcessor ArchiveReader ArchiveNotes)
 UNATTENDED="${ARCHIVE_UNATTENDED:-0}"
@@ -85,7 +85,7 @@ for app in "${APPS[@]}"; do
   done
 done
 
-STAGE="$STAGE_PARENT/Archive Suite"
+STAGE="$STAGE_PARENT/Archive Lab"
 mkdir -p "$STAGE/.background"
 "$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools" || { echo "✗ Agent Tools build or signing failed" >&2; exit 1; }
 local_signed "$STAGE/Agent Tools/archivesuite" "Agent Tools/archivesuite" || exit 1

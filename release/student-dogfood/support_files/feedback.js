@@ -111,7 +111,7 @@ function download(filename, contents) {
 }
 
 function feedbackText() {
-  const lines = ["Archive Suite feedback", ""];
+  const lines = ["Archive Lab feedback", ""];
   const labels = ["Name or initials", "Devices and systems", "App versions", "General feedback"];
   labels.forEach((label, index) => lines.push(label + ": " + state.details[index]));
   lines.push("");
@@ -164,13 +164,13 @@ byId("undo").addEventListener("click", () => {
 });
 
 byId("download").addEventListener("click", () => {
-  download("Archive Suite Feedback.txt", feedbackText());
-  status("Download started. Look for Archive Suite Feedback.txt.");
+  download("Archive Lab Feedback.txt", feedbackText());
+  status("Download started. Look for Archive Lab Feedback.txt.");
 });
 
 byId("backup").addEventListener("click", () => {
-  download("Archive Suite Feedback Backup.txt", JSON.stringify(state, null, 2));
-  status("Download started. Keep Archive Suite Feedback Backup.txt for yourself.");
+  download("Archive Lab Feedback Backup.txt", JSON.stringify(state, null, 2));
+  status("Download started. Keep Archive Lab Feedback Backup.txt for yourself.");
 });
 
 byId("load").addEventListener("click", () => {
@@ -190,7 +190,7 @@ byId("backup-file").addEventListener("change", async (event) => {
       save();
     }
   } catch {
-    status("That backup could not be opened. Choose Archive Suite Feedback Backup.txt.");
+    status("That backup could not be opened. Choose Archive Lab Feedback Backup.txt.");
   } finally {
     event.target.value = "";
   }

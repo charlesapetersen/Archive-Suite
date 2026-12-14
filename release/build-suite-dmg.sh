@@ -1,12 +1,12 @@
 #!/bin/bash
-# build-suite-dmg.sh — build all three Archive Suite apps (Release), stamp consistent versions + git SHA,
+# build-suite-dmg.sh — build all three Archive Lab apps (Release), stamp consistent versions + git SHA,
 # verify signatures and entitlements, and package them and the signed Agent Tools into one DMG.
 # The DMG holds only the three apps, the Applications shortcut and Agent Tools (owner, 2026-12-09,
 # W50.beta-dmg-kit-off-dmg). The verified libusb relink kit is written BESIDE it as a release asset,
 # /tmp/libusb Relink Kit.zip; the libusb notice stays inside the signed Processor bundle.
 #
 # Usage:  release/build-suite-dmg.sh <version> [--no-build | --audit-only]
-#   <version>    e.g. 1.0.0  → produces /tmp/ArchiveSuite-1.0.0.dmg, volume "Archive Suite 1.0.0"
+#   <version>    e.g. 1.0.0  → produces /tmp/ArchiveLab-1.0.0.dmg, volume "Archive Lab 1.0.0"
 #   --no-build   reuse existing Release .app bundles after checking their version, build, and Git SHA.
 #   --audit-only build and audit signed Release apps, then stop before packaging.
 #
@@ -44,8 +44,8 @@ esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"        # repo root
 REL="Release"
 OUT_DIR="${DMG_OUT_DIR:-/tmp}"
-DMG="$OUT_DIR/ArchiveSuite-${VER}.dmg"
-RW_DMG="$OUT_DIR/ArchiveSuite-rw.dmg"
+DMG="$OUT_DIR/ArchiveLab-${VER}.dmg"
+RW_DMG="$OUT_DIR/ArchiveLab-rw.dmg"
 VOL="Archive Lab ${VER}"
 GIT_SHA="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)}"
@@ -222,7 +222,7 @@ fi
 
 # ---- stage ---------------------------------------------------------------
 STAGE_PARENT="$(mktemp -d)"
-STAGE="$STAGE_PARENT/Archive Suite"
+STAGE="$STAGE_PARENT/Archive Lab"
 mkdir -p "$STAGE/.background"
 if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools"; then
   echo "✗ Agent Tools build or signing failed" >&2

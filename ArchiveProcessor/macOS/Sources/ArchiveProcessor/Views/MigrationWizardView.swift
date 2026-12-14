@@ -112,7 +112,7 @@ struct ArchiveMigrationWizardWindow: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Import an Existing Archive")
                         .font(.title2.weight(.semibold))
-                    Text("Bring an existing folder of scans, Zotero library, Tropy project, DEVONthink export, or spreadsheet register into Archive Suite without editing files by hand.")
+                    Text("Bring an existing folder of scans, Zotero library, Tropy project, DEVONthink export, or spreadsheet register into Archive Lab without editing files by hand.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -914,7 +914,7 @@ struct ArchiveMigrationWizardWindow: View {
         if model.isDestinationLocked {
             return "Resume with your saved review and destination. Copies already filed will be verified and reused."
         }
-        return "Choose a separate destination folder for your new Archive Suite archive. Your source folder will not be touched."
+        return "Choose a separate destination folder for your new Archive Lab archive. Your source folder will not be touched."
     }
 
     // MARK: - Step 4: OCR Queue Handoff
@@ -1272,7 +1272,7 @@ struct ArchiveMigrationWizardWindow: View {
         panel.canCreateDirectories = false
         panel.allowsMultipleSelection = false
         panel.prompt = "Choose Destination"
-        panel.message = "Choose an existing separate empty folder for the derived Archive Suite archive. Your source folder stays strictly read-only."
+        panel.message = "Choose an existing separate empty folder for the derived Archive Lab archive. Your source folder stays strictly read-only."
         if panel.runModal() == .OK, let url = panel.url {
             model.selectDestinationFolder(url)
         }

@@ -81,7 +81,7 @@ struct AppDiagnosticsTests {
     @Test
     func quickStartURLTargetsQuickStartGuideNotReferenceMarkdown() throws {
         let base = try #require(AppDiagnosticsInfo.quickStartURL())
-        #expect(base.absoluteString == "https://github.com/charlesapetersen/Archive-Suite/blob/main/docs/QUICK_START.md")
+        #expect(base.absoluteString == "https://github.com/charlesapetersen/Archive-Lab/blob/main/docs/QUICK_START.md")
         #expect(!base.absoluteString.contains("REFERENCE.md"))
 
         for anchor in [

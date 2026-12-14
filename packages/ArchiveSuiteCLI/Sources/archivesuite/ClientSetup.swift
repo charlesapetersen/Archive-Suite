@@ -68,11 +68,11 @@ enum ClientSetup {
         } catch {
             throw Failure("Could not update ~/" + client.settingsPath + ". Use setup " + client.rawValue + " --print for manual setup.")
         }
-        print("Read-only Archive Suite server configured in ~/" + client.settingsPath + ".")
+        print("Read-only Archive Lab server configured in ~/" + client.settingsPath + ".")
     }
 
     private static func executablePath() throws -> String {
-        guard let url = Bundle.main.executableURL else { throw Failure("Could not locate the Archive Suite executable.") }
+        guard let url = Bundle.main.executableURL else { throw Failure("Could not locate the Archive Lab executable.") }
         return url.resolvingSymlinksInPath().path
     }
 

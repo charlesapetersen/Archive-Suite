@@ -1,4 +1,4 @@
-# Archive Suite CLI
+# Archive Lab CLI
 
 Build the headless Swift executable from the suite checkout.
 
@@ -53,7 +53,7 @@ at 1,024 pixels on the longest edge and 192 KiB. JSON PNG output carries base64 
 Legacy searches cover PDFs with Finder Read or Unread tags. Adopted searches use the
 catalogue and report missing or unverified facts. An excluded or incomplete inventory can
 leave split-document owner facts unavailable. The CLI checks Notes placements against the
-published `organization.json` mirror. Open the selected library in Archive Notes before
+published `organization.json` mirror. Open the selected library in Archive Notebook before
 using `open notes`. A Notes deep link contains a note ID, so the CLI omits the link when there
 are multiple configured libraries. Reader links require an unambiguous configured root marker.
 

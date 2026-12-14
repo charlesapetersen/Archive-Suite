@@ -101,8 +101,8 @@ struct SuiteReleaseCheck {
     }
 
     // The release list includes published betas and RCs. GitHub's /latest endpoint excludes them.
-    static let endpoint = URL(string: "https://api.github.com/repos/charlesapetersen/Archive-Suite/releases?per_page=100")!
-    private static let releasePages = URL(string: "https://github.com/charlesapetersen/Archive-Suite/releases/tag/")!
+    static let endpoint = URL(string: "https://api.github.com/repos/charlesapetersen/Archive-Lab/releases?per_page=100")!
+    private static let releasePages = URL(string: "https://github.com/charlesapetersen/Archive-Lab/releases/tag/")!
 
     // A task delegate keeps this request on the fixed public endpoint, even on a redirect.
     private final class NoRedirects: NSObject, URLSessionTaskDelegate {

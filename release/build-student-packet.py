@@ -11,13 +11,13 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "release/student-dogfood"
-PACKET = "Archive Suite Student Trial"
+PACKET = "Archive Lab Student Trial"
 
 
 def offline_quick_start():
     markdown = (ROOT / "docs/QUICK_START.md").read_text(encoding="utf-8")
     markdown = markdown.replace(
-        "[Install Archive Suite and the phone companions](../README.md#install).",
+        "[Install Archive Lab and the phone companions](../README.md#install).",
         "[Go to the Mac and phone installation steps](../START_HERE.html#step-1-install).",
     ).replace(
         "[Gettysburg Address sample ZIP](sample-mini-archive.zip?raw=true)",
@@ -57,7 +57,7 @@ def offline_quick_start():
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Archive Suite Quick Start</title>
+  <title>Archive Lab Quick Start</title>
   <link rel="stylesheet" href="guide.css">
 </head>
 <body>

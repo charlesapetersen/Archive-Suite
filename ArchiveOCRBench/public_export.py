@@ -61,7 +61,7 @@ def sanitize_text(value: str) -> str:
         (r"^owner[- ]", "Archival "),
         (r"\bowner[- ]", "archival "),
         (r"\bthe app\b", "the pipeline"),
-        (r"\bthe Processor\b", "Archive Suite"),
+        (r"\bthe Processor\b", "Archive Lab"),
         (r"\bStanton\b", "Archival Box A"),
         (r"\bRG ?165\b", "Archival Box B"),
         (r"\bSC0122\b", "Archival Box C"),
