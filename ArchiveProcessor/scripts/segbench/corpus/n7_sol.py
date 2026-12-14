@@ -6,6 +6,7 @@ import asyncio
 import fcntl
 import hashlib
 import json
+import re
 import statistics
 import time
 
@@ -42,8 +43,22 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-PROMPTS = {'E16': E16_PROMPT, 'N22': N22_PROMPT}
-SETTINGS = {'E16': 'Newspaper articles prompt, low effort', 'N22': 'Gujarati body text prompt, low effort'}
+N14_PROMPT = """This is one full folio side of a historical handwritten Ge’ez manuscript.
+Transcribe the main text in Ethiopic script. Read the left column from top to bottom, then the right column.
+Include red headings and letters within the main text. Preserve historical spelling, Ethiopic numerals,
+word separators and punctuation. Omit marginal notes, folio labels and modern marks.
+Use [illegible] for unreadable text. Do not translate, modernise, or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: handwritten
+TABLE: no
+TEXT:
+<the transcription>"""
+PROMPTS = {'E16': E16_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT}
+SETTINGS = {'E16': 'Newspaper articles prompt, low effort', 'N14': 'Ge’ez manuscript prompt, low effort',
+            'N22': 'Gujarati body text prompt, low effort'}
+ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
+ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
 
 def extension_pages(stratum):
@@ -51,7 +66,7 @@ def extension_pages(stratum):
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E13', 'E16', 'L15', 'N13', 'N22', 'N27', 'N28') or (
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E13', 'E16', 'L15', 'N13', 'N14', 'N22', 'N27', 'N28') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
             suffix = '.jpg' if is_jpeg else '.png'
@@ -136,9 +151,17 @@ def report(rows, stratum, cache):
         # The Bodleian edition transcribes long s as ordinary s. Keep f distinct.
         if stratum == 'E1':
             reference, text = reference.replace('ſ', 's'), text.replace('ſ', 's')
+        metrics = score.score(reference, text, 'extension-v1')
+        if stratum == 'N14':
+            # Ethiopic word separators can replace whitespace, and a written line can split a word.
+            word_metrics = score.score(ETHIOPIC_PUNCTUATION.sub(' ', reference),
+                                       ETHIOPIC_PUNCTUATION.sub(' ', ETHIOPIC_LINE_WRAP.sub('', text)),
+                                       'extension-v1')
+            for field in ('word_f1', 'words', 'hyp_words', 'missed', 'added'):
+                metrics[field] = word_metrics[field]
         scored.append({'page': page, 'ok': bool(text), 'chars': len(joined),
                        'terms': sum(term in joined for target, term in terms if target == page),
-                       **score.score(reference, text, 'extension-v1')})
+                       **metrics})
     result = score.aggregate(scored)
     times = [reply['seconds'] for reply in receipts]
     setting = SETTINGS.get(stratum, 'Panel prompt, low effort')
@@ -166,7 +189,7 @@ if __name__ == '__main__':
     parser.add_argument('--stratum',
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E12', 'E13', 'E15', 'E16',
                                  'L10', 'L13', 'L15',
-                                 'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N15', 'N16', 'N20', 'N21',
+                                 'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N27', 'N28'),
                         default='N7')
     args = parser.parse_args()

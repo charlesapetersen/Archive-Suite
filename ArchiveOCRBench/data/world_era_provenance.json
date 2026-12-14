@@ -281,6 +281,13 @@
       "precision": "regional_anchor",
       "basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)"
     },
+    "N14": {
+      "lon": 37.46667,
+      "lat": 12.6,
+      "place": "Gondar, Ethiopia",
+      "precision": "provenance",
+      "basis": "The Beta maṣāḥǝft record for British Library Or 718 gives Gondar as the original location on internal evidence and dates the manuscript to 1837–1839. The pin uses the Gondar city coordinates in Ethiopia’s Gondar City environmental and social impact assessment."
+    },
     "N15": {
       "lon": 7.7,
       "lat": 11.066,

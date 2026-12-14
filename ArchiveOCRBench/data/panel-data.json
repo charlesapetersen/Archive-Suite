@@ -40268,6 +40268,14 @@
     "pages": 40
    },
    {
+    "stratum": "N14",
+    "language": "Ge\u2019ez",
+    "script": "Ethi",
+    "era": "1837\u20131839",
+    "kind": "Manuscript handwriting",
+    "pages": 40
+   },
+   {
     "stratum": "N15",
     "language": "Hausa",
     "script": "Arab",
@@ -40707,6 +40715,19 @@
     "word_f1": 0.12903484798027948,
     "chars_read": 26228,
     "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "N14",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Ge\u2019ez manuscript prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7071839751554663,
+    "word_f1": 0.677489299732808,
+    "chars_read": 21015,
+    "truth_chars": 20932,
     "terms_found": 0,
     "terms": 0
    },
@@ -56048,6 +56069,10 @@
      "label": "West Africa"
     },
     {
+     "id": "east_africa",
+     "label": "East Africa"
+    },
+    {
      "id": "east_asia",
      "label": "East Asia"
     },
@@ -57565,6 +57590,40 @@
      "note": "Single-manuscript sample; vowel dots omitted in reference."
     },
     {
+     "id": "N14",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1837\u20131839",
+     "script": "Ethiopic",
+     "languages": "Ge\u2019ez",
+     "kind": "The Acts of L\u0101libal\u0101 (handwritten)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "ET"
+     ],
+     "place": "Gondar, Ethiopia",
+     "place_precision": "provenance",
+     "place_basis": "The Beta ma\u1e63\u0101\u1e25\u01ddft record for British Library Or 718 gives Gondar as the original location on internal evidence and dates the manuscript to 1837\u20131839. The pin uses the Gondar city coordinates in Ethiopia\u2019s Gondar City environmental and social impact assessment.",
+     "lon": 37.46667,
+     "lat": 12.6,
+     "x": 577.21,
+     "y": 209.88,
+     "best_cloud": {
+      "nes": 70.72,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Forty folio sides of British Library Or 718, a two-column parchment manuscript copied in Gondar. References follow the Beta ma\u1e63\u0101\u1e25\u01ddft scholarly edition."
+    },
+    {
      "id": "N15",
      "corpus": "extension",
      "status": "scored",
@@ -57874,14 +57933,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 48,
-    "captured_pages": 2215,
+    "captured_strata": 49,
+    "captured_pages": 2255,
     "frozen_pages": 895,
-    "extension_pages": 1320,
+    "extension_pages": 1360,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
-    "both_struggle": 13,
+    "both_struggle": 14,
     "awaiting_local": 19
    }
   }

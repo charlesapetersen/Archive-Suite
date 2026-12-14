@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_280)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_175)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_360)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_255)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -378,6 +378,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gujarati_sol["pages"], gujarati_sol["setting"]),
                          (40, "Gujarati body text prompt, low effort"))
         self.assertGreaterEqual(gujarati["best_cloud"]["nes"], round(100 * gujarati_sol["nes"], 2))
+        ethiopic = next(row for row in world_era["items"] if row["id"] == "N14")
+        self.assertEqual((ethiopic["pages"], ethiopic["corpus"], ethiopic["region"], ethiopic["era"],
+                          ethiopic["medium"], ethiopic["countries"], ethiopic["place"]),
+                         (40, "extension", "east_africa", "1750_1900", "handwriting", ["ET"], "Gondar, Ethiopia"))
+        ethiopic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                 if row["stratum"] == "N14")
+        self.assertEqual((ethiopic_coverage["language"], ethiopic_coverage["script"],
+                          ethiopic_coverage["era"], ethiopic_coverage["kind"], ethiopic_coverage["pages"]),
+                         ("Ge’ez", "Ethi", "1837–1839", "Manuscript handwriting", 40))
+        ethiopic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                            if row["stratum"] == "N14" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((ethiopic_sol["pages"], ethiopic_sol["setting"]),
+                         (40, "Ge’ez manuscript prompt, low effort"))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

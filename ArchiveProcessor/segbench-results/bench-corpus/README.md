@@ -802,6 +802,33 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e16_histori_korpus.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e16-indonesian-newspaper-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement card](ext-e16-gpt-6.2-sol.md).
 
+### N14 · Ge’ez manuscript handwriting (1837–1839)
+
+N14 uses 40 full folio sides from *The Acts of Lālibalā*, British Library
+Or 718. The library identifies the Ethiopian manuscript as out of copyright
+under Ethiopian law and asks users to reuse the images respectfully. Nafisa
+Valieva, Dorothea Reule, Eugenia Sokolinski and Pietro Maria Liuzzo are
+credited in the Beta maṣāḥǝft edition. The pinned TEI transcription is
+CC BY-SA 4.0. The public benchmark carries links, hashes and scores.
+[British Library catalogue and terms](https://searcharchives.bl.uk/catalog/032-003358963) ·
+[Beta maṣāḥǝft catalogue](https://betamasaheft.awhamburg.de/manuscripts/BLorient718/main) ·
+[Pinned transcription](https://github.com/BetaMasaheft/Manuscripts/blob/4a87e56e5ed81f0c1c845afa1ccfd61f08d3be88/LondonBritishLibrary/orient/BLorient718.xml).
+
+Save the IIIF manifest as `or718-manifest.json`, the pinned XML as
+`BLorient718.xml`, and the manifest rows’ `image_url` downloads as
+`images/<folio>.jpg` using the `folio` field. The builder verifies the IIIF
+and TEI input digests and extracts each side’s two main-text columns,
+retaining the edition’s Ethiopic spelling, punctuation and numerals. Compare
+the rebuilt image and reference digests with the N14 extension rows.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/n14_ethiopic_manuscript.py \
+  --source "$n14_source" --output "$n14_output" --manifest "$n14_manifest"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n14-ethiopic-manuscript-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement card](ext-n14-gpt-6.2-sol.md).
+
 ### N22 · Gujarati book print (1923–1929)
 
 N22 pairs 20 pages each from Mahadevbhai Desai's *Ek Dharmayuddha*,
