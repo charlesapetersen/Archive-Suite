@@ -162,8 +162,7 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
 
 ## 5. Upload Archive Capture to TestFlight
 
-- [ ] Register `com.archivelabapp.capture.ios` on the owner’s team *(Apple Developer Program membership for `petersec@gmail.com` purchased and pending activation as of 2026-12-13; GCP OAuth 2.0 clients for `com.archivelabapp.capture` and `com.archivelabapp.capture.ios` in project `870031273426` are already updated)*. Confirm the app record,
-  provisioning, release Drive configuration for this bundle ID, privacy disclosures, export
+- [ ] Register `com.archivelabapp.capture.ios` on the owner’s team *(done 2026-12-13 on Team `278GUHN39A`: Explicit App IDs registered for `com.archivelabapp.{capture.ios,processor,reader,notebook}`, App Store Connect record **Archive Capture** created with Apple ID `6846943969`, and GCP OAuth 2.0 clients for `com.archivelabapp.capture` + `com.archivelabapp.capture.ios` updated in project `870031273426`)*. Confirm provisioning, `Apple Distribution` certificate, release Drive configuration for this bundle ID, privacy disclosures, export
   compliance and beta review contact/test instructions. Record whether Cloud is ready for
   `W40.i4`. Set `IOS_BUILD` to an unused positive build number higher than prior uploads for
   marketing version `1.0.0`. The first upload is labelled **Beta 1** in the release record and
