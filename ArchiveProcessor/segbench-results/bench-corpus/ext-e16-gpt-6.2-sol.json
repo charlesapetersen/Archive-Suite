@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-e16-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E16",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Newspaper articles prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.35596107880135397,
+   "word_f1": 0.8637546721214238,
+   "chars_read": 735132,
+   "truth_chars": 737615,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 99.742,
+  "total_min": 69.2,
+  "output_tokens": 231464
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "newspaper-001",
+    "ok": true,
+    "chars": 20845,
+    "nes": 0.4327390599675851,
+    "word_f1": 0.9437879271798147,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-002",
+    "ok": true,
+    "chars": 27714,
+    "nes": 0.31867002895302143,
+    "word_f1": 0.8579918286492509,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-003",
+    "ok": true,
+    "chars": 18214,
+    "nes": 0.3593388429752066,
+    "word_f1": 0.9481935923653715,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-005",
+    "ok": true,
+    "chars": 19344,
+    "nes": 0.28446009180444765,
+    "word_f1": 0.9156912637828668,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-006",
+    "ok": true,
+    "chars": 19544,
+    "nes": 0.29670135045384105,
+    "word_f1": 0.6670959433354797,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-007",
+    "ok": true,
+    "chars": 22789,
+    "nes": 0.30432305120802305,
+    "word_f1": 0.8651636363636364,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-008",
+    "ok": true,
+    "chars": 25883,
+    "nes": 0.4349027703782632,
+    "word_f1": 0.8315508021390374,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-009",
+    "ok": true,
+    "chars": 16821,
+    "nes": 0.3194243862182794,
+    "word_f1": 0.8571428571428571,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-010",
+    "ok": true,
+    "chars": 20197,
+    "nes": 0.37341772151898733,
+    "word_f1": 0.6820368885324779,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-011",
+    "ok": true,
+    "chars": 17012,
+    "nes": 0.3325065802794088,
+    "word_f1": 0.8784561143069215,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-012",
+    "ok": true,
+    "chars": 27443,
+    "nes": 0.5248590950596681,
+    "word_f1": 0.8189090909090909,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-014",
+    "ok": true,
+    "chars": 24956,
+    "nes": 0.36012407375495437,
+    "word_f1": 0.6300832925036747,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-015",
+    "ok": true,
+    "chars": 18561,
+    "nes": 0.3119295958279009,
+    "word_f1": 0.8880013891300573,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-016",
+    "ok": true,
+    "chars": 25614,
+    "nes": 0.3095774363801391,
+    "word_f1": 0.6241729869291592,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-017",
+    "ok": true,
+    "chars": 18569,
+    "nes": 0.27173963724530237,
+    "word_f1": 0.9081374321880651,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-018",
+    "ok": true,
+    "chars": 25440,
+    "nes": 0.3549723287950294,
+    "word_f1": 0.9314861460957179,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-019",
+    "ok": true,
+    "chars": 17724,
+    "nes": 0.41264883857114976,
+    "word_f1": 0.8046730887476942,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-020",
+    "ok": true,
+    "chars": 25541,
+    "nes": 0.3251256622741475,
+    "word_f1": 0.895746887966805,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-021",
+    "ok": true,
+    "chars": 21646,
+    "nes": 0.3135640636240109,
+    "word_f1": 0.9262430524260177,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-022",
+    "ok": true,
+    "chars": 26306,
+    "nes": 0.47562179234109747,
+    "word_f1": 0.8276805251641138,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-023",
+    "ok": true,
+    "chars": 20181,
+    "nes": 0.3799023805446138,
+    "word_f1": 0.9282388826456895,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-024",
+    "ok": true,
+    "chars": 24007,
+    "nes": 0.3422857348030591,
+    "word_f1": 0.9293825871296175,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-033",
+    "ok": true,
+    "chars": 14800,
+    "nes": 0.2482232319701736,
+    "word_f1": 0.9348610227031615,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-035",
+    "ok": true,
+    "chars": 11314,
+    "nes": 0.3003674219228414,
+    "word_f1": 0.9454545454545454,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-036",
+    "ok": true,
+    "chars": 15844,
+    "nes": 0.33891008174386916,
+    "word_f1": 0.9414595028067362,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-038",
+    "ok": true,
+    "chars": 12743,
+    "nes": 0.3100854005693371,
+    "word_f1": 0.9490494296577947,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-039",
+    "ok": true,
+    "chars": 16142,
+    "nes": 0.45163702398119965,
+    "word_f1": 0.9265289912629071,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-040",
+    "ok": true,
+    "chars": 16133,
+    "nes": 0.5430719656283566,
+    "word_f1": 0.7082394189832206,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-041",
+    "ok": true,
+    "chars": 12146,
+    "nes": 0.4235754985754986,
+    "word_f1": 0.9283369803063457,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-042",
+    "ok": true,
+    "chars": 14400,
+    "nes": 0.3813630374895197,
+    "word_f1": 0.9386489479512735,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-043",
+    "ok": true,
+    "chars": 14524,
+    "nes": 0.34495522388059696,
+    "word_f1": 0.7095691102406267,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-044",
+    "ok": true,
+    "chars": 14168,
+    "nes": 0.4301662419609271,
+    "word_f1": 0.8773388773388774,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-045",
+    "ok": true,
+    "chars": 15476,
+    "nes": 0.39689084526661833,
+    "word_f1": 0.843400447427293,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-046",
+    "ok": true,
+    "chars": 13197,
+    "nes": 0.3316319853422327,
+    "word_f1": 0.7830215023736387,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-047",
+    "ok": true,
+    "chars": 11860,
+    "nes": 0.36938521286729686,
+    "word_f1": 0.9455064194008559,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-048",
+    "ok": true,
+    "chars": 14320,
+    "nes": 0.3057247994208844,
+    "word_f1": 0.9287003610108303,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-049",
+    "ok": true,
+    "chars": 13344,
+    "nes": 0.23748634582021466,
+    "word_f1": 0.9157341858871888,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-050",
+    "ok": true,
+    "chars": 13208,
+    "nes": 0.20922857882474766,
+    "word_f1": 0.9601841196777906,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-051",
+    "ok": true,
+    "chars": 14269,
+    "nes": 0.35381073549012476,
+    "word_f1": 0.8667305848513902,
+    "terms": 0
+   },
+   {
+    "page": "newspaper-052",
+    "ok": true,
+    "chars": 12893,
+    "nes": 0.42309499832158437,
+    "word_f1": 0.8875562218890555,
+    "terms": 0
+   }
+  ]
+ }
+}

@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_240)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_135)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_280)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_175)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -361,6 +361,20 @@ class PublicPageTests(unittest.TestCase):
                          if row["stratum"] == "N15" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(ajami_sol["pages"], 40)
         self.assertGreaterEqual(ajami["best_cloud"]["nes"], round(100 * ajami_sol["nes"], 2))
+        indonesian = next(row for row in world_era["items"] if row["id"] == "E16")
+        self.assertEqual((indonesian["pages"], indonesian["corpus"], indonesian["region"],
+                          indonesian["era"], indonesian["medium"], indonesian["countries"], indonesian["place"]),
+                         (40, "extension", "se_asia_other", "1900_present", "newspaper", ["ID"],
+                          "Jakarta, Indonesia (national collection)"))
+        indonesian_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                   if row["stratum"] == "E16")
+        self.assertEqual((indonesian_coverage["language"], indonesian_coverage["script"],
+                          indonesian_coverage["era"], indonesian_coverage["kind"], indonesian_coverage["pages"]),
+                         ("Indonesian", "Latin", "1960–1965", "Newspaper articles", 40))
+        indonesian_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "E16" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual(indonesian_sol["pages"], 40)
+        self.assertEqual(indonesian_sol["setting"], "Newspaper articles prompt, low effort")
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

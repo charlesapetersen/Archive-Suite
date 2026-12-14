@@ -39908,6 +39908,14 @@
     "pages": 40
    },
    {
+    "stratum": "E16",
+    "language": "Indonesian",
+    "script": "Latn",
+    "era": "1960\u20131965",
+    "kind": "Newspaper articles",
+    "pages": 40
+   },
+   {
     "stratum": "E2",
     "language": "English",
     "script": "Latn",
@@ -40483,6 +40491,19 @@
     "word_f1": 0.9781589581392034,
     "chars_read": 81695,
     "truth_chars": 96699,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "E16",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Newspaper articles prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.35596107880135397,
+    "word_f1": 0.8637546721214238,
+    "chars_read": 735132,
+    "truth_chars": 737615,
     "terms_found": 0,
     "terms": 0
    },
@@ -57063,6 +57084,40 @@
      "note": "Forty pages of the Pentagon Papers. Sol scored 81.70% sequence similarity on nine pages with tables and 99.56% on the other 31. Word overlap stayed near 98% in both groups."
     },
     {
+     "id": "E16",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "se_asia_other",
+     "region_label": "Southeast Asia & Other",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1960\u20131965",
+     "script": "Latin",
+     "languages": "Indonesian",
+     "kind": "Post-independence newspapers",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 40,
+     "countries": [
+      "ID"
+     ],
+     "place": "Jakarta, Indonesia (national collection)",
+     "place_precision": "regional_anchor",
+     "place_basis": "HistoriKorpus v2 credits the Khastara repository of the National Library of Indonesia for the scans. The Jakarta pin marks the holding institution's city and represents the three-title Indonesian press draw. Coordinates follow Archnet authority 3717.",
+     "lon": 106.8275,
+     "lat": -6.175,
+     "x": 758.73,
+     "y": 266.67,
+     "best_cloud": {
+      "nes": 35.6,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
+     "best_local": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout."
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "status": "scored",
@@ -57694,14 +57749,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 46,
-    "captured_pages": 2135,
+    "captured_strata": 47,
+    "captured_pages": 2175,
     "frozen_pages": 895,
-    "extension_pages": 1240,
+    "extension_pages": 1280,
     "open_gaps": 0,
     "local_ready": 11,
     "cloud_leads": 5,
-    "both_struggle": 12,
+    "both_struggle": 13,
     "awaiting_local": 18
    }
   }

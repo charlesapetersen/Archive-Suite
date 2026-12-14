@@ -768,6 +768,40 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e15_pentagon_papers.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e15-pentagon-papers-typescript-freeze--2026-12-14).
 
+### E16 · Indonesian newspapers (1960–1965)
+
+E16 pairs 40 full HistoriKorpus scans with 536 published manual article
+transcriptions. The sample takes 9 pages of *Bintang Timur*, 13 of *Duta
+Masjarakat* and 18 of *Indonesia Merdeka*. It uses newspaper IDs 1–24
+and 33–52, excluding IDs 4, 13, 34 and 37 because their article references
+were visibly partial or unusually short. The scan credit is National
+Library of Indonesia (Perpusnas), Khastara. HistoriKorpus v2 marks the
+scans Public Domain Mark 1.0 and licenses the transcriptions by Iis
+Afriyanti, Nabil Muhammad Azzam and Adila Krisnadhi under CC BY 4.0.
+[Dataset and rights](https://doi.org/10.17632/b6p3jgdx83.2) ·
+[Pinned release and transcription rules](https://github.com/histori-id/historikorpus/tree/53ff2176a00ea892cc69c2aba58239cf67244d23).
+
+For reconstruction, stage the `articles.jsonl` and `newspapers.jsonl`
+files from that commit's `data/jsonl/` directory. Use the E16 manifest
+rows to retrieve the source JPEGs by `item_url`. Save each JPEG under
+the basename of `source_image_member` and create `drive-ids.json` mapping
+that member path to the file ID in `item_url`. Check each source SHA-256
+against `source_image_sha256`. The builder keeps the full image frame
+and rescales it to 3,600 pixels on its longest side. The frozen JPEGs
+were built with Pillow 12.1.1 and libjpeg-turbo 3.1.3. The references join
+article titles and bodies by source article ID after whitespace and
+Unicode normalization. The ID order can differ from printed order, and the references
+omit ads and image captions. Check the returned image and reference
+digests against the frozen manifest.
+
+```bash
+python3 -B ArchiveProcessor/scripts/segbench/corpus/e16_histori_korpus.py \
+  "$e16_source" "$e16_output"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e16-indonesian-newspaper-freeze--2026-12-14) ·
+[GPT-6.2 Sol measurement card](ext-e16-gpt-6.2-sol.md).
+
 ### N23 · Thai diplomatic print (1923)
 
 N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived

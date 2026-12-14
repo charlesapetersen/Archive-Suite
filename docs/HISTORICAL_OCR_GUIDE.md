@@ -32,6 +32,7 @@ When a page has heavy water damage, faint pencil, bleed-through, or mostly blank
 ### 3. Multi-column reading order and newspaper splits
 Historical newspapers, encyclopedias, and pamphlets rarely flow in a single column. A model may read every word accurately yet scramble which paragraph belongs to which article, drop marginalia, or merge running headers and footers into body text.
 - **Evidence:** **ArchiveOCRBench** (L9 microfilm newspapers), **OmniDocBench v1.6**, and Allen AI's **olmOCR-bench** (7,000+ deterministic layout checks on old scans) all show that **text accuracy and reading order are separate problems**—a model can have low character error while still mis-ordering columns.
+- On 40 Indonesian newspaper pages from 1960–1965, GPT-6.2 Sol Low recovered article text with **86.38% word F1**. Its **35.60% sequence similarity** also reflects the order of articles in the published reference. Check article order on the scans when it matters to your research. [ArchiveOCRBench E16, December 14, 2026](../ArchiveProcessor/segbench-results/bench-corpus/ext-e16-gpt-6.2-sol.md).
 - **What to do:** For multi-column newspapers and clippings, use Archive Processor's newspaper layout mode or inspect the first few pages in Archive Reader's side-by-side scan/text view before running a whole reel.
 
 ### 4. Vertical scripts and lower-resource non-Latin scripts

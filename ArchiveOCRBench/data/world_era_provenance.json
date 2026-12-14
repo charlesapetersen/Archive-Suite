@@ -211,6 +211,13 @@
       "precision": "regional_anchor",
       "basis": "The Department of Defense prepared the Pentagon Papers for the Secretary of Defense and submitted the report in 1969. NARA record 5890488 is Part IV.A.1. The pin marks the commissioning department's headquarters."
     },
+    "E16": {
+      "lon": 106.8275,
+      "lat": -6.175,
+      "place": "Jakarta, Indonesia (national collection)",
+      "precision": "regional_anchor",
+      "basis": "HistoriKorpus v2 credits the Khastara repository of the National Library of Indonesia for the scans. The Jakarta pin marks the holding institution's city and represents the three-title Indonesian press draw. Coordinates follow Archnet authority 3717."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,
