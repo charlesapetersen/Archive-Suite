@@ -339,16 +339,6 @@ class PublicPageTests(unittest.TestCase):
                           ajami["medium"], ajami["countries"], ajami["place"]),
                          (40, "extension", "west_africa", "1900_present", "handwriting",
                           ["NG"], "Northern Nigeria (Zaria)"))
-        extension_scores = self.global_public["public_corpus"]["extension_scores"]
-        for item in (thai, estrangelo, javanese, gazette, buenos_aires, parish, ajami):
-            with self.subTest(stratum=item["id"]):
-                scores = [row for row in extension_scores
-                          if row["stratum"] == item["id"] and "subscription" in row["reader"].lower()]
-                sol = next(row for row in scores if "GPT-6.2 Sol" in row["reader"])
-                hydrogen = next(row for row in scores if "Gemini 4 Hydrogen" in row["reader"])
-                self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
-                best_nes = round(100 * max(row["nes"] for row in scores), 2)
-                self.assertGreaterEqual(item["best_cloud"]["nes"], best_nes)
         indonesian = next(row for row in world_era["items"] if row["id"] == "E16")
         self.assertEqual((indonesian["pages"], indonesian["corpus"], indonesian["region"],
                           indonesian["era"], indonesian["medium"], indonesian["countries"], indonesian["place"]),
@@ -359,10 +349,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((indonesian_coverage["language"], indonesian_coverage["script"],
                           indonesian_coverage["era"], indonesian_coverage["kind"], indonesian_coverage["pages"]),
                          ("Indonesian", "Latin", "1960–1965", "Newspaper articles", 40))
-        indonesian_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                              if row["stratum"] == "E16" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(indonesian_sol["pages"], 40)
-        self.assertEqual(indonesian_sol["setting"], "Newspaper articles prompt, low effort")
         gujarati = next(row for row in world_era["items"] if row["id"] == "N22")
         self.assertEqual((gujarati["pages"], gujarati["corpus"], gujarati["region"], gujarati["era"],
                           gujarati["medium"], gujarati["countries"], gujarati["place"]),
@@ -373,11 +359,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gujarati_coverage["language"], gujarati_coverage["script"],
                           gujarati_coverage["era"], gujarati_coverage["kind"], gujarati_coverage["pages"]),
                          ("Gujarati", "Gujr", "1923–1929", "Book print", 40))
-        gujarati_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                            if row["stratum"] == "N22" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((gujarati_sol["pages"], gujarati_sol["setting"]),
-                         (40, "Gujarati body text prompt, low effort"))
-        self.assertGreaterEqual(gujarati["best_cloud"]["nes"], round(100 * gujarati_sol["nes"], 2))
         ethiopic = next(row for row in world_era["items"] if row["id"] == "N14")
         self.assertEqual((ethiopic["pages"], ethiopic["corpus"], ethiopic["region"], ethiopic["era"],
                           ethiopic["medium"], ethiopic["countries"], ethiopic["place"]),
@@ -387,10 +368,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((ethiopic_coverage["language"], ethiopic_coverage["script"],
                           ethiopic_coverage["era"], ethiopic_coverage["kind"], ethiopic_coverage["pages"]),
                          ("Ge’ez", "Ethi", "1837–1839", "Manuscript handwriting", 40))
-        ethiopic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                            if row["stratum"] == "N14" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((ethiopic_sol["pages"], ethiopic_sol["setting"]),
-                         (40, "Ge’ez manuscript prompt, low effort"))
         yiddish = next(row for row in world_era["items"] if row["id"] == "E11")
         self.assertEqual((yiddish["pages"], yiddish["corpus"], yiddish["region"], yiddish["era"],
                           yiddish["medium"], yiddish["countries"], yiddish["place"]),
@@ -401,11 +378,25 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((yiddish_coverage["language"], yiddish_coverage["script"], yiddish_coverage["era"],
                           yiddish_coverage["kind"], yiddish_coverage["pages"]),
                          ("Western Yiddish", "Hebrew", "1737", "Vaybertaytsh print", 40))
-        yiddish_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                           if row["stratum"] == "E11" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((yiddish_sol["pages"], yiddish_sol["setting"]),
-                         (40, "Western Yiddish print prompt, low effort"))
-        self.assertEqual(yiddish["best_cloud"]["nes"], round(100 * yiddish_sol["nes"], 2))
+        matched_settings = {
+            "E16": "Newspaper articles prompt, low effort",
+            "N22": "Gujarati body text prompt, low effort",
+            "N14": "Ge’ez manuscript prompt, low effort",
+            "E11": "Western Yiddish print prompt, low effort",
+        }
+        extension_scores = self.global_public["public_corpus"]["extension_scores"]
+        for item in (thai, estrangelo, javanese, gazette, buenos_aires, parish, ajami,
+                     indonesian, gujarati, ethiopic, yiddish):
+            with self.subTest(stratum=item["id"]):
+                scores = [row for row in extension_scores
+                          if row["stratum"] == item["id"] and "subscription" in row["reader"].lower()]
+                sol = next(row for row in scores if "GPT-6.2 Sol" in row["reader"])
+                hydrogen = next(row for row in scores if "Gemini 4 Hydrogen" in row["reader"])
+                self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
+                if setting := matched_settings.get(item["id"]):
+                    self.assertEqual((sol["setting"], hydrogen["setting"]), (setting, setting))
+                best_nes = round(100 * max(row["nes"] for row in scores), 2)
+                self.assertGreaterEqual(item["best_cloud"]["nes"], best_nes)
         nahuatl = next(row for row in world_era["items"] if row["id"] == "L16")
         self.assertEqual((nahuatl["pages"], nahuatl["region"], nahuatl["era"], nahuatl["medium"],
                           nahuatl["countries"], nahuatl["place"]),
