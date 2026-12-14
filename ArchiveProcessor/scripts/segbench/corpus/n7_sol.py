@@ -21,16 +21,16 @@ PAGE_COUNT = 40
 WORKERS = 4
 
 
-def e6_pages():
-    root = extension.kept_root() / 'E6'
+def extension_png_pages(stratum):
+    root = extension.kept_root() / stratum
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
-        if row['stratum'] == 'E6':
+        if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
             yield row, root / f'{stem}.png', root / f'{stem}.txt'
 
 
 def frozen_pages(stratum):
-    rows = list(pages() if stratum == 'N7' else e6_pages())
+    rows = list(pages() if stratum == 'N7' else extension_png_pages(stratum))
     if len(rows) != PAGE_COUNT or len({row['page_id'] for row, _, _ in rows}) != PAGE_COUNT:
         raise SystemExit(f'Expected {PAGE_COUNT} distinct frozen {stratum} pages.')
     for row, image, truth in rows:
@@ -125,7 +125,7 @@ def report(rows, stratum, cache):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('run', 'report'))
-    parser.add_argument('--stratum', choices=('N7', 'E6'), default='N7')
+    parser.add_argument('--stratum', choices=('N7', 'E6', 'E7'), default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':
         raise SystemExit('This runner requires exact gpt-6.2-sol with low effort.')

@@ -22757,3 +22757,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-e6-sol — Score GPT-6.2 Sol on E6 Arabic print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-13 (this commit).
   Exact `gpt-6.2-sol` at low effort through the signed-in Codex subscription returned text on all 40 frozen pages from the 1915 and 1926 editions. It scored 95.13% NES (95% interval 94.77–95.47%) and 81.10% word F1. Rebuilt Part 7 with the aggregate. API spend was $0. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-e6-gpt-6.2-sol.md).
   <!-- /W52.bench-lang-script-expand-20261213-e6-sol -->
+
+- [x] **W52.bench-lang-script-expand-20261213-e7-sol — Score GPT-6.2 Sol on E7 pre-reform Russian print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) · Completed 2026-12-13 (this commit).
+  Exact `gpt-6.2-sol` at low effort through the signed-in Codex subscription returned text on all 40 frozen book and pamphlet pages from 1893 and 1908. It scored 97.34% NES (95% interval 96.65–97.76%) and 92.37% word F1. Rebuilt Part 7 with the aggregate. API spend was $0. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-e7-gpt-6.2-sol.md).
+  <!-- /W52.bench-lang-script-expand-20261213-e7-sol -->
