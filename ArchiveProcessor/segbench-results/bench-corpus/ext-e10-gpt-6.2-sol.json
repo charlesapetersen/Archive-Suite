@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-e10-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E10",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.8302926396355282,
+   "word_f1": 0.9550528661908402,
+   "chars_read": 13727,
+   "truth_chars": 15664,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 20.654,
+  "total_min": 14.1,
+  "output_tokens": 33048
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0074",
+    "ok": true,
+    "chars": 124,
+    "nes": 0.8378378378378378,
+    "word_f1": 0.9714285714285714,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0121",
+    "ok": true,
+    "chars": 370,
+    "nes": 0.8595238095238096,
+    "word_f1": 0.9783549783549783,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0247",
+    "ok": true,
+    "chars": 435,
+    "nes": 0.8319672131147541,
+    "word_f1": 0.9732360097323601,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0346",
+    "ok": true,
+    "chars": 458,
+    "nes": 0.8791423001949318,
+    "word_f1": 0.9849012775842044,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0392",
+    "ok": true,
+    "chars": 447,
+    "nes": 0.8098039215686275,
+    "word_f1": 0.9728453364817001,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0435",
+    "ok": true,
+    "chars": 490,
+    "nes": 0.9397363465160076,
+    "word_f1": 0.9556962025316456,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0464",
+    "ok": true,
+    "chars": 509,
+    "nes": 0.8530465949820789,
+    "word_f1": 0.9588477366255144,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0484",
+    "ok": true,
+    "chars": 505,
+    "nes": 0.9332129963898916,
+    "word_f1": 0.9758064516129032,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0498",
+    "ok": true,
+    "chars": 457,
+    "nes": 0.9246031746031746,
+    "word_f1": 0.9897142857142858,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0544",
+    "ok": true,
+    "chars": 474,
+    "nes": 0.90234375,
+    "word_f1": 0.9769484083424808,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0559",
+    "ok": true,
+    "chars": 545,
+    "nes": 0.7585616438356164,
+    "word_f1": 0.9555555555555556,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0771",
+    "ok": true,
+    "chars": 229,
+    "nes": 0.9728682170542635,
+    "word_f1": 0.9866666666666667,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1087_1_0785",
+    "ok": true,
+    "chars": 506,
+    "nes": 0.9507299270072993,
+    "word_f1": 0.9567839195979899,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0013",
+    "ok": true,
+    "chars": 233,
+    "nes": 0.9357429718875502,
+    "word_f1": 0.9864253393665159,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0014",
+    "ok": true,
+    "chars": 208,
+    "nes": 0.9009009009009009,
+    "word_f1": 0.9539951573849879,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0020",
+    "ok": true,
+    "chars": 211,
+    "nes": 0.9288888888888889,
+    "word_f1": 0.9832935560859188,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0023",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.9125,
+    "word_f1": 0.9952830188679245,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0027",
+    "ok": true,
+    "chars": 247,
+    "nes": 0.9323308270676691,
+    "word_f1": 0.9787234042553191,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0035",
+    "ok": true,
+    "chars": 191,
+    "nes": 0.9174757281553398,
+    "word_f1": 0.9776536312849162,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0039",
+    "ok": true,
+    "chars": 175,
+    "nes": 0.946524064171123,
+    "word_f1": 0.9737609329446064,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0044",
+    "ok": true,
+    "chars": 190,
+    "nes": 0.883177570093458,
+    "word_f1": 0.9831460674157303,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0053",
+    "ok": true,
+    "chars": 291,
+    "nes": 0.9870550161812298,
+    "word_f1": 0.9948186528497409,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0062",
+    "ok": true,
+    "chars": 261,
+    "nes": 0.9068100358422939,
+    "word_f1": 0.9779559118236473,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0069",
+    "ok": true,
+    "chars": 280,
+    "nes": 0.9423728813559322,
+    "word_f1": 0.9832402234636871,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0086",
+    "ok": true,
+    "chars": 187,
+    "nes": 0.8844221105527639,
+    "word_f1": 0.9857549857549858,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0089",
+    "ok": true,
+    "chars": 266,
+    "nes": 0.9609929078014184,
+    "word_f1": 0.9905482041587902,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1140_0090",
+    "ok": true,
+    "chars": 296,
+    "nes": 0.8231511254019293,
+    "word_f1": 0.9696969696969697,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0020",
+    "ok": true,
+    "chars": 408,
+    "nes": 0.6290672451193058,
+    "word_f1": 0.9256198347107438,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0022",
+    "ok": true,
+    "chars": 378,
+    "nes": 0.7052845528455285,
+    "word_f1": 0.9269588313413014,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0024",
+    "ok": true,
+    "chars": 391,
+    "nes": 0.7494646680942184,
+    "word_f1": 0.9498680738786279,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0049",
+    "ok": true,
+    "chars": 332,
+    "nes": 0.7321867321867321,
+    "word_f1": 0.93125,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0109",
+    "ok": true,
+    "chars": 310,
+    "nes": 0.8223495702005731,
+    "word_f1": 0.959731543624161,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_1_0117",
+    "ok": true,
+    "chars": 256,
+    "nes": 0.5843023255813953,
+    "word_f1": 0.847870182555781,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_2_0058",
+    "ok": true,
+    "chars": 396,
+    "nes": 0.5525876460767947,
+    "word_f1": 0.8390243902439024,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_2_0082",
+    "ok": true,
+    "chars": 401,
+    "nes": 0.7117988394584139,
+    "word_f1": 0.9473684210526315,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_2_0083",
+    "ok": true,
+    "chars": 381,
+    "nes": 0.7005870841487281,
+    "word_f1": 0.9558232931726908,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_2_0105",
+    "ok": true,
+    "chars": 424,
+    "nes": 0.7322097378277154,
+    "word_f1": 0.9150326797385621,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_3_0022",
+    "ok": true,
+    "chars": 403,
+    "nes": 0.6666666666666667,
+    "word_f1": 0.89171974522293,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_3_0043",
+    "ok": true,
+    "chars": 437,
+    "nes": 0.5396518375241779,
+    "word_f1": 0.8643617021276596,
+    "terms": 0
+   },
+   {
+    "page": "BULAC_BIULO_CHI_1938_3_0045",
+    "ok": true,
+    "chars": 401,
+    "nes": 0.769825918762089,
+    "word_f1": 0.8764044943820225,
+    "terms": 0
+   }
+  ]
+ }
+}

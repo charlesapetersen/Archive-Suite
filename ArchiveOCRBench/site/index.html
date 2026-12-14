@@ -41203,6 +41203,19 @@ true,
 "terms":0
 },
 {
+"stratum":"E10",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8302926396355282,
+"word_f1":0.9550528661908402,
+"chars_read":13727,
+"truth_chars":15664,
+"terms_found":0,
+"terms":0
+},
+{
 "stratum":"E2",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Panel prompt, low effort",
@@ -56614,7 +56627,7 @@ true,
 {
 "id":"E10",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"east_asia",
 "region_label":"East Asia",
 "era":"1750_1900",
@@ -56629,10 +56642,13 @@ true,
 "countries":[
 "CN"
 ],
-"best_cloud":null,
+"best_cloud":{
+"nes":83.03,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
 "best_local":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split."
 },
 {
@@ -56871,7 +56887,7 @@ true,
 "local_ready":10,
 "cloud_leads":5,
 "both_struggle":6,
-"awaiting_local":11
+"awaiting_local":12
 }
 }
 },
