@@ -122,7 +122,15 @@ if last is not None:
     print(last[0], last[1]); sys.exit(0)
 sys.exit(1)' "$1"; }
 
-tap_text(){ local xy; xy=$(center_of "$1") || die "element not found: $1"; log "tap '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1; }
+tap_text(){
+  local xy="" attempt
+  for attempt in 1 2 3 4; do
+    if xy=$(center_of "$1"); then break; fi
+    sleep 1
+  done
+  [ -n "$xy" ] || die "element not found: $1"
+  log "tap '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1
+}
 tap_text_last(){ local xy; xy=$(center_of_last "$1") || die "element not found: $1"; log "tap(last) '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1; }
 # Tap if present; skip (don't fail) if absent — for conditional controls (e.g. "Save to phone" only shows
 # while items are still un-sent on the phone).
