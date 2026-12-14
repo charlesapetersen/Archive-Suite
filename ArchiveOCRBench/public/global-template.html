@@ -348,7 +348,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="abstract">
       <span class="abstract-kicker">Abstract &amp; Scope</span>
       <p>Whereas Study I tests handheld photographs taken in an archival reading room, this companion study evaluates OCR and handwritten text recognition across <strong>standard institutional scans</strong> and published scholarly transcriptions spanning writing systems, centuries, and document media—from medieval charters and Hebrew book hands to 16th-century Syriac manuscripts, Meiji vertical print, Qajar lithographs, Qing woodblocks, pre-reform Cyrillic, and 20th-century typescripts.</p>
-      <p>Because historical languages and scripts rarely align with modern national borders—and because <strong>handwriting, letterpress print, newspapers, typescripts, and ledgers</strong> fail in distinct ways—each stratum is mapped at its historical provenance with shape encoding document medium and color encoding accuracy. Click any marker on the map to filter every table below to that study.</p>
+      <p>Because historical languages and scripts rarely align with modern national borders—and because <strong>handwriting, letterpress print, newspapers, typescripts, and ledgers</strong> fail in distinct ways—each stratum is mapped at its historical provenance with shape encoding document medium and color encoding accuracy. Click a map marker to filter the corpus tables by collection.</p>
       <div class="companion-note"><strong>Companion pages:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="appendix.html">Appendix: Broadsheets, Script Specialists, Sorting, Single-Hand Training &amp; Dating →</a></div>
     </div>
     <nav class="jump-links" aria-label="Global scripts and collections sections">
@@ -356,6 +356,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <a href="#stratum-table">II. Local vs. cloud by stratum</a>
       <a href="#collections">III. Frozen 895 &amp; extension</a>
       <a href="#collection-scores">IV. 15-collection accuracy</a>
+      <a href="#external-medieval">ICDAR medieval retest</a>
     </nav>
   </section>
   <noscript><p class="note">Enable JavaScript to use the map, charts and tables.</p></noscript>
@@ -477,6 +478,22 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       </article>
     </section>
     
+  <section class="chapter" id="external-medieval" aria-labelledby="external-medieval-title">
+    <div class="section-heading"><h2 id="external-medieval-title">ICDAR Medieval Handwriting Retest</h2></div>
+    <article class="card">
+      <p>Two subscription readers transcribed supplied line crops from 40 Latin, Occitan, and Czech test pages. Character error rate counts edits per reference character. These results sit outside the 895-page corpus and its accuracy charts.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="ICDAR character error rates"><table>
+      <caption>Character error rate on supplied line crops</caption>
+      <thead><tr><th scope="col">Sample</th><th scope="col">Pages</th><th scope="col">GPT-6.2 Sol Low</th><th scope="col">Gemini 4 Hydrogen Low</th><th scope="col">Published Kraken / CATMuS 1.6</th><th scope="col">Published on-time winner</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">Latin (published Task 1 is multilingual)</th><td>14</td><td>29.00%</td><td>40.61%</td><td>9.30%</td><td>PERO 7.71%</td></tr>
+      <tr><th scope="row">Occitan</th><td>13</td><td>19.34%</td><td>12.09%</td><td>7.92%</td><td>École nationale des chartes 5.01%</td></tr>
+      <tr><th scope="row">Czech</th><td>13</td><td>17.23%</td><td>20.37%</td><td>25.92%</td><td>PERO 10.27%</td></tr>
+      <tr><th scope="row">All slice pages</th><td>40</td><td>22.80%</td><td>26.83%</td><td>—</td><td>—</td></tr>
+      </tbody></table></div>
+      <p class="note">The published scores cover whole competition tasks. Task 1 combines French, Latin, and Spanish. The retest uses a sample and groups each page’s line crops into one numbered sheet. <a href="https://cmmhwr26.inria.fr/results/">Competition results</a> · <a href="https://doi.org/10.5281/zenodo.19884972">Open test deposit</a></p>
+    </article>
+  </section>
 </main>
 <footer id="methodology" aria-labelledby="method-title">
   <div class="wrap">

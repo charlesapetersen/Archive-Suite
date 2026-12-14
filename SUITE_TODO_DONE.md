@@ -22875,3 +22875,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261213-wave1-hydrogen — Score Gemini 4 Hydrogen Low on 160 frozen Wave 1 scans [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
   Scored all 160 pages across N7, E1, E2 and E6, with text on 148/160. Strict NES was N7 88.07%, E1 81.96%, E2 85.90%, E6 95.72%. Rebuilt Part 7 and World/Eras. Used $0 API spend, 0 Colab compute units and no Mac-heavy lock. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-wave1-hydrogen-20261213.md).
   <!-- /W52.bench-lang-script-expand-20261213-wave1-hydrogen -->
+
+- [x] **W52.bench-external-retest-20261213-s1 — Retest ICDAR 2026 Medieval handwriting [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: bench) (uses: light,long-clock) · Completed 2026-12-13 (this commit).
+  Both subscription models read the same 40 external pages and 2,611 supplied lines. GPT-6.2 Sol Low scored 22.80% CER and Gemini 4 Hydrogen Low scored 26.83%. Held the external results outside the frozen 895. Used $0 API spend, 0 Colab compute units, zero Colab GPU calls and zero Mac-heavy-lock acquisitions. [Measurement card](ArchiveProcessor/segbench-results/external-benchmark-retest.md).
+  <!-- /W52.bench-external-retest-20261213-s1 -->

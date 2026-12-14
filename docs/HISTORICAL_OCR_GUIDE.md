@@ -50,6 +50,7 @@ Standard OCR scores measure text as a flat stream of words, which hides broken c
 ### 6. Human disagreement and "diplomatic vs. normalized" ground truth
 Even expert historians do not always agree character-for-character on difficult historical hands.
 - **Evidence:** On 36 double-keyed German Kurrent pages in **Kurrent Pages** (2026), two human transcribers differed by **6.4% CER**. Likewise, **Editio-Bench v2.1** (2026) and **Paleo-Bench** (2026) score diplomatic readings separately from normalized or abbreviation-expanded readings.
+- The ICDAR medieval retest measures recognition after the line boundaries are supplied. Use a whole-page pilot to check whether a reader can also find the lines and read them in the right order. [ICDAR retest](../ArchiveProcessor/segbench-results/external-benchmark-retest.md)
 - **What to do:** Decide before a large batch whether you need **searchability** (finding names, dates, and themes in Archive Reader—where 85%–95% accuracy is already transformative) or **publication-grade transcription** (which always requires human verification against the scan).
 
 ---
