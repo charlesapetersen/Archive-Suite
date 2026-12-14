@@ -18,8 +18,7 @@ Beta, then build Public `1.0.0` after `W40.h4` acceptance. Use this checklist fo
   fingerprints in the private release record. Verify `git status --short` is empty and scan the
   outgoing commits with the installed secrets guard before pushing anything. Keep credentials,
   exports, private reviews and release staging outside the checkout.
-- [ ] Prepare Apple Developer Program membership, Developer ID Application (Mac), Apple
-  Distribution and provisioning (iPhone), and the matching App Store Connect app. Keep the Mac
+- [x] Prepare Apple Developer Program membership (`278GUHN39A`), `Developer ID Application: Charles Petersen (278GUHN39A)` (Mac), `Apple Distribution: Charles Petersen (278GUHN39A)` (iPhone), the matching App Store Connect app (**Archive Capture**, Apple ID `6846943969`, `com.archivelabapp.capture.ios`), and `notarytool` Keychain profile `archive-lab-notary` *(completed and validated 2026-12-13)*. Keep the Mac
   identity and iPhone identity distinct. In Keychain Access confirm the Developer ID certificate has
   its private key. Store and test the notary credentials interactively.
 
