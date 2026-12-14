@@ -41192,6 +41192,19 @@ true,
 "terms":0
 },
 {
+"stratum":"E3",
+"reader":"GPT-6.2 Sol (Codex subscription)",
+"setting":"Panel prompt, low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9553499995220933,
+"word_f1":0.9746200084050172,
+"chars_read":46695,
+"truth_chars":58609,
+"terms_found":0,
+"terms":0
+},
+{
 "stratum":"E4",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Panel prompt, low effort",
@@ -56315,7 +56328,7 @@ true,
 {
 "id":"E3",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
 "era":"1900_1999",
@@ -56328,10 +56341,13 @@ true,
 "countries":[
 "US"
 ],
-"best_cloud":null,
+"best_cloud":{
+"nes":95.53,
+"reader":"GPT-6.2 Sol (Codex subscription)"
+},
 "best_local":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."
 },
 {
@@ -56745,7 +56761,7 @@ true,
 "local_ready":10,
 "cloud_leads":5,
 "both_struggle":6,
-"awaiting_local":10
+"awaiting_local":11
 }
 }
 },
