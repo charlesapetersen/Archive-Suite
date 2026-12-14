@@ -140,7 +140,7 @@ public enum FacingSpread {
 
     // Full resolution. Compare each corridor pixel to its own column above and below, so the
     // continuous fold shadow survives but a crossing stroke or a patch of an illustration vetoes.
-    private static func avoidsInk(_ image: CGImage, crop: Crop, verifiedShadow: Bool, rows: Range<Int>) -> Bool {
+    internal static func avoidsInk(_ image: CGImage, crop: Crop, verifiedShadow: Bool, rows: Range<Int>) -> Bool {
         let guardWidth = max(5, image.width / 180)
         let origin = min(crop.top, crop.bottom) - guardWidth
         let width = abs(crop.top - crop.bottom) + 2 * guardWidth + 1
@@ -183,7 +183,7 @@ public enum FacingSpread {
         return true
     }
 
-    private struct Edges {
+    internal struct Edges {
         let head: [Int?]
         let foot: [Int?]
 
@@ -214,7 +214,7 @@ public enum FacingSpread {
         }
     }
 
-    private struct Gray {
+    internal struct Gray {
         let pixels: [UInt8]
         let width: Int
         let height: Int

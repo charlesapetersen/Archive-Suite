@@ -179,9 +179,15 @@ public enum PreservationCopy {
                     .compactMap(\.sourcePageID).filter { seen.insert($0).inserted }
                 guard order == pages.map(\.id) else { throw Failure.unverified }
             }
-            for (index, group) in Dictionary(grouping: pages.indices, by: { pages[$0].sourceIndex }) {
+            struct SourcePageKey: Hashable {
+                let sourceIndex: Int
+                let originalPageIndex: Int
+            }
+            for (_, group) in Dictionary(grouping: pages.indices, by: {
+                SourcePageKey(sourceIndex: pages[$0].sourceIndex, originalPageIndex: pages[$0].originalPageIndex)
+            }) {
                 guard let first = group.first, group.contains(where: { pages[$0].facingPage != nil }) else { continue }
-                guard sources[index].format != .pdf, group.count == 2, group[1] == first + 1,
+                guard group.count == 2, group[1] == first + 1,
                       let crop = pages[first].facingPage, crop.isValid, pages[group[1]].facingPage == crop.opposite else {
                     throw Failure.unverified
                 }

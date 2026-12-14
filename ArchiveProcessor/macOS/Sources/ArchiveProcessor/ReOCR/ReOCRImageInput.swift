@@ -3,6 +3,7 @@ import CoreGraphics
 import Darwin
 import Foundation
 import ImageIO
+import PDFKit
 import ProcessorCore
 import UniformTypeIdentifiers
 
@@ -147,7 +148,15 @@ enum ReOCRImageInput {
     static func writeOriginal(_ original: PreservationCopy.Original, matching pdf: Data, pageIndex: Int,
                               to url: URL) -> Fallback? {
         if let crop = original.selection.facingPage {
-            guard let image = FacingSpread.orientedImage(original.bytes, quarterTurns: crop.quarterTurns),
+            let sourceImage: CGImage?
+            if original.selection.source.format == .pdf {
+                sourceImage = PDFDocument(data: original.bytes)?
+                    .page(at: original.selection.originalPageIndex)
+                    .flatMap(PDFToImageConverter.renderPageImage)
+            } else {
+                sourceImage = FacingSpread.orientedImage(original.bytes, quarterTurns: crop.quarterTurns)
+            }
+            guard let image = sourceImage,
                   let half = FacingSpread.render(image, crop: crop),
                   let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
             else { return .unreadable }

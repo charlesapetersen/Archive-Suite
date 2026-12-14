@@ -1,6 +1,8 @@
 import ArchiveCore
+import CryptoKit
 import Foundation
 import PDFKit
+import ProcessorCore
 import AppKit
 
 /// Renders PDF pages to temporary JPEG files for use as OCR input.
@@ -43,6 +45,11 @@ struct PDFToImageConverter {
         }
     }
 
+    struct RenderedPDFPages {
+        let imageURLs: [URL]
+        let splitPlan: PDFSpreadSplitPlan?
+    }
+
     /// Render EVERY page of a PDF to a temporary JPEG, preserving page order. Used by the
     /// "re-OCR multi-page PDF" mode, which OCRs each page image then rebuilds an alternating
     /// image / OCR-text PDF. Returns nil if the PDF can't be opened or has no pages, and nil
@@ -50,30 +57,125 @@ struct PDFToImageConverter {
     /// silently drop an archival page in this no-undo output path. The caller owns the returned
     /// temp files and must delete them.
     static func renderAllPages(of pdfURL: URL) -> [URL]? {
+        renderAllPages(of: pdfURL, facingSpreadOrder: nil)?.imageURLs
+    }
+
+    /// Renders every page of a PDF to temporary JPEGs, optionally pre-splitting genuine 2-up
+    /// facing-page spreads into single pages in `facingSpreadOrder` while leaving portrait pages
+    /// and non-spread landscape pages whole. Never modifies `pdfURL` in place.
+    static func renderAllPages(of pdfURL: URL, facingSpreadOrder: FacingSpread.Order?) -> RenderedPDFPages? {
         CloudDrivePolicy.withLocalFile(pdfURL) {
             guard let document = PDFDocument(url: pdfURL) else { return nil }
             let count = document.pageCount
             guard count > 0 else { return nil }
 
+            guard let order = facingSpreadOrder else {
+                var urls: [URL] = []
+                urls.reserveCapacity(count)
+                for i in 0..<count {
+                    guard let page = document.page(at: i), let jpegURL = renderPageToJPEG(page) else {
+                        for u in urls { try? FileManager.default.removeItem(at: u) }
+                        return nil
+                    }
+                    urls.append(jpegURL)
+                }
+                return RenderedPDFPages(imageURLs: urls, splitPlan: nil)
+            }
+
+            guard let fingerprint = sourceFingerprint(of: pdfURL) else { return nil }
+
             var urls: [URL] = []
-            urls.reserveCapacity(count)
+            var mappings: [PDFSpreadSplitPlan.PageMapping] = []
+            urls.reserveCapacity(count * 2)
+            mappings.reserveCapacity(count * 2)
+
+            func cleanup() {
+                for u in urls { try? FileManager.default.removeItem(at: u) }
+            }
+
             for i in 0..<count {
-                guard let page = document.page(at: i), let jpegURL = renderPageToJPEG(page) else {
-                    for u in urls { try? FileManager.default.removeItem(at: u) }
+                guard let page = document.page(at: i), let cgImage = renderPageImage(page) else {
+                    cleanup()
                     return nil
                 }
-                urls.append(jpegURL)
+                let mediaBox = page.bounds(for: .mediaBox)
+                let cropBox = page.bounds(for: .cropBox)
+                let rotation = page.rotation
+
+                if let firstCrop = FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order) {
+                    let crops = [firstCrop, firstCrop.opposite]
+                    for crop in crops {
+                        guard let half = FacingSpread.render(cgImage, crop: crop),
+                              let jpegURL = writeJPEG(half) else {
+                            cleanup()
+                            return nil
+                        }
+                        mappings.append(PDFSpreadSplitPlan.PageMapping(
+                            destinationPageIndex: urls.count,
+                            sourcePageIndex: i,
+                            sourceRotation: rotation,
+                            mediaBox: mediaBox,
+                            cropBox: cropBox,
+                            facingPage: crop
+                        ))
+                        urls.append(jpegURL)
+                    }
+                } else {
+                    guard let jpegURL = writeJPEG(cgImage) else {
+                        cleanup()
+                        return nil
+                    }
+                    mappings.append(PDFSpreadSplitPlan.PageMapping(
+                        destinationPageIndex: urls.count,
+                        sourcePageIndex: i,
+                        sourceRotation: rotation,
+                        mediaBox: mediaBox,
+                        cropBox: cropBox,
+                        facingPage: nil
+                    ))
+                    urls.append(jpegURL)
+                }
             }
-            return urls
+
+            let plan = PDFSpreadSplitPlan(
+                sourcePDFSHA256: fingerprint.sha256,
+                sourceByteCount: fingerprint.byteCount,
+                sourcePageCount: count,
+                order: order,
+                pages: mappings
+            )
+            guard plan.isValid else {
+                cleanup()
+                return nil
+            }
+            return RenderedPDFPages(imageURLs: urls, splitPlan: plan)
         }
+    }
+
+    private static func sourceFingerprint(of url: URL) -> (sha256: String, byteCount: Int64)? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        var total: Int64 = 0
+        do {
+            while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+                hasher.update(data: chunk)
+                total += Int64(chunk.count)
+            }
+        } catch { return nil }
+        guard total > 0 else { return nil }
+        let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return (hex, total)
     }
 
     /// Render one PDF page to a temporary JPEG in the temp directory.
     /// Returns the URL of the temporary JPEG, or nil on failure.
     private static func renderPageToJPEG(_ page: PDFPage) -> URL? {
         guard let cgImage = renderPageImage(page) else { return nil }
+        return writeJPEG(cgImage)
+    }
 
-        // Write as JPEG
+    private static func writeJPEG(_ cgImage: CGImage) -> URL? {
         let tempURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString + ".jpg")
 

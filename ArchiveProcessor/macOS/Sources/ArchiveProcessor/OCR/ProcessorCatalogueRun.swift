@@ -46,6 +46,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
     let openedAt: Date
     var sources: [URL]
     var facingSpreads: [FacingSpreadIntake]? = nil
+    var pdfSpreadPlans: [URL: PDFSpreadSplitPlan]? = nil
     var preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
     var files: [File]?
     var inputJournalDigests: [String: String]?

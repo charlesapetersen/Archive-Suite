@@ -161,6 +161,7 @@ extension OCRProcessor {
         let mergeInputs: [CatalogueMergeInput]?
         let preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
         let facingPages: [URL: (spread: FacingSpreadIntake, crop: PreservationCopy.FacingPage, id: UUID)]
+        let pdfSpreadPlans: [URL: PDFSpreadSplitPlan]?
         let migration: MigrationIntake.Sidecar?
     }
 
@@ -434,8 +435,10 @@ extension OCRProcessor {
                              document: document, fileFields: fileFields, exports: exports, preOCRed: preOCRed,
                              mergeInputs: catalogueMergeInputs[pdf],
                              preservationIntake: activeRunConfig?.keepPreservationCopies != false
-                                || sources.contains(where: { facingPages[$0] != nil }) ? run.preservationIntake : nil,
+                                || sources.contains(where: { facingPages[$0] != nil || run.pdfSpreadPlans?[$0] != nil })
+                                ? run.preservationIntake : nil,
                              facingPages: facingPages,
+                             pdfSpreadPlans: run.pdfSpreadPlans,
                              migration: migrationBySource[first]?.record)
         }
     }
@@ -502,6 +505,16 @@ extension OCRProcessor {
                 return [.init(source: original, originalPageIndex: 0, facingPage: facing.crop)]
             }
             guard let original = intake[url] else { throw PreservationCopy.Failure.unverified }
+            if let plan = draft.pdfSpreadPlans?[url] {
+                let intakeHex = original.source.fingerprint.sha256.map { String(format: "%02x", $0) }.joined()
+                guard original.source.format == .pdf, plan.isValid,
+                      intakeHex == plan.sourcePDFSHA256, plan.pages.count == range.count else {
+                    throw PreservationCopy.Failure.unverified
+                }
+                return plan.pages.map { mapping in
+                    .init(source: original, originalPageIndex: mapping.sourcePageIndex, facingPage: mapping.facingPage)
+                }
+            }
             var physical = 0
             return range.enumerated().map { index, page in
                 let originalIndex = original.source.format != .pdf ? 0 : draft.preOCRed ? physical : index

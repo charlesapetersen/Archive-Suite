@@ -1,11 +1,14 @@
 import Foundation
 import CryptoKit
+import ProcessorCore
 
 extension OCRProcessor {
     /// The PDF half of a mixed Process Files run. This record exists before the first paid PDF page.
     /// Its page results are immutable once saved; an unresolved in-flight request is never replayed.
     struct PendingMixedPDF: Codable {
         var facingSpreadDigest: String? = nil
+        var facingSpreadOrder: FacingSpread.Order? = nil
+        var pdfSpreadPlans: [String: PDFSpreadSplitPlan]? = nil
         let originalFiles: [URL]
         let pdfIndices: [Int]
         let outputDirectory: URL
@@ -106,6 +109,10 @@ extension OCRProcessor {
         }
         guard pending.pageResults.keys.allSatisfy(validPageKey),
               pending.inFlightPage.map({ validPageKey($0) && pending.pageResults[$0] == nil }) ?? true,
+              (pending.pdfSpreadPlans ?? [:]).allSatisfy({ key, plan in
+                  guard let index = Int(key), key == String(index), pdfSet.contains(index) else { return false }
+                  return plan.isValid && plan.sourcePDFSHA256 == pending.sourceDigests[key]
+              }),
               pending.reservedOutputPaths.keys.allSatisfy({ key in
                   guard let index = Int(key) else { return false }
                   return key == String(index) && pdfSet.contains(index)
@@ -188,7 +195,8 @@ extension OCRProcessor {
         enableCollectionSegmentation: Bool, confirmCollectionIDs: Bool,
         reviewDocumentSegmentation: Bool, segmentationContext: SegmentationContext,
         gatewayConfig: GatewayConfig?, localAgent: LocalAgentConfig?,
-        runConfig: SessionProcessingConfig, ledgerRunID: UUID = UUID(), reviewWholeRun: Bool = true
+        runConfig: SessionProcessingConfig, ledgerRunID: UUID = UUID(), reviewWholeRun: Bool = true,
+        facingSpreadOrder: FacingSpread.Order? = nil
     ) -> Bool {
         var digests: [String: String] = [:]
         for index in pdfIndices {
@@ -200,6 +208,7 @@ extension OCRProcessor {
         }
         let pending = PendingMixedPDF(
             facingSpreadDigest: catalogueRun?.spreadPlanDigest(),
+            facingSpreadOrder: facingSpreadOrder,
             originalFiles: originalFiles, pdfIndices: pdfIndices,
             outputDirectory: outputDirectory, provider: provider, model: model,
             thinkingLevel: thinkingLevel, batchMode: batchMode,

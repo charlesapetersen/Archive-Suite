@@ -261,6 +261,7 @@ extension OCRProcessor {
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
         runConfig: SessionProcessingConfig? = nil,
+        facingSpreadOrder: FacingSpread.Order? = nil,
         ocrOverride: (@Sendable (URL) async -> OCRResult)? = nil
     ) async {
         let total = files.count
@@ -351,9 +352,12 @@ extension OCRProcessor {
             jobs[index].status = .processing
             statusMessage = "Rendering \(pdfURL.lastPathComponent)…"
 
-            // 1. Render every page to a temp JPEG. nil = render failure; renderAllPages fails loud
-            //    (no partial set) so we never silently drop an archival page.
-            guard let pageImages = PDFToImageConverter.renderAllPages(of: pdfURL), !pageImages.isEmpty else {
+            // 1. Render every page to a temp JPEG (splitting genuine 2-up facing spreads into single
+            //    pages when facing-spread pre-splitting is enabled). nil = render failure; renderAllPages
+            //    fails loud (no partial set) so we never silently drop an archival page.
+            let effectiveSpreadOrder = facingSpreadOrder ?? activePendingMixedPDF?.facingSpreadOrder
+            guard let renderedPages = PDFToImageConverter.renderAllPages(of: pdfURL, facingSpreadOrder: effectiveSpreadOrder),
+                  !renderedPages.imageURLs.isEmpty else {
                 if activePendingMixedPDF?.pageResults.keys.contains(where: { $0.hasPrefix("\(index):") }) == true {
                     statusMessage = "A PDF with saved paid page results could not be rendered. The recovery record was kept for review."
                     cleanupTempFiles(); return
@@ -384,6 +388,40 @@ extension OCRProcessor {
                     cleanupTempFiles(); return
                 }
                 continue
+            }
+            let pageImages = renderedPages.imageURLs
+            if let splitPlan = renderedPages.splitPlan, splitPlan.hasSplits {
+                let key = String(index)
+                if let savedPlan = activePendingMixedPDF?.pdfSpreadPlans?[key], savedPlan != splitPlan {
+                    statusMessage = "The saved 2-up PDF split plan no longer matches the source PDF. The recovery record was kept for review."
+                    for u in pageImages { try? FileManager.default.removeItem(at: u) }
+                    cleanupTempFiles(); return
+                }
+                if var run = catalogueRun {
+                    var plans = run.pdfSpreadPlans ?? [:]
+                    if plans[pdfURL] != splitPlan {
+                        plans[pdfURL] = splitPlan
+                        run.pdfSpreadPlans = plans
+                        guard run.validFacingSpreads, (try? run.save(to: Self.pendingCatalogueURL)) != nil else {
+                            statusMessage = "Could not save the 2-up PDF split plan. No OCR requests were sent."
+                            for u in pageImages { try? FileManager.default.removeItem(at: u) }
+                            cleanupTempFiles(); return
+                        }
+                        catalogueRun = run
+                    }
+                }
+                if activePendingMixedPDF != nil {
+                    let digest = catalogueRun?.spreadPlanDigest()
+                    guard persistMixedPDFMutation({ pending in
+                        var plans = pending.pdfSpreadPlans ?? [:]
+                        plans[key] = splitPlan
+                        pending.pdfSpreadPlans = plans
+                        pending.facingSpreadDigest = digest
+                    }) else {
+                        for u in pageImages { try? FileManager.default.removeItem(at: u) }
+                        cleanupTempFiles(); return
+                    }
+                }
             }
 
             // 2. OCR each page image in order (sequential; the prior page's text is carried as light

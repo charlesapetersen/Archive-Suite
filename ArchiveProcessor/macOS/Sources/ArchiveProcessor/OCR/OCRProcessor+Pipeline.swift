@@ -3879,7 +3879,7 @@ extension OCRProcessor {
                 reviewDocumentSegmentation: reviewDocumentSegmentation,
                 segmentationContext: segmentationContext, gatewayConfig: gatewayConfig,
                 localAgent: localAgent, runConfig: runConfig, ledgerRunID: runID,
-                reviewWholeRun: reviewWholeRun) else {
+                reviewWholeRun: reviewWholeRun, facingSpreadOrder: spreadOrder) else {
                 isProcessing = false
                 return
             }
@@ -3984,7 +3984,8 @@ extension OCRProcessor {
                     customPrompt: segmentationContext.customPrompt,
                     gatewayConfig: gatewayConfig,
                     localAgent: localAgent,
-                    runConfig: runConfig
+                    runConfig: runConfig,
+                    facingSpreadOrder: spreadOrder ?? resumingMixedPDF?.facingSpreadOrder
                 )
                 guard !Task.isCancelled, isProcessing, !stopIfMonthlyReadDeclined() else { cleanupTempFiles(); return }
                 guard pdfIndices.allSatisfy({ jobs[$0].status == .succeeded || jobs[$0].status == .failed }) else {

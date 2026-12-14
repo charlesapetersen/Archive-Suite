@@ -82,6 +82,17 @@ extension ProcessorCatalogueRun {
     }
 
     var validFacingSpreads: Bool {
+        if let pdfSpreadPlans {
+            guard !pdfSpreadPlans.isEmpty,
+                  pdfSpreadPlans.allSatisfy({ url, plan in
+                      guard plan.isValid, sources.contains(url) else { return false }
+                      if let intake = preservationIntake?[url] {
+                          let intakeHex = intake.source.fingerprint.sha256.map { String(format: "%02x", $0) }.joined()
+                          return intake.source.format == .pdf && intakeHex == plan.sourcePDFSHA256
+                      }
+                      return true
+                  }) else { return false }
+        }
         guard let facingSpreads else { return true }
         guard !facingSpreads.isEmpty, migration == nil, captureHandoffPhotos == nil,
               Set(facingSpreads.map(\.original)).count == facingSpreads.count,
@@ -99,9 +110,20 @@ extension ProcessorCatalogueRun {
     }
 
     func spreadPlanDigest() -> String? {
-        guard let facingSpreads else { return nil }
+        guard facingSpreads != nil || pdfSpreadPlans != nil else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
+        if let pdfSpreadPlans {
+            struct CombinedSpreadPlan: Encodable {
+                let facingSpreads: [FacingSpreadIntake]?
+                let pdfSpreadPlans: [String: PDFSpreadSplitPlan]
+            }
+            let keyed = Dictionary(uniqueKeysWithValues: pdfSpreadPlans.map { ($0.key.standardizedFileURL.path, $0.value) })
+            return (try? encoder.encode(CombinedSpreadPlan(facingSpreads: facingSpreads, pdfSpreadPlans: keyed))).map {
+                PreservationCopy.Fingerprint(bytes: $0).sha256.base64EncodedString()
+            }
+        }
+        guard let facingSpreads else { return nil }
         return (try? encoder.encode(facingSpreads)).map {
             PreservationCopy.Fingerprint(bytes: $0).sha256.base64EncodedString()
         }
