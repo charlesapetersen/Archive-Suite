@@ -105,7 +105,25 @@ for m in re.finditer(r"<node[^>]*>", xml):
             x1,y1,x2,y2=map(int,b.groups()); print((x1+x2)//2,(y1+y2)//2); sys.exit(0)
 sys.exit(1)' "$1"; }
 
+# center_of_last "<label>" : print "X Y" of the LAST matching node (prefers foreground dialog over background activity).
+center_of_last(){ dump | python3 -c '
+import sys,re
+target=sys.argv[1]; xml=sys.stdin.read()
+last=None
+for m in re.finditer(r"<node[^>]*>", xml):
+    tag=m.group(0)
+    def a(n):
+        mm=re.search(n+r"=\"([^\"]*)\"", tag); return mm.group(1) if mm else ""
+    if a("text")==target or a("content-desc")==target:
+        b=re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+        if b:
+            x1,y1,x2,y2=map(int,b.groups()); last=((x1+x2)//2,(y1+y2)//2)
+if last is not None:
+    print(last[0], last[1]); sys.exit(0)
+sys.exit(1)' "$1"; }
+
 tap_text(){ local xy; xy=$(center_of "$1") || die "element not found: $1"; log "tap '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1; }
+tap_text_last(){ local xy; xy=$(center_of_last "$1") || die "element not found: $1"; log "tap(last) '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1; }
 # Tap if present; skip (don't fail) if absent — for conditional controls (e.g. "Save to phone" only shows
 # while items are still un-sent on the phone).
 tap_text_opt(){ local xy; xy=$(center_of "$1") && { log "tap '$1' @ $xy"; "$ADB" shell input tap $xy; sleep 1; } || log "skip '$1' (not shown — nothing pending)"; }
@@ -406,7 +424,8 @@ case "${1:-all}" in
         require_emulator; pair "$2"; unset PAIR_TOKEN;;
   switch-to-cable) IFS= read -r PAIR_TOKEN || die "LAN token missing on stdin"; validate_lan_token "$PAIR_TOKEN"
         require_emulator
-        tap_text "Re-pair with a Mac"; tap_text "Re-pair"
+        tap_text "Re-pair with a Mac"; center_of "Re-pair with a Mac?" >/dev/null || die "element not found: Re-pair with a Mac?"
+        tap_text_last "Re-pair"
         "$ADB" -s "$EMU_SERIAL" reverse "tcp:$2" "tcp:$2" || die "scratch cable tunnel failed"
         pair "$2" cable; unset PAIR_TOKEN;;
   flow) require_emulator; flow;;
