@@ -26,7 +26,7 @@ def extension_pages(stratum):
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E5') or (stratum == 'N8' and row['page_id'] == 'farman-001')
+            is_jpeg = stratum in ('E1', 'E2', 'E5', 'N13') or (stratum == 'N8' and row['page_id'] == 'farman-001')
             suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
@@ -134,7 +134,7 @@ def report(rows, stratum, cache):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('run', 'report'))
-    parser.add_argument('--stratum', choices=('E1', 'E2', 'E4', 'E5', 'N7', 'E6', 'E7', 'N8', 'E8', 'E9', 'N9', 'L10'),
+    parser.add_argument('--stratum', choices=('E1', 'E2', 'E4', 'E5', 'N7', 'E6', 'E7', 'N8', 'E8', 'E9', 'N9', 'L10', 'N13'),
                         default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':

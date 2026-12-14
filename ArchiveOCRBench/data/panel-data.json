@@ -40243,6 +40243,19 @@
     "terms": 0
    },
    {
+    "stratum": "N13",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.16583975512410085,
+    "word_f1": 0.12903484798027948,
+    "chars_read": 26228,
+    "truth_chars": 35339,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
     "stratum": "N7",
     "reader": "Apple Vision",
     "setting": "Japanese named",
