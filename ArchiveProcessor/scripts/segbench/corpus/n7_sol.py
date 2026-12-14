@@ -136,7 +136,7 @@ if __name__ == '__main__':
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
                         choices=('E1', 'E2', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'L10',
-                                 'N7', 'N8', 'N9', 'N10', 'N11', 'N13'),
+                                 'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13'),
                         default='N7')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':

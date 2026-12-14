@@ -40317,6 +40317,19 @@
     "terms": 0
    },
    {
+    "stratum": "N12",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9854697448631615,
+    "word_f1": 0.9522174739319308,
+    "chars_read": 51036,
+    "truth_chars": 65690,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
     "stratum": "N13",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -55682,7 +55695,7 @@
     {
      "id": "N12",
      "corpus": "extension",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "se_asia_other",
      "region_label": "Southeast Asia & Other",
      "era": "1900_1960",
@@ -55695,10 +55708,13 @@
      "countries": [
       "VN"
      ],
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 98.55,
+      "reader": "GPT-6.2 Sol (Codex subscription)"
+     },
      "best_local": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."
     },
     {
@@ -55739,7 +55755,7 @@
     "local_ready": 10,
     "cloud_leads": 5,
     "both_struggle": 6,
-    "awaiting_local": 9
+    "awaiting_local": 10
    }
   }
  },
