@@ -689,7 +689,7 @@ class PublicPageTests(unittest.TestCase):
         page = self.global_html
         # Clusters are derived from the current view in screen-pixel units; audited cx/cy remain the source of truth.
         for needle in (
-            "const collisionDistance = 15 * px",
+            "const collisionDistance = Math.min(2.6, 12 * px)",
             "marker.dx = marker.cx",
             "marker.dy = marker.cy",
             "marker.clusterSize = 1",

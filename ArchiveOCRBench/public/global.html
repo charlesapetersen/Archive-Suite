@@ -1311,10 +1311,17 @@ function syncZoomLabels(svg) {
     if (other === candidate) return false;
     return pointSegmentDistance({x: other.dx, y: other.dy}, segment[0], segment[1]) <= other.markerR + 2 * px;
   }));
+  const measureEl = document.createElementNS(svg.namespaceURI, "text");
+  measureEl.setAttribute("class", "we-locus-label");
+  measureEl.setAttribute("visibility", "hidden");
+  measureEl.style.fontSize = fs.toFixed(3) + "px";
+  labelsG.append(measureEl);
   for (let i = 0; i < candidates.length && placed.length < maxLbl; i += 1) {
     const candidate = candidates[i];
     const label = (candidate.selected || weZoom.zoom >= 4.5) ? weMaterialLabel(candidate.item, true) : weMaterialLabel(candidate.item, false);
-    const width = Math.max(fs * 2.2, label.length * fs * .56);
+    measureEl.textContent = label;
+    const measuredWidth = typeof measureEl.getComputedTextLength === "function" ? measureEl.getComputedTextLength() : 0;
+    const width = Math.max(fs * 2.2, measuredWidth > 0 ? measuredWidth : label.length * fs * .50);
     const d0 = candidate.markerR + 5 * px;
     const slots = [
       makeSlot(candidate.dx + d0, candidate.dy + fs * .34, width, 0),
@@ -1419,6 +1426,7 @@ function syncZoomLabels(svg) {
     candidate._leaderDot = leaderDot;
     labelsG.append(text);
   }
+  measureEl.remove();
 }
 
 function syncMapZoom(skipLabels = false) {
@@ -1427,7 +1435,7 @@ function syncMapZoom(skipLabels = false) {
   if (!svg) return;
   svg.setAttribute("viewBox", `${weZoom.x.toFixed(2)} ${weZoom.y.toFixed(2)} ${weZoom.w.toFixed(2)} ${weZoom.h.toFixed(2)}`);
   const px = weZoom.w / Math.max(320, svg.clientWidth || 640);
-  const collisionDistance = 15 * px;
+  const collisionDistance = Math.min(2.6, 12 * px);
   const visible = weZoom.markers.filter(marker => marker.cx >= weZoom.x && marker.cx <= weZoom.x + weZoom.w &&
     marker.cy >= weZoom.y && marker.cy <= weZoom.y + weZoom.h);
   const parent = new Map(visible.map((marker, index) => [index, index]));
