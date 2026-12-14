@@ -679,12 +679,22 @@ def _load_panel_works(path: Path) -> list[dict[str, Any]]:
     raise ValueError(f"Unrecognized panel manifest structure in {path}")
 
 
+def decoded_rgb_sha256(im: Any) -> str:
+    """SHA-256 of decoded RGB pixel bytes + dimensions (immune to PNG metadata/compression changes)."""
+    rgb = im.convert("RGB")
+    h = hashlib.sha256()
+    h.update(f"{rgb.width}x{rgb.height}:RGB:".encode("ascii"))
+    h.update(rgb.tobytes())
+    return h.hexdigest().lower()
+
+
 def _collect_existing_image_fingerprints(
     image_jsonls: Sequence[Path] = (),
     image_dirs: Sequence[Path] = (),
-) -> tuple[dict[str, str], list[tuple[str, str, float | None]]]:
-    """Return `(sha256 -> source_label, [(dhash, source_label, aspect_ratio), ...])` for existing splits."""
+) -> tuple[dict[str, str], dict[str, str], list[tuple[str, str, float | None]]]:
+    """Return `(png_sha -> label, rgb_sha -> label, [(dhash, label, aspect), ...])` for existing splits."""
     shas: dict[str, str] = {}
+    rgb_shas: dict[str, str] = {}
     dhashes: list[tuple[str, str, float | None]] = []
     for jp in image_jsonls:
         if not jp.is_file():
@@ -694,6 +704,9 @@ def _collect_existing_image_fingerprints(
             sha = str(r.get("image_sha256") or "").strip().lower()
             if sha:
                 shas[sha] = lbl
+            rsha = str(r.get("decoded_rgb_sha256") or "").strip().lower()
+            if rsha:
+                rgb_shas[rsha] = lbl
             dh = str(r.get("dhash") or "").strip().lower()
             if dh:
                 aspect: float | None = None
@@ -710,9 +723,10 @@ def _collect_existing_image_fingerprints(
             lbl = f"{d.name}:{img_p.name}"
             shas[file_sha256(img_p).lower()] = lbl
             im = common.load_image_rgb(img_p)
+            rgb_shas[decoded_rgb_sha256(im)] = lbl
             aspect = im.width / float(im.height) if im.height > 0 else None
             dhashes.append((common.dhash_image(im).lower(), lbl, aspect))
-    return shas, dhashes
+    return shas, rgb_shas, dhashes
 
 
 def verify_disjointness(
@@ -729,13 +743,16 @@ def verify_disjointness(
     existing_image_dirs: Sequence[Path] = (),
     dhash_threshold: int = DEFAULT_DHASH_THRESHOLD,
     require_diagnostic_pool: bool = True,
+    check_all_pairs: bool = True,
+    require_image_coverage: bool = False,
 ) -> dict[str, Any]:
-    """Strictly verify zero collisions between `fresh_works` and ALL train/val/diagnostic/reserved pools.
+    """Strictly verify zero collisions across ALL pairs of train/val/diagnostic/reserved/fresh pools.
 
     Checks work keys, attachment aliases, PDF SHA-256 (declared and actual disk bytes when
     `fresh_pdf_map` is provided), DOI, ISBN, normalized titles/parent_titles, and rendered page
-    image SHA-256 + `dHash <= dhash_threshold`. Raises `ValueError` loudly on ANY collision or
-    when `require_diagnostic_pool=True` and no diagnostic works/keys are provided.
+    PNG SHA-256 + decoded-RGB SHA-256 + `dHash <= dhash_threshold`. Raises `ValueError` loudly on
+    ANY collision, when `require_diagnostic_pool=True` and no diagnostic works/keys are provided,
+    or with `UNVERIFIED` when image coverage is required/requested and 0 images are compared.
     """
     cleaned_diag_keys = [str(k).strip() for k in diagnostic_keys if str(k).strip()]
     if require_diagnostic_pool and not diagnostic_works and not cleaned_diag_keys:
@@ -745,6 +762,20 @@ def verify_disjointness(
             "refusing to silently skip diagnostic overlap checks)"
         )
     diagnostic_keys = cleaned_diag_keys
+    if check_all_pairs:
+        diag_pool_rows = list(diagnostic_works)
+        existing_diag_wks = {
+            str(r.get("attachment_key") or r.get("work_key") or "").strip() for r in diag_pool_rows
+        }
+        for dk in diagnostic_keys:
+            if dk not in existing_diag_wks:
+                diag_pool_rows.append({"attachment_key": dk})
+        nls.verify_all_pairs_disjoint({
+            "train": list(train_works),
+            "val": list(val_works),
+            "diagnostic": diag_pool_rows,
+            "reserved_holdout": list(other_reserved_works),
+        })
     existing_identities: dict[tuple[str, str], str] = {}
 
     def _register_pool(rows: Sequence[dict[str, Any]], pool_name: str) -> None:
@@ -812,14 +843,23 @@ def verify_disjointness(
             "layout": str(row.get("layout") or ""),
         })
 
-    # Optional rendered page image SHA-256 + dHash <= threshold collision check
+    # Rendered page image PNG SHA-256 + decoded-RGB SHA-256 + dHash <= threshold collision check
     img_sha_collisions = 0
+    img_rgb_sha_collisions = 0
     img_dhash_collisions = 0
     pages_checked = 0
+    existing_images_compared = 0
+    image_check_requested = bool(
+        require_image_coverage
+        or fresh_rendered_pages is not None
+        or existing_image_jsonls
+        or existing_image_dirs
+    )
     if fresh_rendered_pages:
-        existing_shas, existing_dhashes = _collect_existing_image_fingerprints(
+        existing_shas, existing_rgb_shas, existing_dhashes = _collect_existing_image_fingerprints(
             existing_image_jsonls, existing_image_dirs
         )
+        existing_images_compared = max(len(existing_shas), len(existing_rgb_shas), len(existing_dhashes))
         for wk, png_paths in sorted(fresh_rendered_pages.items()):
             for png_p in png_paths:
                 pages_checked += 1
@@ -833,6 +873,15 @@ def verify_disjointness(
                         "identifier": sha[:16],
                     })
                 im = common.load_image_rgb(png_p)
+                rsha = decoded_rgb_sha256(im)
+                if rsha in existing_rgb_shas:
+                    img_rgb_sha_collisions += 1
+                    collisions.append({
+                        "layer": "page_decoded_rgb_sha256",
+                        "fresh_work_key": wk,
+                        "existing_source": existing_rgb_shas[rsha],
+                        "identifier": rsha[:16],
+                    })
                 dh = common.dhash_image(im).lower()
                 cur_aspect = im.width / float(im.height) if im.height > 0 else None
                 for ex_dh, ex_lbl, ex_aspect in existing_dhashes:
@@ -857,8 +906,19 @@ def verify_disjointness(
         )
         raise ValueError(f"Disjointness audit FAILED with {len(collisions)} collision(s): {preview}")
 
+    image_verified = (pages_checked > 0 and existing_images_compared > 0)
+    if require_image_coverage and not image_verified:
+        raise ValueError(
+            f"UNVERIFIED: pixel overlap audit has 0 coverage "
+            f"(pages_image_checked={pages_checked}, existing_images_compared={existing_images_compared})"
+        )
+    if image_check_requested and not image_verified:
+        status = "UNVERIFIED"
+    else:
+        status = "DISJOINT_OK"
+
     return {
-        "status": "DISJOINT_OK",
+        "status": status,
         "fresh_works_count": len(fresh_works),
         "checked_against": {
             "train_works": len(train_works),
@@ -867,12 +927,15 @@ def verify_disjointness(
             "diagnostic_keys": len(diagnostic_keys),
             "other_reserved_works": len(other_reserved_works),
             "pages_image_checked": pages_checked,
+            "existing_images_compared": existing_images_compared,
+            "image_verified": image_verified,
         },
         "collisions": {
             "work_key": 0,
             "pdf_sha256": 0,
             "bib_id_and_title": 0,
             "page_image_sha256": img_sha_collisions,
+            "page_decoded_rgb_sha256": img_rgb_sha_collisions,
             "page_dhash_near_dup": img_dhash_collisions,
             "total": 0,
         },

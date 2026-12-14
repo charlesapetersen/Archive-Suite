@@ -14,6 +14,30 @@ from seg_general_eval_score import summarize, tally
 from seg_general_replay import LOCAL_ARMS, SHIPPED_DIGEST, window
 
 THRESHOLDS = {"shipped-c1": 0.995, "shipped-c3": 0.995, "seed-47": 0.99593}
+VALID_CALIBRATION_METHODS = ("confidence", "logit_mean_disagree")
+ARM_SCORING_CONFIGS = {
+    "shipped-c1": {
+        "prompt_id": "c1",
+        "calibration_method": "confidence",
+        "threshold": 0.995,
+        "quantization_bits": 8,
+        "decision_token_ids": None,
+    },
+    "shipped-c3": {
+        "prompt_id": "c3",
+        "calibration_method": "confidence",
+        "threshold": 0.995,
+        "quantization_bits": 8,
+        "decision_token_ids": None,
+    },
+    "seed-47": {
+        "prompt_id": "c3",
+        "calibration_method": "logit_mean_disagree",
+        "threshold": 0.99593,
+        "quantization_bits": 8,
+        "decision_token_ids": None,
+    },
+}
 ROUTES = ("codex", "gemini")
 
 
@@ -21,9 +45,17 @@ def window_numbers(count):
     return [list(range(lo + 1, hi + 1)) for lo, hi in window.windows(count)]
 
 
-def estimates(records, photo_kinds, threshold):
-    """Keep failed observations out of the vote and expose insufficient support."""
-    logit = threshold == THRESHOLDS["seed-47"]
+def estimates(records, photo_kinds, threshold, *, calibration_method="confidence"):
+    """Keep failed observations out of the vote and expose insufficient support.
+
+    `calibration_method` is an explicit independent field (`"confidence"` or
+    `"logit_mean_disagree"`): changing `threshold` NEVER flips the scoring algorithm.
+    """
+    if calibration_method not in VALID_CALIBRATION_METHODS:
+        raise ValueError(
+            f"Unsupported calibration_method {calibration_method!r}; expected one of {VALID_CALIBRATION_METHODS}"
+        )
+    logit = calibration_method == "logit_mean_disagree"
     votes = [[] for _ in photo_kinds[1:]]
     missing_logprobs = set()
     failed = 0
@@ -176,7 +208,13 @@ def score(panel):
         window_keys = [(box["id"], tuple(nums)) for nums in window_numbers(count)]
         paired = {}
         for arm, rows in locals_by_arm.items():
-            predictions, failed = estimates([rows[key] for key in window_keys], photo_kinds, THRESHOLDS[arm])
+            arm_cfg = ARM_SCORING_CONFIGS[arm]
+            predictions, failed = estimates(
+                [rows[key] for key in window_keys],
+                photo_kinds,
+                arm_cfg["threshold"],
+                calibration_method=arm_cfg["calibration_method"],
+            )
             paired[arm] = assess(truth, predictions, failed)
         if box["shelf"] == "test":
             sealed.append(paired)

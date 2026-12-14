@@ -422,7 +422,10 @@ class SplitHygieneAndPrivacyTests(unittest.TestCase):
                 {"train": root, "val": root},
                 dhash_threshold=6,
             )
-            self.assertEqual(ov["overlaps"], {"work_keys": 0, "image_sha256": 0, "dhash_near_dups": 0})
+            self.assertEqual(
+            ov["overlaps"],
+            {"work_keys": 0, "image_sha256": 0, "decoded_rgb_sha256": 0, "dhash_near_dups": 0},
+        )
 
             # Privacy sanitizer removes private metadata
             san = ds.sanitize_row_privacy(

@@ -3162,6 +3162,18 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
     log_path = out_dir / "train-log.jsonl"
     slice_t0 = time.monotonic()
     max_slice_s = float(os.environ.get("W52_MAX_SLICE_SECONDS", "0") or 0.0)
+    write_json_atomic(
+        out_dir / "run_status.json",
+        {
+            "state": "RUNNING",
+            "mode": "train_full",
+            "start_epoch": start_epoch,
+            "start_row_idx": start_row_idx,
+            "epochs": epochs,
+            "total_opt_steps": total_opt_steps,
+            "data_sha256": signature.get("data_sha256"),
+        },
+    )
     t0 = time.monotonic() - elapsed_prior
     model.train()
 
@@ -3244,7 +3256,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                         print(json.dumps(rec), flush=True)
                         win_raw_loss, win_w_loss, win_n = 0.0, 0.0, 0
 
-                    if args.resume and args.save_every > 0 and update_windows % args.save_every == 0 and (k + 1) < len(order):
+                    slice_expired = max_slice_s > 0.0 and (time.monotonic() - slice_t0) >= max_slice_s
+                    periodic_save = args.save_every > 0 and update_windows % args.save_every == 0
+                    if args.resume and (k + 1) < len(order) and (periodic_save or slice_expired):
                         peak = max(prior_peak, int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else 0)
                         save_resume(
                             resume_path,
@@ -3270,9 +3284,9 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                             signature,
                             scaler=scaler,
                         )
-                        if max_slice_s > 0.0 and (time.monotonic() - slice_t0) >= max_slice_s:
+                        if slice_expired:
                             pause_meta = {
-                                "state": "paused_slice",
+                                "state": "PAUSED_SLICE",
                                 "mode": "train_full",
                                 "epoch": ep,
                                 "row_idx": k + 1,
@@ -3285,6 +3299,7 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                                 "slice_wall_s": round(time.monotonic() - slice_t0, 2),
                             }
                             write_json_atomic(out_dir / "status.json", pause_meta)
+                            write_json_atomic(out_dir / "run_status.json", pause_meta)
                             print(
                                 f"SLICE_PAUSED epoch={ep} row_idx={k + 1}/{len(order)} "
                                 f"opt_steps={optimizer_steps} windows={update_windows} "
@@ -3313,6 +3328,23 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                 out_dir / f"val_epoch_{ep}_receipts.json",
                 {"epoch": ep, "metrics": val_metrics, "receipts": val_receipts},
             )
+            # Save real per-epoch PEFT adapter directory (`epoch_k/`) so any epoch can be recovered offline.
+            ep_adapter_dir = out_dir / f"epoch_{ep}"
+            ep_adapter_dir.mkdir(parents=True, exist_ok=True)
+            model.save_pretrained(str(ep_adapter_dir))
+            processor.save_pretrained(str(ep_adapter_dir))
+            write_adapter_manifest(
+                ep_adapter_dir,
+                model_id=args.model,
+                revision=args.revision,
+                coord_mode=args.coord_mode,
+                patch_size=patch_size,
+                min_pixels=args.min_pixels,
+                max_pixels=args.max_pixels,
+                enable_thinking=args.enable_thinking,
+                lora_scope=args.lora_scope,
+            )
+            write_json_atomic(ep_adapter_dir / "epoch_metrics.json", {"epoch": ep, "metrics": val_metrics})
             improved = False
             if is_better_checkpoint(val_metrics, best_metrics):
                 improved = True
@@ -3404,7 +3436,7 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                 )
                 if ep < epochs and max_slice_s > 0.0 and (time.monotonic() - slice_t0) >= max_slice_s:
                     pause_meta = {
-                        "state": "paused_slice",
+                        "state": "PAUSED_SLICE",
                         "mode": "train_full",
                         "epoch": ep + 1,
                         "row_idx": 0,
@@ -3417,6 +3449,7 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
                         "slice_wall_s": round(time.monotonic() - slice_t0, 2),
                     }
                     write_json_atomic(out_dir / "status.json", pause_meta)
+                    write_json_atomic(out_dir / "run_status.json", pause_meta)
                     print(
                         f"SLICE_PAUSED epoch={ep + 1} row_idx=0/{len(order)} "
                         f"opt_steps={optimizer_steps} windows={update_windows} "
@@ -3493,6 +3526,18 @@ def run_train_full(args: argparse.Namespace, pack_dir: Path, out_dir: Path) -> d
         "state": "done",
     }
     write_json_atomic(out_dir / "train.json", train_meta)
+    write_json_atomic(
+        out_dir / "run_status.json",
+        {
+            "state": "COMPLETED",
+            "mode": "train_full",
+            "best_epoch": best_epoch,
+            "best_metrics": best_metrics,
+            "optimizer_steps": optimizer_steps,
+            "update_windows": update_windows,
+            "wall_s": train_meta["wall_s"],
+        },
+    )
     write_json_atomic(
         out_dir / "status.json",
         {

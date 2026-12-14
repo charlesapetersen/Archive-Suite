@@ -1,0 +1,19 @@
+{
+  "spec_version": "gate2_v3_spec.v1",
+  "description": "Independent Gate-2 dry-run specification for Unified Localizer v3 (enforced independently of trainer exit status).",
+  "exact_row_count": 20,
+  "min_hard_negatives": 4,
+  "min_footnote_block_hard_negatives": 2,
+  "max_final_loss": 0.10,
+  "min_valid_schema_rate": 1.0,
+  "min_label_recall": 0.95,
+  "min_center_recall": 0.95,
+  "max_hard_negative_fps": 0,
+  "shift_equivariance": {
+    "required_directions": ["positive", "negative"],
+    "dx_px_abs_range": [38, 44],
+    "dy_px_abs_range": [28, 32],
+    "min_per_direction_recall": 0.95,
+    "max_no_copy_parent_baseline_rate": 0.0
+  }
+}

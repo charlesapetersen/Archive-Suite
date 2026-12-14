@@ -56,12 +56,16 @@ DEFAULT_PATCH_SIZE = getattr(common, "QWEN25_PATCH_SIZE", 14)
 DEFAULT_MIN_PIXELS = getattr(common, "V2_MIN_PIXELS", 3136)
 DEFAULT_MAX_PIXELS = getattr(common, "V2_MAX_PIXELS", 500_192)
 VALID_NON_ERROR_STATUSES = frozenset({"accepted", "none"})
-VALID_PARITY_MODES = ("b7_strict", "b13_quant")
+VALID_PARITY_MODES = ("b7_strict", "b13_quant", "b13_v3_strict")
 B13_MAX_MEDIAN_BOX_DELTA_PT = 1.5
 B13_MAX_P90_BOX_DELTA_PT = 3.5
 B13_MIN_CENTER_F1_DELTA = -0.05
 B13_MAX_PAIRED_LOSS_EXCESS = 2
 B13_MIN_PAIRED_BOX_AGREEMENT = 0.90
+B13_V3_MAX_DISPLACEMENT_PT = 4.0
+B13_V3_MAX_MEDIAN_CENTER_DELTA_PT = 1.0
+B13_V3_MAX_P90_CENTER_DELTA_PT = 2.5
+B13_V3_MIN_CENTER_F1_DELTA = -0.015
 MLX_CACHE_LIMIT_BYTES = 256 * 1024 * 1024
 MANIFEST_REQUIRED_KEYS = (
     "model_id",
@@ -724,6 +728,11 @@ def compare_receipts(
     paired_center_losses = 0
     mlx_hard_negative_fp = 0
     torch_hard_negative_fp = 0
+    newly_incorrect_hn = 0
+    gt_anchored_center_deltas: list[float] = []
+    catastrophic_displacements: list[dict[str, Any]] = []
+    per_symbol_losses: dict[str, int] = {}
+    per_layout_losses: dict[str, int] = {}
 
     paired_mlx: list[dict[str, Any]] = []
     paired_torch: list[dict[str, Any]] = []
@@ -779,16 +788,46 @@ def compare_receipts(
                 negative_gt_strips += 1
                 mlx_hard_negative_fp += len(m_boxes)
                 torch_hard_negative_fp += len(t_boxes)
+                if len(m_boxes) > len(t_boxes):
+                    newly_incorrect_hn += len(m_boxes) - len(t_boxes)
 
         m_gt_map = _match_boxes_to_gt_indices(m_boxes, gt_eff, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt) if gt_eff else {}
         t_gt_map = _match_boxes_to_gt_indices(t_boxes, gt_eff, tol_x_pt=tol_x_pt, tol_y_pt=tol_y_pt) if gt_eff else {}
         mlx_gt_center_tp += len(m_gt_map)
         torch_gt_center_tp += len(t_gt_map)
+        layout_tag = str(tr.get("layout") or mr.get("layout") or tr.get("stratum") or "unknown")
         if gt_eff:
             m_hit_gts = set(m_gt_map.values())
             t_hit_gts = set(t_gt_map.values())
             paired_center_gains += len(m_hit_gts - t_hit_gts)
-            paired_center_losses += len(t_hit_gts - m_hit_gts)
+            lost_gts = t_hit_gts - m_hit_gts
+            paired_center_losses += len(lost_gts)
+            for gi in lost_gts:
+                sym = _normalize_label(gt_eff[gi].get("label", "")) or "?"
+                per_symbol_losses[sym] = per_symbol_losses.get(sym, 0) + 1
+                per_layout_losses[layout_tag] = per_layout_losses.get(layout_tag, 0) + 1
+
+            # GT-anchored pairing (b13_v3_strict): pair MLX and Torch predictions through the
+            # same ground-truth marker index `gi`, preventing greedy same-label swaps across 100+ pt.
+            m_by_gt = {gi: mi for mi, gi in m_gt_map.items()}
+            t_by_gt = {gi: ti for ti, gi in t_gt_map.items()}
+            for gi in sorted(set(m_by_gt) & set(t_by_gt)):
+                mcx, mcy = _box_center(_marker_box(m_boxes[m_by_gt[gi]]))
+                tcx, tcy = _box_center(_marker_box(t_boxes[t_by_gt[gi]]))
+                cd = math.hypot(mcx - tcx, mcy - tcy)
+                gt_anchored_center_deltas.append(cd)
+                if cd > B13_V3_MAX_DISPLACEMENT_PT:
+                    sym = _normalize_label(gt_eff[gi].get("label", "")) or "?"
+                    catastrophic_displacements.append({
+                        "strip_id": sid,
+                        "gt_index": gi,
+                        "label": sym,
+                        "layout": layout_tag,
+                        "center_delta_pt": round(cd, 4),
+                    })
+                    per_symbol_losses[sym] = per_symbol_losses.get(sym, 0) + 1
+                    per_layout_losses[layout_tag] = per_layout_losses.get(layout_tag, 0) + 1
+                    paired_center_losses += 1
 
         candidates: list[tuple[float, float, int, int]] = []
         for mi, mb in enumerate(m_boxes):
@@ -912,6 +951,45 @@ def compare_receipts(
             failure_reasons.append(
                 f"unrounded max_box_delta_pt={max_box_delta} >= parity_tol_pt={float(parity_tol_pt)}"
             )
+    elif parity_mode == "b13_v3_strict":
+        # GT-anchored strict quantization parity: also catch any non-GT-matched displacement > 4.0 pt.
+        all_v3_center_deltas = list(gt_anchored_center_deltas)
+        worst_case_disp = float(max(max(all_v3_center_deltas, default=0.0), max(center_deltas, default=0.0))) if (all_v3_center_deltas or center_deltas) else None
+        v3_med = float(statistics.median(all_v3_center_deltas)) if all_v3_center_deltas else None
+        v3_p90 = float(percentile(all_v3_center_deltas, 90.0)) if all_v3_center_deltas else None
+        for cd in center_deltas:
+            if cd > B13_V3_MAX_DISPLACEMENT_PT and not any(
+                abs(c["center_delta_pt"] - round(cd, 4)) < 1e-4 for c in catastrophic_displacements
+            ):
+                catastrophic_displacements.append({
+                    "strip_id": "<paired_pred>",
+                    "gt_index": None,
+                    "label": "?",
+                    "layout": "unknown",
+                    "center_delta_pt": round(cd, 4),
+                })
+        if catastrophic_displacements:
+            failure_reasons.append(
+                f"catastrophic displacements (> {B13_V3_MAX_DISPLACEMENT_PT} pt): "
+                f"{len(catastrophic_displacements)} (worst={worst_case_disp:.2f} pt)"
+            )
+        if newly_incorrect_hn > 0 or mlx_hard_negative_fp > torch_hard_negative_fp:
+            failure_reasons.append(
+                f"newly incorrect hard negatives: newly_incorrect_hn={newly_incorrect_hn}, "
+                f"mlx_hard_negative_fp={mlx_hard_negative_fp} > torch_hard_negative_fp={torch_hard_negative_fp}"
+            )
+        if v3_med is None or not (v3_med <= B13_V3_MAX_MEDIAN_CENTER_DELTA_PT):
+            failure_reasons.append(
+                f"gt_anchored_median_center_delta_pt={v3_med} > {B13_V3_MAX_MEDIAN_CENTER_DELTA_PT}"
+            )
+        if v3_p90 is None or not (v3_p90 <= B13_V3_MAX_P90_CENTER_DELTA_PT):
+            failure_reasons.append(
+                f"gt_anchored_p90_center_delta_pt={v3_p90} > {B13_V3_MAX_P90_CENTER_DELTA_PT}"
+            )
+        if center_f1_delta_raw is None or not (center_f1_delta_raw >= B13_V3_MIN_CENTER_F1_DELTA):
+            failure_reasons.append(
+                f"center_f1_delta={center_f1_delta_raw} < {B13_V3_MIN_CENTER_F1_DELTA}"
+            )
     else:  # b13_quant
         if mlx_hard_negative_fp > torch_hard_negative_fp:
             failure_reasons.append(
@@ -975,6 +1053,14 @@ def compare_receipts(
         "paired_center_losses": paired_center_losses,
         "mlx_hard_negative_fp": mlx_hard_negative_fp,
         "torch_hard_negative_fp": torch_hard_negative_fp,
+        "newly_incorrect_hn": newly_incorrect_hn,
+        "gt_anchored_compared_boxes": len(gt_anchored_center_deltas),
+        "gt_anchored_median_center_delta_pt": float(statistics.median(gt_anchored_center_deltas)) if gt_anchored_center_deltas else None,
+        "gt_anchored_p90_center_delta_pt": float(percentile(gt_anchored_center_deltas, 90.0)) if gt_anchored_center_deltas else None,
+        "worst_case_displacement_pt": float(max(max(gt_anchored_center_deltas, default=0.0), max(center_deltas, default=0.0))) if (gt_anchored_center_deltas or center_deltas) else None,
+        "catastrophic_displacements": catastrophic_displacements,
+        "per_symbol_losses": per_symbol_losses,
+        "per_layout_losses": per_layout_losses,
         "paired_box_agreement": paired_box_agreement,
         "unmatched_mlx_boxes": unmatched_mlx_boxes,
         "unmatched_torch_boxes": unmatched_torch_boxes,

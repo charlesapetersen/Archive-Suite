@@ -19,8 +19,19 @@ OPTIONAL_HOLDOUTS = (
     "zotero-note-link-w52-fresh-test.json",
 )
 REGISTRY = "zotero-note-link-split.json"
+MASTER_INVENTORY = "note-link-master-inventory.v3.json"
 ROLES = {"validation", "pilot_test", "final_joint_test"}
 OPTIONAL_ROLES = {"w52_fresh_test"}
+REQUIRED_MASTER_POOLS = (
+    "v2_train",
+    "v2_val",
+    "prior_diagnostic_5",
+    "w52_sealed8_diagnostic_only",
+    "def_router_final_7",
+    "numbered_endnotes_7",
+    "permanent_printed_note_holdouts",
+    "permanent_citation_holdouts",
+)
 
 ATTACHMENTS = """
     SELECT a.key, a.libraryID, ia.path, ia.parentItemID, t.typeName
@@ -166,22 +177,115 @@ def _collect_holdout_rows(rows, library, reserved):
                     reserved.update(identities(current))
 
 
-def reserved_identities(directory, library):
+def _extract_rows(doc):
+    """Normalize `titles` vs `works` registry schemas."""
+    if isinstance(doc, list):
+        return doc
+    if isinstance(doc, dict):
+        if "titles" in doc and isinstance(doc["titles"], list):
+            return doc["titles"]
+        if "works" in doc and isinstance(doc["works"], list):
+            return doc["works"]
+    raise ValueError("Registry JSON must contain a 'titles' or 'works' list")
+
+
+def reserved_identities(directory, library, *, strict=False):
     reserved = set()
     for name in HOLDOUTS:
-        rows = load(directory / name)["titles"]
+        path = directory / name
+        if not path.is_file():
+            raise FileNotFoundError(f"Required reserved holdout registry missing: {path}")
+        rows = _extract_rows(load(path))
         if not rows or {row.get("role") for row in rows} != ROLES:
             raise ValueError("Reserved inventory must cover validation and both test splits")
         _collect_holdout_rows(rows, library, reserved)
     for name in OPTIONAL_HOLDOUTS:
         path = directory / name
         if not path.exists():
+            if strict:
+                raise FileNotFoundError(f"Required holdout registry missing in strict mode: {path}")
             continue
-        rows = load(path)["titles"]
+        rows = _extract_rows(load(path))
         if not rows or not {row.get("role") for row in rows} <= OPTIONAL_ROLES:
             raise ValueError(f"Optional reserved inventory {name} has invalid roles")
         _collect_holdout_rows(rows, library, reserved)
     return reserved
+
+
+def verify_all_pairs_disjoint(pools, *, require_nonempty_pools=()):
+    """Enforce complete all-pairs and intra-pool family-level disjointness across named work pools."""
+    for req in require_nonempty_pools:
+        if req not in pools or not pools[req]:
+            raise ValueError(f"Required pool {req!r} is missing or empty")
+
+    seen = {}  # (kind, value) -> (pool_name, work_key)
+    collisions = []
+    pool_counts = {}
+    for pool_name, rows in pools.items():
+        pool_counts[pool_name] = len(rows)
+        for row in rows:
+            wk = str(row.get("attachment_key") or row.get("work_key") or "").strip()
+            if not wk:
+                raise ValueError(f"Pool {pool_name!r} has row missing attachment_key/work_key")
+            row_norm = dict(row)
+            row_norm["attachment_key"] = wk
+            if not row_norm.get("sha256") and row_norm.get("pdf_sha256"):
+                row_norm["sha256"] = row_norm["pdf_sha256"]
+            for kind, val in sorted(identities(row_norm)):
+                prev = seen.get((kind, val))
+                if prev is not None:
+                    prev_pool, prev_wk = prev
+                    if prev_pool != pool_name or prev_wk != wk:
+                        safe_val = hashlib.sha256(val.encode("utf-8")).hexdigest()[:16] if kind == "title" else val
+                        collisions.append({
+                            "layer": kind,
+                            "pool_a": prev_pool,
+                            "work_a": prev_wk,
+                            "pool_b": pool_name,
+                            "work_b": wk,
+                            "identifier": safe_val,
+                        })
+                else:
+                    seen[(kind, val)] = (pool_name, wk)
+
+    if collisions:
+        preview = "; ".join(
+            f"{c['layer']}({c['pool_a']}:{c['work_a']} vs {c['pool_b']}:{c['work_b']} [{c['identifier']}])"
+            for c in collisions[:8]
+        )
+        raise ValueError(f"All-pairs disjointness FAILED with {len(collisions)} collision(s): {preview}")
+
+    return {
+        "status": "DISJOINT_OK",
+        "pool_counts": pool_counts,
+        "pairs_checked": len(pools) * (len(pools) - 1) // 2,
+        "collisions": [],
+    }
+
+
+def load_master_inventory(path):
+    """Fail-hard loader for `.maintenance/note-link-master-inventory.v3.json`."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Master exclusion inventory missing: {p}")
+    doc = load(p)
+    if doc.get("schema_version") != "note-link-master-inventory.v3":
+        raise ValueError(f"Unexpected master inventory schema_version: {doc.get('schema_version')!r}")
+    if not isinstance(doc.get("disjoint_pools"), dict):
+        raise ValueError("Master inventory missing 'disjoint_pools' object")
+    return doc
+
+
+def verify_master_inventory(path):
+    """Verify required pools, >=5 diagnostic keys, and complete all-pairs disjointness."""
+    doc = load_master_inventory(path)
+    pools = doc["disjoint_pools"]
+    diag = pools.get("prior_diagnostic_5") or []
+    if len(diag) < 5:
+        raise ValueError(f"Master inventory must include all 5 prior diagnostic keys, found {len(diag)}")
+    report = verify_all_pairs_disjoint(pools, require_nonempty_pools=REQUIRED_MASTER_POOLS)
+    report["schema_version"] = doc["schema_version"]
+    return report
 
 
 def require_train(row, reserved):

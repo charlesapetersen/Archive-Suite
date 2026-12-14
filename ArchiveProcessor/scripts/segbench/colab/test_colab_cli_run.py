@@ -98,7 +98,7 @@ raise SystemExit(0)
         self.assertTrue(any("--env PACK_NAME=demo-pack --env DRIVE_ROOT=/content/ArchiveSuite-Colab" in c
                             and "run_pack_remote.py" in c for c in calls), calls)
         self.assertTrue(any(c.startswith("download -s as-demo-pack ") for c in calls), calls)
-        self.assertTrue(calls[-1] == "stop -s as-demo-pack", calls)
+        self.assertEqual(calls[-2:], ["stop -s as-demo-pack", "sessions"], calls)
         self.assertTrue((self.dest / "results" / "demo-pack" / "status.json").is_file())
 
         # A100 requests High-RAM and mounts Drive when using a Drive pack.

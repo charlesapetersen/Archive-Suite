@@ -121,7 +121,18 @@ def exec_code(
         )
 
 
-def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool, drive_root: str = DEFAULT_LOCAL_ROOT) -> None:
+DEFAULT_MAX_WALL_S = 9000  # 2.5 h bounded slice default (replaces unbounded --timeout 0)
+
+
+def start_session(
+    colab_bin: str,
+    session: str,
+    gpu: str,
+    high_mem: bool,
+    drive_root: str = DEFAULT_LOCAL_ROOT,
+    *,
+    on_allocated=None,
+) -> None:
     cmd = [colab_bin, "new", "-s", session]
     if gpu and gpu.lower() != "none":
         cmd += ["--gpu", gpu.upper()]
@@ -130,15 +141,42 @@ def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool, drive_
     elif high_mem:
         cmd.append("--high-mem")
     run_cmd(cmd)
+    # Mark session allocated IMMEDIATELY after `colab new` succeeds, BEFORE drivemount can raise.
+    if on_allocated is not None:
+        on_allocated(session)
     if drive_root.startswith("/content/drive"):
         run_cmd([colab_bin, "drivemount", "-s", session, "/content/drive"])
 
 
-def stop_session(colab_bin: str, session: str) -> None:
-    try:
-        run_cmd([colab_bin, "stop", "-s", session], check=False, timeout=60)
-    except Exception as exc:
-        print(f"WARN: failed to stop session {session}: {exc}", file=sys.stderr, flush=True)
+def session_is_active(colab_bin: str, session: str) -> bool:
+    """Return True if `session` is still listed by `colab sessions`."""
+    proc = run_cmd([colab_bin, "sessions"], check=False, capture=True, timeout=30)
+    if proc.returncode != 0:
+        return True  # Conservative: assume active if query failed
+    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if "no active" in out.lower() or "0 active" in out.lower():
+        return False
+    return bool(re.search(rf"(?:^|\s){re.escape(session)}(?:\s|$)", out, flags=re.MULTILINE))
+
+
+def stop_session(colab_bin: str, session: str, *, verify_retries: int = 3, poll_sleep_s: float = 2.0) -> bool:
+    """Stop `session` and positively verify it disappears from `colab sessions`."""
+    for attempt in range(max(1, verify_retries)):
+        try:
+            run_cmd([colab_bin, "stop", "-s", session], check=False, timeout=60)
+        except Exception as exc:
+            print(f"WARN: failed to stop session {session} (attempt {attempt + 1}): {exc}", file=sys.stderr, flush=True)
+        if not session_is_active(colab_bin, session):
+            return True
+        if attempt + 1 < verify_retries:
+            time.sleep(poll_sleep_s * (attempt + 1))
+    print(
+        f"ALERT: Colab session {session!r} still active after {verify_retries} stop attempts! "
+        "Run `colab stop` manually to prevent CU leakage.",
+        file=sys.stderr,
+        flush=True,
+    )
+    return False
 
 
 def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
@@ -392,6 +430,23 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def read_remote_status(results_dir: Path | None) -> str | None:
+    """Inspect downloaded `run_status.json` (or legacy `status.json`) for explicit terminal state."""
+    if results_dir is None or not results_dir.is_dir():
+        return None
+    for fname in ("run_status.json", "status.json"):
+        p = results_dir / fname
+        if p.is_file():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                state = str(data.get("state") or "").strip().upper()
+                if state:
+                    return state
+            except Exception:
+                pass
+    return None
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     colab_bin = find_colab_bin()
     ok, msg = colab_check(colab_bin)
@@ -406,12 +461,27 @@ def cmd_run(args: argparse.Namespace) -> int:
         raise SystemExit(f"ERROR: Missing remote runner script: {runner_script}")
 
     high_mem = args.high_mem if args.high_mem is not None else (args.gpu.upper() not in SINGLE_SHAPE_GPUS)
+    max_wall_s = int(getattr(args, "max_wall_s", DEFAULT_MAX_WALL_S))
+    include_resume = bool(getattr(args, "include_resume", False))
     started = False
     succeeded = False
+    exec_error: BaseException | None = None
     results_dir: Path | None = None
+
+    def _mark_allocated(_sess: str) -> None:
+        nonlocal started
+        started = True
+
     try:
         if not args.reuse_session:
-            start_session(colab_bin, session, args.gpu, high_mem, args.drive_root)
+            start_session(
+                colab_bin,
+                session,
+                args.gpu,
+                high_mem,
+                args.drive_root,
+                on_allocated=_mark_allocated,
+            )
             started = True
         else:
             started = True
@@ -425,7 +495,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             "-s",
             session,
             "--timeout",
-            "0",
+            str(max_wall_s),
             "--env",
             f"PACK_NAME={args.pack_name}",
             "--env",
@@ -434,9 +504,38 @@ def cmd_run(args: argparse.Namespace) -> int:
         for kv in (args.env or []):
             exec_cmd.extend(["--env", kv])
         exec_cmd.extend(["-f", str(runner_script)])
-        run_cmd(exec_cmd)
-        if not args.no_download:
-            results_dir = download_results_from_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+        try:
+            sub_timeout = (max_wall_s + 120) if max_wall_s > 0 else None
+            run_cmd(exec_cmd, timeout=sub_timeout)
+        except BaseException as exc:
+            exec_error = exc
+        finally:
+            # Always attempt verified partial-result + resume download BEFORE teardown destroys /content.
+            if started and not args.no_download:
+                try:
+                    # Include resume.pt automatically on failure/interruption or when --include-resume is set.
+                    want_resume = include_resume or (exec_error is not None)
+                    results_dir = download_results_from_session(
+                        colab_bin,
+                        session,
+                        args.dest,
+                        args.pack_name,
+                        args.drive_root,
+                        exclude_resume=not want_resume,
+                    )
+                except Exception as dl_exc:
+                    print(
+                        f"WARN: download before teardown failed for {args.pack_name}: {dl_exc}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+        if exec_error is not None:
+            raise exec_error
+        remote_state = read_remote_status(results_dir)
+        if remote_state:
+            print(f"REMOTE_STATE:{remote_state}", flush=True)
+        if remote_state == "FAILED":
+            raise RuntimeError(f"Remote pack {args.pack_name} reported terminal state FAILED")
         succeeded = True
     finally:
         if started and (not args.keep_session or not succeeded):
@@ -509,6 +608,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--keep-session", action="store_true", help="Leave Colab runtime running after clean exit")
     p_run.add_argument("--reuse-session", action="store_true", help="Reuse an already-running named Colab session")
     p_run.add_argument("--upload-results", action="store_true", help="Sync existing local results/<pack> to Colab before exec for --resume")
+    p_run.add_argument("--include-resume", action="store_true", help="Include resume.pt in downloaded results even on clean exit")
+    p_run.add_argument("--max-wall-s", type=int, default=DEFAULT_MAX_WALL_S, help=f"Hard wall-clock timeout seconds for colab exec (default: {DEFAULT_MAX_WALL_S})")
     p_run.add_argument("--env", action="append", default=[], help="Extra KEY=VAL env var passed to colab exec (repeatable)")
     p_run.set_defaults(func=cmd_run)
 

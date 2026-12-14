@@ -172,10 +172,20 @@ def check_usage(route):
             raise RuntimeError("Codex subscription is exhausted or quota could not be verified")
 
 
+ARM_DEFAULTS = {
+    "shipped-c1": {"prompt_id": "c1", "expected_digest": SHIPPED_DIGEST, "quantization_bits": 8},
+    "shipped-c3": {"prompt_id": "c3", "expected_digest": SHIPPED_DIGEST, "quantization_bits": 8},
+    "seed-47": {"prompt_id": "c3", "expected_digest": None, "quantization_bits": 8},
+}
+VALID_PROMPT_IDS = ("c1", "c3")
+
+
 @contextmanager
-def local_prompt(arm):
+def local_prompt(prompt_id):
+    if prompt_id not in VALID_PROMPT_IDS:
+        raise ValueError(f"Unsupported prompt_id {prompt_id!r}; expected one of {VALID_PROMPT_IDS}")
     original = local.request
-    if arm != "shipped-c1":
+    if prompt_id == "c3":
         def request(col, start, end):
             prompt, thumbs, numbers = original(col, start, end)
             return c3_prompt(prompt), thumbs, numbers
@@ -186,28 +196,54 @@ def local_prompt(arm):
         local.request = original
 
 
-def replay_local(panel, arm, model):
+def replay_local(
+    panel,
+    arm,
+    model,
+    *,
+    prompt_id=None,
+    expected_digest=None,
+    quantization_bits=8,
+):
     import seg_local_logprob_cal as logprobs
     sys.path.insert(0, str(data.HERE / "institutional-compute"))
     from train_seg import sha256_of
 
+    defaults = ARM_DEFAULTS.get(arm, {})
+    eff_prompt_id = prompt_id if prompt_id is not None else defaults.get("prompt_id")
+    if eff_prompt_id not in VALID_PROMPT_IDS:
+        raise ValueError(
+            f"Arm {arm!r} requires an explicit prompt_id in {VALID_PROMPT_IDS} (got {eff_prompt_id!r})"
+        )
+    eff_expected_digest = expected_digest if expected_digest is not None else defaults.get("expected_digest")
+    eff_bits = int(quantization_bits)
+
     model = model.resolve(strict=True)
     weight_digest = sha256_of(model)
-    if arm != "seed-47" and weight_digest != SHIPPED_DIGEST:
-        raise ValueError("incumbent differs from the frozen shipping digest")
+    if eff_expected_digest is not None and weight_digest != eff_expected_digest:
+        raise ValueError("weights differ from the expected frozen digest")
     config = read(model / "config.json")
-    if (config.get("quantization") or {}).get("bits") != 8:
-        raise ValueError("comparison requires the 8-bit build")
+    if (config.get("quantization") or {}).get("bits") != eff_bits:
+        raise ValueError(f"comparison requires the {eff_bits}-bit build")
     weights = panel / f"{arm}-weights.json"
-    identity = {"weights_sha256": weight_digest}
+    identity = {
+        "arm": arm,
+        "prompt_id": eff_prompt_id,
+        "model_digest": weight_digest,
+        "weights_sha256": weight_digest,
+        "quantization_bits": eff_bits,
+    }
     if weights.exists():
-        if read(weights) != identity:
-            raise ValueError("weights changed since this local replay started")
+        prev = read(weights)
+        if prev.get("weights_sha256") != weight_digest or (
+            "prompt_id" in prev and prev["prompt_id"] != eff_prompt_id
+        ):
+            raise ValueError("weights or prompt_id changed since this local replay started")
     else:
         write(weights, identity)
     logprobs.CACHE_PATH = panel / f"{arm}.jsonl"
     local.MODELS[arm] = (str(model), arm)
-    with local_prompt(arm):
+    with local_prompt(eff_prompt_id):
         logprobs.collect([], model_key=arm, frozen_collections=list(collections(panel, with_text=True)))
 
 
@@ -220,8 +256,11 @@ def main():
     cloud_parser.add_argument("routes", choices=("codex", "gemini"), nargs="+")
     cloud_parser.add_argument("--pilot", action="store_true")
     local_parser = commands.add_parser("local")
-    local_parser.add_argument("arm", choices=LOCAL_ARMS)
+    local_parser.add_argument("arm")
     local_parser.add_argument("weights", type=Path)
+    local_parser.add_argument("--prompt-id", choices=VALID_PROMPT_IDS, default=None)
+    local_parser.add_argument("--expected-digest", default=None)
+    local_parser.add_argument("--quantization-bits", type=int, default=8)
     args = parser.parse_args()
     panel = private(args.panel)
     data.CACHE_DIR = panel / "cache"
@@ -232,7 +271,14 @@ def main():
     elif args.command == "cloud":
         cloud(panel, args.routes, args.pilot)
     else:
-        replay_local(panel, args.arm, args.weights)
+        replay_local(
+            panel,
+            args.arm,
+            args.weights,
+            prompt_id=args.prompt_id,
+            expected_digest=args.expected_digest,
+            quantization_bits=args.quantization_bits,
+        )
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 DRIVE_ROOT = Path(os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/ArchiveSuite-Colab"))
 PACK_NAME = os.environ.get("PACK_NAME", "").strip()
@@ -67,7 +68,7 @@ def install_deps(selected_packs: list[str]) -> None:
     for pname in selected_packs:
         pdir = DRIVE_ROOT / "packs" / pname
         ptype, meta = pack_type(pdir)
-        if ptype in ("vllm-ocr", "vllm-seg"):
+        if ptype in ("vllm-ocr", "vllm-ocr-ext", "vllm-seg"):
             need_vllm = True
             if meta.get("needs_mineru"):
                 need_mineru = True
@@ -169,6 +170,138 @@ def run_vllm_ocr_pack(pack_dir: Path, res_dir: Path) -> None:
                 subprocess.check_call([sys.executable, str(runners / "family_run.py"), manifest], env=run_env)
     if failed:
         raise RuntimeError(f"Pilot candidates needing inspection: {', '.join(failed)}")
+
+
+def validate_vllm_ocr_ext_pack(pack_dir: Path) -> dict[str, Any]:
+    """Validate a self-contained `vllm-ocr-ext` pack for empty-runtime execution (no Drive dataset tree).
+
+    Verifies `ext_manifest.jsonl`, `candidates.json`, and every relative image path + optional SHA-256
+    strictly inside `pack_dir`.
+    """
+    import hashlib  # noqa: PLC0415
+
+    manifest_path = pack_dir / "ext_manifest.jsonl"
+    cands_path = pack_dir / "candidates.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"vllm-ocr-ext pack missing ext_manifest.jsonl: {manifest_path}")
+    if not cands_path.is_file():
+        raise FileNotFoundError(f"vllm-ocr-ext pack missing candidates.json: {cands_path}")
+
+    pack_resolved = pack_dir.resolve()
+    rows = [json.loads(line) for line in manifest_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not rows:
+        raise ValueError(f"vllm-ocr-ext ext_manifest.jsonl is empty: {manifest_path}")
+
+    verified_images = 0
+    sha_checked = 0
+    for idx, row in enumerate(rows):
+        rel = str(row.get("image") or row.get("image_rel") or "").strip()
+        if not rel:
+            raise ValueError(f"ext_manifest.jsonl[{idx}] missing image/image_rel field")
+        rel_path = Path(rel)
+        if rel_path.is_absolute():
+            raise ValueError(f"ext_manifest.jsonl[{idx}] image path must be relative, got {rel!r}")
+        img_path = (pack_dir / rel_path).resolve()
+        if not str(img_path).startswith(str(pack_resolved) + os.sep):
+            raise ValueError(f"ext_manifest.jsonl[{idx}] image path escapes pack_dir: {rel!r}")
+        if not img_path.is_file():
+            raise FileNotFoundError(f"ext_manifest.jsonl[{idx}] missing bundled image: {img_path}")
+        expected_sha = str(row.get("sha256") or row.get("image_sha256") or "").strip().lower()
+        if expected_sha:
+            actual_sha = hashlib.sha256(img_path.read_bytes()).hexdigest().lower()
+            if actual_sha != expected_sha:
+                raise ValueError(
+                    f"ext_manifest.jsonl[{idx}] image SHA-256 mismatch for {rel}: "
+                    f"expected={expected_sha}, actual={actual_sha}"
+                )
+            sha_checked += 1
+        verified_images += 1
+
+    cands = json.loads(cands_path.read_text(encoding="utf-8"))
+    if not isinstance(cands, list) or not cands:
+        raise ValueError(f"vllm-ocr-ext candidates.json must be a non-empty list: {cands_path}")
+
+    return {
+        "rows": len(rows),
+        "verified_images": verified_images,
+        "sha_checked": sha_checked,
+        "candidates": [c.get("key") for c in cands],
+    }
+
+
+def run_vllm_ocr_ext_pack(pack_dir: Path, res_dir: Path) -> None:
+    """Self-contained extension-strata OCR runner (`vllm-ocr-ext`) for empty Colab `/content` runtimes."""
+    summary = validate_vllm_ocr_ext_pack(pack_dir)
+    print(f"Validated vllm-ocr-ext pack: {summary}", flush=True)
+
+    meta = json.loads((pack_dir / "pack-type.json").read_text(encoding="utf-8")) if (pack_dir / "pack-type.json").is_file() else {}
+    for pkg in meta.get("extra_pip") or []:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", str(pkg)])
+
+    runners = Path("/content/runners") / pack_dir.name
+    if runners.exists():
+        shutil.rmtree(runners)
+    shutil.copytree(pack_dir / "colab_support", runners)
+
+    ext_root = res_dir / "ext"
+    ext_root.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(pack_dir / "ext_manifest.jsonl", ext_root / "ext_manifest.jsonl")
+    pilot3_src = pack_dir / "pilot3.jsonl"
+    pilot3_dst = ext_root / "pilot3.jsonl"
+    if pilot3_src.is_file():
+        shutil.copy2(pilot3_src, pilot3_dst)
+    elif not pilot3_dst.exists():
+        lines = (pack_dir / "ext_manifest.jsonl").read_text(encoding="utf-8").splitlines()
+        pilot3_dst.write_text("\n".join(lines[:3]) + "\n", encoding="utf-8")
+
+    # Symlink bundled images/ into ext_root so relative paths in ext_manifest.jsonl resolve directly.
+    src_images = pack_dir / "images"
+    dst_images = ext_root / "images"
+    if src_images.is_dir() and not dst_images.exists():
+        dst_images.symlink_to(src_images.resolve())
+
+    cands_path = pack_dir / "candidates.json"
+    cands = json.loads(cands_path.read_text(encoding="utf-8"))
+
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(runners) + (":" + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+
+    status_path = res_dir / "run_status.json"
+    status_path.write_text(json.dumps({"state": "RUNNING", "mode": "vllm-ocr-ext", "total_candidates": len(cands)}, indent=2) + "\n")
+
+    subprocess.check_call(
+        [sys.executable, str(runners / "colab_prepare.py"), str(cands_path), str(ext_root)],
+        env=env,
+    )
+
+    failed: list[str] = []
+    for entry in cands:
+        key = entry["key"]
+        print(f"=== Running vllm-ocr-ext candidate {key} ({entry.get('model')}) ===", flush=True)
+        sess = ext_root / key
+        run_env = dict(env, SESSION_ROOT=str(sess))
+        if entry.get("disable_v2_runner") or entry.get("logits_processor"):
+            run_env["VLLM_USE_V2_MODEL_RUNNER"] = "0"
+        result = subprocess.run([sys.executable, str(runners / "family_run.py"), "ext_manifest.jsonl"], env=run_env)
+        if result.returncode != 0:
+            failed.append(key)
+
+    final_state = "FAILED" if failed else "COMPLETED"
+    status_path.write_text(
+        json.dumps(
+            {
+                "state": final_state,
+                "mode": "vllm-ocr-ext",
+                "total_candidates": len(cands),
+                "failed_candidates": failed,
+                "verified_images": summary["verified_images"],
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+    if failed:
+        raise RuntimeError(f"vllm-ocr-ext candidates failed: {', '.join(failed)}")
 
 
 def wait_for_server(proc: subprocess.Popen, url: str, timeout_s: int) -> bool:
@@ -675,6 +808,8 @@ def main() -> int:
         print(f">>> Starting pack {pname} (type={ptype}) -> {rdir}", flush=True)
         if ptype == "vllm-ocr":
             run_vllm_ocr_pack(pdir, rdir)
+        elif ptype == "vllm-ocr-ext":
+            run_vllm_ocr_ext_pack(pdir, rdir)
         elif ptype == "vllm-seg":
             run_vllm_seg_pack(pdir, rdir)
         elif ptype == "seg-train":

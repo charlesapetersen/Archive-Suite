@@ -2682,16 +2682,23 @@ def check_cross_split_overlaps(
     *,
     dhash_threshold: int = DEFAULT_DHASH_THRESHOLD,
     reserved_work_keys: Iterable[str] = (),
+    require_image_coverage: bool = True,
 ) -> dict[str, Any]:
-    """Enforce zero work_key, image_sha256, and dHash (hamming <= threshold) overlaps across splits."""
+    """Enforce zero work_key, PNG SHA-256, decoded-RGB SHA-256, and dHash overlaps across splits.
+
+    Fails with `UNVERIFIED` when `require_image_coverage=True` and any split has 0 checked images.
+    """
     reserved_set = {str(k).strip() for k in reserved_work_keys if str(k).strip()}
     per_split: dict[str, dict[str, Any]] = {}
+    total_crops_checked = 0
 
     for split_name, rows in split_rows.items():
         base = pack_dirs[split_name]
         wkeys: set[str] = set()
         shas: set[str] = set()
+        rgb_shas: set[str] = set()
         dhashes: dict[str, str] = {}  # strip_id -> dhash
+        crops_checked = 0
         for idx, row in enumerate(rows):
             sid = v2_train.row_strip_id(row, idx)
             wk = str(row.get("work_key") or row.get("key") or "").strip()
@@ -2709,12 +2716,22 @@ def check_cross_split_overlaps(
             sha = file_sha256(img_path).lower()
             shas.add(sha)
             img = common.load_image_rgb(img_path)
+            rgb_shas.add(decoded_rgb_sha256(img_path))
             dhashes[sid] = common.dhash_image(img).lower()
+            crops_checked += 1
+            total_crops_checked += 1
+
+        if require_image_coverage and crops_checked == 0:
+            raise ValueError(
+                f"UNVERIFIED: split {split_name!r} has 0 checked images (refusing 0-coverage overlap pass)"
+            )
 
         per_split[split_name] = {
             "work_keys": sorted(wkeys),
             "image_sha256": sorted(shas),
+            "decoded_rgb_sha256": sorted(rgb_shas),
             "dhashes": sorted(set(dhashes.values())),
+            "crops_image_checked": crops_checked,
             "_dhash_by_sid": dhashes,
         }
 
@@ -2730,6 +2747,11 @@ def check_cross_split_overlaps(
             if sha_ov:
                 raise ValueError(
                     f"Cross-split image_sha256 overlap between {s1!r} and {s2!r}: {sorted(sha_ov)[:5]}"
+                )
+            rgb_ov = set(per_split[s1]["decoded_rgb_sha256"]) & set(per_split[s2]["decoded_rgb_sha256"])
+            if rgb_ov:
+                raise ValueError(
+                    f"Cross-split decoded_rgb_sha256 overlap between {s1!r} and {s2!r}: {sorted(rgb_ov)[:5]}"
                 )
             # Pairwise dHash near-duplicate check (<= dhash_threshold).
             d1 = per_split[s1]["_dhash_by_sid"]
@@ -2747,14 +2769,23 @@ def check_cross_split_overlaps(
         s: {
             "work_keys": data["work_keys"],
             "image_sha256": data["image_sha256"],
+            "decoded_rgb_sha256": data["decoded_rgb_sha256"],
             "dhashes": data["dhashes"],
+            "crops_image_checked": data["crops_image_checked"],
         }
         for s, data in per_split.items()
     }
     return {
+        "status": "DISJOINT_OK" if total_crops_checked > 0 else "UNVERIFIED",
         "per_split": cleaned,
+        "crops_image_checked": total_crops_checked,
         "dhash_threshold": int(dhash_threshold),
-        "overlaps": {"work_keys": 0, "image_sha256": 0, "dhash_near_dups": 0},
+        "overlaps": {
+            "work_keys": 0,
+            "image_sha256": 0,
+            "decoded_rgb_sha256": 0,
+            "dhash_near_dups": 0,
+        },
     }
 
 
