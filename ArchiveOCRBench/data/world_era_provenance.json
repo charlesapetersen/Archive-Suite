@@ -399,6 +399,13 @@
       "place": "Lahore, now Pakistan",
       "precision": "provenance",
       "basis": "The title page (PDF leaf 2, Punjabi Wikisource file revision 242288) gives Lahore and 1896 and names the Mufid-i-Am Press and Munshi Gulab Singh & Sons. Coordinates are the Lahore city point in GeoNames record 1172451."
+    },
+    "N34": {
+      "lon": -4.27016,
+      "lat": 53.14126,
+      "place": "Caernarfon, Wales",
+      "precision": "provenance",
+      "basis": "The undated title page (PDF leaf 3, Wikimedia Commons file 121926192) names H. Humphreys and Caernarfon. The bound advertising catalogue mentions the 1880 Caernarfon Eisteddfod. Coordinates are the Caernarfon town point in GeoNames record 2654092."
     }
   }
 }

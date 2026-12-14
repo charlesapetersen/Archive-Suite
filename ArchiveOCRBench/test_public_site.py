@@ -206,8 +206,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_640)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_535)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_680)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_575)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -474,6 +474,19 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gurmukhi_sol["pages"], gurmukhi_sol["setting"]),
                          (40, "Gurmukhi body text and verse prompt, low effort"))
         self.assertEqual(gurmukhi["best_cloud"]["nes"], round(100 * gurmukhi_sol["nes"], 2))
+        welsh = next(row for row in world_era["items"] if row["id"] == "N34")
+        self.assertEqual((welsh["pages"], welsh["region"], welsh["era"], welsh["medium"],
+                          welsh["countries"], welsh["place"]),
+                         (40, "west_europe_americas", "1750_1900", "print", ["GB"], "Caernarfon, Wales"))
+        welsh_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
+                              if row["stratum"] == "N34")
+        self.assertEqual((welsh_coverage["language"], welsh_coverage["script"], welsh_coverage["pages"]),
+                         ("Welsh", "Latin", 40))
+        welsh_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                         if row["stratum"] == "N34" and "GPT-6.2 Sol" in row["reader"])
+        self.assertEqual((welsh_sol["pages"], welsh_sol["setting"]),
+                         (40, "Welsh body text and headings prompt, low effort"))
+        self.assertEqual(welsh["best_cloud"]["nes"], round(100 * welsh_sol["nes"], 2))
         self.assertIn('both_struggle: "Best measured below 75%"', self.global_html)
         self.assertIn("we-era-slider", self.global_parsed.by_id)
         self.assertIn("we-zoom-bar", self.global_parsed.by_id)

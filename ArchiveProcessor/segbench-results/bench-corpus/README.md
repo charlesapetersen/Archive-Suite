@@ -1300,3 +1300,45 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N33 
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n33-gurmukhi-print-freeze--2026-12-14) ·
 [Measurement card](ext-n33-gpt-6.2-sol.md).
+
+## N34 · Welsh print (late nineteenth century)
+
+Robert Jones of Rhoslan's *Drych yr Amseroedd* is a history of religious
+dissent in Wales. The scan shows the undated H. Humphreys reprint from
+Caernarfon. Its bound catalogue advertises verse from the 1880 Caernarfon
+Eisteddfod. The work first appeared in 1820. Wikimedia Commons marks the
+146-leaf Google Books scan public domain. The Welsh Wikisource contributors'
+validated transcriptions carry CC BY-SA 4.0.
+[Scan and rights](https://commons.wikimedia.org/wiki/Special:Redirect/page/121926192) ·
+[Validated index](https://cy.wikisource.org/wiki/Special:PermanentLink/79872) ·
+[Publisher biography](https://www.biography.wales/article/s-HUMP-HUG-1817.html).
+
+The draw takes 40 evenly spaced positions among 69 eligible leaves in PDF
+order, within leaves 16–121. Eligibility requires Wikisource validation
+level 4, at least 650 letters after formatting cleanup, native Latin
+letters and no unresolved markup or inline footnotes. The one-based PDF
+leaf number is two greater than the printed folio. References join print
+line wraps and retain historical spelling, diacritics, in-body headings
+and quotations. Running heads, folios, printer's signatures and
+digitization marks are outside the reference. The committed manifest
+identifies the exact public revision for every leaf.
+
+To reconstruct, download the PDF to scratch. Fetch the revisions from the
+manifest's `reference_url` links via the Welsh Wikisource MediaWiki API
+using `action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2&format=json`
+and `revids` in batches of at most 50. Combine the `query.pages` arrays
+into `pinned.json`. The script verifies the scan SHA-256, all revision IDs
+and every reconstructed manifest row. The recorded renders use Poppler
+26.07.0.
+
+```sh
+manifest=ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl
+python3 ArchiveProcessor/scripts/segbench/corpus/n34_welsh_print.py \
+  --scan "$scratch/scan.pdf" --revisions "$scratch/pinned.json" \
+  --output "$scratch/pages" --manifest "$scratch/n34-replay.jsonl" --frozen "$manifest"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N34 --stage-root "$scratch"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N34 --stage-root "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n34-welsh-print-freeze--2026-12-14) ·
+[Measurement card](ext-n34-gpt-6.2-sol.md).
