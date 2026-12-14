@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Compare tools for reading, sorting and dating reading-room photographs and published historical collections.">
-<title>ArchiveOCRBench · Study II: Global Scripts, Eras &amp; Published Collections</title>
+<title>ArchiveOCRBench · Study II: Global Scripts, Eras &amp; Media</title>
 <link rel="icon" href="data:,">
 <script>
   document.documentElement.dataset.theme = "light";
@@ -288,6 +288,29 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 .we-med.ledger_form { border-color: var(--dark-tan); }
 .we-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; font-family: var(--sans); }
 .we-control-label { font: 700 .74rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-right: .2rem; }
+
+.we-world-svg .wcountry { fill: #e6dfd2; stroke: rgba(120,110,95,.18); stroke-width: .55; cursor: default; pointer-events: none; }
+[data-theme="dark"] .we-world-svg .wcountry { fill: #302c27; stroke: rgba(237,228,213,.12); }
+.we-map-wrap { cursor: grab; user-select: none; }
+.we-map-wrap.is-dragging { cursor: grabbing; }
+.we-zoom-bar { position: absolute; top: 10px; right: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--tan); border: 1px solid var(--dark-tan); font: 600 .75rem/1 var(--mono); }
+.we-zoom-bar button { border: 1px solid var(--light-tan); background: var(--surface); color: var(--ink); padding: 3px 7px; font: 700 .8rem/1 var(--sans); min-width: 26px; }
+.we-zoom-bar button:hover:not(:disabled) { border-color: var(--orange); color: var(--accent-ink); }
+.we-zoom-bar button:disabled { opacity: .4; cursor: default; }
+.we-zoom-lvl { padding: 0 4px; color: var(--dim); min-width: 34px; text-align: center; }
+.we-locus { cursor: pointer; stroke: #242424; stroke-width: 1.1; transition: opacity .15s ease; }
+[data-theme="dark"] .we-locus { stroke: #f6f2eb; }
+.we-locus:hover { stroke: var(--orange); stroke-width: 2; }
+.we-locus.we-selected { stroke: var(--orange); stroke-width: 2.6; }
+.we-locus.we-dim { opacity: .28; }
+.we-locus-label { font-family: var(--sans); font-weight: 700; fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.we-active-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: .65rem 1rem; background: var(--hit); border: 1px solid var(--orange); border-left: 4px solid var(--orange); font: 600 .88rem/1.4 var(--sans); }
+.we-shape-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; margin: .25rem 0 .5rem; font: 600 .78rem/1.3 var(--sans); color: var(--dim); }
+.we-shape-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.we-shape-legend svg { width: 13px; height: 13px; flex: none; }
+.carto-note { margin-top: .75rem; font: 400 .85rem/1.55 var(--serif); color: var(--dim); border-left: 2px solid var(--dark-tan); padding-left: .75rem; }
+.collection.is-dim { opacity: .35; }
+.collection.is-hit { border-color: var(--orange); outline: 2px solid var(--orange); }
 </style>
 </head>
 <body>
@@ -297,12 +320,13 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="mast-brand">
       <span class="mast-kicker">ArchiveOCRBench · Study II</span>
       <h1><a class="wordmark" href="index.html">ArchiveOCRBench</a></h1>
-      <p class="mast-subtitle">Global scripts, historical eras, and published collections</p>
+      <p class="mast-subtitle">Global scripts, historical eras, and document media</p>
     </div>
     <div class="mast-actions">
       <nav class="mast-nav" aria-label="ArchiveOCRBench studies">
         <a href="index.html">Reading-Room Photos</a>
         <a href="global.html" aria-current="page">Global Scripts &amp; Eras</a>
+        <a href="appendix.html">Appendix</a>
         <a href="#methodology">Methodology</a>
       </nav>
       <button class="theme" id="theme" type="button" aria-label="Toggle dark theme" aria-pressed="false">Dark mode</button>
@@ -313,64 +337,79 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
   <section class="study-header" aria-labelledby="global-title">
     <span class="study-kicker">Study II · Institutional Scans &amp; Published Collections</span>
     <h2 class="study-title" id="global-title">Global Coverage and Reading Accuracy Across Scripts, Centuries, and Media</h2>
-    <p class="study-deck">Evaluating cloud and local OCR/HTR readers on standard library scans and published scholarly transcriptions across writing systems, periods, and document types.</p>
+    <p class="study-deck">Evaluating cloud and local OCR/HTR readers on standard library scans and published scholarly transcriptions from medieval manuscripts to late 20th-century archives.</p>
     <div class="abstract">
       <span class="abstract-kicker">Abstract &amp; Scope</span>
-      <p>Whereas Study I tests handheld photographs taken in an archival reading room, this companion study evaluates OCR and handwritten text recognition across <strong>standard institutional scans</strong> and published scholarly transcriptions spanning multiple continents and centuries—from medieval charters and Hebrew book hands to 16th-century Syriac manuscripts, Meiji vertical print, Qajar lithographs, pre-reform Cyrillic, and 20th-century typescripts.</p>
-      <p>Script and century alone do not determine reading quality: <strong>handwriting, letterpress print, multi-column newspapers, typescripts, and tabular ledgers</strong> fail in distinct ways. Every map view and comparison table below therefore labels and filters by document medium, keeping the frozen 895-page baseline separate from expanding public extension strata and explicitly marking open corpus gaps.</p>
-      <div class="companion-note"><strong>Companion study:</strong> For handheld reading-room photographs (glare, shadows, tight spines, and mixed folders from a single historian’s corpus), see <a href="index.html">Study I: Reading-Room Photographs →</a></div>
+      <p>Whereas Study I tests handheld photographs taken in an archival reading room, this companion study evaluates OCR and handwritten text recognition across <strong>standard institutional scans</strong> and published scholarly transcriptions spanning writing systems, centuries, and document media—from medieval charters and Hebrew book hands to 16th-century Syriac manuscripts, Meiji vertical print, Qajar lithographs, Qing woodblocks, pre-reform Cyrillic, and 20th-century typescripts.</p>
+      <p>Because historical languages and scripts rarely align with modern national borders—and because <strong>handwriting, letterpress print, newspapers, typescripts, and ledgers</strong> fail in distinct ways—each stratum is mapped at its historical provenance with shape encoding document medium and color encoding accuracy. Click any marker on the map to filter every table below to that study.</p>
+      <div class="companion-note"><strong>Companion pages:</strong> <a href="index.html">Study I: Reading-Room Photographs</a> · <a href="appendix.html">Appendix: Broadsheets, Script Specialists, Sorting, Single-Hand Training &amp; Dating →</a></div>
     </div>
     <nav class="jump-links" aria-label="Global scripts and collections sections">
-      <a href="#world-map">I. World map</a>
+      <a href="#world-map">I. Historical-linguistic map</a>
       <a href="#stratum-table">II. Local vs. cloud by stratum</a>
       <a href="#collections">III. Frozen 895 &amp; extension</a>
       <a href="#collection-scores">IV. 15-collection accuracy</a>
-      <a href="#newspapers">V. Broadsheets</a>
-      <a href="#script-readers">VI. Script specialists</a>
-      <a href="#published-experiments">VII. Sorting, training &amp; dating</a>
     </nav>
   </section>
   <noscript><p class="note">Enable JavaScript to use the map, charts and tables.</p></noscript>
     <section class="chapter" id="world-map" aria-labelledby="world-map-title">
     <div class="section-heading">
       <span class="section-num">Section I</span>
-      <h2 id="world-map-title">World Map of Coverage &amp; Accuracy by Era and Medium</h2>
-      <p>Slide through historical periods, filter by document medium (handwriting, print, newspapers, typescripts, or ledgers), and switch between cloud, local/open-weight, cloud-vs-local gap, and coverage shading. Hover any shaded country for details or click it to filter the table below.</p>
+      <h2 id="world-map-title">Historical-Linguistic Map of Coverage &amp; Accuracy</h2>
+      <p>Slide through time periods up to the present, filter by document medium, zoom and pan into dense regions, and click any archival locus marker to focus every table below on that study.</p>
     </div>
     <article class="card">
       <div class="we-map-controls">
         <div class="we-slider-box">
           <div class="we-slider-head">
             <strong>Historical period</strong>
-            <span id="we-era-readout">All eras (Medieval – 1960)</span>
+            <span id="we-era-readout">All eras (Medieval – Present)</span>
           </div>
-          <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter world map by historical era">
+          <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter map by historical era">
           <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
         </div>
         <div class="we-control-row" id="we-medium-pills" role="group" aria-label="Filter by document medium">
           <span class="we-control-label">Medium</span>
         </div>
         <div class="we-control-row" id="we-metric-pills" role="group" aria-label="Map shading metric">
-          <span class="we-control-label">Shading</span>
+          <span class="we-control-label">Color</span>
         </div>
+      </div>
+      <div class="we-shape-legend" aria-label="Marker shape legend by document medium">
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#666" stroke="#242424" stroke-width="1.2"/></svg>Handwriting</span>
+        <span><svg viewBox="0 0 14 14"><rect x="2.5" y="2.5" width="9" height="9" fill="#666" stroke="#242424" stroke-width="1.2"/></svg>Print</span>
+        <span><svg viewBox="0 0 14 14"><polygon points="7,1.5 12.5,7 7,12.5 1.5,7" fill="#666" stroke="#242424" stroke-width="1.2"/></svg>Newspapers</span>
+        <span><svg viewBox="0 0 14 14"><polygon points="7,1.5 12.5,11.5 1.5,11.5" fill="#666" stroke="#242424" stroke-width="1.2"/></svg>Typescripts</span>
+        <span><svg viewBox="0 0 14 14"><polygon points="7,1.5 12,4.3 12,9.7 7,12.5 2,9.7 2,4.3" fill="#666" stroke="#242424" stroke-width="1.2"/></svg>Ledgers &amp; Forms</span>
       </div>
       <div class="we-legend" id="we-map-legend" aria-label="Map color legend"></div>
       <div class="we-map-wrap" id="we-map-wrap">
+        <div class="we-zoom-bar" id="we-zoom-bar" role="group" aria-label="Map zoom controls">
+          <button type="button" id="we-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="we-zoom-out" aria-label="Zoom out" disabled>−</button>
+          <span class="we-zoom-lvl" id="we-zoom-lvl">1.0×</span>
+          <button type="button" id="we-zoom-reset" aria-label="Reset map zoom" disabled>Reset</button>
+        </div>
         __WORLD_MAP_SVG__
         <div class="we-tooltip" id="we-tooltip" hidden></div>
       </div>
+      <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers on a neutral landmass basemap rather than filled modern nation-state polygons. Languages and scripts overlap across empires, diasporas, and shifting frontiers; shape encodes document medium and color encodes measured reading accuracy. Scroll, double-click, or use +/− to zoom into dense regions; drag to pan.</p>
       <details style="margin-top:.85rem">
         <summary>Show Region × Era stratum grid</summary>
-        <p class="note">Click any stratum badge to filter the comparison table below. Dashed badges mark planned open gaps not yet frozen.</p>
+        <p class="note">Click any stratum badge to filter all tables below. Dashed badges mark planned strata awaiting a page sample.</p>
         <div class="scroll"><table class="we-matrix" id="world-era-matrix"></table></div>
       </details>
     </article>
   </section>
+  <div class="we-active-banner" id="we-active-banner" hidden>
+    <span id="we-active-banner-text"></span>
+    <button type="button" class="we-pill" id="we-clear-selection">Show all strata</button>
+  </div>
   <section class="chapter" id="stratum-table" aria-labelledby="stratum-table-title">
     <div class="section-heading">
       <span class="section-num">Section II</span>
       <h2 id="stratum-table-title">Local vs. Cloud Performance by Stratum and Medium</h2>
-      <p>Every stratum explicitly states its document medium (handwriting, print, newspapers, typescripts, or ledgers) alongside script, era, and corpus cohort. Extension strata are scored separately from the frozen 895-page baseline.</p>
+      <p>Every stratum explicitly states its document medium (handwriting, print, newspapers, typescripts, or ledgers) alongside historical provenance, script, era, and corpus cohort. Extension strata are scored separately from the frozen 895-page baseline.</p>
     </div>
     <article class="card">
       <div class="we-filters" id="world-era-region-pills" role="group" aria-label="Filter by world region"></div>
@@ -412,7 +451,8 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         </div>
       </article>
     </section>
-    <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
+    
+  <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
       <div class="section-heading"><h2 id="collection-scores-title">Accuracy Across All 15 Collections</h2><p>The chart ranks tools measured on all 895 pages. The table also includes tools measured on smaller sets.</p></div>
       <article class="card">
         <div class="chart tall"><canvas id="public-plot" role="img" aria-label="Reading accuracy for the top 15 models measured across all 895 pages"></canvas></div>
@@ -428,59 +468,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         </details>
       </article>
     </section>
-    <section class="chapter" id="newspapers" aria-labelledby="newspapers-title">
-      <div class="section-heading"><h2 id="newspapers-title">Historical Broadsheet Newspapers (NewsBench)</h2><p>Reading columns in the right order matters as much as recognizing the words. NewsBench uses its own character-error scoring and includes a separate score for broadsheets.</p></div>
-      <article class="card">
-        <div id="news-tabs" class="tabs" role="tablist" aria-label="NewsBench measures"></div>
-        <div id="news-view" role="tabpanel" tabindex="0">
-          <div class="chart tall"><canvas id="news-plot" role="img" aria-label="Comparison of newspaper readers on NewsBench"></canvas></div>
-          <details><summary>Show NewsBench numbers</summary><div id="news-table"></div></details>
-        </div>
-      </article>
-    </section>
-    <section class="chapter" id="script-readers" aria-labelledby="script-readers-title">
-      <div class="section-heading"><h2 id="script-readers-title">Script-Specialist Readers &amp; Automatic Language Detection</h2><p>A specialist may help when you know the script. When you don’t know the language, automatic detection may also help. The gains vary by collection.</p></div>
-      <article class="card">
-        <h3>What changes when Apple Vision detects the language?</h3><p class="note" id="language-note"></p>
-        <div class="chart tall"><canvas id="language-plot" role="img" aria-label="Change in reading accuracy when Apple Vision detects the language automatically"></canvas></div>
-        <details><summary id="script-summary">Show script-specialist &amp; language-detection tables</summary>
-          <h4>Readers trained for particular scripts</h4><div id="specialists"></div><h4>Automatic language detection</h4><div id="language"></div>
-        </details>
-      </article>
-      <article class="card">
-        <h3>Page preparation on published collections</h3><p class="note">On published scans we also tested reading cropped sections, correcting page rotation and finishing pages where the first reader got stuck.</p>
-        <details><summary>Show whole-page and cropped-section results</summary><div id="published-regions"></div></details>
-        <details><summary id="published-rotation-summary">Show rotation and retry results</summary>
-          <h4>Turning scans upright</h4><div id="published-rotation"></div>
-          <h4>Trying again after a reading stalled</h4>
-          <p class="note">The table gives accuracy across all 895 pages before and after rereading only the stalled pages. The order for trying other readers was picked using results from these pages.</p><div id="published-loops"></div>
-        </details>
-      </article>
-    </section>
-    <section class="chapter" id="published-experiments" aria-labelledby="published-experiments-title">
-      <div class="section-heading"><h2 id="published-experiments-title">Public Benchmarks for Document Sorting, Single-Hand Training &amp; Dating</h2></div>
-      <article class="card" id="published-sorting">
-        <h3>Sorting pages into separate documents</h3>
-        <div id="generalization-tabs" class="tabs" role="tablist" aria-label="Published document-sorting tests"></div>
-        <div id="generalization-view" role="tabpanel" tabindex="0"></div>
-      </article>
-      <article class="card" id="teaching">
-        <h3>Teaching a Local Model from Your Own Corrections</h3><p class="note">On the Lincoln Papers, the test compared a reader taught with 50 or 200 corrections with the same reader before training. It scored the models on gaps between pages they hadn’t seen during training.</p>
-        <div class="chart"><canvas id="teaching-plot" role="img" aria-label="Document-sorting mistakes before and after teaching a model with checked Lincoln Papers examples"></canvas></div>
-        <details><summary>Show Lincoln Papers correction results</summary><div id="teaching-table"></div></details>
-      </article>
-      <article class="card" id="single-hand">
-        <h3>Training a Local Reader on One Person’s Handwriting</h3><p class="note" id="tune-note"></p>
-        <div class="chart"><canvas id="tune-plot" role="img" aria-label="Blackwell diary reading accuracy by number of corrected training lines"></canvas></div>
-        <details><summary>Show handwriting training table</summary><div id="tune-table"></div></details>
-      </article>
-      <article class="card" id="published-dating">
-        <h3>Dating Published Documents</h3><p class="note" id="published-date-note"></p>
-        <div class="chart"><canvas id="public-date-plot" role="img" aria-label="Share of exact years found for published historical documents"></canvas></div>
-        <details><summary>Show published dating table</summary><div id="public-date-table"></div></details>
-      </article>
-    </section>
-
+    
 </main>
 <footer id="methodology" aria-labelledby="method-title">
   <div class="wrap">
@@ -733,59 +721,6 @@ const loopColumns = [
   ["Accuracy when trying other readers first", row => pct(row.second_reader_first), true],
 ];
 
-const publishedRotation = lessons.rotation.filter(row => row.published);
-showTable("published-regions", regionColumns, lessons.regions.filter(row => !row.reading_room),
-  {className: "limit", label: "Cropped sections and whole pages from published collections"});
-showTable("published-rotation", rotationColumns("published"), publishedRotation,
-  {className: "limit", label: "Turning published collection pages upright"});
-showTable("published-loops", [loopColumns[0], loopColumns[1], ["Original accuracy", row => pct(row.before), true],
-  ...loopColumns.slice(2)], lessons.loops, {className: "limit", label: "Retrying stalled reads on published collections"});
-disclosureCount(get("published-rotation-summary"), publishedRotation.length + lessons.loops.length);
-
-
-const news = [
-  ...data.newsbench.runs.map(row => ({...row, label: row.name + " · " + row.method.replace(/ 1280 regions/g, " page sections (hi-res)").replace(/ regions/g, " page sections")})),
-  ...data.newsbench.references.map(row => ({...row, label: row.name, reference: true})),
-];
-let newsKey = "overall";
-function drawNews() {
-  const rows = [...news].filter(row => row[newsKey] != null).sort((a, b) => b[newsKey] - a[newsKey]);
-  const maxLabel = get("news-plot").parentElement.clientWidth < 650 ? 22 : 54;
-  const short = name => name.length > maxLabel ? name.slice(0, maxLabel - 1) + "…" : name;
-  makeChart("news-plot", {
-    type: "bar",
-    data: {labels: rows.map(row => short(row.label)), datasets: [{
-      data: rows.map(row => 100 * row[newsKey]), borderRadius: 3, maxBarThickness: 20,
-      backgroundColor: rows.map(row => css(row.reference ? "cluster" : "gpu")),
-    }]},
-    options: {
-      indexAxis: "y", scales: {
-        x: axis("Character accuracy (%)", {min: 0, max: 100}),
-        y: {ticks: {color: css("dim"), font: {size: 10}}, grid: {display: false}},
-      },
-      plugins: {tooltip: {callbacks: {
-        title: items => rows[items[0].dataIndex].label,
-        label: item => pct(item.raw, 1) + (rows[item.dataIndex].reference ? " · published reference" : " · benchmark run"),
-        afterLabel: item => {
-          const row = rows[item.dataIndex];
-          return row.reference ? [] : [
-            `${row.answered} scans finished · ${number(row.per_hour)} pages/hour`,
-            ...(row.usd_1000 == null ? [] : [`Est. cloud charge ${dollars(row.usd_1000)} per 1,000 pages`]),
-          ];
-        },
-      }}},
-    },
-  });
-  showTable("news-table", [
-    ["Reader and method", row => row.label], ["Source", row => row.reference ? "Published reference" : "Benchmark run"],
-    ["Overall", row => ratioPct(row.overall), true], ["Broadsheet", row => ratioPct(row.broadsheet), true],
-    ["Page", row => ratioPct(row.page), true],
-  ], rows, {label: "NewsBench character accuracy"});
-}
-tabs("news-tabs", "news-view", [["overall", "Overall"], ["broadsheet", "Broadsheets"], ["page", "Other newspaper pages"]], key => {
-  newsKey = key;
-  drawNews();
-});
 
 const corpus = data.public_corpus;
 if (corpus.extension_coverage?.length) {
@@ -807,12 +742,13 @@ if (corpus.extension_scores?.length) {
 }
 const strata = Object.entries(corpus.strata);
 for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) {
-  const collections = strata.filter(([, row]) => row.group === group).map(([, row]) => row);
-  const pages = collections.reduce((sum, row) => sum + row.pages, 0);
+  const collections = strata.filter(([, row]) => row.group === group);
+  const pages = collections.reduce((sum, [, row]) => sum + row.pages, 0);
   get(`inventory-${suffix}-title`).textContent += ` · ${number(pages)} pages`;
-  get(`inventory-${suffix}`).append(...collections.map(row => {
+  get(`inventory-${suffix}`).append(...collections.map(([sid, row]) => {
     const card = node("div", null, "collection");
-    card.append(node("strong", row.title), node("small", `${row.script} · ${row.pages} pages`));
+    card.dataset.stratum = sid;
+    card.append(node("strong", `${sid} · ${row.title}`), node("small", `${row.script} · ${row.pages} pages`));
     return card;
   }));
 }
@@ -855,151 +791,6 @@ function drawPublicAccuracy() {
   barChart("public-plot", corpus.open_sweep.slice(0, 15), "Reading accuracy (%)",
     accuracySeries(row => 100 * row.nes, row => row.mode === "open" ? "gpu" : "cloud"), accuracyRange);
 }
-showTable("specialists", [
-  ["Reader", row => row.name], ["Collection", row => corpus.strata[row.stratum]?.title],
-  ["Reading accuracy", row => ratioPct(row.nes), true],
-  ["Pages finished", row => fraction(row.ok, row.n), true],
-  ["Possible overlap with training material", row => row.overlap || dash],
-], corpus.specialists, {className: "limit", label: "Script specialist results"});
-const language = corpus.vision_language_auto.filter(row => !row.reading_room);
-const nonEnglish = language.find(row => row.group === "Public non-English");
-get("language-note").textContent = nonEnglish ?
-  `Apple Vision read the same ${number(nonEnglish.n)} non-English pages twice, once set to English and once with automatic detection. Accuracy moved from ${ratioPct(nonEnglish.english)} to ${ratioPct(nonEnglish.auto)} across those pages.` : "";
-const languageName = row => ({
-  "Public non-English": "All non-English published collections",
-  "Archival 96": "All reading-room photographs",
-  "Archival non-English": "Non-English reading-room photographs",
-}[row.group] ?? row.group);
-const languageColumns = [
-  ["Collection or group", languageName], ["Pages", row => number(row.n), true], ["English only", row => ratioPct(row.english), true],
-  ["Automatic detection", row => ratioPct(row.auto), true], ["Change", row => pp(100 * row.delta), true],
-];
-showTable("language", languageColumns, language, {className: "limit", label: "Automatic language detection on published collections"});
-const readingLanguage = corpus.vision_language_auto.filter(row => row.reading_room);
-if (get("reading-language")) showTable("reading-language", languageColumns, readingLanguage, {label: "Automatic language detection on reading-room photographs"});
-disclosureCount(get("script-summary"), corpus.specialists.length + language.length);
-function drawLanguage() {
-  barChart("language-plot", language.filter(row => row !== nonEnglish).map(row => ({...row, name: languageName(row)})),
-    "Change in reading accuracy (percentage points)", [["Change (points)", row => 100 * row.delta, row => row.delta < 0 ? "gpu" : "cloud"]]);
-}
-const bestOpen = corpus.open_sweep.find(row => row.mode === "open");
-const bestBroadsheet = [...news].filter(row => row.broadsheet != null).sort((a, b) => b.broadsheet - a.broadsheet)[0];
-
-
-const tabme = seg.seg_tabme;
-const sortingTests = [
-  ...seg.public_segmentation.map(box => [box.name, box]),
-  ["TABME++", {name: "TABME++", pages: tabme.pages, documents: tabme.documents, rows: tabme.rows}],
-];
-let sortingTest = sortingTests[0]?.[1];
-const exactGrouping = row => row.pages_in_exact_doc ?? row.pages_exact;
-function drawPublishedSorting() {
-  if (!sortingTest) return;
-  const leaders = sortingTest.rows.filter(row => exactGrouping(row) != null)
-    .sort((a, b) => exactGrouping(b) - exactGrouping(a)).slice(0, 8);
-  barChart("public-sorting-plot", leaders, "Pages grouped exactly (%)",
-    [["Pages grouped exactly (%)", row => 100 * exactGrouping(row), "cloud"]], accuracyRange);
-}
-const sortingColumns = [
-  ["Approach", row => row.name], ["Pages grouped exactly", row => row.status || ratioPct(exactGrouping(row)), true],
-  ["Accuracy at finding document breaks", row => number(row.boundary_f1, 3), true],
-  ["Incorrect splits", row => number(row.false_splits), true], ["Missed splits", row => number(row.false_merges), true],
-];
-tabs("generalization-tabs", "generalization-view", sortingTests.map(([name], index) => [String(index), name]), key => {
-  sortingTest = sortingTests[Number(key)][1];
-  const {name, pages, documents, rows} = sortingTest, panel = get("generalization-view");
-  panel.replaceChildren(node("p", `${name} has ${number(pages)} pages across ${number(documents)} documents. The chart shows which tools put the most pages in the exact right document.`, "note"));
-  const chart = node("div", null, "chart");
-  const canvas = node("canvas");
-  canvas.id = "public-sorting-plot";
-  canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", `Share of pages grouped exactly in ${name}`);
-  chart.append(canvas);
-  panel.append(chart);
-  const content = node("div");
-  content.append(node("p", "The score for finding document breaks combines how many real breaks the tool finds and how often the breaks it marks are correct. A score of 1 means every break was found with no incorrect splits.", "note"));
-  let total = rows.length;
-  if (name === "TABME++") {
-    const columns = [...sortingColumns, ["Whole-document score", row => number(row.doc_f1, 3), true]];
-    appendTable(content, "Full test", columns, rows);
-    if (tabme.hosted_subset.rows.length) {
-      appendTable(content, `Cloud services on the same subset of ${tabme.hosted_subset.pages} pages`, columns, tabme.hosted_subset.rows);
-      content.append(node("p", `Estimated cloud charge for the subset was ${dollars(tabme.hosted_subset.cost_estimate)}.`, "note"));
-    }
-    appendTable(content, "Previously published results", [
-      ["Approach", row => row[0]], ["Reported break or page score", row => number(row[1], 3), true],
-    ], tabme.references);
-    total += tabme.hosted_subset.rows.length + tabme.references.length;
-  } else {
-    appendTable(content, "", [...sortingColumns,
-      ["Est. cloud charge for the test", row => dollars(row.cost_estimate), true]], rows);
-  }
-  addDisclosure(panel, `Show ${name} comparison tables`, content, total);
-  drawPublishedSorting();
-});
-
-const teachingRows = seg.seg_adapt_lora;
-const teachingSet = row => row.set.replace("gaps after ", "With ");
-showTable("teaching-table", [
-  ["Examples supplied", row => row.arm], ["Test group", teachingSet], ["Gaps between pages", row => number(row.gaps), true],
-  ["Mistakes per 100 gaps", row => number(row.err_per_100, 1), true],
-  ["Change with 95% uncertainty range", row => row.paired.diff == null ? dash :
-    `${pp(row.paired.diff)} (${pp(row.paired.lo)} to ${pp(row.paired.hi)})`, true],
-], teachingRows, {className: "limit", label: "Teaching a reader to find document breaks"});
-function drawTeaching() {
-  const groups = [...new Set(teachingRows.map(row => row.set))];
-  const pairs = groups.map(set => {
-    const matched = teachingRows.filter(row => row.set === set);
-    const trained = matched.find(row => /^\d+ corrections$/.test(row.arm));
-    return {name: trained?.arm ?? set, before: matched.find(row => row.arm === "Same model, no fine-tuning")?.err_per_100,
-      after: trained?.err_per_100};
-  });
-  barChart("teaching-plot", pairs, "Mistakes per 100 gaps between pages", [
-    ["Before corrections", row => row.before, "dim"], ["After corrections", row => row.after, "cloud"],
-  ], {min: 0});
-}
-
-
-const tunes = hand.ppocrv6_hands.tunes;
-const tuneCounts = [...new Set(tunes.map(row => row.n))].sort((a, b) => a - b);
-const devices = [...new Set(tunes.map(row => row.device))];
-const deviceName = device => device === "mps" ? "Mac graphics processor" : "Mac main processor";
-get("tune-note").textContent = tunes.length ?
-  `PP-OCRv6 learned from ${tuneCounts[0]} to ${tuneCounts.at(-1)} corrected lines from Blackwell’s 19th-century diary. Each version was tested on ${tunes[0].pages} other pages in the same handwriting.` : "";
-function drawTunes() {
-  if (!tunes.length) return;
-  const series = devices.map((device, index) => line(deviceName(device),
-    tuneCounts.map(n => tunes.find(row => row.n === n && row.device === device)?.tuned), index ? "gpu" : "cloud"));
-  if (tunes[0].base != null) {
-    series.push(line("Before training", tuneCounts.map(() => tunes[0].base), "dim", {borderDash: [5, 4], pointRadius: 0}));
-  }
-  makeChart("tune-plot", {
-    type: "line", data: {labels: tuneCounts, datasets: series},
-    options: {scales: {x: axis("Corrected lines used for training"), y: axis("Reading accuracy on other pages (%)")},
-      plugins: {legend: legends(), tooltip: {callbacks: {label: item => `${item.dataset.label} · ${pct(item.raw, 2)}`}}}},
-  });
-}
-showTable("tune-table", [
-  ["Corrected lines", row => number(row.n), true], ["Hardware", row => deviceName(row.device)],
-  ["Reading accuracy", row => pct(row.tuned, 2), true], ["Change with 95% uncertainty range", row =>
-    `${pp(row.delta)} (${pp(row.lo)} to ${pp(row.hi)})`, true],
-], [...tunes].sort((a, b) => a.n - b.n), {className: "limit", label: "Blackwell handwriting training results"});
-
-
-get("published-date-note").textContent = `The readers were tested on ${number(hand.dating_public.documents)} published historical documents set aside for this test. The table uses the number of documents with a known year, month or day for each score.`;
-showTable("public-date-table", [
-  ["Model", row => row.name], ["Exact year", row => yesFraction(row.year), true],
-  ["Exact month", row => yesFraction(row.month), true], ["Exact day", row => yesFraction(row.day), true],
-  ["Full date", row => yesFraction(row.full_date), true],
-], hand.dating_public.rows, {className: "limit", label: "Dating published documents"});
-
-function drawDating(id, rows, read, limit = 12) {
-  const score = row => 100 * read(row)[0] / read(row)[1];
-  const measured = rows.filter(row => read(row)?.[1]).sort((a, b) => score(b) - score(a));
-  barChart(id, measured.slice(0, limit), "Documents assigned the correct year (%)",
-    [["Exact year (%)", score, "cloud"]], accuracyRange);
-}
-
 
 const methods = data.methodology;
 get("gpu-method").textContent = `When there’s no cloud service price, we multiply the recorded GPU hours for 1,000 pages by an assumed ${dollars(methods.gpu_usd_per_hour)} per GPU-hour. That represents an A100-class Google Colab session at about 12 compute units (time credits) an hour at $0.10 per unit, or a comparable L40S rental. The estimate has a one-cent minimum.`;
@@ -1021,15 +812,17 @@ if (overlap.overlap_895 != null) {
 
 
 
+
+
 const worldEra = corpus.world_era;
-let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelected = null, weCountry = null, weCountryName = null;
-let weMetric = "cloud", weByIso = new Map();
+let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelected = null;
+let weMetric = "cloud";
 const weEraStops = [
-  {id: "all", label: "All eras", full: "All eras (Medieval – 1960)"},
+  {id: "all", label: "All eras", full: "All eras (Medieval – Present)"},
   {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
   {id: "1500_1750", label: "1500–1750", full: "1500–1750 (Early Modern)"},
   {id: "1750_1900", label: "1750–1900", full: "1750–1900 (18th–19th c.)"},
-  {id: "1900_1960", label: "1900–1960", full: "1900–1960 (20th c.)"},
+  {id: "1900_present", label: "1900–Present", full: "1900–Present (20th–21st c.)"},
 ];
 const weMetrics = [
   {id: "cloud", label: "Best Cloud / Frontier"},
@@ -1043,7 +836,7 @@ const weVerdictLabel = {
   awaiting_local: "Awaiting local",
   both_struggle: "Both struggle",
   gap: "Open gap",
-  frozen_unscored: "Frozen",
+  frozen_unscored: "Awaiting scores",
 };
 function weScoreColor(nes) {
   if (nes >= 92) return "#1a7ab8";
@@ -1056,16 +849,157 @@ function weGapColor(gap) {
   if (gap <= 15) return "#d49b38";
   return "#ce4f25";
 }
+
+// Smooth SVG zoom & pan (modeled on History of Capitalism Archives initSvgZoom / syncSvgZoom)
+const MAP_W = 960, MAP_H = 440;
+const weZoom = {x: 0, y: 0, w: MAP_W, h: MAP_H, zoom: 1, animId: 0, dragging: false, moved: false};
+const weClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function syncMapZoom() {
+  const wrap = get("we-map-wrap");
+  const svg = wrap?.querySelector("svg.we-world-svg");
+  if (!svg) return;
+  svg.setAttribute("viewBox", `${weZoom.x.toFixed(2)} ${weZoom.y.toFixed(2)} ${weZoom.w.toFixed(2)} ${weZoom.h.toFixed(2)}`);
+  const sc = Math.pow(1 / weZoom.zoom, 0.72);
+  for (const el of svg.querySelectorAll(".we-locus")) {
+    const cx = Number(el.dataset.cx), cy = Number(el.dataset.cy), r = Number(el.dataset.r) * sc;
+    const med = el.dataset.medium;
+    if (med === "handwriting") {
+      el.setAttribute("r", r.toFixed(2));
+    } else if (med === "print") {
+      const s = r * 1.75;
+      el.setAttribute("x", (cx - s / 2).toFixed(2));
+      el.setAttribute("y", (cy - s / 2).toFixed(2));
+      el.setAttribute("width", s.toFixed(2));
+      el.setAttribute("height", s.toFixed(2));
+    } else if (med === "newspaper") {
+      const d = r * 1.25;
+      el.setAttribute("points", `${cx},${(cy - d).toFixed(2)} ${(cx + d).toFixed(2)},${cy} ${cx},${(cy + d).toFixed(2)} ${(cx - d).toFixed(2)},${cy}`);
+    } else if (med === "typescript") {
+      const d = r * 1.25;
+      el.setAttribute("points", `${cx},${(cy - d).toFixed(2)} ${(cx + d * 0.95).toFixed(2)},${(cy + d * 0.85).toFixed(2)} ${(cx - d * 0.95).toFixed(2)},${(cy + d * 0.85).toFixed(2)}`);
+    } else {
+      const d = r * 1.15;
+      const pts = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k - Math.PI / 2;
+        pts.push(`${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`);
+      }
+      el.setAttribute("points", pts.join(" "));
+    }
+    el.style.strokeWidth = ((el.classList.contains("we-selected") ? 2.6 : 1.1) * sc).toFixed(2);
+  }
+  const showLabels = weZoom.zoom >= 1.7;
+  for (const lbl of svg.querySelectorAll(".we-locus-label")) {
+    lbl.style.display = (showLabels || lbl.dataset.selected === "1") ? "" : "none";
+    lbl.style.fontSize = (10 * sc).toFixed(2) + "px";
+    lbl.style.strokeWidth = (2.8 * sc).toFixed(2) + "px";
+    const cx = Number(lbl.dataset.cx), cy = Number(lbl.dataset.cy), r = Number(lbl.dataset.r) * sc;
+    lbl.setAttribute("x", (cx + r + 3 * sc).toFixed(2));
+    lbl.setAttribute("y", (cy + 3.2 * sc).toFixed(2));
+  }
+  const bIn = get("we-zoom-in"), bOut = get("we-zoom-out"), bRst = get("we-zoom-reset"), lvl = get("we-zoom-lvl");
+  if (bIn) bIn.disabled = weZoom.zoom >= 11.99;
+  if (bOut) bOut.disabled = weZoom.zoom <= 1.001;
+  if (bRst) bRst.disabled = weZoom.zoom <= 1.001;
+  if (lvl) lvl.textContent = weZoom.zoom.toFixed(1) + "×";
+}
+
+function animateMapZoom(targetZoom, fx = 0.5, fy = 0.5) {
+  targetZoom = weClamp(targetZoom, 1, 12);
+  if (weZoom.animId) { cancelAnimationFrame(weZoom.animId); weZoom.animId = 0; }
+  const resetting = targetZoom <= 1.001;
+  const z0 = weZoom.zoom, x0 = weZoom.x, y0 = weZoom.y, w0 = weZoom.w, h0 = weZoom.h;
+  const sx = x0 + fx * w0, sy = y0 + fy * h0;
+  const z1 = resetting ? 1 : targetZoom;
+  const w1 = MAP_W / z1, h1 = MAP_H / z1;
+  const x1 = resetting ? 0 : weClamp(sx - fx * w1, 0, MAP_W - w1);
+  const y1 = resetting ? 0 : weClamp(sy - fy * h1, 0, MAP_H - h1);
+  const t0 = performance.now(), dur = 180;
+  function step(now) {
+    const p = weClamp((now - t0) / dur, 0, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    weZoom.zoom = z0 * Math.pow(z1 / z0, e);
+    weZoom.w = MAP_W / weZoom.zoom;
+    weZoom.h = MAP_H / weZoom.zoom;
+    weZoom.x = resetting ? weClamp(x0 * (1 - e), 0, MAP_W - weZoom.w) : weClamp(sx - fx * weZoom.w, 0, MAP_W - weZoom.w);
+    weZoom.y = resetting ? weClamp(y0 * (1 - e), 0, MAP_H - weZoom.h) : weClamp(sy - fy * weZoom.h, 0, MAP_H - weZoom.h);
+    syncMapZoom();
+    if (p < 1) weZoom.animId = requestAnimationFrame(step);
+    else { weZoom.animId = 0; weZoom.zoom = z1; weZoom.x = x1; weZoom.y = y1; weZoom.w = w1; weZoom.h = h1; syncMapZoom(); }
+  }
+  weZoom.animId = requestAnimationFrame(step);
+}
+
+let weZoomInit = false;
+function initMapZoom() {
+  if (weZoomInit) return;
+  const wrap = get("we-map-wrap");
+  const svg = wrap?.querySelector("svg.we-world-svg");
+  if (!svg) return;
+  weZoomInit = true;
+  get("we-zoom-in")?.addEventListener("click", () => animateMapZoom(weZoom.zoom * 1.8));
+  get("we-zoom-out")?.addEventListener("click", () => animateMapZoom(weZoom.zoom / 1.8));
+  get("we-zoom-reset")?.addEventListener("click", () => animateMapZoom(1));
+  svg.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const fx = weClamp((ev.clientX - rect.left) / rect.width, 0, 1);
+    const fy = weClamp((ev.clientY - rect.top) / rect.height, 0, 1);
+    const factor = ev.deltaY < 0 ? 1.35 : 1 / 1.35;
+    animateMapZoom(weZoom.zoom * factor, fx, fy);
+  }, {passive: false});
+  svg.addEventListener("dblclick", ev => {
+    if (ev.target.closest(".we-locus")) return;
+    const rect = svg.getBoundingClientRect();
+    const fx = weClamp((ev.clientX - rect.left) / rect.width, 0, 1);
+    const fy = weClamp((ev.clientY - rect.top) / rect.height, 0, 1);
+    animateMapZoom(Math.min(12, weZoom.zoom * 2.1), fx, fy);
+  });
+  let dragStart = null;
+  svg.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0 || ev.target.closest(".we-zoom-bar")) return;
+    weZoom.dragging = true;
+    weZoom.moved = false;
+    dragStart = {cx: ev.clientX, cy: ev.clientY, x: weZoom.x, y: weZoom.y};
+    wrap.classList.add("is-dragging");
+  });
+  window.addEventListener("pointermove", ev => {
+    if (!weZoom.dragging || !dragStart) return;
+    const dx = ev.clientX - dragStart.cx, dy = ev.clientY - dragStart.cy;
+    if (Math.hypot(dx, dy) > 4) weZoom.moved = true;
+    if (weZoom.zoom <= 1.001) return;
+    const rect = svg.getBoundingClientRect();
+    weZoom.x = weClamp(dragStart.x - (dx / rect.width) * weZoom.w, 0, MAP_W - weZoom.w);
+    weZoom.y = weClamp(dragStart.y - (dy / rect.height) * weZoom.h, 0, MAP_H - weZoom.h);
+    syncMapZoom();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!weZoom.dragging) return;
+    weZoom.dragging = false;
+    dragStart = null;
+    wrap.classList.remove("is-dragging");
+  });
+}
+
+function markerFill(item) {
+  if (item.status === "gap" || item.status === "frozen_unscored") return "none";
+  if (weMetric === "cloud") return item.best_cloud ? weScoreColor(item.best_cloud.nes) : "none";
+  if (weMetric === "local") return item.best_local ? weScoreColor(item.best_local.nes) : "none";
+  if (weMetric === "gap") return item.cloud_local_gap != null ? weGapColor(item.cloud_local_gap) : "none";
+  return item.corpus === "frozen_895" ? "#1a7ab8" : "#56b3e6";
+}
+
 function renderWorldMap() {
   if (!worldEra) return;
+  initMapZoom();
   const wrap = get("we-map-wrap");
   const svg = wrap?.querySelector("svg.we-world-svg");
   if (!svg) return;
   const eraStop = weEraStops.find(s => s.id === weEra) || weEraStops[0];
-  const readout = get("we-era-readout");
-  if (readout) readout.textContent = eraStop.full;
-  const slider = get("we-era-slider");
-  if (slider) slider.value = String(weEraStops.indexOf(eraStop));
+  if (get("we-era-readout")) get("we-era-readout").textContent = eraStop.full;
+  if (get("we-era-slider")) get("we-era-slider").value = String(weEraStops.indexOf(eraStop));
+
   const ticksHost = get("we-slider-ticks");
   if (ticksHost && !ticksHost.childElementCount) {
     weEraStops.forEach(stop => {
@@ -1128,101 +1062,147 @@ function renderWorldMap() {
       ["#1a7ab8", "Local within 5 pts of cloud (or ahead)"],
       ["#d49b38", "Cloud ahead by 5–15 pts"],
       ["#ce4f25", "Cloud ahead by >15 pts"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Awaiting local sweep / open gap"],
-      ["#e3dccf", "No matching stratum in this era & medium"],
+      ["transparent", "Hollow dashed: awaiting local sweep / sample"],
     ] : weMetric === "coverage" ? [
-      ["#1a7ab8", "Frozen 895 + extension pages"],
-      ["#56b3e6", "Captured (frozen or extension)"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", "Open corpus gap"],
-      ["#e3dccf", "No matching stratum in this era & medium"],
+      ["#1a7ab8", "Frozen 895 baseline stratum"],
+      ["#56b3e6", "Public extension stratum"],
+      ["transparent", "Hollow dashed: awaiting sample"],
     ] : [
       ["#1a7ab8", "≥92% NES (near-ready)"],
       ["#56b3e6", "85–92% NES (strong)"],
       ["#d49b38", "75–85% NES (usable with review)"],
       ["#ce4f25", "<75% NES (still hard)"],
-      ["repeating-linear-gradient(45deg,#f0e8da,#f0e8da 3px,#9a5512 3px,#9a5512 4.5px)", weMetric === "local" ? "Awaiting local sweep / open gap" : "Open corpus gap"],
-      ["#e3dccf", "No matching stratum in this era & medium"],
+      ["transparent", weMetric === "local" ? "Hollow dashed: awaiting local sweep" : "Hollow dashed: awaiting scores / sample"],
     ];
     for (const [bg, text] of entries) {
       const span = node("span");
       const sw = node("i", null, "we-swatch");
       sw.style.background = bg;
+      if (bg === "transparent") sw.style.borderStyle = "dashed";
       span.append(sw, document.createTextNode(text));
       legendHost.append(span);
     }
   }
-  weByIso = new Map();
-  for (const item of worldEra.items || []) {
-    if (weEra !== "all" && item.era !== weEra) continue;
-    if (weMedium !== "all" && item.medium !== weMedium) continue;
-    for (const iso of item.countries || []) {
-      if (!weByIso.has(iso)) weByIso.set(iso, []);
-      weByIso.get(iso).push(item);
+
+  const markersG = svg.querySelector("g.we-markers");
+  const labelsG = svg.querySelector("g.we-labels");
+  if (!markersG || !labelsG) return;
+  const svgNS = svg.namespaceURI;
+  markersG.replaceChildren();
+  labelsG.replaceChildren();
+  const tip = get("we-tooltip");
+
+  const visible = (worldEra.items || []).filter(item => {
+    if (weEra !== "all" && item.era !== weEra) return false;
+    if (weMedium !== "all" && item.medium !== weMedium) return false;
+    return item.x != null && item.y != null;
+  });
+
+  for (const item of visible) {
+    const baseR = item.pages ? 4.8 + Math.log10(Math.max(10, item.pages)) * 1.45 : 5.2;
+    const fill = markerFill(item);
+    const tag = item.medium === "handwriting" ? "circle" : (item.medium === "print" ? "rect" : "polygon");
+    const el = document.createElementNS(svgNS, tag);
+    el.classList.add("we-locus");
+    if (weSelected === item.id) el.classList.add("we-selected");
+    else if (weSelected) el.classList.add("we-dim");
+    el.dataset.id = item.id;
+    el.dataset.cx = String(item.x);
+    el.dataset.cy = String(item.y);
+    el.dataset.r = baseR.toFixed(2);
+    el.dataset.medium = item.medium;
+    if (tag === "circle") {
+      el.setAttribute("cx", String(item.x));
+      el.setAttribute("cy", String(item.y));
+    }
+    el.setAttribute("fill", fill === "none" ? "rgba(246,242,235,0.85)" : fill);
+    if (fill === "none") el.setAttribute("stroke-dasharray", "2.5 2");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", `${item.id}: ${item.languages} (${item.medium_label}, ${item.period_detail})`);
+
+    el.addEventListener("mousemove", ev => {
+      if (!tip) return;
+      const rect = wrap.getBoundingClientRect();
+      tip.replaceChildren();
+      tip.append(node("strong", `${item.id} · ${item.languages} (${item.script})`));
+      tip.append(node("div", `${item.medium_label} · ${item.period_detail} · ${item.pages ? number(item.pages) + " pages" : "Open gap"}`, "we-tip-meta"));
+      tip.append(node("div", item.place, "we-tip-meta"));
+      if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})`));
+      if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})`));
+      if (!item.best_cloud && !item.best_local) tip.append(node("div", item.pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
+      tip.hidden = false;
+      const x = weClamp(ev.clientX - rect.left + 14, 8, Math.max(8, rect.width - 295));
+      const y = weClamp(ev.clientY - rect.top + 14, 8, Math.max(8, rect.height - 115));
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    });
+    el.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
+    const pickStratum = () => {
+      if (weZoom.moved) return;
+      weSelected = weSelected === item.id ? null : item.id;
+      renderWorldEra();
+    };
+    el.addEventListener("click", pickStratum);
+    el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickStratum(); } });
+    markersG.append(el);
+
+    const lbl = document.createElementNS(svgNS, "text");
+    lbl.classList.add("we-locus-label");
+    lbl.textContent = item.id;
+    lbl.dataset.cx = String(item.x);
+    lbl.dataset.cy = String(item.y);
+    lbl.dataset.r = baseR.toFixed(2);
+    lbl.dataset.selected = weSelected === item.id ? "1" : "0";
+    labelsG.append(lbl);
+  }
+  syncMapZoom();
+}
+
+function syncCollectionTablesWithSelection() {
+  const banner = get("we-active-banner");
+  const bannerTxt = get("we-active-banner-text");
+  const selItem = weSelected ? (worldEra.items || []).find(i => i.id === weSelected) : null;
+  if (banner && bannerTxt) {
+    if (selItem) {
+      bannerTxt.textContent = `Filtered to ${selItem.id} — ${selItem.languages} (${selItem.script}, ${selItem.medium_label}, ${selItem.period_detail}) · ${selItem.place}`;
+      banner.hidden = false;
+    } else {
+      banner.hidden = true;
     }
   }
-  const tip = get("we-tooltip");
-  for (const path of svg.querySelectorAll("path.wcountry")) {
-    const iso = path.dataset.iso;
-    const cname = path.dataset.name || iso;
-    const matched = weByIso.get(iso) || [];
-    path.classList.toggle("we-active", matched.length > 0);
-    path.classList.toggle("we-selected", weCountry === iso);
-    if (!matched.length) {
-      path.style.fill = "";
-    } else {
-      const captured = matched.filter(m => m.status !== "gap");
-      const clouds = captured.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
-      const locals = captured.filter(m => m.best_local).map(m => m.best_local.nes);
-      const gaps = captured.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
-      if (weMetric === "cloud") {
-        path.style.fill = clouds.length ? weScoreColor(Math.max(...clouds)) : "url(#we-gap-hatch)";
-      } else if (weMetric === "local") {
-        path.style.fill = locals.length ? weScoreColor(Math.max(...locals)) : "url(#we-gap-hatch)";
-      } else if (weMetric === "gap") {
-        path.style.fill = gaps.length ? weGapColor(Math.min(...gaps)) : "url(#we-gap-hatch)";
-      } else {
-        const hasFrozen = captured.some(m => m.corpus === "frozen_895");
-        const hasExt = captured.some(m => m.corpus === "extension");
-        path.style.fill = captured.length ? (hasFrozen && hasExt ? "#1a7ab8" : "#56b3e6") : "url(#we-gap-hatch)";
-      }
-    }
-    if (!path.dataset.weBound) {
-      path.dataset.weBound = "1";
-      path.addEventListener("mousemove", ev => {
-        const cur = weByIso.get(iso) || [];
-        if (!cur.length || !tip) return;
-        const rect = wrap.getBoundingClientRect();
-        tip.replaceChildren();
-        tip.append(node("strong", cname));
-        const mediaSummary = [...new Set(cur.map(m => m.medium_label))].join(" · ");
-        const pages = cur.reduce((a, m) => a + (m.pages || 0), 0);
-        tip.append(node("div", `${mediaSummary} · ${pages ? number(pages) + " pages" : "Open gap"}`, "we-tip-meta"));
-        tip.append(node("div", `Strata: ${cur.map(m => `${m.id} (${m.medium_label})`).join(", ")}`, "we-tip-meta"));
-        const bestC = cur.filter(m => m.best_cloud).sort((a, b) => b.best_cloud.nes - a.best_cloud.nes)[0];
-        const bestL = cur.filter(m => m.best_local).sort((a, b) => b.best_local.nes - a.best_local.nes)[0];
-        if (bestC) tip.append(node("div", `Cloud: ${bestC.best_cloud.nes.toFixed(1)}% (${bestC.best_cloud.reader})`));
-        if (bestL) tip.append(node("div", `Local/open: ${bestL.best_local.nes.toFixed(1)}% (${bestL.best_local.reader})`));
-        if (!bestC && !bestL) tip.append(node("div", pages ? "Awaiting OCR scores" : "Awaiting a page sample"));
-        tip.hidden = false;
-        const x = Math.min(rect.width - 290, Math.max(8, ev.clientX - rect.left + 14));
-        const y = Math.min(rect.height - 110, Math.max(8, ev.clientY - rect.top + 14));
-        tip.style.left = x + "px";
-        tip.style.top = y + "px";
-      });
-      path.addEventListener("mouseleave", () => { if (tip) tip.hidden = true; });
-      path.addEventListener("click", () => {
-        if (!(weByIso.get(iso) || []).length) return;
-        weCountry = weCountry === iso ? null : iso;
-        weCountryName = weCountry ? cname : null;
-        weSelected = null;
-        renderWorldEra();
-      });
-    }
+  // Filter extension coverage & extension scores tables to the selected stratum when active
+  if (corpus.extension_coverage?.length) {
+    const covRows = weSelected ? corpus.extension_coverage.filter(r => r.stratum === weSelected) : corpus.extension_coverage;
+    showTable("extension-coverage-table", [
+      ["Stratum", row => row.stratum], ["Language", row => row.language], ["Script", row => row.script],
+      ["Period", row => row.era], ["Document type", row => row.kind], ["Pages", row => number(row.pages), true],
+    ], covRows, {label: "Public OCR extension coverage"});
+    get("extension-coverage").hidden = !covRows.length;
+  }
+  if (corpus.extension_scores?.length) {
+    const scoreRows = weSelected ? corpus.extension_scores.filter(r => r.stratum === weSelected) : corpus.extension_scores;
+    showTable("extension-scores-table", [
+      ["Stratum", row => row.stratum], ["Reader", row => row.reader], ["Setting", row => row.setting],
+      ["Pages with text", row => `${number(row.with_text)} of ${number(row.pages)}`, true],
+      ["NES", row => `${(100 * row.nes).toFixed(2)}%`, true],
+      ["Characters read", row => `${number(row.chars_read)} of ${number(row.truth_chars)}`, true],
+      ["Search terms found", row => row.terms ? `${number(row.terms_found)} of ${number(row.terms)}` : "—", true],
+    ], scoreRows, {label: "Public OCR extension scores"});
+    get("extension-scores").hidden = !scoreRows.length;
+  }
+  // Highlight matching card in the 15-collection inventory
+  for (const card of document.querySelectorAll(".collection[data-stratum]")) {
+    const sid = card.dataset.stratum;
+    card.classList.toggle("is-hit", Boolean(weSelected && sid === weSelected));
+    card.classList.toggle("is-dim", Boolean(weSelected && sid !== weSelected));
   }
 }
+
 function renderWorldEra() {
   if (!worldEra) return;
   renderWorldMap();
+  syncCollectionTablesWithSelection();
   const eraSel = get("world-era-era-filter");
   if (eraSel && eraSel.options.length === 1) {
     for (const era of worldEra.eras || []) {
@@ -1303,7 +1283,6 @@ function renderWorldEra() {
   }
   const filtered = (worldEra.items || []).filter(item => {
     if (weSelected && item.id !== weSelected) return false;
-    if (weCountry && !(item.countries || []).includes(weCountry)) return false;
     if (weRegion !== "all" && item.region !== weRegion) return false;
     if (weEra !== "all" && item.era !== weEra) return false;
     if (weMedium !== "all" && item.medium !== weMedium) return false;
@@ -1315,17 +1294,16 @@ function renderWorldEra() {
   const countEl = get("world-era-count");
   if (countEl) {
     const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
-    const scope = weSelected ? ` · stratum ${weSelected}` : (weCountryName ? ` · country: ${weCountryName}` : "");
+    const scope = weSelected ? ` · filtered to ${weSelected}` : "";
     countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${scope}.`;
   }
   const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
   showTable("world-era-table", [
     ["Stratum", row => row.id],
     ["Medium", row => node("span", row.medium_label, "we-med " + row.medium)],
-    ["Region", row => row.region_label],
+    ["Provenance / locus", row => row.place],
     ["Script / language", row => `${row.script} (${row.languages})`],
     ["Era", row => row.period_detail],
-    ["Material detail", row => row.kind],
     ["Pages", row => row.pages ? number(row.pages) : "Open gap", true],
     ["Best cloud / frontier", row => fmtPick(row.best_cloud)],
     ["Best local / open", row => fmtPick(row.best_local)],
@@ -1344,24 +1322,20 @@ if (get("world-era-era-filter")) {
     get("world-era-era-filter").value = weEra;
     renderWorldEra();
   });
-  get("world-era-reset").addEventListener("click", () => {
-    weRegion = "all"; weEra = "all"; weMedium = "all"; weStatus = "all"; weSelected = null; weCountry = null; weCountryName = null;
+  const resetAll = () => {
+    weRegion = "all"; weEra = "all"; weMedium = "all"; weStatus = "all"; weSelected = null;
     get("world-era-era-filter").value = "all";
     get("world-era-medium-filter").value = "all";
     get("world-era-status-filter").value = "all";
     renderWorldEra();
-  });
+  };
+  get("world-era-reset").addEventListener("click", resetAll);
+  get("we-clear-selection")?.addEventListener("click", () => { weSelected = null; renderWorldEra(); });
 }
 
 function redrawCharts() {
   renderWorldEra();
   drawPublicAccuracy();
-  drawNews();
-  drawLanguage();
-  drawPublishedSorting();
-  drawTeaching();
-  drawTunes();
-  drawDating("public-date-plot", hand.dating_public.rows, row => row.year);
 }
 
 const theme = get("theme");

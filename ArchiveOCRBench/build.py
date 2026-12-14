@@ -17,6 +17,7 @@ Add --check to fail instead of writing when either output is out of date.
 """
 import csv
 import json
+import math
 import random
 import re
 import sys
@@ -158,6 +159,8 @@ OUT_PUBLIC_PAGE = HERE / "public" / "index.html"
 PUBLIC_TEMPLATE = HERE / "public" / "template.html"
 OUT_PUBLIC_GLOBAL = HERE / "public" / "global.html"
 PUBLIC_GLOBAL_TEMPLATE = HERE / "public" / "global-template.html"
+OUT_PUBLIC_APPENDIX = HERE / "public" / "appendix.html"
+PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
 
 
 def table_after(md, heading, nth=0):
@@ -2116,7 +2119,7 @@ def build_world_era(built: dict) -> dict:
         {"id": "pre1500", "label": "Pre-1500 (Medieval)"},
         {"id": "1500_1750", "label": "1500–1750 (Early Modern)"},
         {"id": "1750_1900", "label": "1750–1900 (18th–19th c.)"},
-        {"id": "1900_1999", "label": "1900–1999 (20th c.)"},
+        {"id": "1900_present", "label": "1900–Present (20th–21st c.)"},
     ]
     region_labels = {r["id"]: r["label"] for r in regions}
     era_labels = {e["id"]: e["label"] for e in eras}
@@ -2126,7 +2129,7 @@ def build_world_era(built: dict) -> dict:
     catalogue = {
         "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
         "L2": ("west_europe_americas", "1750_1900", "1700–1850", "Latin", "English", "Handwritten manuscripts", "frozen_895", ""),
-        "L3": ("west_europe_americas", "1900_1999", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
+        "L3": ("west_europe_americas", "1900_present", "1900–1960", "Latin", "English", "Typescripts & telegrams", "frozen_895", ""),
         "L4": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English / European", "Ledgers, forms & tables", "frozen_895", "Flat-text NES does not score table cell alignment."),
         "L5": ("west_europe_americas", "pre1500", "1217–1500", "Latin", "Dutch & Romance", "Medieval archival hands", "frozen_895", ""),
         "L6": ("west_europe_americas", "1500_1750", "1500–1900", "Latin (Kurrent)", "German", "Kurrent & secretary hands", "frozen_895", ""),
@@ -2137,14 +2140,14 @@ def build_world_era(built: dict) -> dict:
         "N2": ("central_eastern_europe", "1500_1750", "Early 1700s", "Cyrillic", "Russian", "Handwritten manuscripts", "frozen_895", ""),
         "N3": ("central_eastern_europe", "1500_1750", "c. 1500", "Greek", "Greek", "Minuscule handwriting", "frozen_895", ""),
         "N4": ("mena", "pre1500", "1207–1482", "Hebrew", "Hebrew", "Medieval book hands", "frozen_895", "Reference omits marginalia and vowel points; second score without marks is fairer."),
-        "N5": ("east_asia", "1900_1999", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
+        "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
         "E1": ("west_europe_americas", "1500_1750", "1623", "Latin", "English", "Early Modern letterpress (long s)", "extension", ""),
         "E2": ("west_europe_americas", "1750_1900", "1792–1818", "Latin", "English", "18th–19th c. letterpress books", "extension", ""),
-        "E3": ("west_europe_americas", "1900_1999", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
+        "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
         "E4": ("west_europe_americas", "1750_1900", "1789–1904", "Latin", "French & Italian", "Printed pamphlets, journals & novels", "extension", ""),
         "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", ""),
-        "E6": ("mena", "1900_1999", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
+        "E6": ("mena", "1900_present", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
         "E7": ("central_eastern_europe", "1750_1900", "1893–1908", "Cyrillic", "Russian", "Pre-reform printed books & pamphlets", "extension", ""),
         "E8": ("central_eastern_europe", "1750_1900", "1899–1927", "Greek", "Greek", "Polytonic printed books", "extension", ""),
         "E9": ("mena", "1750_1900", "1820–1926", "Hebrew", "Hebrew", "Printed books (1–2 columns)", "extension", ""),
@@ -2153,9 +2156,9 @@ def build_world_era(built: dict) -> dict:
         "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
         "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
         "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
-        "N10": ("south_asia", "1900_1999", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
+        "N10": ("south_asia", "1900_present", "Around 1900", "Arabic (Nastaliq)", "Urdu", "Printed pamphlet & fiction", "extension", "Two editions with proofread Urdu Wikisource references."),
         "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
-        "N12": ("se_asia_other", "1900_1999", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
+        "N12": ("se_asia_other", "1900_present", "1925 and 1930", "Latin (Quốc ngữ)", "Vietnamese", "Printed novels", "extension", "Two editions with proofread Vietnamese Wikisource references. All 40 leaves appear in VietAge-OCR, including 34 in its training split."),
         "N13": ("mena", "1500_1750", "16th century", "Syriac", "Classical Syriac", "Handwritten manuscript (ÖNB Cod. Syr. 1)", "extension", "Single-manuscript sample; vowel dots omitted in reference."),
     }
 
@@ -2255,6 +2258,53 @@ def build_world_era(built: dict) -> dict:
         "N13": ["SY", "IQ", "TR", "LB"],
     }
 
+    def proj_ne(lon: float, lat: float) -> tuple[float, float]:
+        """Natural Earth projection onto the 960x440 world-map.svg viewBox (Antarctica omitted)."""
+        phi = math.radians(lat)
+        lam = math.radians(lon)
+        phi2 = phi * phi
+        phi4 = phi2 * phi2
+        px = lam * (0.8707 - 0.131979 * phi2 - 0.013791 * phi4 + 0.003971 * phi4 * phi2 - 0.001529 * phi4 * phi4)
+        py = phi * (1.007226 + 0.015085 * phi2 - 0.044475 * phi4 + 0.028874 * phi4 * phi2 - 0.005916 * phi4 * phi4)
+        return round(480.0 + px * 172.0, 2), round(248.0 - py * 172.0, 2)
+
+    # Historical provenance / linguistic loci (lon, lat, label) for WALS/Glottolog-style point markers.
+    stratum_locus = {
+        "L1": (-71.1, 42.4, "New England & Britain (letters & diaries)"),
+        "L2": (-1.3, 51.8, "England (18th–19th c. manuscripts)"),
+        "L3": (-77.0, 38.9, "United States (20th c. typescripts)"),
+        "L4": (-87.6, 41.9, "North America & Europe (ledgers & forms)"),
+        "L5": (3.2, 46.8, "Western Europe (Dutch & Romance medieval hands)"),
+        "L6": (10.5, 50.1, "German-speaking lands (Kurrent)"),
+        "L7": (8.2, 47.4, "Upper Rhine / Alpine charters (pre-1600)"),
+        "L8": (8.7, 50.9, "Central Europe (early print & Fraktur)"),
+        "L9": (-74.0, 40.7, "United States (microfilm newspapers)"),
+        "N1": (31.2, 30.0, "Cairo & Levant (Arabic manuscripts)"),
+        "N2": (37.6, 55.8, "Moscow (early 1700s Cyrillic)"),
+        "N3": (24.5, 36.4, "Aegean / Byzantine sphere (Greek minuscule)"),
+        "N4": (35.2, 31.8, "Mediterranean & Ashkenaz (medieval Hebrew)"),
+        "N5": (116.4, 39.9, "China (modern printed books)"),
+        "N6": (80.9, 26.8, "Lucknow (Naval Kishore Press, Devanagari)"),
+        "E1": (-0.1, 51.5, "London (1623 First Folio)"),
+        "E2": (-2.6, 51.5, "Britain (1792–1818 letterpress)"),
+        "E3": (-73.9, 41.3, "United States (1934–1979 archival typescripts)"),
+        "E4": (5.4, 45.2, "France & Northern Italy (1789–1904 print)"),
+        "E5": (13.4, 52.5, "Berlin / Leipzig (Antiqua print)"),
+        "E6": (35.5, 33.9, "Beirut & Cairo (early 20th c. Arabic print)"),
+        "E7": (30.3, 59.9, "St. Petersburg (pre-reform Russian print)"),
+        "E8": (23.7, 38.0, "Athens (polytonic Greek print)"),
+        "E9": (25.3, 54.7, "Vilna & Eastern Europe (Hebrew print)"),
+        "E10": (118.8, 32.1, "Jiangnan / Nanjing (Qing vertical woodblocks)"),
+        "L10": (21.0, 52.2, "Warsaw & Kraków (Polish print)"),
+        "N7": (139.7, 35.7, "Tokyo (Meiji vertical Japanese print)"),
+        "N8": (51.4, 35.7, "Tehran & Tabriz (Qajar Persian)"),
+        "N9": (127.0, 37.6, "Seoul (historical Korean print)"),
+        "N10": (74.3, 31.5, "Lahore & Delhi (Urdu Nastaliq)"),
+        "N11": (88.4, 22.6, "Kolkata & South Asia (Bengali print)"),
+        "N12": (103.5, 16.0, "Mainland Southeast Asia (Thai & Vietnamese)"),
+        "N13": (41.2, 37.3, "Upper Mesopotamia / Tur Abdin (16th c. Syriac)"),
+    }
+
     # Document medium taxonomy so every map view and table distinguishes handwriting, print, newspapers, typescripts, and ledgers.
     media = [
         {"id": "handwriting", "label": "Handwriting"},
@@ -2314,6 +2364,8 @@ def build_world_era(built: dict) -> dict:
         else:
             status, verdict = "frozen_unscored", "frozen_unscored"
 
+        lon, lat, place = stratum_locus.get(sid, (0.0, 20.0, region_labels[region]))
+        mx, my = proj_ne(lon, lat)
         items.append({
             "id": sid,
             "corpus": corpus,
@@ -2330,6 +2382,11 @@ def build_world_era(built: dict) -> dict:
             "medium_label": medium_labels[stratum_medium.get(sid, "print")],
             "pages": pages,
             "countries": stratum_countries.get(sid, []),
+            "place": place,
+            "lon": lon,
+            "lat": lat,
+            "x": mx,
+            "y": my,
             "best_cloud": best_cloud,
             "best_local": best_local,
             "cloud_local_gap": gap,
@@ -2736,9 +2793,10 @@ def main():
     public_payload = public_export.build_public_payload(built)
     public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
     public_global = public_export.render_public_page(PUBLIC_GLOBAL_TEMPLATE.read_text(), public_payload)
+    public_appendix = public_export.render_public_page(PUBLIC_APPENDIX_TEMPLATE.read_text(), public_payload)
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,
                OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page,
-               OUT_PUBLIC_GLOBAL: public_global}
+               OUT_PUBLIC_GLOBAL: public_global, OUT_PUBLIC_APPENDIX: public_appendix}
 
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if check:

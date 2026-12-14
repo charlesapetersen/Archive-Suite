@@ -54928,8 +54928,8 @@
      "label": "1750\u20131900 (18th\u201319th c.)"
     },
     {
-     "id": "1900_1999",
-     "label": "1900\u20131999 (20th c.)"
+     "id": "1900_present",
+     "label": "1900\u2013Present (20th\u201321st c.)"
     }
    ],
    "media": [
@@ -54976,6 +54976,11 @@
       "US",
       "CA"
      ],
+     "place": "New England & Britain (letters & diaries)",
+     "lon": -71.1,
+     "lat": 42.4,
+     "x": 310.36,
+     "y": 119.91,
      "best_cloud": {
       "nes": 93.65,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55008,6 +55013,11 @@
       "IE",
       "US"
      ],
+     "place": "England (18th\u201319th c. manuscripts)",
+     "lon": -1.3,
+     "lat": 51.8,
+     "x": 477.05,
+     "y": 92.04,
      "best_cloud": {
       "nes": 81.56,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55026,8 +55036,8 @@
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "1900\u20131960",
      "script": "Latin",
      "languages": "English",
@@ -55040,6 +55050,11 @@
       "GB",
       "CA"
      ],
+     "place": "United States (20th c. typescripts)",
+     "lon": -77.0,
+     "lat": 38.9,
+     "x": 293.4,
+     "y": 130.37,
      "best_cloud": {
       "nes": 95.79,
       "reader": "Gemini 3.7 Flash"
@@ -55074,6 +55089,11 @@
       "DE",
       "FR"
      ],
+     "place": "North America & Europe (ledgers & forms)",
+     "lon": -87.6,
+     "lat": 41.9,
+     "x": 270.5,
+     "y": 121.4,
      "best_cloud": {
       "nes": 85.85,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55109,6 +55129,11 @@
       "PT",
       "IT"
      ],
+     "place": "Western Europe (Dutch & Romance medieval hands)",
+     "lon": 3.2,
+     "lat": 46.8,
+     "x": 487.47,
+     "y": 106.82,
      "best_cloud": {
       "nes": 67.6,
       "reader": "GPT-6.2 Sol (low)"
@@ -55141,6 +55166,11 @@
       "AT",
       "CH"
      ],
+     "place": "German-speaking lands (Kurrent)",
+     "lon": 10.5,
+     "lat": 50.1,
+     "x": 504.05,
+     "y": 97.05,
      "best_cloud": {
       "nes": 91.42,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55180,6 +55210,11 @@
       "ES",
       "PT"
      ],
+     "place": "Upper Rhine / Alpine charters (pre-1600)",
+     "lon": 8.2,
+     "lat": 47.4,
+     "x": 499.07,
+     "y": 105.04,
      "best_cloud": {
       "nes": 61.98,
       "reader": "GPT-6.2 Sol (low)"
@@ -55215,6 +55250,11 @@
       "FR",
       "NL"
      ],
+     "place": "Central Europe (early print & Fraktur)",
+     "lon": 8.7,
+     "lat": 50.9,
+     "x": 499.83,
+     "y": 94.69,
      "best_cloud": {
       "nes": 93.49,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55247,6 +55287,11 @@
       "GB",
       "CA"
      ],
+     "place": "United States (microfilm newspapers)",
+     "lon": -74.0,
+     "lat": 40.7,
+     "x": 302.06,
+     "y": 124.98,
      "best_cloud": {
       "nes": 96.81,
       "reader": "Gemini 3.7 Flash"
@@ -55285,6 +55330,11 @@
       "TN",
       "DZ"
      ],
+     "place": "Cairo & Levant (Arabic manuscripts)",
+     "lon": 31.2,
+     "lat": 30.0,
+     "x": 558.07,
+     "y": 157.17,
      "best_cloud": {
       "nes": 85.97,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55317,6 +55367,11 @@
       "UA",
       "BY"
      ],
+     "place": "Moscow (early 1700s Cyrillic)",
+     "lon": 37.6,
+     "lat": 55.8,
+     "x": 562.99,
+     "y": 80.26,
      "best_cloud": {
       "nes": 24.58,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55348,6 +55403,11 @@
       "GR",
       "CY"
      ],
+     "place": "Aegean / Byzantine sphere (Greek minuscule)",
+     "lon": 24.5,
+     "lat": 36.4,
+     "x": 539.97,
+     "y": 137.87,
      "best_cloud": {
       "nes": 90.57,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55379,6 +55439,11 @@
       "IL",
       "PS"
      ],
+     "place": "Mediterranean & Ashkenaz (medieval Hebrew)",
+     "lon": 35.2,
+     "lat": 31.8,
+     "x": 567.58,
+     "y": 151.73,
      "best_cloud": {
       "nes": 67.99,
       "reader": "GPT-6.2 Sol (low)"
@@ -55397,8 +55462,8 @@
      "status": "scored",
      "region": "east_asia",
      "region_label": "East Asia",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "Modern (36/40)",
      "script": "Chinese",
      "languages": "Chinese",
@@ -55410,6 +55475,11 @@
       "CN",
       "TW"
      ],
+     "place": "China (modern printed books)",
+     "lon": 116.4,
+     "lat": 39.9,
+     "x": 760.88,
+     "y": 127.38,
      "best_cloud": {
       "nes": 88.08,
       "reader": "GPT-6.2 Sol (low)"
@@ -55441,6 +55511,11 @@
       "IN",
       "NP"
      ],
+     "place": "Lucknow (Naval Kishore Press, Devanagari)",
+     "lon": 80.9,
+     "lat": 26.8,
+     "x": 684.29,
+     "y": 166.85,
      "best_cloud": {
       "nes": 69.65,
       "reader": "Gemini 4 Hydrogen (low)"
@@ -55471,6 +55546,11 @@
      "countries": [
       "GB"
      ],
+     "place": "London (1623 First Folio)",
+     "lon": -0.1,
+     "lat": 51.5,
+     "x": 479.77,
+     "y": 92.92,
      "best_cloud": {
       "nes": 99.54,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55502,6 +55582,11 @@
       "GB",
       "US"
      ],
+     "place": "Britain (1792\u20131818 letterpress)",
+     "lon": -2.6,
+     "lat": 51.5,
+     "x": 474.1,
+     "y": 92.92,
      "best_cloud": {
       "nes": 98.14,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55520,8 +55605,8 @@
      "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "1934\u20131979",
      "script": "Latin",
      "languages": "English",
@@ -55532,6 +55617,11 @@
      "countries": [
       "US"
      ],
+     "place": "United States (1934\u20131979 archival typescripts)",
+     "lon": -73.9,
+     "lat": 41.3,
+     "x": 302.78,
+     "y": 123.19,
      "best_cloud": {
       "nes": 95.53,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55560,6 +55650,11 @@
       "FR",
       "IT"
      ],
+     "place": "France & Northern Italy (1789\u20131904 print)",
+     "lon": 5.4,
+     "lat": 45.2,
+     "x": 492.71,
+     "y": 111.57,
      "best_cloud": {
       "nes": 98.38,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55589,6 +55684,11 @@
       "AT",
       "CH"
      ],
+     "place": "Berlin / Leipzig (Antiqua print)",
+     "lon": 13.4,
+     "lat": 52.5,
+     "x": 510.24,
+     "y": 89.97,
      "best_cloud": {
       "nes": 99.41,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55604,8 +55704,8 @@
      "status": "scored",
      "region": "mena",
      "region_label": "Middle East & North Africa",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "1915\u20131926",
      "script": "Arabic",
      "languages": "Arabic",
@@ -55621,6 +55721,11 @@
       "MA",
       "TN"
      ],
+     "place": "Beirut & Cairo (early 20th c. Arabic print)",
+     "lon": 35.5,
+     "lat": 33.9,
+     "x": 567.7,
+     "y": 145.4,
      "best_cloud": {
       "nes": 95.13,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55653,6 +55758,11 @@
       "UA",
       "BY"
      ],
+     "place": "St. Petersburg (pre-reform Russian print)",
+     "lon": 30.3,
+     "lat": 59.9,
+     "x": 544.85,
+     "y": 68.21,
      "best_cloud": {
       "nes": 97.34,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55681,6 +55791,11 @@
       "GR",
       "CY"
      ],
+     "place": "Athens (polytonic Greek print)",
+     "lon": 23.7,
+     "lat": 38.0,
+     "x": 537.65,
+     "y": 133.07,
      "best_cloud": {
       "nes": 97.33,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55711,6 +55826,11 @@
       "PL",
       "DE"
      ],
+     "place": "Vilna & Eastern Europe (Hebrew print)",
+     "lon": 25.3,
+     "lat": 54.7,
+     "x": 536.27,
+     "y": 83.5,
      "best_cloud": {
       "nes": 97.35,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55738,6 +55858,11 @@
      "countries": [
       "CN"
      ],
+     "place": "Jiangnan / Nanjing (Qing vertical woodblocks)",
+     "lon": 118.8,
+     "lat": 32.1,
+     "x": 775.3,
+     "y": 150.83,
      "best_cloud": {
       "nes": 83.03,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55765,6 +55890,11 @@
      "countries": [
       "PL"
      ],
+     "place": "Warsaw & Krak\u00f3w (Polish print)",
+     "lon": 21.0,
+     "lat": 52.2,
+     "x": 527.48,
+     "y": 90.86,
      "best_cloud": {
       "nes": 97.73,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55792,6 +55922,11 @@
      "countries": [
       "JP"
      ],
+     "place": "Tokyo (Meiji vertical Japanese print)",
+     "lon": 139.7,
+     "lat": 35.7,
+     "x": 822.87,
+     "y": 139.98,
      "best_cloud": {
       "nes": 84.16,
       "reader": "Claude Sonnet 5.5 (subscription, claude -p)"
@@ -55822,6 +55957,11 @@
      "countries": [
       "IR"
      ],
+     "place": "Tehran & Tabriz (Qajar Persian)",
+     "lon": 51.4,
+     "lat": 35.7,
+     "x": 606.15,
+     "y": 139.98,
      "best_cloud": {
       "nes": 87.32,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55850,6 +55990,11 @@
       "KR",
       "KP"
      ],
+     "place": "Seoul (historical Korean print)",
+     "lon": 127.0,
+     "lat": 37.6,
+     "x": 789.41,
+     "y": 134.27,
      "best_cloud": {
       "nes": 74.77,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55865,8 +56010,8 @@
      "status": "scored",
      "region": "south_asia",
      "region_label": "South Asia",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "Around 1900",
      "script": "Arabic (Nastaliq)",
      "languages": "Urdu",
@@ -55878,6 +56023,11 @@
       "PK",
       "IN"
      ],
+     "place": "Lahore & Delhi (Urdu Nastaliq)",
+     "lon": 74.3,
+     "lat": 31.5,
+     "x": 665.05,
+     "y": 152.64,
      "best_cloud": {
       "nes": 89.55,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55907,6 +56057,11 @@
       "IN",
       "LK"
      ],
+     "place": "Kolkata & South Asia (Bengali print)",
+     "lon": 88.4,
+     "lat": 22.6,
+     "x": 705.53,
+     "y": 179.57,
      "best_cloud": {
       "nes": 97.75,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55922,8 +56077,8 @@
      "status": "scored",
      "region": "se_asia_other",
      "region_label": "Southeast Asia & Other",
-     "era": "1900_1999",
-     "era_label": "1900\u20131999 (20th c.)",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
      "period_detail": "1925 and 1930",
      "script": "Latin (Qu\u1ed1c ng\u1eef)",
      "languages": "Vietnamese",
@@ -55934,6 +56089,11 @@
      "countries": [
       "VN"
      ],
+     "place": "Mainland Southeast Asia (Thai & Vietnamese)",
+     "lon": 103.5,
+     "lat": 16.0,
+     "x": 747.31,
+     "y": 199.58,
      "best_cloud": {
       "nes": 98.55,
       "reader": "GPT-6.2 Sol (Codex subscription)"
@@ -55964,6 +56124,11 @@
       "TR",
       "LB"
      ],
+     "place": "Upper Mesopotamia / Tur Abdin (16th c. Syriac)",
+     "lon": 41.2,
+     "lat": 37.3,
+     "x": 580.5,
+     "y": 135.17,
      "best_cloud": {
       "nes": 16.58,
       "reader": "GPT-6.2 Sol (Codex subscription)"

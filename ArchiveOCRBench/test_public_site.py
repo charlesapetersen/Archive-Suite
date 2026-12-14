@@ -62,6 +62,9 @@ class PublicPageTests(unittest.TestCase):
         cls.global_html = (HERE / "public" / "global.html").read_text()
         cls.global_parsed = PublicHTML(cls.global_html)
         cls.global_public = json.loads("".join(cls.global_parsed.json_chunks))
+        cls.appendix_html = (HERE / "public" / "appendix.html").read_text()
+        cls.appendix_parsed = PublicHTML(cls.appendix_html)
+        cls.appendix_public = json.loads("".join(cls.appendix_parsed.json_chunks))
         cls.internal = json.loads((HERE / "data" / "panel-data.json").read_text())
 
     def test_build_check(self):
@@ -76,9 +79,12 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(self.public, public_export.build_public_payload(self.internal))
         self.assertEqual(self.parsed.external_assets, [])
         self.assertEqual(self.global_parsed.external_assets, [])
+        self.assertEqual(self.appendix_parsed.external_assets, [])
         self.assertEqual(self.global_public, self.public)
+        self.assertEqual(self.appendix_public, self.public)
         self.assertIn("Chart.js v4.4.1", self.html)
         self.assertIn("Chart.js v4.4.1", self.global_html)
+        self.assertIn("Chart.js v4.4.1", self.appendix_html)
         self.assertEqual(self.html.count("data:font/woff2;base64,"), 3)
         for family in ("Bitter", '"Source Sans 3"', '"JetBrains Mono"'):
             self.assertIn(f'@font-face {{ font-family: {family}; src: url("data:font/woff2;base64,', self.html)
@@ -177,9 +183,10 @@ class PublicPageTests(unittest.TestCase):
                 self.assertFalse(row["price_estimated"])
 
     def test_benchmark_panes_have_separate_named_tabs_and_shared_methods(self):
-        # Two separate scholarly companion pages: Study I (index.html) and Study II (global.html), zero KPI sales cards.
+        # Three scholarly companion pages: Study I (index.html), Study II (global.html), and Appendix (appendix.html).
         for label, html, parsed in (("index.html", self.html, self.parsed),
-                                    ("global.html", self.global_html, self.global_parsed)):
+                                    ("global.html", self.global_html, self.global_parsed),
+                                    ("appendix.html", self.appendix_html, self.appendix_parsed)):
             with self.subTest(page=label):
                 self.assertNotIn('class="kpis"', html)
                 self.assertNotIn("renderKPIs", html)
@@ -187,12 +194,16 @@ class PublicPageTests(unittest.TestCase):
                 self.assertIn("Methodology &amp; Honest Limitations", html)
                 self.assertNotRegex(html, r"Strict NES|Answered-only NES|Cluster-only weights")
         self.assertIn('href="global.html"', self.html)
+        self.assertIn('href="appendix.html"', self.html)
         self.assertIn('href="index.html"', self.global_html)
+        self.assertIn('href="appendix.html"', self.global_html)
+        self.assertIn('href="index.html"', self.appendix_html)
+        self.assertIn('href="global.html"', self.appendix_html)
         self.assertNotIn("checked", self.parsed.by_id["show-lower"][1])
         world_era = self.global_public["public_corpus"]["world_era"]
         self.assertIsNotNone(world_era)
         self.assertGreaterEqual(len(world_era["regions"]), 5)
-        self.assertEqual(len(world_era["eras"]), 4)
+        self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreater(world_era["summary"]["extension_pages"], 0)
@@ -202,9 +213,10 @@ class PublicPageTests(unittest.TestCase):
         )
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
         self.assertIn("we-era-slider", self.global_parsed.by_id)
+        self.assertIn("we-zoom-bar", self.global_parsed.by_id)
         self.assertIn("world-era-medium-filter", self.global_parsed.by_id)
         self.assertIn("we-world-svg", self.global_html)
-        self.assertTrue(any(row.get("countries") for row in world_era["items"]))
+        self.assertTrue(all(row.get("x") is not None and row.get("y") is not None and row.get("place") for row in world_era["items"]))
         self.assertTrue(all(row.get("medium") and row.get("medium_label") for row in world_era["items"]))
 
     def test_new_model_flows_through_without_allowlist(self):
@@ -291,7 +303,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row["parse_failures"] < row["documents"] for row in dating))
 
     def test_no_private_labels_wave_tags_or_images_in_html(self):
-        for label, html in (("index.html", self.html), ("global.html", self.global_html)):
+        for label, html in (("index.html", self.html), ("global.html", self.global_html), ("appendix.html", self.appendix_html)):
             for marker in PRIVATE_MARKERS:
                 with self.subTest(page=label, marker=marker):
                     self.assertNotIn(marker, html.casefold())
