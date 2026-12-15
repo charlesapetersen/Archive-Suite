@@ -289,10 +289,10 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-N39_PROMPT = """Transcribe this full page from the 1911 Tagalog edition of Ang Filibusterismo.
-Read the body in printed order and keep chapter headings. Omit running titles and page numbers.
-Preserve the historical spelling, accents, punctuation, and tildes in forms such as ng̃ and mg̃a.
-Join words split by typographic hyphenation across lines within the page. Preserve true hyphens.
+N39_PROMPT = """Transcribe the body of this historical Tagalog print page in reading order.
+Include section headings and inset quotations. Omit folio numbers, printer signatures, footnotes
+and their callouts, and decorative rules. Preserve the printed spelling, case, punctuation and
+diacritics. Join words split by line wrapping within the page and keep fragments at page edges.
 Use [illegible] for unreadable words. Do not translate, modernize, or add Markdown or commentary.
 
 Answer in exactly this form:
@@ -362,7 +362,7 @@ SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
             'N36': 'Gothic manuscript main column prompt, low effort',
             'N37': 'Balinese palm-leaf body text prompt, low effort',
             'N38': 'Sinhala legislative page prompt, low effort',
-            'N39': 'Historical Tagalog body text prompt, low effort',
+            'N39': 'Historical Tagalog civic history prompt, low effort',
             'N40': 'Maghrebi Arabic main column prompt, low effort',
             'N45': 'Wolof Ajami manuscript prompt, low effort'}
 ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')

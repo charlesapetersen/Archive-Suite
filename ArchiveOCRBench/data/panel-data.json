@@ -40532,8 +40532,8 @@
     "stratum": "N39",
     "language": "Tagalog",
     "script": "Latn",
-    "era": "Early 20th century (1911)",
-    "kind": "Printed novel",
+    "era": "Early 20th century (1908)",
+    "kind": "Printed civic history",
     "pages": 40
    },
    {
@@ -41287,13 +41287,13 @@
    {
     "stratum": "N39",
     "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Historical Tagalog body text prompt, low effort",
+    "setting": "Historical Tagalog civic history prompt, low effort",
     "pages": 40,
     "with_text": 40,
-    "nes": 0.9954342862734237,
-    "word_f1": 0.9859935640691946,
-    "chars_read": 69159,
-    "truth_chars": 81854,
+    "nes": 0.9773425059253095,
+    "word_f1": 0.875891915279763,
+    "chars_read": 44438,
+    "truth_chars": 52525,
     "terms_found": 0,
     "terms": 0
    },
@@ -74165,10 +74165,10 @@
      "region_label": "Southeast Asia & Other",
      "era": "1900_present",
      "era_label": "1900\u2013Present (20th\u201321st c.)",
-     "period_detail": "1911",
+     "period_detail": "1908",
      "script": "Latin (historical Tagalog orthography)",
      "languages": "Tagalog",
-     "kind": "Printed novel",
+     "kind": "Printed civic history",
      "medium": "print",
      "medium_label": "Print",
      "pages": 40,
@@ -74177,13 +74177,13 @@
      ],
      "place": "Manila, Philippines",
      "place_precision": "provenance",
-     "place_basis": "The 1911 title page names I. R. Morales at Liwasang Miranda, Quiapo, Manila. Duke University Libraries' scan and Project Gutenberg ebook 47629 preserve the imprint. GeoNames 1701668 supplies the Manila coordinates.",
+     "place_basis": "Sofronio G. Calder\u00f3n\u2019s 1908 title page names El Renacimiento at Gunao 26, Quiapo, Manila. The American Philosophical Society Library copy preserves the imprint. GeoNames 1701668 supplies the Manila coordinates.",
      "lon": 120.9822,
      "lat": 14.6042,
      "x": 793.09,
      "y": 203.81,
      "best_cloud": {
-      "nes": 99.54,
+      "nes": 97.73,
       "reader": "GPT-6.2 Sol (Codex subscription)",
       "scope": "stratum",
       "parent_stratum": null
@@ -74193,7 +74193,7 @@
      "score_details": {
       "cloud": [
        {
-        "nes": 99.54,
+        "nes": 97.73,
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
@@ -74204,331 +74204,331 @@
      "parent_stratum": null,
      "cloud_local_gap": null,
      "verdict": "awaiting_local",
-     "note": "Forty full scans from the first Tagalog edition of Ang Filibusterismo, printed in Manila. The proofread references keep historical spelling, including accented vowels and tildes on consonants.",
+     "note": "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calder\u00f3n\u2019s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics.",
      "source_links": [
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n17"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n9"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_12"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/9062"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n32"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n10"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_27"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/9066"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n40"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n11"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_35"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7457"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n51"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n14"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_46"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7469"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n60"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n16"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_55"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7472"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n70"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n17"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_65"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7476"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n79"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n18"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_74"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7478"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n86"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n19"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_81"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7480"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n93"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n20"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_88"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7482"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n100"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n21"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_95"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7484"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n109"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n23"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_104"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7981"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n115"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n24"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_110"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7984"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n125"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n27"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_120"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/9064"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n137"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n28"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_132"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7987"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n143"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n29"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_138"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8016"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n149"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n30"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_144"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/21734"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n156"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n32"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_151"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8059"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n168"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n33"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_163"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8063"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n182"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n34"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_177"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8065"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n191"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n35"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_186"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8067"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n199"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n36"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_194"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8037"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n206"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n38"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_201"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8061"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n213"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n39"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_208"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8053"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n220"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n40"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_215"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8051"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n232"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n42"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_227"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8055"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n242"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n43"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_237"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8047"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n250"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n44"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_245"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8043"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n258"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n45"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_253"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8041"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n267"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n46"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_262"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8039"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n274"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n52"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_269"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7989"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n284"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n53"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_279"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7991"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n292"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n54"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_287"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7994"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n303"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n55"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_298"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/7996"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n309"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n59"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_304"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8002"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n315"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n60"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_310"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8004"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n323"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n64"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_318"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8010"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n333"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n65"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_328"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8012"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n339"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n66"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_334"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8014"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n349"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n67"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_344"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8018"
       },
       {
        "label": "Original archive / source \u2197",
-       "url": "https://archive.org/details/angfilibusterism00riza/page/n357"
+       "url": "https://archive.org/details/aqj7886.0001.001.umich.edu/page/n68"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://www.gutenberg.org/files/47629/47629-h/47629-h.htm#Pahina_352"
+       "url": "https://tl.wikisource.org/wiki/Special:PermanentLink/8022"
       }
      ],
      "licences": [
-      "Public domain in the U.S. (1911 edition); Project Gutenberg #47629, transcription by Marie Bartolo."
+      "Public-domain 1908 print and scan. Wikisource contributor text under CC BY-SA 4.0."
      ],
      "has_sample": false,
      "sample_url": null,

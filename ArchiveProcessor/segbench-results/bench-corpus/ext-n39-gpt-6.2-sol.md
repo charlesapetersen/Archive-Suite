@@ -1,40 +1,47 @@
-# GPT-6.2 Sol on historical Tagalog print
+# GPT-6.2 Sol on 1908 Tagalog civic history
 
-Measured 2026-12-14 on 40 pages from the 1911 Manila edition of
-*Ang Filibusterismo*. Exact GPT-6.2 Sol at low effort returned text on
-**40/40** pages. Mean normalized edit similarity (NES) was **99.54%**
-(95% page-bootstrap interval 99.44%–99.63%). Mean word F1 was
-**98.60%** (98.28%–98.87%).
+Measured 2026-12-14 on 40 pages of Sofronio G. Calderón’s
+*Pagkatuklas sa ating lupain* (El Renacimiento, Manila, 1908).
+Exact `gpt-6.2-sol` at low effort returned text on **40/40** pages.
+Mean normalized edit similarity (NES) was **97.73%** (97.44%–98.03%
+95% page-bootstrap interval). Mean word F1 was **87.59%** (85.92%–89.29%).
 
 ## Measurement card
 
-- **Truth.** Marie Bartolo’s Project Gutenberg transcription identifies
-  Duke University Libraries’ scans as its source and preserves the
-  printed folio breaks. All 40 folio numbers were verified on the scans.
-  The references keep the historical spelling and diacritics, use the
-  editor’s punctuation and omit running titles and folios.
-  [Rights and reconstruction](README.md#n39--tagalog-literary-print).
-- **Selection.** Forty evenly spaced full pages spanning printed pages
-  12–352, selected before OCR from 229 eligible anchors. The selection
-  excludes short pages, footnotes and pages with documented word corrections.
-- **Comparison.** One signed-in ChatGPT subscription response per page
+- **Truth.** Tagalog Wikisource provides 35 proofread and five validated
+  references paired to the American Philosophical Society Library scan.
+  Scoring includes the body, section headings and inset quotations.
+  It omits folios, footnotes, their callouts and printer signatures.
+  All 40 full pages were visually checked. The PDF’s older OCR layer
+  corroborated the page pairings at 94.26%–99.37% normalized character
+  agreement. The proofread public text serves as the reference, with
+  remaining transcription and scan imperfections contributing to the score.
+  [Rights and reconstruction](README.md#n39--tagalog-civic-history).
+- **Selection.** Forty full pages from printed folios 3–62. The frozen
+  draw covers Calderón’s original historical prose on geography, voyages
+  and early encounters. It omits the chapters on the first Mass and
+  conversion and leaves with weak pairing evidence. The 40 novel pages
+  previously under N39 have been retired.
+  [Replacement record](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n39-tagalog-civic-history-replacement--2026-12-14).
+- **Comparison.** One signed-in ChatGPT subscription reading per page
   with exact `gpt-6.2-sol` at low effort. The extension-v1 scorer weights
-  pages equally. NES measures character-sequence agreement and word F1
-  measures word overlap. All 40 replies used the historical tilde-g form.
-  The replies contained 1,493 tilde-g occurrences compared with 1,519
-  in the references. The model supplied zero illegibility markers.
-- **Noise.** The intervals come from 10,000 page resamples with
-  replacement and seed 0. They describe variation across pages of this
-  edition. Two offline scoring passes produced byte-identical JSON.
-- **Scope.** These results cover prose in one edition with mostly
-  single-column body text. The pinned CHURRO-DS audit found zero
-  confirmed overlaps across 99,491 metadata and image-byte records and
-  2,340 decoded development and test images. The model’s training
-  exposure to this public novel or its transcription is unknown.
-  [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n39-tagalog-literary-print-freeze--2026-12-14).
+  pages equally. NES measures character sequence agreement. Word F1
+  measures the overlap of word counts.
+  [Aggregate and page scores](ext-n39-gpt-6.2-sol.json).
+- **Noise.** The intervals use 10,000 page resamples with replacement
+  and seed 0. They describe page variation within this edition.
+  Two offline scoring passes produced byte-identical JSON.
+- **Scope.** This score covers one Manila imprint of historical Tagalog
+  letterpress. The CHURRO-DS check covered 99,491 metadata records,
+  40,098 distinct normalized text windows of 64 characters, 7,959,280
+  rendered-PNG and native-image byte comparisons, and 93,600 decoded
+  development and test comparisons. Zero overlaps were confirmed.
+  Public facsimiles and references leave Sol’s training exposure unknown.
+  [Pinned audit](n39-calderon-churro-audit.json) ·
+  [CHURRO-DS release](https://huggingface.co/datasets/stanford-oval/churro-dataset/tree/cbeaba69179d5de122fbbc9e97b2a7d97942f688).
 
-The median request took 15.4 seconds. The 40 calls completed in about
-three minutes with up to four in flight, totalling 10.2 request-minutes
-and 29,837 output tokens. The run spent $0 in API charges and used zero
-Gemini or Claude calls, Colab compute units and Mac-heavy-lock
-acquisitions. [Aggregate and per-page scores](ext-n39-gpt-6.2-sol.json).
+The median request took 9.5 seconds. The 40 reads totalled
+6.5 request-minutes and 18,785 output
+tokens, with up to four calls in flight. API spend was $0. Gemini and
+Claude calls, Colab calls and compute units, and Mac-heavy-lock
+acquisitions were zero.

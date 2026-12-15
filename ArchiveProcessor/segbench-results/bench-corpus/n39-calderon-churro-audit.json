@@ -1,0 +1,79 @@
+{
+  "stratum": "N39",
+  "date": "2026-12-14",
+  "source": "Pagkatuklas sa ating lupain, El Renacimiento, Manila, 1908",
+  "source_pdf_sha256": "02c2ab4868694dcedf1464e94415e2344249dacf5306a133b7cc9e851bb50253",
+  "replacement_rows_sha256": "523a6a3ad11ea17497a3ac93a32d8fc2e4a2294b24068d1cdd3536d40f0d82f3",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "release_tree_sha256": "d3910db6865a001c20f9e595903796d0fed049f3093c713d95f96a1822fbd09f",
+  "shards": 107,
+  "held_out_shards_independently_verified": 6,
+  "local": {
+    "baseline_rows": 895,
+    "extension_rows_before": 2240,
+    "distinct_new_page_ids": 40,
+    "unique_image_and_truth_pairs": 40,
+    "benchmark_image_overlaps": 0,
+    "benchmark_truth_overlaps": 0,
+    "benchmark_work_overlaps": 0,
+    "pdf_ocr_pairing_normalized_agreement_range": [
+      0.942623,
+      0.993711
+    ],
+    "full_scans_visually_checked": 40,
+    "reconstruction_digest_matches": 80
+  },
+  "metadata": {
+    "records_by_split": {
+      "dev": 1170,
+      "test": 1170,
+      "train": 97151
+    },
+    "sources": 155,
+    "distinct_reference_windows": 40098,
+    "anchor_characters": 64,
+    "identifier_hits": 0,
+    "exact_anchor_hits": 0,
+    "tagalog_or_filipino_labels": 0
+  },
+  "exact": {
+    "embedded_image_records": 99491,
+    "input_hashes": 80,
+    "comparisons": 7959280,
+    "exact_byte_matches": 0
+  },
+  "perceptual": {
+    "held_out_images": 2340,
+    "held_out_comparisons": 93600,
+    "held_out_confirmed": 0,
+    "within_draw_comparisons": 780,
+    "within_draw_confirmed": 0,
+    "visual_review": [
+      {
+        "page": "calderon-p013",
+        "churro_example": "impact/00465438",
+        "dhash64": 6,
+        "dhash256": 114,
+        "interior_correlation": 0.2694,
+        "disposition": "English prose leaf with a running title and different type block"
+      },
+      {
+        "page": "calderon-p004",
+        "churro_example": "fondue-chapbooks/Moreno_305_3",
+        "dhash64": 5,
+        "dhash256": 111,
+        "interior_correlation": 0.3228,
+        "disposition": "Spanish verse in two columns"
+      },
+      {
+        "page": "calderon-p004",
+        "churro_example": "fondue-chapbooks/Moreno_279_3",
+        "dhash64": 6,
+        "dhash256": 103,
+        "interior_correlation": 0.3026,
+        "disposition": "Spanish verse in two columns"
+      }
+    ]
+  },
+  "scope": "Training, development and test metadata, normalized text and image bytes. Decoded-image comparison on development and test only."
+}

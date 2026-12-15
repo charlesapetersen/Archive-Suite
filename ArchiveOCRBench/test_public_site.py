@@ -671,10 +671,11 @@ class PublicPageTests(unittest.TestCase):
                                 if row["stratum"] == "N39")
         self.assertEqual((tagalog_coverage["language"], tagalog_coverage["script"], tagalog_coverage["pages"]),
                          ("Tagalog", "Latin", 40))
+        self.assertEqual(tagalog_coverage["kind"], "Printed civic history")
         tagalog_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
                              if row["stratum"] == "N39" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((tagalog_score["pages"], tagalog_score["with_text"], tagalog_score["setting"]),
-                         (40, 40, "Historical Tagalog body text prompt, low effort"))
+                         (40, 40, "Historical Tagalog civic history prompt, low effort"))
         self.assertEqual(tagalog["best_cloud"]["nes"], round(100 * tagalog_score["nes"], 2))
         maghrebi = next(row for row in world_era["items"] if row["id"] == "N40")
         self.assertEqual((maghrebi["pages"], maghrebi["region"], maghrebi["era"], maghrebi["medium"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze the 1911 Tagalog Filibusterismo draw from the Duke scans and Gutenberg text."""
+"""Reconstruct the 40 Tagalog civic-history pages from the pinned facsimile and revisions."""
 from argparse import ArgumentParser
 from hashlib import file_digest, sha256
 import json
@@ -7,100 +7,127 @@ from pathlib import Path
 import re
 import subprocess
 import unicodedata
-from xml.etree import ElementTree
+from urllib.parse import quote, urlencode
 
-from bs4 import BeautifulSoup
 from PIL import Image
 
 
-ITEM = 'https://archive.org/details/angfilibusterism00riza'
-REFERENCE = 'https://www.gutenberg.org/files/47629/47629-h/47629-h.htm'
-SOURCE = 'duke-filibusterismo-1911'
-FILES = {
-    'fili.pdf': 'deee85b798cab7b35834ceb3a3c6335019feac5b92ae63b10b8372d9fdbcfcd7',
-    'fili-scandata.xml': '8a6725c0264dfbba5004f9855ba17eb6de00d642d09d405961f3f677d7d97251',
-    'fili.html': 'b355470d47a8cdce120b2ea06c98d50ad6e53c80cee6420b4199131885717dc2',
-}
-MARKER = re.compile(r'<a class="pagenum" name="Pahina_(\d+)" id="Pahina_\1">\[\1\]</a>')
-PAGE_COUNT = 40
+ARCHIVE_ITEM_ID = 'aqj7886.0001.001.umich.edu'
+TITLE = f'Pagkatuklas sa ating lupain (microform) (IA {ARCHIVE_ITEM_ID}).pdf'
+PDF_URL = ('https://upload.wikimedia.org/wikipedia/commons/'
+           '9/94/' + quote(TITLE.replace(' ', '_')))
+PDF_SHA256 = '02c2ab4868694dcedf1464e94415e2344249dacf5306a133b7cc9e851bb50253'
+ITEM = f'https://archive.org/details/{ARCHIVE_ITEM_ID}'
+SOURCE = 'aps-calderon-pagkatuklas-1908'
+COUNT = 40
+PAGE_NAME = f'Pahina:{TITLE}/'
 
 
-def eligible_pages(html):
-    corrections = html.rsplit('<ul class="tnlist">', 1)[1].split('</ul>', 1)[0]
-    altered = {int(number) for number in re.findall(r'href="#Pahina_(\d+)"', corrections)}
-    segments = MARKER.split(html)
-    for index in range(1, len(segments) - 2, 2):
-        page, fragment, following = int(segments[index]), segments[index + 1], int(segments[index + 2])
-        if not 8 <= page < 357 or following != page + 1 or page in altered:
-            continue
-        if 'class="footnote"' in fragment or 'href="#Talababa-' in fragment:
-            continue
-        # Separate block elements and line breaks while preserving inline spelling.
-        fragment = re.sub(r'</(?:p|h2|blockquote)>|<br\s*/?>', '\n', fragment)
-        reference = BeautifulSoup(fragment, 'html.parser').get_text()
-        reference = unicodedata.normalize('NFC', ' '.join(reference.split()))
-        if len(reference) >= 1000:
-            yield page, reference
+def reference(content):
+    """Extract body and section headings, preserving the page's historical spelling."""
+    text = re.sub(r'<noinclude>.*?</noinclude>', '', content, flags=re.S).strip()
+    text = re.sub(r'^\{\{(?:c|center)\|(?:[—―– -]*\d+[—―– -]*|\{\{larger\|\d+\}\})\}\}', '', text)
+    text = re.sub(r'(?m)^:+\s*[—―– -]*\d+[—―– -]*$', '', text)
+    if '<small>' in text:
+        text = re.sub(r'<small>.*?</small>|\(\d\)(?=[\s:;,.]|$)', '', text, flags=re.S)
+    omitted = re.compile(r'\{\{(?:rule|custom rule)(?:\|[^{}]*)?\}\}|^\s*_{3,}\s*$', re.I | re.M)
+    text = omitted.sub('', text)
+    formatting = re.compile(r'\{\{(?:c|center|ppoem|block left|[x-]*larger)\|([^{}]*)\}\}', re.I)
+    while formatting.search(text):
+        text = formatting.sub(r'\1', text)
+    text = re.sub(r'</?big>|<br\s*/?>', '\n', text, flags=re.I)
+    text = re.sub(r"'{2,3}", '', text)
+    text = re.sub(r'(?m)^:+ *', '', text)
+    text = re.sub(r'(?<=\w)-[^\S\n]*\n(?=\w)', '', text)
+    if re.search(r'[{}<>\[\]]', text):
+        raise ValueError('Unrecognized markup in the proofread reference')
+    return unicodedata.normalize('NFC', ' '.join(text.split()))
 
 
-def freeze(source, stage):
-    for filename, expected in FILES.items():
-        with (source / filename).open('rb') as stream:
-            if file_digest(stream, 'sha256').hexdigest() != expected:
-                raise ValueError(f'{filename} differs from the pinned SHA-256')
+def fetch_revisions(ids):
+    query = urlencode(dict(action='query', prop='revisions', rvprop='ids|content',
+                           rvslots='main', formatversion=2, format='json',
+                           revids='|'.join(str(revision) for revision in ids)))
+    url = f'https://tl.wikisource.org/w/api.php?{query}'
+    data = subprocess.check_output(['curl', '-fsSL', '--max-time', '60', url])
+    return json.loads(data)['query']['pages']
 
-    scans = ElementTree.parse(source / 'fili-scandata.xml').findall('.//page')
-    scans = [scan for scan in scans if scan.findtext('addToAccessFormats') == 'true']
-    if len(scans) != 370:
-        raise ValueError('Expected 370 access scans')
-    by_number = {int(number): (index, int(scan.attrib['leafNum']))
-                 for index, scan in enumerate(scans, 1) if (number := scan.findtext('pageNumber'))
-                 and number.isdecimal()}
-    eligible = list(eligible_pages((source / 'fili.html').read_text(encoding='utf-8')))
-    if len(eligible) < PAGE_COUNT or len({page for page, _ in eligible}) != len(eligible):
-        raise ValueError('Incomplete or repeated proofread page references')
 
+def freeze(pdf, revisions, stage, expected=None):
+    with pdf.open('rb') as stream:
+        if file_digest(stream, 'sha256').hexdigest() != PDF_SHA256:
+            raise ValueError('The PDF differs from the pinned scan')
+    if len(revisions) != COUNT:
+        raise ValueError(f'Expected {COUNT} selected page revisions')
     pages = stage / 'pages'
     pages.mkdir(parents=True, exist_ok=True)
     rows = []
-    for offset in range(PAGE_COUNT):
-        page, reference = eligible[(2 * offset + 1) * len(eligible) // (2 * PAGE_COUNT)]
-        pdf_page, leaf = by_number[page]
-        page_id = f'p{page:03d}'
+    for item in sorted(revisions, key=lambda page: int(page['title'].removeprefix(PAGE_NAME))):
+        page = int(item['title'].removeprefix(PAGE_NAME))
+        revision, = item['revisions']
+        content = revision['slots']['main']['content']
+        proofread = re.search(r'<pagequality level="([34])"', content)
+        if not proofread:
+            raise ValueError(f'Revision {revision["revid"]} is neither proofread nor validated')
+        body = reference(content)
+        if len(body) < 500:
+            raise ValueError(f'Unexpectedly short body text at PDF page {page}')
+
+        folio = page - 7
+        page_id = f'calderon-p{folio:03d}'
         stem = pages / f'{SOURCE}__{page_id}'
-        subprocess.run(['pdftoppm', '-f', str(pdf_page), '-l', str(pdf_page), '-singlefile',
-                        '-scale-to', '1800', '-png', str(source / 'fili.pdf'), str(stem)], check=True)
+        subprocess.run(['pdftoppm', '-f', str(page), '-l', str(page), '-singlefile',
+                        '-scale-to', '1800', '-png', str(pdf), str(stem)], check=True)
         image = stem.with_suffix('.png')
         with Image.open(image) as scan:
             width, height = scan.size
             if scan.format != 'PNG' or not width < height == 1800:
-                raise ValueError(f'Expected a portrait PNG for printed page {page}')
+                raise ValueError(f'Expected a full portrait PNG at PDF page {page}')
             scan.verify()
-        truth = (reference + '\n').encode('utf-8')
+        truth = (body + '\n').encode('utf-8')
         stem.with_suffix('.txt').write_bytes(truth)
-        rows.append(dict(stratum='N39', source=SOURCE, page_id=page_id, source_page=pdf_page,
-                         printed_page=page, source_leaf=leaf, source_pdf_sha256=FILES['fili.pdf'],
-                         source_scandata_sha256=FILES['fili-scandata.xml'],
-                         reference_html_sha256=FILES['fili.html'],
-                         collection='Ang Filibusterismo, Duke University Libraries',
-                         language='Tagalog', script='Latn', era='Early 20th century (1911)',
-                         kind='Printed novel', item_url=f'{ITEM}/page/n{pdf_page - 1}',
-                         image_url=f'https://archive.org/download/angfilibusterism00riza/angfilibusterism00riza.pdf#page={pdf_page}',
-                         reference_url=f'{REFERENCE}#Pahina_{page}',
-                         licence='Public domain in the U.S. (1911 edition); Project Gutenberg #47629, transcription by Marie Bartolo.',
-                         convention='Full scan. Score the published body text and chapter headings, retaining historical spelling and diacritics. Omit running titles and folios.',
-                         contamination='Public-domain novel and public transcription; see the N39 CHURRO-DS audit.',
-                         publish_image=False, licence_permits_images=True, width=width, height=height,
-                         image_sha256=sha256(image.read_bytes()).hexdigest(), truth_sha256=sha256(truth).hexdigest(),
-                         truth_chars=len(reference)))
+        rows.append(dict(
+            stratum='N39', source=SOURCE, page_id=page_id, source_page=page, printed_page=folio,
+            source_pdf_sha256=PDF_SHA256, reference_revision=revision['revid'],
+            reference_wikitext_sha256=sha256(content.encode('utf-8')).hexdigest(),
+            reference_quality=int(proofread[1]),
+            collection='Pagkatuklas sa ating lupain, American Philosophical Society Library',
+            language='Tagalog', script='Latn', era='Early 20th century (1908)',
+            kind='Printed civic history', item_url=f'{ITEM}/page/n{page - 1}',
+            edition_url=ITEM, image_url=f'{PDF_URL}#page={page}',
+            reference_url=f'https://tl.wikisource.org/wiki/Special:PermanentLink/{revision["revid"]}',
+            publication_city='Manila', publication_country='Philippines',
+            licence='Public-domain 1908 print and scan. Wikisource contributor text under CC BY-SA 4.0.',
+            convention='Full scan. Score body and section headings. Omit folios, printer signatures, '
+                       'footnotes and their callouts. Keep original spelling and diacritics.',
+            contamination='Online facsimile and proofread reference. See the N39 replacement audit.',
+            publish_image=False, licence_permits_images=True, width=width, height=height,
+            image_sha256=sha256(image.read_bytes()).hexdigest(), truth_sha256=sha256(truth).hexdigest(),
+            truth_chars=len(body)))
+    if len({row['page_id'] for row in rows}) != COUNT:
+        raise ValueError('Repeated source page')
+    if expected is not None and rows != expected:
+        raise ValueError('Reconstructed pairs differ from the frozen manifest')
     (stage / 'source-pairs.jsonl').write_text(''.join(
         json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in rows), encoding='utf-8')
-    print(f'{len(rows)} pages frozen from {len(eligible)} eligible references')
+    return rows
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('manifest', type=Path, help='Frozen extension manifest with the N39 revision pins.')
+    parser.add_argument('stage', type=Path, help='Scratch directory for the PDF and rendered pairs.')
+    args = parser.parse_args()
+    args.stage.mkdir(parents=True, exist_ok=True)
+    expected = [row for line in args.manifest.read_text(encoding='utf-8').splitlines()
+                if (row := json.loads(line))['stratum'] == 'N39']
+    pdf = args.stage / 'history.pdf'
+    if not pdf.exists():
+        subprocess.run(['curl', '-fsSL', '--max-time', '60', PDF_URL, '-o', str(pdf)], check=True)
+    revisions = fetch_revisions([row['reference_revision'] for row in expected])
+    size = len(freeze(pdf, revisions, args.stage, expected))
+    print(f'{size} N39 pairs reproduced')
 
 
 if __name__ == '__main__':
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument('source', type=Path, help='Directory containing the three pinned source files.')
-    parser.add_argument('stage', type=Path, help='Output directory for the frozen pairs.')
-    args = parser.parse_args()
-    freeze(args.source, args.stage)
+    main()
