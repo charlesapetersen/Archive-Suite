@@ -18,12 +18,16 @@ import ProcessorCore
 @MainActor
 enum RunQuitResumeContract {
     nonisolated static let envKey = "RUN_QUIT_RESUME_TEST"
+    nonisolated static var isWindowlessLaunch: Bool {
+        ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1"
+            && ProcessInfo.processInfo.environment[envKey] == "1"
+    }
     private static var didRun = false
 
     static func runIfRequested() {
-        guard !didRun, ProcessInfo.processInfo.environment[envKey] == "1" else { return }
+        guard !didRun, isWindowlessLaunch else { return }
         didRun = true
-        Task { await run() }
+        Task { finish(await run()) }
     }
 
     /// Holds every request until released, and counts them.
@@ -39,13 +43,15 @@ enum RunQuitResumeContract {
 
     private final class QuitCount { var value = 0 }
 
-    static func run() async {
+    private static func run() async -> [String] {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("APRunQuitResume-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: root) }
         var results: [String] = []
         func check(_ name: String, _ condition: Bool, _ detail: String = "") {
-            results.append("\(condition ? "PASS" : "FAIL"): \(name)\(condition || detail.isEmpty ? "" : " — \(detail)")")
+            let line = "\(condition ? "PASS" : "FAIL"): \(name)\(condition || detail.isEmpty ? "" : " — \(detail)")"
+            results.append(line)
+            NSLog("RUN_QUIT_RESUME %@", line)
         }
 
         let stateRoot = root.appendingPathComponent("state", isDirectory: true)
@@ -55,8 +61,7 @@ enum RunQuitResumeContract {
         defer { for (key, value) in saved { if let value { setenv(key, value, 1) } else { unsetenv(key) } } }
         let manifest = OCRProcessor.pendingRunURL
         guard manifest.deletingLastPathComponent().standardizedFileURL == stateRoot.standardizedFileURL else {
-            finish(["FAIL: the resume journal is redirected into scratch — \(manifest.path)"])
-            return
+            return ["FAIL: the resume journal is redirected into scratch — \(manifest.path)"]
         }
         try? fm.createDirectory(at: stateRoot, withIntermediateDirectories: true)
 
@@ -65,8 +70,7 @@ enum RunQuitResumeContract {
         try? fm.createDirectory(at: output, withIntermediateDirectories: true)
         let pages = (1...8).map { input.appendingPathComponent(String(format: "p%02d.jpg", $0)) }
         guard pages.dropLast().allSatisfy({ makeJPEG($0, shade: 0.1 * Double(pages.firstIndex(of: $0)! + 1)) }) else {
-            finish(["FAIL: fixture JPEGs could not be created"])
-            return
+            return ["FAIL: fixture JPEGs could not be created"]
         }
 
         let gate = Gate()
@@ -88,17 +92,17 @@ enum RunQuitResumeContract {
             OCRProcessor.quitApproved = false
         }
         guard NetworkSession.testTransportIsActive else {
-            finish(["FAIL: the injected transport is active — stopping before any request"])
-            return
+            return ["FAIL: the injected transport is active — stopping before any request"]
         }
 
-        // The run as it was interrupted: six pages, none read, no tagging, rotation off, two workers.
+        // The run as it was interrupted: eight pages, none read, no tagging or dating, two workers.
         let model = LLMModel.geminiModels[0]
         let suite = "APRunQuitResume-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defer { defaults.removePersistentDomain(forName: suite) }
         var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
         config.ocrWorkerCount = 2
+        config.datingEnabled = false
         let builder = OCRProcessor()
         builder.taggingMode = .none
         builder.rotationMode = .off
@@ -112,8 +116,7 @@ enum RunQuitResumeContract {
             localAgent: nil, runtimeConfig: runtime)
         run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(run)
         guard OCRProcessor.pendingRunIsSelfConsistent(run), OCRProcessor._testWritePendingRun(run, to: manifest) else {
-            finish(["FAIL: the interrupted run's manifest is written and valid"])
-            return
+            return ["FAIL: the interrupted run's manifest is written and valid"]
         }
 
         // 1. A page gone since the run began: said before Resume, and sent nowhere.
@@ -155,7 +158,9 @@ enum RunQuitResumeContract {
         let requestsForMissing = await gate.count()
         check("a missing page fails before any request", missing.text == nil && missing.errorCode == "source_missing"
               && requestsForMissing == 0, "\(missing.errorCode ?? "nil"), \(requestsForMissing) requests")
-        guard makeJPEG(pages[pages.count - 1], shade: 0.9) else { finish(results + ["FAIL: the sixth page is put back"]); return }
+        guard makeJPEG(pages[pages.count - 1], shade: 0.9) else {
+            return results + ["FAIL: the missing page is put back"]
+        }
         check("with the page back the note is gone", OCRProcessor.pendingRunMissingNote(run).isEmpty)
 
         // 2. Quit while pages are being read.
@@ -347,7 +352,7 @@ enum RunQuitResumeContract {
         await unreadablePendingRunPreservedOnStart(root: root, gate: gate) { check($0, $1, $2) }
         await reviewStopConfirmationMatchesRecovery(root: root, gate: gate) { check($0, $1, $2) }
         await batchSubmissionWaits(root: root, quits: quits) { check($0, $1, $2) }
-        finish(results)
+        return results
     }
 
     /// W49.proc-s278-verify (S-278): `ReviewStopButton` must match the run's actual recovery state.
@@ -513,6 +518,8 @@ enum RunQuitResumeContract {
         defer { defaults.removePersistentDomain(forName: suite) }
         var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
         config.ocrWorkerCount = 1
+        // A saved run can request date review even with tagging off. This control must read and file unattended.
+        config.datingEnabled = false
         config.pageReaders = PageReaderPlan(pages: [
             PageReaderPlan.key(p1): PageReaderPlan.Entry(
                 kind: PageKind(kind: .clippings, confidence: 0.91, source: .classifier, readingKind: .printed),
