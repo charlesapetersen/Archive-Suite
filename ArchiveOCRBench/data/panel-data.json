@@ -40265,6 +40265,14 @@
     "pages": 40
    },
    {
+    "stratum": "L19",
+    "language": "English",
+    "script": "Latn",
+    "era": "19th century (1870)",
+    "kind": "Handwritten field diary",
+    "pages": 40
+   },
+   {
     "stratum": "L21",
     "language": "English",
     "script": "Latin",
@@ -40909,6 +40917,19 @@
     "word_f1": 0.5773945863225614,
     "chars_read": 531623,
     "truth_chars": 835661,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "L19",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Handwritten diary overtext prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.655359834236396,
+    "word_f1": 0.7142570668748842,
+    "chars_read": 24952,
+    "truth_chars": 33671,
     "terms_found": 0,
     "terms": 0
    },
@@ -57216,6 +57237,10 @@
      "label": "West Africa"
     },
     {
+     "id": "central_africa",
+     "label": "Central Africa"
+    },
+    {
      "id": "east_africa",
      "label": "East Africa"
     },
@@ -67674,6 +67699,67 @@
      "sample_image_url": null
     },
     {
+     "id": "L19",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_africa",
+     "region_label": "Central Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1870",
+     "script": "Latin",
+     "languages": "English",
+     "kind": "Handwritten field diary",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "CD"
+     ],
+     "place": "Kabambare (Bambarre), DR Congo",
+     "place_precision": "regional_anchor",
+     "place_basis": "Livingstone Online identifies Bambarre as the place of composition for this fragment and equates it with Kabambare in Maniema. The pin uses the locality coordinates from GeoNames 215645.",
+     "lon": 27.7167,
+     "lat": -4.7,
+     "x": 552.37,
+     "y": 262.21,
+     "best_cloud": {
+      "nes": 65.54,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 65.54,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Forty pages of David Livingstone\u2019s field diary, written in Bambarre, now Kabambare. The Livingstone Online reference covers handwriting written over printed paper.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://livingstoneonline.org/in-his-own-words/catalogue?query=liv_000205"
+      }
+     ],
+     "licences": [
+      "Livingstone Online edition and flipbook downloads: CC BY-NC 3.0 Unported. Credit Livingstone Spectral Imaging Project Team and National Library of Scotland."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L21",
      "corpus": "extension",
      "status": "scored",
@@ -74569,15 +74655,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 74,
-    "captured_pages": 3090,
+    "captured_strata": 75,
+    "captured_pages": 3130,
     "frozen_pages": 895,
-    "extension_pages": 2200,
-    "total_pages": 3095,
+    "extension_pages": 2240,
+    "total_pages": 3135,
     "open_gaps": 0,
     "local_ready": 20,
     "cloud_leads": 12,
-    "both_struggle": 18,
+    "both_struggle": 19,
     "awaiting_local": 24
    }
   }

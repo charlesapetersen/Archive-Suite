@@ -34,6 +34,17 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+L19_PROMPT = """This is one full page from a historical handwritten field diary.
+Transcribe the handwriting across the page in reading order. Include the diary's Roman page
+heading, dates and legible manuscript additions. The underlying typeset book or newspaper is
+scrap paper. Omit its printed words, later foliation, crossed-out words and drawings. If a letter
+was retraced, read it once. Preserve original spelling, abbreviations and punctuation. Use
+[illegible] for unreadable handwriting. Do not translate, modernise, or summarize. Use no Markdown
+or commentary.
+
+Answer in exactly this form:
+TEXT:
+<the transcription>"""
 L21_PROMPT = """This is one full handwritten page from a historical Australian letterbook.
 Transcribe the handwriting on this page only. Include dates, headings, addresses, signatures,
 short legible crossed-out words, lists and marginal entries. Read the letters in order and keep
@@ -310,7 +321,7 @@ TABLE: no
 TEXT:
 <the transcription>"""
 PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'L11': L11_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
-           'L17': L17_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
+           'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
@@ -321,6 +332,7 @@ SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper
             'L14': 'Historical Hawaiian body text prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
+            'L19': 'Handwritten diary overtext prompt, low effort',
             'L21': 'Australian handwritten letterbook prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort',
@@ -347,7 +359,7 @@ def extension_pages(stratum, root=None):
     for row in corpus.read_jsonl(RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16',
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19',
                                   'N13', 'N14', 'N22', 'N27', 'N28', 'N36', 'N40') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
@@ -426,7 +438,12 @@ def report(rows, stratum, cache):
             raise SystemExit(f'Complete the {PAGE_COUNT}-page cache before publishing an aggregate.')
         reply = sol.saved_reply(dest, sol.fingerprint(prompt, job))
         receipts.append(reply)
-        text = (sol.gateway.G.parsed(reply) or {}).get('text') or ''
+        if stratum == 'L19':
+            # The diary prompt requests transcription only, without classification headers.
+            raw = (reply.get('raw') or '').strip()
+            text = raw.removeprefix('TEXT:').strip() if raw.startswith('TEXT:') else ''
+        else:
+            text = (sol.gateway.G.parsed(reply) or {}).get('text') or ''
         joined = ''.join(text.split())
         page = row['page_id']
         reference = truth.read_text()
@@ -470,7 +487,7 @@ if __name__ == '__main__':
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16',
-                                 'L10', 'L11', 'L13', 'L14', 'L15', 'L16', 'L17', 'L21', 'L27',
+                                 'L10', 'L11', 'L13', 'L14', 'L15', 'L16', 'L17', 'L19', 'L21', 'L27',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
                                  'N35', 'N36', 'N37', 'N38', 'N39', 'N40', 'N45'),

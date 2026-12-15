@@ -1854,3 +1854,42 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l21_hassall_letterbook.py \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l21-australian-letterbook-freeze--2026-12-14) ·
 [Measurement card](ext-l21-gpt-6.2-sol.md).
+
+### L19 — Bambarre field diary (1870)
+
+Forty handwritten pages from David Livingstone’s *1870 Field Diary*,
+written in Bambarre (Kabambare), in present-day Maniema, Democratic Republic
+of the Congo, 3–15 November 1870. The National Library of Scotland holds
+the manuscript (MS. 10703, fols. 3–23). Livingstone Online published a
+scholarly transcription and a flipbook of visible-light and raking-light
+images. The flipbook and edition materials use CC BY-NC 3.0 Unported.
+Livingstone Online lists the National Library of Scotland images under
+CC BY-NC-SA 2.5 Scotland. Credit the Livingstone Spectral Imaging Project
+Team and National Library of Scotland. [Catalogue](https://livingstoneonline.org/in-his-own-words/catalogue?query=liv_000205) ·
+[Edition and downloads](https://livingstoneonline.org/spectral-imaging/1870-edition-guide) ·
+[Credits and permissions](https://livingstoneonline.org/behind-the-scenes/credits-and-permissions).
+
+The draw includes 40 of the edition’s 42 pages (XXI–LXI), omitting LII
+because part of the diagram lacks a textual reference and LV [v.2] because
+the edition transcribes only a short passage on that page. The input is
+the full visible-light manuscript page. The first flipbook PDF stores two
+views of the same page in one JPEG. Retain the left, visible-light panel.
+The later JPEGs selected from the second PDF already contain one
+visible-light page. The references follow the TEI page breaks and retain
+the original readings and abbreviations. They omit editorial supplies,
+later hands, cancelled text, and double counting of letters traced over
+in a second ink. Only the handwriting is scored. The printed undertext
+remains visible as it does in the archive’s scans.
+
+To reconstruct the draw, download the edition’s
+[flipbook PDF archive](https://livingstoneonline.org/sites/default/files/shared/1870-Field-Diary-flipbook-PDF.zip)
+and the [complete TEI archive](https://livingstoneonline.org/sites/default/files/shared/Livingstone-Online-Complete-TEI-transcriptions.zip)
+to scratch. Extract `liv_000205_TEI.xml` into the scratch root. Extract
+`liv_000205_0001-0036_flipbook.pdf` and
+`liv_000205_0037-liv_000207_0006_flipbook.pdf`. Create `<scratch>/pdf-objects` and run
+`pdfimages -j <pdf> <scratch>/pdf-objects/<pdf-basename-without-extension>`
+on each PDF. With Pillow 13.0.0 installed, run
+`python3 ArchiveProcessor/scripts/segbench/corpus/l19_livingstone_diary.py <scratch> --manifest ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl`.
+The reconstructor checks the embedded JPEG, the page image and the TEI
+and reference text hashes. The committed manifest and score data carry
+no scans or transcript text.

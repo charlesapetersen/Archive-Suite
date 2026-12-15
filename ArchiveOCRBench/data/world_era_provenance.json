@@ -295,6 +295,13 @@
       "precision": "provenance",
       "basis": "The Imvo Zabantsundu masthead and the archive catalogue give King William’s Town, now Qonce, as the place of publication. Getty Thesaurus of Geographic Names record 1093231 supplies the city coordinates."
     },
+    "L19": {
+      "lon": 27.7167,
+      "lat": -4.7,
+      "place": "Kabambare (Bambarre), DR Congo",
+      "precision": "regional_anchor",
+      "basis": "Livingstone Online identifies Bambarre as the place of composition for this fragment and equates it with Kabambare in Maniema. The pin uses the locality coordinates from GeoNames 215645."
+    },
     "L21": {
       "lon": 151.00117,
       "lat": -33.81508,

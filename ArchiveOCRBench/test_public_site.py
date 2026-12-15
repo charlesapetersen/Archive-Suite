@@ -217,8 +217,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_080)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_970)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_240)
+        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 3_130)
         self.assertEqual(world_era["summary"]["total_pages"],
                          world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
         self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
@@ -367,6 +367,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((imvo_score["pages"], imvo_score["setting"]),
                          (40, "isiXhosa newspaper column prompt, low effort"))
         self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_score["nes"], 2))
+        bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
+        self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
+                          bambarre["countries"], bambarre["place_precision"]),
+                         (40, "central_africa", "1750_1900", "handwriting", ["CD"], "regional_anchor"))
+        self.assertEqual(bambarre["place"], "Kabambare (Bambarre), DR Congo")
+        bambarre_coverage, = (row for row in self.global_public["public_corpus"]["extension_coverage"]
+                              if row["stratum"] == "L19")
+        self.assertEqual((bambarre_coverage["language"], bambarre_coverage["script"],
+                          bambarre_coverage["pages"]), ("English", "Latin", 40))
+        bambarre_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                           if row["stratum"] == "L19")
+        self.assertEqual((bambarre_score["pages"], bambarre_score["with_text"], bambarre_score["setting"]),
+                         (40, 40, "Handwritten diary overtext prompt, low effort"))
+        self.assertEqual(bambarre["best_cloud"]["nes"], round(100 * bambarre_score["nes"], 2))
         hassall = next(row for row in world_era["items"] if row["id"] == "L21")
         self.assertEqual((hassall["pages"], hassall["corpus"], hassall["region"], hassall["era"],
                           hassall["medium"], hassall["countries"], hassall["place_precision"]),
