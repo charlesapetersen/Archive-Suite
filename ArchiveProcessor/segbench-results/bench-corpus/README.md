@@ -1979,3 +1979,36 @@ Running heads, folios and digitization marks are outside the scoring
 scope. An alignment check against the scan's text layer and a check
 of the printed folios verified the pairings. The proofread text is the
 reference. The public benchmark contains provenance, hashes and scores.
+
+### N48 — Wolof Ajami from Touba
+
+Forty pages of Wolof Ajami from five twentieth-century works. The
+handwritten sources document construction of Touba’s mosque and the
+city’s public works in the 1980s. The three printed speeches include
+the 1972 water-tower inauguration. Boston University’s NEH Ajami
+catalogue records Touba as the works’ provenance. The World/Eras entry
+uses the GeoNames city anchor. [NEH Ajami catalogue](https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/) ·
+[Mosque construction manuscript](https://searcharchives.bl.uk/catalog/040-002500976) ·
+[Public-works manuscript](https://searcharchives.bl.uk/catalog/040-002500992) ·
+[GeoNames](https://www.geonames.org/2244322/touba.html).
+
+Oreen Yousuf and colleagues deposited the paired PNGs and reviewed
+ALTO under CC BY 4.0. The NEH Ajami catalogue credits the underlying
+scans under CC BY-NC 4.0. Extract the five listed `Wolof/*/manual/`
+directories from the v2 deposit’s `Wolof.zip`. The manifest lists the
+exact archive members and records the SHA-256 of each original scan,
+ALTO file, benchmark JPEG and text reference. The converter
+checks the link and dimensions, then resizes the full page to a
+2,600-pixel maximum side with Pillow 13.0.0 and writes a JPEG at
+quality 95. The text preserves the reviewed Ajami body and skips
+standalone folio numbers. [Deposit and licence](https://zenodo.org/records/20392539) ·
+[Annotation protocol](https://aclanthology.org/2026.lrec-1.253/).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n48_wolof_touba.py \
+  /path/to/extracted-root /tmp/w52-n48-stage
+```
+
+GPT-6.2 Sol scoring is pending. The signed-in subscription reached the
+standing 75% weekly cutoff before any image was sent.
+[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n48-touba-wolof-ajami-freeze--2026-12-14).

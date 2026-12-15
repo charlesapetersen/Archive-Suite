@@ -40497,6 +40497,22 @@
     "pages": 40
    },
    {
+    "stratum": "N48",
+    "language": "Wolof",
+    "script": "Arab",
+    "era": "20th century",
+    "kind": "Handwritten historical poetry",
+    "pages": 28
+   },
+   {
+    "stratum": "N48",
+    "language": "Wolof",
+    "script": "Arab",
+    "era": "20th century",
+    "kind": "Printed speech",
+    "pages": 12
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -74005,14 +74021,83 @@
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
+    },
+    {
+     "id": "N48",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "west_africa",
+     "region_label": "West Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "20th century",
+     "script": "Arabic (Wolof Ajami)",
+     "languages": "Wolof",
+     "kind": "Handwritten poetry and printed speeches",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "SN"
+     ],
+     "place": "Touba, Senegal",
+     "place_precision": "regional_anchor",
+     "place_basis": "Boston University's NEH Ajami catalogue records Touba as the provenance of all five works. The British Library catalogues the mosque poem as EAP334/3/2 and the 1980s public-works poem as EAP334/7/1. GeoNames 2244322 supplies the city coordinates.",
+     "lon": -15.87532,
+     "lat": 14.86229,
+     "x": 438.93,
+     "y": 203.02,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty pages from Touba, Senegal, including accounts of the mosque construction and 1980s public works, and speeches from 1971\u201372. Specialists transcribed and independently reviewed the references.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/wolofalu-jumaa-ji/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/20392539"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/cantug-murid/"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/speech-1-tabaski-1972/"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/speech-2-korite-1971-1972/"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/ubbiteg-fooraas-bi/"
+      }
+     ],
+     "licences": [
+      "Reviewed ALTO from Yousuf et al., Ajami HTR v2 (CC BY 4.0). Boston University NEH Ajami source scans (CC BY-NC 4.0), used for research."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
     }
    ],
    "summary": {
-    "captured_strata": 68,
-    "captured_pages": 2890,
+    "captured_strata": 69,
+    "captured_pages": 2930,
     "frozen_pages": 895,
-    "extension_pages": 2000,
-    "total_pages": 2895,
+    "extension_pages": 2040,
+    "total_pages": 2935,
     "open_gaps": 7,
     "local_ready": 16,
     "cloud_leads": 9,

@@ -532,6 +532,13 @@
       "place": "Touba, Senegal",
       "precision": "regional_anchor",
       "basis": "The British Library catalogue of EAP334/14/1 records the Kayre family's home in Touba as the original's location. GeoNames 2244322 supplies the city coordinates."
+    },
+    "N48": {
+      "lon": -15.87532,
+      "lat": 14.86229,
+      "place": "Touba, Senegal",
+      "precision": "regional_anchor",
+      "basis": "Boston University's NEH Ajami catalogue records Touba as the provenance of all five works. The British Library catalogues the mosque poem as EAP334/3/2 and the 1980s public-works poem as EAP334/7/1. GeoNames 2244322 supplies the city coordinates."
     }
   }
 }
