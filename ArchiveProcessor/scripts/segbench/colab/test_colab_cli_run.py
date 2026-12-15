@@ -130,6 +130,94 @@ raise SystemExit(0)
         self.assertTrue(any(c.startswith("exec ") and "run_pack_remote.py" in c for c in calls), calls)
         self.assertIn("stop -s as-demo-pack", calls)
 
+    def test_run_settles_after_both_extracts_and_retries_only_the_runner(self) -> None:
+        args = colab_cli_run.build_parser().parse_args([
+            "run", "demo-pack", "--dest", str(self.dest), "--upload-results", "--no-download",
+        ])
+        events = []
+        prologue_error = "    os.chdir('/content')\nRuntimeError: Connection was lost.\n"
+
+        def run(cmd, **kwargs):
+            events.append(Path(cmd[-1]).name)
+            self.assertEqual(kwargs["timeout"], 9120)
+            self.assertTrue(kwargs["capture_stderr"])
+            fails = events.count("run_pack_remote.py") < 3
+            return subprocess.CompletedProcess(cmd, int(fails), stderr=prologue_error if fails else "")
+
+        with (
+            patch.object(colab_cli_run, "find_colab_bin", return_value="colab"),
+            patch.object(colab_cli_run, "colab_check", return_value=(True, "ready")),
+            patch.object(colab_cli_run, "start_session"),
+            patch.object(colab_cli_run, "upload_pack_to_session", side_effect=lambda *args: events.append("pack extracted")),
+            patch.object(colab_cli_run, "upload_results_to_session", side_effect=lambda *args: events.append("resume extracted")),
+            patch.object(colab_cli_run.time, "sleep", side_effect=events.append),
+            patch.object(colab_cli_run, "run_cmd", side_effect=run),
+            patch.object(colab_cli_run, "stop_session", side_effect=lambda *args, **kwargs: events.append("stop")),
+        ):
+            self.assertEqual(colab_cli_run.run_session(args), 0)
+
+        self.assertEqual(events, ["pack extracted", "resume extracted", 5, "run_pack_remote.py",
+                                  5, "run_pack_remote.py", 10, "run_pack_remote.py", "stop"])
+
+    def test_remote_startup_retry_limit_and_cutoff(self) -> None:
+        cmd = ["colab", "exec", "-f", "run_pack_remote.py"]
+        disconnect = "RuntimeError: Connection was lost.\n"
+        startup = "os.chdir('/content')\n" + disconnect
+        for stderr, elapsed, attempts in ((startup, 1, 3), (startup, 90, 1), (disconnect, 1, 1)):
+            with self.subTest(stderr=stderr, elapsed=elapsed):
+                failure = subprocess.CompletedProcess(cmd, 1, stderr=stderr)
+                times = [0, elapsed] * attempts
+                with (
+                    patch.object(colab_cli_run, "run_cmd", return_value=failure) as run,
+                    patch.object(colab_cli_run.time, "monotonic", side_effect=times),
+                    patch.object(colab_cli_run.time, "sleep") as sleep,
+                    self.assertRaises(subprocess.CalledProcessError),
+                ):
+                    colab_cli_run.run_remote_pack(cmd, timeout=300)
+                self.assertEqual(run.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
+
+    def test_teardown_calls_are_bounded_and_stop_after_timeout(self) -> None:
+        args = colab_cli_run.build_parser().parse_args([
+            "run", "demo-pack", "--dest", str(self.dest), "--no-upload",
+        ])
+        for stalled in ("tar", "download", "cleanup"):
+            with self.subTest(stalled=stalled):
+                calls = []
+
+                def run(cmd, *, timeout, **kwargs):
+                    phase = cmd[1]
+                    stdout = ""
+                    if phase == "exec" and Path(cmd[-1]).name == "step.py":
+                        if "RESULT_CHUNKS:" in Path(cmd[-1]).read_text():
+                            phase, stdout = "tar", "RESULT_CHUNKS:1\n"
+                        else:
+                            phase = "cleanup"
+                    if phase == "sessions":
+                        stdout = "No active sessions found"
+                    calls.append(phase)
+                    if phase in {"tar", "download", "cleanup"}:
+                        self.assertGreater(timeout, 0)
+                        self.assertLessEqual(timeout, 180)
+                    if phase == stalled:
+                        raise subprocess.TimeoutExpired(cmd, timeout)
+                    if phase == "download":
+                        Path(cmd[-1]).write_bytes(self.fake_results_tar.read_bytes())
+                    return subprocess.CompletedProcess(cmd, 0, stdout=stdout)
+
+                with (
+                    patch.object(colab_cli_run, "find_colab_bin", return_value="colab"),
+                    patch.object(colab_cli_run, "colab_check", return_value=(True, "ready")),
+                    patch.object(colab_cli_run.subprocess, "run", side_effect=run),
+                    patch.object(colab_cli_run.time, "sleep") as sleep,
+                    contextlib.redirect_stderr(io.StringIO()) as stderr,
+                ):
+                    self.assertEqual(colab_cli_run.run_session(args), 0)
+                sleep.assert_not_called()
+                phases = ["tar", "download", "cleanup"]
+                self.assertEqual(calls, ["new", "exec", *phases[:phases.index(stalled) + 1], "stop", "sessions"])
+                self.assertIn("timed out", stderr.getvalue())
+
     def test_captured_exec_failure_includes_redacted_output_tails(self) -> None:
         captured = subprocess.CalledProcessError(
             7, ["fake-colab", "exec"],

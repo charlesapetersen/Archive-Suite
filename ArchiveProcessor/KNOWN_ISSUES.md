@@ -58,6 +58,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - Pack and resume-results uploads keep their chunks until the archive is assembled. A failed extraction command retries once in the same runtime using the chunks, assembled archive, or completion record. Failing captured commands include bounded stdout and stderr tails with proxy tokens redacted. (accepted: fixed by the Colab extraction retry)
 
+## FIXED (2026-12-14) — Colab startup could disconnect after extraction and delay shutdown
+
+- After extracting the pack and any resume data, the CLI waits five seconds before submitting training. A connection loss in the CLI's working-directory setup within 90 seconds gets up to two retries in the same runtime. Each result packaging, chunk download and remote cleanup call has a wall-clock limit of at most three minutes. A timed-out call proceeds to runtime shutdown. (accepted: fixed by the Colab startup retry and teardown timeouts)
+
 ## FIXED (2026-12-13) — The capture soak targeted old phone app IDs
 
 - After the bundle ID rename, the Android soak still launched the legacy app on the emulator and the iPhone soak looked for the legacy app's data container. The Android runner now checks the APK package before launching the current app, and the iPhone runner reads the bundle ID from the installed build. [Verification record](../verification/evidence/capture/W50.rc3-capture-chaos-soak.md) (accepted: fixed by the W50.rc3-capture-chaos-soak replay)

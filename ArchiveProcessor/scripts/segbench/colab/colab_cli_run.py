@@ -56,13 +56,18 @@ SINGLE_SHAPE_GPUS = {"L4", "G4"}
 CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
 EXEC_UPLOAD_BYTES = 4 * 1024 * 1024  # Bound each base64-encoded kernel message.
 EXEC_ERROR_TAIL_CHARS = 4096  # Per output stream.
+UPLOAD_SETTLE_S = 5
+STARTUP_RETRY_WINDOW_S = 90
+RESULTS_CALL_TIMEOUT_S = 180
 PROXY_TOKEN = re.compile(r"(colab-runtime-proxy-token=)[^&\s]+")
 COMMAND_DEADLINE = ContextVar("command_deadline", default=None)
 
 
 @contextmanager
 def command_budget(seconds: int):
-    token = COMMAND_DEADLINE.set(time.monotonic() + seconds)
+    deadline = time.monotonic() + seconds
+    outer_deadline = COMMAND_DEADLINE.get()
+    token = COMMAND_DEADLINE.set(deadline if outer_deadline is None else min(deadline, outer_deadline))
     try:
         yield
     finally:
@@ -87,7 +92,10 @@ def sanitize_session(pack_name: str, prefix: str = "as") -> str:
     return f"{prefix}-{slug[:24] or 'pack'}"
 
 
-def run_cmd(cmd: list[str], *, check: bool = True, capture: bool = False, timeout: int | None = None) -> subprocess.CompletedProcess:
+def run_cmd(
+    cmd: list[str], *, check: bool = True, capture: bool = False, capture_stderr: bool = False,
+    timeout: int | None = None,
+) -> subprocess.CompletedProcess:
     deadline = COMMAND_DEADLINE.get()
     if deadline is not None:
         remaining = deadline - time.monotonic()
@@ -100,6 +108,7 @@ def run_cmd(cmd: list[str], *, check: bool = True, capture: bool = False, timeou
         check=check,
         text=True,
         capture_output=capture,
+        stderr=subprocess.PIPE if capture_stderr else None,
         timeout=timeout,
     )
 
@@ -161,6 +170,27 @@ def exec_code(
 
 
 DEFAULT_MAX_WALL_S = 9000  # 2.5 h bounded slice default (replaces unbounded --timeout 0)
+
+
+def run_remote_pack(cmd: list[str], *, timeout: int | None) -> None:
+    for delay in (5, 10, None):
+        started = time.monotonic()
+        proc = run_cmd(cmd, check=False, capture_stderr=True, timeout=timeout)
+        elapsed = time.monotonic() - started
+        stderr = proc.stderr or ""
+        if stderr:
+            print(PROXY_TOKEN.sub(r"\1[redacted]", stderr), end="", file=sys.stderr, flush=True)
+        if proc.returncode == 0:
+            return
+        # The CLI submits the pack only after its working-directory prologue succeeds.
+        # A lost connection later can leave training running in the remote kernel.
+        if (delay is None or elapsed >= STARTUP_RETRY_WINDOW_S
+                or "RuntimeError: Connection was lost." not in stderr
+                or "os.chdir('/content')" not in stderr):
+            proc.check_returncode()
+        print(f"WARN: Colab disconnected before submitting the pack. Retrying in {delay}s.",
+              file=sys.stderr, flush=True)
+        time.sleep(delay)
 
 
 def start_session(
@@ -479,9 +509,10 @@ def download_results_from_session(
     proc = None
     for attempt in range(3):
         try:
-            proc = exec_code(colab_bin, session, pack_code, timeout=600, capture=True)
+            with command_budget(RESULTS_CALL_TIMEOUT_S):
+                proc = exec_code(colab_bin, session, pack_code, timeout=RESULTS_CALL_TIMEOUT_S, capture=True)
             break
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        except subprocess.CalledProcessError:
             if attempt == 2:
                 raise
             time.sleep(5 * (attempt + 1))
@@ -503,10 +534,10 @@ def download_results_from_session(
                     try:
                         run_cmd(
                             [colab_bin, "download", "-s", session, f"content/{chunk_name}", str(local_chunk)],
-                            timeout=180,
+                            timeout=RESULTS_CALL_TIMEOUT_S,
                         )
                         break
-                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                    except subprocess.CalledProcessError:
                         if attempt == 3:
                             raise
                         time.sleep(5 * (attempt + 1))
@@ -542,7 +573,10 @@ def download_results_from_session(
         "    (Path('/content') / n).unlink(missing_ok=True)\n"
     )
     if verify is None:
-        exec_code(colab_bin, session, cleanup_code, timeout=60, check=False)
+        try:
+            exec_code(colab_bin, session, cleanup_code, timeout=60, check=False)
+        except (TimeoutError, subprocess.TimeoutExpired) as exc:
+            print(f"WARN: remote result chunk cleanup timed out: {exc}", file=sys.stderr, flush=True)
     # Sliced Arm A tears down the runtime immediately. Leave its temp chunks to teardown.
     return local_results_root / pack_name
 
@@ -763,8 +797,10 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
             exec_cmd.extend(["--env", kv])
         exec_cmd.extend(["-f", str(runner_script)])
         try:
+            if not args.no_upload or args.upload_results:
+                time.sleep(UPLOAD_SETTLE_S)
             sub_timeout = (max_wall_s + 120) if max_wall_s > 0 else None
-            run_cmd(exec_cmd, timeout=sub_timeout)
+            run_remote_pack(exec_cmd, timeout=sub_timeout)
         except BaseException as exc:
             exec_error = exc
         finally:
