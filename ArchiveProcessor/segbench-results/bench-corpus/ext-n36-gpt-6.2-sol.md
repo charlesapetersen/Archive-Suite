@@ -1,5 +1,7 @@
 # GPT-6.2 Sol on Gothic Gospel manuscript pages
 
+**Historical result.** The 40 *Codex Argenteus* Gospel sides are retired from the active extension. The Gothic text is available in multiple searchable editions. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 Measured 2026-12-14 on 40 sides from the early sixth-century *Codex
 Argenteus*. GPT-6.2 Sol Low returned text on **40/40** sides and
 Gothic letters on **39/40**. Mean normalized edit similarity

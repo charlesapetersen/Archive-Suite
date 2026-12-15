@@ -217,7 +217,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_120)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_000)
         self.assertEqual(world_era["summary"]["total_pages"],
                          world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
         self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
@@ -255,11 +255,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((urdu_sol["pages"], urdu_sol["setting"]),
                          (40, "Historical Urdu Nastaliq main text prompt, low effort"))
         self.assertEqual(urdu["best_cloud"]["nes"], round(100 * urdu_sol["nes"], 2))
-        popol_wuj = next(row for row in world_era["items"] if row["id"] == "N27")
-        self.assertEqual((popol_wuj["pages"], popol_wuj["corpus"], popol_wuj["region"], popol_wuj["era"],
-                          popol_wuj["medium"], popol_wuj["countries"]),
-                         (40, "extension", "mesoamerica", "1500_1750", "handwriting", ["GT"]))
-        self.assertIn("Chichicastenango, Guatemala", popol_wuj["place"])
         armenian_print = next(row for row in world_era["items"] if row["id"] == "N16")
         self.assertEqual((armenian_print["pages"], armenian_print["corpus"], armenian_print["era"],
                           armenian_print["medium"], armenian_print["countries"]),
@@ -293,11 +288,15 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(earthquake_sol["pages"], 40)
         self.assertGreaterEqual(earthquake["best_cloud"]["nes"], round(100 * earthquake_sol["nes"], 2))
         for stratum, region, script in (("N13", "mena", "Syriac (Serto)"),
-                                        ("N21", "himalayas_tibetan_plateau", "Tibetan (Uchen)")):
+                                        ("N21", "himalayas_tibetan_plateau", "Tibetan (Uchen)"),
+                                        ("N27", "mesoamerica", "Latin"),
+                                        ("N28", "mena", "Syriac (Estrangelo)"),
+                                        ("N36", "west_europe_americas", "Gothic alphabet")):
             with self.subTest(stratum=stratum):
                 gap = next(row for row in world_era["items"] if row["id"] == stratum)
                 self.assertEqual((gap["pages"], gap["corpus"], gap["region"], gap["script"]),
                                  (0, "extension", region, script))
+                self.assertEqual(gap["status"], "gap")
                 self.assertFalse(gap["best_cloud"])
                 self.assertFalse(gap["best_local"])
                 public_corpus = self.global_public["public_corpus"]
@@ -326,15 +325,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((thai_coverage["language"], thai_coverage["script"],
                           thai_coverage["kind"], thai_coverage["pages"]),
                          ("Thai", "Thai", "Printed diplomatic records", 40))
-        estrangelo = next(row for row in world_era["items"] if row["id"] == "N28")
-        self.assertEqual((estrangelo["pages"], estrangelo["corpus"], estrangelo["region"],
-                          estrangelo["era"], estrangelo["medium"]),
-                         (40, "extension", "mena", "pre1500", "handwriting"))
-        self.assertIn("Jerusalem", estrangelo["place"])
-        estrangelo_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
-                                   if row["stratum"] == "N28")
-        self.assertEqual((estrangelo_coverage["language"], estrangelo_coverage["script"],
-                          estrangelo_coverage["pages"]), ("Classical Syriac", "Syre", 40))
         javanese = next(row for row in world_era["items"] if row["id"] == "N25")
         self.assertEqual((javanese["pages"], javanese["corpus"], javanese["region"],
                           javanese["era"], javanese["medium"]),
@@ -502,7 +492,7 @@ class PublicPageTests(unittest.TestCase):
             "E11": "Western Yiddish print prompt, low effort",
         }
         extension_scores = self.global_public["public_corpus"]["extension_scores"]
-        for item in (thai, estrangelo, javanese, gazette, buenos_aires, parish, ajami,
+        for item in (thai, javanese, gazette, buenos_aires, parish, ajami,
                      indonesian, gujarati, ethiopic, yiddish):
             with self.subTest(stratum=item["id"]):
                 scores = [row for row in extension_scores if row["stratum"] == item["id"]]
@@ -630,20 +620,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((slavonic_sol["pages"], slavonic_sol["setting"]),
                          (40, "Old Church Slavonic main column prompt, low effort"))
         self.assertEqual(slavonic["best_cloud"]["nes"], round(100 * slavonic_sol["nes"], 2))
-        gothic = next(row for row in world_era["items"] if row["id"] == "N36")
-        self.assertEqual((gothic["pages"], gothic["region"], gothic["era"], gothic["medium"],
-                          gothic["countries"], gothic["place"], gothic["place_precision"]),
-                         (40, "west_europe_americas", "pre1500", "handwriting", ["IT"],
-                          "Ravenna, Italy", "regional_anchor"))
-        gothic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
-                               if row["stratum"] == "N36")
-        self.assertEqual((gothic_coverage["language"], gothic_coverage["script"], gothic_coverage["pages"]),
-                         ("Gothic", "Goth", 40))
-        gothic_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                          if row["stratum"] == "N36" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((gothic_sol["pages"], gothic_sol["setting"]),
-                         (40, "Gothic manuscript main column prompt, low effort"))
-        self.assertEqual(gothic["best_cloud"]["nes"], round(100 * gothic_sol["nes"], 2))
         balinese = next(row for row in world_era["items"] if row["id"] == "N37")
         self.assertEqual((balinese["pages"], balinese["region"], balinese["era"], balinese["medium"],
                           balinese["countries"], balinese["place"], balinese["place_precision"]),

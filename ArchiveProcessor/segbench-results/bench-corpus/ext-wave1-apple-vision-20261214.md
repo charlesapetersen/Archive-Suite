@@ -1,5 +1,7 @@
 # Apple Vision (macOS 27.2.1) across 19 frozen extension strata (760 pages)
 
+The N27 measurements apply to the retired *Popol Wuj* draw. [Retirement receipt](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 The N13 measurements apply to the retired Vienna Syriac Gospel pages.
 The [source receipt](n13-n21-source-hygiene.md) records the Serto coverage gap.
 

@@ -431,16 +431,16 @@
     "N27": {
       "lon": -91.11,
       "lat": 14.94,
-      "place": "Chichicastenango, Guatemala (Popol Wuj)",
-      "precision": "provenance",
-      "basis": "The Newberry Library identifies Chichicastenango as the place where Francisco Ximénez transcribed the manuscript now held as Ayer MS 1515. The sample covers 40 K’iche’ and Spanish folio sides."
+      "place": "Chichicastenango, Guatemala (K’iche’ manuscript gap)",
+      "precision": "regional_anchor",
+      "basis": "Regional marker for the open K’iche’ manuscript gap after retirement of the Ximénez copy of the Popol Wuj."
     },
     "N28": {
       "lon": 35.23077,
       "lat": 31.77607,
-      "place": "Jerusalem (Saint Mark’s Monastery)",
-      "precision": "provenance",
-      "basis": "Ishac et al.’s Zenodo deposit 18157525 identifies Saint Mark’s Monastery in Jerusalem as the holding institution and supplier of the images of MS 36. Coordinates follow OpenStreetMap node 2710911176. The manuscript’s production site is uncertain."
+      "place": "Jerusalem (Estrangelo manuscript gap)",
+      "precision": "regional_anchor",
+      "basis": "Regional marker for the open medieval Estrangelo manuscript gap after retirement of Saint Mark’s Monastery MS 36."
     },
     "N29": {
       "lon": 74.85603,
@@ -494,9 +494,9 @@
     "N36": {
       "lon": 12.20121,
       "lat": 44.41344,
-      "place": "Ravenna, Italy",
+      "place": "Ravenna, Italy (Gothic manuscript gap)",
       "precision": "regional_anchor",
-      "basis": "Archivum Gothicum (DOI 10.30687/979-12-5742-031-4/001) identifies Ravenna as the likely place of copying in the early sixth century. GeoNames 3169561 anchors Ravenna. Uppsala University Library holds the forty scanned sides under shelfmark DG 1."
+      "basis": "Regional marker for the open Gothic manuscript gap after retirement of the Codex Argenteus."
     },
     "N37": {
       "lon": 115.08818,

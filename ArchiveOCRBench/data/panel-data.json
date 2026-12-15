@@ -40401,22 +40401,6 @@
     "pages": 40
    },
    {
-    "stratum": "N27",
-    "language": "K\u2019iche\u2019 and Spanish",
-    "script": "Latn",
-    "era": "c. 1701\u20131703",
-    "kind": "Bilingual colonial manuscript",
-    "pages": 40
-   },
-   {
-    "stratum": "N28",
-    "language": "Classical Syriac",
-    "script": "Syre",
-    "era": "Medieval (12th\u201314th century)",
-    "kind": "Handwritten manuscript openings",
-    "pages": 40
-   },
-   {
     "stratum": "N29",
     "language": "Malayalam",
     "script": "Mlym",
@@ -40469,14 +40453,6 @@
     "language": "Old Church Slavonic",
     "script": "Cyrs",
     "era": "Late 10th\u2013early 11th century",
-    "kind": "Parchment manuscript",
-    "pages": 40
-   },
-   {
-    "stratum": "N36",
-    "language": "Gothic",
-    "script": "Goth",
-    "era": "Early 6th century",
     "kind": "Parchment manuscript",
     "pages": 40
    },
@@ -41045,32 +41021,6 @@
     "terms": 0
    },
    {
-    "stratum": "N27",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Panel prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.8964398011608157,
-    "word_f1": 0.6844518107938821,
-    "chars_read": 102303,
-    "truth_chars": 124418,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
-    "stratum": "N28",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Panel prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.22757489973402484,
-    "word_f1": 0.22349948295543895,
-    "chars_read": 65229,
-    "truth_chars": 99672,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
     "stratum": "N29",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Malayalam body text and footnotes prompt, low effort",
@@ -41158,19 +41108,6 @@
     "word_f1": 0.47627712412296586,
     "chars_read": 34109,
     "truth_chars": 33851,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
-    "stratum": "N36",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Gothic manuscript main column prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.8006778287424451,
-    "word_f1": 0.7703177440524055,
-    "chars_read": 20035,
-    "truth_chars": 19467,
     "terms_found": 0,
     "terms": 0
    },
@@ -41619,27 +41556,6 @@
     "word_f1_ci95": [
      0.00846257939681187,
      0.015335326718370876
-    ]
-   },
-   {
-    "stratum": "N27",
-    "reader": "Apple Vision",
-    "setting": "Automatic language (macOS 27.2.1)",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.4173455132209747,
-    "word_f1": 0.23096923320971202,
-    "chars_read": 77629,
-    "truth_chars": 124418,
-    "terms_found": 0,
-    "terms": 0,
-    "nes_ci95": [
-     0.3755718939959026,
-     0.4595579345959268
-    ],
-    "word_f1_ci95": [
-     0.2175968191332939,
-     0.2438974707464836
     ]
    },
    {
@@ -42175,28 +42091,6 @@
     }
    },
    {
-    "stratum": "N27",
-    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-    "setting": "Whole scan, panel prompt",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.8891273491368177,
-    "nes_answered": 0.8891273491368177,
-    "word_f1": 0.6309090782727299,
-    "cer": 0.11125089982210495,
-    "nes_ci95": [
-     0.8829587429351706,
-     0.8946444614905429
-    ],
-    "chars_read": 101754,
-    "truth_chars": 124418,
-    "terms_found": 0,
-    "terms": 0,
-    "status_counts": {
-     "ok": 40
-    }
-   },
-   {
     "stratum": "N16",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Whole scan, panel prompt",
@@ -42348,29 +42242,6 @@
     "terms_found": 0,
     "terms": 0,
     "target_script_pages": 40,
-    "status_counts": {
-     "ok": 40
-    }
-   },
-   {
-    "stratum": "N28",
-    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-    "setting": "Whole scan, panel prompt",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.0016368976312266027,
-    "nes_answered": 0.0016368976312266027,
-    "word_f1": 0.0,
-    "cer": 0.9983631023687733,
-    "nes_ci95": [
-     0.001200655379802454,
-     0.002140841584691219
-    ],
-    "chars_read": 985,
-    "truth_chars": 99672,
-    "terms_found": 0,
-    "terms": 0,
-    "target_script_pages": 2,
     "status_counts": {
      "ok": 40
     }
@@ -71515,78 +71386,41 @@
     {
      "id": "N27",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "mesoamerica",
      "region_label": "Mesoamerica",
      "era": "1500_1750",
      "era_label": "1500\u20131750 (Early Modern)",
-     "period_detail": "c. 1701\u20131703",
+     "period_detail": "Historical",
      "script": "Latin",
-     "languages": "K\u2019iche\u2019 and Spanish",
-     "kind": "Bilingual colonial manuscript (Popol Wuj)",
+     "languages": "K\u2019iche\u2019",
+     "kind": "Colonial Indigenous-language manuscripts",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "GT"
      ],
-     "place": "Chichicastenango, Guatemala (Popol Wuj)",
-     "place_precision": "provenance",
-     "place_basis": "The Newberry Library identifies Chichicastenango as the place where Francisco Xim\u00e9nez transcribed the manuscript now held as Ayer MS 1515. The sample covers 40 K\u2019iche\u2019 and Spanish folio sides.",
+     "place": "Chichicastenango, Guatemala (K\u2019iche\u2019 manuscript gap)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Regional marker for the open K\u2019iche\u2019 manuscript gap after retirement of the Xim\u00e9nez copy of the Popol Wuj.",
      "lon": -91.11,
      "lat": 14.94,
      "x": 244.33,
      "y": 202.79,
-     "best_cloud": {
-      "nes": 89.64,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
-     "best_local": {
-      "nes": 41.73,
-      "reader": "Apple Vision",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
+     "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 89.64,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 88.91,
-        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
-      "local": [
-       {
-        "nes": 41.73,
-        "reader": "Apple Vision",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ]
+      "cloud": [],
+      "local": []
      },
      "parent_stratum": null,
-     "cloud_local_gap": 47.91,
-     "verdict": "cloud_leads",
-     "note": "The reference reads the K\u2019iche\u2019 column first, then the historical Spanish column. The manuscript and transcription are publicly available.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.loc.gov/item/2021668226/"
-      }
-     ],
-     "licences": [
-      "Scans: Newberry Library, Ayer MS 1515, photographed for the Newberry and Ohio State University digital edition; public-domain manuscript under Newberry Open Access Policy. TEI: Multepal (MIT repository license), based on the Ohio State University Libraries edition; revision b97020ee7ae2c877e459dcdd3e3ca31162c3f740."
-     ],
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Replacement pending. The retired bilingual Popol Wuj draw uses a canonical work with multiple searchable editions.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -71594,71 +71428,42 @@
     {
      "id": "N28",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "mena",
      "region_label": "Middle East & North Africa",
      "era": "pre1500",
      "era_label": "Pre-1500 (Medieval)",
-     "period_detail": "12th\u201314th century",
-     "script": "Syriac (primarily Estrangelo)",
+     "period_detail": "Medieval",
+     "script": "Syriac (Estrangelo)",
      "languages": "Classical Syriac",
      "kind": "Handwritten manuscript openings",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "IL",
       "PS"
      ],
-     "place": "Jerusalem (Saint Mark\u2019s Monastery)",
-     "place_precision": "provenance",
-     "place_basis": "Ishac et al.\u2019s Zenodo deposit 18157525 identifies Saint Mark\u2019s Monastery in Jerusalem as the holding institution and supplier of the images of MS 36. Coordinates follow OpenStreetMap node 2710911176. The manuscript\u2019s production site is uncertain.",
+     "place": "Jerusalem (Estrangelo manuscript gap)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Regional marker for the open medieval Estrangelo manuscript gap after retirement of Saint Mark\u2019s Monastery MS 36.",
      "lon": 35.23077,
      "lat": 31.77607,
      "x": 567.67,
      "y": 151.8,
-     "best_cloud": {
-      "nes": 22.76,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
      "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 22.76,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 0.16,
-        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
+      "cloud": [],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "both_struggle",
-     "note": "Forty two-page openings of Saint Mark\u2019s Monastery MS 36. The reference follows the annotated reading order and omits vowel dots.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://zenodo.org/records/18157525"
-      },
-      {
-       "label": "Reference transcription \u2197",
-       "url": "https://zenodo.org/records/18157525/files/page.zip"
-      }
-     ],
-     "licences": [
-      "Ishac et al. (2026) and Saint Mark\u2019s Monastery, Jerusalem. Zenodo CC BY 4.0. The project repository lists CC BY-SA 4.0. Carry attribution and ShareAlike."
-     ],
+     "verdict": "gap",
+     "note": "Replacement pending. The retired Jerusalem New Testament draw came from the manuscript used to train a public Transkribus Estrangelo reader.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -73217,224 +73022,41 @@
     {
      "id": "N36",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "pre1500",
      "era_label": "Pre-1500 (Medieval)",
-     "period_detail": "Early 6th century",
+     "period_detail": "Late Antiquity",
      "script": "Gothic alphabet",
      "languages": "Gothic",
-     "kind": "Handwritten Gospel manuscript",
+     "kind": "Handwritten documents",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "IT"
      ],
-     "place": "Ravenna, Italy",
+     "place": "Ravenna, Italy (Gothic manuscript gap)",
      "place_precision": "regional_anchor",
-     "place_basis": "Archivum Gothicum (DOI 10.30687/979-12-5742-031-4/001) identifies Ravenna as the likely place of copying in the early sixth century. GeoNames 3169561 anchors Ravenna. Uppsala University Library holds the forty scanned sides under shelfmark DG 1.",
+     "place_basis": "Regional marker for the open Gothic manuscript gap after retirement of the Codex Argenteus.",
      "lon": 12.20121,
      "lat": 44.41344,
      "x": 508.83,
      "y": 113.91,
-     "best_cloud": {
-      "nes": 80.07,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
      "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 80.07,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
+      "cloud": [],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "awaiting_local",
-     "note": "Forty sides of the Codex Argenteus, ten from each surviving Gospel. The 1927 photographic plates are paired with the folio-aligned Archivum Gothicum edition. The pin marks Ravenna, the likely place of copying.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/001mt5f.html"
-      },
-      {
-       "label": "Catalogue \u2197",
-       "url": "https://www.uu.se/en/library/visit-and-contact/exhibitions/codex-argenteus/printed-editions-of-codex-argenteus"
-      },
-      {
-       "label": "Reference transcription \u2197",
-       "url": "https://risorse-esterne.edizionicafoscari.it/evt/Gothic-Bible/Codex%20Argenteus%20%2B%20Speyer/tei.zip"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/005mt5f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/010mt6f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/014mt7f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/019mt8f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/023mt9f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/028mt9f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/032mt10f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/039mt27f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/044mt27f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/045jh5f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/054jh6f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/065jh7f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/076jh9f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/086jh10f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/096jh12f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/105jh13f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/115jh16f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/124jh17f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/134jh19f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/135lc1f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/150lc2f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/166lc4f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/181lc5f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/196lc7f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/213lc9f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/228lc10f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/243lc16f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/258lc18f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/274lc20f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/275mc1f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/286mc2f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/297mc4f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/308mc6f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/319mc7f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/330mc9f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/341mc10f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/352mc12f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/363mc14f.html"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://www.modeemi.fi/~david/Codex_Argenteus/jpg_files/374mc16f.html"
-      }
-     ],
-     "licences": [
-      "Public-domain 1927 Uppsala facsimile, digitized by David Landau. Falluomini and Gottardi, Archivum Gothicum, CC BY 4.0 (published edition)."
-     ],
+     "verdict": "gap",
+     "note": "Replacement pending. The retired Codex Argenteus draw is Gospel text. The surviving Gothic legal records contain only short passages.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -74386,16 +74008,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 71,
-    "captured_pages": 3010,
+    "captured_strata": 68,
+    "captured_pages": 2890,
     "frozen_pages": 895,
-    "extension_pages": 2120,
-    "total_pages": 3015,
-    "open_gaps": 4,
+    "extension_pages": 2000,
+    "total_pages": 2895,
+    "open_gaps": 7,
     "local_ready": 16,
-    "cloud_leads": 10,
-    "both_struggle": 18,
-    "awaiting_local": 26
+    "cloud_leads": 9,
+    "both_struggle": 17,
+    "awaiting_local": 25
    }
   }
  },

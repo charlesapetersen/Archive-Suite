@@ -1,5 +1,7 @@
 # GPT-6.2 Sol on N28, medieval Syriac manuscript openings
 
+**Historical result.** The 40 Jerusalem New Testament openings are retired from the active extension. The manuscript supplied training data for the public Transkribus Estrangelo model. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 Measured 2026-12-14 under W52.bench-lang-script-expand.
 
 GPT-6.2 Sol scored **22.76% normalized edit similarity (NES)** and
@@ -17,7 +19,7 @@ openings.
   [Rights and reconstruction](README.md#n28--medieval-classical-syriac-manuscript-openings).
 - **Selection.** Forty complete two-page openings sampled at regular
   intervals from the 133 annotated images. Every image and reference
-  has a frozen SHA-256 digest. [Manifest](manifest-ext-v1.jsonl).
+  has a frozen SHA-256 digest. [Manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d52935849c42ccc5ddfe2295eceb79d5d/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl).
 - **Comparison.** Exact `gpt-6.2-sol` at low effort used the shared
   full-page panel prompt via the signed-in Codex subscription. NES
   measures agreement in character sequence. The extension-v1 scorer
@@ -36,7 +38,7 @@ openings.
   references across all splits and images in the audited held-out
   subset. [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n28-medieval-syriac-manuscript-freeze--2026-12-14).
 
-To replay the score, set `BENCH_CORPUS_CACHE` to
+To replay the score from revision `2407692d5`, set `BENCH_CORPUS_CACHE` to
 `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-n28/`.
 Run `n7_sol.py run --stratum N28` to verify receipts and
 `n7_sol.py report --stratum N28` to regenerate the aggregate. The receipts

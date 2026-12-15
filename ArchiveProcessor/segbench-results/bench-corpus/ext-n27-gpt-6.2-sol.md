@@ -1,5 +1,7 @@
 # GPT-6.2 Sol on N27, the Popol Wuj manuscript
 
+**Historical result.** The 40 *Popol Wuj* pages are retired from the active extension. Multiple editions and a complete searchable transcription of this witness raise recall risk. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 Measured 2026-12-14 under W52.bench-lang-script-expand.
 
 GPT-6.2 Sol scored **89.64% normalized edit similarity (NES)** and **68.45%
@@ -16,7 +18,7 @@ The page-level 95% bootstrap interval for mean NES was **89.23% to 90.05%**.
   edition. [Rights and reconstruction](README.md#n27--popol-wuj-colonial-manuscript-c-17011703).
 - **Selection.** Twenty rectos and twenty versos from the same colonial copy,
   dated c. 1701–1703. The runner verified every image and reference SHA-256
-  before collection. [Frozen manifest](manifest-ext-v1.jsonl).
+  before collection. [Frozen manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d52935849c42ccc5ddfe2295eceb79d5d/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl).
 - **Comparison.** Exact `gpt-6.2-sol` at low effort through the signed-in
   Codex subscription received the original JPEG and the shared OCR panel
   prompt. `extension-v1` measures agreement with the normalized reference
@@ -37,7 +39,7 @@ The page-level 95% bootstrap interval for mean NES was **89.23% to 90.05%**.
   checks earlier benchmark pairs and the pinned CHURRO-DS release and records
   its image coverage. [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n27-popol-wuj-manuscript-freeze--2026-12-14).
 
-Verify the cached receipts and reproduce the score with the signed-in runner
+Check out the original manifest revision `2407692d5` to verify the cached receipts and reproduce the score with the signed-in runner
 and the project’s scoring environment.
 
 ```zsh

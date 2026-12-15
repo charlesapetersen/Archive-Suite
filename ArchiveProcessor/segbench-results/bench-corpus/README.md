@@ -660,6 +660,8 @@ kraken PP-OCRv6 and two cascades, on the 895 and the 96, in [`loop-rerun-2026102
 
 ### N27 · Popol Wuj colonial manuscript, c. 1701–1703
 
+**Historical draw.** Retired from the active extension on 2026-12-14. Use revision `2407692d5` for reconstruction. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 N27 contains 40 complete folio sides of Newberry Library Ayer MS 1515, with
 K’iche’ and historical Spanish in parallel handwritten columns. The Newberry’s
 [Open Access Policy](https://www.newberry.org/policies#open-access-policy) permits
@@ -1032,6 +1034,8 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/n23_siamese_diplomacy.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n23-thai-diplomatic-print-freeze--2026-12-14).
 
 ### N28 · Medieval Classical Syriac manuscript openings
+
+**Historical draw.** Retired from the active extension on 2026-12-14. Use revision `2407692d5` for reconstruction. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
 
 N28 samples 40 two-page openings of Saint Mark’s Monastery MS 36, dated
 approximately to the 12th–14th century by the dataset’s editors. The
@@ -1519,6 +1523,8 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n35_suprasliensis.py \
 [Measurement card](ext-n35-gpt-6.2-sol.md).
 
 ### N36 — Gothic Gospel manuscript
+
+**Historical draw.** Retired from the active extension on 2026-12-14. Use revision `2407692d5` for reconstruction. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
 
 The *Codex Argenteus* was copied in the early sixth century, likely in
 Ravenna. Uppsala University Library holds the sampled sides as DG 1.

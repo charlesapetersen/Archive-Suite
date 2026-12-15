@@ -1,5 +1,7 @@
 # Gemini 4 Hydrogen Low on the frozen Wave 5 extension
 
+The N27 measurement applies to the retired *Popol Wuj* draw. [Retirement receipt](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+
 The N13 result applies to the retired Vienna Syriac Gospel pages.
 The [source receipt](n13-n21-source-hygiene.md) records the Serto coverage gap.
 
