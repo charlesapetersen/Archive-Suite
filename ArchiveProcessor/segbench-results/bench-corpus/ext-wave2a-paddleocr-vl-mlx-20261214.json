@@ -1,0 +1,808 @@
+{
+  "report": "bench-corpus/ext-wave2a-paddleocr-vl-mlx-20261214.md",
+  "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+  "revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+  "runtime": "mlx-vlm 0.7.4 (Apple Silicon Mac, bf16, offline cache)",
+  "pack": "wave2a-l4",
+  "rows": [
+    {
+      "stratum": "E7",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.907927340436502,
+      "word_f1": 0.7193437362282211,
+      "chars_read": 59684,
+      "truth_chars": 70369,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "ok": 40
+      },
+      "nes_ci95": [
+        0.876998934300216,
+        0.9321566065371114
+      ],
+      "word_f1_ci95": [
+        0.6982912398040583,
+        0.7381174890246
+      ],
+      "looped_capped": 0
+    },
+    {
+      "stratum": "N8",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 20,
+      "nes": 0.3379833250779165,
+      "word_f1": 0.18743135673487507,
+      "chars_read": 11890,
+      "truth_chars": 67400,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "capped": 20,
+        "ok": 20
+      },
+      "nes_ci95": [
+        0.2249817458208787,
+        0.4543497098490751
+      ],
+      "word_f1_ci95": [
+        0.11624388482504514,
+        0.26094252517594196
+      ],
+      "looped_capped": 19
+    }
+  ],
+  "speed": {
+    "E7": {
+      "read": 40,
+      "ok": 40,
+      "capped": 0,
+      "looped_of_capped": 0,
+      "median_s": 8.52,
+      "ok_median_s": 8.52,
+      "total_min": 5.9,
+      "peak_gb": 2.6
+    },
+    "N8": {
+      "read": 40,
+      "ok": 20,
+      "capped": 20,
+      "looped_of_capped": 19,
+      "median_s": 41.84,
+      "ok_median_s": 4.81,
+      "total_min": 30.4,
+      "peak_gb": 2.61
+    }
+  },
+  "pages": {
+    "E7": [
+      {
+        "page": "isis-006",
+        "ok": true,
+        "chars": 1822,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8687440982058545,
+        "word_f1": 0.6065857885615251
+      },
+      {
+        "page": "isis-007",
+        "ok": true,
+        "chars": 1699,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9259818731117825,
+        "word_f1": 0.7228070175438597
+      },
+      {
+        "page": "isis-008",
+        "ok": true,
+        "chars": 1676,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9555555555555556,
+        "word_f1": 0.8082191780821918
+      },
+      {
+        "page": "isis-009",
+        "ok": true,
+        "chars": 1598,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9560614081524617,
+        "word_f1": 0.7743119266055046
+      },
+      {
+        "page": "isis-010",
+        "ok": true,
+        "chars": 1645,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9494324045407637,
+        "word_f1": 0.7324955116696589
+      },
+      {
+        "page": "isis-011",
+        "ok": true,
+        "chars": 1505,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.93557582668187,
+        "word_f1": 0.7346938775510204
+      },
+      {
+        "page": "isis-012",
+        "ok": true,
+        "chars": 1468,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9261396422388921,
+        "word_f1": 0.6516393442622951
+      },
+      {
+        "page": "isis-018",
+        "ok": true,
+        "chars": 1448,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9346704871060172,
+        "word_f1": 0.7159090909090909
+      },
+      {
+        "page": "isis-019",
+        "ok": true,
+        "chars": 1582,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9301450832885545,
+        "word_f1": 0.7014925373134329
+      },
+      {
+        "page": "isis-020",
+        "ok": true,
+        "chars": 1614,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.6433862433862434,
+        "word_f1": 0.7164179104477612
+      },
+      {
+        "page": "isis-021",
+        "ok": true,
+        "chars": 1476,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9290617848970252,
+        "word_f1": 0.71875
+      },
+      {
+        "page": "isis-022",
+        "ok": true,
+        "chars": 1548,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.922824302134647,
+        "word_f1": 0.7037037037037037
+      },
+      {
+        "page": "isis-023",
+        "ok": true,
+        "chars": 1507,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9254312743461325,
+        "word_f1": 0.6917562724014337
+      },
+      {
+        "page": "isis-024",
+        "ok": true,
+        "chars": 1374,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9418676561533704,
+        "word_f1": 0.734065934065934
+      },
+      {
+        "page": "isis-025",
+        "ok": true,
+        "chars": 1580,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9484978540772532,
+        "word_f1": 0.7977736549165121
+      },
+      {
+        "page": "isis-030",
+        "ok": true,
+        "chars": 1470,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9325014180374362,
+        "word_f1": 0.7037037037037037
+      },
+      {
+        "page": "isis-031",
+        "ok": true,
+        "chars": 1570,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.922911051212938,
+        "word_f1": 0.7323420074349443
+      },
+      {
+        "page": "isis-032",
+        "ok": true,
+        "chars": 1496,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9447264523406655,
+        "word_f1": 0.7398843930635838
+      },
+      {
+        "page": "isis-033",
+        "ok": true,
+        "chars": 1732,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.942374565325385,
+        "word_f1": 0.7213114754098361
+      },
+      {
+        "page": "isis-034",
+        "ok": true,
+        "chars": 1588,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9400428265524625,
+        "word_f1": 0.7255985267034991
+      },
+      {
+        "page": "isis-060",
+        "ok": true,
+        "chars": 1415,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9406928948913682,
+        "word_f1": 0.6892430278884463
+      },
+      {
+        "page": "isis-061",
+        "ok": true,
+        "chars": 1444,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9342939481268011,
+        "word_f1": 0.7541589648798521
+      },
+      {
+        "page": "isis-062",
+        "ok": true,
+        "chars": 1597,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9421573736321001,
+        "word_f1": 0.7294117647058823
+      },
+      {
+        "page": "isis-063",
+        "ok": true,
+        "chars": 1496,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9060899260102447,
+        "word_f1": 0.6628352490421456
+      },
+      {
+        "page": "isis-064",
+        "ok": true,
+        "chars": 1710,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9356929212362911,
+        "word_f1": 0.7379310344827587
+      },
+      {
+        "page": "isis-115",
+        "ok": true,
+        "chars": 3045,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8977877345281434,
+        "word_f1": 0.5997952917093142
+      },
+      {
+        "page": "isis-117",
+        "ok": true,
+        "chars": 2986,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.615494568324757,
+        "word_f1": 0.45989304812834225
+      },
+      {
+        "page": "isis-169",
+        "ok": true,
+        "chars": 1659,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9346733668341709,
+        "word_f1": 0.7468354430379747
+      },
+      {
+        "page": "isis-170",
+        "ok": true,
+        "chars": 1660,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.5553861788617886,
+        "word_f1": 0.6643835616438356
+      },
+      {
+        "page": "isis-171",
+        "ok": true,
+        "chars": 1692,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9449275362318841,
+        "word_f1": 0.7471590909090909
+      },
+      {
+        "page": "isis-201",
+        "ok": true,
+        "chars": 1496,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9431946006749157,
+        "word_f1": 0.7854545454545454
+      },
+      {
+        "page": "isis-204",
+        "ok": true,
+        "chars": 1453,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9250737463126844,
+        "word_f1": 0.7033898305084746
+      },
+      {
+        "page": "sea-004",
+        "ok": true,
+        "chars": 666,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9603072983354674,
+        "word_f1": 0.7782805429864253
+      },
+      {
+        "page": "sea-005",
+        "ok": true,
+        "chars": 406,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9411764705882353,
+        "word_f1": 0.7953216374269005
+      },
+      {
+        "page": "sea-006",
+        "ok": true,
+        "chars": 795,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9156118143459916,
+        "word_f1": 0.6474820143884892
+      },
+      {
+        "page": "sea-007",
+        "ok": true,
+        "chars": 1212,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9167249825052484,
+        "word_f1": 0.7541766109785203
+      },
+      {
+        "page": "sea-008",
+        "ok": true,
+        "chars": 1211,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9431739431739432,
+        "word_f1": 0.775330396475771
+      },
+      {
+        "page": "sea-009",
+        "ok": true,
+        "chars": 1007,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9577702702702703,
+        "word_f1": 0.7942857142857143
+      },
+      {
+        "page": "sea-016",
+        "ok": true,
+        "chars": 1122,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.9574144486692016,
+        "word_f1": 0.7751937984496124
+      },
+      {
+        "page": "sea-020",
+        "ok": true,
+        "chars": 214,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8735177865612649,
+        "word_f1": 0.7397260273972602
+      }
+    ],
+    "N8": [
+      {
+        "page": "farman-001",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "kalameh-007",
+        "ok": true,
+        "chars": 529,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8321273516642547,
+        "word_f1": 0.48148148148148145
+      },
+      {
+        "page": "kalameh-008",
+        "ok": true,
+        "chars": 567,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8160000000000001,
+        "word_f1": 0.5740740740740741
+      },
+      {
+        "page": "kalameh-009",
+        "ok": true,
+        "chars": 520,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8225563909774436,
+        "word_f1": 0.4980544747081712
+      },
+      {
+        "page": "kalameh-011",
+        "ok": true,
+        "chars": 550,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8373655913978495,
+        "word_f1": 0.5324675324675324
+      },
+      {
+        "page": "kalameh-012",
+        "ok": true,
+        "chars": 541,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8155737704918032,
+        "word_f1": 0.4601226993865031
+      },
+      {
+        "page": "kalameh-013",
+        "ok": true,
+        "chars": 452,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.7917933130699089,
+        "word_f1": 0.5650557620817844
+      },
+      {
+        "page": "kalameh-014",
+        "ok": true,
+        "chars": 1049,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.2892156862745098,
+        "word_f1": 0.020338983050847456
+      },
+      {
+        "page": "kalameh-016",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "kalameh-017",
+        "ok": true,
+        "chars": 616,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8075422626788036,
+        "word_f1": 0.4726027397260274
+      },
+      {
+        "page": "kalameh-018",
+        "ok": true,
+        "chars": 567,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.806970509383378,
+        "word_f1": 0.43243243243243246
+      },
+      {
+        "page": "kalameh-019",
+        "ok": true,
+        "chars": 581,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8437086092715231,
+        "word_f1": 0.5639344262295082
+      },
+      {
+        "page": "kalameh-021",
+        "ok": true,
+        "chars": 591,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8809523809523809,
+        "word_f1": 0.6254071661237784
+      },
+      {
+        "page": "kalameh-022",
+        "ok": true,
+        "chars": 505,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.8467374810318664,
+        "word_f1": 0.6099290780141844
+      },
+      {
+        "page": "kalameh-023",
+        "ok": true,
+        "chars": 466,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.7471074380165289,
+        "word_f1": 0.3
+      },
+      {
+        "page": "kalameh-024",
+        "ok": true,
+        "chars": 483,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.7933753943217665,
+        "word_f1": 0.4
+      },
+      {
+        "page": "kalameh-027",
+        "ok": true,
+        "chars": 600,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.677762982689747,
+        "word_f1": 0.25742574257425743
+      },
+      {
+        "page": "kalameh-031",
+        "ok": true,
+        "chars": 463,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.73125,
+        "word_f1": 0.4536082474226804
+      },
+      {
+        "page": "kalameh-033",
+        "ok": true,
+        "chars": 663,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.47217235188509876,
+        "word_f1": 0.09865470852017937
+      },
+      {
+        "page": "sharaf04-002",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "sharaf04-003",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "sharaf04-004",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-063",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-065",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-068",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-072",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-073",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-075",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-077",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-080",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-085",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": false,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-088",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-094",
+        "ok": true,
+        "chars": 845,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.24308797127468584,
+        "word_f1": 0.04819277108433735
+      },
+      {
+        "page": "vaqaye-098",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-107",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-115",
+        "ok": true,
+        "chars": 669,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.23189066059225516,
+        "word_f1": 0.02527646129541864
+      },
+      {
+        "page": "vaqaye-122",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-132",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      },
+      {
+        "page": "vaqaye-139",
+        "ok": true,
+        "chars": 633,
+        "finish": "stop",
+        "looped": false,
+        "nes": 0.2321428571428571,
+        "word_f1": 0.07819548872180451
+      },
+      {
+        "page": "vaqaye-157",
+        "ok": false,
+        "chars": 0,
+        "finish": "length",
+        "looped": true,
+        "nes": 0.0,
+        "word_f1": 0.0
+      }
+    ]
+  }
+}

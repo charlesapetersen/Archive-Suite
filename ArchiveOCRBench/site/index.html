@@ -43190,6 +43190,57 @@ true,
 ]
 },
 {
+"stratum":"E7",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":40,
+"nes":0.907927340436502,
+"word_f1":0.7193437362282211,
+"chars_read":59684,
+"truth_chars":70369,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"ok":40
+},
+"nes_ci95":[
+0.876998934300216,
+0.9321566065371114
+],
+"word_f1_ci95":[
+0.6982912398040583,
+0.7381174890246
+],
+"looped_capped":0
+},
+{
+"stratum":"N8",
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"setting":"Card prompt OCR:, temperature 0",
+"pages":40,
+"with_text":20,
+"nes":0.3379833250779165,
+"word_f1":0.18743135673487507,
+"chars_read":11890,
+"truth_chars":67400,
+"terms_found":0,
+"terms":0,
+"status_counts":{
+"capped":20,
+"ok":20
+},
+"nes_ci95":[
+0.2249817458208787,
+0.4543497098490751
+],
+"word_f1_ci95":[
+0.11624388482504514,
+0.26094252517594196
+],
+"looped_capped":19
+},
+{
 "stratum":"E8",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -64820,6 +64871,12 @@ true,
 "reader":"OvisOCR3 (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":90.79,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ]
 },
@@ -69537,6 +69594,12 @@ true,
 {
 "nes":36.74,
 "reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":33.8,
+"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
 "scope":"stratum",
 "parent_stratum":null
 }
