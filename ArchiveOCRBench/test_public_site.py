@@ -494,8 +494,6 @@ class PublicPageTests(unittest.TestCase):
                                 if row["stratum"] == "L16")
         self.assertEqual((nahuatl_coverage["language"], nahuatl_coverage["script"], nahuatl_coverage["pages"]),
                          ("Classical Nahuatl", "Latin", 40))
-        self.assertFalse(nahuatl["best_cloud"])
-        self.assertFalse(any(row["stratum"] == "L16" for row in extension_scores))
         malayalam = next(row for row in world_era["items"] if row["id"] == "N29")
         self.assertEqual((malayalam["pages"], malayalam["region"], malayalam["era"], malayalam["medium"],
                           malayalam["countries"], malayalam["place"]),
@@ -701,6 +699,33 @@ class PublicPageTests(unittest.TestCase):
         for key in ("extension_coverage", "extension_scores"):
             with self.subTest(table=key):
                 self.assertTrue(retired.isdisjoint(row["stratum"] for row in corpus[key]))
+
+    def test_sol_breadth_pass_scores_the_seven_frozen_strata(self):
+        corpus = self.global_public["public_corpus"]
+        expected = {
+            "L16": (40, "Nahuatl census and land records prompt, low effort"),
+            "N48": (40, "Wolof Ajami diplomatic body text, low effort"),
+            "E18": (40, "Japanese vertical print prompt, low effort"),
+            "L18": (8, "Diplomatic Yoruba newspaper prompt, low effort"),
+            "L24": (5, "Diplomatic Papiamento newspaper prompt, low effort"),
+            "N41": (3, "Diplomatic Amharic newspaper prompt, low effort"),
+            "E19": (9, "Diplomatic Persian newspaper prompt, low effort"),
+        }
+        map_items = {item["id"]: item for item in corpus["world_era"]["items"]}
+        for stratum, (pages, setting) in expected.items():
+            with self.subTest(stratum=stratum):
+                matching_scores = [
+                    row for row in corpus["extension_scores"]
+                    if (row["stratum"], row["reader"], row["setting"])
+                    == (stratum, "GPT-6.2 Sol", setting)
+                ]
+                self.assertEqual(len(matching_scores), 1)
+                score = matching_scores[0]
+                item = map_items[stratum]
+                self.assertEqual((score["pages"], item["pages"], item["status"]), (pages, pages, "scored"))
+                self.assertGreaterEqual(item["best_cloud"]["nes"], round(100 * score["nes"], 2))
+        self.assertFalse(any(row["stratum"] == "L16" and row["setting"] == "Nahuatl column prompt, low effort"
+                             for row in corpus["extension_scores"]))
 
     def test_world_map_deep_zoom_and_hoca_label_budget_are_public(self):
         # Keep the generated page's interaction contract in step with the source template.
