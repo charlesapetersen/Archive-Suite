@@ -45,9 +45,8 @@ word F1**.
   27,147 output tokens. API spend, Gemini calls,
   Claude calls, Colab compute units and Mac-heavy-lock acquisitions were zero.
 - **Scope.** The measurement covers English administrative print under a
-  literal long-s convention. The First Folio's prior scores used a different
-  draw and folded long s to ordinary s for the Sol reading. Its scores
-  remain available for [recall research](recall-diagnostic/ext-e1-gpt-6.2-sol.md).
+  literal long-s convention. The [integrity audit](gt-audit.md) withdrew the
+  earlier First Folio diagnostic and its scores.
   The CHURRO-DS revision check found zero matching sources or English-primary
   passages, and zero matches in the 60 English-print development and test
   images. Training images and undisclosed training sources remain unverified.
