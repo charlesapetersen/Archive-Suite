@@ -2105,3 +2105,28 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l24_arubasche_courant.py \
 ```
 
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#l24-oranjestad-papiamento-newspaper-freeze--2026-12-14).
+
+### N41 — Amharic newspaper excerpts from Addis Ababa, 1925
+
+Three Amharic column excerpts from pages 2 and 3 of *Berhanena Selam*
+(*Lumière et Paix*), volume 1, issue 1, January 1, 1925. They cover trade
+routes, returning traders and grain in rural districts. The African
+Language Materials Archive identifies the digitized newspaper as
+public domain. The issue masthead gives Addis Ababa, Ethiopia.
+[ALMA newspaper collection](https://africanlanguagematerials.org/newspapers) ·
+[Library of Congress collection guide](https://guides.loc.gov/ethiopian-newspaper-articles).
+
+The image-checked references retain historical spelling, Ethiopic
+punctuation and printed line breaks. The manifest pins the issue, the
+crop bounds in the 2,100-pixel renders and the hashes of each pair.
+Rebuild the pairs from the pinned PDF and references in the private
+benchmark cache with Poppler and Pillow.
+
+```bash
+n41_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-n41"
+n41_stage="$(mktemp -d)"
+python3 ArchiveProcessor/scripts/segbench/corpus/n41_berhanena_selam.py \
+  "$n41_cache/source.pdf" "$n41_cache/references" "$n41_stage"
+```
+
+[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n41-addis-ababa-amharic-newspaper-freeze--2026-12-14).

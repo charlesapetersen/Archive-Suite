@@ -2389,6 +2389,7 @@ def build_world_era(built: dict) -> dict:
         "N38": ("south_asia", "1900_present", "1981–1989", "Sinhala", "Sinhala", "Scanned legislative acts", "extension", "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."),
         "N39": ("se_asia_other", "1900_present", "1908", "Latin (historical Tagalog orthography)", "Tagalog", "Printed civic history", "extension", "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calderón’s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics."),
         "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
+        "N41": ("east_africa", "1900_present", "1925", "Ethiopic", "Amharic", "Newspaper excerpts", "extension", "Three Amharic excerpts on trade and grain from the first issue of Berhanena Selam, printed in Addis Ababa."),
         "N45": ("west_africa", "1900_present", "Texts dated 1903–1907", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry", "extension", "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."),
         "N48": ("west_africa", "1900_present", "20th century", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry and printed speeches", "extension", "Forty pages from Touba, Senegal, including accounts of the mosque construction and 1980s public works, and speeches from 1971–72. Specialists transcribed and independently reviewed the references."),
     }
@@ -2600,6 +2601,7 @@ def build_world_era(built: dict) -> dict:
         "N38": ["LK"],
         "N39": ["PH"],
         "N40": ["DZ"],
+        "N41": ["ET"],
         "N45": ["SN"],
         "N48": ["SN"],
     }
@@ -2656,7 +2658,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N45": "handwriting", "N48": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "newspaper", "N45": "handwriting", "N48": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

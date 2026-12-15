@@ -40513,6 +40513,14 @@
     "pages": 40
    },
    {
+    "stratum": "N41",
+    "language": "Amharic",
+    "script": "Ethi",
+    "era": "20th century (1925)",
+    "kind": "Newspaper excerpts",
+    "pages": 3
+   },
+   {
     "stratum": "N45",
     "language": "Wolof",
     "script": "Arab",
@@ -74137,6 +74145,55 @@
      "sample_image_url": null
     },
     {
+     "id": "N41",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1925",
+     "script": "Ethiopic",
+     "languages": "Amharic",
+     "kind": "Newspaper excerpts",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 3,
+     "countries": [
+      "ET"
+     ],
+     "place": "Addis Ababa, Ethiopia",
+     "place_precision": "provenance",
+     "place_basis": "The first issue's masthead places the editorial office in Addis Ababa, where the paper was printed. GeoNames 344979 supplies the city coordinates.",
+     "lon": 38.74689,
+     "lat": 9.02497,
+     "x": 580.9,
+     "y": 220.7,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Three Amharic excerpts on trade and grain from the first issue of Berhanena Selam, printed in Addis Ababa.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://alma.nyc3.cdn.digitaloceanspaces.com/assets/uploads/2012/04/Berhanena-Selam-Vol-1-No-1-53-1925.pdf#page=1"
+      }
+     ],
+     "licences": [
+      "Public-domain 1925 unsigned newspaper reporting. Digital scan from the African Language Materials Archive."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N45",
      "corpus": "extension",
      "status": "scored",
@@ -74272,11 +74329,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 72,
-    "captured_pages": 2983,
+    "captured_strata": 73,
+    "captured_pages": 2986,
     "frozen_pages": 895,
-    "extension_pages": 2093,
-    "total_pages": 2988,
+    "extension_pages": 2096,
+    "total_pages": 2991,
     "open_gaps": 7,
     "local_ready": 16,
     "cloud_leads": 9,
