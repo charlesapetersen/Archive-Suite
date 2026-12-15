@@ -119,30 +119,62 @@ struct AdvisorMaterialChoices: View {
     }
 }
 
-/// The estimate is for the single reader Setup can select. Advanced shows per-stage comparisons.
+/// The recommendation follows the draft across steps and the estimate covers reading the batch.
 struct AdvisorRecommendation: View {
     let suggestion: SetupReader.Suggestion?
-    let pages: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 24) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Recommended reader").font(.caption).foregroundStyle(.secondary)
+                Text(name)
+                    .font(.callout.weight(.semibold))
+                    .contentTransition(.opacity)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: suggestion?.candidate.id)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let suggestion {
-                let c = suggestion.candidate
-                Text(suggestion.local?.pick.displayName ?? c.route.name).font(.headline)
-                Text("Estimated reading for \(SettingsSheetModel.count(pages, "page")) · \(SettingsSolver.money(c.usd)) · \(SettingsSheetWords.hours(c.hours))")
-                if !suggestion.withinLimits {
-                    Text("This reader exceeds your time limit.").font(.callout)
+                let candidate = suggestion.candidate
+                let accuracy = min(100, max(0, candidate.value))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Estimated accuracy").font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.secondary.opacity(0.2))
+                            Capsule().fill(Color.accentColor)
+                                .frame(width: 72 * accuracy / 100)
+                        }
+                        .frame(width: 72, height: 5)
+                        .accessibilityHidden(true)
+                        Text((accuracy / 100).formatted(.percent.precision(.fractionLength(0))))
+                            .monospacedDigit()
+                    }
                 }
-            } else {
-                Text("No reader recommendation within your limits").font(.headline)
-                Text("Go back to adjust your limits, or choose a connection to set up.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(suggestion.withinLimits ? "Estimated time & cost" : "Exceeds time limit")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text("\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd))")
+                        .monospacedDigit()
+                }
+                .frame(minWidth: 132, alignment: .leading)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("ap.advisor.summary")
+        .accessibilityIdentifier("ap.advisor.liveRecommendation")
+    }
+
+    private var name: String {
+        guard let suggestion else { return "No reader matches your setup and limits" }
+        if let local = suggestion.local { return local.pick.displayName }
+        let provider = suggestion.mode == .subscription ? .anthropic : suggestion.provider
+        if let model = provider?.models.first(where: { $0.id == suggestion.modelID }) {
+            return model.displayName
+        }
+        return suggestion.mode == .subscription ? "Claude Code" : suggestion.candidate.route.name
     }
 }

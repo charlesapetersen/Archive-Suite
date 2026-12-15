@@ -221,14 +221,21 @@ struct SettingsSheetModel {
 
     static let cardStages = SettingsSolver.stageOrder
 
+    static func resources(resolver: SettingsResolver, macMemoryGB: Double, claudeBilling: ClaudeCLIBilling,
+                          claudeWeeklyPointsPerUSD: Double?) -> SettingsResources {
+        var resources = resolver.resources(macMemoryGB: macMemoryGB)
+        if claudeBilling != .subscription { resources.plans.remove("claude") }
+        resources.claudeWeeklyPointsPerUSD = claudeWeeklyPointsPerUSD
+        return resources
+    }
+
     init(table: SettingsRouteTable, pairs: OCRPairMatrix?, resolver: SettingsResolver, macMemoryGB: Double,
          pages: Int, month: SettingsMonthSpend = .init(), running: Running, claudeBilling: ClaudeCLIBilling,
          claudeWeeklyPointsPerUSD: Double? = nil) {
         self.table = table
         activeReadingName = running.unavailableModelWarning == nil ? running.readingName : "Reader unavailable"
-        var resources = resolver.resources(macMemoryGB: macMemoryGB)
-        if claudeBilling != .subscription { resources.plans.remove("claude") }
-        resources.claudeWeeklyPointsPerUSD = claudeWeeklyPointsPerUSD
+        let resources = Self.resources(resolver: resolver, macMemoryGB: macMemoryGB, claudeBilling: claudeBilling,
+                                       claudeWeeklyPointsPerUSD: claudeWeeklyPointsPerUSD)
         let base = resolver.answers(pages: pages, spentThisMonthUSD: month.usd)
         var answers = base
         var custom: [String: String] = [:]

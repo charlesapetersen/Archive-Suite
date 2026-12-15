@@ -1300,6 +1300,167 @@ final class ProcessorUITests: XCTestCase {
         attachScreenshot("processor-wizard-32gb-summary")
     }
 
+    func testWizardRecommendationFollowsDraftAcrossAllFiveSteps() {
+        // The initial storage plan picks Qwen3.5 9B, whose handwriting and overall scores round differently.
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
+                         "-localAIOmissions", "dates,newspapers,breaks,labels"])
+        let sheet = app.sheets.firstMatch
+        let strip = element("ap.advisor.liveRecommendation")
+        let next = element("ap.advisor.next")
+        let back = element("ap.advisor.back")
+        let scroll = sheet.scrollViews.firstMatch
+        func summary() -> String { renderedText(of: strip) }
+        func reveal(_ target: XCUIElement) {
+            // Accessibility can report a control as hittable when the fixed footer covers it.
+            for _ in 0..<8 where !scroll.frame.contains(target.frame) {
+                scroll.scroll(byDeltaX: 0, deltaY: target.frame.minY < scroll.frame.minY ? 140 : -140)
+            }
+            XCTAssertTrue(target.isHittable && scroll.frame.contains(target.frame), target.debugDescription)
+        }
+        func edit(_ field: XCUIElement, _ value: String) {
+            field.click()
+            field.typeKey("a", modifierFlags: .command)
+            if value.isEmpty { field.typeKey(.delete, modifierFlags: []) }
+            else { field.typeText(value) }
+        }
+        func checkStep(_ marker: XCUIElement, screenshot: String) {
+            XCTAssertTrue(marker.waitForExistence(timeout: 5))
+            XCTAssertTrue(strip.isHittable)
+            XCTAssertGreaterThan(strip.frame.minY, marker.frame.minY)
+            attachScreenshot("wizard-live-" + screenshot)
+        }
+
+        let pages = element("ap.advisor.pages")
+        XCTAssertTrue(pages.waitForExistence(timeout: 8))
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let initial = summary()
+        XCTAssertTrue(initial.contains("Qwen3.5 9B") && initial.contains("Estimated accuracy")
+                      && initial.contains("%") && initial.contains("$0"), initial)
+        edit(pages, "2000")
+        XCTAssertTrue(waitUntil { summary() != initial }, "The estimate must change before leaving the page field")
+        edit(pages, "1000")
+        XCTAssertTrue(waitUntil { summary() == initial })
+
+        element("ap.advisor.kind.handwritten").click()
+        let beforeLanguage = summary()
+        XCTAssertNotEqual(beforeLanguage, initial)
+        let startYear = sheet.textFields["Start year"]
+        reveal(startYear)
+        edit(startYear, "1700")
+        let languagePicker = element("ap.advisor.language")
+        reveal(languagePicker)
+        languagePicker.click()
+        let languageSearch = element("ap.advisor.language.search")
+        XCTAssertTrue(languageSearch.waitForExistence(timeout: 5))
+        languageSearch.typeText("German")
+        element("ap.advisor.language.de").click()
+        element("ap.advisor.language.done").click()
+        XCTAssertTrue(waitUntil { summary() != beforeLanguage }, summary())
+        reveal(startYear)
+        edit(startYear, "")
+        XCTAssertTrue(waitUntil { summary() == beforeLanguage })
+
+        let beforeScript = summary()
+        let scriptPicker = element("ap.advisor.script")
+        reveal(scriptPicker)
+        scriptPicker.click()
+        let scriptSearch = element("ap.advisor.script.search")
+        XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
+        scriptSearch.typeText("Arabic")
+        let arabic = element("ap.advisor.script.arabic")
+        XCTAssertTrue(arabic.waitForExistence(timeout: 5))
+        arabic.click()
+        element("ap.advisor.script.done").click()
+        XCTAssertTrue(waitUntil { summary() != beforeScript }, summary())
+        reveal(scriptPicker)
+        scriptPicker.click()
+        XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
+        edit(scriptSearch, "Arabic")
+        XCTAssertTrue(arabic.waitForExistence(timeout: 5))
+        arabic.click()
+        element("ap.advisor.script.done").click()
+        let typed = element("ap.advisor.kind.typewritten")
+        reveal(typed)
+        typed.click()
+        checkStep(pages, screenshot: "1-materials")
+
+        app.advanceAdvisor(to: "hours")
+        element("ap.advisor.preset.1").click()
+        XCTAssertTrue(waitUntil { summary().contains("Exceeds time limit") })
+        element("ap.advisor.preset.24").click()
+        XCTAssertTrue(waitUntil { summary().contains("Estimated time & cost") })
+        checkStep(element("ap.advisor.hours"), screenshot: "2-limits")
+        let beforeStorage = summary()
+
+        app.advanceAdvisor(to: "summary")
+        checkStep(element("ap.advisor.summary"), screenshot: "3-reader")
+        XCTAssertEqual(summary(), beforeStorage)
+        XCTAssertFalse(mentioned("Compare your current connections"))
+        element("ap.quickStart.choice.higherAccuracyMac").click()
+        next.click()
+        let slider = element("ap.models.budget")
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        reveal(slider)
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { summary().contains("No reader matches") })
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { summary().contains("Qwen3.5 9B") })
+        checkStep(slider, screenshot: "4-storage")
+
+        let atFullStorage = summary()
+        next.click()
+        let dating = element("ap.features.dating")
+        checkStep(dating, screenshot: "5-features")
+        XCTAssertEqual(summary(), atFullStorage)
+        reveal(dating)
+        dating.click()
+        XCTAssertEqual(summary(), atFullStorage, "Dating does not change the reading estimate")
+        back.click()
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        back.click()
+        XCTAssertTrue(element("ap.advisor.summary").waitForExistence(timeout: 5))
+        back.click()
+        let lessTime = sheet.radioButtons["Less time"]
+        XCTAssertTrue(lessTime.waitForExistence(timeout: 5))
+        lessTime.click()
+        XCTAssertTrue(waitUntil { summary().contains("LightOnOCR") && summary() != atFullStorage })
+        app.openAdvancedAdvisor()
+        XCTAssertFalse(strip.exists)
+        element("ap.advisor.basic").click()
+        XCTAssertTrue(waitUntil { summary().contains("LightOnOCR") })
+        element("ap.advisor.cancel").click()
+    }
+
+    func testWizardRecommendationRespondsToCashAndSubscriptionLimits() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
+                         "-APUITestClaudePlan", "-APUITestStandInKey", "Gemini"])
+        let strip = element("ap.advisor.liveRecommendation")
+        func summary() -> String { renderedText(of: strip) }
+        func edit(_ field: XCUIElement, _ value: String) {
+            field.click()
+            field.typeKey("a", modifierFlags: .command)
+            if value.isEmpty { field.typeKey(.delete, modifierFlags: []) }
+            else { field.typeText(value) }
+        }
+
+        XCTAssertTrue(strip.waitForExistence(timeout: 8))
+        app.advanceAdvisor(to: "hours")
+        let cash = element("ap.advisor.budget")
+        let weekly = element("ap.advisor.weeklyPlanLimit")
+        edit(cash, "0")
+        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") && summary().contains("$0") }, summary())
+        edit(weekly, "0")
+        XCTAssertTrue(waitUntil { summary().contains("this Mac") && summary().contains("$0") }, summary())
+        let freeLocal = summary()
+        edit(cash, "50")
+        XCTAssertTrue(waitUntil { summary().contains("Gemini") && !summary().contains("$0") }, summary())
+        edit(cash, "0")
+        XCTAssertTrue(waitUntil { summary() == freeLocal })
+        edit(weekly, "")
+        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") })
+        element("ap.advisor.cancel").click()
+    }
+
     func testAdvancedOpensProcessingOptionsAndHidesSetupCard() {
         let card = element("ap.ocr.advisor")
         XCTAssertTrue(card.waitForExistence(timeout: 8))

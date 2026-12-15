@@ -61,22 +61,47 @@ struct SettingsAdvisorSheet: View {
     private var isPostIntake: Bool { !files.isEmpty }
     private var base: SettingsResolver {
         var result = SettingsAdvisor.baseResolver(target, store: store, doc: doc)
-        if let inventory { GeneralInterviewAnswers.applyFound(inventory, to: &result.general) }
+        if var inventory {
+            inventory.claudeSignedIn = claudeUsage.billing(for: inventory.claudePath) == .subscription
+            GeneralInterviewAnswers.applyFound(inventory, to: &result.general)
+        }
         return result
     }
 
     private func refreshKeys() {
-        var found = MacInventory.read(exists: KeychainHelper.exists(account:), claudePath: claudeBinary)
-        found.claudeSignedIn = claudeUsage.billing(for: claudeBinary) == .subscription
-        inventory = found
+        inventory = MacInventory.read(exists: KeychainHelper.exists(account:), claudePath: claudeBinary)
     }
 
     private var claudeBinary: String? {
         ClaudeCLIBilling.binaryPath(tool: LocalAgentTool(rawValue: localAgentToolRaw) ?? .claude, override: localAgentBinaryPath)
     }
 
+    private static let routeTable: SettingsRouteTable? = {
+        guard let table = SettingsRouteTable.bundled, table.problems().isEmpty else { return nil }
+        return table
+    }()
+
+    /// Valid text edits count immediately and use the same values when the user moves on.
+    private var previewDraft: SettingsAdvisor.Draft {
+        var preview = draft
+        if let pageInput, let pages = AdvisorWizard.pages(pageInput) { preview.pages = pages }
+        if let hoursInput, let hours = AdvisorWizard.hours(hoursInput) {
+            preview.answers.hours = hours
+            preview.answers.touch(.hours)
+        }
+        if let budgetInput, let amount = AdvisorWizard.dollars(budgetInput) { preview.setBudget(amount) }
+        if let weeklyPlanInput {
+            let percent = AdvisorWizard.subscriptionPercent(weeklyPlanInput)
+            if weeklyPlanInput.isEmpty || percent != nil {
+                preview.answers.weeklyPlanLimit = percent
+                preview.answers.touch(.weeklyPlanLimit)
+            }
+        }
+        return preview
+    }
+
     private var model: SettingsSheetModel? {
-        guard loaded, let table = SettingsRouteTable.bundled, table.problems().isEmpty else { return nil }
+        guard loaded, let table = Self.routeTable else { return nil }
         _ = openRouterListingData
         let billing = claudeUsage.billing(for: claudeBinary)
         var running = SettingsAdvisor.running(
@@ -90,20 +115,11 @@ struct SettingsAdvisorSheet: View {
             running.readingRouteID = nil
             running.unavailableModelWarning = warning
         }
-        var preview = draft
-        if let hoursInput, let hours = AdvisorWizard.hours(hoursInput) {
-            preview.answers.hours = hours
-            preview.answers.touch(.hours)
-        }
-        if let budgetInput, let amount = AdvisorWizard.dollars(budgetInput) { preview.setBudget(amount) }
-        if let weeklyPlanInput, weeklyPlanInput.isEmpty || AdvisorWizard.subscriptionPercent(weeklyPlanInput) != nil {
-            preview.answers.weeklyPlanLimit = AdvisorWizard.subscriptionPercent(weeklyPlanInput)
-            preview.answers.touch(.weeklyPlanLimit)
-        }
+        let preview = previewDraft
         let calibration = PlanCalibrationStore.load()
         return SettingsSheetModel(table: table, pairs: OCRPairMatrix.bundled,
                                   resolver: SettingsAdvisor.resolver(base, target: target, draft: preview),
-                                  macMemoryGB: SettingsLayerStore.thisMacMemoryGB, pages: draft.pages,
+                                  macMemoryGB: SettingsLayerStore.thisMacMemoryGB, pages: preview.pages,
                                   month: store.monthSpend(), running: running, claudeBilling: billing,
                                   claudeWeeklyPointsPerUSD: calibration.sevenDayPointsPerUSD ?? calibration.sevenDayBoundPerUSD)
     }
@@ -115,25 +131,42 @@ struct SettingsAdvisorSheet: View {
         }
     }
 
-    private func suggestion(_ model: SettingsSheetModel?, localOnly: Bool) -> SetupReader.Suggestion? {
-        guard let model else { return nil }
+    private func readingRecommendations() -> (suggestion: SetupReader.Suggestion?, local: ManagedOCRModel?) {
+        guard loaded, wizard.advancedTab == nil, let table = Self.routeTable else { return (nil, nil) }
         _ = (weightBudget, modelOmissions) // The storage controls change the plan read below.
+        let preview = previewDraft
+        let resolver = SettingsAdvisor.resolver(base, target: target, draft: preview)
+        let spent = resolver.monthlyLimitUSD == nil ? 0 : store.monthSpend().usd
+        let answers = resolver.answers(pages: preview.pages, spentThisMonthUSD: spent)
+        let billing = claudeUsage.billing(for: claudeBinary)
+        let calibration = PlanCalibrationStore.load()
         let inventory = localAI.inventory
-        var resources = model.resources
+        var resources = SettingsSheetModel.resources(
+            resolver: resolver, macMemoryGB: SettingsLayerStore.thisMacMemoryGB, claudeBilling: billing,
+            claudeWeeklyPointsPerUSD: calibration.sevenDayPointsPerUSD ?? calibration.sevenDayBoundPerUSD)
         resources.installedReaderIDs = Set(inventory.installed.compactMap { $0.reader?.benchmarkRouteID })
         #if DEBUG
         resources.macMemoryGB = ProcessorUITestConfiguration.managedOCRMemoryGB ?? resources.macMemoryGB
         #endif
-        return SetupReader.suggestion(table: model.table, resources: resources, answers: model.answers,
-                                      profile: draft.answers.writingProfile, available: inventory.savedPlan().selected,
-                                      localOnly: localOnly || explicitlyLocal)
+        let available = inventory.savedPlan().selected
+        let profile = preview.answers.writingProfile
+        func suggest(localOnly: Bool) -> SetupReader.Suggestion? {
+            SetupReader.suggestion(table: table, resources: resources, answers: answers,
+                                   profile: profile, available: available, localOnly: localOnly)
+        }
+        let setting = resolver.resolve(.staysOnMac)
+        let explicitlyLocal: Bool
+        if case .setByUser = setting.source { explicitlyLocal = setting.value.bool == true }
+        else { explicitlyLocal = false }
+        let suggestion = suggest(localOnly: explicitlyLocal)
+        let local = reader.choice == .higherAccuracyMac && wizard.step.rawValue >= AdvisorWizard.Step.connection.rawValue
+            ? (explicitlyLocal ? suggestion : suggest(localOnly: true))?.local : nil
+        return (suggestion, local)
     }
 
     var body: some View {
-        let m = wizard.advancedTab != nil || wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue ? model : nil
-        let proposed = wizard.advancedTab == nil && wizard.step == .review ? suggestion(m, localOnly: false) : nil
-        let local = wizard.advancedTab == nil && reader.choice == .higherAccuracyMac
-            ? suggestion(m, localOnly: true)?.local : nil
+        let m = wizard.advancedTab != nil ? model : nil
+        let (proposed, local) = readingRecommendations()
         VStack(spacing: 0) {
             header.disabled(busy || saved)
             Divider()
@@ -154,6 +187,7 @@ struct SettingsAdvisorSheet: View {
                             Text(wizard.step.question)
                                 .font(.title2.weight(.semibold))
                                 .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier(wizard.step == .review ? "ap.advisor.summary" : "ap.advisor.question")
                             switch wizard.step {
                             case .material:
                                 kindsRow
@@ -168,7 +202,6 @@ struct SettingsAdvisorSheet: View {
                             case .limits:
                                 limitsStep
                             case .review:
-                                AdvisorRecommendation(suggestion: proposed, pages: draft.pages)
                                 SetupReaderChoices(reader: $reader, suggestion: proposed, local: nil, configure: false,
                                                    weeklyPlanLimit: draft.answers.weeklyPlanLimit,
                                                    keys: inventory?.keys ?? [], refreshKeys: refreshKeys)
@@ -196,7 +229,7 @@ struct SettingsAdvisorSheet: View {
                 .id(wizard.advancedTab?.rawValue ?? wizard.step.question)
             } else { Spacer() }
             Divider()
-            footer(m, local: local)
+            footer(m, proposed: proposed, local: local)
         }
         .frame(minWidth: 760, idealWidth: 800, minHeight: 520, idealHeight: 590)
         .interactiveDismissDisabled()
@@ -235,12 +268,6 @@ struct SettingsAdvisorSheet: View {
     }
 
     // MARK: Header and footer
-
-    private var explicitlyLocal: Bool {
-        let setting = SettingsAdvisor.resolver(base, target: target, draft: draft).resolve(.staysOnMac)
-        if case .setByUser = setting.source { return setting.value.bool == true }
-        return false
-    }
 
     private var directBatch: Bool { initialAdvancedTab != nil && wizard.advancedTab == .batch }
 
@@ -298,13 +325,16 @@ struct SettingsAdvisorSheet: View {
         .padding(.horizontal, 20).padding(.vertical, 12)
     }
 
-    private func footer(_ m: SettingsSheetModel?, local: ManagedOCRModel?) -> some View {
+    private func footer(_ m: SettingsSheetModel?, proposed: SetupReader.Suggestion?, local: ManagedOCRModel?) -> some View {
         let review = wizard.canFinish && wizard.advancedTab == nil && reader.choice == .higherAccuracyMac
             ? LocalAIDownload(plan: localAI.inventory.savedPlan()) : nil
         let pending = review.flatMap { $0.plan.downloads.isEmpty ? nil : $0 }
         let download = downloadLater ? nil : pending
         let saveByDefault = directBatch || isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
         return VStack(alignment: .leading, spacing: 7) {
+            if loaded && wizard.advancedTab == nil {
+                AdvisorRecommendation(suggestion: proposed)
+            }
             if applying {
                 Text("Answers saved. Checking your Claude subscription before switching readers…")
             } else if wizard.advancedTab != nil, !directBatch, !saved, let m, let words = SettingsAdvisor.runChangeWords(m) {
@@ -427,16 +457,7 @@ struct SettingsAdvisorSheet: View {
     }
 
     private func commitInputs() {
-        if let pageInput, let pages = AdvisorWizard.pages(pageInput) { draft.pages = pages }
-        if let budgetInput, let amount = AdvisorWizard.dollars(budgetInput) { draft.setBudget(amount) }
-        if let hoursInput, let hours = AdvisorWizard.hours(hoursInput) {
-            draft.answers.hours = hours
-            draft.answers.touch(.hours)
-        }
-        if let weeklyPlanInput {
-            draft.answers.weeklyPlanLimit = AdvisorWizard.subscriptionPercent(weeklyPlanInput)
-            draft.answers.touch(.weeklyPlanLimit)
-        }
+        draft = previewDraft
         weeklyPlanInput = nil
         hoursInput = nil
         pageInput = nil

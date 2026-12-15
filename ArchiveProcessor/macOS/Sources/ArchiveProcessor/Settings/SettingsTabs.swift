@@ -82,6 +82,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates,
             DefaultsKeys.outputImageFile, DefaultsKeys.exportedImageSizeMB, DefaultsKeys.overrideBreakConnection,
+            DefaultsKeys.hideSetupWizardCard,
             DefaultsKeys.splitFacingPages, DefaultsKeys.facingSpreadOrder,
             SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
         ])

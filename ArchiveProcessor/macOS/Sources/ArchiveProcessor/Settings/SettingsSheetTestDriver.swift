@@ -650,7 +650,7 @@ enum SettingsSheetTestDriver {
         let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
         check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
         for (name, suggestion) in [("local", bestLocal), ("fast", fastLocal), ("cheap", cheap), ("small", nil)] {
-            let review = AdvisorRecommendation(suggestion: suggestion, pages: 1000)
+            let review = AdvisorRecommendation(suggestion: suggestion)
             let light = renderedInk(review, saveAs: "wizard-\(name)")
             let dark = renderedInk(review, saveAs: "wizard-\(name)-dark", dark: true)
             check("7 \(name) wizard recommendation renders in both appearances", min(light, dark) > 500)
@@ -847,7 +847,7 @@ enum SettingsSheetTestDriver {
             pages: wizard.pages, running: running, claudeBilling: .unknown)
         check("9 no reader is presented as suitable when every page would be skipped",
               SettingsAdvisor.noReadingMatch(handsOnly) && SettingsAdvisor.missingHandwritingReader(handsOnly))
-        check("9 the handwriting warning renders", renderedInk(AdvisorRecommendation(suggestion: nil, pages: wizard.pages),
+        check("9 the no-match recommendation renders", renderedInk(AdvisorRecommendation(suggestion: nil),
               saveAs: "wizard-hands-only") > 500)
         wizard.toggleKind("registers")
         check("9 wizard combines detected and self-reported kinds on one scale",
