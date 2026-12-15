@@ -2076,3 +2076,32 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l18_abeokuta_newspaper.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l18-abeokuta-yoruba-newspaper-freeze--2026-12-14).
+
+### L24 — Papiamento newspaper excerpts from Oranjestad, 1897
+
+Five Papiamento column excerpts from pages 1 and 3 of *De Arubasche
+Courant*, 29 July 1897, cover land notices, a Bonaire election, shipping
+and a solar eclipse. The public-domain issue is held by the International
+Institute of Social History (IISH), Press Museum PM 6815. Biblioteca
+Nacional Aruba made the issue available online. Its Internet Archive and
+Wikimedia copies use the same facsimile. [National Library announcement](https://www.bibliotecanacional.aw/pages/e-prome-corant-imprimi-na-aruba-ta-online-awo/) ·
+[Issue record](https://archive.org/details/BNA-DIG-EXT-IISG-PM6815) ·
+[Rights and facsimile](https://commons.wikimedia.org/wiki/File:De_Arubasche_Courant_(29_juli_1897)_(IA_BNA-DIG-EXT-IISG-PM6815).pdf).
+
+The reference follows the printed spelling, visible accents, punctuation
+and line breaks within each crop. It represents printed quotation marks
+with straight quotes and omits blank separator lines. A check against the
+scans corrected differences with the archive text layer. The manifest
+records the issue and the crop bounds in the 3,000-pixel renders.
+
+Rebuild the five pairs from the pinned PDF and checked references in the
+private benchmark cache with Poppler and Pillow.
+
+```bash
+l24_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l24"
+l24_stage="$(mktemp -d)"
+python3 ArchiveProcessor/scripts/segbench/corpus/l24_arubasche_courant.py \
+  "$l24_cache/source.pdf" "$l24_cache/references" "$l24_stage"
+```
+
+[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#l24-oranjestad-papiamento-newspaper-freeze--2026-12-14).

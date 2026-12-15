@@ -40265,6 +40265,14 @@
     "pages": 40
    },
    {
+    "stratum": "L24",
+    "language": "Papiamento",
+    "script": "Latn",
+    "era": "19th century (1897)",
+    "kind": "Newspaper excerpts",
+    "pages": 5
+   },
+   {
     "stratum": "L27",
     "language": "Swedish",
     "script": "Latn",
@@ -56629,6 +56637,10 @@
      "label": "Mesoamerica"
     },
     {
+     "id": "caribbean",
+     "label": "Caribbean"
+    },
+    {
      "id": "south_america",
      "label": "South America"
     },
@@ -67587,6 +67599,55 @@
      "sample_image_url": null
     },
     {
+     "id": "L24",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "caribbean",
+     "region_label": "Caribbean",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1897",
+     "script": "Latin",
+     "languages": "Papiamento",
+     "kind": "Newspaper excerpts",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 5,
+     "countries": [
+      "AW"
+     ],
+     "place": "Oranjestad, Aruba",
+     "place_precision": "provenance",
+     "place_basis": "Biblioteca Nacional Aruba and the Press Museum catalogue identify Oranjestad as the place of printing. GeoNames 3577154 supplies the city coordinates.",
+     "lon": -70.02703,
+     "lat": 12.52398,
+     "x": 298.29,
+     "y": 210.11,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Five Papiamento excerpts from an issue of De Arubasche Courant printed in Oranjestad. They cover land notices, a Bonaire election, shipping and a solar eclipse.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/BNA-DIG-EXT-IISG-PM6815"
+      }
+     ],
+     "licences": [
+      "Public-domain 1897 newspaper. IISH Press Museum PM 6815, digitized by Biblioteca Nacional Aruba."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L27",
      "corpus": "extension",
      "status": "scored",
@@ -74211,11 +74272,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 71,
-    "captured_pages": 2978,
+    "captured_strata": 72,
+    "captured_pages": 2983,
     "frozen_pages": 895,
-    "extension_pages": 2088,
-    "total_pages": 2983,
+    "extension_pages": 2093,
+    "total_pages": 2988,
     "open_gaps": 7,
     "local_ready": 16,
     "cloud_leads": 9,

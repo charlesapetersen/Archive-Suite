@@ -323,6 +323,13 @@
       "precision": "planned_anchor",
       "basis": "Guam is one of the regions sought for Indigenous-language local print or manuscripts. GeoNames 4044012 provides the provisional coordinates."
     },
+    "L24": {
+      "lon": -70.02703,
+      "lat": 12.52398,
+      "place": "Oranjestad, Aruba",
+      "precision": "provenance",
+      "basis": "Biblioteca Nacional Aruba and the Press Museum catalogue identify Oranjestad as the place of printing. GeoNames 3577154 supplies the city coordinates."
+    },
     "L27": {
       "lon": 24.93545,
       "lat": 60.16952,
