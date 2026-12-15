@@ -1,14 +1,21 @@
 import ProcessorCore
 import SwiftUI
 
-/// The recommendation is independent of the user's selection. Changing a
-/// limit recomputes it without silently replacing a chosen reader.
+/// A wizard choice and the measured estimates used to compare and provision it.
 struct SetupReader {
     var choice: QuickStartChoice?
     var tool = LocalAgentTool(rawValue: UserDefaults.standard.string(forKey: DefaultsKeys.localAgentTool) ?? "") ?? .claude
     var provider = LLMProvider.gemini
 
     var suggestedModelID: String?
+
+    static func unknownFigures(for mode: QuickStartChoice) -> String {
+        switch mode {
+        case .subscription: "Time unknown · $0 on subscription · Weekly use unknown"
+        case .cloudAPI: "Time and cost unknown · 0% weekly"
+        case .fastFree, .higherAccuracyMac: "Time unknown · $0 · 0% weekly"
+        }
+    }
 
     struct Suggestion {
         let mode: QuickStartChoice
@@ -17,19 +24,50 @@ struct SetupReader {
         var provider: LLMProvider?
         var modelID: String?
         let withinLimits: Bool
+        let weeklyPercent: Double?
+
+        var name: String {
+            if let local { return local.pick.displayName }
+            let provider = mode == .subscription ? .anthropic : provider
+            return provider?.models.first { $0.id == modelID }?.displayName ?? candidate.route.name
+        }
+
+        var figures: String {
+            "\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd)) · "
+                + Self.weeklyFigure(weeklyPercent)
+        }
+
+        static func weeklyFigure(_ percent: Double?) -> String {
+            guard let percent else { return "Weekly use unknown" }
+            if percent > 0, percent < 0.1 { return "<0.1% weekly" }
+            return "\(percent.formatted(.number.precision(.fractionLength(0...1))))% weekly"
+        }
     }
 
     static func suggestion(table: SettingsRouteTable, resources: SettingsResources, answers input: SettingsAnswers,
                            profile: WritingProfile, available: Set<LocalAIPlan.Model>,
-                           localOnly: Bool) -> Suggestion? {
+                           localOnly: Bool, mode requested: QuickStartChoice? = nil,
+                           tool: LocalAgentTool = .claude, provider requestedProvider: LLMProvider? = nil) -> Suggestion? {
         guard let routes = table.stage("reading")?.routes else { return nil }
         var answers = input
         answers.onlyRoutes = [:]
         answers.staysOnMac = localOnly
         answers.interactiveReadingPrices = true
+        var resources = resources
+        // A selected connection can show a conditional estimate before sign-in or key setup.
+        // Only the automatic choice requires confirmed access and a known estimate under a weekly cap.
+        if requested == .subscription {
+            guard !localOnly, tool == .claude else { return nil }
+            resources.plans.insert("claude")
+            answers.weeklyPlanLimit = nil
+        }
+        if requested == .cloudAPI, let requestedProvider {
+            guard !localOnly else { return nil }
+            resources.keys.insert(requestedProvider.rawValue.lowercased())
+        }
         let solver = SettingsSolver(table: table, pairs: nil, resources: resources, answers: answers)
         let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
-                                             hours: answers.hours, weeklyPlanLimit: answers.weeklyPlanLimit ?? .infinity)
+                                             hours: answers.hours, weeklyPlanLimit: input.weeklyPlanLimit ?? .infinity)
         let readers = Dictionary(uniqueKeysWithValues: available.compactMap { model -> (String, ManagedOCRModel)? in
             guard model.batchReader, let reader = model.reader else { return nil }
             return (reader.benchmarkRouteID, reader)
@@ -39,16 +77,19 @@ struct SetupReader {
             guard let seconds = route.secondsPerUnit, seconds > 0,
                   let overall = route.strict("overall") ?? route.figure("overall") else { continue }
             let local = readers[route.id]
-            if localOnly && local == nil { continue }
             let claude = SettingsSheetModel.claudePlanModel(route, solver: solver)
             let parts = route.appRoute(keys: resources.keys)?.split(separator: "|", maxSplits: 1).map(String.init) ?? []
             let provider = parts.count == 2 ? LLMProvider.allCases.first { $0.rawValue.lowercased() == parts[0] } : nil
             let direct = provider?.models.first { $0.id == parts.last }?.id
             let mode: QuickStartChoice
-            if local != nil { mode = .higherAccuracyMac }
+            if route.id == "apple-vision" { mode = .fastFree }
+            else if local != nil { mode = .higherAccuracyMac }
             else if claude != nil { mode = .subscription }
             else if route.family == .cloud, direct != nil, solver.access(route).viaKey { mode = .cloudAPI }
             else { continue }
+            if localOnly && mode != .higherAccuracyMac && mode != .fastFree { continue }
+            if let requested, mode != requested { continue }
+            if mode == .cloudAPI, let requestedProvider, provider != requestedProvider { continue }
 
             // A little handwriting should not make a specialist the reader for every page.
             // Use the mix and historical samples where they have figures for this reader.
@@ -65,11 +106,16 @@ struct SetupReader {
             if (profile.vertical || profile.nonLatin), answers.strata.isEmpty, local == .lightOnOCR3_4B,
                available.contains(.qwenVL) || available.contains(.qwen9) { continue }
             let candidate = solver.cand(route, stage: "reading", value: score, units: Double(answers.pages))
+            let weekly = mode == .subscription ? solver.weeklyRate(route).map { $0 * Double(answers.pages) } : 0
+            let fitsWeekly = input.weeklyPlanLimit.map { limit in
+                mode != .subscription || (limit > 0 && weekly.map { $0 <= limit + 1e-9 } == true)
+            } ?? true
             suggestions.append(Suggestion(mode: mode, candidate: candidate, local: local,
                                           provider: provider, modelID: claude ?? direct,
-                                          withinLimits: state.fits(candidate)))
+                                          withinLimits: state.fits(candidate) && fitsWeekly,
+                                          weeklyPercent: weekly))
         }
-        let candidates = suggestions.filter(\.withinLimits)
+        let candidates = suggestions.filter { $0.withinLimits && (requested != nil || $0.mode != .fastFree) }
         let best = solver.choose(candidates.map(\.candidate), state,
                                  tie: { abs($0.value - $1.value) < SettingsSolver.readingFloor },
                                  prefer: { a, b in
@@ -77,15 +123,19 @@ struct SetupReader {
             return solver.defaultPrefer(a, b)
         })
         if let best { return candidates.first { $0.candidate.id == best.pick.id } }
-        // Keep local setup available when the target time is too short, with the overrun shown.
-        return suggestions.filter { $0.local != nil && $0.candidate.blockers.isEmpty }
-            .min { $0.candidate.hours < $1.candidate.hours }
+        // When the requested choice exceeds a limit, keep its estimate visible with the overrun.
+        // For the automatic choice the built-in reader is the fallback when no model fits.
+        let usable = suggestions.filter { $0.candidate.blockers.isEmpty && (requested != nil || $0.mode == .fastFree) }
+        if requested == .higherAccuracyMac, input.preference == .bestMeasured {
+            return usable.max { ($0.candidate.value, -$0.candidate.hours) < ($1.candidate.value, -$1.candidate.hours) }
+        }
+        return usable.min { ($0.candidate.usd, $0.candidate.hours) < ($1.candidate.usd, $1.candidate.hours) }
     }
 
     mutating func select(_ mode: QuickStartChoice, suggestion: Suggestion?) {
-        choice = choice == mode ? nil : mode
+        choice = mode
         suggestedModelID = nil
-        guard choice == mode, suggestion?.mode == mode else { return }
+        guard suggestion?.mode == mode else { return }
         suggestedModelID = suggestion?.modelID
         if mode == .subscription { tool = .claude }
         if mode == .cloudAPI, let provider = suggestion?.provider { self.provider = provider }
@@ -150,28 +200,33 @@ struct SetupReader {
 
 struct SetupReaderChoices: View {
     @Binding var reader: SetupReader
-    let suggestion: SetupReader.Suggestion?
-    let local: ManagedOCRModel?
+    let recommended: QuickStartChoice?
+    let estimates: [QuickStartChoice: SetupReader.Suggestion]
+    let selectedEstimate: SetupReader.Suggestion?
     let configure: Bool
+    let localOnly: Bool
     let weeklyPlanLimit: Double?
+    @Binding var modelBudget: Double
+    @Binding var modelOmissions: String
     let keys: [String]
     let refreshKeys: () -> Void
+    var connectionEdited: () -> Void = {}
+    let select: (QuickStartChoice) -> Void
     @State private var showKeyWizard = false
     @State private var showSubscription = false
     @State private var installedCLIs: Set<LocalAgentTool>?
-    @ObservedObject private var ocr = ManagedLocalOCR.shared
-
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if configure { connection }
             else {
-                Text("Choose a reader for all collections. Leave the choices unchecked to keep your current reader.")
-                card(.higherAccuracyMac, "Local AI on this Mac", "Read privately with downloaded models.")
-                card(.subscription, "AI subscriptions", "Read with a signed-in command-line tool.")
-                card(.cloudAPI, "API keys", "Read with a provider that charges by usage.")
-                SheetDisclosure("Other readers", identifier: "ap.quickStart.otherReaders") {
-                    card(.fastFree, "Apple Vision", "Read with the built-in reader.")
+                if localOnly {
+                    Text("Keep pages on this Mac is on. To use a subscription or API key, turn it off on the Limits page.")
+                        .font(.callout).accessibilityIdentifier("ap.quickStart.privacy")
                 }
+                card(.fastFree, "Apple Vision")
+                card(.higherAccuracyMac, "Local AI on this Mac")
+                card(.subscription, "AI subscriptions")
+                card(.cloudAPI, "API keys")
             }
         }
         .sheet(isPresented: $showKeyWizard) {
@@ -190,18 +245,16 @@ struct SetupReaderChoices: View {
     @ViewBuilder private var connection: some View {
         switch reader.choice {
         case .higherAccuracyMac:
-            if let local {
-                Text("Reader · " + local.pick.displayName + (ocr.state(local) == .installed ? "" : " · Download before processing."))
+            if selectedEstimate?.local == nil {
+                Text("Include page reading and allow enough space for a reader, or go back and choose another connection.")
                     .accessibilityIdentifier("ap.quickStart.localReader")
-            } else {
-                Text("Include page reading and allow enough space for a batch reader, or go back and choose another connection.")
             }
-            Text("Storage choices are saved now. You can download here or when you finish setup.").font(.callout)
-            LocalAISettings(inWizard: true)
+            LocalAIPlanner(inWizard: true, budget: $modelBudget, omissions: $modelOmissions)
         case .subscription:
             Picker("Subscription", selection: Binding(get: { reader.tool }, set: {
                 reader.tool = $0
                 reader.suggestedModelID = nil
+                connectionEdited()
             })) {
                 Text("Claude Code").tag(LocalAgentTool.claude)
                 Text("ChatGPT (Codex CLI)").tag(LocalAgentTool.codex)
@@ -223,6 +276,7 @@ struct SetupReaderChoices: View {
             Picker("Provider", selection: Binding(get: { reader.provider }, set: {
                 reader.provider = $0
                 reader.suggestedModelID = nil
+                connectionEdited()
             })) {
                 ForEach(LLMProvider.allCases.filter { $0 != .appleVision }, id: \.self) { provider in
                     Text(provider.rawValue).tag(provider)
@@ -232,8 +286,7 @@ struct SetupReaderChoices: View {
             Button("Set up API keys…") { showKeyWizard = true }.accessibilityIdentifier("ap.quickStart.addKey")
         case .fastFree:
             Text("The built-in reader is ready to use.")
-        case nil:
-            Text("Your current reader will stay selected. Go back to choose another connection.")
+        case nil: EmptyView()
         }
     }
 
@@ -255,30 +308,30 @@ struct SetupReaderChoices: View {
         installedCLIs = installed
     }
 
-    private func card(_ mode: QuickStartChoice, _ name: String, _ detail: String) -> some View {
-        let suggested = mode == suggestion?.mode
-        let chosen = mode == reader.choice
+    private func card(_ mode: QuickStartChoice, _ name: String) -> some View {
+        let suggested = mode == recommended
+        let chosen = mode == (reader.choice ?? recommended)
+        let blocked = localOnly && (mode == .subscription || mode == .cloudAPI)
+        let detail = blocked ? "Pages stay on this Mac" : estimates[mode]?.figures ?? SetupReader.unknownFigures(for: mode)
         return Button {
-            reader.select(mode, suggestion: suggestion)
+            select(mode)
         } label: {
             HStack {
                 Image(systemName: chosen ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name).font(.headline)
-                    Text(detail).font(.callout)
-                }
+                Text(name).font(.headline)
                 Spacer()
                 if suggested { Text("Recommended").fontWeight(.semibold).foregroundStyle(Color.accentColor) }
+                Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary)
             }
             .padding(12)
             .background(suggested ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.06),
                         in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(chosen ? Color.accentColor : Color.clear, lineWidth: 2))
-            .opacity(chosen || suggested ? 1 : 0.72)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name + (suggested ? ", Recommended" : ""))
+        .disabled(blocked)
+        .accessibilityLabel(name + (suggested ? ", Recommended" : "") + ", " + detail)
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityIdentifier("ap.quickStart.choice." + mode.rawValue)
     }

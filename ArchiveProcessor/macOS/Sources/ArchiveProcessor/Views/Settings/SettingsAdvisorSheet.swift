@@ -26,12 +26,16 @@ struct SettingsAdvisorSheet: View {
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentToolRaw = LocalAgentTool.claude.rawValue
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
     @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel = ""
-    @AppStorage(DefaultsKeys.localAIWeightBudget) private var weightBudget = 10.0
-    @AppStorage(DefaultsKeys.localAIOmissions) private var modelOmissions = LocalAIPlan.Capability.alternatives.rawValue
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
 
     @State private var wizard = AdvisorWizard()
     @State private var reader = SetupReader()
+    @State private var manuallySelectedReader = false
+    @State private var weightBudget = 10.0
+    @State private var modelOmissions = ""
+    @State private var sampleByPercent = false
+    @State private var samplePageCount = String(KindMeasurement.sampleLimit)
+    @State private var samplePercent = "10"
     @State private var downloadLater = false
     private var localAI = LocalAIObservation()
     @State private var features = SetupFeatures()
@@ -131,9 +135,31 @@ struct SettingsAdvisorSheet: View {
         }
     }
 
-    private func readingRecommendations() -> (suggestion: SetupReader.Suggestion?, local: ManagedOCRModel?) {
-        guard loaded, wizard.advancedTab == nil, let table = Self.routeTable else { return (nil, nil) }
-        _ = (weightBudget, modelOmissions) // The storage controls change the plan read below.
+    private var modelCapabilities: Set<LocalAIPlan.Capability> { LocalAIInventory.enabled(omissions: modelOmissions) }
+
+    private var localPlan: LocalAIPlan {
+        localAI.inventory.plan(budgetGB: weightBudget, enabled: modelCapabilities)
+    }
+
+    private var localOnly: Bool {
+        let setting = SettingsAdvisor.resolver(base, target: target, draft: draft).resolve(.staysOnMac)
+        #if DEBUG
+        if ProcessorUITestConfiguration.offersOffMacReaders {
+            if case .setByUser = setting.source {} else { return false }
+        }
+        #endif
+        return setting.value.bool == true
+    }
+
+    private struct ReadingRecommendations {
+        var automatic: SetupReader.Suggestion?
+        var cards: [QuickStartChoice: SetupReader.Suggestion] = [:]
+        var selected: SetupReader.Suggestion?
+        var mode: QuickStartChoice? { automatic?.mode }
+    }
+
+    private func readingRecommendations(plan: LocalAIPlan) -> ReadingRecommendations {
+        guard loaded, wizard.advancedTab == nil, let table = Self.routeTable else { return .init() }
         let preview = previewDraft
         let resolver = SettingsAdvisor.resolver(base, target: target, draft: preview)
         let spent = resolver.monthlyLimitUSD == nil ? 0 : store.monthSpend().usd
@@ -148,25 +174,30 @@ struct SettingsAdvisorSheet: View {
         #if DEBUG
         resources.macMemoryGB = ProcessorUITestConfiguration.managedOCRMemoryGB ?? resources.macMemoryGB
         #endif
-        let available = inventory.savedPlan().selected
+        let available = localAI.storage.issue == nil ? plan.selected : []
         let profile = preview.answers.writingProfile
-        func suggest(localOnly: Bool) -> SetupReader.Suggestion? {
+        func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool = .claude,
+                     provider: LLMProvider? = nil) -> SetupReader.Suggestion? {
             SetupReader.suggestion(table: table, resources: resources, answers: answers,
-                                   profile: profile, available: available, localOnly: localOnly)
+                                   profile: profile, available: available, localOnly: localOnly,
+                                   mode: mode, tool: tool, provider: provider)
         }
-        let setting = resolver.resolve(.staysOnMac)
-        let explicitlyLocal: Bool
-        if case .setByUser = setting.source { explicitlyLocal = setting.value.bool == true }
-        else { explicitlyLocal = false }
-        let suggestion = suggest(localOnly: explicitlyLocal)
-        let local = reader.choice == .higherAccuracyMac && wizard.step.rawValue >= AdvisorWizard.Step.connection.rawValue
-            ? (explicitlyLocal ? suggestion : suggest(localOnly: true))?.local : nil
-        return (suggestion, local)
+        var result = ReadingRecommendations(automatic: suggest())
+        if wizard.step == .review {
+            for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode, tool: reader.tool) }
+        }
+        if let mode = reader.choice, wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue {
+            result.selected = suggest(mode, tool: reader.tool, provider: mode == .cloudAPI ? reader.provider : nil)
+        } else {
+            result.selected = result.automatic
+        }
+        return result
     }
 
     var body: some View {
         let m = wizard.advancedTab != nil ? model : nil
-        let (proposed, local) = readingRecommendations()
+        let plan = localPlan
+        let recommendations = readingRecommendations(plan: plan)
         VStack(spacing: 0) {
             header.disabled(busy || saved)
             Divider()
@@ -189,30 +220,34 @@ struct SettingsAdvisorSheet: View {
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier(wizard.step == .review ? "ap.advisor.summary" : "ap.advisor.question")
                             switch wizard.step {
-                            case .material:
-                                kindsRow
-                                pageField
-                                Text("A folder includes its subfolders. We count each image and PDF page and check up to 40 pages for document types.")
-                                    .font(.callout).foregroundStyle(.secondary)
-                                AdvisorMaterialChoices(draft: $draft).disabled(busy)
-                                Divider()
+                            case .writing:
                                 writingStep
+                            case .material:
+                                pageField
+                                kindsRow
+                                AdvisorMaterialChoices(draft: $draft).disabled(busy)
                                 Text(CloudDriveWarning.catalogueAdvice).font(.caption).foregroundStyle(.secondary)
                                     .accessibilityIdentifier("ap.quickStart.cloudStorage")
                             case .limits:
                                 limitsStep
-                            case .review:
-                                SetupReaderChoices(reader: $reader, suggestion: proposed, local: nil, configure: false,
+                            case .review, .connection:
+                                SetupReaderChoices(reader: $reader, recommended: recommendations.mode,
+                                                   estimates: recommendations.cards, selectedEstimate: recommendations.selected,
+                                                   configure: wizard.step == .connection, localOnly: localOnly,
                                                    weeklyPlanLimit: draft.answers.weeklyPlanLimit,
-                                                   keys: inventory?.keys ?? [], refreshKeys: refreshKeys)
-                            case .connection:
-                                SetupReaderChoices(reader: $reader, suggestion: nil, local: local, configure: true,
-                                                   weeklyPlanLimit: draft.answers.weeklyPlanLimit,
-                                                   keys: inventory?.keys ?? [], refreshKeys: refreshKeys)
+                                                   modelBudget: $weightBudget, modelOmissions: $modelOmissions,
+                                                   keys: inventory?.keys ?? [], refreshKeys: refreshKeys,
+                                                   connectionEdited: { manuallySelectedReader = true }) { mode in
+                                    manuallySelectedReader = true
+                                    selectReader(mode, estimate: recommendations.cards[mode])
+                                }
                             case .features:
                                 if let mode = reader.choice {
-                                    Text("Reader for all collections · " + modeName(mode, local: local)).fontWeight(.medium)
+                                    Text("Page reader · " + readerName(mode, estimate: recommendations.selected)).fontWeight(.medium)
                                         .accessibilityIdentifier("ap.features.reader")
+                                }
+                                if reader.choice == .higherAccuracyMac, let local = recommendations.selected?.local {
+                                    localModelSummary(plan: plan, primary: local)
                                 }
                                 FeatureChoicesView(features: $features)
                                 if !draft.choices.isEmpty {
@@ -229,9 +264,9 @@ struct SettingsAdvisorSheet: View {
                 .id(wizard.advancedTab?.rawValue ?? wizard.step.question)
             } else { Spacer() }
             Divider()
-            footer(m, proposed: proposed, local: local)
+            footer(m, recommendations: recommendations, plan: plan)
         }
-        .frame(minWidth: 760, idealWidth: 800, minHeight: 520, idealHeight: 590)
+        .frame(minWidth: 760, idealWidth: 800, minHeight: 600, idealHeight: 640)
         .interactiveDismissDisabled()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.advisor")
@@ -263,6 +298,7 @@ struct SettingsAdvisorSheet: View {
         wizard.advancedTab = initialAdvancedTab
         refreshKeys()
         draft = SettingsAdvisor.draft(target, base: base, pages: pages)
+        weightBudget = UserDefaults.standard.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double ?? 10
         reader.provider = selectedProvider == .appleVision ? .gemini : selectedProvider
         loaded = true
     }
@@ -280,12 +316,28 @@ struct SettingsAdvisorSheet: View {
         SettingsAdvisor.intakeCaveats(draft.answers, runningRouteID: nil)
     }
 
-    private func modeName(_ choice: QuickStartChoice, local: ManagedOCRModel?) -> String {
-        switch choice {
-        case .higherAccuracyMac: local?.pick.displayName ?? "Local AI on this Mac"
+    private func readerName(_ choice: QuickStartChoice?, estimate: SetupReader.Suggestion?) -> String {
+        if let estimate { return estimate.name }
+        return switch choice {
+        case .higherAccuracyMac: "Local AI on this Mac"
         case .subscription: reader.tool.displayName
         case .cloudAPI: reader.provider.models.first { $0.id == reader.suggestedModelID }?.displayName ?? reader.provider.rawValue
         case .fastFree: "Apple Vision"
+        case nil: "Choose a reader"
+        }
+    }
+
+    private func selectReader(_ mode: QuickStartChoice, estimate: SetupReader.Suggestion?) {
+        guard !localOnly || mode == .higherAccuracyMac || mode == .fastFree else { return }
+        reader.select(mode, suggestion: estimate)
+    }
+
+    @ViewBuilder private func localModelSummary(plan: LocalAIPlan, primary: ManagedOCRModel) -> some View {
+        let others = LocalAIPlan.Model.allCases.filter { plan.selected.contains($0) && $0.reader != primary }
+        if !others.isEmpty {
+            Text("Local model plan also includes " + others.map(\.title).joined(separator: ", "))
+                .font(.callout).foregroundStyle(.secondary)
+                .accessibilityIdentifier("ap.features.localModels")
         }
     }
 
@@ -325,15 +377,19 @@ struct SettingsAdvisorSheet: View {
         .padding(.horizontal, 20).padding(.vertical, 12)
     }
 
-    private func footer(_ m: SettingsSheetModel?, proposed: SetupReader.Suggestion?, local: ManagedOCRModel?) -> some View {
+    private func footer(_ m: SettingsSheetModel?, recommendations: ReadingRecommendations, plan: LocalAIPlan) -> some View {
+        let local = recommendations.selected?.local
+        let mode = wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue ? reader.choice ?? recommendations.mode : recommendations.mode
         let review = wizard.canFinish && wizard.advancedTab == nil && reader.choice == .higherAccuracyMac
-            ? LocalAIDownload(plan: localAI.inventory.savedPlan()) : nil
-        let pending = review.flatMap { $0.plan.downloads.isEmpty ? nil : $0 }
+            ? LocalAIDownload(plan: plan) : nil
+        let pending = review.flatMap { $0.hasWork ? $0 : nil }
         let download = downloadLater ? nil : pending
         let saveByDefault = directBatch || isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
         return VStack(alignment: .leading, spacing: 7) {
             if loaded && wizard.advancedTab == nil {
-                AdvisorRecommendation(suggestion: proposed)
+                AdvisorRecommendation(suggestion: recommendations.selected, name: readerName(mode, estimate: recommendations.selected),
+                                      mode: mode, limit: previewDraft.answers.weeklyPlanLimit,
+                                      storage: mode == .higherAccuracyMac ? plan : nil)
             }
             if applying {
                 Text("Answers saved. Checking your Claude subscription before switching readers…")
@@ -344,11 +400,16 @@ struct SettingsAdvisorSheet: View {
                     .accessibilityIdentifier("ap.advisor.runChanges")
             }
             if let pending {
-                Text(pending.plan.downloads.map(\.title).joined(separator: " · "))
-                    .font(.callout).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("ap.features.downloadSummary")
-                Text("About \(LocalAIDownload.size(pending.plan.downloadMB)) in \(pending.destination)")
-                    .lineLimit(1).truncationMode(.middle).help(pending.destination)
+                if !pending.plan.downloads.isEmpty {
+                    Text(pending.plan.downloads.map(\.title).joined(separator: " · "))
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.features.downloadSummary")
+                    Text("About \(LocalAIDownload.size(pending.plan.downloadMB)) in \(pending.destination)")
+                        .lineLimit(1).truncationMode(.middle).help(pending.destination)
+                } else {
+                    Text("Existing models will be reused. This Mac needs their support software.")
+                        .accessibilityIdentifier("ap.features.downloadSummary")
+                }
                 Text(pending.softwareNote).font(.caption)
                 Toggle("Download later in Settings › Models", isOn: $downloadLater)
                     .toggleStyle(.checkbox).accessibilityIdentifier("ap.features.downloadLater")
@@ -375,7 +436,7 @@ struct SettingsAdvisorSheet: View {
                 if !saved {
                     if wizard.advancedTab == nil {
                         Button("Back") {
-                            if wizard.step == .material {
+                            if wizard.step == .writing {
                                 onDone(AdvisorWizard.dismissal(launch: launch, alreadySaved: false))
                             } else {
                                 problem = nil
@@ -383,7 +444,7 @@ struct SettingsAdvisorSheet: View {
                                 wizard.back()
                             }
                         }
-                        .disabled(busy || (wizard.step != .material && inputProblem != nil))
+                        .disabled(busy || (wizard.step != .writing && inputProblem != nil))
                         .accessibilityIdentifier("ap.advisor.back")
                     }
                     if wizard.advancedTab != nil {
@@ -401,11 +462,11 @@ struct SettingsAdvisorSheet: View {
                         }
                     } else if wizard.canFinish {
                         Button(download == nil ? "Skip features" : "Download & skip features") {
-                            finish(skipFeatures: true, local: local, download: download)
+                            finish(skipFeatures: true, estimate: recommendations.selected, download: download)
                         }
                             .accessibilityIdentifier("ap.features.skip")
                         Button(download == nil ? "Finish setup" : "Finish & download") {
-                            finish(skipFeatures: false, local: local, download: download)
+                            finish(skipFeatures: false, estimate: recommendations.selected, download: download)
                         }
                             .keyboardShortcut(.defaultAction)
                             .accessibilityIdentifier("ap.features.save")
@@ -413,10 +474,23 @@ struct SettingsAdvisorSheet: View {
                         Button(wizard.step == .limits ? "See recommendation" : "Next") {
                             problem = nil
                             commitInputs()
+                            if wizard.step == .review, reader.choice == nil, let mode = recommendations.mode {
+                                selectReader(mode, estimate: recommendations.automatic)
+                            }
+                            if wizard.step == .limits {
+                                let blocked = localOnly && (reader.choice == .cloudAPI || reader.choice == .subscription)
+                                if !manuallySelectedReader || blocked {
+                                    reader.choice = nil
+                                    manuallySelectedReader = false
+                                }
+                            }
                             wizard.next()
                         }
                         .keyboardShortcut(.defaultAction)
-                        .disabled(busy || inputProblem != nil)
+                        .disabled(busy || inputProblem != nil
+                                  || (wizard.step == .review && mode == nil)
+                                  || (wizard.step == .connection && reader.choice == .higherAccuracyMac
+                                      && (local == nil || localAI.storage.switching)))
                         .accessibilityIdentifier("ap.advisor.next")
                     }
                 }
@@ -535,13 +609,27 @@ struct SettingsAdvisorSheet: View {
                 Text("Time limit")
                 timeField
             }
+            GridRow {
+                Text("Space for local models")
+                Picker("Space for local models", selection: Binding(
+                    get: { weightBudget == 0 ? 0.0 : weightBudget <= 10 ? 10.0 : 32.0 },
+                    set: { weightBudget = $0 })) {
+                    Text("None").tag(0.0)
+                    Text("About 10 GB").tag(10.0)
+                    Text("Up to 32 GB").tag(32.0)
+                }
+                .labelsHidden().pickerStyle(.segmented)
+                .accessibilityIdentifier("ap.advisor.diskSpace")
+            }
+            GridRow {
+                Text("What to favor")
+                priorityPicker
+            }
         }
-        Text("The weekly percentage uses estimates from your subscription. When you set a limit, recommendations use subscription routes only if they have an estimate within it.")
+        Toggle("Keep pages on this Mac", isOn: Binding(get: { localOnly }, set: { bind(\.staysOnMac, .staysOnMac).wrappedValue = $0 }))
+            .accessibilityIdentifier("ap.advisor.staysOnMac")
+        Text("Subscriptions and API keys send pages off this Mac. A weekly limit only recommends subscriptions with an estimate within that limit.")
             .font(.callout).foregroundStyle(.secondary)
-        Divider()
-        Text("What matters most?").font(.headline)
-        priorityPicker
-        Text("Lower cost and Less time favor savings while weighing the effect on accuracy.").foregroundStyle(.primary.opacity(0.78))
     }
 
     private var priorityPicker: some View {
@@ -710,10 +798,32 @@ struct SettingsAdvisorSheet: View {
                         if isPostIntake { measure(files) } else { chooseFiles() }
                     }
                         .controlSize(.small)
-                        .disabled(pickedFiles != nil)
-                        .help("Check up to \(KindMeasurement.sampleLimit) pages on this Mac for document types.")
+                        .disabled(pickedFiles != nil || sampleSize == nil)
+                        .help("Check a sample of pages on this Mac for document types.")
                         .accessibilityIdentifier("ap.advisor.measure")
                 }
+            }
+            if wizard.step == .material, wizard.advancedTab == nil {
+                HStack {
+                    Picker("Sample size", selection: $sampleByPercent) {
+                        Text("Fixed count").tag(false)
+                        Text("Percentage").tag(true)
+                    }
+                    .pickerStyle(.segmented).fixedSize()
+                    .accessibilityIdentifier("ap.advisor.sampleMode")
+                    TextField(sampleByPercent ? "Percent of pages" : "Sample pages",
+                              text: sampleByPercent ? $samplePercent : $samplePageCount)
+                        .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 58)
+                        .accessibilityIdentifier("ap.advisor.sampleSize")
+                    Text(sampleByPercent ? "% of pages" : "pages")
+                    if sampleSize == nil {
+                        Text(sampleByPercent ? "Enter more than 0 and up to 100%." : "Enter a whole number greater than zero.")
+                            .foregroundStyle(.red).font(.caption)
+                    }
+                }
+                .disabled(busy)
+                Text("Each image or PDF page counts as one page. Folders include their subfolders.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let measurementText {
                 Text(measurementText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
@@ -724,6 +834,15 @@ struct SettingsAdvisorSheet: View {
     private var measureButtonTitle: String {
         if isPostIntake { return "Measure added files" }
         return "Measure files or folder…"
+    }
+
+    private var sampleSize: AdvisorWizard.SampleSize? {
+        if wizard.advancedTab != nil { return .pages(KindMeasurement.sampleLimit) }
+        if sampleByPercent {
+            guard let percent = AdvisorWizard.subscriptionPercent(samplePercent), percent > 0 else { return nil }
+            return .percent(percent)
+        }
+        return AdvisorWizard.pages(samplePageCount).map(AdvisorWizard.SampleSize.pages)
     }
 
     private var measurementText: String? {
@@ -842,7 +961,12 @@ struct SettingsAdvisorSheet: View {
         draft.choices[stage] = routeID.map(SettingsAdvisor.Choice.route) ?? .appPick
     }
 
-    private func finish(skipFeatures: Bool, local: ManagedOCRModel?, download: LocalAIDownload?) {
+    private func finish(skipFeatures: Bool, estimate: SetupReader.Suggestion?, download: LocalAIDownload?) {
+        let local = estimate?.local
+        if localOnly && (reader.choice == .cloudAPI || reader.choice == .subscription) {
+            problem = "Keep pages on this Mac is on. Go back and choose a reader that runs here."
+            return
+        }
         if reader.choice == .higherAccuracyMac && localAI.storage.switching {
             problem = "Wait for the model folder to finish changing, then try again."
             return
@@ -856,20 +980,21 @@ struct SettingsAdvisorSheet: View {
             problem = "The selected features need a model. Go back to choose local AI, a subscription or an API reader."
             return
         }
-        var final = draft
-        if let choice = reader.choice {
-            final.answers.staysOnMac = choice == .higherAccuracyMac || choice == .fastFree
-            final.answers.touch(.staysOnMac)
-        }
         func save() -> String? {
-            let out = SettingsAdvisor.save(final, to: target, store: store, doc: doc, choices: true)
+            let out = SettingsAdvisor.save(draft, to: target, store: store, doc: doc, choices: true)
             doc = out.doc
             guard out.ok else { return out.problem ?? "Setup could not be saved." }
-            reader.apply(local: local, features: skipFeatures ? nil : features)
+            var appliedReader = reader
+            if let estimate { appliedReader.suggestedModelID = estimate.modelID }
+            appliedReader.apply(local: local, features: skipFeatures ? nil : features)
+            if reader.choice == .higherAccuracyMac {
+                UserDefaults.standard.set(weightBudget, forKey: DefaultsKeys.localAIWeightBudget)
+                UserDefaults.standard.set(modelOmissions, forKey: DefaultsKeys.localAIOmissions)
+            }
             return nil
         }
         if let download {
-            problem = download.confirm(save: save)
+            problem = download.confirm(budgetGB: weightBudget, enabled: modelCapabilities, save: save)
         } else {
             problem = save()
         }
@@ -924,6 +1049,7 @@ struct SettingsAdvisorSheet: View {
     }
 
     private func measure(_ urls: [URL], expandFolders: Bool = false) {
+        guard let sampleSize else { return }
         problem = nil
         measuring = true
         measuredCount = 0
@@ -931,7 +1057,7 @@ struct SettingsAdvisorSheet: View {
         measureTask = Task {
             defer { measuring = false }
             let sampling = Task.detached(priority: .utility) {
-                KindMeasurement.scan(expandFolders ? KindMeasurement.inputFiles(in: urls) : urls)
+                KindMeasurement.scan(expandFolders ? KindMeasurement.inputFiles(in: urls) : urls, sampleSize: sampleSize)
             }
             let scan = await withTaskCancellationHandler {
                 await sampling.value

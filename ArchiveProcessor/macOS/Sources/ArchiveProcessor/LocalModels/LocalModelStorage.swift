@@ -24,6 +24,11 @@ final class LocalModelStorage: @unchecked Sendable {
         let path: String
         let bookmark: Data
         let id: UUID
+        let bookmarkIsStore: Bool?
+
+        func root(in folder: URL) -> URL {
+            bookmarkIsStore == true ? folder : folder.appending(path: LocalModelStorage.storeName, directoryHint: .isDirectory)
+        }
     }
 
     private final class Scope {
@@ -105,7 +110,7 @@ final class LocalModelStorage: @unchecked Sendable {
                 let reopening = scope == nil
                 if reopening { scope = try Scope(selection.bookmark) }
                 guard let scope else { throw Failure.unavailable }
-                let root = scope.folder.appending(path: Self.storeName, directoryHint: .isDirectory)
+                let root = selection.root(in: scope.folder)
                 guard Self.storeID(root) == selection.id, FileManager.default.isWritableFile(atPath: root.path) else {
                     throw Failure.unavailable
                 }
@@ -128,8 +133,9 @@ final class LocalModelStorage: @unchecked Sendable {
             guard selection?.bookmark == original.bookmark, let scope,
                   let bookmark = try? scope.folder.bookmarkData(options: .withSecurityScope,
                                                                 includingResourceValuesForKeys: nil, relativeTo: nil),
-                  let data = try? JSONEncoder().encode(Selection(path: scope.folder.path,
-                                                                bookmark: bookmark, id: original.id)) else { return nil }
+                  let data = try? JSONEncoder().encode(Selection(path: scope.folder.path, bookmark: bookmark,
+                                                                 id: original.id, bookmarkIsStore: original.bookmarkIsStore))
+            else { return nil }
             saved = data
             return data
         }
@@ -153,23 +159,29 @@ final class LocalModelStorage: @unchecked Sendable {
     /// move old weights, or create a missing parent (which might be an unplugged drive).
     @MainActor
     func select(_ folder: URL?) throws {
-        guard let folder else {
+        let path = folder?.resolvingSymlinksInPath().path
+        let internalPath = runtime.resolvingSymlinksInPath().path
+        guard let folder, path != internalPath else {
             lock.withLock { saved = nil; scope = nil }
             defaults?.removeObject(forKey: Self.key)
             return
         }
-        let path = folder.resolvingSymlinksInPath().path
-        let internalPath = runtime.resolvingSymlinksInPath().path
-        guard folder.isFileURL, path != internalPath, !path.hasPrefix(internalPath + "/"),
+        guard let path, folder.isFileURL, !path.hasPrefix(internalPath + "/"),
               let bookmark = try? folder.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil,
                                                       relativeTo: nil),
               let access = try? Scope(bookmark), access.folder.resolvingSymlinksInPath().path == path else {
             throw Failure.unavailable
         }
-        let root = access.folder.appending(path: Self.storeName, directoryHint: .isDirectory)
+        let directID = Self.storeID(access.folder)
+        // A user may choose the recognized store itself or its parent.
+        let root = directID == nil
+            ? access.folder.appending(path: Self.storeName, directoryHint: .isDirectory)
+            : access.folder
         let fm = FileManager.default
         let id: UUID
-        if fm.fileExists(atPath: root.path) || Self.isLink(root) {
+        if let directID {
+            id = directID
+        } else if fm.fileExists(atPath: root.path) || Self.isLink(root) {
             guard let existing = Self.storeID(root) else { throw Failure.occupied }
             id = existing
         } else {
@@ -178,7 +190,8 @@ final class LocalModelStorage: @unchecked Sendable {
             try Data(id.uuidString.utf8).write(to: root.appending(path: Self.idFile), options: .withoutOverwriting)
         }
         guard fm.isWritableFile(atPath: root.path) else { throw Failure.unavailable }
-        let record = try JSONEncoder().encode(Selection(path: path, bookmark: bookmark, id: id))
+        let record = try JSONEncoder().encode(Selection(path: path, bookmark: bookmark, id: id,
+                                                         bookmarkIsStore: directID == nil ? nil : true))
         lock.withLock { saved = record; scope = access }
         defaults?.set(true, forKey: Self.keepRuntimeKey)
         defaults?.set(record, forKey: Self.key)

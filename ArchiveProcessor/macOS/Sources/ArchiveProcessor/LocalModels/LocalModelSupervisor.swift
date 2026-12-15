@@ -244,14 +244,15 @@ final class LocalModelSupervisor: ObservableObject {
     }
 
     nonisolated static func isInstalled(_ model: Model, storage: LocalModelStorage) -> Bool {
+        if storage === LocalModelStorage.shared, storage.externalPath != nil, !runtimeInstalled { return false }
+        return hasDownloadedWeights(model, storage: storage)
+    }
+
+    nonisolated static func hasDownloadedWeights(_ model: Model, storage: LocalModelStorage = .shared) -> Bool {
         guard let weights = try? weightsRoot(model, storage: storage) else { return false }
-        // A portable store may arrive before this Mac has the shared runtime.
-        // Offer setup again in that case. The pinned snapshot is already cached.
-        if storage === LocalModelStorage.shared, storage.externalPath != nil,
-           !runtimeInstalled {
-            return false
-        }
-        return FileManager.default.fileExists(atPath: marker(model, root: weights).path)
+        let completed = marker(model, root: weights)
+        return !LocalModelStorage.isLink(completed)
+            && (try? completed.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     }
 
     /// The model's own folder in the download store (Hugging Face's layout: its blobs and the snapshot pointing at them).
@@ -334,6 +335,11 @@ final class LocalModelSupervisor: ObservableObject {
                            "--python", python.path, "--only-binary", ":all:",
                            "--exclude-newer", "2026-11-22T17:00:00Z", "mlx-vlm==0.7.4"],
                       model: model, timeout: 1200, failure: .software)
+        // A recognised portable store already has these pinned weights.
+        if Self.hasDownloadedWeights(model, storage: storage) {
+            if storage === LocalModelStorage.shared { LocalAIStorageStatus.shared.refresh() }
+            return
+        }
         report(0)
         let share = { [weak self] in
             min(0.99, Double(self?.downloadedBytes(model) ?? 0) / max(1, model.downloadGB * 1_000_000_000))
@@ -353,6 +359,7 @@ final class LocalModelSupervisor: ObservableObject {
             try FileManager.default.createDirectory(at: installed, withIntermediateDirectories: false)
         }
         try Data().write(to: marker, options: .atomic)
+        if storage === LocalModelStorage.shared, storage.externalPath != nil { LocalAIStorageStatus.shared.refresh() }
     }
 
     /// Removes only this store's weights and marker, stopping the model first if loaded.

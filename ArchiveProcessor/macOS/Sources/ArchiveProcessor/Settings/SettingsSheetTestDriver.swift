@@ -223,6 +223,18 @@ enum SettingsSheetTestDriver {
         check("Lower cost reduces spend when the best reader uses a paid API",
               (cheap?.candidate.usd ?? .infinity) < (best?.candidate.usd ?? 0), "\(best?.candidate.usd ?? -1) -> \(cheap?.candidate.usd ?? -1)")
         check("The free recommendation never requires a paid API", suggest(free, .bestMeasured, local: false)?.mode != .cloudAPI)
+        var shortBatch = paid.answers
+        shortBatch.hours = 0.1
+        shortBatch.preference = .bestMeasured
+        let profile = CollectionInterviewAnswers().writingProfile
+        let chosenLocal = SetupReader.suggestion(table: table, resources: paid.resources, answers: shortBatch,
+                                                  profile: profile, available: available, localOnly: true, mode: .higherAccuracyMac)
+        check("A chosen local setup still shows the strongest installed or planned reader when every one overruns",
+              chosenLocal?.local == .qwen35_9B && chosenLocal?.withinLimits == false)
+        let fallback = SetupReader.suggestion(table: table, resources: paid.resources, answers: shortBatch,
+                                              profile: profile, available: [], localOnly: true)
+        check("With no other reader in the plan the wizard offers a working connection",
+              fallback?.mode == .fastFree && fallback?.weeklyPercent == 0)
         // W46.seg-text-tier-default: the text-only window ties the image window for half the price and is the pick; the
         // card says why and what the image window buys, and offers it beside the pick.
         if let s = card(paid, "segmentation") {
@@ -320,7 +332,7 @@ enum SettingsSheetTestDriver {
             } else {
                 check("3a \(name): the plan's reading pick is Claude Sonnet 5.5", false, card(planSheet, "reading")?.routeID ?? "no card")
             }
-            check("3a \(name): the plan in use", planSheet.totals.contains { $0.id == "plan" && $0.value == "In use" },
+            check("3a \(name): weekly plan use is shown", planSheet.totals.contains { $0.id == "plan" && $0.value != "0% weekly" },
                   planSheet.totals.map { "\($0.id)=\($0.value)" }.joined(separator: ", "))
         }
         let onStoredKey = SettingsAdvisor.running(
@@ -648,9 +660,16 @@ enum SettingsSheetTestDriver {
         check("7 dark appearance renders (\(dark) light px)", dark > 20_000)
         checkSetup()
         let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
-        check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
+        check("7 the wizard's material choices render", renderedInk(material, saveAs: "wizard-material") > 2_000)
+        let choices = SetupReaderChoices(reader: .constant(SetupReader()), recommended: bestLocal?.mode,
+                                         estimates: bestLocal.map { [.higherAccuracyMac: $0] } ?? [:],
+                                         selectedEstimate: bestLocal, configure: false, localOnly: true,
+                                         weeklyPlanLimit: 15, modelBudget: .constant(10), modelOmissions: .constant(""),
+                                         keys: [], refreshKeys: {}, select: { _ in })
+        check("7 the four reader choices and privacy note render", renderedInk(choices, saveAs: "wizard-readers") > 2_000)
         for (name, suggestion) in [("local", bestLocal), ("fast", fastLocal), ("cheap", cheap), ("small", nil)] {
-            let review = AdvisorRecommendation(suggestion: suggestion)
+            let review = AdvisorRecommendation(suggestion: suggestion, name: suggestion?.name ?? "Local AI on this Mac",
+                                               mode: suggestion?.mode ?? .higherAccuracyMac, limit: 15, storage: nil)
             let light = renderedInk(review, saveAs: "wizard-\(name)")
             let dark = renderedInk(review, saveAs: "wizard-\(name)-dark", dark: true)
             check("7 \(name) wizard recommendation renders in both appearances", min(light, dark) > 500)
@@ -847,7 +866,8 @@ enum SettingsSheetTestDriver {
             pages: wizard.pages, running: running, claudeBilling: .unknown)
         check("9 no reader is presented as suitable when every page would be skipped",
               SettingsAdvisor.noReadingMatch(handsOnly) && SettingsAdvisor.missingHandwritingReader(handsOnly))
-        check("9 the no-match recommendation renders", renderedInk(AdvisorRecommendation(suggestion: nil),
+        check("9 the no-match recommendation renders", renderedInk(AdvisorRecommendation(suggestion: nil,
+              name: "Local AI on this Mac", mode: .higherAccuracyMac, limit: nil, storage: nil),
               saveAs: "wizard-hands-only") > 500)
         wizard.toggleKind("registers")
         check("9 wizard combines detected and self-reported kinds on one scale",

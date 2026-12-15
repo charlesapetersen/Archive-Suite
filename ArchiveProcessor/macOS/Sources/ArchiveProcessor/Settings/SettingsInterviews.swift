@@ -315,6 +315,10 @@ struct KindMeasurement: Equatable, Sendable {
     }
 
     static func scan(_ urls: [URL], limit: Int = sampleLimit) -> Scan {
+        scan(urls, sampleSize: limit > 0 ? .pages(limit) : nil)
+    }
+
+    static func scan(_ urls: [URL], sampleSize: AdvisorWizard.SampleSize?) -> Scan {
         var result = Scan()
         let sorted = urls.sorted {
             let order = $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
@@ -342,13 +346,14 @@ struct KindMeasurement: Equatable, Sendable {
             totalPages += count
         }
 
-        let sampleCount = min(totalPages, max(0, limit))
+        let sampleCount = sampleSize?.count(in: totalPages) ?? 0
         var fileIndex = 0
-        result.sample = (0..<sampleCount).map { index in
+        for index in 0..<sampleCount {
+            if Task.isCancelled { return Scan() }
             let ordinal = index * totalPages / sampleCount
             while ordinal >= files[fileIndex].first + files[fileIndex].count { fileIndex += 1 }
             let file = files[fileIndex]
-            return Page(url: file.url, pdfIndex: file.isPDF ? ordinal - file.first : nil)
+            result.sample.append(Page(url: file.url, pdfIndex: file.isPDF ? ordinal - file.first : nil))
         }
         return result
     }

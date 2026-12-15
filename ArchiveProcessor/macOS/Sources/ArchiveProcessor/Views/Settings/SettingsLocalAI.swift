@@ -23,17 +23,24 @@ struct SettingsModelsTab: View {
 
 /// A download planner, independent of the Reader and the processing switches.
 struct LocalAISettings: View {
+    @AppStorage(DefaultsKeys.localAIWeightBudget) private var budget = 10.0
+    @AppStorage(DefaultsKeys.localAIOmissions) private var omissions = ""
+
+    var body: some View { LocalAIPlanner(budget: $budget, omissions: $omissions) }
+}
+
+struct LocalAIPlanner: View {
     var inWizard = false
     typealias Feature = LocalAIPlan.Capability
+    @Binding var budget: Double
+    @Binding var omissions: String
     @ObservedObject private var storage = LocalAIStorageStatus.shared
     private var localAI = LocalAIObservation()
-    @AppStorage(DefaultsKeys.localAIWeightBudget) private var budget = 10.0
-    @AppStorage(DefaultsKeys.localAIOmissions) private var omissions = Feature.alternatives.rawValue
     @State private var confirmation: LocalAIDownload?
     @State private var problem: String?
 
     private var enabled: Set<Feature> {
-        Set(Feature.allCases).subtracting(omissions.split(separator: ",").compactMap { Feature(rawValue: String($0)) })
+        LocalAIInventory.enabled(omissions: omissions)
     }
 
     private func binding(_ feature: Feature) -> Binding<Bool> {
@@ -59,7 +66,7 @@ struct LocalAISettings: View {
             get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
             titleVisibility: .visible, presenting: confirmation) { approved in
                 Button("Download") {
-                    problem = approved.confirm()
+                    problem = approved.confirm(budgetGB: budget, enabled: enabled)
                 }
             } message: { approved in
                 Text(approved.summary)
@@ -93,7 +100,9 @@ struct LocalAISettings: View {
                         capability(feature, plan, inventory)
                     }
                 }
-                Text("These choices only plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
+                Text(inWizard
+                     ? "Lowering the limit keeps existing files. You can turn on processing features in the next step."
+                     : "These choices plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if !inWizard { folderSection(inventory) }
@@ -107,6 +116,7 @@ struct LocalAISettings: View {
     }
 
     @ViewBuilder private func summary(_ plan: LocalAIPlan, _ inventory: LocalAIInventory) -> some View {
+        let download = LocalAIDownload(plan: plan)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 let next = inventory.downloading.isEmpty
@@ -119,12 +129,16 @@ struct LocalAISettings: View {
                 if inventory.busy {
                     Text("Cancel in Advanced").font(.caption)
                 } else {
-                    Button("Download…") { confirmation = LocalAIDownload(plan: plan) }
-                        .disabled(plan.downloads.isEmpty || storage.switching)
+                    Button("Download…") { confirmation = download }
+                        .disabled(!download.hasWork || storage.switching)
                         .accessibilityIdentifier("ap.models.download")
                 }
             }
             if inventory.busy { LocalAIProgress(identifier: "ap.models.progress") }
+            if !inventory.needsSoftware.isEmpty && !inventory.busy {
+                Text("Model files are already present. Install the support software to use them.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if Double(plan.installedMB) > budget * 1000 {
                 Text("Already over the limit. Existing downloads will stay in place.").font(.caption)
             } else if !plan.downloads.isEmpty {
@@ -152,8 +166,9 @@ struct LocalAISettings: View {
 
     private func description(_ feature: Feature, _ plan: LocalAIPlan, _ inventory: LocalAIInventory) -> (String, String) {
         func status(_ model: LocalAIPlan.Model) -> String {
-            if inventory.installed.contains(model) { return "Installed" }
             if inventory.downloading.contains(model) { return "Downloading or queued" }
+            if inventory.needsSoftware.contains(model) { return "Files present · needs software" }
+            if inventory.installed.contains(model) { return "Installed" }
             guard let mb = inventory.sizes[model] else { return "Unavailable on this Mac" }
             return plan.downloads.contains(model) ? "Included" : "Needs \(LocalAIDownload.size(mb))"
         }
@@ -198,7 +213,7 @@ struct LocalAISettings: View {
                 .accessibilityIdentifier("ap.models.folder")
             }
             .disabled(inventory.busy || storage.switching)
-            Text("Choose a folder on an external drive to store weights there. Existing files stay in their original folder. Reconnect the drive to use its models. Python and support software stay on this Mac.")
+            Text("Choose an existing Archive Processor model folder or a location for a new one. Models already in that folder can be reused. Support software stays on this Mac.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if storage.issue != nil { Button("Check Again") { storage.refresh() } }
         }

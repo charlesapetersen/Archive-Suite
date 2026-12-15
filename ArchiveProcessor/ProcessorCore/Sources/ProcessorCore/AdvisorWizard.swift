@@ -11,7 +11,10 @@ public struct AdvisorWizard: Equatable, Sendable {
     }
 
     public enum Step: Int, CaseIterable, Sendable {
-        case material, limits, review, connection, features
+        case writing, material, limits, review, connection, features
+
+        /// The first step has two pages so the dates and materials questions are both visible.
+        public var number: Int { max(1, rawValue) }
     }
 
     public enum AdvancedTab: String, CaseIterable, Identifiable, Sendable {
@@ -19,12 +22,12 @@ public struct AdvisorWizard: Equatable, Sendable {
         public var id: String { rawValue }
     }
 
-    public private(set) var step = Step.material
+    public private(set) var step = Step.writing
     public var advancedTab: AdvancedTab?
     public init() {}
 
     public var canFinish: Bool { advancedTab != nil || step == .features }
-    public var canGoBack: Bool { advancedTab == nil && step != .material }
+    public var canGoBack: Bool { advancedTab == nil && step != .writing }
 
     public mutating func next() {
         guard !canFinish, let next = Step(rawValue: step.rawValue + 1) else { return }
@@ -57,6 +60,20 @@ public struct AdvisorWizard: Equatable, Sendable {
     public static func subscriptionPercent(_ input: String, locale: Locale = .current) -> Double? {
         guard let percent = dollars(input, locale: locale), percent <= 100 else { return nil }
         return percent
+    }
+
+    public enum SampleSize: Equatable, Sendable {
+        case pages(Int)
+        case percent(Double)
+
+        public func count(in total: Int) -> Int {
+            guard total > 0 else { return 0 }
+            switch self {
+            case .pages(let count): return min(total, max(1, count))
+            case .percent(let percent):
+                return max(1, Int((Double(total) * min(100, max(0, percent)) / 100).rounded(.up)))
+            }
+        }
     }
 
     public static func dollars(_ input: String, locale: Locale = .current) -> Double? {

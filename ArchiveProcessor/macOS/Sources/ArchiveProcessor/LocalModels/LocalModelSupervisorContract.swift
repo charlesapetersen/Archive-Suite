@@ -534,6 +534,15 @@ enum LocalModelSupervisorContract {
         let reopened = LocalModelStorage(defaults: defaults, runtime: runtime)
         let found = await Task.detached { LocalModelSupervisor.isInstalled(model, storage: reopened) }.value
         check("12 bookmark reopens off the main actor", found && reopened.externalPath != nil, reopened.issue ?? "")
+        try await s.setWeightsFolder(root)
+        let direct = LocalModelStorage(defaults: defaults, runtime: runtime)
+        let directRoot = try direct.weightsRoot()
+        check("12 choosing the existing store directly recognises its models without making a nested store",
+              directRoot.path == root.path && s.isInstalled(model)
+                && !fm.fileExists(atPath: root.appending(path: "Archive Processor Models").path), directRoot.path)
+        var reusedWeights = true
+        try await s.install(model) { if case .model = $0 { reusedWeights = false } }
+        check("12 setting up software for a portable model does not fetch its weights again", reusedWeights, "")
         let cache = root.appending(path: "model-store")
         let internalCache = runtime.appending(path: "model-store")
         let home = try await s.read(model, image: Data(), prompt: "HF_HOME", maxTokens: 64, timeout: 10)

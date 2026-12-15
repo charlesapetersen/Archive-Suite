@@ -100,9 +100,9 @@ final class AccessibilityAuditUITests: XCTestCase {
         guard compare.exists else { return }
         compare.click()
         let advisor = app.sheets.firstMatch
-        for control in ["measure", "hours", "summary", "storage", "grouping"] {
+        for control in ["verticalText", "measure", "hours", "summary", "storage", "grouping"] {
             if control == "storage" { advisor.buttons["ap.quickStart.choice.higherAccuracyMac"].click() }
-            if control != "measure" { advisor.buttons["ap.advisor.next"].click() }
+            if control != "verticalText" { advisor.buttons["ap.advisor.next"].click() }
             let item: XCUIElement
             switch control {
             case "storage": item = advisor.descendants(matching: .any)["ap.models.budget"]

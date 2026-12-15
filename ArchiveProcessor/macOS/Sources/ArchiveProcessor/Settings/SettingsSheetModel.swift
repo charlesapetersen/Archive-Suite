@@ -348,11 +348,6 @@ struct SettingsSheetModel {
     }
 
     private static func totals(_ s: SettingsSolution, answers a: SettingsAnswers, words: Words) -> [Total] {
-        let planInUse = s.picks.contains { p in
-            guard let r = p.route, p.flag == nil else { return false }
-            return r.family == .plan && SettingsSolver(table: words.table, pairs: nil, resources: words.resources,
-                                                       answers: a).access(r).viaPlan
-        }
         var timeNotes: [String] = []
         if s.hours > a.hours + 1e-9 { timeNotes.append("Over time limit (\(words.hours(a.hours)))") }
         if let checking = Self.checkingHours(s, answers: a) {
@@ -383,7 +378,8 @@ struct SettingsSheetModel {
                              value: String(format: "%.0f/100", w),
                              detail: accuracyNotes.isEmpty ? nil : accuracyNotes.joined(separator: "\n")))
         }
-        out.append(Total(id: "plan", label: "Subscription plan", value: planInUse ? "In use" : "Not used", detail: nil))
+        out.append(Total(id: "plan", label: "Subscription plan",
+                         value: SetupReader.Suggestion.weeklyFigure(s.weeklyPercent), detail: nil))
         return out
     }
 

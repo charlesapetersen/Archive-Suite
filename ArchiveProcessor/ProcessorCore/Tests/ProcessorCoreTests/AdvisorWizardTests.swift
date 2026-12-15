@@ -4,14 +4,15 @@ import XCTest
 
 final class AdvisorWizardTests: XCTestCase {
     func testStandaloneAndSetupUseTheSameOrderedQuestions() {
-        XCTAssertEqual(AdvisorWizard.Step.allCases, [.material, .limits, .review, .connection, .features])
+        XCTAssertEqual(AdvisorWizard.Step.allCases, [.writing, .material, .limits, .review, .connection, .features])
+        XCTAssertEqual(AdvisorWizard.Step.allCases.map(\.number), [1, 1, 2, 3, 4, 5])
         var flow = AdvisorWizard()
         flow.back()
         for step in AdvisorWizard.Step.allCases {
             XCTAssertEqual(flow.step, step)
             XCTAssertNil(flow.advancedTab)
             XCTAssertEqual(flow.canFinish, step == .features)
-            XCTAssertEqual(flow.canGoBack, step != .material)
+            XCTAssertEqual(flow.canGoBack, step != .writing)
             flow.next()
         }
         XCTAssertEqual(flow.step, .features)
@@ -53,6 +54,15 @@ final class AdvisorWizardTests: XCTestCase {
         }
         XCTAssertEqual(AdvisorWizard.pages(" 1 "), 1)
         XCTAssertEqual(AdvisorWizard.pages("102000"), 102000)
+    }
+
+    func testSampleSizeUsesAnIntegerCountOrPercentageOfTheWholeSelection() {
+        XCTAssertEqual(AdvisorWizard.SampleSize.pages(2).count(in: 51), 2)
+        XCTAssertEqual(AdvisorWizard.SampleSize.pages(80).count(in: 51), 51)
+        XCTAssertEqual(AdvisorWizard.SampleSize.percent(10).count(in: 51), 6)
+        XCTAssertEqual(AdvisorWizard.SampleSize.percent(0.1).count(in: 51), 1)
+        XCTAssertEqual(AdvisorWizard.SampleSize.percent(100).count(in: 51), 51)
+        XCTAssertEqual(AdvisorWizard.SampleSize.percent(10).count(in: 0), 0)
     }
 
     func testFractionalTimeAndPresets() {

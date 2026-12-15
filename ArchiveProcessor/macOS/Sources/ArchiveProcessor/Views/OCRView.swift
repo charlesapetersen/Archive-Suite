@@ -270,6 +270,7 @@ struct OCRView: View {
     @ObservedObject private var customModelStore = CustomModelStore.shared
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var settingsStore = SettingsLayerStore.shared
+    private var localAI = LocalAIObservation()
 
     init(processor: OCRProcessor, capture: CaptureSession, isActive: Bool = true) {
         self.isActive = isActive
@@ -1037,6 +1038,7 @@ struct OCRView: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                                 .accessibilityIdentifier("ap.ocr.readerSummary")
+                                .help(setupReaderSummary)
                             Spacer(minLength: 4)
                         }
                         if !isPDFOnlyReOCR {
@@ -1145,7 +1147,15 @@ struct OCRView: View {
         }
         if useGateway {
             if let managed = ManagedOCRModel(rawValue: gatewayManagedModel) {
-                return "\(managed.model.name) (this Mac)"
+                let inventory = localAI.inventory
+                let others = LocalAIPlan.Model.allCases.compactMap { model -> String? in
+                    guard inventory.installed.contains(model),
+                          !inventory.needsSoftware.contains(model),
+                          let reader = model.reader, reader != managed else { return nil }
+                    return reader.model.name
+                }
+                let name = managed.model.name + " (this Mac)"
+                return others.isEmpty ? name : name + " · Also installed: " + others.joined(separator: ", ")
             }
             let name = gatewayDisplayName.isEmpty ? "Gateway" : gatewayDisplayName
             return gatewayReadsOnThisMac ? "\(name) (local)" : "\(name) (gateway)"

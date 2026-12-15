@@ -56,10 +56,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
             attachScreenshot(name)
         }
 
-        step("ap.advisor.measure", "audit-01-materials")
-        click("ap.advisor.kind.handwritten")
-        click("ap.advisor.kind.printed")
-        edit("ap.advisor.pages", "120")
+        step("ap.advisor.verticalText", "audit-01-dates-languages-scripts")
         click("ap.advisor.verticalText")
         click("ap.advisor.diplomaticSpelling")
         click("ap.advisor.language")
@@ -93,13 +90,18 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertTrue(script.waitForNonExistence(timeout: 5))
 
         click("ap.advisor.next")
+        step("ap.advisor.measure", "audit-01-materials")
+        click("ap.advisor.kind.handwritten")
+        click("ap.advisor.kind.printed")
+        edit("ap.advisor.pages", "120")
+        click("ap.advisor.next")
         step("ap.advisor.budget", "audit-05-limits")
         edit("ap.advisor.budget", "12")
         click("ap.advisor.preset.8")
         edit("ap.advisor.hours", "6")
         click("ap.advisor.next")
         step("ap.advisor.summary", "audit-06-recommended")
-        let choices = ["higherAccuracyMac", "subscription", "cloudAPI"]
+        let choices = ["fastFree", "higherAccuracyMac", "subscription", "cloudAPI"]
             .map { element("ap.quickStart.choice." + $0) }
         XCTAssertTrue(choices.allSatisfy { $0.exists && $0.isEnabled })
         XCTAssertTrue(choices.contains { $0.label.localizedCaseInsensitiveContains("Recommended") },
@@ -151,7 +153,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         }
         attachScreenshot("audit-14-chosen-features")
 
-        // Walk all four internal Back transitions before retracing them and finishing.
+        // Walk back through the questions before retracing them and finishing.
         click("ap.advisor.back")
         step("ap.quickStart.subscription", "audit-15-back-to-setup")
         XCTAssertTrue(renderedText(of: element("ap.quickStart.subscription")).contains("Codex"))
@@ -163,9 +165,11 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertTrue(renderedText(of: element("ap.advisor.hours")).contains("6"))
         click("ap.advisor.back")
         step("ap.advisor.measure", "audit-17-back-to-materials")
+        XCTAssertTrue(renderedText(of: element("ap.advisor.pages")).contains("120"))
+        click("ap.advisor.back")
+        step("ap.advisor.verticalText", "audit-17-back-to-writing")
         XCTAssertEqual(checkboxValue(element("ap.advisor.verticalText")), 1)
         XCTAssertEqual(checkboxValue(element("ap.advisor.diplomaticSpelling")), 1)
-        XCTAssertTrue(renderedText(of: element("ap.advisor.pages")).contains("120"))
         app.showSetupRecommendations()
         click("ap.advisor.next")
         click("ap.advisor.next")
@@ -182,7 +186,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertFalse(element("ap.ocr.preset").exists)
         attachScreenshot("audit-19-sidebar")
         sidebar.click()
-        step("ap.advisor.measure", "audit-20-from-sidebar")
+        step("ap.advisor.verticalText", "audit-20-from-sidebar")
         click("ap.advisor.back")
         XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
 
@@ -194,7 +198,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertFalse(element("ap.settings.advisorCard").exists)
         attachScreenshot("audit-21-settings")
         setup.click()
-        step("ap.advisor.measure", "audit-22-from-settings")
+        step("ap.advisor.verticalText", "audit-22-from-settings")
         app.showSetupRecommendations()
         click("ap.quickStart.choice.subscription")
         click("ap.advisor.next")

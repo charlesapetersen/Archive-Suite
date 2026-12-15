@@ -161,6 +161,7 @@ struct SettingsSolution: Sendable {
     let blocked: [String: [String: [String]]]
     let usd: Double
     let hours: Double
+    let weeklyPercent: Double?
     let weightedAccuracy: Double?
     /// Which limit to relax and by how much, from the better routes a limit keeps out.
     let relax: [String]
@@ -257,7 +258,12 @@ struct SettingsSolver {
                 if !relax.contains(line) { relax.append(line) }
             }
         }
+        let unmeasuredPlan = picks.contains { pick in
+            guard let route = pick.route, pick.flag == nil else { return false }
+            return access(route).viaPlan && weeklyRate(route) == nil
+        }
         return SettingsSolution(picks: picks, blocked: blocked, usd: state.usd, hours: state.wall,
+                                weeklyPercent: unmeasuredPlan ? nil : state.weeklyPoints,
                                 weightedAccuracy: weightedAccuracy(picks), relax: relax,
                                 afterTraining: kitPoints(picks))
     }
@@ -282,7 +288,7 @@ struct SettingsSolver {
         !r.needs.plan.isEmpty && Set(r.needs.plan).isSubset(of: resources.plans)
     }
 
-    private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
+    func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
         guard r.needs.plan == ["claude"], let ratio = resources.claudeWeeklyPointsPerUSD,
               ratio.isFinite, ratio > 0,
               let price = r.cost?["api_equivalent_usd_1000"]?.double ?? r.listUSDPer1000, price > 0 else { return nil }

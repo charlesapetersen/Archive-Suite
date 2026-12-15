@@ -1226,14 +1226,21 @@ final class ProcessorUITests: XCTestCase {
         }
         context.closePDF()
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader"])
+        app.advanceAdvisor(to: "measure")
         let measure = element("ap.advisor.measure")
         XCTAssertTrue(measure.waitForExistence(timeout: 10))
+        app.sheets.firstMatch.radioButtons["Percentage"].click()
+        let sampleSize = element("ap.advisor.sampleSize")
+        sampleSize.click()
+        sampleSize.typeKey("a", modifierFlags: .command)
+        sampleSize.typeText("50")
         measure.click()
         app.selectPathInOpenPanel(inputDirectory, button: "Measure")
         let count = element("ap.advisor.pages")
         XCTAssertTrue(waitUntil(30) {
             self.renderedText(of: count) == "3" && measure.exists && measure.isEnabled
         }, "Count every page even when a sample contains no recognizable writing")
+        XCTAssertTrue(mentioned("Sample: 2 pages"))
         attachScreenshot("processor-wizard-nested-folder")
         element("ap.advisor.cancel").click()
         XCTAssertTrue(measure.waitForNonExistence(timeout: 5))
@@ -1267,7 +1274,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         let progress = element("ap.ocr.modelProgress")
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
-        XCTAssertTrue(renderedText(of: progress).contains("Qwen3.5 9B"))
+        XCTAssertTrue(renderedText(of: progress).contains("Qwen3-VL 8B"))
         let first = renderedText(of: progress)
         XCTAssertTrue(waitUntil(10) {
             let text = self.renderedText(of: progress)
@@ -1277,15 +1284,16 @@ final class ProcessorUITests: XCTestCase {
         openSettings("Models")
         let settingsProgress = element("ap.models.progress")
         XCTAssertTrue(settingsProgress.waitForExistence(timeout: 5))
-        XCTAssertTrue(renderedText(of: settingsProgress).contains("Qwen3.5 9B"))
+        XCTAssertTrue(renderedText(of: settingsProgress).contains("Qwen3-VL 8B"))
         XCTAssertTrue(app.settingsWindow.staticTexts["32 GB"].exists)
         app.showIndividualModels()
-        XCTAssertTrue(element("ap.managedOCR.cancel.qwen35-9b").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ap.managedOCR.cancel.qwen3vl-8b").waitForExistence(timeout: 5))
     }
 
     func testWizardAllLocalModelsRecommendQwen9ForMixedPages() {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
                          "-localAIOmissions", ""])
+        app.advanceAdvisor(to: "measure")
         let hand = element("ap.advisor.kind.handwritten")
         XCTAssertTrue(hand.waitForExistence(timeout: 8))
         hand.click()
@@ -1299,13 +1307,19 @@ final class ProcessorUITests: XCTestCase {
         let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
-        let chosen = element("ap.quickStart.localReader")
+        let chosen = element("ap.advisor.liveRecommendation")
         XCTAssertTrue(waitUntil { self.renderedText(of: chosen).contains("Qwen3.5 9B") })
         element("ap.advisor.next").click()
         let summary = element("ap.features.reader")
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: summary).contains("Qwen3.5 9B"))
         attachScreenshot("processor-wizard-32gb-summary")
+        XCTAssertTrue(renderedText(of: element("ap.features.localModels")).contains("LightOnOCR"))
+        element("ap.features.downloadLater").click()
+        element("ap.features.save").click()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: element("ap.ocr.readerSummary")).contains("Qwen3.5 9B"))
+        XCTAssertTrue(renderedText(of: element("ap.ocr.advisor")).contains("Qwen3.5 9B"))
     }
 
     func testWizardRecommendationFollowsDraftAcrossAllFiveSteps() {
@@ -1331,20 +1345,10 @@ final class ProcessorUITests: XCTestCase {
             attachScreenshot("wizard-live-" + screenshot)
         }
 
-        let pages = element("ap.advisor.pages")
-        XCTAssertTrue(pages.waitForExistence(timeout: 8))
+        XCTAssertTrue(element("ap.advisor.verticalText").waitForExistence(timeout: 8))
+        XCTAssertFalse(element("ap.advisor.pages").exists)
         XCTAssertTrue(strip.waitForExistence(timeout: 5))
-        let initial = summary()
-        XCTAssertTrue(initial.contains("Qwen3.5 9B") && initial.contains("Estimated accuracy")
-                      && initial.contains("%") && initial.contains("$0"), initial)
-        edit(pages, "2000")
-        XCTAssertTrue(waitUntil { summary() != initial }, "The estimate must change before leaving the page field")
-        edit(pages, "1000")
-        XCTAssertTrue(waitUntil { summary() == initial })
-
-        element("ap.advisor.kind.handwritten").click()
-        let beforeLanguage = summary()
-        XCTAssertNotEqual(beforeLanguage, initial)
+        checkStep(element("ap.advisor.verticalText"), screenshot: "1-writing")
         let startYear = sheet.textFields["Start year"]
         revealWizardControl(startYear, in: scroll)
         edit(startYear, "1700")
@@ -1356,12 +1360,9 @@ final class ProcessorUITests: XCTestCase {
         languageSearch.typeText("German")
         element("ap.advisor.language.de").click()
         element("ap.advisor.language.done").click()
-        XCTAssertTrue(waitUntil { summary() != beforeLanguage }, summary())
         revealWizardControl(startYear, in: scroll)
         edit(startYear, "")
-        XCTAssertTrue(waitUntil { summary() == beforeLanguage })
 
-        let beforeScript = summary()
         let scriptPicker = element("ap.advisor.script")
         revealWizardControl(scriptPicker, in: scroll)
         scriptPicker.click()
@@ -1372,7 +1373,6 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(arabic.waitForExistence(timeout: 5))
         arabic.click()
         element("ap.advisor.script.done").click()
-        XCTAssertTrue(waitUntil { summary() != beforeScript }, summary())
         revealWizardControl(scriptPicker, in: scroll)
         scriptPicker.click()
         XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
@@ -1380,6 +1380,15 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(arabic.waitForExistence(timeout: 5))
         arabic.click()
         element("ap.advisor.script.done").click()
+        app.advanceAdvisor(to: "pages")
+        let pages = element("ap.advisor.pages")
+        let initial = summary()
+        XCTAssertTrue(initial.contains("Estimated accuracy") && initial.contains("0% weekly") && initial.contains("$0"), initial)
+        edit(pages, "1500")
+        XCTAssertTrue(waitUntil { summary() != initial }, "The estimate must change before leaving the page field")
+        edit(pages, "1000")
+        XCTAssertTrue(waitUntil { summary() == initial })
+        element("ap.advisor.kind.handwritten").click()
         let typed = element("ap.advisor.kind.typewritten")
         revealWizardControl(typed, in: scroll)
         typed.click()
@@ -1387,8 +1396,10 @@ final class ProcessorUITests: XCTestCase {
 
         app.advanceAdvisor(to: "hours")
         element("ap.advisor.preset.1").click()
-        XCTAssertTrue(waitUntil { summary().contains("Exceeds time limit") })
+        XCTAssertTrue(waitUntil { summary() != initial })
         element("ap.advisor.preset.24").click()
+        edit(element("ap.advisor.weeklyPlanLimit"), "12")
+        XCTAssertTrue(waitUntil { summary().contains("Weekly limit 12%") })
         XCTAssertTrue(waitUntil { summary().contains("Estimated time & cost") })
         checkStep(element("ap.advisor.hours"), screenshot: "2-limits")
         let beforeStorage = summary()
@@ -1397,18 +1408,33 @@ final class ProcessorUITests: XCTestCase {
         checkStep(element("ap.advisor.summary"), screenshot: "3-reader")
         XCTAssertEqual(summary(), beforeStorage)
         XCTAssertFalse(mentioned("Compare your current connections"))
+        let subscription = element("ap.quickStart.choice.subscription")
+        subscription.click()
+        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") && summary().contains("Weekly use unknown") })
+        next.click()
+        element("ap.quickStart.subscription").click()
+        app.menuItems["Gemini CLI"].click()
+        XCTAssertTrue(waitUntil { summary().contains("Gemini CLI") && summary().contains("Weekly use unknown") })
+        back.click()
         element("ap.quickStart.choice.higherAccuracyMac").click()
         next.click()
         let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         revealWizardControl(slider, in: scroll)
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).click()
-        XCTAssertTrue(waitUntil { summary().contains("No reader matches") })
+        XCTAssertTrue(waitUntil { summary().contains("Time unknown") && !next.isEnabled })
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
         XCTAssertTrue(waitUntil { summary().contains("Qwen3.5 9B") })
         checkStep(slider, screenshot: "4-storage")
 
         let atFullStorage = summary()
+        let alternatives = element("ap.models.alternatives")
+        revealWizardControl(alternatives, in: scroll)
+        XCTAssertEqual(checkboxValue(alternatives), 1)
+        alternatives.click()
+        XCTAssertTrue(waitUntil { summary() != atFullStorage })
+        alternatives.click()
+        XCTAssertTrue(waitUntil { summary() == atFullStorage })
         next.click()
         let dating = element("ap.features.dating")
         checkStep(dating, screenshot: "5-features")
@@ -1424,11 +1450,11 @@ final class ProcessorUITests: XCTestCase {
         let lessTime = sheet.radioButtons["Less time"]
         XCTAssertTrue(lessTime.waitForExistence(timeout: 5))
         lessTime.click()
-        XCTAssertTrue(waitUntil { summary().contains("LightOnOCR") && summary() != atFullStorage })
+        XCTAssertTrue(waitUntil { summary() != atFullStorage })
         app.openAdvancedAdvisor()
         XCTAssertFalse(strip.exists)
         element("ap.advisor.basic").click()
-        XCTAssertTrue(waitUntil { summary().contains("LightOnOCR") })
+        XCTAssertTrue(waitUntil { summary().contains("Estimated time & cost") })
         element("ap.advisor.cancel").click()
     }
 
@@ -1459,6 +1485,17 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { summary() == freeLocal })
         edit(weekly, "")
         XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") })
+        edit(weekly, "0")
+        let sheet = app.sheets.firstMatch
+        sheet.radioButtons["None"].click()
+        element("ap.advisor.staysOnMac").click()
+        app.advanceAdvisor(to: "summary")
+        XCTAssertTrue(element("ap.quickStart.choice.fastFree").label.contains("Recommended"))
+        XCTAssertFalse(element("ap.quickStart.choice.subscription").isEnabled)
+        XCTAssertFalse(element("ap.quickStart.choice.cloudAPI").isEnabled)
+        XCTAssertTrue(element("ap.quickStart.privacy").exists)
+        element("ap.advisor.next").click()
+        XCTAssertTrue(sheet.staticTexts["The built-in reader is ready to use."].exists)
         element("ap.advisor.cancel").click()
     }
 
@@ -1560,6 +1597,8 @@ final class ProcessorUITests: XCTestCase {
         element("ap.advisor.back").click()
         XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
         element("ap.advisor.back").click()
+        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 5))
+        element("ap.advisor.back").click()
         XCTAssertTrue(vertical.waitForExistence(timeout: 5))
         XCTAssertEqual(checkboxValue(vertical), 1)
         element("ap.advisor.cancel").click()
@@ -1618,7 +1657,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(setup.waitForExistence(timeout: 5))
         XCTAssertFalse(element("ap.settings.featureChoices").exists)
         setup.click()
-        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ap.advisor.verticalText").waitForExistence(timeout: 5))
         app.showSetupRecommendations()
         scrollUntilHittable(subscription, in: app.sheets.firstMatch)
         subscription.click()
@@ -1762,7 +1801,7 @@ final class ProcessorUITests: XCTestCase {
 
     func testFreshSetupDoesNotOptInToTagging() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
-        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("ap.advisor.verticalText").waitForExistence(timeout: 10))
         let tagging = element("ap.ocr.taggingMode")
         XCTAssertTrue(tagging.waitForExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: tagging).contains("No tagging"))
@@ -1860,12 +1899,15 @@ final class ProcessorUITests: XCTestCase {
             attachScreenshot("processor-wizard-\(name)")
         }
 
+        checkStep("verticalText", "1-dates-languages-and-scripts")
+        XCTAssertTrue(element("ap.advisor.diplomaticSpelling").exists)
+        XCTAssertFalse(element("ap.advisor.measure").exists)
+        app.advanceAdvisor(to: "measure")
         checkStep("measure", "1-material")
         XCTAssertTrue(element("ap.advisor.mix").exists)
         XCTAssertFalse(element("ap.advisor.apply").exists)
         element("ap.advisor.kind.handwritten").click()
-        XCTAssertTrue(element("ap.advisor.verticalText").exists)
-        XCTAssertTrue(element("ap.advisor.diplomaticSpelling").exists)
+        XCTAssertFalse(element("ap.advisor.verticalText").exists)
         XCTAssertTrue(element("ap.advisor.pages").exists)
         XCTAssertTrue(sheet.staticTexts["Estimated pages"].exists)
         XCTAssertTrue(element("ap.advisor.back").exists)
@@ -2101,7 +2143,7 @@ final class ProcessorUITests: XCTestCase {
         openAdvisor(in: outputDirectory)
         let save = element("ap.advisor.save")
         let apply = element("ap.advisor.apply")
-        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 10))
+        app.advanceAdvisor(to: "measure")
         XCTAssertTrue(app.buttons["Measure added files"].exists)
         attachScreenshot("processor-folder-tree-advisor")
         app.openAdvancedAdvisor()
@@ -2158,15 +2200,17 @@ final class ProcessorUITests: XCTestCase {
         app.selectPathInOpenPanel(file, button: "Open")
     }
 
-    /// Settings opens the collection wizard on Materials. Cancelling an Advanced edit saves nothing.
+    /// Settings opens the collection wizard on dates, languages and scripts. Cancelling an Advanced edit saves nothing.
     func testCollectionInterviewOpensFromSettings() throws {
         openSettings("Processing")
         openScopeDisclosure()
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10), "a collection with no answers must offer the interview")
         answer.click()
+        XCTAssertTrue(element("ap.advisor.verticalText").waitForExistence(timeout: 10))
+        app.advanceAdvisor(to: "measure")
         let measure = app.sheets.firstMatch.buttons["ap.advisor.measure"]
-        XCTAssertTrue(measure.waitForExistence(timeout: 10), "The wizard must open on Your Materials")
+        XCTAssertTrue(measure.waitForExistence(timeout: 10), "The materials page offers measurement")
         XCTAssertEqual(measure.label, "Measure files or folder…")
         XCTAssertTrue(measure.isEnabled)
         attachScreenshot("processor-collection-interview")
@@ -2861,6 +2905,9 @@ extension XCUIApplication {
     func advanceAdvisor(to control: String) {
         let next = descendants(matching: .any)["ap.advisor.next"]
         XCTAssertTrue(next.waitForExistence(timeout: 5))
+        if control == "hours", descendants(matching: .any)["ap.advisor.verticalText"].exists {
+            advanceAdvisor(to: "measure")
+        }
         next.click()
         XCTAssertTrue(descendants(matching: .any)["ap.advisor.\(control)"].waitForExistence(timeout: 5))
     }

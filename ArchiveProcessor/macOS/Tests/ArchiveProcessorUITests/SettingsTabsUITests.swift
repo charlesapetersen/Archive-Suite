@@ -987,7 +987,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(main.waitForExistence(timeout: 10))
         let wizard = app.descendants(matching: .any)["ap.advisor"].firstMatch
         XCTAssertTrue(wizard.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["ap.advisor.measure"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["ap.advisor.verticalText"].firstMatch.exists)
         LayoutGuard.waitUntilSettled(main)
         shoot(main, "w52-calm-setup-wizard")
         app.showSetupRecommendations()

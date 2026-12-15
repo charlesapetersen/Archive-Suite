@@ -4,6 +4,7 @@ import SwiftUI
 extension AdvisorWizard.Step {
     var question: String {
         switch self {
+        case .writing: "Dates, Languages & Scripts"
         case .material: "Your Materials"
         case .limits: "Budget, Time & Priority"
         case .review: "Recommended Setup"
@@ -18,26 +19,26 @@ struct AdvisorProgress: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ForEach(AdvisorWizard.Step.allCases, id: \.self) { item in
+            ForEach(AdvisorWizard.Step.allCases.filter { $0 != .material }, id: \.self) { item in
                 VStack(alignment: .leading, spacing: 6) {
                     Capsule()
-                        .fill(item.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.22))
+                        .fill(item.number <= step.number ? Color.accentColor : Color.secondary.opacity(0.22))
                         .frame(height: 4)
                     Text(label(item))
-                        .font(.callout.weight(item == step ? .semibold : .regular))
-                        .foregroundStyle(item == step ? .primary : .secondary)
+                        .font(.callout.weight(item.number == step.number ? .semibold : .regular))
+                        .foregroundStyle(item.number == step.number ? .primary : .secondary)
                 }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
-        .accessibilityLabel("Step \(step.rawValue + 1) of \(AdvisorWizard.Step.allCases.count), \(label(step))")
+        .accessibilityLabel("Step \(step.number) of \(AdvisorWizard.Step.features.number), \(step.question)")
         .accessibilityIdentifier("ap.advisor.progress")
     }
 
     private func label(_ item: AdvisorWizard.Step) -> String {
         switch item {
-        case .material: "1  Materials"
+        case .writing, .material: "1  Collection"
         case .limits: "2  Limits"
         case .review: "3  Recommendation"
         case .connection: "4  Model setup"
@@ -122,6 +123,10 @@ struct AdvisorMaterialChoices: View {
 /// The recommendation follows the draft across steps and the estimate covers reading the batch.
 struct AdvisorRecommendation: View {
     let suggestion: SetupReader.Suggestion?
+    let name: String
+    let mode: QuickStartChoice?
+    let limit: Double?
+    let storage: LocalAIPlan?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -132,6 +137,12 @@ struct AdvisorRecommendation: View {
                     .font(.callout.weight(.semibold))
                     .contentTransition(.opacity)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: suggestion?.candidate.id)
+                if let storage {
+                    let additional = storage.selected.filter { $0.reader != nil && $0.reader != suggestion?.local }.count
+                    Text("\(LocalAIDownload.size(storage.downloadMB)) to add"
+                         + (additional > 0 ? " · \(additional) other local \(additional == 1 ? "reader" : "readers")" : ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let suggestion {
@@ -151,14 +162,19 @@ struct AdvisorRecommendation: View {
                             .monospacedDigit()
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(suggestion.withinLimits ? "Estimated time & cost" : "Exceeds time limit")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text("\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd))")
-                        .monospacedDigit()
-                }
-                .frame(minWidth: 132, alignment: .leading)
             }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Estimated time & cost").font(.caption).foregroundStyle(.secondary)
+                Text(suggestion?.figures ?? mode.map(SetupReader.unknownFigures(for:)) ?? "No estimate within your limits")
+                    .monospacedDigit()
+                if suggestion?.withinLimits == false || limit != nil {
+                    let limitText = limit.map { "Weekly limit \($0.formatted())%" }
+                    Text([suggestion?.withinLimits == false ? "Outside your limits" : nil, limitText]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(minWidth: 132, alignment: .leading)
         }
         .font(.callout)
         .padding(.horizontal, 12)
@@ -168,13 +184,4 @@ struct AdvisorRecommendation: View {
         .accessibilityIdentifier("ap.advisor.liveRecommendation")
     }
 
-    private var name: String {
-        guard let suggestion else { return "No reader matches your setup and limits" }
-        if let local = suggestion.local { return local.pick.displayName }
-        let provider = suggestion.mode == .subscription ? .anthropic : suggestion.provider
-        if let model = provider?.models.first(where: { $0.id == suggestion.modelID }) {
-            return model.displayName
-        }
-        return suggestion.mode == .subscription ? "Claude Code" : suggestion.candidate.route.name
-    }
 }
