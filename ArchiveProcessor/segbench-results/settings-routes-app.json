@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-13",
+ "built": "2026-12-14",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -1069,7 +1069,7 @@
     },
     {
      "id": "free-default",
-     "text": "Free: typed and printed pages with Apple Vision; handwritten pages on a 16 GB Mac get LightOnOCR-3 4B 8-bit proposed as a download, else flagged needs a download or a key; a page Vision returns empty for is flagged, never skipped.",
+     "text": "A $0 budget includes local readers that fit this Mac and the time limit. Pick by the selected accuracy, cost, and time preference. Flag handwritten pages if no suitable reader fits.",
      "source": "14-owner-calls.md §1. The owner's calls",
      "switch": null
     },

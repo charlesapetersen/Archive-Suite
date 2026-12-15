@@ -72,9 +72,9 @@ cascades) keep the floor alone and "pair not measured". A tie goes to the cheape
   qualification holds: the measured gain is an operational GLM-OCR comparison under per-crop caps, not an
   output-budget-matched proof that layout improves transcription (`2026-11-01.md` §1). Never on handwriting or
   registers (`layout-photo.md` rule 2).
-- The free default (owner call 4): typed and printed pages read with Apple Vision; handwritten pages on a 16 GB Mac
-  get LightOnOCR-3 4B 8-bit proposed as a download, and a user who declines, or a smaller Mac, gets them flagged
-  "needs a download or a key", not read; a page Vision returns empty for is flagged, never skipped, on every profile.
+- A $0 budget uses the same ranking and time limits as other budgets (`W50.beta2-proc-solver-free-local-best`,
+  owner call 4 update). Handwritten pages are flagged "needs a download or a key" when no eligible handwriting
+  reader fits the batch. Empty readings are flagged on every profile.
 - Forms and registers (L4): no route reads them well open; the sheet shows the L4 figure beside the route.
 - Cyrillic (N2): the best figure is 27.06 (Xiaomi-OCR-0, Sherlock); the sheet says no route reads it well.
 - The macOS 27 on-device model is never the app's pick (42.7 against Vision's 83.2, r1-foundation.md); since owner

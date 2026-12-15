@@ -857,11 +857,16 @@ enum SettingsSheetTestDriver {
               SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard).answers(pages: 500).mix == SettingsAnswers().mix)
         wizard.setBudget(0)
         check("9 zero is an explicit limit", SettingsAdvisor.resolver(monthly, target: target, draft: wizard).ceilingUSD() == 0)
-        let baseline = model(intakeBase)
-        let baselinePicksVision = baseline.solution.picks.contains {
-            $0.stage == "reading" && $0.part == "all" && $0.routeID == "apple-vision"
-        }
-        check("9h old settings still auto-pick Apple Vision", baselinePicksVision)
+        wizard.answers.hours = 40
+        wizard.answers.preference = .bestMeasured
+        wizard.answers.touch(.hours)
+        wizard.answers.touch(.preference)
+        wizard.toggleKind("typewritten")
+        wizard.toggleKind("printed")
+        let bestFree = model(SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard), pages: wizard.pages)
+        check("9 the Advisor recommends Qwen3.5 9B at $0 with Best accuracy and 40 hours",
+              bestFree.answers.ceilingUSD == 0 && bestFree.answers.hours == 40 && bestFree.answers.preference == .bestMeasured
+              && bestFree.cards.first { $0.id == "reading" }?.routeID == "qwen3.5-9b-mlx4")
         var intake = SettingsAdvisor.draft(target, base: intakeBase, pages: 100)
         intake.answers.scriptShares = [.japanese: 25, .korean: 25, .persianOttomanUrdu: 25, .otherHistorical: 25]
         intake.answers.measuredShares = ["printed": 100]

@@ -303,10 +303,31 @@ enum SettingsSolverTestDriver {
         var noNames = SettingsAnswers()
         noNames.priorities = [.reading, .findingDocuments, .dates]
 
-        // B1. 16 GB, no key, no plan, no cluster, downloads allowed.
+        // The Advisor's Best accuracy, $0, 40-hour choice on a Mac that can run the bundled table's local readers.
+        var freeBest = SettingsAnswers()
+        freeBest.mix = ["typewritten": 60, "printed": 40]
+        freeBest.ceilingUSD = 0
+        freeBest.hours = 40
+        freeBest.preference = .bestMeasured
+        var withKey = mac(16)
+        withKey.keys = ["gemini"]
+        let freeBestPick = solve("free-best-accuracy", withKey, freeBest)
+        for kind in ["all", "typewritten", "printed"] {
+            eq("Best accuracy at $0 and 40 hours: \(kind)", pick(freeBestPick, "reading", kind), "qwen3.5-9b-mlx4")
+        }
+        check("Best accuracy at $0 stays within both limits", freeBestPick.usd == 0 && freeBestPick.hours <= freeBest.hours)
+        freeBest.hours = 1
+        let freeRush = solve("free-rush", mac(16), freeBest)
+        eq("Best accuracy at $0 and one hour picks the reader that fits", pick(freeRush, "reading"), "apple-vision")
+        check("Best accuracy at $0 and one hour reports the slower model's time limit",
+              freeRush.pick("reading", "all")?.better.contains {
+                  $0.id == "qwen3.5-9b-mlx4" && $0.isLimit && $0.reason.contains("hours")
+              } == true)
+
+        // B1. 16 GB, no key, no plan, no cluster, downloads allowed. LightOnOCR fits the 8-hour limit.
         let b1 = solve("B1", mac(16))
-        eq("B1 reading typewritten: Apple Vision, the free default", pick(b1, "reading", "typewritten"), "apple-vision")
-        eq("B1 reading printed: Apple Vision", pick(b1, "reading", "printed"), "apple-vision")
+        eq("B1 reading typewritten: LightOnOCR-3 4B", pick(b1, "reading", "typewritten"), "lightonocr-3-4b-mlx8")
+        eq("B1 reading printed: LightOnOCR-3 4B", pick(b1, "reading", "printed"), "lightonocr-3-4b-mlx8")
         eq("B1 reading handwritten: LightOnOCR-3 4B offered as a download", pick(b1, "reading", "handwritten"),
            "lightonocr-3-4b-mlx8")
         eq("B1 downloads declined: handwriting flagged, never read at 60",
@@ -317,7 +338,7 @@ enum SettingsSolverTestDriver {
               table.stage("reading")?.route("casc-free-fail") == nil)
         skip("B1 cascade casc-free-fail", "pending a Mac escalation stage and the cascade rows' Mac memory per tier (note 10 §8)")
         skip("B1 layout regions on newspapers only", "a rule, not a pick: the sheet's rules tab (W46.settings-sheet)")
-        eq("B1 segmentation: the 2B", pick(b1, "segmentation"), "seg-qwen3.5-2b-8bit")
+        eq("B1 segmentation: manual fits in the time left after reading", pick(b1, "segmentation"), "manual")
         // The Vision 2B chooser is a bench route the app does not run (W49.proc-pipeline-prune-ok 3): Vision's rules.
         check("B1 dating: the Vision 2B chooser is not in the app's table",
               table.stage("dating")?.route("vision-2b-chooser-t3") == nil)
@@ -616,7 +637,7 @@ enum SettingsSolverTestDriver {
         var chatgpt = mac(16)
         chatgpt.plans = ["chatgpt"]
         let d4 = solve("D4", chatgpt)
-        eq("D4 reading: no ChatGPT row, falls to B1", pick(d4, "reading", "typewritten"), "apple-vision")
+        eq("D4 reading: no ChatGPT row, falls to B1", pick(d4, "reading", "typewritten"), pick(b1, "reading", "typewritten"))
         eq("D4 segmentation: ChatGPT", pick(d4, "segmentation"), "chatgpt-gpt6.2-sol")
         var both = mac(16)
         both.plans = ["claude", "chatgpt"]

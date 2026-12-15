@@ -32,16 +32,16 @@ Segmentation figures below were rescored by W46.seg-common-support on the same 3
 ## B. A laptop only, open weights
 
 **B1. 16 GB, no key, no plan, no cluster, downloads allowed.**
-- Reading (note 04 §9 profile 1, owner call 4): typewritten and printed `apple-vision` (92.31, 80.75 strict; about 1 s a
-  page); handwritten `lightonocr-3-4b-mlx8` offered as a download (hands16 89.91; 6.4 GB peak, 23.8 s a page); a page
-  Vision returns empty for is flagged. With downloads declined: handwritten pages flagged "needs a download or a key",
-  never read at 60.
+- Reading: `lightonocr-3-4b-mlx8` for typewritten, printed, and handwritten pages. It fits the 8-hour limit for 1,000
+  pages. With Best accuracy, $0, and 40 hours, the typewritten and printed test batch picks `qwen3.5-9b-mlx4`.
+  At $0 and one hour, `apple-vision` fits and the Advisor explains the additional time needed for Qwen3.5 9B.
+  With downloads declined, handwriting is flagged "needs a download or a key".
 - Cascade: `casc-free-fail` only once a Mac escalation stage exists (pending the cascade rows' Mac memory per tier,
   note 10 §8); until then it is a bench row, not in the app's table, and there is no cascade pick.
 - Layout (note 03): `pp-doclayoutv3` regions on newspapers only (794 MB RSS); whole page elsewhere; never on
   handwriting or registers.
-- Segmentation (note 07 §9): `seg-qwen3.5-2b-8bit` (82.8% pages exact unchecked on c3, 80.4 checks per 100 pages, 4.4 GB
-  peak), zero-shot card and the manuscript warning; review by its own level (no partner).
+- Segmentation (note 07 §9): `manual` fits in the time remaining after reading. The measured `seg-qwen3.5-2b-8bit`
+  route needs about 1.67 hours for 1,000 pages, which would take the batch past eight hours.
 - Dating (note 08 §9): steps 1 and 4 `vision-rules-t3` (48.1 not in text, 85.7 in text), the route the app runs: the
   Vision 2B chooser `vision-2b-chooser-t3` (47.3, 89.9) is a bench row the app does not run (owner 2026-11-24, call 3).
   Every propagated year Date Uncertain with its source document; no step 2 (`qwen3-vl-8b-image-mac` is not offered automatically,
@@ -57,8 +57,9 @@ Segmentation figures below were rescored by W46.seg-common-support on the same 3
 `W46.ent-local-shipped-prompt` measure a 27B-class reader on a Mac; the solver must not borrow cluster rows' figures
 for a Mac tier (note 08 §9).
 
-**B3. 8 GB.** Reading as B1 with no download fitting (every Mac reader needs 8 GB plus headroom): Vision for typed and
-printed, handwriting flagged. Segmentation `manual`. Dating `vision-rules-t3` (48.1, 85.7). Entities `none`.
+**B3. 8 GB.** The downloadable readers exceed the available memory after reserving headroom. `apple-vision` reads
+typed and printed pages and handwriting is flagged. Segmentation `manual`. Dating `vision-rules-t3` (48.1, 85.7).
+Entities `none`.
 
 **B4. B1 with "this batch stays on the Mac" on and a Gemini key present (owner call 2).** Every cloud and plan row
 hollow with the reason "stays on the Mac"; picks as B1.

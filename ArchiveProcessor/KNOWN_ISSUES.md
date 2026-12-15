@@ -6,6 +6,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - The app restores standard runtime directories for CLI subprocesses, so a Gemini npm launcher can find Node even with Finder’s PATH. Codex runs read-only from a temporary directory without requiring a Git checkout. Claude’s weekly usage limit confirms sign-in and appears as a usage-limit message. Settings and guided setup now show next steps for missing runtimes, sign-in, model and connection problems, and unexpected failures. (accepted: fixed by W50.beta2-proc-cli-detect-verify)
 
+## FIXED (2026-12-14) — Best accuracy skipped eligible local readers at zero cost
+
+- The Advisor's free-reader shortcut bypassed the accuracy ranking for typewritten and printed pages. The Advisor now ranks eligible local readers using the batch's budget and time limit. With 1,000 pages and 40 hours on a 16 GB Mac, the bundled figures recommend Qwen3.5 9B at $0. (accepted: fixed by W50.beta2-proc-solver-free-local-best)
+
 ## FIXED (2026-12-14) — One Swahili edition appeared under two places in ArchiveOCRBench
 
 - The two draws used different leaves from Bell & Daldy’s 1870 edition of *Swahili Tales*. The corpus and map now carry E17 in London, the city of publication. A manifest check rejects shared sources and page hashes across placements. (accepted: fixed by W52.bench-lang-script-expand-20261214-swahili-dedupe)

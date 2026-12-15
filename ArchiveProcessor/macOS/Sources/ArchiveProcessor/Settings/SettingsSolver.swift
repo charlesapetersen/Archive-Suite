@@ -493,8 +493,7 @@ struct SettingsSolver {
     /// A gap under a point is a tie too when the user trades a point for money or time.
     var withinPoint: Double { answers.preference == .bestMeasured ? 0 : 1.0 }
 
-    func betterRoutes(_ cands: [Cand], than choice: Choice?, pickValue: Double?, state: SolveState,
-                      extraReason: ((Cand) -> String?)? = nil) -> [SettingsBetterRoute] {
+    func betterRoutes(_ cands: [Cand], than choice: Choice?, pickValue: Double?, state: SolveState) -> [SettingsBetterRoute] {
         let pool = Set(choice?.pool.map(\.id) ?? [])
         let floor = pickValue ?? -Double.infinity
         let out = cands
@@ -502,7 +501,6 @@ struct SettingsSolver {
             .sorted { $0.value > $1.value }
             .map { c in
                 if let b = c.blockers.first { return SettingsBetterRoute(id: c.id, figure: c.value, reason: b, isLimit: false) }
-                if let r = extraReason?(c) { return SettingsBetterRoute(id: c.id, figure: c.value, reason: r, isLimit: false) }
                 let after = state.adding(c)
                 if after.usd > state.ceiling + 1e-9 {
                     let short = c.usd - (state.ceiling - state.usd)
@@ -583,13 +581,6 @@ struct SettingsSolver {
         func overall(_ r: SettingsRouteTable.Route) -> Double? {
             score == "answered" ? r.figure("overall") : r.strict("overall")
         }
-        // The free default (owner call 4): when nothing but this Mac can read, typed and printed pages go to Apple
-        // Vision and handwriting to a downloaded hand reader, else it is flagged.
-        let free = !singles.contains { r in
-            guard r.family != .mac, let v = overall(r) else { return false }
-            let c = cand(r, stage: "reading", value: v, units: pages)
-            return c.blockers.isEmpty && state.fits(c)
-        }
 
         func readingTie(_ x: Cand, _ best: Cand, group: String, score: String) -> (Bool, OCRPairMatrix.Gap?) {
             if let g = pairs?.gap("owner96", group, x.id, best.id, score: score) {
@@ -615,18 +606,9 @@ struct SettingsSolver {
         var mainBetter: [SettingsBetterRoute] = []
         var fallbackID: String?
         let mainCands = singles.compactMap { r in overall(r).map { cand(r, stage: "reading", value: $0, units: pages) } }
-        if free, let vision = stage.route("apple-vision"), blockers(vision, stage: "reading").isEmpty {
-            let c = cand(vision, stage: "reading", value: overall(vision) ?? 0, units: pages)
-            main = c
-            mainReason = "Apple Vision (apple-vision) is the free default for typed and printed pages on this Mac "
-                + "(owner call 4): \(Self.num(vision.figure("typewritten") ?? 0)) typewritten and "
-                + "\(Self.num(vision.figure("printed") ?? 0)) printed strict on owner96."
-            mainBetter = betterRoutes(mainCands, than: nil, pickValue: c.value, state: state) { _ in
-                "the free default reads typed and printed pages with Apple Vision (owner call 4)"
-            }
-        } else if let ch = choose(mainCands, state, tie: { readingTie($0, $1, group: "all", score: score).0 },
-                                  beats: { readingBeats($0, $1, group: "all", score: score) },
-                                  prefer: defaultPrefer) {
+        if let ch = choose(mainCands, state, tie: { readingTie($0, $1, group: "all", score: score).0 },
+                           beats: { readingBeats($0, $1, group: "all", score: score) },
+                           prefer: defaultPrefer) {
             var chosen = ch
             mainGap = ch.pick.id == ch.best.id ? nil
                 : readingTie(ch.pick, ch.best, group: "all", score: score).1

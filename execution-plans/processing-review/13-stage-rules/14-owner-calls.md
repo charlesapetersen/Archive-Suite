@@ -23,6 +23,9 @@ calls are section 1.
    Handwritten pages: on a 16 GB Mac the sheet proposes LightOnOCR-3 4B 8-bit as a download; a user who declines, or a
    smaller Mac, gets them flagged "needs a download or a key" rather than read at about 60. A page Vision returns empty
    for is flagged, never skipped, on every profile.
+   **Advisor update (owner, 2026-12-14, `W50.beta2-proc-solver-free-local-best`):** At $0, include local readers in
+   the same ranking as other eligible readers. Use the selected preference and the batch's time and cost limits
+   to recommend a reader. Flag handwritten pages when no suitable reader fits.
 5. **The failure cascade (notes 04 call 7.2 and 10 call 2).** A route like any other: each measured cascade is a row
    with its own figures on the reading chart, and the solver picks it when it beats the single routes within the user's
    limits. No separate on/off default; failure is the only trigger; the Vision word-count trigger stays opt-in. Note 04's
