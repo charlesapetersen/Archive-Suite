@@ -20,6 +20,7 @@ struct TypedDateField: View {
     /// Shown when `date` is nil but the stored strings are not empty (`TypedDateTags.rawText`).
     var fallbackText: String = ""
     var read: (String) -> DateFieldEntry.Reading = DateFieldEntry.archiveDate
+    var yearOnlyHint: String?
     var presentation: Presentation = .wireWithPreview
     var placeholder = "e.g. 1968, 1960s, March 1968, 12 March 1968"
     var width: CGFloat = 230
@@ -73,10 +74,16 @@ struct TypedDateField: View {
                 Label(note, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption2).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("\(accessibilityID).dayWarning")
+                    .accessibilityIdentifier("\(accessibilityID).\(d.precision == .year ? "yearOnly" : "dayWarning")")
             } else if presentation == .wireWithPreview {
                 Text("\(label): \(d.display)").font(.caption2).foregroundStyle(.primary)
                     .accessibilityIdentifier("\(accessibilityID).reads")
+            }
+            if d.precision == .year, note == nil, let yearOnlyHint {
+                Text(yearOnlyHint)
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("\(accessibilityID).yearOnly")
             }
         case .empty:
             EmptyView()
@@ -120,6 +127,7 @@ struct SentWithDateSection<Proposal: View>: View {
     /// What an empty field means here, said under the explanation.
     var emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter."
     var startsExpanded = false
+    var read: (String) -> DateFieldEntry.Reading = DateFieldEntry.archiveDate
     var onEditFinished: () -> Void = {}
     @ViewBuilder var proposal: () -> Proposal
 
@@ -149,7 +157,7 @@ struct SentWithDateSection<Proposal: View>: View {
                     proposal()
                     TypedDateField(label: "Sent with", date: date, unreadable: $unreadable,
                                    fallbackText: date.wrappedValue == nil ? sentWith : "",
-                                   width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
+                                   read: read, width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
                     Toggle("Sent-with date uncertain", isOn: $uncertain)
                         .accessibilityIdentifier("ap.date.sentWith.uncertain")
                 }

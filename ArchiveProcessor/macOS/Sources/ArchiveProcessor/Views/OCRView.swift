@@ -877,8 +877,9 @@ struct OCRView: View {
         .sheet(isPresented: $processor.awaitingBoxFolderConfirmation) {
             BoxFolderConfirmSheet(processor: processor)
         }
-        .sheet(isPresented: $processor.awaitingManualTagging) {
-            ManualTaggingSheet(processor: processor)
+        .reviewWindow(isPresented: $processor.awaitingManualTagging, title: "Manual Tagging Review",
+                      initialSize: CGSize(width: 1150, height: 780)) {
+            ManualTaggingReviewView(processor: processor)
         }
         .reviewWindow(isPresented: $processor.awaitingManualSegTag) {
             ManualSegmentTagView(processor: processor)

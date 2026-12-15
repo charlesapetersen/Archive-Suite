@@ -742,19 +742,22 @@ extension View {
     /// `isPresented` becomes true and closed when it becomes false (driven by the dialog's own
     /// Confirm/Finish actions). No close/minimize button, so it can't be dismissed without resuming
     /// the review's continuation.
-    func reviewWindow<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
-        background(ReviewWindowPresenter(isPresented: isPresented, content: content))
+    func reviewWindow<C: View>(isPresented: Binding<Bool>, title: String = "Archive Processor",
+                               initialSize: CGSize? = nil, @ViewBuilder content: @escaping () -> C) -> some View {
+        background(ReviewWindowPresenter(isPresented: isPresented, title: title, initialSize: initialSize, content: content))
     }
 }
 
 private struct ReviewWindowPresenter<Content: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
+    let title: String
+    let initialSize: CGSize?
     @ViewBuilder var content: () -> Content
 
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSView { NSView() }
     func updateNSView(_ nsView: NSView, context: Context) {
-        context.coordinator.sync(isPresented: isPresented, content: content)
+        context.coordinator.sync(isPresented: isPresented, title: title, initialSize: initialSize, content: content)
     }
     static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
         MainActor.assumeIsolated { coordinator.closeWindow() }   // teardown runs on the main thread
@@ -764,16 +767,21 @@ private struct ReviewWindowPresenter<Content: View>: NSViewRepresentable {
     final class Coordinator {
         private var window: NSWindow?
 
-        func sync(isPresented: Bool, content: () -> Content) {
+        func sync(isPresented: Bool, title: String, initialSize: CGSize?, content: () -> Content) {
             if isPresented {
                 guard window == nil else { return }
                 let hosting = NSHostingController(rootView: content())
                 let w = NSWindow(contentViewController: hosting)
                 w.styleMask = [.titled, .resizable]   // titled = draggable title bar; no close/minimize
-                w.title = "Archive Processor"
+                w.title = title
                 w.isReleasedWhenClosed = false
                 if let visible = (NSApp.mainWindow?.screen ?? NSScreen.main)?.visibleFrame {
-                    w.setFrame(visible, display: true)   // fill the visible screen, fully on-screen
+                    let size = initialSize.map {
+                        CGSize(width: min(visible.width, $0.width), height: min(visible.height, $0.height))
+                    } ?? visible.size
+                    let frame = CGRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
+                                       width: size.width, height: size.height)
+                    w.setFrame(frame, display: true)
                 }
                 w.makeKeyAndOrderFront(nil)
                 window = w

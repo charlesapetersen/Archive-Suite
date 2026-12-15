@@ -798,6 +798,140 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
     }
 
+    func testManualTaggingWindowScanAndKeyboardEditing() throws {
+        let name = "manual-tagging-window"
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ], collectionID: true, input: fixture.input)
+        let main = app.windows.containing(.button, identifier: "ap.ocr.chooseOutputFolder").firstMatch
+        XCTAssertTrue(main.exists)
+        let mainFrame = main.frame
+        clickStart()
+        let skim = reviewWindow("Document Segmentation Review", timeout: 90)
+        let summary = skim.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'folder' OR value CONTAINS 'folder'"
+        )).firstMatch
+        press(["4"], summary, reads: "1 folder", "make the first scan a folder label")
+        skim.buttons["Confirm"].click()
+        waitGone(skim, "the skim is confirmed before manual tagging")
+
+        let review = app.windows["Manual Tagging Review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 60))
+        XCTAssertEqual(review.sheets.count, 0)
+        let frame = review.frame
+        let titleBar = review.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: 12))
+        titleBar.click(forDuration: 0.1, thenDragTo: titleBar.withOffset(CGVector(dx: 48, dy: 22)))
+        XCTAssertNotEqual(review.frame.origin, frame.origin)
+        XCTAssertEqual(main.frame, mainFrame)
+
+        let corner = review.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1))
+            .withOffset(CGVector(dx: -3, dy: -3))
+        corner.click(forDuration: 0.1, thenDragTo: corner.withOffset(CGVector(dx: -60, dy: -40)))
+        XCTAssertLessThan(review.frame.width, frame.width)
+        XCTAssertEqual(main.frame, mainFrame)
+
+        let scan = review.descendants(matching: .any)["ap.manual.scan"].firstMatch
+        let date = review.textFields["ap.date.own"]
+        let form = review.scrollViews.containing(.textField, identifier: "ap.date.own").firstMatch
+        XCTAssertTrue(scan.exists)
+        XCTAssertTrue(form.exists)
+        func expectZoom(_ percent: String) {
+            let fit = review.buttons["ap.manual.zoom.fit"]
+            let change = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", percent), object: fit)
+            XCTAssertEqual(XCTWaiter.wait(for: [change], timeout: 5), .completed, fit.debugDescription)
+        }
+        let scanWidth = scan.frame.width
+        let formWidth = form.frame.width
+        let splitFrame = review.frame
+        let divider = review.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: (scan.frame.maxX + form.frame.minX) / 2 - splitFrame.minX,
+            dy: scan.frame.midY - splitFrame.minY))
+        divider.click(forDuration: 0.1, thenDragTo: divider.withOffset(CGVector(dx: -65, dy: 0)))
+        XCTAssertLessThan(scan.frame.width, scanWidth)
+        XCTAssertGreaterThan(form.frame.width, formWidth)
+        XCTAssertEqual(review.frame, splitFrame)
+
+        let role = review.staticTexts["ap.manual.scan.role"]
+        XCTAssertEqual(text(of: role), "Active document")
+        review.buttons["ap.manual.scan.page.0"].click()
+        XCTAssertEqual(text(of: role), "Context — previous box/folder (not tagged)")
+        XCTAssertTrue(review.staticTexts["Tags for the active document"].exists)
+        shot(name + "-context")
+        review.buttons["ap.manual.scan.page.1"].click()
+        XCTAssertEqual(text(of: role), "Active document")
+        expectZoom("100%")
+        review.typeKey("=", modifierFlags: .command)
+        expectZoom("130%")
+        review.buttons["ap.manual.zoom.in"].click()
+        let beforePan = scan.screenshot().pngRepresentation
+        let grab = scan.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        grab.click(forDuration: 0.1, thenDragTo: grab.withOffset(CGVector(dx: 0, dy: -85)))
+        XCTAssertNotEqual(scan.screenshot().pngRepresentation, beforePan, "the scan pixels move when dragged")
+        review.typeKey("-", modifierFlags: .command)
+        expectZoom("130%")
+        review.typeKey("0", modifierFlags: .command)
+        expectZoom("100%")
+
+        date.click()
+        date.typeText("2/04/58")
+        let warning = review.descendants(matching: .any)["ap.date.own.yearOnly"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: warning).contains("Year only"))
+        date.typeKey("a", modifierFlags: .command)
+        date.typeText("1-30-1958")
+        XCTAssertTrue(text(of: review.staticTexts["ap.date.own.reads"]).contains("30"))
+
+        let subject = review.textFields["ap.manual.subjects"]
+        XCTAssertTrue(subject.isHittable)
+        subject.click()
+        subject.typeKey(.rightArrow, modifierFlags: .command)
+        subject.typeText("Housing")
+        subject.typeKey(.return, modifierFlags: [])
+        subject.typeText("Commuting")
+        subject.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(review.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Segment 1 of' OR value BEGINSWITH 'Segment 1 of'")).firstMatch.exists,
+                      "Return commits a token without advancing the card")
+
+        // From the end, move left twice and right once, then delete the token left of the insertion point.
+        subject.click()
+        subject.typeKey(.rightArrow, modifierFlags: .command)
+        subject.typeKey(.leftArrow, modifierFlags: [])
+        subject.typeKey(.leftArrow, modifierFlags: [])
+        subject.typeKey(.rightArrow, modifierFlags: [])
+        subject.typeKey(.delete, modifierFlags: [])
+        shot(name + "-active")
+        review.buttons["Next"].click()
+        XCTAssertTrue(review.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Segment 2 of' OR value BEGINSWITH 'Segment 2 of'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        expectZoom("100%")
+        subject.click()
+        subject.typeKey(.rightArrow, modifierFlags: .command)
+        subject.typeText("Hou")
+        // The vocabulary learned Housing when Return committed it on the preceding card.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        subject.typeKey(.tab, modifierFlags: [])
+        for _ in 0..<5 where review.buttons["Next"].exists { review.buttons["Next"].click() }
+        review.buttons["Finish"].click()
+        let organize = app.sheets.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 45))
+        organize.click()
+        waitForDone(name)
+
+        let tags = filedPDFs(in: out).map { catalogueTags(of: $0) }
+        let dated = try XCTUnwrap(tags.first { $0.contains("1958-01-30") }, "\(tags)")
+        XCTAssertTrue(dated.contains("Commuting"), "\(dated)")
+        XCTAssertFalse(dated.contains("Housing"), "\(dated)")
+        XCTAssertTrue(tags.contains { $0.contains("Housing") }, "\(tags)")
+        let folder = try XCTUnwrap(tags.first { $0.contains("Folder") }, "\(tags)")
+        XCTAssertFalse(folder.contains("Commuting"))
+    }
+
     func testManualTaggingUndoAcrossCards() throws {
         let name = "manual-tagging-undo"
         let out = try launch(name, [
@@ -810,7 +944,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let skim = reviewWindow("Document Segmentation Review", timeout: 90)
         skim.typeKey(.return, modifierFlags: [])
 
-        let sheet = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let sheet = app.windows["Manual Tagging Review"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 60))
         let date = sheet.textFields["ap.date.own"]
         let next = sheet.buttons["Next"]
@@ -862,7 +996,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         clickStart()
         reviewWindow("Document Segmentation Review", timeout: 90).buttons["Confirm"].click()
 
-        let sheet = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let sheet = app.windows["Manual Tagging Review"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 60))
         let date = sheet.textFields["ap.date.own"]
         let preview = sheet.staticTexts["ap.date.own.reads"]
@@ -925,7 +1059,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         ], collectionID: true)
         clickStart()
         reviewWindow("Document Segmentation Review", timeout: 90).buttons["Confirm"].click()
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let date = manual.textFields["ap.date.own"]
         let shownDate = manual.staticTexts["ap.date.own.reads"]
         let next = manual.buttons["Next"]
@@ -1109,7 +1243,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["]"], turned, reads: "1 rotated", "turn the first photo")
         rotation.buttons["Confirm"].click()
 
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let date = manual.textFields["ap.date.own"]
         let shownDate = manual.staticTexts["ap.date.own.reads"]
         let next = manual.buttons["Next"]
@@ -1240,7 +1374,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["]"], rotationSummary, reads: "1 rotated", "turn the first photo")
         rotation.buttons["Confirm"].click()
 
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let date = manual.staticTexts["ap.date.own.reads"]
         let next = manual.buttons["Next"]
         func waitForDate(on card: Int = 1) {
@@ -1310,7 +1444,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["]"], turned, reads: "1 rotated", "turn the first photo")
         rotation.buttons["Confirm"].click()
 
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let date = manual.staticTexts["ap.date.own.reads"]
         func readAllCards() {
             for card in 1...6 {
@@ -1365,7 +1499,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press([.downArrow, "2"], summary, reads: "5 new documents", "join the first and second photos")
         skim.buttons["Confirm"].click()
 
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let date = manual.textFields["ap.date.own"]
         let shownDate = manual.staticTexts["ap.date.own.reads"]
         let undo = manual.buttons["ap.review.undo"]
@@ -1564,7 +1698,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         skim.typeKey("x", modifierFlags: [])
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         skim.buttons["Confirm"].click()
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let undo = manual.buttons["ap.review.undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 60))
         XCTAssertTrue(undo.isEnabled)
@@ -2017,7 +2151,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         ]
         let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
         let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
 
         var name = "s186-labels"
@@ -2104,7 +2238,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         app.descendants(matching: .any)["ap.ocr.resumeRun"].click()
         let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
         let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
-        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let manual = app.windows["Manual Tagging Review"]
         let pages = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
@@ -2572,11 +2706,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [gone], timeout: 10)
     }
 
-    /// At the guest's window height the page image can fill the card and put Date below the scroll viewport.
+    /// Bring Date into view when returning to a card whose metadata pane was scrolled.
     private func revealManualDate(_ field: XCUIElement, in sheet: XCUIElement) {
         let cardScroll = sheet.scrollViews.containing(.textField, identifier: "ap.date.own").firstMatch
         XCTAssertTrue(cardScroll.exists)
-        // Scroll over the card's padding so the nested horizontal photo strip doesn't take the wheel event.
         let gutter = cardScroll.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.75))
         for _ in 0..<8 {
             let viewport = cardScroll.frame

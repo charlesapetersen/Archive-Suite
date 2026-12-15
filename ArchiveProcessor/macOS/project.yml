@@ -155,6 +155,8 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/ImageEncoding.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift
       - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
+      - path: Sources/ArchiveProcessor/Views/ArchiveThumbnail.swift
+      - path: Sources/ArchiveProcessor/Views/ZoomableImageView.swift
       - path: ../ProcessorCore/Tests/ProcessorCoreTests
       - path: Tests/ArchiveProcessorTests/Fixtures
         type: folder

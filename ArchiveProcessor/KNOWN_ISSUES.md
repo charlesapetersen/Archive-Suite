@@ -629,6 +629,10 @@ disagree, the proposal stays blank for review in Archive Reader.
 Fresh setup selects Apple Vision and now starts with No tagging when no mode has been chosen.
 Process Files also offers **Use No tagging** when the current tagging choice blocks Apple Vision.
 
+## FIXED (W50.beta2-proc-manual-tagging-overhaul) — Manual Tagging was attached to the Process Files window
+
+- Manual Tagging Review now moves and resizes independently. Its scan pane has zoom and pan controls, and its heading distinguishes the previous folder or box label from the active document. The Subject field supports native tag navigation and autocomplete. Date accepts forms such as `1-30-1958` and explains year-only results. (accepted: fixed history, W50.beta2-proc-manual-tagging-overhaul)
+
 ## FIXED (2026-11-29) — Folder intake and unclear controls in the Processor route audit
 
 - **Add Files** accepts a selected folder and opens the tree choice. The native picker used to enter

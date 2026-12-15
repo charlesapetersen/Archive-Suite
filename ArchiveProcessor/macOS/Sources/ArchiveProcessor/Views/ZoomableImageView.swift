@@ -14,6 +14,8 @@ struct ZoomableImageView: View {
     var anchorTopOnLoad: Bool = true
     /// Bumping this value forces a re-anchor to the top (used by a "reset to default" key).
     var resetToken: Int = 0
+    var anchorTopOnZoom = true
+    var commandScrollZoom = false
     /// Called when the user manually zooms/pans/scrolls, so the caller can mark the view "customized".
     var onUserAdjust: (() -> Void)? = nil
 
@@ -21,20 +23,28 @@ struct ZoomableImageView: View {
     /// writes the live offset/bounds rather than a stale @State snapshot.
     @StateObject private var pan = PanState()
     @State private var image: NSImage?
+    @State private var loadedScan: ScanSource?
     @State private var scrollMonitor: Any?
     @GestureState private var pinch: CGFloat = 1.0
 
+    private struct ScanSource: Equatable {
+        let url: URL
+        let rotationDegrees: Int
+    }
+
+    private var source: ScanSource { ScanSource(url: url, rotationDegrees: rotationDegrees) }
+
     var body: some View {
+        let source = source
         GeometryReader { geo in
             let fit = Self.fitSize(image?.size ?? geo.size, in: geo.size)
-            let z = clampZoom(zoom * pinch)
+            let z = Self.clampZoom(zoom * pinch)
             ZStack {
                 Color(nsColor: .textBackgroundColor).opacity(0.4)
-                if let image {
-                    Image(nsImage: image)
-                        .resizable()
-                        .frame(width: max(1, fit.width * z), height: max(1, fit.height * z))
-                        .offset(pan.offset)
+                if loadedScan != source {
+                    ProgressView()
+                } else if let image {
+                    ScanPreviewImage(image: image, fit: fit, zoom: z, offset: pan.offset)
                         .gesture(
                             DragGesture()
                                 .onChanged { v in
@@ -47,10 +57,10 @@ struct ZoomableImageView: View {
                         .gesture(
                             MagnificationGesture()
                                 .updating($pinch) { value, state, _ in state = value }
-                                .onEnded { value in zoom = clampZoom(zoom * value); onUserAdjust?() }
+                                .onEnded { value in zoom = Self.clampZoom(zoom * value); onUserAdjust?() }
                         )
                 } else {
-                    ProgressView()
+                    Label("Scan unavailable", systemImage: "photo")
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -59,21 +69,20 @@ struct ZoomableImageView: View {
             .background(ViewProbe(pan: pan))
             .clipped()
             .contentShape(Rectangle())
-            .onAppear { pan.update(zoom: z, fit: fit, viewport: geo.size) }
-            .onChange(of: z) { _, nz in pan.update(zoom: nz, fit: fit, viewport: geo.size) }
-            .onChange(of: geo.size) { _, v in pan.update(zoom: z, fit: fit, viewport: v) }
+            .onAppear { pan.update(zoom: z, fit: fit, viewport: geo.size, anchorTop: anchorTopOnLoad) }
+            .onChange(of: z) { _, nz in pan.update(zoom: nz, fit: fit, viewport: geo.size, anchorTop: anchorTopOnZoom) }
+            .onChange(of: geo.size) { _, v in pan.update(zoom: z, fit: fit, viewport: v, anchorTop: anchorTopOnZoom) }
             // New image (e.g. navigating photos): anchor to the top by default, or PRESERVE the user's
             // scroll (re-clamped to the new image) if they've adjusted the view.
-            .onChange(of: image?.size) { _, _ in
-                if anchorTopOnLoad { pan.update(zoom: z, fit: fit, viewport: geo.size) }
-                else { pan.reclamp(zoom: z, fit: fit, viewport: geo.size) }
+            .onChange(of: loadedScan) { _, _ in
+                pan.update(zoom: z, fit: fit, viewport: geo.size, anchorTop: anchorTopOnLoad)
             }
             // "0"/reset bumps resetToken to force a top re-anchor even when the zoom is unchanged.
-            .onChange(of: resetToken) { _, _ in pan.update(zoom: z, fit: fit, viewport: geo.size) }
+            .onChange(of: resetToken) { _, _ in pan.update(zoom: z, fit: fit, viewport: geo.size, anchorTop: anchorTopOnZoom) }
         }
-        .onAppear { load(); startMonitor() }
+        .task(id: source) { await load(source) }
+        .onAppear { startMonitor() }
         .onDisappear { stopMonitor() }
-        .onChange(of: url) { _, _ in load() }   // pan is handled by the image?.size / anchorTopOnLoad logic
     }
 
     // MARK: Scroll-wheel / trackpad pan (only when zoomed in, and only over this view)
@@ -81,14 +90,17 @@ struct ZoomableImageView: View {
     private func startMonitor() {
         guard scrollMonitor == nil else { return }
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            // SCOPED, not app-wide: only pan+consume when the image is zoomed in AND the scroll
-            // event is over THIS view's backing frame. Otherwise return the event untouched so the
-            // filmstrip / tag-card thumbnail strip / any other view keeps receiving scroll.
-            // `pan.hostView` is the hit-test-transparent probe installed by `ViewProbe` — a SwiftUI
-            // struct owns no backing NSView, so we borrow the probe's frame to hit-test the pointer.
-            guard pan.zoom > 1, let host = pan.hostView, event.window === host.window,
+            // The probe scopes scroll handling to the scan so the filmstrip and editor keep their own scrolling.
+            guard let host = pan.hostView, event.window === host.window,
                   host.bounds.contains(host.convert(event.locationInWindow, from: nil))
             else { return event }
+            if commandScrollZoom, event.modifierFlags.contains(.command) {
+                let sensitivity = event.hasPreciseScrollingDeltas ? 0.012 : 0.09
+                zoom = Self.clampZoom(zoom * exp(event.scrollingDeltaY * sensitivity))
+                onUserAdjust?()
+                return nil
+            }
+            guard pan.zoom > 1 else { return event }
             onUserAdjust?()
             pan.setOffset(width: pan.offset.width + event.scrollingDeltaX,
                           height: pan.offset.height + event.scrollingDeltaY)
@@ -100,29 +112,46 @@ struct ZoomableImageView: View {
 
     // MARK: Loading (bakes the rotation correction into the bitmap)
 
-    private func load() {
-        guard let base = ArchiveThumbnail.load(url: url, maxSize: 2400) else { image = nil; return }
-        if rotationDegrees % 360 != 0,
+    private func load(_ source: ScanSource) async {
+        let loaded = await ArchiveThumbnail.loadAsync(url: source.url, maxSize: 3000)
+        guard !Task.isCancelled else { return }
+        loadedScan = source
+        guard let base = loaded else { image = nil; return }
+        if source.rotationDegrees % 360 != 0,
            let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil),
-           let rotated = ImageEncoding.rotate(cg, byDegreesClockwise: rotationDegrees) {
+           let rotated = ImageEncoding.rotate(cg, byDegreesClockwise: source.rotationDegrees) {
             image = NSImage(cgImage: rotated, size: NSSize(width: rotated.width, height: rotated.height))
         } else {
             image = base
         }
     }
 
-    private func clampZoom(_ z: CGFloat) -> CGFloat { min(8, max(1, z)) }
+    static func clampZoom(_ z: CGFloat) -> CGFloat { min(8, max(1, z)) }
 
     /// The size that fits `s` entirely within `v` (aspect-preserving, never cropping).
-    private static func fitSize(_ s: CGSize, in v: CGSize) -> CGSize {
+    static func fitSize(_ s: CGSize, in v: CGSize) -> CGSize {
         guard s.width > 0, s.height > 0, v.width > 0, v.height > 0 else { return v }
         let scale = min(v.width / s.width, v.height / s.height)
         return CGSize(width: s.width * scale, height: s.height * scale)
     }
 }
 
+struct ScanPreviewImage: View {
+    let image: NSImage
+    let fit: CGSize
+    let zoom: CGFloat
+    let offset: CGSize
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable()
+            .frame(width: max(1, fit.width * zoom), height: max(1, fit.height * zoom))
+            .offset(offset)
+    }
+}
+
 /// Pan offset + the bounds needed to clamp it, held by reference so the scroll monitor stays live.
-private final class PanState: ObservableObject {
+final class PanState: ObservableObject {
     @Published private(set) var offset: CGSize = .zero
     private(set) var last: CGSize = .zero
     private(set) var zoom: CGFloat = 1
@@ -131,26 +160,16 @@ private final class PanState: ObservableObject {
     /// pan-scroll to this view's frame. Weak: owned by SwiftUI, may outlive/predecease this state.
     weak var hostView: NSView?
 
-    /// Refresh the zoom + max pan distance, and anchor the TOP of the image to the top of the viewport
-    /// (don't zoom toward the center) so the first line of a document stays put as you zoom in. The
-    /// current horizontal pan is preserved; the user can still scroll down to reach lower content.
-    func update(zoom: CGFloat, fit: CGSize, viewport: CGSize) {
+    /// Clamp pan to the new bounds after fitting or zooming. The segmenting viewer
+    /// can keep the first line at the top. Manual review zooms around the current view.
+    func update(zoom: CGFloat, fit: CGSize, viewport: CGSize, anchorTop: Bool) {
         self.zoom = zoom
         maxOffset = CGSize(width: max(0, (fit.width * zoom - viewport.width) / 2),
                            height: max(0, (fit.height * zoom - viewport.height) / 2))
-        // +maxOffset.height shifts the image down so its top edge sits at the viewport top.
-        offset = clamp(CGSize(width: offset.width, height: maxOffset.height))
+        offset = clamp(CGSize(width: offset.width, height: anchorTop ? maxOffset.height : offset.height))
         last = offset
     }
-    /// Recompute bounds for a new image/zoom and clamp the CURRENT offset to them WITHOUT re-anchoring
-    /// to the top — preserves the user's scrolled position across image swaps.
-    func reclamp(zoom: CGFloat, fit: CGSize, viewport: CGSize) {
-        self.zoom = zoom
-        maxOffset = CGSize(width: max(0, (fit.width * zoom - viewport.width) / 2),
-                           height: max(0, (fit.height * zoom - viewport.height) / 2))
-        offset = clamp(offset)
-        last = offset
-    }
+
     func setOffset(width: CGFloat, height: CGFloat) { offset = clamp(CGSize(width: width, height: height)) }
     func commit() { last = offset }
 
