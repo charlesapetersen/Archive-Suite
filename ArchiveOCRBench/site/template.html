@@ -72,7 +72,6 @@ tr.pick td { color: var(--fg); font-weight: 600; }
 .we-badge.cloud_leads { border-color: #ce4f25; background: rgba(206,79,37,.14); }
 .we-badge.awaiting_local { border-color: #9a5512; background: rgba(154,85,18,.14); }
 .we-badge.both_struggle { border-color: #b42318; background: rgba(180,35,24,.18); }
-.we-badge.gap { border-style: dashed; color: var(--muted); }
 .we-badge[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 #pub-world-era td { white-space: normal; text-align: left; vertical-align: top; }
 #pub-world-era td.num, #pub-world-era th.num { text-align: right; white-space: nowrap; }
@@ -688,8 +687,7 @@ footer p { font-size: 13px; }
       <label>Era <select id="pub-we-era"><option value="all">All eras</option></select></label>
       <label>Status <select id="pub-we-status">
         <option value="all">All strata</option>
-        <option value="captured">Captured &amp; scored</option>
-        <option value="gap">Open gaps only</option>
+        <option value="scored">Scored strata only</option>
         <option value="local_ready">Local / open ready</option>
         <option value="cloud_leads">Cloud leads</option>
         <option value="both_struggle">Hardest (&lt;75%)</option>
@@ -2553,13 +2551,13 @@ if (PB?.world_era?.items?.length) {
   const WE = PB.world_era;
   const s = WE.summary || {};
   document.getElementById('pub-world-era-meta').textContent =
-    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} mapped pages) · ${s.open_gaps || 0} open gaps`;
+    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} mapped pages)`;
   const regSel = document.getElementById('pub-we-region');
   const eraSel = document.getElementById('pub-we-era');
   const stSel = document.getElementById('pub-we-status');
   for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
   for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
-  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', gap: 'Open gap', frozen_unscored: 'Frozen' };
+  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', frozen_unscored: 'Frozen' };
   const eraStops = [['all', 'All eras'], ['pre1500', 'Pre-1500'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_present', '1900–Present']];
   const sliderEl = document.getElementById('pub-we-slider');
   const readoutEl = document.getElementById('pub-we-era-readout');
@@ -2592,14 +2590,13 @@ if (PB?.world_era?.items?.length) {
       path.classList.toggle('we-selected', pickedCountry === iso);
       if (!cur.length) { path.style.fill = ''; }
       else {
-        const cap = cur.filter(m => m.status !== 'gap');
-        const cs = cap.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
-        const ls = cap.filter(m => m.best_local).map(m => m.best_local.nes);
-        const gs = cap.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
+        const cs = cur.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
+        const ls = cur.filter(m => m.best_local).map(m => m.best_local.nes);
+        const gs = cur.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
         if (metric === 'cloud') path.style.fill = cs.length ? scoreColor(Math.max(...cs)) : 'url(#we-gap-hatch)';
         else if (metric === 'local') path.style.fill = ls.length ? scoreColor(Math.max(...ls)) : 'url(#we-gap-hatch)';
         else if (metric === 'gap') path.style.fill = gs.length ? gapColor(Math.min(...gs)) : 'url(#we-gap-hatch)';
-        else path.style.fill = cap.length ? '#229fe2' : 'url(#we-gap-hatch)';
+        else path.style.fill = '#229fe2';
       }
       if (!path.dataset.weBound) {
         path.dataset.weBound = '1';
@@ -2648,7 +2645,7 @@ if (PB?.world_era?.items?.length) {
           btn.type = 'button';
           btn.className = 'we-badge ' + it.verdict;
           const top = it.best_cloud || it.best_local;
-          btn.textContent = it.status === 'gap' ? `${it.id} · gap` : `${it.id} · ${top ? top.nes.toFixed(0) + '%' : it.pages + 'p'}`;
+          btn.textContent = `${it.id} · ${top ? top.nes.toFixed(0) + '%' : it.pages + 'p'}`;
           btn.title = `${it.id}: ${it.languages} (${it.script}) — ${it.kind}`;
           if (picked === it.id) btn.setAttribute('aria-pressed', 'true');
           btn.addEventListener('click', () => { picked = picked === it.id ? null : it.id; renderSiteWorldEra(); });
@@ -2662,8 +2659,7 @@ if (PB?.world_era?.items?.length) {
       if (pickedCountry && !(it.countries || []).includes(pickedCountry)) return false;
       if (regSel.value !== 'all' && it.region !== regSel.value) return false;
       if (eraSel.value !== 'all' && it.era !== eraSel.value) return false;
-      if (stSel.value === 'captured' && it.status === 'gap') return false;
-      if (stSel.value === 'gap' && it.status !== 'gap') return false;
+      if (stSel.value === 'scored' && it.status !== 'scored') return false;
       if (['local_ready', 'cloud_leads', 'both_struggle'].includes(stSel.value) && it.verdict !== stSel.value) return false;
       return true;
     });

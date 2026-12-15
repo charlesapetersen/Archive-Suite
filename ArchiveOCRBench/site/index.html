@@ -72,7 +72,6 @@ tr.pick td { color: var(--fg); font-weight: 600; }
 .we-badge.cloud_leads { border-color: #ce4f25; background: rgba(206,79,37,.14); }
 .we-badge.awaiting_local { border-color: #9a5512; background: rgba(154,85,18,.14); }
 .we-badge.both_struggle { border-color: #b42318; background: rgba(180,35,24,.18); }
-.we-badge.gap { border-style: dashed; color: var(--muted); }
 .we-badge[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 #pub-world-era td { white-space: normal; text-align: left; vertical-align: top; }
 #pub-world-era td.num, #pub-world-era th.num { text-align: right; white-space: nowrap; }
@@ -688,8 +687,7 @@ footer p { font-size: 13px; }
       <label>Era <select id="pub-we-era"><option value="all">All eras</option></select></label>
       <label>Status <select id="pub-we-status">
         <option value="all">All strata</option>
-        <option value="captured">Captured &amp; scored</option>
-        <option value="gap">Open gaps only</option>
+        <option value="scored">Scored strata only</option>
         <option value="local_ready">Local / open ready</option>
         <option value="cloud_leads">Cloud leads</option>
         <option value="both_struggle">Hardest (&lt;75%)</option>
@@ -64958,48 +64956,6 @@ true,
 "sample_image_url":null
 },
 {
-"id":"E10",
-"corpus":"extension",
-"status":"gap",
-"region":"east_asia",
-"region_label":"East Asia",
-"era":"1750_1900",
-"era_label":"1750\u20131900 (18th\u201319th c.)",
-"period_detail":"Historical",
-"script":"Traditional Han",
-"languages":"Classical Chinese",
-"kind":"Vertical woodblock print",
-"medium":"print",
-"medium_label":"Print",
-"pages":0,
-"countries":[
-"CN"
-],
-"place":"China (vertical woodblock coverage gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open Classical Chinese woodblock gap after retirement of the CHI-KNOW-PO training pages.",
-"lon":118.8,
-"lat":32.1,
-"x":775.3,
-"y":150.83,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. All 40 pages of the retired Qing draw contribute lines to the public CHI-KNOW-PO training split.",
-"source_links":[],
-"licences":[],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
 "id":"E11",
 "corpus":"extension",
 "status":"scored",
@@ -68550,48 +68506,6 @@ true,
 "sample_image_url":null
 },
 {
-"id":"L22",
-"corpus":"extension",
-"status":"gap",
-"region":"oceania",
-"region_label":"Oceania",
-"era":"1900_present",
-"era_label":"1900\u2013Present (20th\u201321st c.)",
-"period_detail":"Historical",
-"script":"Latin",
-"languages":"Pacific Indigenous languages",
-"kind":"Local print and manuscripts",
-"medium":"print",
-"medium_label":"Print",
-"pages":0,
-"countries":[
-"GU"
-],
-"place":"Hag\u00e5t\u00f1a, Guam",
-"place_precision":"planned_anchor",
-"place_basis":"Guam is one of the regions sought for Indigenous-language local print or manuscripts. GeoNames 4044012 provides the provisional coordinates.",
-"lon":144.74886,
-"lat":13.47567,
-"x":855.16,
-"y":207.23,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. The previous Chamorro scripture draw was retired because its wording is widely available as searchable text.",
-"source_links":[],
-"licences":[],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
 "id":"L24",
 "corpus":"extension",
 "status":"frozen_unscored",
@@ -70801,51 +70715,6 @@ true,
 "sample_image_url":null
 },
 {
-"id":"N13",
-"corpus":"extension",
-"status":"gap",
-"region":"mena",
-"region_label":"Middle East & North Africa",
-"era":"1500_1750",
-"era_label":"1500\u20131750 (Early Modern)",
-"period_detail":"Historical",
-"script":"Syriac (Serto)",
-"languages":"Classical Syriac",
-"kind":"Handwritten manuscripts",
-"medium":"handwriting",
-"medium_label":"Handwriting",
-"pages":0,
-"countries":[
-"SY",
-"IQ",
-"TR",
-"LB"
-],
-"place":"Upper Mesopotamia (Syriac Serto coverage gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open Serto manuscript gap after retirement of the Vienna Syriac Gospels.",
-"lon":41.2,
-"lat":37.3,
-"x":580.5,
-"y":135.17,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. The retired Vienna Gospel draw came from the source dataset used to train a public Transkribus Serto reader.",
-"source_links":[],
-"licences":[],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
 "id":"N14",
 "corpus":"extension",
 "status":"scored",
@@ -71441,49 +71310,6 @@ true,
 "licences":[
 "Innocent Nicholas (1840), Wikimedia Commons facsimile uploaded by Info-farmer (Public Domain Mark 1.0); Tamil Wikisource contributors, pinned revision (CC BY-SA 4.0)."
 ],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
-"id":"N21",
-"corpus":"extension",
-"status":"gap",
-"region":"himalayas_tibetan_plateau",
-"region_label":"Himalayas & Tibetan Plateau",
-"era":"1900_present",
-"era_label":"1900\u2013Present (20th\u201321st c.)",
-"period_detail":"Historical",
-"script":"Tibetan (Uchen)",
-"languages":"Tibetan",
-"kind":"Woodblock facsimiles",
-"medium":"print",
-"medium_label":"Print",
-"pages":0,
-"countries":[
-"CN",
-"IN"
-],
-"place":"Lhasa, Tibetan Plateau (Uchen coverage gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open Uchen gap at Lhasa after retirement of the Old Zhol facsimile pages drawn from ALL-BDRC training data.",
-"lon":91.13,
-"lat":29.65,
-"x":708.28,
-"y":158.23,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. All 40 pages of the retired Old Zhol draw are in the public ALL-BDRC training split.",
-"source_links":[],
-"licences":[],
 "has_sample":false,
 "sample_url":null,
 "sample_image_url":null
@@ -72567,91 +72393,6 @@ true,
 "licences":[
 "Public-domain 1919 print scanned by the University of Toronto via Internet Archive. Coptic Scriptorium transcription, CC BY 4.0."
 ],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
-"id":"N27",
-"corpus":"extension",
-"status":"gap",
-"region":"mesoamerica",
-"region_label":"Mesoamerica",
-"era":"1500_1750",
-"era_label":"1500\u20131750 (Early Modern)",
-"period_detail":"Historical",
-"script":"Latin",
-"languages":"K\u2019iche\u2019",
-"kind":"Colonial Indigenous-language manuscripts",
-"medium":"handwriting",
-"medium_label":"Handwriting",
-"pages":0,
-"countries":[
-"GT"
-],
-"place":"Chichicastenango, Guatemala (K\u2019iche\u2019 manuscript gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open K\u2019iche\u2019 manuscript gap after retirement of the Xim\u00e9nez copy of the Popol Wuj.",
-"lon":-91.11,
-"lat":14.94,
-"x":244.33,
-"y":202.79,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. The retired bilingual Popol Wuj draw uses a canonical work with multiple searchable editions.",
-"source_links":[],
-"licences":[],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
-"id":"N28",
-"corpus":"extension",
-"status":"gap",
-"region":"mena",
-"region_label":"Middle East & North Africa",
-"era":"pre1500",
-"era_label":"Pre-1500 (Medieval)",
-"period_detail":"Medieval",
-"script":"Syriac (Estrangelo)",
-"languages":"Classical Syriac",
-"kind":"Handwritten manuscript openings",
-"medium":"handwriting",
-"medium_label":"Handwriting",
-"pages":0,
-"countries":[
-"IL",
-"PS"
-],
-"place":"Jerusalem (Estrangelo manuscript gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open medieval Estrangelo manuscript gap after retirement of Saint Mark\u2019s Monastery MS 36.",
-"lon":35.23077,
-"lat":31.77607,
-"x":567.67,
-"y":151.8,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. The retired Jerusalem New Testament draw came from the manuscript used to train a public Transkribus Estrangelo reader.",
-"source_links":[],
-"licences":[],
 "has_sample":false,
 "sample_url":null,
 "sample_image_url":null
@@ -74208,48 +73949,6 @@ true,
 "sample_image_url":null
 },
 {
-"id":"N36",
-"corpus":"extension",
-"status":"gap",
-"region":"west_europe_americas",
-"region_label":"Western Europe & Americas",
-"era":"pre1500",
-"era_label":"Pre-1500 (Medieval)",
-"period_detail":"Late Antiquity",
-"script":"Gothic alphabet",
-"languages":"Gothic",
-"kind":"Handwritten documents",
-"medium":"handwriting",
-"medium_label":"Handwriting",
-"pages":0,
-"countries":[
-"IT"
-],
-"place":"Ravenna, Italy (Gothic manuscript gap)",
-"place_precision":"regional_anchor",
-"place_basis":"Regional marker for the open Gothic manuscript gap after retirement of the Codex Argenteus.",
-"lon":12.20121,
-"lat":44.41344,
-"x":508.83,
-"y":113.91,
-"best_cloud":null,
-"best_local":null,
-"score_scope":"stratum",
-"score_details":{
-"cloud":[],
-"local":[]
-},
-"parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"gap",
-"note":"Replacement pending. The retired Codex Argenteus draw is Gospel text. The surviving Gothic legal records contain only short passages.",
-"source_links":[],
-"licences":[],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
 "id":"N37",
 "corpus":"extension",
 "status":"scored",
@@ -75319,7 +75018,6 @@ true,
 "frozen_pages":895,
 "extension_pages":2105,
 "total_pages":3000,
-"open_gaps":7,
 "local_ready":16,
 "cloud_leads":9,
 "both_struggle":17,
@@ -115288,13 +114986,13 @@ if (PB?.world_era?.items?.length) {
   const WE = PB.world_era;
   const s = WE.summary || {};
   document.getElementById('pub-world-era-meta').textContent =
-    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} mapped pages) · ${s.open_gaps || 0} open gaps`;
+    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} mapped pages)`;
   const regSel = document.getElementById('pub-we-region');
   const eraSel = document.getElementById('pub-we-era');
   const stSel = document.getElementById('pub-we-status');
   for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
   for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
-  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', gap: 'Open gap', frozen_unscored: 'Frozen' };
+  const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', frozen_unscored: 'Frozen' };
   const eraStops = [['all', 'All eras'], ['pre1500', 'Pre-1500'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_present', '1900–Present']];
   const sliderEl = document.getElementById('pub-we-slider');
   const readoutEl = document.getElementById('pub-we-era-readout');
@@ -115327,14 +115025,13 @@ if (PB?.world_era?.items?.length) {
       path.classList.toggle('we-selected', pickedCountry === iso);
       if (!cur.length) { path.style.fill = ''; }
       else {
-        const cap = cur.filter(m => m.status !== 'gap');
-        const cs = cap.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
-        const ls = cap.filter(m => m.best_local).map(m => m.best_local.nes);
-        const gs = cap.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
+        const cs = cur.filter(m => m.best_cloud).map(m => m.best_cloud.nes);
+        const ls = cur.filter(m => m.best_local).map(m => m.best_local.nes);
+        const gs = cur.filter(m => m.cloud_local_gap != null).map(m => m.cloud_local_gap);
         if (metric === 'cloud') path.style.fill = cs.length ? scoreColor(Math.max(...cs)) : 'url(#we-gap-hatch)';
         else if (metric === 'local') path.style.fill = ls.length ? scoreColor(Math.max(...ls)) : 'url(#we-gap-hatch)';
         else if (metric === 'gap') path.style.fill = gs.length ? gapColor(Math.min(...gs)) : 'url(#we-gap-hatch)';
-        else path.style.fill = cap.length ? '#229fe2' : 'url(#we-gap-hatch)';
+        else path.style.fill = '#229fe2';
       }
       if (!path.dataset.weBound) {
         path.dataset.weBound = '1';
@@ -115383,7 +115080,7 @@ if (PB?.world_era?.items?.length) {
           btn.type = 'button';
           btn.className = 'we-badge ' + it.verdict;
           const top = it.best_cloud || it.best_local;
-          btn.textContent = it.status === 'gap' ? `${it.id} · gap` : `${it.id} · ${top ? top.nes.toFixed(0) + '%' : it.pages + 'p'}`;
+          btn.textContent = `${it.id} · ${top ? top.nes.toFixed(0) + '%' : it.pages + 'p'}`;
           btn.title = `${it.id}: ${it.languages} (${it.script}) — ${it.kind}`;
           if (picked === it.id) btn.setAttribute('aria-pressed', 'true');
           btn.addEventListener('click', () => { picked = picked === it.id ? null : it.id; renderSiteWorldEra(); });
@@ -115397,8 +115094,7 @@ if (PB?.world_era?.items?.length) {
       if (pickedCountry && !(it.countries || []).includes(pickedCountry)) return false;
       if (regSel.value !== 'all' && it.region !== regSel.value) return false;
       if (eraSel.value !== 'all' && it.era !== eraSel.value) return false;
-      if (stSel.value === 'captured' && it.status === 'gap') return false;
-      if (stSel.value === 'gap' && it.status !== 'gap') return false;
+      if (stSel.value === 'scored' && it.status !== 'scored') return false;
       if (['local_ready', 'cloud_leads', 'both_struggle'].includes(stSel.value) && it.verdict !== stSel.value) return false;
       return true;
     });

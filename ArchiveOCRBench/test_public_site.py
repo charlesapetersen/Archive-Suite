@@ -224,10 +224,8 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn("world-era-corpus-total", self.global_parsed.by_id)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
-        self.assertEqual(
-            world_era["summary"]["open_gaps"],
-            sum(row["status"] == "gap" for row in world_era["items"]),
-        )
+        self.assertTrue(all(row["pages"] > 0 for row in world_era["items"]))
+        self.assertNotIn("Open gaps only", self.global_html)
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
         e1 = next(row for row in world_era["items"] if row["id"] == "E1")
         self.assertEqual((e1["pages"], e1["era"], e1["medium"]), (40, "1500_1750", "print"))
@@ -287,21 +285,6 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "E13" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(earthquake_sol["pages"], 40)
         self.assertGreaterEqual(earthquake["best_cloud"]["nes"], round(100 * earthquake_sol["nes"], 2))
-        for stratum, region, script in (("N13", "mena", "Syriac (Serto)"),
-                                        ("N21", "himalayas_tibetan_plateau", "Tibetan (Uchen)"),
-                                        ("N27", "mesoamerica", "Latin"),
-                                        ("N28", "mena", "Syriac (Estrangelo)"),
-                                        ("N36", "west_europe_americas", "Gothic alphabet")):
-            with self.subTest(stratum=stratum):
-                gap = next(row for row in world_era["items"] if row["id"] == stratum)
-                self.assertEqual((gap["pages"], gap["corpus"], gap["region"], gap["script"]),
-                                 (0, "extension", region, script))
-                self.assertEqual(gap["status"], "gap")
-                self.assertFalse(gap["best_cloud"])
-                self.assertFalse(gap["best_local"])
-                public_corpus = self.global_public["public_corpus"]
-                for table in ("extension_coverage", "extension_scores"):
-                    self.assertFalse(any(row["stratum"] == stratum for row in public_corpus[table]))
         pentagon = next(row for row in world_era["items"] if row["id"] == "E15")
         self.assertEqual((pentagon["pages"], pentagon["corpus"], pentagon["era"],
                           pentagon["medium"], pentagon["countries"]),
@@ -512,9 +495,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((nahuatl_coverage["language"], nahuatl_coverage["script"], nahuatl_coverage["pages"]),
                          ("Classical Nahuatl", "Latin", 40))
         self.assertFalse(nahuatl["best_cloud"])
-        chinese_woodblock = next(row for row in world_era["items"] if row["id"] == "E10")
-        self.assertEqual(chinese_woodblock["pages"], 0)
-        self.assertFalse(any(row["stratum"] in {"E10", "L16"} for row in extension_scores))
+        self.assertFalse(any(row["stratum"] == "L16" for row in extension_scores))
         malayalam = next(row for row in world_era["items"] if row["id"] == "N29")
         self.assertEqual((malayalam["pages"], malayalam["region"], malayalam["era"], malayalam["medium"],
                           malayalam["countries"], malayalam["place"]),
@@ -713,16 +694,13 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row.get("x") is not None and row.get("y") is not None and row.get("place") for row in world_era["items"]))
         self.assertTrue(all(row.get("medium") and row.get("medium_label") for row in world_era["items"]))
 
-    def test_l22_retirement_clears_coverage_and_score(self):
+    def test_retired_draws_are_absent_from_the_map_and_scores(self):
         corpus = self.global_public["public_corpus"]
-        item = next(row for row in corpus["world_era"]["items"] if row["id"] == "L22")
-        self.assertEqual((item["pages"], item["status"], item["place_precision"]),
-                         (0, "gap", "planned_anchor"))
-        self.assertIsNone(item["best_cloud"])
-        self.assertIsNone(item["best_local"])
-        self.assertEqual(item["source_links"], [])
+        retired = {"E10", "L22", "N13", "N21", "N27", "N28", "N36"}
+        self.assertTrue(retired.isdisjoint(item["id"] for item in corpus["world_era"]["items"]))
         for key in ("extension_coverage", "extension_scores"):
-            self.assertNotIn("L22", {row["stratum"] for row in corpus[key]})
+            with self.subTest(table=key):
+                self.assertTrue(retired.isdisjoint(row["stratum"] for row in corpus[key]))
 
     def test_world_map_deep_zoom_and_hoca_label_budget_are_public(self):
         # Keep the generated page's interaction contract in step with the source template.

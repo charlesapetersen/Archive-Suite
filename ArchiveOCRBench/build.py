@@ -2277,7 +2277,7 @@ def build_world_era_samples(world_era):
 
 
 def build_world_era(built: dict) -> dict:
-    """W52.bench-world-era-pane: organize frozen 895, captured extension strata, and open corpus gaps
+    """W52.bench-world-era-pane: organize the frozen 895 and captured extension strata
     by world region/script and historical era, pairing best cloud/frontier vs. best local/open-weight
     performance from the same panel-data sources."""
     pub = built.get("public") or {}
@@ -2309,8 +2309,8 @@ def build_world_era(built: dict) -> dict:
     region_labels = {r["id"]: r["label"] for r in regions}
     era_labels = {e["id"]: e["label"] for e in eras}
 
-    # Metadata catalogue for frozen 895, extension strata, and planned open gaps.
-    # Captured extension strata read page counts, languages, eras, and kinds live from extension_coverage.
+    # The catalogue also retains metadata for retired strata awaiting replacement.
+    # Only strata with pages in the active corpus are mapped.
     catalogue = {
         "L1": ("west_europe_americas", "1750_1900", "1800–1950", "Latin", "English", "Handwritten letters & diaries", "frozen_895", ""),
         "L2a": ("west_europe_americas", "1750_1900", "1776–1798", "Latin", "English", "English handwriting", "frozen_895", "Washington Papers pages from Mount Vernon / Virginia; score inherited from parent stratum L2 unless an exact page-level route is available."),
@@ -2665,20 +2665,18 @@ def build_world_era(built: dict) -> dict:
 
     frozen_strata = pub.get("strata") or {}
     items = []
-    for sid, (region, era, period_detail, script, languages, kind, default_corpus, note) in catalogue.items():
+    for sid, (region, era, period_detail, script, languages, kind, corpus, note) in catalogue.items():
         if sid in WORLD_ERA_SPLIT_PAGES:
             pages = WORLD_ERA_SPLIT_PAGES[sid]
-            corpus = "frozen_895" if sid.startswith(("L2", "L3", "L5")) else "extension"
         elif sid in frozen_strata:
             pages = int(frozen_strata[sid].get("pages") or 0)
-            corpus = "frozen_895"
         elif sid in ext_cov_by_stratum:
             cov_rows = ext_cov_by_stratum[sid]
             pages = sum(int(r.get("pages") or 0) for r in cov_rows)
-            corpus = "extension"
         else:
-            pages = 0
-            corpus = default_corpus
+            continue
+        if pages == 0:
+            continue
 
         parent = WORLD_ERA_SPLIT_PARENTS.get(sid)
         inherited_scope = "parent_stratum" if parent else "stratum"
@@ -2697,9 +2695,7 @@ def build_world_era(built: dict) -> dict:
         best_local = max(local_details, key=lambda x: x["nes"], default=None)
         gap = round(best_cloud["nes"] - best_local["nes"], 2) if (best_cloud and best_local) else None
 
-        if pages == 0:
-            status, verdict = "gap", "gap"
-        elif best_cloud and best_local:
+        if best_cloud and best_local:
             status = "scored"
             if max(best_cloud["nes"], best_local["nes"]) < 75:
                 verdict = "both_struggle"
@@ -2718,7 +2714,7 @@ def build_world_era(built: dict) -> dict:
 
         locus = provenance[sid]
         precision = locus.get("precision")
-        if pages > 0 and precision == "planned_anchor":
+        if precision == "planned_anchor":
             raise SystemExit(f"world_era stratum {sid} has {pages} pages but is marked planned_anchor")
         lon, lat, place = locus["lon"], locus["lat"], locus["place"]
         mx, my = proj_ne(lon, lat)
@@ -2757,8 +2753,6 @@ def build_world_era(built: dict) -> dict:
             "licences": source_metadata.get(sid, {}).get("licences", []),
         })
 
-    captured = [i for i in items if i["pages"] > 0]
-    gaps = [i for i in items if i["pages"] == 0]
     # The inventory includes the five frozen pages without standalone map strata.
     frozen_pages = sum(row["pages"] for row in pub.get("strata", {}).values())
     extension_pages = sum(row["pages"] for row in pub.get("extension_coverage", []))
@@ -2768,16 +2762,15 @@ def build_world_era(built: dict) -> dict:
         "media": media,
         "items": items,
         "summary": {
-            "captured_strata": len(captured),
-            "captured_pages": sum(i["pages"] for i in captured),
+            "captured_strata": len(items),
+            "captured_pages": sum(i["pages"] for i in items),
             "frozen_pages": frozen_pages,
             "extension_pages": extension_pages,
             "total_pages": frozen_pages + extension_pages,
-            "open_gaps": len(gaps),
-            "local_ready": sum(1 for i in captured if i["verdict"] == "local_ready"),
-            "cloud_leads": sum(1 for i in captured if i["verdict"] == "cloud_leads"),
-            "both_struggle": sum(1 for i in captured if i["verdict"] == "both_struggle"),
-            "awaiting_local": sum(1 for i in captured if i["verdict"] == "awaiting_local"),
+            "local_ready": sum(1 for i in items if i["verdict"] == "local_ready"),
+            "cloud_leads": sum(1 for i in items if i["verdict"] == "cloud_leads"),
+            "both_struggle": sum(1 for i in items if i["verdict"] == "both_struggle"),
+            "awaiting_local": sum(1 for i in items if i["verdict"] == "awaiting_local"),
         },
     }
 

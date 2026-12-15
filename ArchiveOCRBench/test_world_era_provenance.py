@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
+from build import WORLD_ERA_SPLIT_PARENTS
 import public_export
 
 
@@ -21,13 +22,17 @@ class WorldEraProvenance(unittest.TestCase):
         cls.world_era = (cls.panel.get("public") or {}).get("world_era")
         cls.registry = cls.registry_doc.get("strata")
 
-    def test_panel_and_registry_have_exactly_the_same_strata(self):
+    def test_panel_maps_exactly_the_active_corpus_strata(self):
         self.assertIsInstance(self.world_era, dict, "panel-data.json has no built world_era object")
         self.assertIsInstance(self.registry, dict, "world_era_provenance.json has no strata object")
         panel_ids = {item["id"] for item in self.world_era.get("items", [])}
-        registry_ids = set(self.registry)
-        self.assertEqual(panel_ids, registry_ids,
-                         f"missing={sorted(panel_ids - registry_ids)}, orphaned={sorted(registry_ids - panel_ids)}")
+        public = self.panel["public"]
+        active_ids = {sid for sid, row in public["strata"].items() if row["pages"] > 0}
+        active_ids.update(row["stratum"] for row in public["extension_coverage"] if row["pages"] > 0)
+        split_ids = {sid for sid, parent in WORLD_ERA_SPLIT_PARENTS.items() if parent in active_ids}
+        expected = (active_ids - set(WORLD_ERA_SPLIT_PARENTS.values())) | split_ids
+        self.assertEqual(panel_ids, expected)
+        self.assertLessEqual(panel_ids, set(self.registry))
 
     def test_registry_fields_and_public_safety(self):
         self.assertIn("schema_version", self.registry_doc)

@@ -74,13 +74,15 @@ What the bench has measured, as one page you can read and share. It has seven pa
    gives scores before and after excluding eight test-image matches from the Naval Kishore Press sample.
    Both `site/` (Part 7 `#pub-world-era`) and `public/` (the **Global Scripts & Eras** tab) also render an interactive
    region-by-era coverage and local-vs-cloud performance pane built from `panel-data.json` (`W52.bench-world-era-pane`),
-   organizing the frozen 895, extension strata (`manifest-ext-v1.jsonl`), and open corpus gaps with zero external CDN dependencies.
+   showing mapped strata from the frozen 895 and the active extension manifest (`manifest-ext-v1.jsonl`).
+   The [expansion plan](../execution-plans/items/W52.bench-lang-script-expand.md#open-replacements-for-retired-strata)
+   tracks replacement targets for retired draws.
 
    Map placement is maintained separately in [`data/world_era_provenance.json`](data/world_era_provenance.json), the
    single source of truth for each stratum's coordinates, human-readable place, precision tier, and auditable basis.
    Run `python3 -m unittest discover -s ArchiveOCRBench -p "test_world_era_provenance.py"` after changing a manifest or
-   adding a stratum; the gate rejects missing/orphaned IDs, invalid coordinates, privacy leaks, and planned anchors
-   that have received pages.
+   adding a stratum. The gate checks map coverage against the registry and active inventory. It also checks
+   coordinates, public field content, and that every mapped stratum has a documented location or regional anchor.
 
 It is kept current: a change that commits a measured OCR or segmentation result updates the bench in the same
 commit (owner, 2026-10-15; the rule is in the root [`CLAUDE.md`](../CLAUDE.md)). Presentation ideas not yet
