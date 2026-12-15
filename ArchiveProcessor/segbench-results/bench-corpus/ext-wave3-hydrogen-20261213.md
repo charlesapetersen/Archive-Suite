@@ -1,5 +1,9 @@
 # Gemini 4 Hydrogen Low on the frozen Wave 3 extension
 
+The E10 measurement applies to the retired CHI-KNOW-PO training pages. The
+[source audit](e10-l16-source-hygiene.md#e10--coverage-gap-after-retirement)
+records the coverage gap and the candidate checks.
+
 December 14, 2026 PT · W52.bench-lang-script-expand-20261213-wave3-hydrogen
 
 Gemini 4 Hydrogen Low scored all **160** frozen scans, with parseable text on **159/160**. The Antigravity subscription run used $0 API spend, 0 Colab compute units and no Mac-heavy lock.

@@ -165,10 +165,10 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-L16_PROMPT = """This is a folio side of a bilingual historical manuscript. Transcribe the handwritten
-Nahuatl text in the right-hand column only, from top to bottom. Include Nahuatl chapter headings.
-Ignore the Spanish column, running headers, folio numbers, and illustrations. Read only what appears
-on this side, including any partial words at the page boundaries. Preserve historical spelling, letter
+L16_PROMPT = """This is a folio side of a historical Nahuatl census or land record. Read the main
+handwritten body in order. Include headings, personal names, and counts beside each census entry.
+Skip archival seals, folio numbers, marginal annotations, and pictographs. Read what appears on this
+side, including any partial words at the page boundaries. Preserve historical spelling, letter
 forms, punctuation, and line breaks as closely as you can. Use [illegible] for unreadable text.
 Do not supply missing text, translate, modernise, or summarize. Use no Markdown or commentary.
 
@@ -387,7 +387,7 @@ SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
             'L14': 'Historical Hawaiian body text prompt, low effort',
-            'L16': 'Nahuatl column prompt, low effort',
+            'L16': 'Nahuatl census and land records prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
             'L19': 'Handwritten diary overtext prompt, low effort',
             'L21': 'Australian handwritten letterbook prompt, low effort',

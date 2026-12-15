@@ -217,8 +217,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_240)
-        self.assertGreaterEqual(world_era["summary"]["captured_pages"], 3_130)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_200)
         self.assertEqual(world_era["summary"]["total_pages"],
                          world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
         self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
@@ -524,15 +523,15 @@ class PublicPageTests(unittest.TestCase):
         nahuatl = next(row for row in world_era["items"] if row["id"] == "L16")
         self.assertEqual((nahuatl["pages"], nahuatl["region"], nahuatl["era"], nahuatl["medium"],
                           nahuatl["countries"], nahuatl["place"]),
-                         (40, "mesoamerica", "1500_1750", "handwriting", ["MX"], "Tlatelolco, Mexico City, Mexico"))
+                         (40, "mesoamerica", "1500_1750", "handwriting", ["MX"], "Tlaxcala and Teotihuacan, Mexico"))
         nahuatl_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
                                 if row["stratum"] == "L16")
         self.assertEqual((nahuatl_coverage["language"], nahuatl_coverage["script"], nahuatl_coverage["pages"]),
                          ("Classical Nahuatl", "Latin", 40))
-        nahuatl_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                           if row["stratum"] == "L16" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((nahuatl_sol["pages"], nahuatl_sol["setting"]), (40, "Nahuatl column prompt, low effort"))
-        self.assertEqual(nahuatl["best_cloud"]["nes"], round(100 * nahuatl_sol["nes"], 2))
+        self.assertFalse(nahuatl["best_cloud"])
+        chinese_woodblock = next(row for row in world_era["items"] if row["id"] == "E10")
+        self.assertEqual(chinese_woodblock["pages"], 0)
+        self.assertFalse(any(row["stratum"] in {"E10", "L16"} for row in extension_scores))
         malayalam = next(row for row in world_era["items"] if row["id"] == "N29")
         self.assertEqual((malayalam["pages"], malayalam["region"], malayalam["era"], malayalam["medium"],
                           malayalam["countries"], malayalam["place"]),

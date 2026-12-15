@@ -39865,30 +39865,6 @@
     "pages": 40
    },
    {
-    "stratum": "E10",
-    "language": "Classical Chinese",
-    "script": "Hant",
-    "era": "Qing (1801)",
-    "kind": "Vertical woodblock dictionary",
-    "pages": 13
-   },
-   {
-    "stratum": "E10",
-    "language": "Classical Chinese",
-    "script": "Hant",
-    "era": "Qing (1875)",
-    "kind": "Vertical woodblock miscellany",
-    "pages": 14
-   },
-   {
-    "stratum": "E10",
-    "language": "Classical Chinese",
-    "script": "Hant",
-    "era": "Qing (1888)",
-    "kind": "Vertical woodblock encyclopedia",
-    "pages": 13
-   },
-   {
     "stratum": "E11",
     "language": "Western Yiddish",
     "script": "Hebr",
@@ -40244,8 +40220,8 @@
     "stratum": "L16",
     "language": "Classical Nahuatl",
     "script": "Latn",
-    "era": "1577",
-    "kind": "Handwritten illustrated codex",
+    "era": "Colonial Mexico (16th\u201318th century)",
+    "kind": "Handwritten census and land records",
     "pages": 40
    },
    {
@@ -40656,19 +40632,6 @@
     "terms": 0
    },
    {
-    "stratum": "E10",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Panel prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.8302926396355282,
-    "word_f1": 0.9550528661908402,
-    "chars_read": 13727,
-    "truth_chars": 15664,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
     "stratum": "E11",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Western Yiddish print prompt, low effort",
@@ -40899,19 +40862,6 @@
     "word_f1": 0.6588840900013342,
     "chars_read": 82787,
     "truth_chars": 100053,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
-    "stratum": "L16",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Nahuatl column prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.7524806805029491,
-    "word_f1": 0.4064801434966457,
-    "chars_read": 26827,
-    "truth_chars": 26089,
     "terms_found": 0,
     "terms": 0
    },
@@ -41609,27 +41559,6 @@
     ]
    },
    {
-    "stratum": "E10",
-    "reader": "Apple Vision",
-    "setting": "Automatic language (macOS 27.2.1)",
-    "pages": 40,
-    "with_text": 22,
-    "nes": 0.01321103835147891,
-    "word_f1": 0.04172601727440291,
-    "chars_read": 811,
-    "truth_chars": 15664,
-    "terms_found": 0,
-    "terms": 0,
-    "nes_ci95": [
-     0.005510650448789808,
-     0.023661540215014785
-    ],
-    "word_f1_ci95": [
-     0.008857781591893323,
-     0.09254792830046882
-    ]
-   },
-   {
     "stratum": "L10",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -42167,28 +42096,6 @@
     "status_counts": {
      "ok": 39,
      "punctuation_only": 1
-    }
-   },
-   {
-    "stratum": "E10",
-    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-    "setting": "Whole scan, panel prompt",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.810306979359798,
-    "nes_answered": 0.810306979359798,
-    "word_f1": 0.940817082390175,
-    "cer": 0.19008171668758206,
-    "nes_ci95": [
-     0.7695222577343659,
-     0.8505696328377529
-    ],
-    "chars_read": 13244,
-    "truth_chars": 15664,
-    "terms_found": 0,
-    "terms": 0,
-    "status_counts": {
-     "ok": 40
     }
    },
    {
@@ -64360,94 +64267,41 @@
     {
      "id": "E10",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "east_asia",
      "region_label": "East Asia",
      "era": "1750_1900",
      "era_label": "1750\u20131900 (18th\u201319th c.)",
-     "period_detail": "1801\u20131888 (Qing)",
+     "period_detail": "Historical",
      "script": "Traditional Han",
      "languages": "Classical Chinese",
      "kind": "Vertical woodblock print",
      "medium": "print",
      "medium_label": "Print",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "CN"
      ],
-     "place": "China (Qing woodblock editions)",
+     "place": "China (vertical woodblock coverage gap)",
      "place_precision": "regional_anchor",
-     "place_basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888",
+     "place_basis": "Regional marker for the open Classical Chinese woodblock gap after retirement of the CHI-KNOW-PO training pages.",
      "lon": 118.8,
      "lat": 32.1,
      "x": 775.3,
      "y": 150.83,
-     "best_cloud": {
-      "nes": 83.03,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
-     "best_local": {
-      "nes": 1.32,
-      "reader": "Apple Vision",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
+     "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 83.03,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 81.03,
-        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
-      "local": [
-       {
-        "nes": 1.32,
-        "reader": "Apple Vision",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ]
+      "cloud": [],
+      "local": []
      },
      "parent_stratum": null,
-     "cloud_local_gap": 81.71,
-     "verdict": "cloud_leads",
-     "note": "Includes narrow commentary columns. All 40 pages contribute lines to the public CHI-KNOW-PO training split.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://bina.bulac.fr/s/bina/ark:/73193/b4mwcj"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bw3rrr"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://bina.bulac.fr/s/bina/ark:/73193/b0vt61"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://bina.bulac.fr/s/bina/ark:/73193/brbpk7"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bmkmdq"
-      }
-     ],
-     "licences": [
-      "Scan: BULAC/BiNA (Public Domain Mark 1.0). PAGE XML transcription: Marie Bizais-Lillig and the CHI-KNOW-PO project, annotated by Xinmin Hu, Shueh-Ying Liao and Elsa Cuill\u00e9, Zenodo v1.0.0, DOI 10.5281/zenodo.14452717 (CC BY 4.0)."
-     ],
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Replacement pending. All 40 pages of the retired Qing draw contribute lines to the public CHI-KNOW-PO training split.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -67070,63 +66924,211 @@
     {
      "id": "L16",
      "corpus": "extension",
-     "status": "scored",
+     "status": "frozen_unscored",
      "region": "mesoamerica",
      "region_label": "Mesoamerica",
      "era": "1500_1750",
      "era_label": "1500\u20131750 (Early Modern)",
-     "period_detail": "1577",
+     "period_detail": "Colonial era",
      "script": "Latin",
      "languages": "Classical Nahuatl",
-     "kind": "Handwritten illustrated codex",
+     "kind": "Handwritten census and land records",
      "medium": "handwriting",
      "medium_label": "Handwriting",
      "pages": 40,
      "countries": [
       "MX"
      ],
-     "place": "Tlatelolco, Mexico City, Mexico",
-     "place_precision": "provenance",
-     "place_basis": "Getty Research Institute places completion of the Florentine Codex at the Imperial Colegio de la Santa Cruz in Tlatelolco in 1577. Coordinates mark the college site at Plaza de las Tres Culturas.",
-     "lon": -99.136694,
-     "lat": 19.450889,
-     "x": 225.45,
-     "y": 189.12,
-     "best_cloud": {
-      "nes": 75.25,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "place": "Tlaxcala and Teotihuacan, Mexico",
+     "place_precision": "regional_anchor",
+     "place_basis": "The pin anchors Tlaxcala, where the Ocotelolco census originated. The second manuscript preserves a Teotihuacan record. Both copies are held by the Biblioth\u00e8que nationale de France.",
+     "lon": -98.24,
+     "lat": 19.32,
+     "x": 227.7,
+     "y": 189.51,
+     "best_cloud": null,
      "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 75.25,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
+      "cloud": [],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "awaiting_local",
-     "note": "Forty folio sides from Book XII of the Florentine Codex. The reference covers the Nahuatl column of each bilingual scan.",
+     "verdict": "frozen_unscored",
+     "note": "Forty sides from the Ocotelolco census and a Teotihuacan land and lordship record. The references use the Amoxcalli transcriptions.",
      "source_links": [
       {
        "label": "Original archive / source \u2197",
-       "url": "https://www.loc.gov/item/2021667857/"
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_01r.jpg"
       },
       {
        "label": "Reference transcription \u2197",
-       "url": "https://zenodo.org/records/7213020/files/Book%2012%20-%20The%20Conquest%20of%20Mexico.txt"
+       "url": "https://www.amoxcalli.org.mx/paleografia.php?id=265"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_01v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_02r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_02v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_03r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_03v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_04r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_04v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_05r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_05v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_06r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_06v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_07r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_07v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_08r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_08v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_09r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_09v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_10r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_10v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_11r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_11v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_12r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/265/Facsimilar/265_12v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_02r.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://www.amoxcalli.org.mx/paleografia.php?id=243"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_02v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_03r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_03v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_04r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_04v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_05r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_05v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_06r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_06v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_07r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_07v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_08r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_08v.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_09r.jpg"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.amoxcalli.org.mx/manuscritos/243/Facsimilar/243_10r.jpg"
       }
      ],
      "licences": [
-      "1577 manuscript in the public domain. Library of Congress reports no known restrictions on the World Digital Library scan. Transcription edited by Valery A. Berthoud F., CC BY 4.0."
+      "Public-domain manuscript, Biblioth\u00e8que nationale de France. Facsimile and scholarly transcription by CIESAS Amoxcalli for local research. Cite the source and editor."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -74764,16 +74766,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 74,
-    "captured_pages": 3130,
+    "captured_strata": 73,
+    "captured_pages": 3090,
     "frozen_pages": 895,
-    "extension_pages": 2240,
-    "total_pages": 3135,
-    "open_gaps": 1,
+    "extension_pages": 2200,
+    "total_pages": 3095,
+    "open_gaps": 2,
     "local_ready": 16,
-    "cloud_leads": 11,
+    "cloud_leads": 10,
     "both_struggle": 19,
-    "awaiting_local": 28
+    "awaiting_local": 27
    }
   }
  },

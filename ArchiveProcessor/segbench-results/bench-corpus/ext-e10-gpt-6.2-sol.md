@@ -1,5 +1,9 @@
 # GPT-6.2 Sol on E10, Qing vertical Chinese woodblock print
 
+**Historical result.** All 40 pages contribute to CHI-KNOW-PO’s public
+training split. The active benchmark shows a coverage gap. Reproduction
+uses the [original manifest and runner](https://github.com/charlesapetersen/Archive-Lab/tree/2407692d5).
+
 Measured 2026-12-13 under W52.bench-lang-script-expand.
 
 GPT-6.2 Sol scored **83.03% normalized edit similarity (NES)** and **95.51%

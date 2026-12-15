@@ -436,7 +436,10 @@ to verify the reconstructed pairs against the manifest.
 
 ### E10 · Qing vertical Chinese woodblock print, 1801–1888
 
-E10 contains 40 Classical Chinese pages in Traditional Han script from three
+The active extension records E10 as a coverage gap. The source audit retired
+all 40 pages from independent comparisons. See the [replacement search](e10-l16-source-hygiene.md#e10--coverage-gap-after-retirement).
+
+The historical E10 draw contains 40 Classical Chinese pages in Traditional Han script from three
 BULAC editions. The catalogue marks the scans as public domain. The matched
 PAGE XML transcriptions come from the [CHI-KNOW-PO full-page release](https://doi.org/10.5281/zenodo.14452717)
 under CC BY 4.0. Every page contributes lines to the project's separate
@@ -940,7 +943,26 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/e11_yiddish_print.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e11-western-yiddish-print-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement card](ext-e11-gpt-6.2-sol.md).
 
-### L16 · Classical Nahuatl handwriting (1577)
+### L16 · Classical Nahuatl census and land records
+
+The active L16 draw contains 24 sides of the Ocotelolco census (BnF Mexicain
+265) and 16 sides of a Teotihuacan land and lordship account (BnF Mexicain 243).
+Credit the Bibliothèque nationale de France and CIESAS Amoxcalli. The images
+and human transcriptions are used locally. The manifest pins the source URLs,
+folio IDs and both file digests. [Pre-freeze source receipt](e10-l16-source-hygiene.md#l16--classical-nahuatl-census-and-land-records).
+
+To reconstruct the 40 pairs, save the two Amoxcalli reference pages as
+`amox-paleografia-265.html` and `amox-paleografia-243.html` in your scratch
+directory. Save the JPEGs from the `image_url` fields under `amox-images/`
+in that directory using their original filenames. The builder checks the raw
+reference digests and the digests of all reconstructed pairs.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l16_nahua_records.py \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$l16_scratch"
+```
+
+### Historical L16 · Florentine Codex handwriting (1577)
 
 Book XII of the Florentine Codex, by Bernardino de Sahagún and Nahua
 collaborators, describes the conquest of Mexico. The draw uses both sides
@@ -966,8 +988,8 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/l16_florentine_codex.py \
   --output "$l16_output" --manifest "$l16_manifest"
 ```
 
-[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l16-florentine-codex-freeze--2026-12-14) ·
-[GPT-6.2 Sol measurement card](ext-l16-gpt-6.2-sol.md).
+[Historical freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l16-florentine-codex-freeze--2026-12-14) ·
+[Historical GPT-6.2 Sol measurement card](ext-l16-gpt-6.2-sol.md).
 
 ### N23 · Thai diplomatic print (1923)
 

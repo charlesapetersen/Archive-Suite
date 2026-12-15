@@ -93,11 +93,11 @@
       "basis": "The Danish National Archives DiEm HTR record identifies register 0834247701 as Ål Sogn, 1691–1726. The pin uses the National Museum of Denmark's Ål Kirke coordinates, catalogue asset 227834."
     },
     "L16": {
-      "lon": -99.136694,
-      "lat": 19.450889,
-      "place": "Tlatelolco, Mexico City, Mexico",
-      "precision": "provenance",
-      "basis": "Getty Research Institute places completion of the Florentine Codex at the Imperial Colegio de la Santa Cruz in Tlatelolco in 1577. Coordinates mark the college site at Plaza de las Tres Culturas."
+      "lon": -98.24,
+      "lat": 19.32,
+      "place": "Tlaxcala and Teotihuacan, Mexico",
+      "precision": "regional_anchor",
+      "basis": "The pin anchors Tlaxcala, where the Ocotelolco census originated. The second manuscript preserves a Teotihuacan record. Both copies are held by the Bibliothèque nationale de France."
     },
     "N1": {
       "lon": 35.8,
@@ -214,9 +214,9 @@
     "E10": {
       "lon": 118.8,
       "lat": 32.1,
-      "place": "China (Qing woodblock editions)",
+      "place": "China (vertical woodblock coverage gap)",
       "precision": "regional_anchor",
-      "basis": "CHI-KNOW-PO Zenodo 14452717; 40 pages from five BULAC catalogue records dated 1801, 1875, and 1888"
+      "basis": "Regional marker for the open Classical Chinese woodblock gap after retirement of the CHI-KNOW-PO training pages."
     },
     "E11": {
       "lon": 4.88969,

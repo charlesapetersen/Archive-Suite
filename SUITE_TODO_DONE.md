@@ -23258,3 +23258,6 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   The signed Debug build and all six headless Settings checks passed. ProcessorCore ran 88 tests with one opt-in skip and no failures. The unchanged VisionOCRKit package passed 2,189 standalone checks and its Swift suite with one unavailable scan fixture. All five download recovery tests passed again after the rebase.
   The local-model and newspaper tests used scratch folders to simulate disconnects and verify recovery without internal downloads. Three off-screen UI tests passed for the Models controls, Settings search and Quick Start. The synthetic OCR smoke and Android-to-Mac Live Capture round trip also passed.
   <!-- /W50.beta2-proc-local-models-per-gb -->
+
+- [x] **W52.bench-source-memorization-audit-20261214-l16 — Replace L16 with Nahuatl census and land records and retire the E10 training pages** · §OCR bench corpus · SHIPPED 2026-12-14 (this commit). Froze 40 Classical Nahuatl sides from two BnF manuscripts without OCR. E10 remains a coverage gap while its replacement clears source overlap. Added the four-point Pre-Freeze Memorization & Hygiene Gate. [Audit receipt](ArchiveProcessor/segbench-results/bench-corpus/e10-l16-source-hygiene.md). Both standing items remain open.
+  <!-- /W52.bench-source-memorization-audit-20261214-l16 -->

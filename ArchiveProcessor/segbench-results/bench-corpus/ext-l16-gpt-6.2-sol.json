@@ -3,6 +3,7 @@
  "rows": [
   {
    "stratum": "L16",
+   "eligibility": "recall-diagnostic",
    "reader": "GPT-6.2 Sol (Codex subscription)",
    "setting": "Nahuatl column prompt, low effort",
    "pages": 40,

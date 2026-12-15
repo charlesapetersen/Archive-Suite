@@ -1,5 +1,9 @@
 # GPT-6.2 Sol on Classical Nahuatl handwriting
 
+**Historical result on the Florentine Codex.** The active L16 draw uses
+Ocotelolco and Teotihuacan records. Reproduction uses the
+[original manifest and runner](https://github.com/charlesapetersen/Archive-Lab/tree/2407692d5).
+
 Measured 2026-12-14. GPT-6.2 Sol Low returned text on **40/40** folio
 sides from Book XII of the Florentine Codex. Mean normalized edit
 similarity (NES) was **75.25%** (95% interval 72.18%–77.99%). Mean word
