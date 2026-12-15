@@ -3,6 +3,7 @@
  "rows": [
   {
    "stratum": "N13",
+   "eligibility": "recall-diagnostic",
    "reader": "GPT-6.2 Sol (Codex subscription)",
    "setting": "Panel prompt, low effort",
    "pages": 40,

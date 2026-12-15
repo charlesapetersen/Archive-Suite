@@ -217,7 +217,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_200)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_120)
         self.assertEqual(world_era["summary"]["total_pages"],
                          world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
         self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
@@ -292,24 +292,17 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "E13" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(earthquake_sol["pages"], 40)
         self.assertGreaterEqual(earthquake["best_cloud"]["nes"], round(100 * earthquake_sol["nes"], 2))
-        tibetan = next(row for row in world_era["items"] if row["id"] == "N21")
-        self.assertEqual((tibetan["pages"], tibetan["corpus"], tibetan["region"],
-                          tibetan["era"], tibetan["medium"], tibetan["countries"]),
-                         (40, "extension", "himalayas_tibetan_plateau", "1900_present", "print", ["CN", "IN"]))
-        self.assertIn("Lhasa", tibetan["place"])
-        tibetan_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
-                                if row["stratum"] == "N21")
-        self.assertEqual((tibetan_coverage["language"], tibetan_coverage["script"],
-                          tibetan_coverage["kind"], tibetan_coverage["pages"]),
-                         ("Tibetan", "Tibetan", "Uchen woodblock facsimile", 40))
-        tibetan_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                           if row["stratum"] == "N21" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual(tibetan_sol["pages"], 40)
-        tibetan_hydrogen = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                                if row["stratum"] == "N21" and "Gemini 4 Hydrogen" in row["reader"])
-        self.assertEqual((tibetan_hydrogen["pages"], tibetan_hydrogen["with_text"]), (40, 40))
-        measured_nes = max(tibetan_sol["nes"], tibetan_hydrogen["nes"])
-        self.assertGreaterEqual(tibetan["best_cloud"]["nes"], round(100 * measured_nes, 2))
+        for stratum, region, script in (("N13", "mena", "Syriac (Serto)"),
+                                        ("N21", "himalayas_tibetan_plateau", "Tibetan (Uchen)")):
+            with self.subTest(stratum=stratum):
+                gap = next(row for row in world_era["items"] if row["id"] == stratum)
+                self.assertEqual((gap["pages"], gap["corpus"], gap["region"], gap["script"]),
+                                 (0, "extension", region, script))
+                self.assertFalse(gap["best_cloud"])
+                self.assertFalse(gap["best_local"])
+                public_corpus = self.global_public["public_corpus"]
+                for table in ("extension_coverage", "extension_scores"):
+                    self.assertFalse(any(row["stratum"] == stratum for row in public_corpus[table]))
         pentagon = next(row for row in world_era["items"] if row["id"] == "E15")
         self.assertEqual((pentagon["pages"], pentagon["corpus"], pentagon["era"],
                           pentagon["medium"], pentagon["countries"]),

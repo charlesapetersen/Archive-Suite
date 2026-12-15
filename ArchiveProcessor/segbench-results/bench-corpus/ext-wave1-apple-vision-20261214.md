@@ -1,5 +1,8 @@
 # Apple Vision (macOS 27.2.1) across 19 frozen extension strata (760 pages)
 
+The N13 measurements apply to the retired Vienna Syriac Gospel pages.
+The [source receipt](n13-n21-source-hygiene.md) records the Serto coverage gap.
+
 The E10 measurements apply to the retired CHI-KNOW-PO training pages. The
 [source audit](e10-l16-source-hygiene.md#e10--coverage-gap-after-retirement)
 records the coverage gap and the candidate checks.

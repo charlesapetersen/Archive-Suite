@@ -509,6 +509,10 @@ python3 ArchiveProcessor/scripts/segbench/corpus/sample.py keep-extension "$n7_d
 
 ### N13 · 16th-century Syriac manuscript
 
+**Coverage gap.** The Gospel pages and their scores are historical.
+The Vienna team used the source dataset for Transkribus training.
+[Historical manifest](https://github.com/charlesapetersen/Archive-Lab/blob/abb9bd2c3dc053a19cc1fd1b5713a098582442f2/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) · [Source receipt](n13-n21-source-hygiene.md).
+
 N13 contains 40 JPEG page scans from the Austrian National Library's ÖNB Cod. Syr. 1, a single manuscript
 in Serto script. The published PAGE XML and scans come from HTR Winter School 2024, version 1.0.0.
 The catalogue lists CC BY 4.0 and the project repository supplies CC BY-SA 4.0. The cached files carry
@@ -761,6 +765,10 @@ SHA-256 digest in the manifest.
 [Freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#e13-japanese-kuzushiji-earthquake-reports-freeze--2026-12-14).
 
 ### N21 · Tibetan Uchen woodblock facsimiles
+
+**Coverage gap.** The Old Zhol facsimile pages and their scores are historical.
+The source pages are part of the public ALL-BDRC training split.
+[Historical manifest](https://github.com/charlesapetersen/Archive-Lab/blob/abb9bd2c3dc053a19cc1fd1b5713a098582442f2/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) · [Source receipt](n13-n21-source-hygiene.md).
 
 N21 has 40 complete scans of *pecha* pages, the long, narrow leaves of Tibetan
 books, from Tsongkhapa’s *Collected Works* (BDRC MW635). The copy was published

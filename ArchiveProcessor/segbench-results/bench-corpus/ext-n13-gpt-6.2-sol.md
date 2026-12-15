@@ -1,5 +1,9 @@
 # GPT-6.2 Sol on N13, 16th-century Syriac handwriting
 
+**Historical result.** The 40 Syriac Gospel pages are retired. Their
+source dataset trained the public Transkribus Serto reader. The active
+benchmark shows a Serto coverage gap. [Retirement and candidate checks](n13-n21-source-hygiene.md#n13--classical-syriac-serto-handwriting).
+
 Measured 2026-12-13 under W52.bench-lang-script-expand.
 
 GPT-6.2 Sol scored **16.58% normalized edit similarity (NES)** and **12.90% word
@@ -19,7 +23,7 @@ letters on 30. On eight pages, all letters in the parsed response belonged to
 - **Selection.** N13 samples 40 pages at fixed intervals across the 140 published
   references for this manuscript. The draw predates the model calls. The runner
   verified the scan and reference SHA-256 checksums for each page.
-  [Extension manifest](manifest-ext-v1.jsonl).
+  [Extension manifest](https://github.com/charlesapetersen/Archive-Lab/blob/abb9bd2c3dc053a19cc1fd1b5713a098582442f2/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl).
 - **Comparison.** Each request sent one frozen JPEG and the shared panel prompt
   to exact `gpt-6.2-sol` at low effort through the signed-in Codex subscription.
   The shared `extension-v1` scorer weights each page equally and compares the
@@ -42,7 +46,7 @@ letters on 30. On eight pages, all letters in the parsed response belonged to
   which may share pages with N13. Sol's training exposure is unknown.
   [N13 overlap record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n13-syriac-manuscript-freeze--2026-12-13).
 
-Reproduce from the repository root in zsh with the signed-in Codex CLI and the
+Use repository revision `abb9bd2c3` and reproduce from its root in zsh with the signed-in Codex CLI and the
 project's scoring environment.
 
 ```zsh

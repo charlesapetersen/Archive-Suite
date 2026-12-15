@@ -361,9 +361,9 @@
     "N13": {
       "lon": 41.2,
       "lat": 37.3,
-      "place": "Upper Mesopotamia / Syriac sphere (ÖNB Cod. Syr. 1)",
+      "place": "Upper Mesopotamia (Syriac Serto coverage gap)",
       "precision": "regional_anchor",
-      "basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)"
+      "basis": "Regional marker for the open Serto manuscript gap after retirement of the Vienna Syriac Gospels."
     },
     "N14": {
       "lon": 37.46667,
@@ -396,9 +396,9 @@
     "N21": {
       "lon": 91.13,
       "lat": 29.65,
-      "place": "Lhasa, Tibetan Plateau (Old Zhol blocks)",
+      "place": "Lhasa, Tibetan Plateau (Uchen coverage gap)",
       "precision": "regional_anchor",
-      "basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978–1979. The pin marks the source printing tradition."
+      "basis": "Regional marker for the open Uchen gap at Lhasa after retirement of the Old Zhol facsimile pages drawn from ALL-BDRC training data."
     },
     "N22": {
       "lon": 72.58727,

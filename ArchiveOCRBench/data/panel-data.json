@@ -40321,14 +40321,6 @@
     "pages": 40
    },
    {
-    "stratum": "N13",
-    "language": "Classical Syriac",
-    "script": "Syrj",
-    "era": "16th century",
-    "kind": "Handwritten manuscript",
-    "pages": 40
-   },
-   {
     "stratum": "N14",
     "language": "Ge\u2019ez",
     "script": "Ethi",
@@ -40367,14 +40359,6 @@
     "era": "1840",
     "kind": "Printed bilingual vocabulary",
     "pages": 20
-   },
-   {
-    "stratum": "N21",
-    "language": "Tibetan",
-    "script": "Tibt",
-    "era": "1978\u20131979 facsimile of 1897 blocks",
-    "kind": "Uchen woodblock facsimile",
-    "pages": 40
    },
    {
     "stratum": "N22",
@@ -40957,19 +40941,6 @@
     "terms": 0
    },
    {
-    "stratum": "N13",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Panel prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.16583975512410085,
-    "word_f1": 0.12903484798027948,
-    "chars_read": 26228,
-    "truth_chars": 35339,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
     "stratum": "N14",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Ge\u2019ez manuscript prompt, low effort",
@@ -41018,19 +40989,6 @@
     "word_f1": 0.7687462570212533,
     "chars_read": 41084,
     "truth_chars": 45579,
-    "terms_found": 0,
-    "terms": 0
-   },
-   {
-    "stratum": "N21",
-    "reader": "GPT-6.2 Sol (Codex subscription)",
-    "setting": "Panel prompt, low effort",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.24173156166243376,
-    "word_f1": 0.04849362297354152,
-    "chars_read": 24030,
-    "truth_chars": 47143,
     "terms_found": 0,
     "terms": 0
    },
@@ -41643,27 +41601,6 @@
     ]
    },
    {
-    "stratum": "N13",
-    "reader": "Apple Vision",
-    "setting": "Automatic language (macOS 27.2.1)",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.1334371861320519,
-    "word_f1": 0.004071554832438489,
-    "chars_read": 23639,
-    "truth_chars": 35339,
-    "terms_found": 0,
-    "terms": 0,
-    "nes_ci95": [
-     0.12992502777753542,
-     0.13671904747659497
-    ],
-    "word_f1_ci95": [
-     0.0030142247536775702,
-     0.00509472671355205
-    ]
-   },
-   {
     "stratum": "N16",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -42216,28 +42153,6 @@
     "looped_capped": 0
    },
    {
-    "stratum": "N13",
-    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-    "setting": "Whole scan, panel prompt",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.08537952652511063,
-    "nes_answered": 0.08537952652511063,
-    "word_f1": 0.049017449237816355,
-    "cer": 0.9351451559146676,
-    "nes_ci95": [
-     0.038874340272399305,
-     0.14208525071010922
-    ],
-    "chars_read": 8216,
-    "truth_chars": 35339,
-    "terms_found": 0,
-    "terms": 0,
-    "status_counts": {
-     "ok": 40
-    }
-   },
-   {
     "stratum": "L10",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Whole scan, panel prompt",
@@ -42304,27 +42219,6 @@
     }
    },
    {
-    "stratum": "N13",
-    "reader": "LightOnOCR-3 4B (Colab L4)",
-    "setting": "Whole page, image only, greedy",
-    "pages": 40,
-    "with_text": 7,
-    "nes": 0.022462264428257387,
-    "word_f1": 0.0005574174072723973,
-    "chars_read": 4498,
-    "truth_chars": 35339,
-    "terms_found": 0,
-    "terms": 0,
-    "status_counts": {
-     "ok": 7,
-     "cap": 33
-    },
-    "nes_ci95": [
-     0.0078695194192319,
-     0.03975895428378518
-    ]
-   },
-   {
     "stratum": "L10",
     "reader": "LightOnOCR-3 4B (Colab L4)",
     "setting": "Whole page, image only, greedy",
@@ -42342,27 +42236,6 @@
     "nes_ci95": [
      0.9705350238461187,
      0.981308366941961
-    ]
-   },
-   {
-    "stratum": "N13",
-    "reader": "OvisOCR3 (Colab L4)",
-    "setting": "Whole page, native plain OCR prompt, greedy",
-    "pages": 40,
-    "with_text": 4,
-    "nes": 0.01316752815746608,
-    "word_f1": 0.0002127659574468085,
-    "chars_read": 1153,
-    "truth_chars": 35339,
-    "terms_found": 0,
-    "terms": 0,
-    "status_counts": {
-     "ok": 4,
-     "cap": 36
-    },
-    "nes_ci95": [
-     0.0019210799584631372,
-     0.02751616613749092
     ]
    },
    {
@@ -42427,29 +42300,6 @@
     "terms_found": 0,
     "terms": 0,
     "target_script_pages": 40,
-    "status_counts": {
-     "ok": 40
-    }
-   },
-   {
-    "stratum": "N21",
-    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-    "setting": "Whole scan, panel prompt",
-    "pages": 40,
-    "with_text": 40,
-    "nes": 0.8714198332859219,
-    "nes_answered": 0.8714198332859219,
-    "word_f1": 0.39198492537393836,
-    "cer": 0.1298137716159906,
-    "nes_ci95": [
-     0.8164486742210483,
-     0.907462067675497
-    ],
-    "chars_read": 44582,
-    "truth_chars": 47143,
-    "terms_found": 0,
-    "terms": 0,
-    "target_script_pages": 39,
     "status_counts": {
      "ok": 40
     }
@@ -69894,93 +69744,44 @@
     {
      "id": "N13",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "mena",
      "region_label": "Middle East & North Africa",
      "era": "1500_1750",
      "era_label": "1500\u20131750 (Early Modern)",
-     "period_detail": "16th century",
-     "script": "Syriac",
+     "period_detail": "Historical",
+     "script": "Syriac (Serto)",
      "languages": "Classical Syriac",
-     "kind": "Handwritten manuscript (\u00d6NB Cod. Syr. 1)",
+     "kind": "Handwritten manuscripts",
      "medium": "handwriting",
      "medium_label": "Handwriting",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "SY",
       "IQ",
       "TR",
       "LB"
      ],
-     "place": "Upper Mesopotamia / Syriac sphere (\u00d6NB Cod. Syr. 1)",
+     "place": "Upper Mesopotamia (Syriac Serto coverage gap)",
      "place_precision": "regional_anchor",
-     "place_basis": "HTR Winter School 2024 / Zenodo 14714089; 40 pages from 16th c. Serto manuscript held in Vienna (creation site unstated, anchored in historical Syriac sphere)",
+     "place_basis": "Regional marker for the open Serto manuscript gap after retirement of the Vienna Syriac Gospels.",
      "lon": 41.2,
      "lat": 37.3,
      "x": 580.5,
      "y": 135.17,
-     "best_cloud": {
-      "nes": 16.58,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
-     "best_local": {
-      "nes": 13.34,
-      "reader": "Apple Vision",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
+     "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 16.58,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 8.54,
-        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
-      "local": [
-       {
-        "nes": 13.34,
-        "reader": "Apple Vision",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 2.25,
-        "reader": "LightOnOCR-3 4B (Colab L4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 1.32,
-        "reader": "OvisOCR3 (Colab L4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ]
+      "cloud": [],
+      "local": []
      },
      "parent_stratum": null,
-     "cloud_local_gap": 3.24,
-     "verdict": "both_struggle",
-     "note": "Single-manuscript sample; vowel dots omitted in reference.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://doi.org/10.5281/zenodo.14714089"
-      }
-     ],
-     "licences": [
-      "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Scans: \u00d6sterreichische Nationalbibliothek, \u00d6NB Cod. Syr. 1. Transcriptions: Ephrem Aboud Ishac et al., Vienna HTR Winter School 2024, v1.0.0 (https://doi.org/10.5281/zenodo.14714089). Zenodo lists CC BY 4.0; the source project supplies CC BY-SA 4.0."
-     ],
+     "cloud_local_gap": null,
+     "verdict": "gap",
+     "note": "Replacement pending. The retired Vienna Gospel draw came from the source dataset used to train a public Transkribus Serto reader.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -70588,223 +70389,42 @@
     {
      "id": "N21",
      "corpus": "extension",
-     "status": "scored",
+     "status": "gap",
      "region": "himalayas_tibetan_plateau",
      "region_label": "Himalayas & Tibetan Plateau",
      "era": "1900_present",
      "era_label": "1900\u2013Present (20th\u201321st c.)",
-     "period_detail": "1978\u20131979 (1897 blocks)",
+     "period_detail": "Historical",
      "script": "Tibetan (Uchen)",
      "languages": "Tibetan",
      "kind": "Woodblock facsimiles",
      "medium": "print",
      "medium_label": "Print",
-     "pages": 40,
+     "pages": 0,
      "countries": [
       "CN",
       "IN"
      ],
-     "place": "Lhasa, Tibetan Plateau (Old Zhol blocks)",
+     "place": "Lhasa, Tibetan Plateau (Uchen coverage gap)",
      "place_precision": "regional_anchor",
-     "place_basis": "The BDRC catalogue for MW635 dates the source blocks to 1897 at Old Zhol, Lhasa. The scanned facsimile was published in New Delhi in 1978\u20131979. The pin marks the source printing tradition.",
+     "place_basis": "Regional marker for the open Uchen gap at Lhasa after retirement of the Old Zhol facsimile pages drawn from ALL-BDRC training data.",
      "lon": 91.13,
      "lat": 29.65,
      "x": 708.28,
      "y": 158.23,
-     "best_cloud": {
-      "nes": 87.14,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-      "scope": "stratum",
-      "parent_stratum": null
-     },
+     "best_cloud": null,
      "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [
-       {
-        "nes": 24.17,
-        "reader": "GPT-6.2 Sol (Codex subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 87.14,
-        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-        "scope": "stratum",
-        "parent_stratum": null
-       }
-      ],
+      "cloud": [],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "awaiting_local",
-     "note": "Four volumes of the New Delhi facsimile of the Old Zhol edition. The references cover the six main lines of each pecha. The pages are in the public ALL-BDRC training dataset.",
-     "source_links": [
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680053.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680108.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680153.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680325.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680401.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680460.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680577.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680716.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680833.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1068::I1KG10680934.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740150.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740169.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740267.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740328.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740361.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740389.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740465.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740559.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740628.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1074::I1KG10740732.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750043.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750076.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750130.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750174.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750203.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750289.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750357.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750451.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750511.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1075::I1KG10750599.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770075.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770185.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770353.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770438.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770494.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770618.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770646.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770701.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10770910.tif/full/full/0/default.jpg"
-      },
-      {
-       "label": "Original archive / source \u2197",
-       "url": "https://iiif.bdrc.io/bdr:I1KG1077::I1KG10771010.tif/full/full/0/default.jpg"
-      }
-     ],
-     "licences": [
-      "BDRC catalogue MW635 marks the edition public domain. BDRC and Asian Legacy Library release the aligned scans and ACIP references under CC0 1.0."
-     ],
+     "verdict": "gap",
+     "note": "Replacement pending. All 40 pages of the retired Old Zhol draw are in the public ALL-BDRC training split.",
+     "source_links": [],
+     "licences": [],
      "has_sample": false,
      "sample_url": null,
      "sample_image_url": null
@@ -74766,16 +74386,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 73,
-    "captured_pages": 3090,
+    "captured_strata": 71,
+    "captured_pages": 3010,
     "frozen_pages": 895,
-    "extension_pages": 2200,
-    "total_pages": 3095,
-    "open_gaps": 2,
+    "extension_pages": 2120,
+    "total_pages": 3015,
+    "open_gaps": 4,
     "local_ready": 16,
     "cloud_leads": 10,
-    "both_struggle": 19,
-    "awaiting_local": 27
+    "both_struggle": 18,
+    "awaiting_local": 26
    }
   }
  },

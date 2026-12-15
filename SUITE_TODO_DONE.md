@@ -23261,3 +23261,6 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 
 - [x] **W52.bench-source-memorization-audit-20261214-l16 — Replace L16 with Nahuatl census and land records and retire the E10 training pages** · §OCR bench corpus · SHIPPED 2026-12-14 (this commit). Froze 40 Classical Nahuatl sides from two BnF manuscripts without OCR. E10 remains a coverage gap while its replacement clears source overlap. Added the four-point Pre-Freeze Memorization & Hygiene Gate. [Audit receipt](ArchiveProcessor/segbench-results/bench-corpus/e10-l16-source-hygiene.md). Both standing items remain open.
   <!-- /W52.bench-source-memorization-audit-20261214-l16 -->
+
+- [x] **W52.bench-source-memorization-audit-20261214-n13-n21 — Retire the high-risk Syriac Gospel and Tibetan woodblock draws** · §OCR bench corpus · SHIPPED 2026-12-14 (this commit). Removed the 80 pages and excluded seven historical reader summaries. World/Eras shows both coverage gaps. No successor cleared the four pre-freeze gates. Three active HIGH-RISK draws remain, N27, N28 and N36. The standing source audit remains open. [Source receipt](ArchiveProcessor/segbench-results/bench-corpus/n13-n21-source-hygiene.md).
+  <!-- /W52.bench-source-memorization-audit-20261214-n13-n21 -->

@@ -2,6 +2,7 @@
   "rows": [
     {
       "stratum": "N13",
+      "eligibility": "recall-diagnostic",
       "reader": "LightOnOCR-3 4B (Colab L4)",
       "setting": "Whole page, image only, greedy",
       "pages": 40,
@@ -43,6 +44,7 @@
     },
     {
       "stratum": "N13",
+      "eligibility": "recall-diagnostic",
       "reader": "OvisOCR3 (Colab L4)",
       "setting": "Whole page, native plain OCR prompt, greedy",
       "pages": 40,

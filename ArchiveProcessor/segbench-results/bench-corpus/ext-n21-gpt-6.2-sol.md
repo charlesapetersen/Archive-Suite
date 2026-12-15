@@ -1,5 +1,9 @@
 # GPT-6.2 Sol on N21, Tibetan Uchen woodblock facsimiles
 
+**Historical result.** All 40 Old Zhol facsimile pages belong to the
+public ALL-BDRC training split. The active benchmark shows a Tibetan
+Uchen coverage gap. [Retirement and candidate checks](n13-n21-source-hygiene.md#n21--tibetan-uchen).
+
 Measured 2026-12-14 under W52.bench-lang-script-expand.
 
 GPT-6.2 Sol scored **24.17% normalized edit similarity (NES)** and
@@ -18,7 +22,7 @@ interval for mean NES was **19.85% to 29.15%**.
   [Rights and reconstruction](README.md#n21--tibetan-uchen-woodblock-facsimiles).
 - **Selection.** Forty full pecha pages, ten per sampled volume, were
   frozen before OCR. Every PNG and UTF-8 reference matched its SHA-256.
-  [Frozen manifest](manifest-ext-v1.jsonl).
+  [Frozen manifest](https://github.com/charlesapetersen/Archive-Lab/blob/abb9bd2c3dc053a19cc1fd1b5713a098582442f2/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl).
 - **Comparison.** Exact `gpt-6.2-sol` at low effort received each full
   scan with the shared whole-page prompt via the signed-in Codex
   subscription. The extension-v1 scorer weights each page equally.
@@ -40,6 +44,6 @@ interval for mean NES was **19.85% to 29.15%**.
 
 The external staging cache keeps the receipts under
 `extension-v1/routes/gpt-6.2-sol-low-panel/N21/`. Set `BENCH_CORPUS_CACHE`
-to that staging folder. `n7_sol.py run --stratum N21` verifies existing
+to that staging folder and use repository revision `abb9bd2c3`. `n7_sol.py run --stratum N21` verifies existing
 receipts and `n7_sol.py report --stratum N21` reproduces the aggregate.
 [Aggregate and per-page metrics](ext-n21-gpt-6.2-sol.json).

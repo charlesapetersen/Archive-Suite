@@ -345,6 +345,7 @@
     },
     {
       "stratum": "N13",
+      "eligibility": "recall-diagnostic",
       "reader": "Apple Vision",
       "setting": "Automatic language (macOS 27.2.1)",
       "pages": 40,
