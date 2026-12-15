@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Finishing Setup Wizard left local models at 0 MB installed
+
+- Setup saved the reader without starting its download plan. The final step now confirms the models and destination, checks available space and starts the missing downloads once setup saves. Process Files shows progress and failures alongside the file list. (accepted: fixed by W50.beta2-proc-wizard-downloads-and-progress)
+
 ## FIXED (2026-12-14) — OCR scores included locally edited reference text
 
 - Withdrew 21 draws and their scores. Freezing and publication now require independently published human text, approved page hashes and at least 20 extension pages per stratum. See the [audit](segbench-results/bench-corpus/gt-audit.md). (accepted: fixed by W52.bench-gt-integrity-guardrail)

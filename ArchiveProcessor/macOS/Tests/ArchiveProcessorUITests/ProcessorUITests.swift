@@ -1239,6 +1239,87 @@ final class ProcessorUITests: XCTestCase {
         return slider
     }
 
+    func testWizardFinishStartsLocalDownloadInProcessFiles() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
+                         "-localAIOmissions", "newspapers,breaks,dates,labels,alternatives"])
+        let slider = showWizardDownloads()
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
+        element("ap.advisor.next").click()
+        let finish = element("ap.features.save")
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: element("ap.features.downloadSummary")).contains("Qwen3.5 9B"))
+        XCTAssertFalse(element("ap.ocr.modelProgress").exists)
+        attachScreenshot("processor-wizard-download-review")
+        finish.click()
+        XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
+        let progress = element("ap.ocr.modelProgress")
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: progress).contains("Qwen3.5 9B"))
+        let first = renderedText(of: progress)
+        XCTAssertTrue(waitUntil(10) {
+            let text = self.renderedText(of: progress)
+            return text != first && text.contains("%") && text.contains("GB left")
+        })
+        attachScreenshot("processor-wizard-live-download")
+        openSettings("Models")
+        let settingsProgress = element("ap.models.progress")
+        XCTAssertTrue(settingsProgress.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: settingsProgress).contains("Qwen3.5 9B"))
+        XCTAssertTrue(app.settingsWindow.staticTexts["32 GB"].exists)
+        app.showIndividualModels()
+        XCTAssertTrue(element("ap.managedOCR.cancel.qwen35-9b").waitForExistence(timeout: 5))
+    }
+
+    func testWizardReportsOfflineDownloadInProcessFiles() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
+                         "-APUITestOfflineDownload", "-localAIOmissions", "newspapers,breaks,dates,labels,alternatives"])
+        _ = showWizardDownloads()
+        element("ap.advisor.next").click()
+        let finish = element("ap.features.save")
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        finish.click()
+        let failure = element("ap.ocr.modelProgress.failure")
+        XCTAssertTrue(failure.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: failure).contains("offline"))
+        XCTAssertFalse(element("ap.ocr.modelProgress").exists)
+    }
+
+    func testWizardCanDeferLocalDownloads() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
+        _ = showWizardDownloads()
+        element("ap.advisor.next").click()
+        let later = element("ap.features.downloadLater")
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        later.click()
+        element("ap.features.save").click()
+        XCTAssertTrue(later.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(element("ap.ocr.modelProgress").exists)
+        openSettings("Models")
+        XCTAssertTrue(element("ap.models.download").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ap.models.download").isEnabled)
+    }
+
+    func testWizardSkipFeaturesStillStartsPlannedModels() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
+        _ = showWizardDownloads()
+        element("ap.advisor.next").click()
+        let skip = element("ap.features.skip")
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.click()
+        XCTAssertTrue(skip.waitForNonExistence(timeout: 5))
+        let progress = element("ap.ocr.modelProgress")
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: progress).contains("Qwen3-VL 8B"))
+        let layout = element("ap.ocr.modelProgress.layout")
+        XCTAssertTrue(layout.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: layout).contains("MB left"))
+        attachScreenshot("processor-wizard-concurrent-downloads")
+        openSettings("Models")
+        app.showIndividualModels()
+        XCTAssertTrue(element("ap.managedOCR.cancel.qwen3vl-8b").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ap.managedSegmenter.cancel").exists)
+    }
+
     func testWizardWritingAndDownloadBudget() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
         let vertical = element("ap.advisor.verticalText")

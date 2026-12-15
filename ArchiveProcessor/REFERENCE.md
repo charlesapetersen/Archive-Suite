@@ -328,6 +328,13 @@ never starts a download, removes a file or changes how your pages are processed.
 and enable the tasks you want separately. The **Advanced** subtab has the individual downloads,
 progress, cancellation and reader choices.
 
+In **Setup Wizard**, choose **Local AI on this Mac** and review the models, folder and space
+on the last step. **Finish & download** starts the listed downloads after setup saves.
+**Download & skip features** keeps your existing feature choices. Select **Download later in
+Settings › Models** to save without starting new transfers. A download you already started
+continues when you close the wizard. Process Files and Settings › Models show the current
+model, progress and estimated amount left for that transfer.
+
 The estimate counts completed models in the plan's catalog in the current folder, including ones you
 no longer want to download. Sizes are rounded decimal GB. Allow space for incomplete files and setup.
 The shared MLX software takes about 1.3 GB once, and the newspaper helper has a separate shared runtime

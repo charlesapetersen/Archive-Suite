@@ -1551,6 +1551,7 @@ struct OCRView: View {
                     }
                 }
             }
+            LocalAIProgress(identifier: "ap.ocr.modelProgress")
             if !droppedSubfolders.isEmpty && !preOCRedInput {
                 // W47.ct-processor-intake
                 Text("Folders kept: each PDF is filed in the same folders inside the output folder.")

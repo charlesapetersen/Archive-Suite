@@ -12,6 +12,28 @@ final class LocalAIPlanTests: XCTestCase {
         LocalAIPlan(budgetMB: mb, enabled: features, sizes: sizes, installed: installed)
     }
 
+    func testFinishReservesActiveDownloadsWithoutCountingThemAsInstalled() {
+        let plan = LocalAIPlan(budgetMB: 10000, enabled: [.reading, .dates, .breaks],
+                               sizes: sizes, installed: [.layout], downloading: [.qwenVL])
+        XCTAssertEqual(plan.installedMB, 134)
+        XCTAssertEqual(plan.selected, [.layout, .qwenVL, .segmenter])
+        XCTAssertEqual(plan.downloads, [.segmenter])
+        XCTAssertEqual(plan.downloadMB, 2700)
+        let full = LocalAIPlan(budgetMB: 32000, enabled: [.reading, .dates],
+                               sizes: sizes, installed: [], downloading: [.qwenVL, .publication])
+        XCTAssertTrue(full.downloads.isEmpty)
+    }
+
+    func testProgressFromPreparationThroughLastMegabytes() {
+        let preparing = LocalModelProgress(totalMB: 5800, fraction: nil)
+        XCTAssertNil(preparing.fraction)
+        XCTAssertEqual(preparing.remainingMB, 5800)
+        XCTAssertEqual(LocalModelProgress(totalMB: 5800, fraction: 0.5).remainingMB, 2900)
+        XCTAssertEqual(LocalModelProgress(totalMB: 5800, fraction: 0.99).remainingMB, 58)
+        XCTAssertEqual(LocalModelProgress(totalMB: 134, fraction: 1.1).remainingMB, 0)
+        XCTAssertEqual(LocalModelProgress(totalMB: 134, fraction: -1).remainingMB, 134)
+    }
+
     func testCoverageBeforeOverlap() {
         XCTAssertEqual(plan(6000).downloads, [.layout, .qwenVL])
         XCTAssertEqual(plan(11734).downloads, [.layout, .qwenVL, .segmenter, .publication])

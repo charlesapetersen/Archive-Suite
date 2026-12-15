@@ -17,6 +17,9 @@ final class NewspaperLayoutDownload: ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
+    // The denominator includes any missing shared software at the start.
+    // Recomputing it mid-transfer would drop that part once installed.
+    private(set) var transferMB = 0
     private var task: Task<Void, Never>?
     private let detector: NewspaperDetector
 
@@ -36,9 +39,17 @@ final class NewspaperLayoutDownload: ObservableObject {
     func start() {
         refresh()
         guard task == nil, state == .idle else { return }
+        transferMB = detector.downloadMB
         state = .fetching(0)
         task = Task {
             do {
+#if DEBUG
+                if ProcessorUITestConfiguration.standsInManagedDownload {
+                    state = .fetching(0.5)
+                    try await Task.sleep(for: .seconds(24 * 3600))
+                    throw CancellationError()
+                }
+#endif
                 try await detector.download { share in
                     Task { @MainActor in
                         // A whole percent at a time: the fetch reports every chunk.

@@ -1,3 +1,4 @@
+import Combine
 import CryptoKit
 import Darwin
 import Foundation
@@ -18,7 +19,7 @@ import os
 /// - **Stage batching.** A stage that reads many pages with one model (`withStage`) keeps that model loaded between
 ///   reads. Other models wait for the stage to end, though the stage itself can take an external server turn.
 @MainActor
-final class LocalModelSupervisor {
+final class LocalModelSupervisor: ObservableObject {
     struct Model: Hashable, Sendable {
         let name: String
         let repo: String
@@ -139,7 +140,10 @@ final class LocalModelSupervisor {
     private var idle: Task<Void, Never>?
     private var generation = 0
     /// One install at a time: two would write the shared runtime together.
-    private var installingModel: Model?
+    @Published private(set) var installingModel: Model?
+    /// Only the installer holding the runtime can report progress. Waiting jobs
+    /// must not replace the active name or reset its bar.
+    @Published private(set) var downloadFraction: Double?
     /// A removal is deleting files: installs and reads wait for it.
     private var removing = false
 
@@ -286,8 +290,27 @@ final class LocalModelSupervisor {
         installingModel = model
         defer {
             installingModel = nil
+            downloadFraction = nil
             wakeAll()
         }
+        func report(_ fraction: Double) {
+            downloadFraction = fraction
+            step(.model(fraction))
+        }
+#if DEBUG
+        // UI tests take the real install turn, but never fetch software or weights.
+        if ProcessorUITestConfiguration.standsInManagedDownload {
+            if ProcessInfo.processInfo.arguments.contains("-APUITestOfflineDownload") {
+                throw URLError(.notConnectedToInternet)
+            }
+            for percent in 1...50 {
+                report(Double(percent) / 100)
+                try await Task.sleep(for: .seconds(1))
+            }
+            try await Task.sleep(for: .seconds(24 * 3600))
+            throw CancellationError()
+        }
+#endif
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let uv = root.appending(path: "uv-aarch64-apple-darwin/uv")
         if !FileManager.default.isExecutableFile(atPath: uv.path) {
@@ -311,13 +334,13 @@ final class LocalModelSupervisor {
                            "--python", python.path, "--only-binary", ":all:",
                            "--exclude-newer", "2026-11-22T17:00:00Z", "mlx-vlm==0.7.4"],
                       model: model, timeout: 1200, failure: .software)
-        step(.model(0))
+        report(0)
         let share = { [weak self] in
             min(0.99, Double(self?.downloadedBytes(model) ?? 0) / max(1, model.downloadGB * 1_000_000_000))
         }
         let progress = Task { @MainActor in
             while !Task.isCancelled {
-                step(.model(share()))
+                report(share())
                 try? await Task.sleep(for: .milliseconds(500))
             }
         }

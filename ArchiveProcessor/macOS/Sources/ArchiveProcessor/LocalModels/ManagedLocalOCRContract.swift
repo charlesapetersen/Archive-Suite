@@ -42,7 +42,17 @@ enum ManagedLocalOCRContract {
 
         // 1. An install reports its steps and the download's share, then marks the model installed.
         var steps: [LocalModelSupervisor.InstallStep] = []
-        do { try await s.install(small) { steps.append($0) } } catch { check("1 the install finishes", false, "\(error)") }
+        var inSync = true
+        do {
+            try await s.install(small) { step in
+                steps.append(step)
+                if case .model(let share) = step {
+                    inSync = inSync && s.installingModel == small && s.downloadFraction == share
+                }
+            }
+        } catch { check("1 the install finishes", false, "\(error)") }
+        check("1 Process Files follows the install callback and clears on completion",
+              inSync && s.installingModel == nil && s.downloadFraction == nil)
         let shares = steps.compactMap { if case .model(let v) = $0 { v } else { nil } }
         check("1 the install says software, then the model's download", steps.first == .software && !shares.isEmpty,
               "\(steps.prefix(4))")
@@ -58,6 +68,7 @@ enum ManagedLocalOCRContract {
         let second = Task { try await s.install(small) { secondSteps.append($0) } }
         try? await Task.sleep(for: .milliseconds(300))
         let waitedFirst = secondSteps.first == .waiting && !secondSteps.contains(.software)
+            && s.installingModel == other
         first.cancel()
         let firstResult = await first.result
         _ = await second.result
@@ -68,6 +79,7 @@ enum ManagedLocalOCRContract {
         do { try await s.install(failing) { _ in }; check("2 a failed download fails", false, "it installed") }
         catch { check("2 a failed download fails as the model's", error as? LocalModelSupervisor.Failure == .model, "\(error)") }
         check("2 and is not installed", !s.isInstalled(failing))
+        check("2 a failed install clears live progress", s.installingModel == nil && s.downloadFraction == nil)
 
         // 3. The manager: download, cancel, retry and remove, and the Reader each leaves.
         let suite = "w49-managed-ocr-\(UUID().uuidString)"

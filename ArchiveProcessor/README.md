@@ -73,6 +73,9 @@ The **Process Files** sidebar opens the same wizard for the selected output fold
    **Skip features** saves the preceding steps and keeps your current feature settings. If you
    switch to Local AI with grouping enabled, Processor uses the installed local model for
    document breaks or asks you to mark them by hand.
+   Review the planned models and folder here. **Finish & download** starts the downloads.
+   **Download & skip features** keeps your current feature choices. To wait, check **Download
+   later in Settings › Models**. Follow each download in **Process Files** or **Settings › Models**.
 
 **Back** revisits your answers. On the first step it leaves setup. **Advanced…** includes exact
 percentages, individual choices and the **Range** charts. Use **Apply** there to switch to the

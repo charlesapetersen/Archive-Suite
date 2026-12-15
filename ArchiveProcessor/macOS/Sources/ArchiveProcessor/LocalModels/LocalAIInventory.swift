@@ -67,6 +67,7 @@ struct LocalAIInventory {
     typealias Model = LocalAIPlan.Model
     var sizes: [Model: Int] = [:]
     var installed: Set<Model> = []
+    var downloading: Set<Model> = []
     var busy = false
     var failures: [String] = []
 
@@ -76,7 +77,8 @@ struct LocalAIInventory {
             sizes[model] = Int((gb * 1000).rounded())
             switch state {
             case .installed: installed.insert(model)
-            case .installing, .removing: busy = true
+            case .installing: downloading.insert(model); busy = true
+            case .removing: busy = true
             case .failed(let why): failures.append("\(model.title) — \(why)")
             case .notInstalled: break
             }
@@ -91,18 +93,22 @@ struct LocalAIInventory {
         let gemma = ManagedGemma.shared
         if ManagedGemma.supported {
             record(.gemma, ManagedGemma.model.downloadGB, gemma.installed ? .installed : .notInstalled)
-            if gemma.installing { busy = true }
+            if gemma.installing { downloading.insert(.gemma); busy = true }
             else if let issue = gemma.installStatus { failures.append(issue) }
         }
         if ManagedGemma.supportedArchitecture {
             sizes[.layout] = NewspaperDetector.ppDocLayoutV3.weightsMB
             switch NewspaperLayoutDownload.shared.state {
             case .installed: installed.insert(.layout)
-            case .fetching: busy = true
+            case .fetching: downloading.insert(.layout); busy = true
             case .failed(let why): failures.append(why)
             case .idle: break
             }
-            if case .fetching = NewspaperLayoutDownload.scans.state { busy = true }
+            switch NewspaperLayoutDownload.scans.state {
+            case .fetching: busy = true
+            case .failed(let why): failures.append("Scanned newspaper layout — \(why)")
+            default: break
+            }
         }
         let segmenter = ManagedSpecialist.segmenter
         if segmenter.supported {
@@ -112,11 +118,19 @@ struct LocalAIInventory {
 
     func plan(budgetGB: Double, enabled: Set<LocalAIPlan.Capability>) -> LocalAIPlan {
         LocalAIPlan(budgetMB: Int((min(32, max(0, budgetGB)) * 1000).rounded()),
-                    enabled: enabled, sizes: sizes, installed: installed)
+                    enabled: enabled, sizes: sizes, installed: installed, downloading: downloading)
     }
 
-    func start(_ plan: LocalAIPlan) {
-        guard !busy, !LocalAIStorageStatus.shared.switching, LocalModelStorage.shared.issue == nil else { return }
+    func savedPlan(_ d: UserDefaults = .standard) -> LocalAIPlan {
+        let budget = d.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double ?? 10
+        let omitted = d.string(forKey: DefaultsKeys.localAIOmissions) ?? LocalAIPlan.Capability.alternatives.rawValue
+        let enabled = Set(LocalAIPlan.Capability.allCases).subtracting(
+            omitted.split(separator: ",").compactMap { LocalAIPlan.Capability(rawValue: String($0)) })
+        return plan(budgetGB: budget, enabled: enabled)
+    }
+
+    /// Called synchronously after preflight and a successful save, on the main actor.
+    fileprivate func start(_ plan: LocalAIPlan) {
         for model in plan.downloads where sizes[model] != nil && !installed.contains(model) {
             switch model {
             case .layout: NewspaperLayoutDownload.shared.start()
@@ -126,5 +140,77 @@ struct LocalAIInventory {
             default: if let reader = model.reader { ManagedLocalOCR.shared.download(reader) }
             }
         }
+    }
+}
+
+/// Settings and Setup confirm the same models, location and space checks. Keep
+/// the snapshot until the click, so a different folder or plan needs a new review.
+@MainActor
+struct LocalAIDownload: Equatable {
+    let plan: LocalAIPlan
+    let folder: String?
+
+    init(plan: LocalAIPlan) {
+        self.plan = plan
+        folder = LocalModelStorage.shared.externalPath
+    }
+
+    var destination: String { folder ?? "this Mac’s Application Support folder" }
+
+    var summary: String {
+        plan.downloads.map(\.title).joined(separator: " · ") + "\n"
+            + "About \(Self.size(plan.downloadMB)) of model weights in \(destination). "
+            + softwareNote
+    }
+
+    static func size(_ mb: Int) -> String {
+        mb < 1000 ? "\(mb) MB" : "\((Double(mb) / 1000).formatted(.number.precision(.fractionLength(0...2)))) GB"
+    }
+
+    private var softwareMB: Int {
+        var mb = 0
+        if plan.downloads.contains(where: { $0 != .layout }),
+           !LocalModelSupervisor.runtimeInstalled {
+            mb += Int(ManagedOCRModel.softwareGB * 1000)
+        }
+        if plan.downloads.contains(.layout), NewspaperDetector.ppDocLayoutV3.runtimeDownloadMB > 0 { mb += 433 }
+        return mb
+    }
+
+    var softwareNote: String {
+        let mb = softwareMB
+        return mb == 0 ? "Support software stays on this Mac." : "Allow about \(Self.size(mb)) more on this Mac for shared software."
+    }
+
+    /// No suspension between validation, saving the wizard and dispatching
+    /// to the managers. A failed save must never start background work.
+    func confirm(save: () -> String? = { nil }) -> String? {
+        let storage = LocalAIStorageStatus.shared
+        let fresh = LocalAIInventory()
+        guard !storage.switching, !fresh.busy else {
+            return "Wait for the current model operation to finish, or choose to download later."
+        }
+        guard let root = try? LocalModelStorage.shared.weightsRoot() else {
+            storage.refresh()
+            return LocalModelStorage.Failure.unavailable.localizedDescription
+        }
+        guard self == LocalAIDownload(plan: fresh.savedPlan()) else {
+            return "The available models or folder changed. Review the selection and try again."
+        }
+        let internalDisk = URL.applicationSupportDirectory
+        let location = folder == nil ? internalDisk : root
+        let sharedDisk = LocalModelStorage.sharesRuntimeVolume(location)
+        let support = softwareMB
+        if let free = try? internalDisk.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
+           free / 1_000_000 < support {
+            return "Free up space on this Mac for the shared software."
+        }
+        if let free = try? location.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
+           free / 1_000_000 < plan.downloadMB + (sharedDisk ? support : 0) {
+            return "There isn’t enough space for these models. Reduce the limit or choose another drive."
+        }
+        if let error = save() { return error }
+        fresh.start(plan)
+        return nil
     }
 }

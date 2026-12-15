@@ -182,12 +182,6 @@ final class ManagedSpecialist: ObservableObject {
         installation = Task {
             defer { installation = nil }
             do {
-#if DEBUG
-                if ProcessorUITestConfiguration.standsInManagedDownload {
-                    state = .installing("Downloading \(model.name)…", 0)
-                    try await Task.sleep(for: .seconds(24 * 3600))
-                }
-#endif
                 try await supervisor.install(model) { step in
                     guard case .installing = self.state else { return }
                     self.state = switch step {
@@ -271,12 +265,6 @@ final class ManagedLocalOCR: ObservableObject {
         installations[m] = Task {
             defer { installations[m] = nil }
             do {
-#if DEBUG
-                if ProcessorUITestConfiguration.standsInManagedDownload {
-                    states[m] = .installing("Downloading \(m.model.name)…", 0)
-                    try await Task.sleep(for: .seconds(24 * 3600))
-                }
-#endif
                 try await supervisor.install(m.model) { step in
                     guard case .installing = self.states[m] else { return }
                     self.states[m] = switch step {
@@ -340,6 +328,9 @@ final class ManagedLocalOCR: ObservableObject {
     }
 
     private static func failure(_ error: Error) -> String {
+        if (error as? URLError)?.code == .notConnectedToInternet {
+            return "You’re offline. Reconnect to the internet and try the download again."
+        }
         let reason = switch error as? LocalModelSupervisor.Failure {
         case .runtime, .installer: "The installer could not be prepared."
         case .software: "The reader's software could not be installed."

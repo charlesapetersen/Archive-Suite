@@ -28,12 +28,7 @@ struct SetupReader {
 
     @MainActor func localReader(for answers: CollectionInterviewAnswers) -> ManagedOCRModel? {
         let inventory = LocalAIInventory()
-        let d = UserDefaults.standard
-        let budget = d.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double ?? 10
-        let omitted = d.string(forKey: DefaultsKeys.localAIOmissions) ?? LocalAIPlan.Capability.alternatives.rawValue
-        let enabled = Set(LocalAIPlan.Capability.allCases).subtracting(
-            omitted.split(separator: ",").compactMap { LocalAIPlan.Capability(rawValue: String($0)) })
-        let plan = inventory.plan(budgetGB: budget, enabled: enabled)
+        let plan = inventory.savedPlan()
         return answers.writingProfile.batchReader(in: plan, installed: inventory.installed,
             handwritten: (answers.documentKindShares["handwritten"] ?? 0) > 0)?.reader
     }
@@ -121,7 +116,7 @@ struct SetupReaderChoices: View {
                 } else {
                     Text("Include page reading and allow enough space for a batch reader, or choose another mode.")
                 }
-                Text("Storage changes and confirmed downloads take effect immediately.").font(.callout)
+                Text("Storage choices are saved now. You can download here or when you finish setup.").font(.callout)
                 LocalAISettings(inWizard: true)
             case .subscription:
                 Picker("Subscription", selection: $reader.tool) {

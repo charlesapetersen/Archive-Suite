@@ -29,6 +29,8 @@ struct SettingsAdvisorSheet: View {
 
     @State private var wizard = AdvisorWizard()
     @State private var reader = SetupReader()
+    @State private var downloadLater = false
+    private var localAI = LocalAIObservation()
     @State private var features = SetupFeatures()
     @State private var inventory: MacInventory?
     @State private var fromInput: String?
@@ -261,6 +263,10 @@ struct SettingsAdvisorSheet: View {
     }
 
     private func footer(_ m: SettingsSheetModel?) -> some View {
+        let review = wizard.canFinish && wizard.advancedTab == nil && reader.choice == .higherAccuracyMac
+            ? LocalAIDownload(plan: localAI.inventory.savedPlan()) : nil
+        let pending = review.flatMap { $0.plan.downloads.isEmpty ? nil : $0 }
+        let download = downloadLater ? nil : pending
         let saveByDefault = isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
         return VStack(alignment: .leading, spacing: 7) {
             if applying {
@@ -270,6 +276,20 @@ struct SettingsAdvisorSheet: View {
                       systemImage: "arrow.triangle.2.circlepath")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.advisor.runChanges")
+            }
+            if let pending {
+                Text(pending.plan.downloads.map(\.title).joined(separator: " · "))
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.features.downloadSummary")
+                Text("About \(LocalAIDownload.size(pending.plan.downloadMB)) in \(pending.destination)")
+                    .lineLimit(1).truncationMode(.middle).help(pending.destination)
+                Text(pending.softwareNote).font(.caption)
+                Toggle("Download later in Settings › Models", isOn: $downloadLater)
+                    .toggleStyle(.checkbox).accessibilityIdentifier("ap.features.downloadLater")
+                if downloadLater {
+                    Text("Setup will save your choices without starting these downloads.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             if let inputProblem { Text(inputProblem).foregroundStyle(.red) }
             if let message = problem {
@@ -312,9 +332,13 @@ struct SettingsAdvisorSheet: View {
                             .help("Save the answers and use the proposed settings.")
                             .accessibilityIdentifier("ap.advisor.apply")
                     } else if wizard.canFinish {
-                        Button("Skip features") { finish(skipFeatures: true) }
+                        Button(download == nil ? "Skip features" : "Download & skip features") {
+                            finish(skipFeatures: true, download: download)
+                        }
                             .accessibilityIdentifier("ap.features.skip")
-                        Button("Finish setup") { finish(skipFeatures: false) }
+                        Button(download == nil ? "Finish setup" : "Finish & download") {
+                            finish(skipFeatures: false, download: download)
+                        }
                             .keyboardShortcut(.defaultAction)
                             .accessibilityIdentifier("ap.features.save")
                     } else {
@@ -729,7 +753,11 @@ struct SettingsAdvisorSheet: View {
         draft.choices[stage] = routeID.map(SettingsAdvisor.Choice.route) ?? .appPick
     }
 
-    private func finish(skipFeatures: Bool) {
+    private func finish(skipFeatures: Bool, download: LocalAIDownload?) {
+        if reader.choice == .higherAccuracyMac && localAI.storage.switching {
+            problem = "Wait for the model folder to finish changing, then try again."
+            return
+        }
         let local = reader.choice == .higherAccuracyMac ? reader.localReader(for: draft.answers) : nil
         if reader.choice == .higherAccuracyMac && (local == nil || LocalAIStorageStatus.shared.issue != nil) {
             problem = LocalAIStorageStatus.shared.issue ?? "Go back and allow space for a local reader or choose another mode."
@@ -745,11 +773,19 @@ struct SettingsAdvisorSheet: View {
             final.answers.staysOnMac = choice == .higherAccuracyMac || choice == .fastFree
             final.answers.touch(.staysOnMac)
         }
-        let out = SettingsAdvisor.save(final, to: target, store: store, doc: doc, choices: true)
-        doc = out.doc
-        guard out.ok else { problem = out.problem; return }
-        reader.apply(local: local, features: skipFeatures ? nil : features)
-        onDone(.applied)
+        func save() -> String? {
+            let out = SettingsAdvisor.save(final, to: target, store: store, doc: doc, choices: true)
+            doc = out.doc
+            guard out.ok else { return out.problem ?? "Setup could not be saved." }
+            reader.apply(local: local, features: skipFeatures ? nil : features)
+            return nil
+        }
+        if let download {
+            problem = download.confirm(save: save)
+        } else {
+            problem = save()
+        }
+        if problem == nil { onDone(.applied) }
     }
 
     private func saveAnswers() {
