@@ -20,6 +20,7 @@ struct FileRowView: View {
     /// Live Capture segmentation to show before a job exists (falls back to `job.classification`).
     var presetClassification: DocumentClassification? = nil
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw: String = TaggingMode.automatic.rawValue
+    @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
 
@@ -31,7 +32,8 @@ struct FileRowView: View {
         if c == .documentStart || c == .documentContinuation {
             return SegmentationPlan.resolve(
                 tagging: TaggingMode.fromPreference(taggingModeRaw),
-                approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach
+                approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach,
+                datingEnabled: TaggingMode.datingPreference(savedDatingEnabled, taggingRaw: taggingModeRaw)
             ).reviewShowsDocumentClasses
         }
         return true

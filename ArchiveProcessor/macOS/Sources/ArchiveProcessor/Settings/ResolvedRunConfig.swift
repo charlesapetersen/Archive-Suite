@@ -29,6 +29,12 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
 
     // MARK: Documents and dates
     var taggingMode: TaggingMode
+    /// Nil keeps old snapshots byte-compatible with their resume fingerprints.
+    var savedDatingEnabled: Bool? = nil
+    var datingEnabled: Bool {
+        get { savedDatingEnabled ?? taggingMode.legacyDatingEnabled }
+        set { savedDatingEnabled = newValue }
+    }
     var segmentationApproach: SegmentationApproach = .manual
     var mergeDocuments: Bool
     var tagVocabulary: [String]
@@ -133,9 +139,12 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
                 ?? FileManager.default.homeDirectoryForCurrentUser
         }()
 
-        // Vision alone transcribes. A fresh run that supports local dating opts in separately.
-        let taggingMode: TaggingMode = useAppleVision && !useVisionLLMJudgment
-            ? .none : TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw))
+        let taggingRaw = d.string(forKey: DefaultsKeys.taggingModeRaw)
+        // The session created from defaults has only these configured text routes. Process Files can
+        // additionally use its local image-dating route, which it resolves with the selected output folder.
+        let hasTextModel = provider != .appleVision || useVisionLLMJudgment
+        let taggingMode = hasTextModel ? TaggingMode.fromPreference(taggingRaw) : .none
+        let datingEnabled = hasTextModel && TaggingMode.datingPreference(in: d)
 
         var config = ResolvedRunConfig(
             provider: provider,
@@ -155,6 +164,7 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
             standardImageMB: sizing.standardImageMB,
             ocrWorkerCount: sizing.ocrWorkerCount,
             taggingMode: taggingMode,
+            savedDatingEnabled: datingEnabled,
             segmentationApproach: SegmentationApproach.stored(d),
             mergeDocuments: d.bool(forKey: DefaultsKeys.mergeDocuments),
             tagVocabulary: (d.string(forKey: DefaultsKeys.tagVocabulary) ?? "")

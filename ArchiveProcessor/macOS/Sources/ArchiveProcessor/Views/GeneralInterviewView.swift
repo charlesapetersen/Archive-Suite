@@ -48,8 +48,8 @@ struct SetupReader {
         let previous = SetupFeatures(d)
         applyReader(local: local, defaults: d)
         features?.save(d)
-        guard (features ?? previous).tagging.enablesTagging,
-              choice != nil || !previous.tagging.enablesTagging,
+        guard (features ?? previous).groupsDocuments,
+              choice != nil || !previous.groupsDocuments,
               let mode = choice ?? Self.currentMode() else { return }
         let approach: SegmentationApproach
         switch mode {

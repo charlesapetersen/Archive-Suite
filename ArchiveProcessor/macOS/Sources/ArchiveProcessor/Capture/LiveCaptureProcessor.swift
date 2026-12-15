@@ -1500,8 +1500,8 @@ final class LiveCaptureProcessor: ObservableObject {
         guard clearGeneration == startedGeneration else { return }
         // W46.date-route-other-paths — the dating route replaces the tagging call's date, as in Process Files, on a
         // document the tagging call dated here and whose phone (or Mac card) gives no year. Same B8 cover as above.
-        let routeDating = humanOnly ? nil : unified != nil ? unified?.saved.dating
-            : await liveDating(group: group, segment: segment, results: results, tags: tags, mac: mac, config: config)
+        let routeDating = unified != nil ? unified?.saved.dating
+            : await liveDating(group: group, segment: segment, results: results, mac: mac, config: config)
         guard clearGeneration == startedGeneration else { return }
         var itemFields = humanOnly ? nil : unified?.saved.fields
         if !humanOnly, itemFields == nil {
@@ -1748,7 +1748,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 for: segment, nearbySegments: [], provider: config.textProvider, model: config.textModel,
                 thinkingLevel: nil, apiKey: config.textAPIKey, vocabulary: config.tagVocabulary,
                 gatewayConfig: config.textGateway, localAgent: config.textLocalAgent,
-                dayFirst: DateRoute.dayFirstSetting(liveSettings(config)))
+                dayFirst: DateRoute.dayFirstSetting(liveSettings(config)), datingEnabled: config.datingEnabled)
         }
         return (GeneratedTags(), nil)   // manual mode, no Mac subjects → date/quality only
     }
@@ -1824,14 +1824,12 @@ final class LiveCaptureProcessor: ObservableObject {
             gateway: config.textGateway, localAgent: config.textLocalAgent)
     }
 
-    /// W46.date-route-other-paths — the dating route for a document the tagging call dated here (automatic mode, not
-    /// Mac-tagged, a reply that is not a failure), on the route Process Files follows (`DateRoute.run`): its own text,
-    /// its first page images at their run rotation, and no neighbours, as the Live tagging call sends none. None when
-    /// the phone or the Mac card gives a year, since that wins anyway, or when the document has no text.
-    private func liveDating(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult], tags: GeneratedTags,
+    /// Date a closed document from its own text and first page images. A date supplied on the phone or on
+    /// the Mac card takes precedence. Subjects from the Mac card are handled independently.
+    private func liveDating(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult],
                             mac: MacSegmentTags?, config: SessionProcessingConfig) async -> DateRoute.Decision? {
-        guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
-              !tags.ocrFailed, mac?.historicalDate == nil, (mac?.year ?? group.year) == nil,
+        guard group.type == .document, config.datingEnabled, config.textProvider != .appleVision,
+              mac?.historicalDate == nil, (mac?.year ?? group.year) == nil,
               !segment.combinedText.isEmpty else { return nil }
         let settings = liveSettings(config)
         let datePolicy = DateRoute.policySetting(settings)
@@ -1858,7 +1856,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
         let backend = DateRoute.Backend(provider: config.textProvider, model: config.textModel, apiKey: config.textAPIKey,
                                         gateway: config.textGateway, localAgent: config.textLocalAgent)
-        let dating = mac?.historicalDate == nil && (mac?.year ?? group.year) == nil
+        let dating = config.datingEnabled && mac?.historicalDate == nil && (mac?.year ?? group.year) == nil
             ? DateRoute.Input(text: DateRoute.ownText(segment), near: [], pages: Array(pages.prefix(DateRoute.imagePages)))
             : nil
         var gatewayFields = false
@@ -1872,7 +1870,7 @@ final class LiveCaptureProcessor: ObservableObject {
             UnifiedMetadata.Input(texts: segment.texts, near: [], pages: pages), combinedText: segment.combinedText,
             backend: backend, vocabulary: config.tagVocabulary, dayFirst: datePolicy.dayFirst, datingInput: dating,
             imageEveryDocument: settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false,
-            datePolicy: datePolicy,
+            datePolicy: datePolicy, datingEnabled: config.datingEnabled,
             gatewayItemFields: gatewayFields, names: liveEntityInputs(results: results, config: config),
             localNameEligible: true, proceed: { [weak self] in await self?.isGeneration(generation) ?? false })
     }

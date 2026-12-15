@@ -39,7 +39,8 @@ class TagGenerator: ObservableObject {
         vocabulary: [String] = [],
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
-        dayFirst: Bool = false
+        dayFirst: Bool = false,
+        datingEnabled: Bool = true
     ) async -> (tags: GeneratedTags, failure: String?) {
         if segment.isBox {
             return (Self.markerTags(for: .box), nil)
@@ -55,17 +56,18 @@ class TagGenerator: ObservableObject {
             text: text,
             nearbyTexts: nearbySegments.prefix(3).map { $0.combinedText },
             vocabulary: vocabulary,
-            dayFirst: dayFirst
+            dayFirst: dayFirst,
+            datingEnabled: datingEnabled
         )
 
         do {
             let rawResponse = try await callLLM(prompt: prompt, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey, gatewayConfig: gatewayConfig, localAgent: localAgent)
             guard let tags = TagResponseParser.parse(rawResponse, vocabulary: vocabulary) else {
-                return (GeneratedTags(dateUncertain: true), "the reply was not the tag JSON")
+                return (GeneratedTags(dateUncertain: datingEnabled), "the reply was not the tag JSON")
             }
-            return (tags, nil)
+            return (datingEnabled ? tags : tags.withoutInferredDate, nil)
         } catch {
-            return (GeneratedTags(dateUncertain: true), Self.failureReason(error))
+            return (GeneratedTags(dateUncertain: datingEnabled), Self.failureReason(error))
         }
     }
 
@@ -96,5 +98,18 @@ class TagGenerator: ObservableObject {
         let text = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         return line.isEmpty ? String(describing: error) : String(line.prefix(120))
+    }
+}
+
+
+extension GeneratedTags {
+    var withoutInferredDate: GeneratedTags {
+        var copy = self
+        copy.year = nil
+        copy.month = nil
+        copy.day = nil
+        copy.historicalDate = nil
+        copy.dateUncertain = false
+        return copy
     }
 }

@@ -69,6 +69,21 @@ final class UnifiedMetadataTests: XCTestCase {
         XCTAssertFalse(dayFirst.contains("month before day (MM/DD/YYYY)"))
     }
 
+    func testSubjectsOnlyPromptsOmitDocumentDating() {
+        let text = "Typed letter"
+        let unified = UnifiedMetadata.prompt(text: text, near: [], dayFirst: true, datingEnabled: false)
+        let local = TaggingPrompt.make(text: text, nearbyTexts: ["Other text"], dayFirst: false, datingEnabled: false)
+        for prompt in [unified, local] {
+            XCTAssertTrue(prompt.contains(text))
+            XCTAssertTrue(prompt.contains("subject_tags"))
+            XCTAssertFalse(prompt.contains("date_uncertain"))
+            XCTAssertFalse(prompt.contains("this collection reads"))
+        }
+        XCTAssertFalse(unified.contains(#""date":"#))
+        XCTAssertFalse(local.contains(#""year":"#))
+        XCTAssertFalse(local.contains("Other text"))
+    }
+
     func testMalformedRepliesAndUnknownKind() throws {
         XCTAssertNil(UnifiedMetadata.parse(nil))
         XCTAssertNil(UnifiedMetadata.parse("sorry"))

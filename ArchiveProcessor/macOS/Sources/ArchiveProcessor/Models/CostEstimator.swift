@@ -214,7 +214,8 @@ struct CostEstimator {
         /// The run tags through the one metadata call (`UnifiedMetadata.applies`: not a model on this Mac).
         oneMetadataCall: Bool = false,
         /// Auto Date fills the user's date cards through the standalone dating route.
-        autoDateOnly: Bool = false
+        autoDateOnly: Bool = false,
+        datingEnabled: Bool = true
     ) -> CostEstimate {
         // Apple Vision is an in-process macOS framework. It never calls a provider and the V1 backend
         // exposes only transcription / source-tag copying, so every estimated dollar component is $0.
@@ -283,12 +284,14 @@ struct CostEstimator {
             }
             if measuredRoute {
                 let imageShare = dateImageEveryDocument ? 1.0 : dateImageShare
-                datingCost = estimatedSegments * imageShare * gatewayDateImageCallCost
-                if !usesUnifiedCall {
-                    datingCost += estimatedSegments * gatewayDateTraceCallCost
-                    if !autoDateOnly, readsCatalogueFacts { itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost }
+                if datingEnabled {
+                    datingCost = estimatedSegments * imageShare * gatewayDateImageCallCost
+                    if !usesUnifiedCall { datingCost += estimatedSegments * gatewayDateTraceCallCost }
                 }
-            } else if !usesUnifiedCall {
+                if !usesUnifiedCall, !autoDateOnly, readsCatalogueFacts {
+                    itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost
+                }
+            } else if !usesUnifiedCall && datingEnabled {
                 datingCost = estimatedSegments * (estimatedDateTraceInputTokens * textRates.input
                     + estimatedDateTraceOutputTokens * textRates.output) / 1_000_000
             }

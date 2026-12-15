@@ -21,6 +21,7 @@ extension OCRProcessor {
         let runConfig = plan.runConfig
         let mode = lateRunOutputSettings(for: runConfig).taggingMode
         let tagging = plan.enableTagging && !passSourceTags
+        let dating = !passSourceTags && runConfig.datingEnabled && (runConfig.savedDatingEnabled != nil || tagging)
         let preOCRed = plan.origin == .preOCRed
         func stop() -> Bool { cleanupTempFiles(); return false }
 
@@ -28,9 +29,9 @@ extension OCRProcessor {
         let migration = catalogueRun?.migration
         let preGrouped = migration != nil || (plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty)
         let combinedWindow = tagging && (mode == .autoDate || mode == .human)
-            && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
+            && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped, datingEnabled: dating) != nil
         let reviewPerPage = (segPlan == .perPageReview || segPlan == .noTagging)
-            && (tagging || plan.enableCollectionSegmentation)
+            && (tagging || dating || plan.enableCollectionSegmentation)
             && (plan.reviewWholeRun || segPlan == .noTagging)
         // When rotation and page review are adjacent, keep the rotation draft editable across the stage
         // boundary. A paid batch may already have PDFs on disk, so it keeps the standalone pass.
@@ -162,7 +163,7 @@ extension OCRProcessor {
             // Manual modes: the combined segment+tag window owns rotation, box/folder, and segmentation, so
             // skip the separate review here (it rebuilds segments itself).
         } else if !reviewsThroughCollection && !reviewsHeldPagesThroughAutomatic
-                    && (tagging || plan.enableCollectionSegmentation) {
+                    && (tagging || dating || plan.enableCollectionSegmentation) {
             if plan.reviewWholeRun || segPlan == .noTagging {
                 if !reviewRotationAndSegments {
                     await showFullSegmentationReview(files: files, runConfig: runConfig)
@@ -230,7 +231,7 @@ extension OCRProcessor {
                     reviewCollections: collectionsFollowAutomaticReview ? reviewAutomaticNames : nil
                 ) else { return stop() }
             case .autoDate, .human:
-                if let autoDate = segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) {
+                if let autoDate = segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped, datingEnabled: dating) {
                     let reviewNames: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)?
                         = collectionsFollowSegmentTag ? reviewSegmentTagNames : nil
                     let accepted = await performManualSegmentAndTag(
@@ -255,6 +256,10 @@ extension OCRProcessor {
                 break
             }
             guard !Task.isCancelled else { return stop() }
+        } else if dating && !tagging {
+            await performTaggingPhase(provider: plan.text.provider, model: plan.text.model, apiKey: plan.text.apiKey,
+                                      outputDirectory: plan.outputDirectory, runConfig: runConfig,
+                                      datesOnly: true, preserveExistingTags: preOCRed)
         } else if passSourceTags && preOCRed {
             copySourceTagsFromInputPDFs(files)
         }
@@ -279,7 +284,7 @@ extension OCRProcessor {
                     runConfig: runConfig)
             }
             applyBoxFolderLabelTags(enableTagging: plan.enableTagging, runConfig: runConfig)
-            if tagging && !Task.isCancelled { applyChosenCollectionDateOrder(runConfig: runConfig) }
+            if (tagging || dating) && !Task.isCancelled { applyChosenCollectionDateOrder(runConfig: runConfig) }
         }
 
         // An input PDF keeps its own pages, text layer and images: none of the generated-output writes below apply.

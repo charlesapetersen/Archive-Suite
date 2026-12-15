@@ -18,6 +18,7 @@ struct SettingsSearchDestination: Hashable {
     static let scope = Self(.processing, "Collection and project settings", "scope general defaults editing inherited override")
     static let reading = Self(.processing, "Reader", "OCR Apple Vision handwriting page languages cloud text-only judgment")
     static let tagging = Self(.processing, "Documents and tagging", "segmentation document breaks merge collection ID box labels item fields")
+    static let dating = Self(.processing, "Dating", "automatic document date suggestions")
     static let dates = Self(.processing, "Dates and names", "numeric day month date order US International stamp image dates")
     static let spending = Self(.processing, "Privacy and spending", "exclude training spending limit month batch pricing discount")
 
@@ -63,7 +64,7 @@ struct SettingsSearchDestination: Hashable {
     static let restoreAdvanced = Self(.advanced, "Restore Advanced Tuning Defaults", "reset all advanced settings")
 
     private static let all: [Self] = [
-        keepPages, setup, presets, scope, reading, tagging, dates, spending,
+        keepPages, setup, presets, scope, reading, tagging, dating, dates, spending,
         appearance, preservation, pdf, printedNavigation, orientation, filing, capture, captureLabels, relay,
         models, readers,
     ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [

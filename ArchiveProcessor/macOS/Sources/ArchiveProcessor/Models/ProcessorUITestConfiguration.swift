@@ -478,7 +478,7 @@ enum ProcessorUITestConfiguration {
             for key in [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway,
                         DefaultsKeys.overrideBreakConnection, DefaultsKeys.segmentationChatGPTRoute,
                         DefaultsKeys.outputImageFile, DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions,
-                        DefaultsKeys.selectedProvider, DefaultsKeys.gatewayManagedModel, DefaultsKeys.taggingModeRaw,
+                        DefaultsKeys.selectedProvider, DefaultsKeys.gatewayManagedModel, DefaultsKeys.taggingModeRaw, DefaultsKeys.datingEnabled,
                         DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPostCorrection,
                         DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.reviewRotation, DefaultsKeys.rotationModeRaw] {
                 defaults.removeObject(forKey: key)

@@ -122,7 +122,8 @@ extension OCRProcessor {
     /// Who segments a run that tags in `tagging` (the run's late output settings) with this config's approach.
     func segmentationPlan(tagging: TaggingMode, runConfig: SessionProcessingConfig?) -> SegmentationPlan {
         SegmentationPlan.resolve(tagging: tagging,
-                                 approach: runConfig?.segmentationApproach ?? SegmentationApproach.stored())
+                                 approach: runConfig?.segmentationApproach ?? SegmentationApproach.stored(),
+                                 datingEnabled: runConfig?.datingEnabled)
     }
 
     /// The pages the windows cover: every file not removed, in run order, with its confirmed label kind.

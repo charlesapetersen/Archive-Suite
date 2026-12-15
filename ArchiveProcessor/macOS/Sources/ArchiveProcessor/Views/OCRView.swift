@@ -25,6 +25,8 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation: Bool = false
     @AppStorage(DefaultsKeys.confirmCollectionIDs) private var confirmCollectionIDs: Bool = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw: String = TaggingMode.automatic.rawValue
+    @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
+    private var datingEnabled: Bool { TaggingMode.datingPreference(savedDatingEnabled, taggingRaw: taggingModeRaw) }
     private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
@@ -42,7 +44,8 @@ struct OCRView: View {
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: isMigrationIntake ? .none : taggingMode,
                                  approach: visionLocalAutoDate ? .manual
-                                     : SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach)
+                                     : SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach,
+                                 datingEnabled: !isMigrationIntake && datingEnabled)
     }
     /// Which keys / `claude` the segmentation approaches can use; read on appear and on a key change, never
     /// while rendering.
@@ -59,7 +62,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.ocrWorkerCount) private var ocrWorkerCount: Int = 4
     /// Derived for compatibility with existing pipeline flags.
     private var enableTagging: Bool { taggingMode.enablesTagging }
-    private var classifyPreOCRedInput: Bool { enableTagging || enableCollectionSegmentation }
+    private var classifyPreOCRedInput: Bool { enableTagging || datingEnabled || enableCollectionSegmentation }
     private var hasCaptureGrouping: Bool { captureBoundaries.count == droppedFiles.count && !droppedFiles.isEmpty }
 
     private var windowSegmentationSpec: ApproachSpec? {
@@ -348,12 +351,12 @@ struct OCRView: View {
         pageKindsActive ? pageKinds.plan(droppedFiles, guidance: .bundled, runDefault: pageKindRunDefault) : .empty
     }
     private var visionLocalAutoDate: Bool {
-        useAppleVision && !visionUseLLMJudgment && !preOCRedInput && taggingMode == .autoDate
+        useAppleVision && !visionUseLLMJudgment && !preOCRedInput && datingEnabled && !taggingMode.llmTags
             && DateRoute.localImageEnabled(settingsStore.resolver(at: outputDirectory).resolve(.dateLocalImage).value)
     }
 
     private var visionWorkflowIsSupported: Bool {
-        !visionTaggingUnavailable && !visionCollectionIDUnavailable
+        !visionTaggingUnavailable && !visionDatingUnavailable && !visionCollectionIDUnavailable
     }
     /// Folder-tree inputs already have a filing destination. Check only files that could use Collection ID
     /// so that a mixed selection can still flag loose images, while rebuilt multi-page PDFs are ignored.
@@ -369,19 +372,21 @@ struct OCRView: View {
     /// The Tagging mode is one transcription-only Apple Vision cannot run, so the Tagging box says so instead of
     /// describing what the mode would do (W40.fix-processor-settings-backend-mismatch).
     private var visionTaggingUnavailable: Bool {
-        !isMigrationIntake && useAppleVision && !visionUseLLMJudgment && !visionLocalAutoDate
-            && taggingMode != .none
+        !isMigrationIntake && !isPDFOnlyReOCR && useAppleVision && !visionUseLLMJudgment && taggingMode.llmTags
     }
+
+    private var visionDatingUnavailable: Bool {
+        !isMigrationIntake && !isPDFOnlyReOCR && useAppleVision && !visionUseLLMJudgment
+            && datingEnabled && !visionLocalAutoDate
+    }
+
     private var taggingSummary: String {
         if isMigrationIntake { return "Uses the metadata already approved in Migration Kit." }
-        if isPDFOnlyReOCR { return "Not applied to a multi-page PDF. Processing rebuilds it as one file." }
-        if visionTaggingUnavailable {
-            return "Apple Vision only transcribes. In Settings › Processing, choose No tagging or turn on the text-only model."
-        }
-        if visionLocalAutoDate {
-            return "This Mac suggests dates. Confirm the document boundaries and enter subjects yourself."
-        }
-        if hasMixedReOCR { return "Applies to images only. Multi-page PDFs are rebuilt without tags." }
+        if isPDFOnlyReOCR { return "Processing rebuilds a multi-page PDF as one file and keeps its metadata." }
+
+        if visionTaggingUnavailable { return "Automatic subject tags need a text model." }
+        if visionDatingUnavailable { return "Dating needs a text model for these files." }
+        if hasMixedReOCR { return "Dating and subject tagging apply to images and single-page PDFs in this run." }
         return taggingMode.detail
     }
 
@@ -472,7 +477,7 @@ struct OCRView: View {
         return CostEstimator.estimate(
             fileCount: imageFileCount,
             model: model,
-            enableTagging: !isMigrationIntake && taggingMode.llmTags,
+            enableTagging: !isMigrationIntake && (taggingMode.llmTags || datingEnabled),
             enableCollectionSegmentation: !isMigrationIntake && enableCollectionSegmentation,
             preOCRedInput: preOCRedInput,
             sendPreviousImage: sendPreviousImage && segmentationPlan.usesPerPageClassifier,
@@ -490,7 +495,7 @@ struct OCRView: View {
             readsCatalogueFacts: !preOCRedInput,
             namesCallShare: namesCallShare,
             oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? currentGatewayConfig : nil),
-            autoDateOnly: taggingMode == .autoDate
+            autoDateOnly: datingEnabled && !taggingMode.llmTags, datingEnabled: datingEnabled
         ).addingOCR(readersDelta)
     }
 
@@ -552,7 +557,7 @@ struct OCRView: View {
         return TimeEstimator.estimate(
             fileCount: imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount),
             model: model, rotationMode: rotationMode,
-            sequentialOCR: false, enableTagging: !isMigrationIntake && imageFileCount > 0 && taggingMode.llmTags
+            sequentialOCR: false, enableTagging: !isMigrationIntake && imageFileCount > 0 && (taggingMode.llmTags || datingEnabled)
                 && (!useAppleVision || usesVisionJudgmentForRun),
             enableCollectionSegmentation: !isMigrationIntake && imageFileCount > 0 && enableCollectionSegmentation
                 && (!useAppleVision || usesVisionJudgmentForRun),
@@ -1041,7 +1046,15 @@ struct OCRView: View {
                                     .accessibilityIdentifier("ap.ocr.openSettings")
                             }
                         }
-                        if isPDFOnlyReOCR || visionTaggingUnavailable || visionLocalAutoDate || hasMixedReOCR {
+                        if !isPDFOnlyReOCR && !isMigrationIntake {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("Dating:").font(.caption)
+                                Text(datingEnabled ? "On" : "Off")
+                                    .font(.callout.weight(.medium))
+                                    .accessibilityIdentifier("ap.ocr.dating")
+                            }
+                        }
+                        if isPDFOnlyReOCR || hasMixedReOCR || visionTaggingUnavailable || visionDatingUnavailable {
                             Text(taggingSummary)
                                 .font(.caption2).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1162,7 +1175,7 @@ struct OCRView: View {
                              ? (visionUseLLMJudgment
                                 ? "Vision transcribes locally. The selected LLM receives text only for judgement — never page images."
                                 : visionLocalAutoDate
-                                  ? "Apple Vision and Auto Date run on this Mac without an API key."
+                                  ? "Transcription and dating run on this Mac without an API key."
                                   : "Apple Vision transcribes locally with no API key or network request.")
                              : "Apple Vision can transcribe without an API key. See the message by Start to continue.")
                             .font(.caption2)
@@ -1177,7 +1190,7 @@ struct OCRView: View {
                             }
                             if taggingMode == .automatic {
                                 HStack {
-                                    Text("Tags / dates:").foregroundStyle(.primary)
+                                    Text("Subject tags:").foregroundStyle(.primary)
                                     Spacer()
                                     Text(est.taggingFormatted)
                                 }
@@ -1313,7 +1326,7 @@ struct OCRView: View {
                                         Text(est.ocrFormatted)
                                     }
                                 }
-                                if preOCRedInput && (enableTagging || enableCollectionSegmentation) {
+                                if preOCRedInput && classifyPreOCRedInput {
                                     HStack {
                                         Text("Classification (text-only):")
                                         Spacer()
@@ -1376,7 +1389,7 @@ struct OCRView: View {
                                 .accessibilityIdentifier("ap.ocr.cascadeCost")
                         }
                         if let t = timeEstimate {
-                            Text("Processing time only: OCR \(t.ocrFormatted)\(t.rotationSeconds > 0 ? " · rotation \(t.rotationFormatted)" : "")\(taggingMode.llmTags ? " · tagging \(t.taggingFormatted)" : "").")
+                            Text("Processing time only: OCR \(t.ocrFormatted)\(t.rotationSeconds > 0 ? " · rotation \(t.rotationFormatted)" : "")\((taggingMode.llmTags || datingEnabled) ? " · metadata \(t.taggingFormatted)" : "").")
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
                         Text(useGateway ? "Estimates based on user-provided pricing. Actual gateway costs may differ." : "Estimates calibrated from actual API usage with archival photos.")
@@ -1406,8 +1419,12 @@ struct OCRView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.ocr.startBlockedReason")
                 if !droppedFiles.isEmpty, visionTaggingUnavailable {
-                    Button("Use No tagging") { taggingModeRaw = TaggingMode.none.rawValue }
+                    Button("Use No tagging") { TaggingMode.setPreference(.none) }
                         .accessibilityIdentifier("ap.ocr.useNoTagging")
+                }
+                if visionDatingUnavailable {
+                    Button("Turn Off Dating") { savedDatingEnabled = false }
+                        .accessibilityIdentifier("ap.ocr.turnOffDating")
                 }
                 if visionCollectionIDUnavailable {
                     Button("Turn Off Collection ID") { enableCollectionSegmentation = false }
@@ -1502,8 +1519,9 @@ struct OCRView: View {
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
         if let error = migrationPreview.error, !preOCRedInput { return error }
         if !isMigrationIntake && !visionWorkflowIsSupported {
-            if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
-            return "Apple Vision can read these pages on this Mac, but the current tagging choice needs more setup."
+            if visionTaggingUnavailable { return "Automatic subject tags need a text model. Choose one in Settings › Processing." }
+            if visionDatingUnavailable { return "Dating needs a text model for these files. Choose one in Settings › Processing." }
+            return "Identifying collections needs a text model."
         }
         if unavailableOpenRouterSelection != nil {
             return "Choose an available OpenRouter model in Settings › Processing before starting."
@@ -2786,6 +2804,7 @@ struct OCRView: View {
                 outputDirectory: outDir,
                 batchMode: useBatch,
                 enableTagging: enableTagging,
+                datingEnabled: datingEnabled,
                 enableCollectionSegmentation: useAppleVision && !visionUseLLMJudgment ? false : enableCollectionSegmentation,
                 confirmCollectionIDs: (!useAppleVision || visionUseLLMJudgment) && confirmCollectionIDs && enableCollectionSegmentation,
                 reviewDocumentSegmentation: (!useAppleVision || visionUseLLMJudgment) && reviewDocumentSegmentation && enableCollectionSegmentation,

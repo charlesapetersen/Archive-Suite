@@ -63,12 +63,13 @@ extension UnifiedMetadata {
     static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
                        dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
                        datePolicy: ArchiveDatePolicy = ArchiveDatePolicy(),
+                       datingEnabled: Bool = true,
                        gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?, localNameEligible: Bool,
                        proceed: @Sendable () async -> Bool = { true }) async
         -> (saved: SavedSegmentTags, failure: String?, usedTextFallback: Bool) {
         let answer = await DateRoute.$datePolicy.withValue(datePolicy) {
             await DateRoute.$dayFirst.withValue(dayFirst) {
-                await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
+                await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary, datingEnabled: datingEnabled)
             }
         }
         let reply = parse(answer.raw)
@@ -78,11 +79,12 @@ extension UnifiedMetadata {
             answer.failure
         }
         let usedTextFallback = reply != nil && answer.imageFailure != nil
-        let tags = DateRoute.$datePolicy.withValue(datePolicy) {
+        let parsedTags = DateRoute.$datePolicy.withValue(datePolicy) {
             reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
         }
+        let tags = datingEnabled ? parsedTags : parsedTags.withoutInferredDate
         var dating: DateRoute.Decision? = nil
-        if let datingInput, !Task.isCancelled, await proceed() {
+        if datingEnabled, let datingInput, !Task.isCancelled, await proceed() {
             // An unanswered call reads as an unparsed trace: the rule's explicit year stands (08-dating.md, "Fallback").
             let (reading, sent) = DateRoute.$datePolicy.withValue(datePolicy) {
                 DateRoute.$dayFirst.withValue(dayFirst) {
@@ -129,8 +131,10 @@ extension UnifiedMetadata {
 
     /// The measured request requires every selected page image. If encoding or the request fails, the backend's
     /// own model reads the text and the image failure is reported.
-    static func ask(_ input: Input, backend: DateRoute.Backend, dayFirst: Bool, vocabulary: [String]) async -> Answer {
-        let prompt = prompt(text: input.text, near: input.near, dayFirst: dayFirst, vocabulary: vocabulary)
+    static func ask(_ input: Input, backend: DateRoute.Backend, dayFirst: Bool, vocabulary: [String],
+                    datingEnabled: Bool = true) async -> Answer {
+        let prompt = prompt(text: input.text, near: input.near, dayFirst: dayFirst, vocabulary: vocabulary,
+                            datingEnabled: datingEnabled)
         var imageFailure: String?
         if backend.measured, let gateway = backend.gateway {
             let selected = ItemFieldExtractor.capped(input.pages)

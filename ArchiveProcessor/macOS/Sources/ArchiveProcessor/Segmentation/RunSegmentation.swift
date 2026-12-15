@@ -24,14 +24,18 @@ enum SegmentationPlan: Equatable, Sendable {
     /// whole run in the review sheet.
     case windows(SegmentationApproach)
 
-    static func resolve(tagging: TaggingMode, approach: SegmentationApproach) -> SegmentationPlan {
+    static func resolve(tagging: TaggingMode, approach: SegmentationApproach,
+                        datingEnabled: Bool? = nil) -> SegmentationPlan {
+        let dates = datingEnabled ?? tagging.legacyDatingEnabled
         switch tagging {
-        case .none, .copySource:
+        case .copySource:
             return .noTagging
-        case .automatic:
+        case .none where !dates:
+            return .noTagging
+        case .none, .automatic:
             return approach.proposesBoundaries ? .windows(approach) : .perPageReview
         case .autoDate, .human:
-            return approach.proposesBoundaries ? .windows(approach) : .manualWindow(autoDate: tagging == .autoDate)
+            return approach.proposesBoundaries ? .windows(approach) : .manualWindow(autoDate: dates)
         }
     }
 
@@ -39,8 +43,9 @@ enum SegmentationPlan: Equatable, Sendable {
     /// the run is already segmented and goes to the per-document tagging sheet. Live Capture's pre-grouped runs
     /// keep what they always did whatever the approach: `human` in the combined window, `autoDate` on the
     /// phone's groups as they are.
-    func combinedWindow(tagging: TaggingMode, preGrouped: Bool) -> Bool? {
-        if preGrouped { return tagging == .human ? false : nil }
+    func combinedWindow(tagging: TaggingMode, preGrouped: Bool, datingEnabled: Bool? = nil) -> Bool? {
+        let dates = datingEnabled ?? tagging.legacyDatingEnabled
+        if preGrouped { return tagging.isManual && !dates ? false : nil }
         if case .manualWindow(let autoDate) = self { return autoDate }
         return nil
     }

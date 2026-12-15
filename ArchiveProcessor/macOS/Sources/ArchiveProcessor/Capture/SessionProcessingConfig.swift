@@ -35,13 +35,14 @@ struct SessionProcessingConfig: Sendable {
          visionSettings: VisionOCRSettings = .default, cascade: OCRCascade = .off, pageReaders: PageReaderPlan = .empty,
          institutionalComputeImport: InstitutionalComputeImport? = nil, visionTextLLM: LLMTextConfiguration? = nil,
          segmentationApproach: SegmentationApproach = .manual, dateLocalImage: Bool = false, macItemFields: Bool = true,
-         keepPreservationCopies: Bool = true) {
+         keepPreservationCopies: Bool = true, datingEnabled: Bool? = nil) {
         self.init(
             config: ResolvedRunConfig(
                 provider: provider, model: model, thinkingLevel: thinkingLevel, gateway: gateway,
                 localAgent: localAgent, visionSettings: visionSettings, cascade: cascade,
                 customOCRPrompt: customOCRPrompt, imageScale: imageScale, standardImageMB: standardImageMB,
-                ocrWorkerCount: ocrWorkerCount, taggingMode: taggingMode, segmentationApproach: segmentationApproach,
+                ocrWorkerCount: ocrWorkerCount, taggingMode: taggingMode, savedDatingEnabled: datingEnabled,
+                segmentationApproach: segmentationApproach,
                 mergeDocuments: mergeDocuments, tagVocabulary: tagVocabulary, dateLocalImage: dateLocalImage,
                 macItemFields: macItemFields, outputDirectory: outputDirectory, rotationMode: rotationMode,
                 outputImageFile: outputImageFile, pdfImageMB: pdfImageMB,
@@ -333,6 +334,6 @@ struct SessionProcessingConfig: Sendable {
     /// then the tagging mode. W40.fix-processor-live-settings-per-run: it used to name the provider even on
     /// the gateway route and omit the Local Agent, so a stale snapshot was not visible.
     var summary: String {
-        "\(retryBackendDescription) · \(config.taggingMode.displayName)"
+        "\(retryBackendDescription) · \(config.taggingMode.subjectMode.displayName) · Dating \(config.datingEnabled ? "on" : "off")"
     }
 }

@@ -93,18 +93,40 @@ enum DocumentClassification: String, Codable {
 enum TaggingMode: String, CaseIterable, Identifiable, Codable {
     case none              // No tagging
     case copySource        // Retained for saved runs that copied Finder tags
-    case automatic         // LLM generates all tags (date + subjects) — the original behavior
-    case autoDate          // LLM fills each date; the user enters subject tags
-    case human             // The user enters date + subject tags entirely
+    case automatic         // AI suggests subject tags
+    case autoDate          // Retained for preferences and runs saved before Dating was separate
+    case human             // The user enters subject tags
 
     var id: String { rawValue }
 
-    static var settingsChoices: [Self] { allCases.filter { $0 != .copySource } }
+    static var settingsChoices: [Self] { [.none, .automatic, .human] }
 
     /// A retired preference skips tagging on new runs. Saved run records decode their own mode.
     static func fromPreference(_ rawValue: String?) -> Self {
         let mode = rawValue.flatMap(Self.init(rawValue:)) ?? .automatic
-        return mode == .copySource ? .none : mode
+        return mode == .copySource ? .none : mode.subjectMode
+    }
+
+    var subjectMode: Self { self == .autoDate ? .human : self }
+    var legacyDatingEnabled: Bool { self == .automatic || self == .autoDate }
+
+    static func datingPreference(_ saved: Bool?, taggingRaw: String?) -> Bool {
+        saved ?? (taggingRaw.flatMap(Self.init(rawValue:)) ?? .automatic).legacyDatingEnabled
+    }
+
+    static func datingPreference(in defaults: UserDefaults) -> Bool {
+        let saved = defaults.object(forKey: DefaultsKeys.datingEnabled).map { _ in
+            defaults.bool(forKey: DefaultsKeys.datingEnabled)
+        }
+        return datingPreference(saved, taggingRaw: defaults.string(forKey: DefaultsKeys.taggingModeRaw))
+    }
+
+    /// Persist the inferred legacy choice before changing the old key that supplied it.
+    static func setPreference(_ mode: Self, in defaults: UserDefaults = .standard) {
+        if defaults.object(forKey: DefaultsKeys.datingEnabled) == nil {
+            defaults.set(datingPreference(in: defaults), forKey: DefaultsKeys.datingEnabled)
+        }
+        defaults.set(mode.subjectMode.rawValue, forKey: DefaultsKeys.taggingModeRaw)
     }
 
     var displayName: String {
@@ -119,11 +141,11 @@ enum TaggingMode: String, CaseIterable, Identifiable, Codable {
 
     var detail: String {
         switch self {
-        case .none: return "Skip tagging entirely."
+        case .none: return "Skip subject tags."
         case .copySource: return "Read macOS Finder tags from each source image and apply them to the output PDF. No LLM tagging."
-        case .automatic: return "The model generates date and subject tags for every document."
+        case .automatic: return "AI suggests subject tags for each document."
         case .autoDate: return "The model fills in each document's date; you enter its subject tags."
-        case .human: return "You enter the date and subject tags for every document."
+        case .human: return "Enter subject tags for each document."
         }
     }
 
@@ -137,9 +159,8 @@ enum TaggingMode: String, CaseIterable, Identifiable, Codable {
     /// Whether the user manually tags each segment (any mode with a manual tagging UI).
     var isManual: Bool { self == .autoDate || self == .human }
 
-    /// Whether the LLM makes per-segment tagging/date calls (drives the tagging cost/time estimate).
-    /// Excludes `.human` (user enters everything), `.copySource`, and `.none` (no LLM tagging calls).
-    var llmTags: Bool { self == .automatic || self == .autoDate }
+    /// Whether the model suggests subject tags.
+    var llmTags: Bool { self == .automatic }
 }
 
 // MARK: - Rotation Mode

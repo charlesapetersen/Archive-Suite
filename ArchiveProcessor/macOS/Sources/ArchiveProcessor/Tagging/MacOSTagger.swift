@@ -58,10 +58,18 @@ struct MacOSTagger {
         _ tags: [String],
         to url: URL,
         stampUnread isStamping: Bool,
-        preservingCopiedTags: Bool = false
+        preservingCopiedTags: Bool = false,
+        addingDateSuggestion: Bool = false
     ) throws -> TagWriteResult {
 
         let result = try CoordinatedTagWriter.write(url) { current, label in
+            if addingDateSuggestion {
+                let existing = DocumentTags.parse(raw: current, labelNumber: nil)
+                guard existing.ownDate == nil else { return nil }
+                let additions = tags.filter { !current.contains($0) }
+                guard !additions.isEmpty else { return nil }
+                return (current + additions, label)
+            }
             // Copy-source mode (stampUnread == false): pass the source tag names through verbatim.
             if !isStamping {
                 let verbatim = tags.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }

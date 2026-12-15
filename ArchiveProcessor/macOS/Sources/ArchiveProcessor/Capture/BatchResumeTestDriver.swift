@@ -683,6 +683,22 @@ enum BatchResumeTestDriver {
               && loadedLifecycle?.completedOutputPaths?["0"] == out0.path)
         check("round-tripped paid-batch lifecycle passes full evolving-state validation",
               loadedLifecycle.map { OCRProcessor.pendingBatchIsSelfConsistent($0) } ?? false)
+        var datingBatch = OCRProcessor.PendingBatch(
+            batchId: "batches/date-only", provider: .gemini, model: lifecycleBatch.model, thinkingLevel: nil,
+            fileURLs: files, outputDirectory: outDir, enableTagging: false, sendPreviousImage: false,
+            submittedAt: Date(), taggingMode: .none,
+            runFingerprint: OCRProcessor.runFingerprint(files: files, outputDirectory: outDir,
+                taggingMode: TaggingMode.none, enableTagging: false, batchMode: true, preserveInputOrder: true),
+            lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion)
+        datingBatch.savedDatingEnabled = true
+        datingBatch.segmentationApproach = .gemini
+        let datingURL = tmp.appendingPathComponent("pending_date_only.json")
+        let savedDating = OCRProcessor._testWritePendingBatch(datingBatch, to: datingURL)
+        let loadedDating = OCRProcessor._testReadPendingBatch(from: datingURL)
+        check("a date-only batch journals its choice, keeps progress and restores the window route",
+              savedDating != nil && loadedDating?.datingEnabled == true && loadedDating?.usesWindowSegmentation == true
+                  && loadedDating?.keepsPostOCRProgress == true && loadedDating?.taggingMode == TaggingMode.none
+                  && (loadedDating.map { OCRProcessor.pendingBatchIsSelfConsistent($0) } ?? false))
         var mixedBatch = lifecycleBatch
         mixedBatch.mixedPDFOutcomes = [pdfOutcome]
         let mixedBatchURL = tmp.appendingPathComponent("pending_batch_mixed.json")

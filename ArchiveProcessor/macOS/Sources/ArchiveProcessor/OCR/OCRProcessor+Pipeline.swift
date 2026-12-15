@@ -99,6 +99,7 @@ extension OCRProcessor {
         let reviewDocumentSegmentation: Bool
         let customPrompt: String?
         let taggingMode: TaggingMode
+        let savedDatingEnabled: Bool?
         let fingerprintVersion: Int?
         let runFingerprint: String?
         let exportOriginals: Bool?
@@ -144,6 +145,7 @@ extension OCRProcessor {
             reviewDocumentSegmentation = batch.reviewDocumentSegmentation
             customPrompt = batch.customPrompt
             taggingMode = batch.taggingMode
+            savedDatingEnabled = batch.savedDatingEnabled
             fingerprintVersion = batch.fingerprintVersion
             runFingerprint = batch.runFingerprint
             exportOriginals = batch.exportOriginals
@@ -256,7 +258,7 @@ extension OCRProcessor {
         // never resume halfway configured and quietly fall back to sending an image through another
         // backend; the only permitted fallback is no hybrid at all.
         if config.dateLocalImage {
-            guard config.taggingMode == .autoDate, config.segmentationApproach == .manual,
+            guard config.config.datingEnabled, !config.taggingMode.llmTags, config.segmentationApproach == .manual,
                   config.visionText == nil, !hasGateway, !config.postCorrection else { return false }
         }
         if let text = config.visionText {
@@ -292,6 +294,7 @@ extension OCRProcessor {
             // Without a run's own config there is no text model or local date pass to record.
             read.visionText = nil
             read.dateLocalImage = false
+            read.savedDatingEnabled = nil
             return read
         }()
         config.taggingMode = taggingMode
@@ -349,6 +352,7 @@ extension OCRProcessor {
                 KeychainHelper.load(account: $0.provider.rawValue) ?? ""
             } ?? ""
         } else {
+            runConfig.datingEnabled = pending.enableTagging && runConfig.datingEnabled
             runConfig.imageScale = Self.liveImageScaleFraction(defaults)
             if let exportOriginals = pending.exportOriginals {
                 runConfig.outputImageFile = exportOriginals
@@ -370,6 +374,7 @@ extension OCRProcessor {
         runConfig.thinkingLevel = pending.thinkingLevel ?? .low
         runConfig.apiKey = apiKey
         runConfig.taggingMode = pending.taggingMode
+        runConfig.savedDatingEnabled = pending.datingEnabled
         runConfig.outputDirectory = pending.outputDirectory
         runConfig.customOCRPrompt = pending.customPrompt ?? ""
         runConfig.imageScale = Self.liveImageScaleFraction(defaults)
@@ -2277,6 +2282,7 @@ extension OCRProcessor {
     private func resumeRun(_ saved: PendingRun, apiKey: String, readWithoutClusterText: Bool) async {
         if saved.provider == .openrouter, saved.gatewayConfig == nil, saved.localAgent == nil,
            saved.completedResults.count < saved.fileURLs.count || saved.enableTagging
+               || saved.runtimeConfig?.config.datingEnabled == true
                || saved.enableCollectionSegmentation,
            let warning = OpenRouterRoute.unavailableSelection(saved.model.id) {
             statusMessage = warning + Self.unavailableModelRecoveryNote
@@ -2292,7 +2298,7 @@ extension OCRProcessor {
             guard !Task.isCancelled else { return }
         }
 
-        let resumeClassifies = (saved.enableTagging && runConfig.taggingMode != .copySource)
+        let resumeClassifies = ((saved.enableTagging || runConfig.datingEnabled) && runConfig.taggingMode != .copySource)
             || runConfig.mergeDocuments || saved.enableCollectionSegmentation
         runConfig.institutionalComputeImport?.classifyPages = resumeClassifies
 
@@ -3539,6 +3545,7 @@ extension OCRProcessor {
         outputDirectory: URL,
         batchMode: Bool,
         enableTagging: Bool,
+        datingEnabled: Bool? = nil,
         enableCollectionSegmentation: Bool = false,
         confirmCollectionIDs: Bool = false,
         reviewDocumentSegmentation: Bool = false,
@@ -3826,6 +3833,8 @@ extension OCRProcessor {
         runConfig.thinkingLevel = thinkingLevel ?? .low
         runConfig.apiKey = apiKey
         runConfig.taggingMode = taggingMode
+        runConfig.datingEnabled = migration == nil && !passSourceTags
+            && (datingEnabled ?? (enableTagging && taggingMode.legacyDatingEnabled))
         if let segmentationApproach { runConfig.segmentationApproach = segmentationApproach }
         runConfig.rotationMode = rotationMode
         runConfig.mergeDocuments = mergeDocuments
@@ -3848,7 +3857,7 @@ extension OCRProcessor {
                                        reloadedImport: plannedImport)
             activePendingMixedPDF = resumingMixedPDF
         }
-        let startClassifies = (enableTagging && !passSourceTags) || runConfig.mergeDocuments || enableCollectionSegmentation
+        let startClassifies = ((enableTagging || runConfig.datingEnabled) && !passSourceTags) || runConfig.mergeDocuments || enableCollectionSegmentation
         runConfig.institutionalComputeImport?.classifyPages = startClassifies
         let runOutputSettings = lateRunOutputSettings(for: runConfig)
         currentModel = model
@@ -3878,7 +3887,7 @@ extension OCRProcessor {
         activeResolvedSettings = frozen
         if resumingMixedPDF == nil {
             runConfig.dateLocalImage = provider == .appleVision && runConfig.visionTextLLM == nil
-                && taggingMode == .autoDate && enableTagging && !preOCRedInput
+                && runConfig.datingEnabled && !runConfig.taggingMode.llmTags && !preOCRedInput
                 && !enableCollectionSegmentation && gatewayConfig == nil && localAgent == nil
                 && DateRoute.localImageEnabled(frozen.values[SettingsKey.dateLocalImage.rawValue]?.value)
         }
@@ -3975,7 +3984,7 @@ extension OCRProcessor {
             visionTextProvider: autoReOCR && !mixedReOCR ? nil : runConfig.visionTextLLM?.provider,
             visionTextModel: autoReOCR && !mixedReOCR ? nil : runConfig.visionTextLLM?.model,
             batchMode: useBatch,
-            enableTagging: taggingMode.llmTags,
+            enableTagging: (enableTagging && taggingMode.llmTags) || runConfig.datingEnabled,
             enableCollectionSegmentation: enableCollectionSegmentation,
             preOCRedInput: preOCRedInput,
             reOCRMultiPagePDF: autoReOCR,
@@ -3985,7 +3994,8 @@ extension OCRProcessor {
             imageScale: segmentationContext.imageScale,
             rotationMode: rotationMode,
             fileCount: files.count,
-            autoDateOnly: taggingMode == .autoDate,
+            autoDateOnly: runConfig.datingEnabled && !taggingMode.llmTags,
+            datingEnabled: runConfig.datingEnabled,
             pdfFileCount: pdfIndices.count,
             pdfPageCount: RunHistorySnapshot.directPDFPageCount(pdfIndices.map { files[$0] }),
             pdfSources: pdfIndices.map { files[$0] }
@@ -3995,7 +4005,7 @@ extension OCRProcessor {
         activeRunHistory?.dateImageEveryDocument = frozen.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
         activeRunHistory?.readsCatalogueFacts = !preOCRedInput
-        activeRunHistory?.classifyPreOCRedInput = (enableTagging && !passSourceTags) || enableCollectionSegmentation
+        activeRunHistory?.classifyPreOCRedInput = ((enableTagging || runConfig.datingEnabled) && !passSourceTags) || enableCollectionSegmentation
         activeRunHistory?.setNamesEstimate(taggingMode: taggingMode) { frozen.values[$0.rawValue]?.value }
         activeRunHistory?.outputDirectory = outputDirectory
         beginMonthlySpend(outputDirectory: outputDirectory)

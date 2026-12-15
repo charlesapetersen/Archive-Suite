@@ -46,11 +46,14 @@ struct SettingsEstimateFooter: View {
 
     private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
     private var selectedModel: LLMModel { modelStore.model(for: selectedProvider) }
+    @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
+    private var datingEnabled: Bool { TaggingMode.datingPreference(savedDatingEnabled, taggingRaw: taggingModeRaw) }
     private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var rotationMode: RotationMode { RotationMode(rawValue: rotationModeRaw) ?? .standard }
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: taggingMode,
-                                 approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach)
+                                 approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach,
+                                 datingEnabled: datingEnabled)
     }
 
     private var unavailableOpenRouterSelection: String? {
@@ -91,7 +94,7 @@ struct SettingsEstimateFooter: View {
               !(!useGateway && selectedProvider == .openrouter && openRouterPricesRead >= 0 && OpenRouterRoute.isUnpriced(selectedModel)),
               !(useGateway && !gatewayManagedModel.isEmpty),
               let model = useGateway ? gatewayModel : selectedModel else { return nil }
-        let tagging = taggingMode.llmTags
+        let tagging = taggingMode.llmTags || datingEnabled
         let gateway = GatewayConfig.fromDefaults()
         // The layers the run will read: the output folder's collection, whichever scope the window edits.
         let settings = scope.store.resolver(for: scope.doc)
@@ -109,7 +112,7 @@ struct SettingsEstimateFooter: View {
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
             readsCatalogueFacts: !preOCRedInput, namesCallShare: namesCallShare,
             oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? gateway : nil),
-            autoDateOnly: taggingMode == .autoDate)
+            autoDateOnly: datingEnabled && !taggingMode.llmTags, datingEnabled: datingEnabled)
         let time = TimeEstimator.estimate(
             fileCount: 1000, model: model, rotationMode: rotationMode,
             sequentialOCR: false, enableTagging: tagging,
@@ -184,7 +187,7 @@ struct SettingsEstimateFooter: View {
             let time = TimeEstimator.estimate(
                 fileCount: 1000, model: GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: m.rawValue,
                                                       displayName: m.pick.displayName).asLLMModel(),
-                rotationMode: rotationMode, sequentialOCR: false, enableTagging: taggingMode.llmTags,
+                rotationMode: rotationMode, sequentialOCR: false, enableTagging: taggingMode.llmTags || datingEnabled,
                 enableCollectionSegmentation: enableCollectionSegmentation, preOCRedInput: preOCRedInput,
                 useGateway: true, ocrWorkers: ocrWorkerCount, localSecondsPerPage: m.pick.secondsPerPage,
                 gatewayRotation: false, usesLocalAgent: false)

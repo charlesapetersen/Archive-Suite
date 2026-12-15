@@ -4,23 +4,30 @@ import SwiftUI
 /// Held by the wizard, so Back preserves edits and Skip never writes them.
 struct SetupFeatures {
     var tagging: TaggingMode
+    var dating: Bool
     var rotation: RotationReviewMode
     var naming: Bool
 
     init(_ d: UserDefaults = .standard) {
-        tagging = TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw) ?? TaggingMode.none.rawValue)
+        let taggingRaw = d.string(forKey: DefaultsKeys.taggingModeRaw)
+        tagging = TaggingMode.fromPreference(taggingRaw)
+        dating = TaggingMode.datingPreference(in: d)
         rotation = DefaultsKeys.rotationReviewMode(d)
         naming = d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
     }
 
-    var needsModel: Bool { tagging.enablesTagging || naming }
+    var groupsDocuments: Bool { tagging.enablesTagging || dating }
+    var needsModel: Bool { groupsDocuments || naming }
 
     @MainActor func save(_ d: UserDefaults = .standard) {
         let old = SetupFeatures(d)
         if tagging != old.tagging {
-            d.set(tagging.rawValue, forKey: DefaultsKeys.taggingModeRaw)
-            if tagging.enablesTagging { d.set(true, forKey: DefaultsKeys.reviewDocumentSegmentation) }
+            d.set(dating, forKey: DefaultsKeys.datingEnabled)
+            TaggingMode.setPreference(tagging, in: d)
+        } else if dating != old.dating {
+            d.set(dating, forKey: DefaultsKeys.datingEnabled)
         }
+        if groupsDocuments && !old.groupsDocuments { d.set(true, forKey: DefaultsKeys.reviewDocumentSegmentation) }
         if naming != old.naming {
             d.set(naming, forKey: DefaultsKeys.enableCollectionSegmentation)
             if naming { d.set(true, forKey: DefaultsKeys.confirmCollectionIDs) }
@@ -41,14 +48,16 @@ struct FeatureChoicesView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Choose what happens after reading across all collections. Skip to keep the current feature settings.")
                 .accessibilityIdentifier("ap.features.title")
-            option("Group pages into documents", "grouping", isOn: Binding(
+            option("Add subject tags", "grouping", isOn: Binding(
                 get: { features.tagging.enablesTagging },
                 set: { features.tagging = $0 ? .human : .none }),
-                detail: "Review document breaks and enter tags by hand, or let AI suggest them below.")
-            option("Suggest tags and dates with AI", "tagging", isOn: Binding(
+                detail: "Enter subjects yourself or use AI below.")
+            option("Suggest subject tags with AI", "tagging", isOn: Binding(
                 get: { features.tagging == .automatic },
                 set: { features.tagging = $0 ? .automatic : .human }),
-                detail: "Use your reader to suggest subjects and dates. This also turns on grouping.")
+                detail: "Suggest subjects for each document.")
+            option("Suggest document dates", "dating", isOn: $features.dating,
+                   detail: "Group pages into documents and look for each document’s date.")
             option("Review uncertain rotations", "rotation", isOn: Binding(
                 get: { features.rotation != .off }, set: { features.rotation = $0 ? .uncertainOnly : .off }),
                 detail: features.rotation == .allPages ? "Keep your current review of all pages." : "Pause only for pages the reader could not confidently turn upright.")

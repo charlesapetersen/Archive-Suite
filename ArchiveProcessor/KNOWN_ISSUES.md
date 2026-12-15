@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Dating required a subject-tagging mode
+
+- Dating is a separate choice in Processing settings and the Setup Wizard. Process Files shows both choices. Existing automatic tagging keeps Dating on. The former automatic-date and manual-subject mode opens as Manual with Dating on. Manual and No tagging keep Dating off when they were saved without automatic dates. (accepted: fixed by W50.beta2-proc-split-dating-from-tagging)
+
 ## FIXED (2026-12-14) — Setup Wizard skipped Codex setup and offered to install existing CLIs
 
 - Setup Wizard and Settings offer guided setup for Claude Code, OpenAI Codex CLI and Gemini CLI. The subscription step checks the login shell and common install folders on open, and guided setup shows Install only when the executable is missing. Gemini verification can use Node from the login shell and runs an explicit headless prompt. Its sheet explains Google sign-in. (accepted: fixed by W50.beta2-proc-cli-wizard-autodetect)

@@ -572,6 +572,7 @@ class OCRProcessor: ObservableObject {
         let reviewDocumentSegmentation: Bool
         let customPrompt: String?
         let taggingMode: TaggingMode
+        var savedDatingEnabled: Bool? = nil
         /// Nil identifies a legacy sorted-input fingerprint. Version 2 preserves input order because
         /// provider result IDs are index-based. Unknown versions fail closed without deleting the paid job.
         let fingerprintVersion: Int?
@@ -647,10 +648,13 @@ class OCRProcessor: ObservableObject {
         /// by `lifecycleFingerprint` and verified on resume so a replacement archive at the same path is refused.
         var sourceIdentities: [String: SourceFileIdentity]? = nil
 
+        var datingEnabled: Bool { savedDatingEnabled ?? (enableTagging && taggingMode.legacyDatingEnabled) }
+
         var usesWindowSegmentation: Bool {
-            guard enableTagging,
+            guard enableTagging || datingEnabled,
                   case .windows = SegmentationPlan.resolve(tagging: taggingMode,
-                                                          approach: segmentationApproach ?? .manual)
+                                                          approach: segmentationApproach ?? .manual,
+                                                          datingEnabled: datingEnabled)
             else { return false }
             return true
         }
@@ -658,7 +662,7 @@ class OCRProcessor: ObservableObject {
         /// True when the paid batch runs post-OCR stages whose LLM or review answers should survive a crash or quit
         /// (W49.proc-resume-later-steps), so the journal stays alive until `runPostOCRStages` finishes.
         var keepsPostOCRProgress: Bool {
-            usesWindowSegmentation || enableTagging || enableCollectionSegmentation
+            usesWindowSegmentation || enableTagging || datingEnabled || enableCollectionSegmentation
         }
 
         init(batchId: String, provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
@@ -715,6 +719,7 @@ class OCRProcessor: ObservableObject {
             reviewDocumentSegmentation = try c.decodeIfPresent(Bool.self, forKey: .reviewDocumentSegmentation) ?? false
             customPrompt = try c.decodeIfPresent(String.self, forKey: .customPrompt)
             taggingMode = try c.decodeIfPresent(TaggingMode.self, forKey: .taggingMode) ?? .automatic
+            savedDatingEnabled = try c.decodeIfPresent(Bool.self, forKey: .savedDatingEnabled)
             fingerprintVersion = try c.decodeIfPresent(Int.self, forKey: .fingerprintVersion)
             runFingerprint = try c.decodeIfPresent(String.self, forKey: .runFingerprint)
             exportOriginals = try c.decodeIfPresent(Bool.self, forKey: .exportOriginals)

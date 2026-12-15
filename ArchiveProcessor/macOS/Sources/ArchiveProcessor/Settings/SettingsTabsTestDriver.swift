@@ -65,6 +65,7 @@ enum SettingsTabsTestDriver {
         readerAndPresets()
         localHD()
         runConfigRoundTrip()
+        datingPreferences()
     }
 
     // 1-3. Tabs in toolbar order and a single home for each setting.
@@ -413,7 +414,7 @@ enum SettingsTabsTestDriver {
         check("7 the reader set on Processing reaches the run", config.provider == .anthropic && config.gateway == nil
               && config.localAgent == nil, "\(config.provider)")
         check("7 the tagging, document-break and merge choices reach the run",
-              config.taggingMode == .autoDate && config.segmentationApproach == .gemini && config.mergeDocuments,
+              config.taggingMode == .human && config.datingEnabled && config.segmentationApproach == .gemini && config.mergeDocuments,
               "\(config.taggingMode) \(config.segmentationApproach) \(config.mergeDocuments)")
         check("7 the vocabulary reaches the run one trimmed term a line", config.tagVocabulary == ["Letters", "Budget"],
               "\(config.tagVocabulary)")
@@ -447,6 +448,65 @@ enum SettingsTabsTestDriver {
         let reencoded = restored.flatMap { try? encoder.encode($0) }
         check("7 an old enabled snapshot opens with the new default and keeps its fingerprint bytes",
               restored?.rotationReviewMode == .uncertainOnly && legacyJSON != nil && reencoded == legacyJSON)
+    }
+
+    private static func datingPreferences() {
+        let suite = "settings-dating-test-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else { return check("8 a scratch defaults domain", false) }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let implicit = SetupFeatures(defaults)
+        check("8 an upgraded setup with neither key agrees with the legacy automatic default",
+              implicit.tagging == .automatic && implicit.dating)
+        // First-launch reader setup stores No tagging before the wizard opens.
+        defaults.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+        let firstRun = SetupFeatures(defaults)
+        check("8 the fresh wizard starts with both features off", firstRun.tagging == .none && !firstRun.dating)
+
+        for (old, subjects, dates) in [
+            (TaggingMode.automatic, TaggingMode.automatic, true),
+            (.autoDate, .human, true), (.human, .human, false), (.none, .none, false), (.copySource, .none, false),
+        ] {
+            defaults.removeObject(forKey: DefaultsKeys.datingEnabled)
+            defaults.set(old.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+            let config = ResolvedRunConfig.fromDefaults(defaults)
+            let features = SetupFeatures(defaults)
+            check("8 legacy \(old.rawValue) restores both choices", config.taggingMode == subjects
+                  && config.datingEnabled == dates && features.tagging == subjects && features.dating == dates)
+            TaggingMode.setPreference(subjects == .none ? .automatic : .none, in: defaults)
+            check("8 a subject change keeps the date choice from \(old.rawValue)",
+                  ResolvedRunConfig.fromDefaults(defaults).datingEnabled == dates)
+        }
+        for subjects in TaggingMode.settingsChoices {
+            for dates in [false, true] {
+                var features = SetupFeatures(defaults)
+                features.tagging = subjects
+                features.dating = dates
+                features.save(defaults)
+                let config = ResolvedRunConfig.fromDefaults(defaults)
+                let restored = (try? JSONEncoder().encode(config)).flatMap {
+                    try? JSONDecoder().decode(ResolvedRunConfig.self, from: $0)
+                }
+                check("8 \(subjects.rawValue), Dating \(dates) reaches a saved run independently",
+                      config.taggingMode == subjects && config.datingEnabled == dates && restored == config)
+                let plan = SegmentationPlan.resolve(tagging: subjects, approach: .manual, datingEnabled: dates)
+                if subjects == .human {
+                    check("8 manual review respects Dating \(dates)", plan == .manualWindow(autoDate: dates))
+                } else if subjects == .none {
+                    check("8 date-only grouping respects Dating \(dates)", plan == (dates ? .perPageReview : .noTagging))
+                }
+            }
+        }
+        var old = ResolvedRunConfig.fromDefaults(defaults)
+        old.taggingMode = .autoDate
+        old.savedDatingEnabled = nil
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        if let data = try? encoder.encode(old), let back = try? JSONDecoder().decode(ResolvedRunConfig.self, from: data) {
+            check("8 legacy runtime bytes stay stable and retain automatic dates",
+                  back.datingEnabled && back.taggingMode == .autoDate && (try? encoder.encode(back)) == data)
+        } else {
+            check("8 a legacy runtime round trip", false)
+        }
     }
 
     private static func finish() {

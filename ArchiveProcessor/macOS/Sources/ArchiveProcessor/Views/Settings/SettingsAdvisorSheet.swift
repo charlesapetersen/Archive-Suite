@@ -765,7 +765,7 @@ struct SettingsAdvisorSheet: View {
         }
         if (skipFeatures ? SetupFeatures() : features).needsModel && (reader.choice == .fastFree ||
             (reader.choice == nil && useAppleVision && !UserDefaults.standard.bool(forKey: DefaultsKeys.visionUseLLMJudgment))) {
-            problem = "Grouping, tags and naming need a model. Go back to select local AI, a subscription or an API reader."
+            problem = "The selected features need a model. Go back to choose local AI, a subscription or an API reader."
             return
         }
         var final = draft

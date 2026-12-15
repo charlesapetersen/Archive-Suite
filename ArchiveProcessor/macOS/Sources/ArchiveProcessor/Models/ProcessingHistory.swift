@@ -84,6 +84,7 @@ struct RunHistorySnapshot {
     let rotationMode: RotationMode
     var fileCount: Int
     var autoDateOnly = false
+    var datingEnabled = true
     /// The dating route's image switch and whether this run reads catalogue facts, for the estimate (W49.proc-fix-s041).
     var dateImageEveryDocument = false
     var readsCatalogueFacts = false
@@ -169,7 +170,7 @@ struct RunHistorySnapshot {
             readsCatalogueFacts: readsCatalogueFacts,
             namesCallShare: namesCallShare,
             oneMetadataCall: UnifiedMetadata.applies(gateway: gatewayConfig),
-            autoDateOnly: autoDateOnly
+            autoDateOnly: autoDateOnly, datingEnabled: datingEnabled
         )
     }
 
@@ -287,6 +288,7 @@ extension RunHistorySnapshot {
     /// pre-run pane the operator saw. Tagging is keyed off the supplied effective mode.
     init(resuming run: OCRProcessor.PendingRun, taggingMode: TaggingMode,
          rotationMode: RotationMode, imageScale: Double, imageTokenProvider: LLMProvider?) {
+        let dating = run.runtimeConfig?.config.datingEnabled ?? (run.enableTagging && taggingMode.legacyDatingEnabled)
         self.init(
             startedAt: run.startedAt,
             provider: run.provider,
@@ -297,7 +299,7 @@ extension RunHistorySnapshot {
             visionTextProvider: run.runtimeConfig?.visionTextProvider,
             visionTextModel: run.runtimeConfig?.visionTextModel,
             batchMode: false,
-            enableTagging: taggingMode.llmTags,
+            enableTagging: (run.enableTagging && taggingMode.llmTags) || dating,
             enableCollectionSegmentation: run.enableCollectionSegmentation,
             preOCRedInput: run.preOCRedInput,
             reOCRMultiPagePDF: false,
@@ -307,7 +309,8 @@ extension RunHistorySnapshot {
             imageScale: imageScale,
             rotationMode: rotationMode,
             fileCount: run.fileURLs.count + (run.mixedPDFOutcomes?.count ?? 0),
-            autoDateOnly: taggingMode == .autoDate,
+            autoDateOnly: dating && !taggingMode.llmTags,
+            datingEnabled: dating,
             pdfFileCount: run.mixedPDFOutcomes?.count ?? 0,
             pdfPageCount: Self.directPDFPageCount(run.mixedPDFOutcomes?.map(\.sourceURL) ?? []),
             ledgerRunID: run.resolvedSettings?.runID,
@@ -318,7 +321,7 @@ extension RunHistorySnapshot {
         dateImageEveryDocument = run.resolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
         readsCatalogueFacts = !run.preOCRedInput
-        classifyPreOCRedInput = (run.enableTagging && taggingMode != .copySource) || run.enableCollectionSegmentation
+        classifyPreOCRedInput = ((run.enableTagging || dating) && taggingMode != .copySource) || run.enableCollectionSegmentation
         setNamesEstimate(taggingMode: taggingMode) { run.resolvedSettings?.values[$0.rawValue]?.value }
     }
 
@@ -326,6 +329,7 @@ extension RunHistorySnapshot {
     /// image-scale + rotation mode. A batch run is never a gateway run (the gateway path forces
     /// `batchMode = false`) and carries no previous-text context, so those inputs are fixed.
     init(resuming batch: OCRProcessor.PendingBatch, rotationMode: RotationMode, imageScale: Double) {
+        let dating = batch.datingEnabled
         self.init(
             startedAt: batch.submittedAt,
             provider: batch.provider,
@@ -336,7 +340,7 @@ extension RunHistorySnapshot {
             visionTextProvider: nil,
             visionTextModel: nil,
             batchMode: true,
-            enableTagging: batch.taggingMode.llmTags,
+            enableTagging: (batch.enableTagging && batch.taggingMode.llmTags) || dating,
             enableCollectionSegmentation: batch.enableCollectionSegmentation,
             preOCRedInput: false,
             reOCRMultiPagePDF: false,
@@ -346,7 +350,8 @@ extension RunHistorySnapshot {
             imageScale: imageScale,
             rotationMode: rotationMode,
             fileCount: batch.fileURLs.count + (batch.mixedPDFOutcomes?.count ?? 0),
-            autoDateOnly: batch.taggingMode == .autoDate,
+            autoDateOnly: dating && !batch.taggingMode.llmTags,
+            datingEnabled: dating,
             pdfFileCount: batch.mixedPDFOutcomes?.count ?? 0,
             pdfPageCount: Self.directPDFPageCount(batch.mixedPDFOutcomes?.map(\.sourceURL) ?? []),
             ledgerRunID: batch.resolvedSettings?.runID,

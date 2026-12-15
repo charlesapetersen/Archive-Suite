@@ -222,6 +222,15 @@ enum BatchPollCancelContract {
         let source = dir.appendingPathComponent("resume-source.jpg")
         try? Data("source".utf8).write(to: source)
 
+        // Batch submission creates the working catalogue before polling. Seed it here too so the
+        // already-cancelled task reaches the poll without trying to prepare new preservation copies.
+        guard (try? ProcessorCatalogueRun.create(outputRoot: outDir, sources: [source],
+                                                 journal: OCRProcessor.pendingCatalogueURL,
+                                                 preservationIntake: nil)) != nil else {
+            check("resumed poll: scratch catalogue was prepared", false)
+            return
+        }
+
         // A v2 identity, so the journal passes the self-consistency guard `resumeBatch` opens with — a
         // fingerprint-less fixture is silently ignored there, and every assertion below would be vacuous.
         // (The `resumable` flag is what caught exactly that while this check was being written.)

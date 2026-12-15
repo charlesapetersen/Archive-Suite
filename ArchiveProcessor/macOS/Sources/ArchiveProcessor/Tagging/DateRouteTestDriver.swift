@@ -59,6 +59,7 @@ enum DateRouteTestDriver {
         await headerLine()
         await localImage()
         await endToEnd()
+        await independentDating()
         await processFilesChosenCollection()
         await processFilesChosenCollection(editedDate: ArchiveDate(year: 1959, month: 3, day: 14))
         await liveCapture()
@@ -712,7 +713,7 @@ enum DateRouteTestDriver {
                     let marker = markers.compactMap { m in prompt.range(of: m).map { (m, $0.lowerBound) } }
                         .min { $0.1 < $1.1 }?.0 ?? ""
                     wire.tagging += 1
-                    wire.trace.append(marker)
+                    if prompt.contains(#""date":"#) { wire.trace.append(marker) }
                     if UnifiedMetadataStub.imageCount(message?["content"]) > 0 { wire.unifiedWithImages += 1 }
                     if marker == wire.nullDateMarker {
                         return #"{"kind":"memo","date":null}"#
@@ -817,14 +818,14 @@ enum DateRouteTestDriver {
         let p = OCRProcessor()
         p.preGroupedBoundaries = [true]
         p.preGroupedTypes = [.document]
-        p.taggingMode = editedDate == nil ? .automatic : .autoDate
+        p.taggingMode = editedDate == nil ? .automatic : .human
         p.rotationMode = .off
         p.mergeDocuments = false
         let gateway = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "date-fixture", displayName: "Gateway")
         let run = Task {
             await p.startProcessing(
                 files: [source], provider: .gemini, model: gateway.asLLMModel(), thinkingLevel: nil, apiKey: "",
-                outputDirectory: root, batchMode: false, enableTagging: true, enableCollectionSegmentation: true,
+                outputDirectory: root, batchMode: false, enableTagging: true, datingEnabled: true, enableCollectionSegmentation: true,
                 confirmCollectionIDs: true, reviewFreshDocumentSegmentation: false,
                 segmentationContext: .init(previousTextCharCount: 0, sendPreviousImage: false,
                                            customPrompt: nil, imageScale: 1), gatewayConfig: gateway)
@@ -1630,6 +1631,91 @@ enum DateRouteTestDriver {
     /// W49.proc-live-date-order-per-collection: a Live run record in a new `<output>/<collection>/` folder keeps the order
     /// the session dated with (day first set on the output root only), so the Reader's folder date reads `6/2/61` as Live
     /// Capture's tags did. A scratch settings store and folder, never the operator's.
+    /// Exercise the shared post-OCR stage and the live tag writer on scratch data with the real date route.
+    private static func independentDating() async {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("APIndependentDating-\(UUID())", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        do { try fm.createDirectory(at: root, withIntermediateDirectories: true) }
+        catch { check("date and subject choices use scratch output", false, "\(error)"); return }
+
+        let wire = Wire()
+        wire.taggingReply["DOCA"] = #"{"year":"1947","subject_tags":["steel contracts"],"format":"letter"}"#
+        wire.traceReply["DOCA"] = #"{"year":1947,"lo":1947,"hi":1947,"date_uncertain":false,"evidence":{"neighbour":"self","quote":"March 3, 1947"}}"#
+        install(wire)
+        defer { NetworkSession.testTransport = nil }
+        guard NetworkSession.testTransportIsActive else {
+            check("date and subject choices use the stub transport", false)
+            return
+        }
+
+        let gateway = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "date-fixture", displayName: "Gateway")
+        let model = gateway.asLLMModel()
+        func exercise(subjects: TaggingMode, dates: Bool, prior: [String]? = nil) async -> [String] {
+            let name = UUID().uuidString
+            let source = root.appendingPathComponent(name + ".jpg")
+            let output = root.appendingPathComponent(name + ".pdf")
+            writeJPEG(source, width: 110)
+            let reading = OCRResult(text: "DOCA Letter\nMarch 3, 1947", classification: .documentStart,
+                                    errorMessage: nil, errorCode: nil)
+            do {
+                _ = try PDFGenerator().generate(imageURL: source, result: reading, model: model, outputURL: output,
+                                                originalFileName: source.lastPathComponent)
+                if let prior { _ = try MacOSTagger.applyTags(prior, to: output, stampUnread: false) }
+            } catch {
+                check("date and subject choices prepare a scratch PDF", false, "\(error)")
+                return []
+            }
+            let processor = OCRProcessor()
+            processor.taggingMode = subjects
+            processor.currentGateway = gateway
+            var job = OCRJob(sourceURL: source)
+            job.result = reading
+            job.classification = .documentStart
+            job.status = .succeeded
+            processor.jobs = [job]
+            processor.outputURLMap = [source: output]
+            var resolved = ResolvedRunConfig.fromDefaults()
+            resolved.taggingMode = subjects
+            resolved.datingEnabled = dates
+            resolved.segmentationApproach = .manual
+            let config = SessionProcessingConfig(config: resolved, credentials: RunCredentials(apiKey: ""))
+            if subjects == .automatic {
+                processor.rebuildSegments(files: [source])
+                await processor.performTaggingPhase(provider: .gemini, model: model, apiKey: "", outputDirectory: root,
+                                                    runConfig: config)
+            } else {
+                let plan = PostOCRPlan(origin: prior == nil ? .fresh : .preOCRed, files: [source], outputDirectory: root,
+                                       runConfig: config, settings: nil,
+                                       text: .init(provider: .gemini, model: model, thinkingLevel: nil, apiKey: ""),
+                                       enableTagging: false, enableCollectionSegmentation: false,
+                                       confirmCollectionIDs: false, reviewWholeRun: false, rotationReviewMode: .off,
+                                       phoneGroupsApply: false)
+                let done = await processor.runPostOCRStages(plan)
+                check("date-only run completes without a tagging review", done)
+            }
+            return (try? MacOSTagger.readTags(from: output)) ?? []
+        }
+
+        let none = await exercise(subjects: .none, dates: false)
+        check("both switches off skip all metadata requests", none.isEmpty && wire.tagging == 0 && wire.trace.isEmpty)
+        let dates = await exercise(subjects: .none, dates: true)
+        check("date-only runs write the date with no inferred subjects or Unread",
+              dates.contains("1947") && !dates.contains("Steel Contracts") && !dates.contains("Unread")
+                  && wire.tagging == 0 && wire.trace == ["DOCA"], "\(dates)")
+        let existingSubject = await exercise(subjects: .none, dates: true, prior: ["Local history"])
+        check("dating a pre-read PDF preserves its existing subject tags",
+              existingSubject.contains("Local history") && existingSubject.contains("1947"), "\(existingSubject)")
+        let existingDate = await exercise(subjects: .none, dates: true, prior: ["Local history", "1910"])
+        check("dating a pre-read PDF keeps its existing date and avoids a request",
+              existingDate.contains("Local history") && existingDate.contains("1910") && !existingDate.contains("1947")
+                  && wire.trace.count == 2, "\(existingDate)")
+        let tags = await exercise(subjects: .automatic, dates: false)
+        check("automatic subject tags with Dating off discard a date returned by the model",
+              tags.contains("Steel Contracts") && !tags.contains("1947") && !tags.contains("Date Uncertain")
+                  && wire.tagging == 1 && wire.trace.count == 2, "\(tags)")
+    }
+
     private static func liveRecordOrder(_ dayFirstValues: [String: ResolvedSetting]) {
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory.appendingPathComponent("APDateOrder-\(UUID().uuidString)", isDirectory: true)

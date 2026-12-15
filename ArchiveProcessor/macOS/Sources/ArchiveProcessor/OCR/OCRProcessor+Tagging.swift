@@ -56,11 +56,12 @@ extension OCRProcessor {
     /// no tags to write); `false` only when the primitive threw.
     nonisolated static func writeOutputTags(
         _ tags: [String], to url: URL,
-        stampUnread: Bool, preservingCopiedTags: Bool = false
+        stampUnread: Bool, preservingCopiedTags: Bool = false, addingDateSuggestion: Bool = false
     ) -> Bool {
         do {
             _ = try MacOSTagger.applyTags(tags, to: url,
-                                          stampUnread: stampUnread, preservingCopiedTags: preservingCopiedTags)
+                                          stampUnread: stampUnread, preservingCopiedTags: preservingCopiedTags,
+                                          addingDateSuggestion: addingDateSuggestion)
             return true
         } catch {
             os_log(.error, "Finder-tag write FAILED for %{public}@: %{public}@",
@@ -663,11 +664,12 @@ extension OCRProcessor {
         reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
     ) async -> Bool {
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
+        let datingEnabled = runConfig?.datingEnabled ?? mode.legacyDatingEnabled
         let window = windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
         let topology = window.map { _ in WindowManualTopology(segments) }
-        let datingRotationKey = mode == .autoDate ? windowDatingRotationKey : nil
+        let datingRotationKey = datingEnabled ? windowDatingRotationKey : nil
         func hasCurrentDatingInput(_ card: SavedManualTagCard) -> Bool {
-            mode != .autoDate || card.datingRotationKey == nil || card.datingRotationKey == datingRotationKey
+            !datingEnabled || card.datingRotationKey == nil || card.datingRotationKey == datingRotationKey
         }
 
         // Build one manual-tag entry per taggable (non-box/folder) segment.
@@ -700,7 +702,7 @@ extension OCRProcessor {
                 month: historical == nil ? phoneMonth ?? "" : "",
                 subjectTags: ["Unread"],
                 quality: prefilledQuality,
-                dateLoading: mode == .autoDate && phoneYear == nil && phoneMonth == nil && historical == nil,
+                dateLoading: datingEnabled && phoneYear == nil && phoneMonth == nil && historical == nil,
                 enclosureOfSegmentIndex: coverIndex,
                 proposedEnclosureOfSegmentIndex: coverIndex,
                 enclosureCoverName: coverIndex.flatMap { segments[$0].pdfURLs.first?.lastPathComponent }
@@ -858,7 +860,7 @@ extension OCRProcessor {
         func settleDates() {
             // Covers precede their enclosures. Save the resolved dates with the accepted cards.
             for idx in manualTagSegments.indices {
-                refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: mode == .autoDate)
+                refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: datingEnabled)
             }
         }
         if !showCards { settleDates() }
@@ -866,7 +868,7 @@ extension OCRProcessor {
         reviewLoop: while !Task.isCancelled {
             if showCards {
                 var dateTask: Task<Void, Never>?
-                if mode == .autoDate, review?.reopened != true {
+                if datingEnabled, review?.reopened != true {
                     dateTask = Task { [weak self] in
                         await self?.prefetchManualDates(provider: provider, model: model, apiKey: apiKey)
                     }
@@ -1888,8 +1890,13 @@ extension OCRProcessor {
         apiKey: String,
         outputDirectory: URL,
         runConfig: SessionProcessingConfig? = nil,
-        frozenAnswersOnly: Bool = false
+        frozenAnswersOnly: Bool = false,
+        datesOnly: Bool = false,
+        preserveExistingTags: Bool = false
     ) async {
+        let datingEnabled = (runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled
+        let localDating = (runConfig ?? activeRunConfig)?.dateLocalImage == true
+        let preservesInputDates = preserveExistingTags || (activeRunHistory?.preOCRedInput == true && !datingEnabled)
         let generator = TagGenerator()
         let snapshot = segments
         let total = snapshot.count
@@ -1902,7 +1909,7 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let maxConcurrent = min(6, total)
-        let wantsNameAndFieldReads = catalogueRun != nil && activeRunHistory?.preOCRedInput != true
+        let wantsNameAndFieldReads = !datesOnly && catalogueRun != nil && activeRunHistory?.preOCRedInput != true
         // W46.ent-feature: what the names policy reads that is known before a tagging reply gives its `format`.
         let entityBase: [EntityRunPolicy.Inputs] = snapshot.map {
             entityInputs(for: $0, runConfig: runConfig, provider: provider, model: model, gateway: gateway,
@@ -1931,8 +1938,12 @@ extension OCRProcessor {
         let datePolicy = DateRoute.policySetting(activeResolvedSettings?.values)
         let dayFirst = datePolicy.dayFirst
         let jobBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) }, uniquingKeysWith: { first, _ in first })
-        let datingInputs: [DateRoute.Input?] = (0..<total).map {
-            datingInput(for: $0, in: snapshot, jobBySource: jobBySource)
+        let datingInputs: [DateRoute.Input?] = snapshot.indices.map { i in
+            guard datingEnabled else { return nil }
+            if preservesInputDates, let source = snapshot[i].pdfURLs.first, let output = outputURLMap[source],
+               let prior = try? MacOSTagger.readTags(from: output),
+               DocumentTags.parse(raw: prior, labelNumber: nil).ownDate != nil { return nil }
+            return datingInput(for: i, in: snapshot, jobBySource: jobBySource, localImage: localDating)
         }
         // W47.ct-folder-date: the confirmed date of the folder run each dated segment falls in.
         var runsByFolder: [URL: [ContainerRun]] = [:]
@@ -1949,7 +1960,7 @@ extension OCRProcessor {
         }
         // W49.proc-metadata-unified-apply: the one metadata call reads each document's pages, its neighbours and (on the
         // measured route) its page images; nil for a label or a document with no text, which make no call.
-        let unified = UnifiedMetadata.applies(gateway: gateway)
+        let unified = !datesOnly && UnifiedMetadata.applies(gateway: gateway)
         let unifiedInputs: [UnifiedMetadata.Input?] = (0..<total).map { i in
             let seg = snapshot[i]
             guard unified, !seg.isBox, !seg.isFolder, !seg.combinedText.isEmpty, !seg.pdfURLs.isEmpty else { return nil }
@@ -1992,6 +2003,8 @@ extension OCRProcessor {
                 }
             }
             if unifiedInputs[i] != nil { context.append(UnifiedMetadata.progressMark) }
+            if datesOnly { context.append("dates-only") }
+            if !datingEnabled { context.append("dating-off") }
             return Self.taggingProgressKey(segment: snapshot[i], context: context, provider: provider, model: model)
         }
         let keys = Set(progressKeys)
@@ -2020,7 +2033,9 @@ extension OCRProcessor {
         // Then its item fields, on the assigned gateway or Mac route. W49.proc-metadata-unified-apply: off this Mac's
         // models, one call answers the tags and the date (and, on the measured route, the names and item fields).
         let work: @Sendable (Int) async -> (Int, SavedSegmentTags) = { i in
-            if !macSubjectsBySeg[i].isEmpty {   // Mac-tagged → no LLM
+            if !datesOnly && !macSubjectsBySeg[i].isEmpty && !datingEnabled {
+                // The operator's subjects bypass subject inference.
+
                 return (i, SavedSegmentTags(tags: GeneratedTags(subjectTags: macSubjectsBySeg[i]), entities: nil,
                                             dating: nil, fields: nil))
             }
@@ -2034,10 +2049,23 @@ extension OCRProcessor {
                 return (i, attempt.response)
             }
             if let kept = reused[i] { return (i, kept) }   // already bought
+            if datesOnly || !macSubjectsBySeg[i].isEmpty {
+                var dating: DateRoute.Decision?
+                if let input = datingInputs[i], !Task.isCancelled {
+                    if localDating {
+                        dating = await DateRoute.runLocal(input, dayFirst: dayFirst, policy: datePolicy)
+                    } else {
+                        dating = await DateRoute.run(input, backend: datingBackend, imageEveryDocument: imageEveryDocument,
+                                                     dayFirst: dayFirst, policy: datePolicy)
+                    }
+                }
+                let tags = GeneratedTags(subjectTags: datesOnly ? [] : macSubjectsBySeg[i])
+                return (i, SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: nil))
+            }
             if let uin = unifiedInputs[i] {
                 return (i, await self.unifiedSegment(
                     uin, segment: snapshot[i], backend: datingBackend, vocabulary: vocabulary, dayFirst: dayFirst,
-                    datingInput: datingInputs[i], imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
+                    datingInput: datingInputs[i], datingEnabled: datingEnabled, imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
                     itemFieldRoute: itemFieldInputs[i] == nil ? nil : itemFieldRoute, itemFieldInput: itemFieldInputs[i],
                     names: entityBase[i], readsNames: wantsNameAndFieldReads, localNameEligible: localNameEligible[i]))
             }
@@ -2045,11 +2073,11 @@ extension OCRProcessor {
                 for: snapshot[i], nearbySegments: nearbyBySeg[i],
                 provider: provider, model: model, thinkingLevel: nil,
                 apiKey: apiKey, vocabulary: vocabulary, gatewayConfig: gateway, localAgent: localAgent,
-                dayFirst: dayFirst
+                dayFirst: dayFirst, datingEnabled: datingEnabled
             )
             if let failure { await MainActor.run { self.recordTaggingCallFailure(failure, segment: snapshot[i]) } }
             var dating: DateRoute.Decision? = nil
-            if let input = datingInputs[i], !tags.ocrFailed, !Task.isCancelled {
+            if let input = datingInputs[i], !Task.isCancelled {
                 dating = await DateRoute.run(input, backend: datingBackend, imageEveryDocument: imageEveryDocument,
                                              dayFirst: dayFirst, policy: datePolicy)
             }
@@ -2089,9 +2117,10 @@ extension OCRProcessor {
                     response: response, failure: issue?.reason, usedTextFallback: issue?.usedTextFallback)
                 // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
                 // and dating calls report a failure as a value); a Mac-tagged segment made no call.
-                if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty, !rawTags.ocrFailed,
+                if reused[i] == nil, attempts[i] == nil, !rawTags.ocrFailed,
+                   macSubjectsBySeg[i].isEmpty || datingInputs[i] != nil,
                    issue == nil,
-                   Self.answeredForResume(names: names, dating: dating, fields: fields) {
+                   Self.answeredForResume(names: names, dating: dating, fields: fields, localDating: localDating) {
                     persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
                 }
                 // W49.proc-metadata-unified-apply: a document the one call proposes was sent with the one before it
@@ -2104,12 +2133,13 @@ extension OCRProcessor {
                                                            runConfig: runConfig, entities: names,
                                                            dating: dating, folderDate: folderDates[i],
                                                            itemFields: fields,
-                                                           taggingSenderWithheld: senderWithheld[i])
+                                                           taggingSenderWithheld: senderWithheld[i], datesOnly: datesOnly,
+                                                           preserveExistingTags: preservesInputDates)
                 }
                 guard !Task.isCancelled else { break }
                 completed += 1
                 progress = 0.7 + (Double(completed) / Double(total)) * 0.3
-                statusMessage = "Tagging \(completed)/\(total)…" + itemFieldStatus
+                statusMessage = "\(datesOnly ? "Dating" : "Tagging") \(completed)/\(total)…" + itemFieldStatus
                 if next < total {
                     let j = next
                     group.addTask { await work(j) }
@@ -2131,7 +2161,8 @@ extension OCRProcessor {
                                                    outputDirectory: outputDirectory,
                                                    runConfig: runConfig, coverTags: cover ?? GeneratedTags(),
                                                    entities: names, dating: dating, folderDate: folderDates[i],
-                                                   itemFields: fields, taggingSenderWithheld: senderWithheld[i])
+                                                   itemFields: fields, taggingSenderWithheld: senderWithheld[i], datesOnly: datesOnly,
+                                                   preserveExistingTags: preservesInputDates)
         }
     }
     /// W49.proc-metadata-unified-apply — the one metadata call proposed that segment `i` was sent with the one before
@@ -2167,7 +2198,7 @@ extension OCRProcessor {
     /// failed call is reported as a failed tagging call was, and a Mac item-field route (a Local Agent run) still makes
     /// its own calls.
     nonisolated func unifiedSegment(_ input: UnifiedMetadata.Input, segment: DocumentSegment, backend: DateRoute.Backend,
-                                    vocabulary: [String], dayFirst: Bool, datingInput: DateRoute.Input?,
+                                    vocabulary: [String], dayFirst: Bool, datingInput: DateRoute.Input?, datingEnabled: Bool = true,
                                     imageEveryDocument: Bool, datePolicy: ArchiveDatePolicy, itemFieldRoute: ItemFieldPolicy.Route?,
                                     itemFieldInput: ItemFieldExtractor.Input?, names base: EntityRunPolicy.Inputs,
                                     readsNames: Bool, localNameEligible: Bool) async -> SavedSegmentTags {
@@ -2176,6 +2207,7 @@ extension OCRProcessor {
         let (saved, failure, usedTextFallback) = await UnifiedMetadata.settle(
             input, combinedText: segment.combinedText, backend: backend, vocabulary: vocabulary, dayFirst: dayFirst,
             datingInput: datingInput, imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
+            datingEnabled: datingEnabled,
             gatewayItemFields: gatewayFields,
             names: readsNames ? base : nil, localNameEligible: localNameEligible)
         if let failure {
@@ -2192,10 +2224,10 @@ extension OCRProcessor {
     /// for a resume: none is a failed call (the dating route reads a failed trace call as an unparsed reply, and a failed
     /// image pass by its note).
     nonisolated static func answeredForResume(names: EntityResult?, dating: DateRoute.Decision?,
-                                              fields: ItemFieldResult?) -> Bool {
+                                              fields: ItemFieldResult?, localDating: Bool = false) -> Bool {
         if case .failed = names?.outcome { return false }
         if case .failed = fields?.outcome { return false }
-        if let dating, !dating.trace.parsed || dating.imageNote == DateRoute.imageFailed { return false }
+        if let dating, dating.imageNote == DateRoute.imageFailed || (!localDating && !dating.trace.parsed) { return false }
         return true
     }
     /// W49.proc-fix-s042 — one failed tagging call, named by the document's first input page.
@@ -2288,17 +2320,29 @@ extension OCRProcessor {
                                     coverTags: GeneratedTags? = nil, entities: EntityResult? = nil,
                                     dating: DateRoute.Decision? = nil, folderDate: ContainerFolderDate? = nil,
                                     itemFields: ItemFieldResult? = nil,
-                                    taggingSenderWithheld: Bool = false) async -> GeneratedTags {
+                                    taggingSenderWithheld: Bool = false, datesOnly: Bool = false,
+                                    preserveExistingTags: Bool = false) async -> GeneratedTags {
         guard !Task.isCancelled, i < snapshot.count else { return rawTags }
         let segment = snapshot[i]
+        if datesOnly && (segment.isBox || segment.isFolder) { return rawTags }
+        var prior: DocumentTags?
+        if preserveExistingTags, let source = segment.pdfURLs.first, let output = outputURLMap[source],
+           let current = try? MacOSTagger.readTags(from: output) {
+            prior = DocumentTags.parse(raw: current, labelNumber: nil)
+        }
         var tags = rawTags
-        let inheritance = dating.map { DateRoute.Inheritance(base: $0, folder: folderDate) }
+        let inputDate = prior?.ownDate
+        let inheritance = (inputDate == nil ? dating : nil).map { DateRoute.Inheritance(base: $0, folder: folderDate) }
         let coverIndex = Self.validCoverIndex(of: i, in: snapshot)
         let coverSource = coverIndex.flatMap { snapshot[$0].pdfURLs.first }
         let cover = coverIndex.flatMap { _ in coverTags.map { (tags: $0, file: coverSource?.lastPathComponent) } }
         let coverDatedByFolder = coverSource.flatMap { enclosureDateReviews[$0]?.decision?.evidenceClass } == .folder
         let dating = inheritance?.resolve(cover: cover, coverDatedByFolder: coverDatedByFolder)
         dating?.apply(to: &tags)
+        if let inputDate {
+            TypedDateTags.write(TypedDateTags.components(inputDate), to: &tags)
+            tags.dateUncertain = prior?.dateUncertain == true
+        }
         var phoneMonth: String?
         var phoneYear: String?
         var captureDate: ArchiveDate?
@@ -2327,18 +2371,31 @@ extension OCRProcessor {
         if let coverTags, coverIndex != nil {
             EnclosureDates.applySentWith(fromCover: coverTags, to: &tags)
         }
+        if let prior, let sentWith = prior.sentWith {
+            tags.sentWith = sentWith
+            tags.sentWithUncertain = prior.sentWithUncertain
+        }
         rememberCatalogueFields(EntityRunPolicy.catalogueTags(tags, withholdingSender: taggingSenderWithheld),
-                                segment: segment, dateIsUserSet: captureDate != nil || phoneYear != nil || phoneMonth != nil,
+                                segment: segment, dateIsUserSet: inputDate != nil || captureDate != nil || phoneYear != nil || phoneMonth != nil,
                                 dating: dating, itemFields: itemFields, entities: entities)
         for sourceURL in segment.pdfURLs {
             appliedGeneratedTags[sourceURL] = tags
             enclosureDateReviews[sourceURL] = review
+            var tokens = tags.allTags
             if automaticReview?.buffersEffects != true, let outputPDF = outputURLMap[sourceURL] {
-                tagOutput(tags, at: outputPDF, source: sourceURL,
-                          stampUnread: lateRunOutputSettings(for: runConfig).stampUnread)
+                if datesOnly && preserveExistingTags {
+                    if inputDate == nil && !tokens.isEmpty {
+                        let wrote = Self.writeOutputTags(tokens, to: outputPDF, stampUnread: false, addingDateSuggestion: true)
+                        recordTagWrite(succeeded: wrote, forSource: sourceURL)
+                    }
+                    if let observed = try? MacOSTagger.readTags(from: outputPDF) { tokens = observed }
+                } else if !datesOnly || !tokens.isEmpty {
+                    tagOutput(tokens, at: outputPDF, source: sourceURL,
+                              stampUnread: lateRunOutputSettings(for: runConfig).stampUnread)
+                }
             }
             if let jobIndex = jobs.firstIndex(where: { $0.sourceURL == sourceURL }) {
-                jobs[jobIndex].appliedTags = tags.allTags
+                jobs[jobIndex].appliedTags = tokens
             }
         }
         return tags

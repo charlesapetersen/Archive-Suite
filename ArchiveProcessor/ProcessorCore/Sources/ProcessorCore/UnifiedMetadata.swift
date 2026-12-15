@@ -68,10 +68,25 @@ public enum UnifiedMetadata {
 
     /// The request: `template` with each slot filled once, so a document's text that holds a slot's name is never
     /// filled again.
-    public static func prompt(text: String, near: [DateRoute.Neighbour], dayFirst: Bool, vocabulary: [String] = []) -> String {
+    public static func prompt(text: String, near: [DateRoute.Neighbour], dayFirst: Bool, vocabulary: [String] = [],
+                              datingEnabled: Bool = true) -> String {
         var tpl = template
+        if !datingEnabled {
+            let sections = [
+                ("Dates a rule found printed", "Reply with JSON only"),
+                (" \"date\":", " \"subject_tags\":"),
+                ("- date:", "- subject_tags:"),
+            ]
+            for (start, end) in sections {
+                if let first = tpl.range(of: start),
+                   let last = tpl.range(of: end, range: first.upperBound..<tpl.endIndex) {
+                    tpl.removeSubrange(first.lowerBound..<last.lowerBound)
+                }
+            }
+            tpl = tpl.replacingOccurrences(of: " A date's quote must contain its year.", with: "")
+        }
         if !vocabulary.isEmpty { tpl = tpl.replacingOccurrences(of: subjectRule, with: vocabularyRule(vocabulary)) }
-        let slots = ["{text}": window(text), "{near}": nearBlock(near), "{rule_dates}": ruleDates(near),
+        let slots = ["{text}": window(text), "{near}": nearBlock(near), "{rule_dates}": datingEnabled ? ruleDates(near) : "",
                      "{order}": dayFirst ? "day before month" : "month before day"]
         var out = ""
         var rest = Substring(tpl)
@@ -85,7 +100,7 @@ public enum UnifiedMetadata {
                 rest = rest[rest.index(after: brace)...]
             }
         }
-        return out + rest + DateRoute.policyPrompt
+        return out + rest + (datingEnabled ? DateRoute.policyPrompt : "")
     }
 
     /// What the call gave the model, by the ids a date may cite: the date check reads its quote there

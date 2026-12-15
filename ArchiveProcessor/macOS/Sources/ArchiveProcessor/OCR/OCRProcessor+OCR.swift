@@ -151,7 +151,7 @@ extension OCRProcessor {
         guard !Task.isCancelled else { return }
 
         // Step 2: Classify files that lack classification (text-only LLM calls)
-        let needsClassification = ((enableTagging && !passSourceTags) || enableCollectionSegmentation)
+        let needsClassification = ((enableTagging || runConfig.datingEnabled) && !passSourceTags) || enableCollectionSegmentation
         let unclassifiedIndices = jobs.indices.filter {
             jobs[$0].result?.classification == nil && jobs[$0].result?.text != nil
         }
@@ -896,6 +896,7 @@ extension OCRProcessor {
             submissionComplete: false, completedResults: [:], completedOutputPaths: [:],
             mixedPDFOutcomes: mixedPDFOutcomes
         )
+        initialPendingBatch.savedDatingEnabled = runConfig?.savedDatingEnabled
         if newspaper.manifest.hasExpandedPages || newspaper.manifest.pages.contains(where: { $0.fallback != nil }) {
             initialPendingBatch.newspaperManifest = newspaper.manifest
             initialPendingBatch.newspaperParts = [:]

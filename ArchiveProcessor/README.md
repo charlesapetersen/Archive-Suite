@@ -69,7 +69,7 @@ The **Process Files** sidebar opens the same wizard for the selected output fold
    unchecked to keep your reader. For **Local AI on this Mac**, choose a disk allowance and storage
    location. The plan includes document breaks when space permits. Storage changes and confirmed
    downloads take effect immediately. You can also connect a subscription or an API key.
-4. **Features** offers grouping, AI tags and dates, review of uncertain rotations and naming.
+4. **Features** offers grouping, separate choices for subject tags and date suggestions, review of uncertain rotations and naming.
    **Skip features** saves the preceding steps and keeps your current feature settings. If you
    switch to Local AI with grouping enabled, Processor uses the installed local model for
    document breaks or asks you to mark them by hand.
@@ -257,12 +257,15 @@ new, billable request.
 ### Document Segmentation & Tagging
 
 Choose **Tagging mode** and **Segmentation** in Settings › Processing, under **Documents and tagging**.
-Process Files shows the tagging mode for the run and explains when the selected input or reader changes what runs.
+Use **Dating** under **Dates and names** to turn automatic date suggestions on or off. You can
+suggest dates while entering subjects by hand or skipping subject tags. Keep Dating off to
+generate subject tags without suggesting a document date. You can still type dates during manual
+review. Process Files shows both settings before Start.
 
 Processor groups continuation pages with their document start, with box and folder labels as
-boundaries. In automatic tagging, supported cloud routes use one metadata request per document
-to suggest subjects, dates, correspondents, item fields and enclosure links. Separate evidence
-checks and specialized routes can still make additional requests. Review the suggestions before
+boundaries. With automatic subject tagging and Dating on, supported cloud routes use one metadata
+request per document for subjects, dates, correspondents, item fields and enclosure links. Dating
+by itself uses the date-reading route. Separate evidence checks can make additional requests. Review the suggestions before
 filing. Reader gets the saved fields and document membership from the catalogue companion.
 [Metadata request and evidence checks](prompts.md#11-the-one-metadata-call-tags-date-names-item-fields-enclosure)
 
@@ -353,7 +356,7 @@ Use **Search Settings** from any of the six tabs to jump to a setting.
 
 | Tab | What you can change |
 | --- | --- |
-| **Processing** | Reader, document grouping, tagging, privacy, spending limits, Setup Wizard and appearance |
+| **Processing** | Reader, document grouping, subject tagging, dating, privacy, spending limits, Setup Wizard and appearance |
 | **Output** | PDF format, rotation, preservation copies and subject vocabulary |
 | **Capture** | Live Capture processing mode, container labels and Google Drive relay |
 | **Models** | Download and manage local readers and layout helpers |

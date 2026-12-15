@@ -893,8 +893,8 @@ final class ProcessorUITests: XCTestCase {
                       "Apple Vision languages should be visible with the Reader menu")
         let conflict = element("ap.settings.visionTaggingConflict")
         XCTAssertTrue(conflict.waitForExistence(timeout: 5), "an LLM Tagging mode must be named beside transcription-only")
-        XCTAssertTrue(renderedText(of: element("ap.ocr.reOCRExplanation")).contains("only transcribes"),
-                      "the main window's Tagging box must say the mode cannot run: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
+        XCTAssertTrue(renderedText(of: element("ap.ocr.reOCRExplanation")).contains("subject tags need a text model"),
+                      "the main window's Setup box must say the mode needs a text model: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
         let useNoTagging = element("ap.settings.visionUseNoTagging")
         scrollUntilHittable(useNoTagging, in: settings)
         attachScreenshot("processor-settings-apple-vision-backend-match")
@@ -906,8 +906,8 @@ final class ProcessorUITests: XCTestCase {
         // The Setup summary names the mode; its explanation line now appears only when a mode cannot run (4681fcbad).
         XCTAssertTrue(waitUntil {
             let line = element("ap.ocr.reOCRExplanation")
-            return !line.exists || renderedText(of: line) == "Skip tagging entirely."
-        }, "the cannot-run line clears: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
+            return !line.exists || !renderedText(of: line).contains("subject tags need a text model")
+        }, "the subject-tagging warning clears: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
 
         let batchReason = element("ap.settings.batchModeUnavailable")
         XCTAssertTrue(batchReason.waitForExistence(timeout: 5), "Apple Vision must say batch mode is not used")
@@ -1380,6 +1380,11 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(tagging.isEnabled)
         tagging.click()
         XCTAssertEqual(checkboxValue(grouping), 1)
+        let dating = element("ap.features.dating")
+        XCTAssertEqual(checkboxValue(dating), 0)
+        scrollUntilHittable(dating, in: app.sheets.firstMatch)
+        dating.click()
+        XCTAssertEqual(checkboxValue(tagging), 1)
         let rotation = element("ap.features.rotation")
         let naming = element("ap.features.naming")
         if checkboxValue(rotation) == 0 { rotation.click() }
@@ -1402,12 +1407,27 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(renderedText(of: picker).contains("Codex"))
         element("ap.advisor.next").click()
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        for option in [tagging, grouping, rotation, naming] { XCTAssertEqual(checkboxValue(option), 1) }
+        for option in [tagging, grouping, dating, rotation, naming] { XCTAssertEqual(checkboxValue(option), 1) }
         grouping.click()
         XCTAssertEqual(checkboxValue(tagging), 0)
+        XCTAssertEqual(checkboxValue(dating), 1)
         element("ap.features.skip").click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
+        XCTAssertEqual(renderedText(of: element("ap.ocr.dating")), "On")
+        openSettings("Processing")
+        let settings = app.settingsWindow
+        chooseTagging("No tagging", in: settings)
+        XCTAssertEqual(renderedText(of: element("ap.ocr.dating")), "On")
+        chooseTagging("Manual (human)", in: settings)
+        XCTAssertEqual(renderedText(of: element("ap.ocr.dating")), "On")
+        chooseTagging("Automatic (LLM)", in: settings)
+        let settingsDating = element("ap.settings.dating")
+        scrollUntilHittable(settingsDating, in: settings)
+        settingsDating.click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: self.element("ap.ocr.dating")) == "Off" })
+        XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
+        attachScreenshot("processor-independent-dating-settings")
     }
 
     func testSetupWizardDetectsAndVerifiesAllThreeSubscriptionCLIs() throws {

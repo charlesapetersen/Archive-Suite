@@ -49,7 +49,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.outputDirectory,
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
-            DefaultsKeys.taggingModeRaw, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
+            DefaultsKeys.taggingModeRaw, DefaultsKeys.datingEnabled, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
             DefaultsKeys.localSegmenterPartner, DefaultsKeys.reviewDocumentSegmentation, DefaultsKeys.mergeDocuments,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.macItemFields,
             DefaultsKeys.batchMode,

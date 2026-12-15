@@ -41,7 +41,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     var caption: String {
         switch self {
         case .fastFree:
-            return "Apple Vision reads typed and printed pages on this Mac for free. This preset turns off cloud judgment, paid image correction, and tagging. It also turns off Collection ID from box labels, which needs cloud judgment. Folder-tree intake still uses the folder names."
+            return "Apple Vision reads typed and printed pages on this Mac for free. This preset turns off cloud judgment, paid image correction, dating and subject tagging. It also turns off Collection ID from box labels, which needs cloud judgment. Folder-tree intake still uses the folder names."
         case .localHD:
             return "A reader the app downloads and runs on this Mac (Qwen3.5 9B or Qwen3-VL 8B) for harder pages and handwriting. Free and offline, one page at a time. Your own model server is in Settings › Advanced."
         case .cloud:
@@ -60,6 +60,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
                 && !d.bool(forKey: DefaultsKeys.visionUseLLMJudgment)
                 && !d.bool(forKey: DefaultsKeys.ocrPostCorrection)
                 && TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw)) == .none
+                && !TaggingMode.datingPreference(in: d)
                 && !d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
             if case .managed(let model) = reader { return model.canBeDefaultReader }
@@ -118,7 +119,8 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
             ReaderChoice.appleVision.apply(d)
             d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
             d.set(false, forKey: DefaultsKeys.ocrPostCorrection) // side effect: reset the Advanced image correction toggle
-            d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+            d.set(false, forKey: DefaultsKeys.datingEnabled)
+            TaggingMode.setPreference(.none, in: d)
             d.set(false, forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
             // A model still to download becomes the Reader too: the row starts its download first, and a run before it
@@ -157,6 +159,7 @@ struct WorkflowPresetRow: View {
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment = false
     @AppStorage(DefaultsKeys.ocrPostCorrection) private var ocrPostCorrection = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw = TaggingMode.automatic.rawValue
+    @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation = false
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
@@ -165,7 +168,7 @@ struct WorkflowPresetRow: View {
 
     var body: some View {
         _ = (useAppleVision, useGateway, useLocalAgent, gatewayLocalModel, gatewayBaseURL, gatewayModelID, gatewayManagedModel,
-             modelStore.selectedModelIDs, managedOCR.states, visionUseLLMJudgment, ocrPostCorrection, taggingModeRaw,
+             modelStore.selectedModelIDs, managedOCR.states, visionUseLLMJudgment, ocrPostCorrection, taggingModeRaw, savedDatingEnabled,
              enableCollectionSegmentation)
         let cluster = scope.store.resolver(for: nil).resolve(.cluster).value.bool ?? false
         let grayOffMac = ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)

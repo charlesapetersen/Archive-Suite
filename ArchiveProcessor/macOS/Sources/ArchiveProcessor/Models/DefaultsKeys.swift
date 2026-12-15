@@ -86,6 +86,7 @@ enum DefaultsKeys {
 
     // Tagging & segmentation
     static let taggingModeRaw = "taggingModeRaw"
+    static let datingEnabled = "datingEnabled"
     /// `SegmentationApproach` rawValue: who proposes the run's boundaries (W36.seg-opt-engine). Absent ⇒ manual.
     static let segmentationApproach = "segmentationApproach"
     /// `ClaudeRoute` rawValue: Claude's windows by API key or by the user's own `claude` plan, asked only when both

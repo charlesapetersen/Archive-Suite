@@ -50,10 +50,13 @@ struct SettingsProcessingTab: View {
     @State private var heldExpanded = false
     @State private var historicalDatesExpanded = false
 
+    @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
+    private var datingEnabled: Bool { TaggingMode.datingPreference(savedDatingEnabled, taggingRaw: taggingModeRaw) }
     private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: taggingMode,
-                                 approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach)
+                                 approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach,
+                                 datingEnabled: datingEnabled)
     }
     private var isDirect: Bool { !useAppleVision && !useGateway && !useLocalAgent }
 
@@ -309,21 +312,25 @@ struct SettingsProcessingTab: View {
                     .accessibilityIdentifier("ap.settings.openRouterUnavailable")
             }
         } else {
-            let localAutoDate = !preOCRedInput && taggingMode == .autoDate
-                && DateRoute.localImageEnabled(scope.resolve(.dateLocalImage).value)
-            if !localAutoDate && taggingMode != .none {
+            let localDating = !preOCRedInput && DateRoute.localImageEnabled(scope.resolve(.dateLocalImage).value)
+            if taggingMode.llmTags {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Tagging is set to \(taggingMode.displayName), which Apple Vision cannot do on its own, so Start stays off.")
+                    Text("Automatic subject tags need a text model.")
                         .font(.caption2).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.settings.visionTaggingConflict")
                     Spacer()
-                    Button("Use No tagging") { taggingModeRaw = TaggingMode.none.rawValue }
+                    Button("Use No tagging") { TaggingMode.setPreference(.none) }
                         .accessibilityIdentifier("ap.settings.visionUseNoTagging")
                 }
             }
+            if datingEnabled && !localDating {
+                Text("Dating needs a text model for the selected reader.")
+                    .font(.caption2).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if enableCollectionSegmentation {
-                Text("Identifying collections needs a cloud model as well: turn it off below, or turn on the text-only model above.")
+                Text("Identifying collections needs a text model.")
                     .font(.caption2).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -335,7 +342,7 @@ struct SettingsProcessingTab: View {
     @ViewBuilder private var documentsSection: some View {
         Section("Documents and tagging") {
             Picker(selection: Binding(get: { taggingMode },
-                                      set: { taggingModeRaw = $0.rawValue })) {
+                                      set: { TaggingMode.setPreference($0) })) {
                 ForEach(TaggingMode.settingsChoices) { Text($0.displayName).tag($0) }
             } label: {
                 HelpLabel("Tagging mode", help: taggingMode.detail)
@@ -372,6 +379,11 @@ struct SettingsProcessingTab: View {
 
     @ViewBuilder private var datesSection: some View {
         Section("Dates and names") {
+            Toggle(isOn: Binding(get: { datingEnabled }, set: { savedDatingEnabled = $0 })) {
+                HelpLabel("Dating", help: "Suggest each document’s date automatically. You can still enter dates by hand during manual review.")
+            }
+            .accessibilityIdentifier("ap.settings.dating")
+            .id(SettingsSearchDestination.dating)
             VStack(alignment: .leading, spacing: 2) {
                 Picker(selection: Binding(get: { scope.resolve(.numericDatesDayFirst).value.bool ?? false },
                                           set: { scope.set(.numericDatesDayFirst, .bool($0)) })) {
@@ -390,16 +402,18 @@ struct SettingsProcessingTab: View {
                 HistoricalDateSettings()
                     .id(scope.effectiveScope == .collection ? scope.folder : nil)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Picker(selection: Binding(get: { scope.resolve(.dateImageEveryDocument).value.bool ?? false },
-                                          set: { scope.set(.dateImageEveryDocument, .bool($0)) })) {
-                    Text("Only when the text has no year").tag(false)
-                    Text("Every document").tag(true)
-                } label: {
-                    HelpLabel("Stamp and image dates", help: "When the page image is searched for a date, such as a received stamp. Every document also finds stamp dates on documents whose text already has a year, at one more call each.")
+            if datingEnabled {
+                VStack(alignment: .leading, spacing: 2) {
+                    Picker(selection: Binding(get: { scope.resolve(.dateImageEveryDocument).value.bool ?? false },
+                                              set: { scope.set(.dateImageEveryDocument, .bool($0)) })) {
+                        Text("Only when the text has no year").tag(false)
+                        Text("Every document").tag(true)
+                    } label: {
+                        HelpLabel("Stamp and image dates", help: "When the page image is searched for a date, such as a received stamp. Every document also finds stamp dates on documents whose text already has a year, at one more call each.")
+                    }
+                    .accessibilityIdentifier("ap.settings.dateImage")
+                    LayeredSourceLine(key: .dateImageEveryDocument)
                 }
-                .accessibilityIdentifier("ap.settings.dateImage")
-                LayeredSourceLine(key: .dateImageEveryDocument)
             }
         }
     }

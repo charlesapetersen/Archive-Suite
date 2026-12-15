@@ -172,7 +172,7 @@ trap finish_harness EXIT
 # --- 0. preflight ------------------------------------------------------------
 # The Keychain fallback can wait forever on a permission prompt when nobody is there (W40.i-usb-build, unattended);
 # 20 s bounds it, so the run fails with the no-key message below instead of hanging.
-KEY=""; USE_VISION=NO; TAGGING=automatic; MAC_OVERRIDES=()
+KEY=""; USE_VISION=NO; TAGGING=automatic; DATING=YES; MAC_OVERRIDES=()
 MAC_ADB_SERIAL="${ANDROID_SERIAL:-}"
 if [ -n "$RELEASE_APK" ]; then
   TOOLS="$ANDROID_HOME/build-tools/36.0.0"
@@ -180,7 +180,7 @@ if [ -n "$RELEASE_APK" ]; then
   badging="$("$TOOLS/aapt2" dump badging "$RELEASE_APK")" || die "could not inspect Release APK manifest"
   [[ "$badging" == "package: name='com.archiveprocessor.capture' "* ]] || die "expected an Archive Capture APK"
   case "$badging" in *application-debuggable*) die "Release run requires a non-debuggable APK" ;; esac
-  USE_VISION=YES; TAGGING=none
+  USE_VISION=YES; TAGGING=none; DATING=NO
   # The fixture and screenshots can contain this run's QR. Override the bearer in the process-local
   # argument domain so neither those artifacts nor the emulator ever receive the owner's saved bearer.
   scratch_token="$(python3 -c 'import secrets; print("".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(32)))')" || die "could not mint scratch bearer"
@@ -241,7 +241,7 @@ python3 -c 'import os, signal, sys; signal.pthread_sigmask(signal.SIG_UNBLOCK, {
   "$APP" -liveProcessingMode live \
   -selectedProvider Gemini -selectedModelId_Gemini gemini-2.5-flash-lite \
   -selectedThinking Low -useAppleVision "$USE_VISION" -visionUseLLMJudgment NO \
-  -useGateway NO -useLocalAgent NO -taggingModeRaw "$TAGGING" \
+  -useGateway NO -useLocalAgent NO -taggingModeRaw "$TAGGING" -datingEnabled "$DATING" \
   -rotationModeRaw off -reviewRotation NO -mergeDocuments NO \
   -imageResolutionPercent 100 -standardImageSizeMB 3 \
   -customOCRPrompt '' -tagVocabulary '' -outputDirectory "$TESTOUT" \
