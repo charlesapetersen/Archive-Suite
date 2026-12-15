@@ -4,6 +4,7 @@ import ArchiveCore
 import Foundation
 import PDFKit
 import SwiftUI
+import Vision
 import VisionOCRKit
 
 /// Key-free, no-network contract for W41.app-page-kind, gated by `OCRPAGEKIND_TEST=1`. Checks the bundled classifier
@@ -181,14 +182,48 @@ enum OCRPageKindTestDriver {
         }
         // W49.proc-vision-page-cache: the pre-run classification and the newspaper reader's classify the same unchanged
         // file; the second is answered by the first's Vision passes, with the same call.
-        let firstCall = await PageKindClassifier.classify(url: image)
+        let abstention = await PageKindClassifier.classifyFile(image, model: nil)
+        let badJPEG = root.appendingPathComponent("corrupt.jpg")
+        try? Data("not a JPEG".utf8).write(to: badJPEG)
+        let corrupt = await PageKindClassifier.classifyFile(badJPEG, model: nil)
+        check("6 a decoded JPEG without classifier weights has undetermined kind", abstention == .unclassified)
+        check("6 a corrupt JPEG is unreadable even without classifier weights",
+              FileManager.default.fileExists(atPath: badJPEG.path) && corrupt == .unreadable)
+        let firstCall = await PageKindClassifier.classifyFile(image)
         let afterFirst = PageVisionCache.shared.statistics
         let secondCall = await PageKindClassifier.classify(url: image)
         let afterSecond = PageVisionCache.shared.statistics
-        check("6 classifying the same file again gives the same call", firstCall == secondCall,
+        check("6 classifying the same file again gives the same call", firstCall == .init(secondCall),
               "\(String(describing: firstCall)) vs \(String(describing: secondCall))")
         check("6 and runs no Vision pass of its own", afterSecond.computed == afterFirst.computed
               && afterSecond.reused > afterFirst.reused, "\(afterFirst) then \(afterSecond)")
+        let motionJPEG = root.appendingPathComponent("page.MP.jpg")
+        if var still = try? Data(contentsOf: image) {
+            // A synthetic MP4 file-type box after the JPEG end marker, as in a Motion Photo.
+            still.append(contentsOf: [0, 0, 0, 16])
+            still.append(contentsOf: "ftypmp42".utf8)
+            still.append(contentsOf: [0, 0, 0, 0])
+            try? still.write(to: motionJPEG)
+        }
+        let motionCall = await PageKindClassifier.classifyFile(motionJPEG)
+        if case .classified = firstCall {
+            check("6 a JPEG with a motion trailer classifies its still image the same way", motionCall == firstCall)
+        } else {
+            check("6 a JPEG with a motion trailer opens its still image", motionCall != .unreadable)
+        }
+        let recoveredPrint = await Task.detached(priority: .utility) {
+            guard let pixels = PageKindClassifier.loadImage(image) else { return false }
+            let badHandler = VNImageRequestHandler(data: Data("not a JPEG".utf8), options: [:])
+            let request = VNGenerateImageFeaturePrintRequest()
+            request.revision = VNGenerateImageFeaturePrintRequestRevision2
+            var retries = 0
+            let finished = PageKindClassifier.performVisionRequest(request, with: badHandler) {
+                retries += 1
+                return VNImageRequestHandler(cgImage: pixels, options: [:])
+            }
+            return finished && retries == 1 && request.results?.first?.elementCount == model.printLength
+        }.value
+        check("6 a failed Vision request can recover with one fresh handler", recoveredPrint)
         let script = Script()
         check("6 the HTTP seam is dormant before the contract installs it", !NetworkSession.testTransportIsActive)
         NetworkSession.testTransport = { request in
@@ -469,15 +504,17 @@ enum OCRPageKindTestDriver {
             provider: .appleVision, model: claude, gateway: nil, localAgent: nil)
         check("10 entity safety keeps a clipping's classified handwriting on Vision text",
               entityInput.pageKinds == [.handwritten] && entityInput.textSource == .vision)
-        let unsureClipping = PageKind.detect(classified: typed, newspaper: false, photographed: false)
+        let unsureKind = PageKind.detect(classified: typed, newspaper: false, photographed: false)
         check("10 an unsure classified page keeps the run's model, but an explicit reader still wins",
-              route(unsureClipping).reason == .uncertain
-              && route(unsureClipping, override: cand(flash)).reason == .override)
+              route(unsureKind).reason == .uncertain
+              && route(unsureKind, override: cand(flash)).reason == .override)
         var unsurePlan = PageReaderPlan()
-        unsurePlan.pages[PageReaderPlan.key(image)] = .init(kind: unsureClipping, choice: route(unsureClipping))
+        unsurePlan.pages[PageReaderPlan.key(image)] = .init(kind: unsureKind, choice: route(unsureKind))
         let unsureResult = await ocr(image, unsurePlan)
         check("10 an unsure classified page is read by the run's model",
-              unsureResult.pageReader?.reason == .uncertain && unsureResult.pageReader?.readingKind == .typewritten
+              unsureResult.pageReader?.reason == .uncertain
+              && unsureResult.pageReader?.kind == PageKindName.typewritten.rawValue
+              && unsureResult.pageReader?.readingKind == nil && unsureResult.pageReader?.model == claude.displayName
               && unsureResult.text?.contains("CLAUDE-TEXT") == true)
         check("10 a run record from before the source and photographed fields still decodes",
               (try? JSONDecoder().decode(PageKind.self, from: Data(#"{"kind":"printed","confidence":0.9}"#.utf8)))
@@ -488,7 +525,8 @@ enum OCRPageKindTestDriver {
               && Set(PageKindName.classifierKinds + PageKindName.askedKinds) == Set(PageKindName.allCases)
               && PageKindName.allCases.allSatisfy { PageKindName.classifierKinds.contains($0.mixKind) })
         check("10 a sample's newspaper page counts as print in the measured mix",
-              KindMeasurement.tally([PageKind(kind: .newspapers, confidence: 1, source: .layout)]).counts == ["printed": 1])
+              KindMeasurement.tally([.classified(PageKind(kind: .newspapers, confidence: 1, source: .layout))])
+                .counts == ["printed": 1])
         check("10 the file list says where a kind came from",
               PageKind(kind: .newspapers, confidence: 1, source: .layout, photographed: true).summary
               == "Whole newspaper page (by its columns), photographed"

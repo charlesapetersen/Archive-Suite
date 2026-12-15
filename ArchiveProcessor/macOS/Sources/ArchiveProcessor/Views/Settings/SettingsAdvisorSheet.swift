@@ -546,11 +546,7 @@ struct SettingsAdvisorSheet: View {
         let a = draft.answers
         if let from = a.mixInheritedFrom { return wizard.advancedTab == nil ? nil : "Mix from \(from)" }
         guard let m = a.measurement else { return nil }
-        var parts = ["Sample: \(m.sample) page\(m.sample == 1 ? "" : "s")"]
-        if m.unsure > 0 { parts.append("\(m.unsure) uncertain") }
-        if m.unknown > 0 { parts.append("\(m.unknown) unreadable") }
-        if a.correctedMix { parts.append("Mix edited") }
-        return parts.joined(separator: " · ")
+        return m.summary + (a.correctedMix ? " · Mix edited" : "")
     }
 
     @ViewBuilder private var sharesRows: some View {
@@ -730,21 +726,25 @@ struct SettingsAdvisorSheet: View {
                 return
             }
             measureTotal = sample.count
-            var kinds: [PageKind?] = []
+            var outcomes: [PageKindClassifier.Outcome] = []
             for page in sample {
                 if Task.isCancelled { return }
-                let kind = await Task.detached(priority: .utility) { await page.classify() }.value
-                kinds.append(kind)
-                measuredCount = kinds.count
+                let outcome = await Task.detached(priority: .utility) { await page.classify() }.value
+                outcomes.append(outcome)
+                measuredCount = outcomes.count
             }
             guard !Task.isCancelled else { return }
-            let m = KindMeasurement.tally(kinds)
+            let m = KindMeasurement.tally(outcomes)
             if m.counts.isEmpty {
-                if #available(macOS 26, *) {
-                    problem = "The app could not tell the kind of document on any of the sampled pages."
+                let reason: String
+                if m.unreadable == m.sample {
+                    reason = "The app could not open any of the sampled pages."
+                } else if #available(macOS 26, *) {
+                    reason = "The app could not tell the kind of document on any of the pages it opened."
                 } else {
-                    problem = "Measuring kinds of document requires macOS 26 or later."
+                    reason = "Measuring kinds of document requires macOS 26 or later."
                 }
+                problem = "\(reason)\n\(m.summary)"
             } else {
                 draft.answers.take(m)
             }

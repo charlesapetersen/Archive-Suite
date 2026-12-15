@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Advisor counted readable photos as unreadable
+
+- **Measure from files…** reports files it could not open, readable pages whose document type it could not determine, and low-confidence type estimates separately. A failed Vision text or image-feature request gets one retry with the same image through a fresh handler. (accepted: fixed by W50.beta2-proc-measure-unreadable-jpegs)
+
 ## FIXED (2026-12-14) — Detect & Verify failed for subscription CLIs in the signed Processor app
 
 - The app restores standard runtime directories for CLI subprocesses, so a Gemini npm launcher can find Node even with Finder’s PATH. Codex runs read-only from a temporary directory without requiring a Git checkout. Claude’s weekly usage limit confirms sign-in and appears as a usage-limit message. Settings and guided setup now show next steps for missing runtimes, sign-in, model and connection problems, and unexpected failures. (accepted: fixed by W50.beta2-proc-cli-detect-verify)

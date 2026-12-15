@@ -303,15 +303,19 @@ enum SettingsInterviewsTestDriver {
     // MARK: Collection interview
 
     private static func measurement(_ root: URL) {
-        let kinds: [PageKind?] = [
-            PageKind(kind: .typewritten, confidence: 0.95), PageKind(kind: .typewritten, confidence: 0.6),
-            PageKind(kind: .handwritten, confidence: 0.9), nil,
-            PageKind(kind: .printed, confidence: 0.85),
+        let outcomes: [PageKindClassifier.Outcome] = [
+            .classified(PageKind(kind: .typewritten, confidence: 0.95)),
+            .classified(PageKind(kind: .typewritten, confidence: 0.6)),
+            .classified(PageKind(kind: .handwritten, confidence: 0.9)), .unclassified, .unreadable,
+            .classified(PageKind(kind: .printed, confidence: 0.85)),
         ]
-        let m = KindMeasurement.tally(kinds, date: day)
-        eq("the sample counts every page given", m.sample, 5)
+        let m = KindMeasurement.tally(outcomes, date: day)
+        eq("the sample counts every page given", m.sample, 6)
         eq("pages under the 0.8 floor are counted as unsure", m.unsure, 1)
-        eq("a page it could not tell is unknown", m.unknown, 1)
+        eq("a readable page without a kind is unclassified", m.unclassified, 1)
+        eq("the file that did not open is unreadable", m.unreadable, 1)
+        eq("the sample summary distinguishes both from a low-confidence call", m.summary,
+           "Sample: 6 pages · 1 uncertain · 1 with undetermined type · 1 unreadable")
         near("shares are over the pages it could tell", m.shares["typewritten"], 50)
         near("shares add to 100", m.shares.values.reduce(0, +), 100)
 
@@ -460,7 +464,7 @@ enum SettingsInterviewsTestDriver {
     private static func collection() {
         var a = base()
         a.measurement = KindMeasurement(sample: 40, counts: ["typewritten": 20, "printed": 10, "handwritten": 10],
-                                        unsure: 2, unknown: 0, date: day)
+                                        unsure: 2, unclassified: 0, unreadable: 0, date: day)
         a.languages = ["en"]
         a.periodFrom = 1950
         a.periodTo = 1980
@@ -623,7 +627,7 @@ enum SettingsInterviewsTestDriver {
         pg.apply(to: &project, now: day)
         var own = CollectionInterviewAnswers(resolver: SettingsResolver(general: g, project: project), own: nil)
         check("a project's mix shows as inherited", own.mixInheritedFrom == "the project “Letters”" && !own.correctedMix)
-        own.take(KindMeasurement.tally([PageKind(kind: .typewritten, confidence: 0.9)], date: day))
+        own.take(KindMeasurement.tally([.classified(PageKind(kind: .typewritten, confidence: 0.9))], date: day))
         own.languages = []; own.scriptShares = [:]; own.periodFrom = nil; own.periodTo = nil
         var cl2 = SettingsLayer(kind: .collection, name: "c")
         own.apply(to: &cl2, now: day)
@@ -652,7 +656,8 @@ enum SettingsInterviewsTestDriver {
 
         let measured: CollectionInterviewAnswers = {
             var m = CollectionInterviewAnswers()
-            m.take(KindMeasurement(sample: 12, counts: ["typewritten": 12], unsure: 0, unknown: 0, date: day))
+            m.take(KindMeasurement(sample: 12, counts: ["typewritten": 12], unsure: 0,
+                                   unclassified: 0, unreadable: 0, date: day))
             return m
         }()
         let (m1, m2) = roundTrip(measured)

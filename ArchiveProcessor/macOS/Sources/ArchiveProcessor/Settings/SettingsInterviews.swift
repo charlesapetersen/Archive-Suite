@@ -242,8 +242,10 @@ struct KindMeasurement: Equatable, Sendable {
     var counts: [String: Int]
     /// Pages it called with less than `PageKindRouting.minimumConfidence`, still counted under their kind.
     var unsure: Int
-    /// Pages it could not tell (an unreadable page, an older macOS).
-    var unknown: Int
+    /// Readable pages whose kind could not be determined.
+    var unclassified: Int
+    /// Files or pages the app could not open as images.
+    var unreadable: Int
     var date: Date
 
     /// Shares in percent over the pages it could tell.
@@ -253,16 +255,30 @@ struct KindMeasurement: Equatable, Sendable {
         return counts.filter { $0.value > 0 }.mapValues { 100 * Double($0) / Double(told) }
     }
 
-    static func tally(_ kinds: [PageKind?], date: Date = Date()) -> KindMeasurement {
+    var summary: String {
+        var parts = ["Sample: \(sample) page\(sample == 1 ? "" : "s")"]
+        if unsure > 0 { parts.append("\(unsure) uncertain") }
+        if unclassified > 0 { parts.append("\(unclassified) with undetermined type") }
+        if unreadable > 0 { parts.append("\(unreadable) unreadable") }
+        return parts.joined(separator: " · ")
+    }
+
+    static func tally(_ outcomes: [PageKindClassifier.Outcome], date: Date = Date()) -> KindMeasurement {
         var counts: [String: Int] = [:]
         var unsure = 0
-        var unknown = 0
-        for k in kinds {
-            guard let k else { unknown += 1; continue }
-            counts[k.kind.mixKind.rawValue, default: 0] += 1
-            if k.confidence < PageKindRouting.minimumConfidence { unsure += 1 }
+        var unclassified = 0
+        var unreadable = 0
+        for outcome in outcomes {
+            switch outcome {
+            case .classified(let kind):
+                counts[kind.kind.mixKind.rawValue, default: 0] += 1
+                if kind.confidence < PageKindRouting.minimumConfidence { unsure += 1 }
+            case .unclassified: unclassified += 1
+            case .unreadable: unreadable += 1
+            }
         }
-        return KindMeasurement(sample: kinds.count, counts: counts, unsure: unsure, unknown: unknown, date: date)
+        return KindMeasurement(sample: outcomes.count, counts: counts, unsure: unsure,
+                               unclassified: unclassified, unreadable: unreadable, date: date)
     }
 
     struct Page: Equatable, Sendable {
@@ -277,10 +293,10 @@ struct KindMeasurement: Equatable, Sendable {
             }
         }
 
-        func classify() async -> PageKind? {
-            if pdfIndex == nil { return await PageKindClassifier.classify(url: url) }
-            guard let image = renderedPDFImage() else { return nil }
-            return await PageKindClassifier.classify(image)
+        func classify() async -> PageKindClassifier.Outcome {
+            if pdfIndex == nil { return await PageKindClassifier.classifyFile(url) }
+            guard let image = renderedPDFImage() else { return .unreadable }
+            return PageKindClassifier.Outcome(await PageKindClassifier.classify(image))
         }
     }
 
@@ -455,7 +471,8 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             if let print = strata["L8"], print > 0 { measuredShares["printed", default: 0] += print * unscale }
             unmeasuredShares = n.filter { Self.unmeasuredKinds.contains($0.key) }.mapValues { $0 * unscale }
             if case .measured(let date, let sample)? = mix.source {
-                measurement = KindMeasurement(sample: sample, counts: [:], unsure: 0, unknown: 0, date: date)
+                measurement = KindMeasurement(sample: sample, counts: [:], unsure: 0,
+                                              unclassified: 0, unreadable: 0, date: date)
             } else if mix.layer == own?.kind {
                 correctedMix = true
             }

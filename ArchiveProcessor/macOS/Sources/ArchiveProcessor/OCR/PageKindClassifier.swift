@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import OSLog
 import Vision
 import VisionOCRKit
 
@@ -106,6 +107,16 @@ extension PageKind {
 }
 
 enum PageKindClassifier {
+    enum Outcome: Equatable, Sendable {
+        case classified(PageKind)
+        case unclassified
+        case unreadable
+
+        init(_ kind: PageKind?) {
+            self = kind.map(Self.classified) ?? .unclassified
+        }
+    }
+
     /// The page's kind, or nil when it cannot be told here (no weights, Vision older than macOS 26, a feature print
     /// of another length, an unreadable image). nil means "unknown": the page keeps the run's model. `properties` are
     /// the image file's camera metadata, which tells whether it is a photograph.
@@ -154,14 +165,22 @@ enum PageKindClassifier {
     /// An image file's kind: the image upright and its camera metadata. A PDF's page is classified from
     /// its rendered image with `classify`.
     static func classify(url: URL, model: PageKindModel? = PageKindModel.bundled) async -> PageKind? {
-        guard let image = loadImage(url) else { return nil }
-        let properties = CGImageSourceCreateWithURL(url as CFURL, nil)
-            .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
-        return await classify(image, page: url, properties: properties, model: model)
+        guard case .classified(let kind) = await classifyFile(url, model: model) else { return nil }
+        return kind
+    }
+
+    /// Keep a file that failed to decode distinct from a decoded image whose page kind could not be determined.
+    static func classifyFile(_ url: URL, model: PageKindModel? = PageKindModel.bundled) async -> Outcome {
+        guard let loaded = loadUprightImage(url) else { return .unreadable }
+        return Outcome(await classify(loaded.image, page: url, properties: loaded.properties, model: model))
     }
 
     /// The image at the given path at its own size, upright by its EXIF orientation (as the bench loads it).
     static func loadImage(_ url: URL) -> CGImage? {
+        loadUprightImage(url)?.image
+    }
+
+    private static func loadUprightImage(_ url: URL) -> (image: CGImage, properties: [CFString: Any])? {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int
@@ -169,7 +188,8 @@ enum PageKindClassifier {
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                      kCGImageSourceCreateThumbnailWithTransform: true,
                                      kCGImageSourceThumbnailMaxPixelSize: max(w, h)]
-        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+        guard let image = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return (image, props)
     }
 
     /// Checks a page whose kind was never recorded, before its searchable output would omit the text page.
@@ -217,13 +237,16 @@ enum PageKindClassifier {
     private static func measureHand(_ image: CGImage) -> PageKindSignals? {
         let W = Double(image.width), H = Double(image.height)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        func perform(_ request: VNRequest) -> Bool {
+            performVisionRequest(request, with: handler) { VNImageRequestHandler(cgImage: image, options: [:]) }
+        }
         let gray = Gray(image)
         var s = PageKindSignals()
 
         let text = VNRecognizeTextRequest()
         text.recognitionLevel = .accurate
         text.usesLanguageCorrection = false
-        do { try handler.perform([text]) } catch { return nil }
+        guard perform(text) else { return nil }
         var heights: [Double] = [], confs: [Double] = [], periodic: [Double] = [], harmonic: [Double] = []
         for o in text.results ?? [] {
             guard let top = o.topCandidates(1).first else { continue }
@@ -246,10 +269,29 @@ enum PageKindClassifier {
 
         let fp = VNGenerateImageFeaturePrintRequest()
         fp.revision = VNGenerateImageFeaturePrintRequestRevision2   // the bench's (macOS 26's default); pinned
-        do { try handler.perform([fp]) } catch { return nil }
+        guard perform(fp) else { return nil }
         guard let o = fp.results?.first, o.elementType == .float else { return nil }
         s.print = o.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self).prefix(o.elementCount)) }
         return s
+    }
+
+    /// Give a failed Vision request one fresh handler with the same pixels and request settings.
+    static func performVisionRequest(_ request: VNRequest, with handler: VNImageRequestHandler,
+                                     retryWith newHandler: () -> VNImageRequestHandler) -> Bool {
+        do {
+            try handler.perform([request])
+            return true
+        } catch {
+            do {
+                try newHandler().perform([request])
+                return true
+            } catch {
+                let failure = error as NSError
+                let name = String(describing: type(of: request))
+                ProcessorLog.pipeline.error("Page-kind \(name, privacy: .public) failed twice: \(failure.domain, privacy: .public) (\(failure.code))")
+                return false
+            }
+        }
     }
 
     /// The image as 8-bit grey, top row first.
