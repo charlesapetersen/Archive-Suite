@@ -2048,3 +2048,31 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e18_paris_dispatches.py \
 ```
 
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#e18-paris-japanese-dispatches--2026-12-14).
+
+### L18 — Yoruba newspaper excerpts from Abeokuta, 1864
+
+Eight excerpts from eight different pages of *Ìwé Ìròhìn fún Àwọn
+Ará Ẹ̀gbá àti Yorùbá* cover trade, language, a public meeting, roads,
+newspaper reporting, slavery and changes in Lagos. The sampled pages
+come from the January and February 1864 issues. The publication date
+places the newspaper in the public domain. The Library of Parliament
+in South Africa holds the scan. The published manifest carries
+provenance and digests. [Parliament catalogue](https://archive.parliament.gov.za/handle/123456789/4058) ·
+[Nigeria Copyright Act, section 19](https://www.copyright.gov.ng/CopyrightAct/CopyrightAct2023FinalPublication1.pdf).
+
+The reference follows the printed lines within each crop, with original
+spelling, visible Yoruba diacritics and line-end hyphens. The draw uses
+selected columns and begins or ends mid-article where appropriate.
+For an OCR pass, give the reader the crop and score only its contents.
+
+Rebuild the crops and paired references with Poppler and Pillow using
+the pinned PDF and checked transcriptions in the private benchmark cache.
+
+```bash
+l18_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l18"
+l18_stage="$(mktemp -d)"
+python3 ArchiveProcessor/scripts/segbench/corpus/l18_abeokuta_newspaper.py \
+  "$l18_cache/source.pdf" "$l18_cache/references" "$l18_stage"
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l18-abeokuta-yoruba-newspaper-freeze--2026-12-14).

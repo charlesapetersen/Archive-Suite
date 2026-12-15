@@ -295,6 +295,13 @@
       "precision": "provenance",
       "basis": "The Imvo Zabantsundu masthead and the archive catalogue give King William’s Town, now Qonce, as the place of publication. Getty Thesaurus of Geographic Names record 1093231 supplies the city coordinates."
     },
+    "L18": {
+      "lon": 3.34509,
+      "lat": 7.15571,
+      "place": "Abeokuta, Nigeria",
+      "precision": "provenance",
+      "basis": "The newspaper masthead names Abbeokuta, now Abeokuta, as the place of publication. GeoNames 2352947 supplies the city coordinates."
+    },
     "L19": {
       "lon": 27.7167,
       "lat": -4.7,
