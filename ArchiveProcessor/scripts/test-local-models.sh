@@ -34,10 +34,12 @@ CFFIXED_USER_HOME="$work/home" ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_RO
     LOCALMODELS_TEST=1 LOCALMODELS_TEST_OUT="$report" LOCALMODELS_TEST_STATE="$work/state" \
     processor_test_start pid "$scratch_app/Contents/MacOS/ArchiveProcessor" -readContainerLabels YES >"$log" 2>&1
 
+# LOCALMODELS_SCRATCH_SEG_ROOT=$(mktemp -d /private/tmp/w50-seg-NoBackup.XXXXXX)
+# opts into a fresh managed segmenter install, synthetic window and removal.
 # The physical-Mac proofs (LOCALMODELS_SCRATCH_GEMMA_ROOT, LOCALMODELS_SCRATCH_OCR_ROOT, under the heavy lock) install and
 # load real models: the OCR proof's fresh install fetches the runtime from the network.
 limit=120
-[ -n "${LOCALMODELS_SCRATCH_OCR_ROOT:-}${LOCALMODELS_SCRATCH_ITEM_TEXT_ROOT:-}" ] && limit=2400
+[ -n "${LOCALMODELS_SCRATCH_OCR_ROOT:-}${LOCALMODELS_SCRATCH_ITEM_TEXT_ROOT:-}${LOCALMODELS_SCRATCH_SEG_ROOT:-}" ] && limit=2400
 for _ in $(seq 1 "$limit"); do
     [ -f "$report" ] && break
     sleep 1

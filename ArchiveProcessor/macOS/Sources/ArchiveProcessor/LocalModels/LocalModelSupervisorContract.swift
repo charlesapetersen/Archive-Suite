@@ -86,6 +86,15 @@ enum LocalModelSupervisorContract {
                 f.write(json.dumps(options) + "\n")
             looping = "LOOP" in prompt and data.get("repetition_penalty") is None
             content = "Dear Sir, the stub read this page." if images else "STUB TEXT ANSWER"
+            if data.get("model") == "charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit":
+                assert data["model"] == os.environ["ARCHIVE_MODEL_REPO"]
+                assert len(os.environ["ARCHIVE_MODEL_REVISION"]) == 40
+                assert images == 3 and data["max_tokens"] == 3000 and data["enable_thinking"] is False
+                content = json.dumps({
+                    "pages": [{"page": n, "kind": "document"} for n in (1, 2, 3)],
+                    "boundaries": [{"between": [n, n + 1], "decision": "continue", "confidence": 0.99,
+                                    "cue": "fixture"} for n in (1, 2)]
+                })
             if data.get("stream") is not True:
                 body = json.dumps({"choices": [{"index": 0, "finish_reason": "stop", "message": {"content": content}}]}).encode()
                 self.send_response(200)
@@ -425,7 +434,62 @@ enum LocalModelSupervisorContract {
         do {
             try await externalStorage(scratch: root, script: script, python: python, model: a, check: check)
         } catch { check("12 external storage fixture", false, "\(error)") }
+        if let jpeg = try? Data(contentsOf: sampleJPG) {
+            do {
+                let runtime = root.appending(path: "Segmenter")
+                let uv = runtime.appending(path: "uv-aarch64-apple-darwin/uv")
+                try FileManager.default.createDirectory(at: uv.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data("#!/bin/sh\nexit 0\n".utf8).write(to: uv)
+                try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: uv.path)
+                let test = LocalModelSupervisor.forTest(root: runtime, interpreter: python, script: script)
+                try await managedSegmenter(test, jpeg: jpeg, check: check)
+                if let path = ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_SEG_ROOT"] {
+                    let scratch = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+                    guard KeychainHelper.isHeadlessTestMode,
+                          ["/tmp", "/private/tmp"].contains(scratch.deletingLastPathComponent().path),
+                          scratch.lastPathComponent.hasPrefix("w50-seg-NoBackup."),
+                          try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty else {
+                        check("13 real segmenter needs an empty scratch directory", false, scratch.path)
+                        return out
+                    }
+                    try await managedSegmenter(.forTest(root: scratch), jpeg: jpeg, check: check)
+                    check("13 real pinned segmenter installed and answered", true, "")
+                }
+            } catch { check("13 managed segmenter", false, "\(error)") }
+        } else { check("13 synthetic image for managed segmenter", false, "") }
         return out
+    }
+
+    private static func managedSegmenter(_ supervisor: LocalModelSupervisor, jpeg: Data,
+                                         check: (String, Bool, String) -> Void) async throws {
+        let old = LocalModelSupervisor.testOverride
+        LocalModelSupervisor.testOverride = supervisor
+        defer {
+            supervisor.stopAll()
+            LocalModelSupervisor.testOverride = old
+        }
+        let model = LocalSegmenter.model
+        let connection = LocalSegmenter.Connection(baseURL: "", modelID: model.repo, managedRevision: model.revision)
+        let spec = try SegmentationOptions.loadBundled().spec(for: .local)
+        let transport = try WindowStageTransport.make(spec, keys: [:], claudeBinary: nil,
+                                                       localConnection: connection).get()
+        let engine = WindowSegmenter(transport: transport, localConnection: connection, retryDelay: .zero)
+        let pages = (1...3).map { PageInput(jpeg: jpeg, text: "Letter page \($0)") }
+        try await supervisor.install(model) { _ in }
+        let helper = ManagedSpecialist(model: model, supported: true, supervisor: supervisor)
+        check("13 pinned model installed", helper.state == .installed, model.revision)
+        let result = try await engine.segment(pages: pages, photoKinds: [nil, nil, nil], approach: spec)
+        check("13 managed window answered without a separate server",
+              result.answered.count == 1 && result.failed.isEmpty && result.proposals.count == 2
+              && supervisor.residentModel == model, "\(result.failed)")
+        await helper.remove()
+        check("13 removing the segmenter clears its marker", helper.state == .notInstalled && !supervisor.isInstalled(model), "")
+        do {
+            _ = try await engine.segment(pages: pages, photoKinds: [nil, nil, nil], approach: spec)
+            check("13 no implicit server download after removal", false, "")
+        } catch WindowSegmenterError.fatal(let message, _) {
+            check("13 no implicit server download after removal", message == LocalSegmenter.setupHint, message)
+        }
     }
 
     /// Exercise the signed app's bookmark and the real install/read/remove paths using only

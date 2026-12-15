@@ -43,7 +43,8 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         if let navigationMonitor { NSEvent.removeMonitor(navigationMonitor) }
         ManagedLocalOCR.shared.cancelAll()
-        ManagedItemFieldsText.shared.cancelAll()
+        ManagedSpecialist.publication.cancelAll()
+        ManagedSpecialist.segmenter.cancelAll()
         ManagedGemma.shared.stop()
         LocalModelSupervisor.shared.stopAll()
     }

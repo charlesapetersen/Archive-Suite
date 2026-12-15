@@ -29,6 +29,8 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
     @AppStorage(DefaultsKeys.localSegmenterPartner) private var localSegmenterPartner = ""
+    @ObservedObject private var documentBreaks = ManagedSpecialist.segmenter
+    @AppStorage(DefaultsKeys.localSegmenterBaseURL) private var localSegmenterServer = LocalSegmenter.defaultBaseURL
     @AppStorage(DefaultsKeys.localSegmenterModelID) private var localSegmenterModelID = LocalSegmenter.defaultModelID
     @AppStorage(DefaultsKeys.segmentationClaudeRoute) private var segmentationClaudeRoute: ClaudeRoute = .apiKey
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var segmentationChatGPTRoute: ChatGPTRoute = .apiKey
@@ -89,12 +91,11 @@ struct OCRView: View {
 
     private var localSegmentationIssue: String? {
         guard windowSegmentationSpec?.voters.contains(where: { $0.provider == .local }) == true else { return nil }
-        guard let reason = segmentationRoutes.localModelUnavailableReason else { return nil }
-        if LocalSegmenter.modelID() == LocalSegmenter.defaultModelID {
-            return "The built-in Qwen3.5 2B model is unavailable. Choose another segmentation route "
-                + "or configure a downloaded model in Settings › Advanced › Local segmenter server."
+        if localSegmenterServer.trimmingCharacters(in: .whitespaces).isEmpty,
+           LocalSegmenter.modelID() == LocalSegmenter.defaultModelID, documentBreaks.state != .installed {
+            return documentBreaks.supported ? LocalSegmenter.setupHint : LocalSegmenter.startHint
         }
-        return reason
+        return segmentationRoutes.localModelUnavailableReason
     }
     /// A mixed drop tags the images while the multi-page PDFs are rebuilt without tags.
     private var hasMixedReOCR: Bool {

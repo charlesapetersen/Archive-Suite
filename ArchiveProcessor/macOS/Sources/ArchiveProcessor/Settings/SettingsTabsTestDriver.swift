@@ -46,8 +46,12 @@ enum SettingsTabsTestDriver {
         let inventory = LocalAIInventory()
         check("local AI model mapping covers every managed reader once",
               LocalAIPlan.Model.allCases.compactMap(\.reader) == ManagedOCRModel.allCases)
-        check("local AI never allocates unpublished segmenter weights",
-              inventory.sizes[.segmenter] == nil && inventory.plan(budgetGB: 32, enabled: [.breaks]).downloads.isEmpty)
+        let breaks = inventory.plan(budgetGB: 32, enabled: [.breaks])
+        check("local AI counts published document breaks once on supported Macs",
+              ManagedGemma.supportedArchitecture
+                ? inventory.sizes[.segmenter] == 2700 && breaks.selected.contains(.segmenter)
+                    && breaks.downloads == (inventory.installed.contains(.segmenter) ? [] : [.segmenter])
+                : inventory.sizes[.segmenter] == nil && breaks.downloads.isEmpty)
         check("local AI budget and opt-outs are local to Models",
               [DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions].allSatisfy {
                   SettingsTabOwnership.owner(of: $0) == .models
@@ -275,11 +279,11 @@ enum SettingsTabsTestDriver {
         check("5b the Model field's note gives a refusal's reason",
               LocalSegmenterControls.modelNote("/models/mine", read: read(nil))?.contains("has no") == true)
         check("5b unpublished default model shows the 1.0 gate note (W50.rc-local-seg-gate)",
-              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID) == LocalSegmenter.unpublishedDefaultMessage
-              && LocalSegmenterControls.modelNote("") == LocalSegmenter.unpublishedDefaultMessage)
+              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID, published: false) == LocalSegmenter.unpublishedDefaultMessage
+              && LocalSegmenterControls.modelNote("", published: false) == LocalSegmenter.unpublishedDefaultMessage)
         check("5b once published, the shipped model has no note",
-              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID, published: true) == nil
-              && LocalSegmenterControls.modelNote("", published: true) == nil)
+              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID) == nil
+              && LocalSegmenterControls.modelNote("") == nil)
     }
 
     // 6. The reader menu and the presets read the four backend flags exactly as a run does.

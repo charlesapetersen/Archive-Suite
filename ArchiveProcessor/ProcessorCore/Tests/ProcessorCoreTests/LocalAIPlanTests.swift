@@ -5,7 +5,7 @@ final class LocalAIPlanTests: XCTestCase {
     typealias Model = LocalAIPlan.Model
     typealias Feature = LocalAIPlan.Capability
     private let sizes: [Model: Int] = [.qwen9: 6000, .qwenVL: 5800, .lightOn: 5200, .ovis: 1700,
-                                       .layout: 134, .publication: 3100, .gemma: 8000]
+                                       .layout: 134, .segmenter: 2700, .publication: 3100, .gemma: 8000]
 
     private func plan(_ mb: Int, _ features: Set<Feature> = Set(Feature.allCases),
                       installed: Set<Model> = []) -> LocalAIPlan {
@@ -14,9 +14,9 @@ final class LocalAIPlanTests: XCTestCase {
 
     func testCoverageBeforeOverlap() {
         XCTAssertEqual(plan(6000).downloads, [.layout, .qwenVL])
-        XCTAssertEqual(plan(9034).downloads, [.layout, .qwenVL, .publication])
-        XCTAssertEqual(plan(17034).downloads, [.layout, .qwenVL, .publication, .gemma])
-        XCTAssertEqual(plan(32000).downloads, [.layout, .qwenVL, .publication, .gemma, .ovis, .lightOn, .qwen9])
+        XCTAssertEqual(plan(11734).downloads, [.layout, .qwenVL, .segmenter, .publication])
+        XCTAssertEqual(plan(19734).downloads, [.layout, .qwenVL, .segmenter, .publication, .gemma])
+        XCTAssertEqual(plan(32000).downloads, [.layout, .qwenVL, .segmenter, .publication, .gemma, .ovis, .lightOn])
         XCTAssertEqual(plan(32000, [.reading, .dates]).downloads, [.qwenVL, .publication])
         XCTAssertEqual(plan(32000, [.dates]).downloads, [.qwenVL, .publication])
         XCTAssertEqual(plan(32000, [.labels]).downloads, [.gemma])
@@ -39,11 +39,14 @@ final class LocalAIPlanTests: XCTestCase {
     }
 
     func testConditionalOffersAndIndependentTextPass() {
-        XCTAssertTrue(plan(32000, [.breaks]).downloads.isEmpty)
-        var prices = sizes
-        prices[.segmenter] = 2500
-        let future = LocalAIPlan(budgetMB: 8434, enabled: Set(Feature.allCases), sizes: prices, installed: [])
-        XCTAssertEqual(future.downloads, [.layout, .qwenVL, .segmenter])
+        XCTAssertTrue(plan(2699, [.breaks]).downloads.isEmpty)
+        XCTAssertEqual(plan(2700, [.breaks]).downloads, [.segmenter])
+        XCTAssertEqual(plan(10000).downloads, [.layout, .qwenVL, .segmenter])
+        let reuse = plan(5800, [.breaks, .dates], installed: [.segmenter])
+        XCTAssertEqual(reuse.installedMB, 2700)
+        XCTAssertEqual(reuse.downloads, [.publication])
+        XCTAssertEqual(reuse.downloadMB, 3100)
+        XCTAssertTrue(LocalAIPlan(budgetMB: 32000, enabled: [.breaks], sizes: [:], installed: []).downloads.isEmpty)
         XCTAssertEqual(LocalAIPlan(budgetMB: 32000, enabled: Set(Feature.allCases),
                                    sizes: [.publication: 3100, .layout: 134], installed: []).downloads, [.layout, .publication])
         XCTAssertEqual(plan(3100, [.dates]).downloads, [.publication])
@@ -52,13 +55,14 @@ final class LocalAIPlanTests: XCTestCase {
     func testEveryPreferenceCombinationStaysInBudget() {
         for mask in 0..<(1 << Feature.allCases.count) {
             let enabled = Set(Feature.allCases.enumerated().compactMap { mask & (1 << $0.offset) == 0 ? nil : $0.element })
-            for existing: Set<Model> in [[], [.qwen9], [.ovis, .qwenVL, .layout]] {
+            for existing: Set<Model> in [[], [.segmenter], [.qwen9], [.ovis, .qwenVL, .layout]] {
                 for budget in stride(from: 0, through: 32000, by: 500) {
                     let p = plan(budget, enabled, installed: existing)
                     XCTAssertLessThanOrEqual(p.downloadMB, max(0, budget - p.installedMB))
                     XCTAssertEqual(p.downloadMB, p.downloads.reduce(0) { $0 + sizes[$1]! })
                     XCTAssertEqual(p.selected.count, existing.count + p.downloads.count)
                     XCTAssertTrue(existing.isSubset(of: p.selected))
+                    if !enabled.contains(.breaks) { XCTAssertFalse(p.downloads.contains(.segmenter)) }
                     if !enabled.contains(.labels) { XCTAssertFalse(p.downloads.contains(.gemma)) }
                     if !enabled.contains(.newspapers) { XCTAssertFalse(p.downloads.contains(.layout)) }
                     if !enabled.contains(.dates) { XCTAssertFalse(p.downloads.contains(.publication)) }

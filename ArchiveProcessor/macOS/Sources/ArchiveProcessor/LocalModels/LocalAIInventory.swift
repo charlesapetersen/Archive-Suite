@@ -22,7 +22,8 @@ final class LocalAIStorageStatus: ObservableObject {
         }
         let reset = changedFolder || previous != issue
         ManagedLocalOCR.shared.refresh(changedFolder: reset)
-        ManagedItemFieldsText.shared.refresh(changedFolder: reset)
+        ManagedSpecialist.publication.refresh(changedFolder: reset)
+        ManagedSpecialist.segmenter.refresh(changedFolder: reset)
         if reset { ManagedGemma.shared.refresh() }
         NewspaperLayoutDownload.shared.refresh()
         NewspaperLayoutDownload.scans.refresh()
@@ -53,7 +54,7 @@ extension LocalAIPlan.Model {
         case .layout: "Newspaper layout"
         case .segmenter: "Document breaks"
         case .gemma: ManagedGemma.model.name
-        case .publication: ManagedItemFieldsText.model.name
+        case .publication: ManagedSpecialist.publication.model.name
         default: reader?.model.name ?? ""
         }
     }
@@ -84,8 +85,8 @@ struct LocalAIInventory {
             guard let reader = model.reader, offered.contains(reader) else { continue }
             record(model, reader.model.downloadGB, ManagedLocalOCR.shared.state(reader))
         }
-        if ManagedItemFieldsText.supported {
-            record(.publication, ManagedItemFieldsText.model.downloadGB, ManagedItemFieldsText.shared.state)
+        if ManagedSpecialist.publication.supported {
+            record(.publication, ManagedSpecialist.publication.model.downloadGB, ManagedSpecialist.publication.state)
         }
         let gemma = ManagedGemma.shared
         if ManagedGemma.supported {
@@ -103,8 +104,10 @@ struct LocalAIInventory {
             }
             if case .fetching = NewspaperLayoutDownload.scans.state { busy = true }
         }
-        // No managed segmenter installer yet (W50.beta2-seg-publish-shipped-c1).
-        // A user-supplied server or training folder is not an app download.
+        let segmenter = ManagedSpecialist.segmenter
+        if segmenter.supported {
+            record(.segmenter, segmenter.model.downloadGB, segmenter.state)
+        }
     }
 
     func plan(budgetGB: Double, enabled: Set<LocalAIPlan.Capability>) -> LocalAIPlan {
@@ -117,9 +120,9 @@ struct LocalAIInventory {
         for model in plan.downloads where sizes[model] != nil && !installed.contains(model) {
             switch model {
             case .layout: NewspaperLayoutDownload.shared.start()
-            case .publication: ManagedItemFieldsText.shared.download()
+            case .publication: ManagedSpecialist.publication.download()
             case .gemma: ManagedGemma.shared.download()
-            case .segmenter: break
+            case .segmenter: ManagedSpecialist.segmenter.download()
             default: if let reader = model.reader { ManagedLocalOCR.shared.download(reader) }
             }
         }

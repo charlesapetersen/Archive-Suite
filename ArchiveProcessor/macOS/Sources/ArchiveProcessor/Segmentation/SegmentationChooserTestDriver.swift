@@ -333,8 +333,7 @@ enum SegmentationChooserTestDriver {
               pricedLocal?.problems().contains("local: local model L has a price") == true,
               "\(pricedLocal?.problems() ?? ["could not rebuild the file"])")
 
-        // 7c. W50.rc-local-seg-gate: until the default HF weights are published, fresh installs gate `.local`
-        //     with an explicit steering message and no bogus API-key prompt.
+        // 7c. Keep the unpublished fallback test separate from the live published route.
         let gatedRoutes = SegmentationRoutes(memoryGB: 18,
                                              localModelUnavailableReason: LocalSegmenter.unpublishedDefaultMessage)
         let gatedLocal = row(.local, 1000, gatedRoutes)
@@ -346,9 +345,16 @@ enum SegmentationChooserTestDriver {
         if let freshDefaults = UserDefaults(suiteName: freshSuite) {
             defer { freshDefaults.removePersistentDomain(forName: freshSuite) }
             let liveRoutes = SegmentationRoutes.current(freshDefaults)
-            eq("7c fresh install SegmentationRoutes.current gates unpublished default 2B",
-               liveRoutes.localModelUnavailableReason, LocalSegmenter.unpublishedDefaultMessage)
-            check("7c fresh install cannot run local default", !liveRoutes.canRun(.local))
+            check("7c fresh install offers the published 2B", liveRoutes.canRun(.local))
+            let connection = LocalSegmenter.Connection.stored(freshDefaults)
+            check("7c the managed connection pins the published revision", connection.managedRevision == LocalSegmenter.model.revision
+                  && connection.modelID == LocalSegmenter.model.repo && connection.managedRevision?.count == 40)
+            freshDefaults.set(LocalSegmenter.serverBaseURL, forKey: DefaultsKeys.localSegmenterBaseURL)
+            check("7c an explicit server remains independent", LocalSegmenter.Connection.stored(freshDefaults).managedRevision == nil)
+            freshDefaults.removeObject(forKey: DefaultsKeys.localSegmenterBaseURL)
+            freshDefaults.set("/models/mine", forKey: DefaultsKeys.localSegmenterModelID)
+            eq("7c a custom folder still uses mlx-vlm", LocalSegmenter.Connection.stored(freshDefaults),
+               LocalSegmenter.Connection(baseURL: LocalSegmenter.serverBaseURL, modelID: "/models/mine"))
         }
 
         // 5. The figure card is gone from the chooser: the figures are on the settings sheet, whose pages

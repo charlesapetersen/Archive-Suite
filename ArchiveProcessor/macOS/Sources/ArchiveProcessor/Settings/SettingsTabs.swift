@@ -154,7 +154,7 @@ enum SettingsAdvanced {
               why: "raw fields; left blank, the CLI is found and uses its own model"),
         Group("local-segmenter", "Local segmenter server",
               keys: [DefaultsKeys.localSegmenterBaseURL, DefaultsKeys.localSegmenterModelID],
-              why: "raw fields; the app's server and model are the ones measured"),
+              why: "connect your own server or use a trained model folder"),
         Group("custom-prompt", "Custom OCR prompt", keys: [DefaultsKeys.customOCRPrompt], why: "a raw field"),
         Group("pre-ocred", "PDFs that already have text", keys: [DefaultsKeys.preOCRedInput],
               why: "for PDFs that already carry text; it skips reading"),

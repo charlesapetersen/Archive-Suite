@@ -327,7 +327,8 @@ enum WindowStageTransport {
                 guard let localConnection else {
                     return .failure(Missing(description: LocalSegmenter.missingRunConnection))
                 }
-                var transport = LocalWindowTransport(baseURL: localConnection.baseURL, modelID: localConnection.modelID)
+                var transport = LocalWindowTransport(baseURL: localConnection.baseURL, modelID: localConnection.modelID,
+                                                     managedRevision: localConnection.managedRevision)
                 if let http { transport.http = http }
                 if let localProbe { transport.probe = localProbe }
                 routes[provider] = transport

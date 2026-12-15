@@ -1,27 +1,27 @@
 #!/bin/bash
-# W41.app-local-seg: publish the corpus-trained 2B segmenter (8-bit MLX) to Hugging Face, the repository the Processor's
-# `local` approach downloads by default (`LocalSegmenter.defaultModelID`). The owner approved publishing on 2026-10-17.
-# It is a public release, so the OWNER runs this, signed in to Hugging Face (`hf auth login`, a write token).
-#
-#   ArchiveProcessor/scripts/segbench/publish-seg-model/publish.sh [repo] [build-dir]
-#
-# repo defaults to the app's default; if you publish under another name, change LocalSegmenter.defaultModelID to match.
-# build-dir defaults to the Vision OCR lab's conversion (W41.seg-mac-model). The model card is this folder's README.md,
-# which replaces the converter's own. Nothing else is uploaded: only the build's weights, config and tokenizer files.
+# Publish only the evaluated MLX build to the signed-in owner's public repo.
+# Run with explicit publication approval. Pin the resulting revision in LocalSegmenter.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="${1:-charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit}"
-build="${2:-$HOME/.local/share/visionocr-ocrlab/mlx/seg-qwen3.5-2b-8bit}"
-command -v hf >/dev/null || { echo "Install the Hugging Face CLI first: pip install -U huggingface_hub" >&2; exit 1; }
-hf auth whoami >/dev/null || { echo "Sign in first: hf auth login" >&2; exit 1; }
-for f in config.json model.safetensors tokenizer.json chat_template.jinja; do
-    [ -f "$build/$f" ] || { echo "$build has no $f" >&2; exit 1; }
+build="${2:-$HOME/Models/archive-suite/seg-qwen3.5-2b-8bit}"
+hf auth whoami
+python3 - "$here/../institutional-compute" "$build" "$here/../../../segbench-results/seg-general-eval-ship.json" <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from train_seg import sha256_of
+
+expected = json.loads(Path(sys.argv[3]).read_text())["weights"]["shipped-c1"]
+if sha256_of(Path(sys.argv[2])) != expected:
+    sys.exit("Refusing to publish a build that differs from shipped-c1.")
+PY
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+for f in config.json generation_config.json processor_config.json chat_template.jinja \
+         tokenizer.json tokenizer_config.json model.safetensors model.safetensors.index.json; do
+    cp "$build/$f" "$stage/"
 done
-stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
-for f in "$build"/*; do
-    [ "$(basename "$f")" = README.md ] || ln -s "$f" "$stage/"
-done
-cp "$here/README.md" "$stage/README.md"
-hf repos create "$repo" --type model --exist-ok
-hf upload "$repo" "$stage" . --repo-type model --commit-message "Archive Suite segmenter, 8-bit MLX (W41.app-local-seg)"
-echo "Published https://huggingface.co/$repo"
+cp "$here/README.md" "$here/LICENSE" "$stage/"
+gitleaks dir --redact "$stage"
+hf upload "$repo" "$stage" . --type model --commit-message "Document the verified shipped-c1 MLX build and include the Apache 2.0 license"

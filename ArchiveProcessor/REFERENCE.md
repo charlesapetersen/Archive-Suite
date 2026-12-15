@@ -325,9 +325,10 @@ can be compared on the same chart. Hover over a mark for that route's conditions
 ### Local model benchmarks
 
 **Local AI on this Mac** lives in **Settings › Models**. Set the space for model weights, then
-check the tasks you want to cover. The default 10 GB estimate fits page reading, newspaper layout
-and both item-detail passes. Clear **Dates & item details** to favor the best measured general reader
-instead. Click **Download…** to review the selection. Changing a checkbox or reducing the limit
+check the tasks you want to cover. On a supported Mac with an empty model folder, 10 GB covers
+page reading, newspaper layout, document breaks and item details from images. Allow 12 GB to add
+publication dates from text, or clear **Document breaks** to fit that pass at 10 GB.
+Clear **Dates & item details** to favor the best measured general reader. Click **Download…** to review the selection. Changing a checkbox or reducing the limit
 never starts a download, removes a file or changes how your pages are processed. Choose the Reader
 and enable the tasks you want separately. The **Advanced** subtab has the individual downloads,
 progress, cancellation and reader choices.
@@ -339,7 +340,7 @@ The shared MLX software takes about 1.3 GB once, and the newspaper helper has a 
 detector remains a separate licensed download under **Settings › Advanced**. The handwriting placer
 there is a separate software bundle with its own interpreter.
 
-**Choose Folder…** can put the six managed models and both newspaper detectors on an external drive.
+**Choose Folder…** can put the seven managed models and both newspaper detectors on an external drive.
 The app creates an **Archive Processor Models** subfolder and remembers access with a security-scoped
 bookmark. Existing downloads stay where they are. Choose their folder again or click **Use This Mac**
 to see them. Python, uv and support software stay on the startup disk. When the drive is unavailable,
@@ -357,11 +358,16 @@ its own files. Workloads and personal training folders are independent of this s
    [date search](segbench-results/date-8b-local.md) with no demonstrated overall gain in that search.
    For reading alone, keep any installed batch reader, then prefer Qwen3.5 9B, Qwen3-VL 8B or
    LightOnOCR-3 in that order as space permits. For a smaller budget, OvisOCR3 supports individual photos.
-3. Reserve a place in the order for document breaks before further specialists. The [tested 2B
-   segmenter](segbench-results/seg-general-eval-ship.md) grouped 92.53% of pages exactly before review,
-   loaded in 1.4 seconds and took 5.9 seconds per page warm. Its [estimated 2.5 GB](segbench-results/seg-students.md)
-   costs nothing in the plan until a managed download is published. A separately configured server can
-   still use your own verified model.
+3. **Document breaks** adds [Qwen3.5 2B](https://huggingface.co/charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit)
+   before the remaining specialists. The plan allows 2.7 GB for its 8-bit MLX files.
+   Select local grouping separately to use the download.
+   Leave **Settings › Advanced › Local segmenter server** blank for the managed model. Enter a server
+   address to use your own server, or a training-kit folder with its manifest to use your model through
+   mlx-vlm. Server downloads are outside the storage plan.
+   The [held-out comparison](segbench-results/seg-general-eval-ship.md) found 92.53% exact grouping
+   before review against a two-model reference, a 1.4-second load and 5.9 seconds per page warm.
+   Both tested prompts used the same weights and tied on this measure. Processor keeps the article
+   grouping rule for magazines.
 4. Qwen3.5 4B adds publication dates from text for 3.1 GB, including when only that pass fits.
    The [item-field comparison](segbench-results/item-fields-score.md) measured 5.03 seconds per document
    for text and 15.52 for 8B images. Of the filled dates the owner checked, 27/31 from 4B text and
@@ -419,8 +425,7 @@ possible; places it is sure of are not shown, and a few of them are wrong.
 
 The local boundary model learned from one archive. On different material, especially handwriting, check the suggested
 breaks. The test-box and public figures for the 2B model use the higher-precision build run on FarmShare.
-The 8-bit build was checked on the development and locked boxes. The app offers downloads only
-when the model weights are published and available.
+The 8-bit build was checked on the development and locked boxes. Review the proposed breaks on your own material.
 A paid second model can flag disagreements and leave the local suggestions intact. Skim the other breaks too,
 since both models can make the same mistake. See [the segmentation results](../ArchiveOCRBench/README.md) for the
 test runs, the after-training comparisons and the accuracy estimates. In the
@@ -775,8 +780,9 @@ Segmentation/                  W36 window segmenter (not Tier-2: proposes bounda
   WindowTransports.swift       API (Anthropic/Gemini/OpenAI, injectable HTTP seam), `claude -p` (temp dir of page
                                files), and per-provider routing.
   LocalSegmenter.swift         The `local` approach (W41.app-local-seg): the corpus-trained Qwen3.5 2B through mlx-vlm
-                               on this Mac, no key; `LocalWindowTransport` (1,024 px, thinking off, one server check
-                               before the first window, one window at a time), the chooser's Mac and memory notes, the
+                               on this Mac, no key. `LocalWindowTransport` uses the pinned `LocalModelSupervisor` worker
+                               or probes an explicit server. The run records the revision or server. 1,024 px, thinking
+                               off, one window at a time. The chooser's Mac and memory notes, the
                                zero-shot note and manuscript warning. Beside an online partner (`spec(for:partner:)`,
                                `DefaultsKeys.localSegmenterPartner`, Gemini or Claude) only the gaps the two disagree
                                on are flagged (note 07 §3 "Review rule").

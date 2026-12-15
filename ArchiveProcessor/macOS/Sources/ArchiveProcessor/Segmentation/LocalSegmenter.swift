@@ -5,7 +5,7 @@ import ProcessorCore
 
 /// The `local` approach's model: Qwen3.5 2B fine-tuned on the owner's corpus (W41.seg-finetune), at 8 bits through
 /// mlx-vlm on this Mac (W41.seg-mac-model, `segbench-results/seg-students.md` §On the Mac). No key and no money; it
-/// runs where the local OCR route's models do (`LocalModelRoute`), on the same kind of server.
+/// uses the same managed worker as local OCR, unless the user selects their own server.
 ///
 /// What the bench says, and so what the chooser says: on the development boxes the 8-bit build put 90.3% of pages in
 /// the exact document unchecked (Gemini 3.8 Flash 90.7%), 18 s a seven-page window and a 4.4 GB peak on an 18 GB
@@ -15,13 +15,21 @@ import ProcessorCore
 /// (`WindowCombineRule.disagreement`, W46.seg-review-rule). It was trained on one owner's archives, so on anyone else's
 /// it is zero-shot.
 enum LocalSegmenter {
-    /// The server and model a run asks for its local boundary votes.
+    /// The managed revision or explicit server a run asks for its local boundary votes.
     struct Connection: Codable, Hashable, Sendable {
         let baseURL: String
         let modelID: String
 
+        // Part of the journal and window cache key. A resume must not silently switch models.
+        var managedRevision: String? = nil
+
         static func stored(_ defaults: UserDefaults = .standard) -> Self {
-            Self(baseURL: LocalSegmenter.baseURL(defaults), modelID: LocalSegmenter.modelID(defaults))
+            let id = LocalSegmenter.modelID(defaults)
+            let server = LocalSegmenter.baseURL(defaults)
+            if server.isEmpty && id == defaultModelID {
+                return Self(baseURL: server, modelID: id, managedRevision: defaultModelRevision)
+            }
+            return Self(baseURL: server.isEmpty ? serverBaseURL : server, modelID: id)
         }
     }
 
@@ -30,16 +38,17 @@ enum LocalSegmenter {
 
     /// The voter's model id in `WindowVoter.catalog` and options.json: the build, not where it is downloaded from.
     static let buildID = "seg-qwen3.5-2b-8bit"
-    /// mlx-vlm's address, as the local OCR route's preset has it.
-    static let defaultBaseURL = LocalModelRoute.Server.mlxVLM.baseURL
-    /// The repository mlx-vlm downloads the build from on its first request (about 2.5 GB). The owner approved
-    /// publishing the weights on 2026-10-17; until `W41.app-local-seg-publish` uploads it, a user points this at a
-    /// local folder containing `archive-seg-manifest.json`.
+    /// Leave Server empty for managed weights. A custom training folder defaults to mlx-vlm.
+    static let defaultBaseURL = ""
+    static let serverBaseURL = LocalModelRoute.Server.mlxVLM.baseURL
+    /// W46.seg-general-eval-ship, shipped-c1. Round 2,682,994,855 bytes up in decimal GB.
     static let defaultModelID = "charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit"
-    /// W50.rc-local-seg-gate: flip to `true` once `W41.app-local-seg-publish` uploads `defaultModelID` to Hugging Face.
-    /// Until then the repository returns HTTP 401, so fresh 1.0 installs cannot pick a guaranteed-to-fail download;
-    /// users with a local model folder carrying `archive-seg-manifest.json` can still run their own weights.
-    static let defaultWeightsPublished = false
+    static let defaultModelRevision = "ef0333e7695c39cf810056c5b32f0aeceb2abe4e"
+    static let defaultWeightsPublished = true
+    static let model = LocalModelSupervisor.Model(name: "Qwen3.5 2B", repo: defaultModelID,
+        revision: defaultModelRevision, peakGB: 4.4, downloadGB: 2.7)
+    static let setupHint = "The built-in Qwen3.5 2B model is unavailable. Download Document breaks in Settings › Models "
+        + "or choose another way to group documents."
     static let unpublishedDefaultMessage =
         "The default 2B segmentation weights (\(defaultModelID)) are not published on Hugging Face yet. "
         + "Choose Full manual or an online segmentation route, or point Settings › Advanced › Local segmenter server "
@@ -51,7 +60,7 @@ enum LocalSegmenter {
     /// A window took 18 s on the M3 Pro; ten minutes is room for a slow Mac, never a stopped server (below).
     static let timeout: TimeInterval = LocalModelRoute.requestTimeout
     /// The warm-up call loads the model before the first window, and on the first run mlx-vlm downloads it (about
-    /// 2.5 GB) inside that call, sending nothing meanwhile: an hour is about 6 Mbit/s.
+    /// 2.7 GB) inside that call, sending nothing meanwhile: an hour is about 6 Mbit/s.
     static let warmUpTimeout: TimeInterval = 3600
     /// Windows that fail in a row before the run stops: the engine retries each window once, so this is two windows
     /// that failed twice. The run then says why instead of finishing with every gap flagged at confidence 0.
@@ -81,8 +90,8 @@ enum LocalSegmenter {
     /// How to start the server, for the chooser and for a run that finds none.
     static var startHint: String {
         if ManagedGemma.supportedArchitecture {
-            return "Start mlx-vlm on this Mac (pip install mlx-vlm, then mlx_vlm.server --port 8080); "
-                + "it downloads the model, about 2.5 GB, on the first run."
+            return "Leave Server blank for the Document breaks download in Settings › Models. "
+                + "For your own server, run mlx_vlm.server --port 8080 and enter its address."
         }
         return "The segmenter download requires Apple silicon. You can connect to an existing segmenter server."
     }
@@ -98,7 +107,7 @@ enum LocalSegmenter {
                        + " Measured on an \(mac.measuredOn): about "
                        + "\(SegmentationRow.twoSignificant(mac.secondsPerPage)) s a page, "
                        + "\(SegmentationRow.twoSignificant(mac.peakMemoryGB)) GB of memory at its peak, a "
-                       + "\(SegmentationRow.twoSignificant(mac.downloadGB)) GB download.")
+                       + "\(SegmentationRow.twoSignificant(model.downloadGB)) GB download.")
         }
         out.append(ManagedGemma.supportedArchitecture ? memoryNote(memoryGB: memoryGB) : startHint)
         out.append(zeroShotNote)
@@ -245,25 +254,39 @@ enum LocalSegmenter {
 
 // MARK: - Transport
 
-/// The `local` voter's route: the chat-completions API of a server on this Mac (mlx-vlm), sent as the bench's local
-/// route sent it (`method_openrouter.py` `request_body` for a FarmShare key, which the model was trained on): the
-/// images alone in page order, then the prompt; temperature 0; thinking off. No key: the bearer is the local route's
-/// placeholder.
+/// Both routes send the images in page order, then the prompt, with temperature zero and thinking off.
+/// Managed requests use the pinned worker and its per-launch secret. Only an explicit server gets the
+/// placeholder bearer, the initial probe and a warm-up request.
 ///
-/// Before the first window it asks whether a server answers (`probe`, five seconds) and then loads the model with a
+/// Before the first window the external route asks whether a server answers (`probe`, five seconds) and then loads the model with a
 /// one-token call (`warmUp`, which also covers the first run's download), so a missing server or a model that cannot
 /// load stops the run with a reason instead of failing every window. A server that stops mid-run fails at once (its
 /// own session does not wait for connectivity) and stops the run too, as do `maxFailuresInARow` failures in a row.
 struct LocalWindowTransport: WindowTransport {
     let baseURL: String
     let modelID: String
+    var managedRevision: String? = nil
     var http: APIWindowTransport.HTTP = { try await LocalSegmenter.session.data(for: $0) }
     var probe: @Sendable (String) async throws -> [String] = { try await LocalModelRoute.listModels(baseURL: $0) }
     private let state = LocalRunState()
 
     func send(_ r: WindowRequest) async throws -> String {
-        let (baseURL, modelID, http, probe) = (self.baseURL, self.modelID, self.http, self.probe)
-        try await state.prepareOnce {
+        if managedRevision == nil { try await prepareServer() }
+        do {
+            let text = try await answer(r, http: http)
+            await state.succeeded()
+            return text
+        } catch WindowTransportError.failed(let message) {
+            if await state.failed() >= LocalSegmenter.maxFailuresInARow {
+                throw WindowTransportError.fatal("The model on this Mac failed \(LocalSegmenter.maxFailuresInARow) "
+                    + "windows in a row. Last error — \(message)")
+            }
+            throw WindowTransportError.failed(message)
+        }
+    }
+
+    private func prepareServer() async throws {
+        try await state.prepareOnce { [baseURL, modelID, http, probe] in
             do { _ = try await probe(baseURL) } catch let e as URLError where e.code == .cancelled {
                 throw CancellationError()
             } catch is CancellationError {
@@ -273,22 +296,36 @@ struct LocalWindowTransport: WindowTransport {
             }
             try await Self.warmUp(baseURL: baseURL, modelID: modelID, http: http)
         }
-        do {
-            let text = try await answer(r, http: http)
-            await state.succeeded()
-            return text
-        } catch WindowTransportError.failed(let message) {
-            if await state.failed() >= LocalSegmenter.maxFailuresInARow {
-                throw WindowTransportError.fatal("The model on this Mac failed \(LocalSegmenter.maxFailuresInARow) "
-                    + "windows in a row; the last: \(message)")
-            }
-            throw WindowTransportError.failed(message)
-        }
     }
 
     private func answer(_ r: WindowRequest, http: @escaping APIWindowTransport.HTTP) async throws -> String {
-        let (data, response) = try await Self.call(try Self.request(r, baseURL: baseURL, modelID: modelID),
+        let (data, response): (Data, URLResponse)
+        if let managedRevision {
+            guard managedRevision == LocalSegmenter.defaultModelRevision, modelID == LocalSegmenter.defaultModelID,
+                  LocalSegmenter.defaultWeightsPublished else {
+                throw WindowTransportError.fatal("The document model saved with this run is unavailable. Start a new run.")
+            }
+            let supervisor = await LocalModelSupervisor.serving
+            guard await supervisor.isInstalled(LocalSegmenter.model) else {
+                throw WindowTransportError.fatal(LocalSegmenter.setupHint)
+            }
+            do {
+                (data, response) = try await supervisor.withEndpoint(LocalSegmenter.model) { url, secret in
+                    var request = try Self.request(r, endpoint: url, modelID: modelID)
+                    request.setValue(secret, forHTTPHeaderField: "Authorization")
+                    return try await NetworkSession.data(for: request, policy: .nonIdempotent,
+                                                         maxRetries: 0, followRedirects: false)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                try Task.checkCancellation()
+                throw WindowTransportError.fatal("Could not run Document breaks. Check the model folder in Settings › Models.")
+            }
+        } else {
+            (data, response) = try await Self.call(try Self.request(r, baseURL: baseURL, modelID: modelID),
                                                    baseURL: baseURL, http: http)
+        }
         guard let status = (response as? HTTPURLResponse)?.statusCode else {
             throw WindowTransportError.failed("no HTTP response")
         }
@@ -363,6 +400,10 @@ struct LocalWindowTransport: WindowTransport {
         guard let url = URL(string: "\(base)/chat/completions") else {
             throw WindowTransportError.fatal("Invalid server address: \(baseURL)")
         }
+        return try request(r, endpoint: url, modelID: modelID)
+    }
+
+    private static func request(_ r: WindowRequest, endpoint url: URL, modelID: String) throws -> URLRequest {
         var content: [[String: Any]] = r.images.map {
             ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\($0.base64EncodedString())"]]
         }

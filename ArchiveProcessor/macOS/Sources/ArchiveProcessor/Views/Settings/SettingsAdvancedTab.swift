@@ -531,7 +531,7 @@ struct LocalSegmenterControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField("Server", text: $baseURL, prompt: Text(LocalSegmenter.defaultBaseURL))
+            TextField("Server", text: $baseURL, prompt: Text("Use the downloaded model"))
                 .textFieldStyle(.roundedBorder).controlSize(.small)
                 .accessibilityIdentifier("ap.segmentation.local.server")
             TextField("Model", text: $modelID, prompt: Text(LocalSegmenter.defaultModelID))
@@ -542,13 +542,15 @@ struct LocalSegmenterControls: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.segmentation.local.modelNote")
             }
-            HStack {
-                Button(checking ? "Checking…" : "Check server") { check() }
-                    .controlSize(.small).disabled(checking)
-                    .accessibilityIdentifier("ap.segmentation.local.check")
-                if let checkResult {
-                    Text(checkResult).font(.caption2).foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
+            if LocalSegmenter.Connection.stored().managedRevision == nil {
+                HStack {
+                    Button(checking ? "Checking…" : "Check server") { check() }
+                        .controlSize(.small).disabled(checking)
+                        .accessibilityIdentifier("ap.segmentation.local.check")
+                    if let checkResult {
+                        Text(checkResult).font(.caption2).foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Text(LocalSegmenter.startHint).font(.caption2).foregroundStyle(.primary)
@@ -556,8 +558,7 @@ struct LocalSegmenterControls: View {
         }
     }
 
-    /// Under the Model field: why the configured model would be refused (including the unpublished default weights in
-    /// 1.0, W50.rc-local-seg-gate), or what a custom model's gate measured (W47.settings-trained-label).
+    /// Show the refusal reason or what a custom model's gate measured.
     static func modelNote(_ typed: String, read: (URL) -> Data? = { try? Data(contentsOf: $0) },
                           published: Bool = LocalSegmenter.defaultWeightsPublished) -> String? {
         let id = typed.trimmingCharacters(in: .whitespaces)
@@ -572,7 +573,8 @@ struct LocalSegmenterControls: View {
     private func check() {
         checking = true
         // What a run would use: the same trimming and defaults.
-        let url = LocalSegmenter.baseURL(), model = LocalSegmenter.modelID()
+        let connection = LocalSegmenter.Connection.stored()
+        let url = connection.baseURL, model = connection.modelID
         Task {
             let text: String
             do {
@@ -583,7 +585,7 @@ struct LocalSegmenterControls: View {
                     text = "The server answers and has \(model). Ready."
                 } else if ManagedGemma.supportedArchitecture {
                     text = "The server answers but does not list \(model). A run first tries to load it (downloading about "
-                        + "2.5 GB if needed) and stops with the reason if it cannot."
+                        + "2.7 GB if needed) and stops with the reason if it cannot."
                 } else {
                     text = "The server answers but does not list \(model). "
                         + "A run asks the server to load it and reports any error."

@@ -4,13 +4,10 @@ struct IndividualModelDownloads: View {
     @ObservedObject private var storage = LocalAIStorageStatus.shared
     @ObservedObject private var gemma = ManagedGemma.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
-    @ObservedObject private var managedItemFieldsText = ManagedItemFieldsText.shared
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @State private var confirmOCRDownload: ManagedOCRModel?
     @State private var confirmOCRRemove: ManagedOCRModel?
-    @State private var confirmItemFieldsDownload = false
-    @State private var confirmItemFieldsRemove = false
     @State private var confirmGemmaDownload = false
 
     var body: some View {
@@ -42,18 +39,6 @@ struct IndividualModelDownloads: View {
             Button("Remove", role: .destructive) { Task { await managedOCR.remove(m) } }
         } message: { m in
             Text("Frees up to \(Int(m.model.downloadGB.rounded())) GB. If this is your Reader, processing switches to Apple Vision.")
-        }
-        .confirmationDialog("Download Qwen3.5 4B?",
-                            isPresented: $confirmItemFieldsDownload, titleVisibility: .visible) {
-            Button("Download") { managedItemFieldsText.download() }
-        } message: {
-            Text(ManagedItemFieldsText.sizeNote + " From Hugging Face (Apache 2.0).")
-        }
-        .confirmationDialog("Remove Qwen3.5 4B?",
-                            isPresented: $confirmItemFieldsRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { Task { await managedItemFieldsText.remove() } }
-        } message: {
-            Text("Frees about 3.1 GB. Removes this folder’s publication date helper.")
         }
     }
 
@@ -213,57 +198,15 @@ struct IndividualModelDownloads: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .id(SettingsSearchDestination.gemma)
-            VStack(alignment: .leading, spacing: 4) {
-                LabeledContent("Qwen3.5 4B (item publication dates)") {
-                    HStack(spacing: 8) {
-                        if !ManagedItemFieldsText.supported && managedItemFieldsText.state == .notInstalled {
-                            Text("Needs 16 GB Apple silicon").foregroundStyle(.primary)
-                        } else {
-                            switch managedItemFieldsText.state {
-                            case .notInstalled, .failed:
-                                Button(managedItemFieldsText.state == .notInstalled ? "Download…" : "Try Again…") {
-                                    confirmItemFieldsDownload = true
-                                }
-                                .accessibilityIdentifier("ap.managedItemFieldsText.download")
-                                if managedItemFieldsText.partial {
-                                    Button("Remove…") { confirmItemFieldsRemove = true }
-                                        .accessibilityIdentifier("ap.managedItemFieldsText.remove")
-                                }
-                            case .removing:
-                                ProgressView().controlSize(.small)
-                            case .installing(_, let share):
-                                if let share {
-                                    ProgressView(value: share).frame(width: 120)
-                                    Text("\(Int(share * 100))%").font(.caption).monospacedDigit()
-                                } else {
-                                    ProgressView().controlSize(.small)
-                                }
-                                Button("Cancel") { managedItemFieldsText.cancel() }
-                                    .accessibilityIdentifier("ap.managedItemFieldsText.cancel")
-                            case .installed:
-                                Text("Installed").foregroundStyle(.primary)
-                                Button("Remove…") { confirmItemFieldsRemove = true }
-                                    .accessibilityIdentifier("ap.managedItemFieldsText.remove")
-                            }
-                        }
-                    }
-                }
-                Group {
-                    switch managedItemFieldsText.state {
-                    case .installing(let status, _): Text(status)
-                    case .failed(let why): Text(why)
-                    case .removing: Text("Removing…")
-                    case .notInstalled where ManagedItemFieldsText.supported:
-                        Text(managedItemFieldsText.partial ? "Download resumes where it left off." : "3.1 GB download")
-                    case .notInstalled, .installed: EmptyView()
-                    }
-                }
-                .font(.caption).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("ap.managedItemFieldsText")
+            SpecialistDownloadRow(helper: .publication, title: "Qwen3.5 4B (item publication dates)",
+                                  identifier: "ap.managedItemFieldsText", requirements: "Needs 16 GB Apple silicon",
+                                  detail: "Up to 4.4 GB disk space · 4.8 GB memory in use.")
             .id(SettingsSearchDestination.itemModel)
+            if ManagedSpecialist.segmenter.supported {
+                SpecialistDownloadRow(helper: .segmenter, title: "Qwen3.5 2B (document breaks)",
+                                      identifier: "ap.managedSegmenter", requirements: "Needs Apple silicon",
+                                      detail: "About 4.4 GB memory in use. Choose local document grouping separately.")
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Newspaper layout helper")
                 NewspaperLayoutDownloadRow()
@@ -271,6 +214,81 @@ struct IndividualModelDownloads: View {
             .id(SettingsSearchDestination.newspaperHelper)
         } header: {
             Text("Specialized models")
+        }
+    }
+}
+
+private struct SpecialistDownloadRow: View {
+    @ObservedObject var helper: ManagedSpecialist
+    let title: String
+    let identifier: String
+    let requirements: String
+    let detail: String
+    @State private var confirmDownload = false
+    @State private var confirmRemove = false
+
+    private var size: String { "\(helper.model.downloadGB.formatted()) GB" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent(title) {
+                HStack(spacing: 8) {
+                    if !helper.supported && helper.state == .notInstalled {
+                        Text(requirements).foregroundStyle(.primary)
+                    } else {
+                        switch helper.state {
+                        case .notInstalled, .failed:
+                            Button(helper.state == .notInstalled ? "Download…" : "Try Again…") {
+                                confirmDownload = true
+                            }
+                            .accessibilityIdentifier("\(identifier).download")
+                            if helper.partial {
+                                Button("Remove…") { confirmRemove = true }
+                                    .accessibilityIdentifier("\(identifier).remove")
+                            }
+                        case .removing:
+                            ProgressView().controlSize(.small)
+                        case .installing(_, let share):
+                            if let share {
+                                ProgressView(value: share).frame(width: 120)
+                                Text("\(Int(share * 100))%").font(.caption).monospacedDigit()
+                            } else {
+                                ProgressView().controlSize(.small)
+                            }
+                            Button("Cancel") { helper.cancel() }
+                                .accessibilityIdentifier("\(identifier).cancel")
+                        case .installed:
+                            Text("Installed").foregroundStyle(.primary)
+                            Button("Remove…") { confirmRemove = true }
+                                .accessibilityIdentifier("\(identifier).remove")
+                        }
+                    }
+                }
+            }
+            Group {
+                switch helper.state {
+                case .installing(let status, _): Text(status)
+                case .failed(let why): Text(why)
+                case .removing: Text("Removing…")
+                case .notInstalled where helper.supported:
+                    Text(helper.partial ? "Download resumes where it left off." : "\(size) download")
+                case .notInstalled, .installed: EmptyView()
+                }
+            }
+            .font(.caption).foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+        .confirmationDialog("Download \(helper.model.name)?", isPresented: $confirmDownload, titleVisibility: .visible) {
+            Button("Download") { helper.download() }
+        } message: {
+            Text("\(size) download from Hugging Face (Apache 2.0). \(detail)")
+        }
+        .confirmationDialog("Remove \(helper.model.name)?", isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { Task { await helper.remove() } }
+        } message: {
+            Text("Removes \(title) from this folder and frees up to \(size).")
         }
     }
 }

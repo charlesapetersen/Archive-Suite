@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Document breaks stayed unavailable after the model was published
+
+- Settings › Models now includes the verified 2.7 GB segmenter in the storage plan. Processor runs it directly from the selected store and checks installation before processing. A server or trained folder entered in Advanced still takes precedence. (accepted: fixed by W50.beta2-seg-publish-shipped-c1)
+
 ## FIXED (2026-12-14) — Advisor counted readable photos as unreadable
 
 - **Measure from files…** reports files it could not open, readable pages whose document type it could not determine, and low-confidence type estimates separately. A failed Vision text or image-feature request gets one retry with the same image through a fresh handler. (accepted: fixed by W50.beta2-proc-measure-unreadable-jpegs)
@@ -1963,7 +1967,7 @@ flagged review and skim on scratch copies of Herrnstein 19-39. Reproduce with
 `scripts/test-local-segmentation-proof.sh` after a Debug build: it owns the server and app under one heavy lock,
 checks memory, disables downloads and keeps boundary evidence. `segbench-results/proof.md` records the result
 and its comparison to the bench. This is a development-folder plumbing proof; the locked-box accuracy and the
-unmeasured 8 GB Mac remain as stated in `seg-students.md`. Publishing the weights is still W41.app-local-seg-publish.
+unmeasured 8 GB Mac remain as stated in `seg-students.md`. The managed download is covered by W50.beta2-seg-publish-shipped-c1.
 
 ## RESOLVED (W43.corpus-build-more, 2026-10-17): public corpus truth and kind checks
 

@@ -136,14 +136,15 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Download and removal state for the app-managed Qwen3.5 4B item-field text reader (W49.proc-managed-item-fields-text),
-/// backed by `LocalModelSupervisor.shared` so it never runs alongside another large model.
+/// Independent download state for each specialist, sharing the supervisor and its selected store.
 @MainActor
-final class ManagedItemFieldsText: ObservableObject {
-    static let shared = ManagedItemFieldsText()
-    static let model = LocalModelSupervisor.qwen35_4b
+final class ManagedSpecialist: ObservableObject {
+    static let segmenter = ManagedSpecialist(model: LocalSegmenter.model,
+        supported: ManagedGemma.supportedArchitecture && LocalSegmenter.defaultWeightsPublished)
+    static let publication = ManagedSpecialist(model: LocalModelSupervisor.qwen35_4b,
+                                                supported: supportsPublicationDates)
 
-    static var supported: Bool {
+    private static var supportsPublicationDates: Bool {
         guard ManagedGemma.supportedArchitecture else { return false }
 #if DEBUG
         let memoryGB = ProcessorUITestConfiguration.managedOCRMemoryGB ?? LocalModelRoute.thisMacMemoryGB
@@ -153,49 +154,52 @@ final class ManagedItemFieldsText: ObservableObject {
         return memoryGB >= 16
     }
 
-    static let sizeNote = "3.1 GB download · up to 4.4 GB disk space · 4.8 GB memory in use."
-
     @Published private(set) var state: ManagedLocalOCR.State = .notInstalled
     @Published private(set) var partial = false
     private var installation: Task<Void, Never>?
     private let supervisor: LocalModelSupervisor
 
-    init(supervisor: LocalModelSupervisor = .shared) {
+    let model: LocalModelSupervisor.Model
+    let supported: Bool
+
+    init(model: LocalModelSupervisor.Model, supported: Bool, supervisor: LocalModelSupervisor = .shared) {
+        self.model = model
+        self.supported = supported
         self.supervisor = supervisor
         refresh()
     }
 
     func refresh(changedFolder: Bool = false) {
         guard installation == nil, state != .removing else { return }
-        if !changedFolder, case .failed = state, !supervisor.isInstalled(Self.model) { return }
-        state = supervisor.isInstalled(Self.model) ? .installed : .notInstalled
-        partial = state == .notInstalled && supervisor.downloadedBytes(Self.model) > 0
+        if !changedFolder, case .failed = state, !supervisor.isInstalled(model) { return }
+        state = supervisor.isInstalled(model) ? .installed : .notInstalled
+        partial = state == .notInstalled && supervisor.downloadedBytes(model) > 0
     }
 
     func download() {
-        guard installation == nil, state != .removing, Self.supported || KeychainHelper.isHeadlessTestMode else { return }
+        guard installation == nil, state != .removing, supported || KeychainHelper.isHeadlessTestMode else { return }
         state = .installing("Preparing the download…", nil)
         installation = Task {
             defer { installation = nil }
             do {
 #if DEBUG
                 if ProcessorUITestConfiguration.standsInManagedDownload {
-                    state = .installing("Downloading Qwen3.5 4B…", 0)
+                    state = .installing("Downloading \(model.name)…", 0)
                     try await Task.sleep(for: .seconds(24 * 3600))
                 }
 #endif
-                try await supervisor.install(Self.model) { step in
+                try await supervisor.install(model) { step in
                     guard case .installing = self.state else { return }
                     self.state = switch step {
                     case .waiting: .installing("Waiting for another model’s download to finish…", nil)
-                    case .software: .installing("Installing the reader’s software…", nil)
-                    case .model(let share): .installing("Downloading \(Self.model.name)…", share)
+                    case .software: .installing("Installing shared software…", nil)
+                    case .model(let share): .installing("Downloading \(self.model.name)…", share)
                     }
                 }
                 state = .installed
                 partial = false
             } catch {
-                if supervisor.downloadedBytes(Self.model) > 0 { partial = true }
+                if supervisor.downloadedBytes(model) > 0 { partial = true }
                 state = Task.isCancelled || error is CancellationError
                     ? .failed("Download cancelled. What arrived is kept; Download again resumes it.")
                     : .failed(supervisor.storageIssue ?? "The model could not be downloaded. Check your connection and free disk space, then try again.")
@@ -211,13 +215,13 @@ final class ManagedItemFieldsText: ObservableObject {
         let before = state
         state = .removing
         do {
-            try await supervisor.remove(Self.model)
+            try await supervisor.remove(model)
             state = .notInstalled
             partial = false
         } catch LocalModelSupervisor.Failure.installing {
             state = before
         } catch {
-            state = supervisor.isInstalled(Self.model) ? before
+            state = supervisor.isInstalled(model) ? before
                 : .failed("The model could not be removed completely. Quit the app and try again.")
         }
     }

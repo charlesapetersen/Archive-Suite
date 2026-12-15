@@ -30,8 +30,7 @@ struct SegmentationRoutes: Equatable, Sendable {
     /// do not train (`SettingsResources.trainingOff`), which the default segmenter is picked under.
     var noTraining = false
     var trainingOff: Set<String> = []
-    /// W50.rc-local-seg-gate: why the local 2B model cannot run yet (e.g., default weights not yet published on
-    /// Hugging Face), or nil when available. Populated live by `current(_:)`.
+    /// Publication or training-kit validation. Process Files checks the selected store before starting.
     var localModelUnavailableReason: String? = nil
 
     static let none = SegmentationRoutes()

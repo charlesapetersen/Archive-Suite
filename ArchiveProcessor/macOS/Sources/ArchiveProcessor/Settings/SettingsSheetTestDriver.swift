@@ -233,11 +233,14 @@ enum SettingsSheetTestDriver {
                       s.options.first { $0.id == "seg-qwen3.5-2b-8bit" }?.blocked ?? "nil")
             }
         }
-        // A zero ceiling leaves the 2B selected once published (or steers to manual while gated in 1.0) and puts
-        // the two Gemini routes first among limit alternatives.
-        let localChosen = sheet("gemini-no-spend", general: layer(.general, [(.keys, .strings(["gemini"])),
-                                (.moneyHabit, .string(MoneyHabit.perBatch.rawValue)), (.batchCeilingUSD, .double(0)),
-                                (.staysOnMac, .bool(false))]))
+        // Reading 1,000 pages can exhaust the default time budget. Separate that limit from the $0 ceiling.
+        let noSpend: [(SettingsKey, SettingsValue)] = [(.keys, .strings(["gemini"])),
+            (.moneyHabit, .string(MoneyHabit.perBatch.rawValue)), (.batchCeilingUSD, .double(0)),
+            (.staysOnMac, .bool(false))]
+        let limited = sheet("gemini-no-spend-limited", general: layer(.general, noSpend))
+        check("3 a zero ceiling with little time left after reading keeps manual grouping",
+              card(limited, "segmentation")?.routeID == "manual")
+        let localChosen = sheet("gemini-no-spend", general: layer(.general, noSpend + [(.hours, .double(40))]))
         if let s = card(localChosen, "segmentation") {
             if LocalSegmenter.defaultWeightsPublished {
                 check("3 a zero ceiling keeps the 2B", s.routeID == "seg-qwen3.5-2b-8bit", s.routeID ?? "nil")

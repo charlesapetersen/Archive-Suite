@@ -26,7 +26,8 @@ struct LocalAISettings: View {
     typealias Feature = LocalAIPlan.Capability
     @ObservedObject private var storage = LocalAIStorageStatus.shared
     @ObservedObject private var ocr = ManagedLocalOCR.shared
-    @ObservedObject private var fields = ManagedItemFieldsText.shared
+    @ObservedObject private var segmenter = ManagedSpecialist.segmenter
+    @ObservedObject private var fields = ManagedSpecialist.publication
     @ObservedObject private var gemma = ManagedGemma.shared
     @ObservedObject private var newspaper = NewspaperLayoutDownload.shared
     @ObservedObject private var scans = NewspaperLayoutDownload.scans
@@ -195,7 +196,7 @@ struct LocalAISettings: View {
             let hint = reader.map(status) ?? (plan.selected.contains(.ovis) ? "Individual photos only" : status(.lightOn))
             return ("Page reading", hint)
         case .newspapers: return ("Newspaper layout", status(.layout))
-        case .breaks: return ("Document breaks", "No download yet · connect a server in Settings › Advanced")
+        case .breaks: return ("Document breaks", status(.segmenter))
         case .dates:
             let hint: String
             switch (plan.selected.contains(.qwenVL), plan.selected.contains(.publication)) {

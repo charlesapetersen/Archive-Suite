@@ -220,7 +220,7 @@ enum SegmentationProofDriver {
         p.pendingRunSaveOverride = { _ in }
         let env = ProcessInfo.processInfo.environment
         let localConnection = LocalSegmenter.Connection(
-            baseURL: env["SEGMENTATION_PROOF_LOCAL_URL"] ?? LocalSegmenter.defaultBaseURL,
+            baseURL: env["SEGMENTATION_PROOF_LOCAL_URL"] ?? LocalSegmenter.serverBaseURL,
             modelID: env["SEGMENTATION_PROOF_LOCAL_MODEL"] ?? LocalSegmenter.defaultModelID)
         if approach == .local { p.activeLocalWindowConnection = localConnection }
         p.windowTransportFactory = { spec, gate in

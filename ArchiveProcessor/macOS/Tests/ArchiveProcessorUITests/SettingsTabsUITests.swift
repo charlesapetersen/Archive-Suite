@@ -193,6 +193,8 @@ final class SettingsTabsUITests: XCTestCase {
             .matching(NSPredicate(format: "label == %@", "Local model benchmarks")).firstMatch.exists,
             settings.debugDescription)
         shoot(settings, "settings-local-model-ratings")
+        let segmenter = settings.buttons["ap.managedSegmenter.download"].firstMatch
+        XCTAssertTrue(segmenter.exists, settings.debugDescription)
     }
 
     func testPrintedNavigationIsOptInAndFoundFromSettingsSearch() throws {

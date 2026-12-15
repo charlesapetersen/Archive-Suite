@@ -35,7 +35,7 @@ struct SettingsSearchDestination: Hashable {
     static let captureLabels = Self(.capture, "Read box and folder labels", "containers Gemma")
     static let relay = Self(.capture, "Google Drive relay", "cloud capture connect sign in client ID secret")
 
-    static let models = Self(.models, "Local AI on this Mac", "storage GB space external drive folder weights download capabilities")
+    static let models = Self(.models, "Local AI on this Mac", "storage GB space external drive folder weights download capabilities document breaks segmenter Qwen3.5 2B")
     static let readers = Self(.models, "Individual model downloads",
                              "download remove manage Apple Vision OCR "
                              + ManagedOCRModel.allCases.map(\.pick.displayName).joined(separator: " "))

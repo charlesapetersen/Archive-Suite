@@ -9,7 +9,7 @@ struct GeneralInterviewView: View {
 
     @ObservedObject private var store = SettingsLayerStore.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
-    @ObservedObject private var itemFields = ManagedItemFieldsText.shared
+    @ObservedObject private var itemFields = ManagedSpecialist.publication
     @ObservedObject private var storage = LocalAIStorageStatus.shared
     @State private var material = QuickStartMaterial(SettingsLayerStore.shared.general)
     @State private var tool = LocalAgentTool(rawValue: UserDefaults.standard.string(forKey: DefaultsKeys.localAgentTool) ?? "") ?? .claude
@@ -62,7 +62,7 @@ struct GeneralInterviewView: View {
                 guard offered.contains(page) else { continue }
                 state = managedOCR.state(page)
             } else {
-                guard ManagedItemFieldsText.supported else { continue }
+                guard ManagedSpecialist.publication.supported else { continue }
                 state = itemFields.state
             }
             guard state != .removing else { continue }
