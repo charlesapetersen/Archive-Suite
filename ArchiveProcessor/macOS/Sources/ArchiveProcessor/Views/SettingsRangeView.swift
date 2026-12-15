@@ -236,7 +236,7 @@ private struct RangeRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.sheet.range.\(stage).comparison.\(row.id)")
                 }
-                Text("\(row.listPrice) · \(row.batchCost) · \(row.time) · \(row.canUse)")
+                Text("\(row.listPrice) · \(row.batchCost) · \(row.time) · \(row.weeklyUse) · \(row.canUse)")
                     .font(.caption2)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)

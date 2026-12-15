@@ -127,6 +127,7 @@ struct AdvisorRecommendation: View {
     let mode: QuickStartChoice?
     let limit: Double?
     let storage: LocalAIPlan?
+    var storageLimit: Double? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -139,8 +140,10 @@ struct AdvisorRecommendation: View {
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: suggestion?.candidate.id)
                 if let storage {
                     let additional = storage.selected.filter { $0.reader != nil && $0.reader != suggestion?.local }.count
-                    Text("\(LocalAIDownload.size(storage.downloadMB)) to add"
-                         + (additional > 0 ? " · \(additional) other local \(additional == 1 ? "reader" : "readers")" : ""))
+                    let figures = [storageLimit.map { "\($0.formatted()) GB limit" },
+                                   "\(LocalAIDownload.size(storage.downloadMB)) to add",
+                                   additional > 0 ? "\(additional) other \(additional == 1 ? "reader" : "readers")" : nil]
+                    Text(figures.compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

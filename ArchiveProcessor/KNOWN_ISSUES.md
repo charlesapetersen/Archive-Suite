@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — Round 5 Setup Wizard could show a stale reader recommendation
+
+- The recommendation follows changes to the subscription allowance, reader choice, model storage and included models. The wizard shows weekly subscription use with time and cost, and scans a chosen model folder for downloads it can reuse. The final step shows the recommended reader for the selected plan, and Process Files lists additional installed readers. (accepted: fixed by W50.beta2-proc-r5-wizard-flow-and-live-strip)
+
 ## FIXED (2026-12-15) — Improve OCR could report a full disk with space available
 
 - The macOS guest reported zero available for important writes even though the filesystem reported 18.7 GB free. Improve OCR now checks the filesystem's ordinary free-space reading when that estimate is zero. The existing minimum-space and verified-copy checks still apply before replacing a PDF. (accepted: fixed by W50.beta2-proc-dogfood-build-r4)

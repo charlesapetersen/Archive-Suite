@@ -34,13 +34,7 @@ struct SetupReader {
 
         var figures: String {
             "\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd)) · "
-                + Self.weeklyFigure(weeklyPercent)
-        }
-
-        static func weeklyFigure(_ percent: Double?) -> String {
-            guard let percent else { return "Weekly use unknown" }
-            if percent > 0, percent < 0.1 { return "<0.1% weekly" }
-            return "\(percent.formatted(.number.precision(.fractionLength(0...1))))% weekly"
+                + SettingsSheetWords.weeklyFigure(weeklyPercent)
         }
     }
 
@@ -61,9 +55,10 @@ struct SetupReader {
             resources.plans.insert("claude")
             answers.weeklyPlanLimit = nil
         }
-        if requested == .cloudAPI, let requestedProvider {
+        if requested == .cloudAPI {
             guard !localOnly else { return nil }
-            resources.keys.insert(requestedProvider.rawValue.lowercased())
+            resources.plans.removeAll()
+            if let requestedProvider { resources.keys.insert(requestedProvider.rawValue.lowercased()) }
         }
         let solver = SettingsSolver(table: table, pairs: nil, resources: resources, answers: answers)
         let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
@@ -85,7 +80,8 @@ struct SetupReader {
             if route.id == "apple-vision" { mode = .fastFree }
             else if local != nil { mode = .higherAccuracyMac }
             else if claude != nil { mode = .subscription }
-            else if route.family == .cloud, direct != nil, solver.access(route).viaKey { mode = .cloudAPI }
+            else if (route.family == .cloud || route.family == .plan),
+                    direct != nil, solver.access(route).viaKey { mode = .cloudAPI }
             else { continue }
             if localOnly && mode != .higherAccuracyMac && mode != .fastFree { continue }
             if let requested, mode != requested { continue }
@@ -106,7 +102,7 @@ struct SetupReader {
             if (profile.vertical || profile.nonLatin), answers.strata.isEmpty, local == .lightOnOCR3_4B,
                available.contains(.qwenVL) || available.contains(.qwen9) { continue }
             let candidate = solver.cand(route, stage: "reading", value: score, units: Double(answers.pages))
-            let weekly = mode == .subscription ? solver.weeklyRate(route).map { $0 * Double(answers.pages) } : 0
+            let weekly = solver.weeklyPercent(route, units: Double(answers.pages))
             let fitsWeekly = input.weeklyPlanLimit.map { limit in
                 mode != .subscription || (limit > 0 && weekly.map { $0 <= limit + 1e-9 } == true)
             } ?? true

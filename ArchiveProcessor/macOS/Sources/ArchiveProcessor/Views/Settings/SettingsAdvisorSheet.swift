@@ -389,7 +389,8 @@ struct SettingsAdvisorSheet: View {
             if loaded && wizard.advancedTab == nil {
                 AdvisorRecommendation(suggestion: recommendations.selected, name: readerName(mode, estimate: recommendations.selected),
                                       mode: mode, limit: previewDraft.answers.weeklyPlanLimit,
-                                      storage: mode == .higherAccuracyMac ? plan : nil)
+                                      storage: mode == .higherAccuracyMac ? plan : nil,
+                                      storageLimit: mode == .higherAccuracyMac ? weightBudget : nil)
             }
             if applying {
                 Text("Answers saved. Checking your Claude subscription before switching readers…")
@@ -944,13 +945,13 @@ struct SettingsAdvisorSheet: View {
 
     private var writingRows: some View {
         VStack(alignment: .leading, spacing: 6) {
-            AdvisorScriptChoices(answers: $draft.answers)
             Toggle("Text runs in vertical columns", isOn: bind(\.verticalText, .verticalText))
                 .help("Choose this when you read down each column before moving to the next.")
                 .accessibilityIdentifier("ap.advisor.verticalText")
             Toggle("I need to keep the original spelling", isOn: bind(\.diplomaticSpelling, .diplomaticSpelling))
                 .help("Turn on if the transcription must keep the original spelling.")
                 .accessibilityIdentifier("ap.advisor.diplomaticSpelling")
+            AdvisorScriptChoices(answers: $draft.answers)
         }
     }
 
@@ -1174,7 +1175,7 @@ struct AdvisorStageRow: View {
                     if card.isCustom { chip("Your choice") }
                 }
                 ForEach(card.parts.filter(showsInSummary), content: partFigure)
-                Text("Cost \(card.cost) · Time \(card.time) · Memory \(card.memory)").font(.caption)
+                Text("Cost \(card.cost) · Time \(card.time) · \(card.weeklyUse) · Memory \(card.memory)").font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 if let trainingCost = card.trainingCost {
                     Label { Text(trainingCost).fixedSize(horizontal: false, vertical: true) } icon: {

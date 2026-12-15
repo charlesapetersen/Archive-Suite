@@ -336,7 +336,7 @@ enum LocalAgentTestDriver {
                 export PATH="$ZDOTDIR/fixture bin:$ZDOTDIR/runtime bin:$PATH"
                 """
             try? shellConfig.write(to: root.appendingPathComponent(".zshrc"), atomically: true, encoding: .utf8)
-            let path = await LocalAgentDiscovery.readLoginPath(shell: "/bin/zsh", home: root.path,
+            let path = await LocalAgentClient.readLoginPath(shell: "/bin/zsh", home: root.path,
                 environment: ["HOME": root.path, "ZDOTDIR": root.path, "PATH": "/usr/bin:/bin"])
             check("login shell: collects the custom PATH despite startup output",
                   path.contains(bin.path) && path.contains(runtimeBin.path))

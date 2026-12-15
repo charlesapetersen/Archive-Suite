@@ -47,6 +47,7 @@ struct SettingsRangeChart: Identifiable {
         let listPrice: String
         let batchCost: String
         let time: String
+        let weeklyUse: String
         /// "You can use this", or why not.
         let canUse: String
         let state: State
@@ -283,6 +284,7 @@ extension SettingsSheetModel {
                     time: r.family == .manual ? "only your own checking time"
                         : b.ownHours <= 0 ? "its time not measured" : "about \(words.hours(b.ownHours)) for this step alone"
                             + (r.time?["measured"] == .bool(true) ? "" : " (an estimate)"),
+                    weeklyUse: Words.weeklyFigure(solver.weeklyPercent(r, units: units)),
                     canUse: b.state == .usable
                         ? (choosable || picked.contains(r.id) || (custom && r.id == appPick) ? "you can use this"
                             : "shown for comparison: it is not offered as the choice for this whole step")

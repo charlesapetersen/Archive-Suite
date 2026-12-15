@@ -235,6 +235,21 @@ enum SettingsSheetTestDriver {
                                               profile: profile, available: [], localOnly: true)
         check("With no other reader in the plan the wizard offers a working connection",
               fallback?.mode == .fastFree && fallback?.weeklyPercent == 0)
+        var subscription = paid.resources
+        subscription.plans.insert("claude")
+        subscription.claudeWeeklyPointsPerUSD = 1
+        var subscriptionBatch = paid.answers
+        subscriptionBatch.weeklyPlanLimit = 100
+        let planEstimate = SetupReader.suggestion(table: table, resources: subscription, answers: subscriptionBatch,
+                                                  profile: profile, available: [], localOnly: false, mode: .subscription)
+        check("A calibrated subscription shows both zero charges and its weekly percentage",
+              planEstimate?.candidate.usd == 0 && (planEstimate?.weeklyPercent ?? 0) > 0
+                && planEstimate?.figures.contains("% weekly") == true)
+        subscriptionBatch.weeklyPlanLimit = 0
+        let capped = SetupReader.suggestion(table: table, resources: subscription, answers: subscriptionBatch,
+                                            profile: profile, available: [], localOnly: false, mode: .subscription)
+        check("A manual subscription selection shows the estimate and the weekly limit overrun",
+              capped?.weeklyPercent == planEstimate?.weeklyPercent && capped?.withinLimits == false)
         // W46.seg-text-tier-default: the text-only window ties the image window for half the price and is the pick; the
         // card says why and what the image window buys, and offers it beside the pick.
         if let s = card(paid, "segmentation") {

@@ -948,7 +948,8 @@ struct OCRView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if !hideSetupWizardCard {
-                    SidebarWorkflowCards(output: outputDirectory, reader: setupReaderSummary) {
+                    SidebarWorkflowCards(output: outputDirectory,
+                                         reader: [setupReaderSummary, additionalLocalReaders].compactMap { $0 }.joined(separator: " · ")) {
                         collectionInterview = outputDirectory.map { .collection($0) } ?? .general
                     }
                     .disabled(processor.isProcessing || isInReviewMode || startingMigration)
@@ -1038,8 +1039,12 @@ struct OCRView: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                                 .accessibilityIdentifier("ap.ocr.readerSummary")
-                                .help(setupReaderSummary)
                             Spacer(minLength: 4)
+                        }
+                        if let additionalLocalReaders {
+                            Text(additionalLocalReaders).font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("ap.ocr.additionalReaders")
                         }
                         if !isPDFOnlyReOCR {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -1147,20 +1152,23 @@ struct OCRView: View {
         }
         if useGateway {
             if let managed = ManagedOCRModel(rawValue: gatewayManagedModel) {
-                let inventory = localAI.inventory
-                let others = LocalAIPlan.Model.allCases.compactMap { model -> String? in
-                    guard inventory.installed.contains(model),
-                          !inventory.needsSoftware.contains(model),
-                          let reader = model.reader, reader != managed else { return nil }
-                    return reader.model.name
-                }
-                let name = managed.model.name + " (this Mac)"
-                return others.isEmpty ? name : name + " · Also installed: " + others.joined(separator: ", ")
+                return managed.model.name + " (this Mac)"
             }
             let name = gatewayDisplayName.isEmpty ? "Gateway" : gatewayDisplayName
             return gatewayReadsOnThisMac ? "\(name) (local)" : "\(name) (gateway)"
         }
         return "\(selectedProvider.rawValue) · \(selectedModel.displayName)"
+    }
+
+    private var additionalLocalReaders: String? {
+        guard let primary = selectedManagedReader else { return nil }
+        let inventory = localAI.inventory
+        let others = LocalAIPlan.Model.allCases.compactMap { model -> String? in
+            guard inventory.installed.contains(model), !inventory.needsSoftware.contains(model),
+                  let reader = model.reader, reader != primary else { return nil }
+            return reader.canBeDefaultReader ? reader.model.name : reader.model.name + " (individual photos)"
+        }
+        return others.isEmpty ? nil : "Also installed · " + others.joined(separator: ", ")
     }
 
     /// Collapsed 2-line Cost Estimate (cost + time) with an on-demand "Show breakdown" toggle (W52.ux-processor-calm).

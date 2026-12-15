@@ -548,6 +548,23 @@ struct LocalAgentClient: Sendable {
         var value: Data { lock.lock(); defer { lock.unlock() }; return buf }
     }
 
+    /// Resolve the terminal search path without sending any document content to the shell.
+    static func readLoginPath(shell: String, home: String, environment: [String: String]? = nil) async -> [String] {
+        let marker = "ARCHIVE_PROCESSOR_PATH_\(UUID().uuidString)="
+        // Use an interactive login shell so .zshrc and equivalent Node setup are visible. Only the
+        // marked PATH line is read. Credentials and startup messages never reach the CLI or the UI.
+        let result = await LocalAgentClient.runAsync(binaryPath: shell,
+            args: ["-l", "-i", "-c", "printf '\\n%s\\n' \"\(marker)$PATH\""], stdinText: "", timeout: 4,
+            currentDirectory: URL(fileURLWithPath: home),
+            unsetEnvironment: LocalAgentTool.allCases.flatMap(\.inheritedCredentialVariables),
+            environment: environment)
+        guard !result.timedOut, result.exitCode == 0,
+              let line = result.stdout.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix(marker) }) else {
+            return []
+        }
+        return line.dropFirst(marker.count).split(separator: ":").map(String.init)
+    }
+
     /// Async wrapper — the blocking `Process` work runs off the cooperative pool. Cancelling the calling task
     /// stops the child (SIGTERM, then SIGKILL) and returns a run marked `cancelled`.
     static func runAsync(binaryPath: String, args: [String], stdinText: String,

@@ -63,23 +63,7 @@ actor LocalAgentDiscovery {
         #endif
         guard let shell = loginShell(), shell.hasPrefix("/"),
               FileManager.default.isExecutableFile(atPath: shell) else { return [] }
-        return await readLoginPath(shell: shell, home: NSHomeDirectory())
-    }
-
-    static func readLoginPath(shell: String, home: String, environment: [String: String]? = nil) async -> [String] {
-        let marker = "ARCHIVE_PROCESSOR_PATH_\(UUID().uuidString)="
-        // Use an interactive login shell so .zshrc and equivalent Node setup are visible. Only the
-        // marked PATH line is read. Credentials and startup messages never reach the CLI or the UI.
-        let result = await LocalAgentClient.runAsync(binaryPath: shell,
-            args: ["-l", "-i", "-c", "printf '\\n%s\\n' \"\(marker)$PATH\""], stdinText: "", timeout: 4,
-            currentDirectory: URL(fileURLWithPath: home),
-            unsetEnvironment: LocalAgentTool.allCases.flatMap(\.inheritedCredentialVariables),
-            environment: environment)
-        guard !result.timedOut, result.exitCode == 0,
-              let line = result.stdout.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix(marker) }) else {
-            return []
-        }
-        return line.dropFirst(marker.count).split(separator: ":").map(String.init)
+        return await LocalAgentClient.readLoginPath(shell: shell, home: NSHomeDirectory())
     }
 
     private static func loginShell() -> String? {

@@ -114,6 +114,11 @@ enum ProcessorUITestConfiguration {
     /// W49.proc-local-ocr-onboarding: in that run a started download fetches nothing and waits until cancelled.
     static var standsInManagedDownload: Bool { managedOCRMemoryGB != nil }
 
+    /// Let the 32 GB wizard plan reach the simulated download on the smaller guest disk.
+    static var managedDownloadAvailableBytes: Int? {
+        standsInManagedDownload && arguments.contains("-APUITestManagedDownloadDiskSpace") ? 32_000_000_000 : nil
+    }
+
     static var offersCollectionInterview: Bool { arguments.contains("-APUITestCollectionInterview") }
 
     static var outputDirectory: URL? { urlValue(after: "-APUITestOutputDirectory") }

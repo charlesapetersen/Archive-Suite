@@ -162,6 +162,7 @@ struct SettingsSolution: Sendable {
     let usd: Double
     let hours: Double
     let weeklyPercent: Double?
+    let weeklyPercentByStage: [String: Double]
     let weightedAccuracy: Double?
     /// Which limit to relax and by how much, from the better routes a limit keeps out.
     let relax: [String]
@@ -227,6 +228,7 @@ struct SettingsSolver {
             .sorted { weight($0) > weight($1) }   // stable: equal weights keep the default order
         var picks: [SettingsPick] = []
         var blocked: [String: [String: [String]]] = [:]
+        var weeklyByStage: [String: Double] = [:]
         for s in stages {
             guard let stage = table.stage(s) else { continue }
             var rows: [String: [String]] = [:]
@@ -235,6 +237,7 @@ struct SettingsSolver {
                 if !b.isEmpty { rows[r.id] = b }
             }
             blocked[s] = rows
+            let weeklyBeforeStage = state.weeklyPoints
             switch s {
             case "reading": picks += solveReading(stage, &state)
             case "segmentation": picks += solveSegmentation(stage, &state)
@@ -242,6 +245,7 @@ struct SettingsSolver {
             case "entities": picks += solveEntities(stage, &state)
             default: break
             }
+            weeklyByStage[s] = state.weeklyPoints - weeklyBeforeStage
         }
         picks.sort { (Self.stageOrder.firstIndex(of: $0.stage) ?? 9) < (Self.stageOrder.firstIndex(of: $1.stage) ?? 9) }
         var relax: [String] = []
@@ -258,12 +262,17 @@ struct SettingsSolver {
                 if !relax.contains(line) { relax.append(line) }
             }
         }
-        let unmeasuredPlan = picks.contains { pick in
-            guard let route = pick.route, pick.flag == nil else { return false }
-            return access(route).viaPlan && weeklyRate(route) == nil
+        let unknownStages = Set(picks.compactMap { pick -> String? in
+            guard let route = pick.route, pick.flag == nil,
+                  access(route).viaPlan, weeklyRate(route) == nil else { return nil }
+            return pick.stage
+        })
+        for stage in unknownStages {
+            weeklyByStage.removeValue(forKey: stage)
         }
         return SettingsSolution(picks: picks, blocked: blocked, usd: state.usd, hours: state.wall,
-                                weeklyPercent: unmeasuredPlan ? nil : state.weeklyPoints,
+                                weeklyPercent: unknownStages.isEmpty ? state.weeklyPoints : nil,
+                                weeklyPercentByStage: weeklyByStage,
                                 weightedAccuracy: weightedAccuracy(picks), relax: relax,
                                 afterTraining: kitPoints(picks))
     }
@@ -288,11 +297,17 @@ struct SettingsSolver {
         !r.needs.plan.isEmpty && Set(r.needs.plan).isSubset(of: resources.plans)
     }
 
-    func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
+    private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
         guard r.needs.plan == ["claude"], let ratio = resources.claudeWeeklyPointsPerUSD,
               ratio.isFinite, ratio > 0,
               let price = r.cost?["api_equivalent_usd_1000"]?.double ?? r.listUSDPer1000, price > 0 else { return nil }
         return ratio * price / 1000
+    }
+
+    func weeklyPercent(_ r: SettingsRouteTable.Route, units: Double) -> Double? {
+        let access = access(r)
+        guard access.viaPlan || (r.family == .plan && !access.viaKey) else { return 0 }
+        return weeklyRate(r).map { $0 * units }
     }
 
     /// Why a route cannot be used, in the sheet's words; empty when it can.

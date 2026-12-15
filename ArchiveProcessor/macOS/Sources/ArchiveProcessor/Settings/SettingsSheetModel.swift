@@ -88,6 +88,7 @@ struct SettingsSheetModel {
         let parts: [PartRow]
         let cost: String
         let time: String
+        let weeklyUse: String
         let memory: String
         let labels: [String]
         let caveats: [String]
@@ -379,7 +380,7 @@ struct SettingsSheetModel {
                              detail: accuracyNotes.isEmpty ? nil : accuracyNotes.joined(separator: "\n")))
         }
         out.append(Total(id: "plan", label: "Subscription plan",
-                         value: SetupReader.Suggestion.weeklyFigure(s.weeklyPercent), detail: nil))
+                         value: Words.weeklyFigure(s.weeklyPercent), detail: nil))
         return out
     }
 
@@ -621,6 +622,7 @@ struct SettingsSheetModel {
                             : stage.id == "dating" ? " where the year is not in the text" : "")
                             + (tie ? " (a tie with the pick on this figure)" : ""),
                     cost: words.per1000(solver.usdPer1000(r, stage: stage.id), unit: stage.unit) + (pace.map { ", \($0)" } ?? "")
+                        + " · " + Words.weeklyFigure(solver.weeklyPercent(r, units: units))
                         // What a cheaper segmentation route costs in checking, beside its price (W46.seg-text-tier-app).
                         + (stage.id == "segmentation" && r.family != .manual
                             ? r.figure("test-boxes.checks_per_100").map { String(format: ", about %.0f boundaries to check in 100 pages", $0) } ?? ""
@@ -771,6 +773,7 @@ struct SettingsSheetModel {
             why: why, evidence: lead?.reason ?? "", parts: parts,
             cost: words.cost(usd, routes: usedRoutes, stage: stage, solver: solver, answers: a),
             time: words.time(hours, routes: usedRoutes, stage: stage),
+            weeklyUse: Words.weeklyFigure(s.weeklyPercentByStage[stage.id]),
             memory: words.memory(usedRoutes),
             labels: labels, caveats: Self.unique(usedRoutes.flatMap(\.caveats)),
             better: betterAll,
@@ -1379,6 +1382,12 @@ struct SettingsSheetWords {
     func per1000(_ x: Double, unit: String) -> String { x == 0 ? "free" : String(format: "$%.2f per 1,000 \(unit)", x) }
 
     func hours(_ h: Double) -> String { Self.hours(h) }
+
+    static func weeklyFigure(_ percent: Double?) -> String {
+        guard let percent else { return "Weekly use unknown" }
+        if percent > 0, percent < 0.1 { return "<0.1% weekly" }
+        return "\(max(0, percent).formatted(.number.precision(.fractionLength(0...1))))% weekly"
+    }
 
     static func hours(_ h: Double) -> String {
         if h < 1.0 / 60 { return "under a minute" }

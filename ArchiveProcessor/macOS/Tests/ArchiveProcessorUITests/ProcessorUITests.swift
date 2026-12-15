@@ -1261,7 +1261,7 @@ final class ProcessorUITests: XCTestCase {
 
     func testWizardFinishStartsLocalDownloadInProcessFiles() {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
-                         "-localAIOmissions", "newspapers,breaks,dates,labels,alternatives"])
+                         "-APUITestManagedDownloadDiskSpace"])
         let slider = showWizardDownloads()
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
         element("ap.advisor.next").click()
@@ -1291,8 +1291,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testWizardAllLocalModelsRecommendQwen9ForMixedPages() {
-        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
-                         "-localAIOmissions", ""])
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
         app.advanceAdvisor(to: "measure")
         let hand = element("ap.advisor.kind.handwritten")
         XCTAssertTrue(hand.waitForExistence(timeout: 8))
@@ -1323,9 +1322,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testWizardRecommendationFollowsDraftAcrossAllFiveSteps() {
-        // The initial storage plan picks Qwen3.5 9B, whose handwriting and overall scores round differently.
-        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
-                         "-localAIOmissions", "dates,newspapers,breaks,labels"])
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
         let sheet = app.sheets.firstMatch
         let strip = element("ap.advisor.liveRecommendation")
         let next = element("ap.advisor.next")
@@ -1472,6 +1469,8 @@ final class ProcessorUITests: XCTestCase {
 
         XCTAssertTrue(strip.waitForExistence(timeout: 8))
         app.advanceAdvisor(to: "hours")
+        // Give a downloaded reader enough time to fit when subscriptions are off.
+        element("ap.advisor.preset.24").click()
         let cash = element("ap.advisor.budget")
         let weekly = element("ap.advisor.weeklyPlanLimit")
         edit(cash, "0")
@@ -1480,7 +1479,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { summary().contains("this Mac") && summary().contains("$0") }, summary())
         let freeLocal = summary()
         edit(cash, "50")
-        XCTAssertTrue(waitUntil { summary().contains("Gemini") && !summary().contains("$0") }, summary())
+        XCTAssertTrue(waitUntil { summary().contains("Gemini") && !summary().contains(" · $0 · ") }, summary())
         edit(cash, "0")
         XCTAssertTrue(waitUntil { summary() == freeLocal })
         edit(weekly, "")
@@ -1488,6 +1487,7 @@ final class ProcessorUITests: XCTestCase {
         edit(weekly, "0")
         let sheet = app.sheets.firstMatch
         sheet.radioButtons["None"].click()
+        sheet.radioButtons["Less time"].click()
         element("ap.advisor.staysOnMac").click()
         app.advanceAdvisor(to: "summary")
         XCTAssertTrue(element("ap.quickStart.choice.fastFree").label.contains("Recommended"))
@@ -1495,7 +1495,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(element("ap.quickStart.choice.cloudAPI").isEnabled)
         XCTAssertTrue(element("ap.quickStart.privacy").exists)
         element("ap.advisor.next").click()
-        XCTAssertTrue(sheet.staticTexts["The built-in reader is ready to use."].exists)
+        XCTAssertTrue(sheet.staticTexts["The built-in reader is ready to use."].waitForExistence(timeout: 5))
         element("ap.advisor.cancel").click()
     }
 
@@ -1527,7 +1527,7 @@ final class ProcessorUITests: XCTestCase {
 
     func testWizardReportsOfflineDownloadInProcessFiles() {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR",
-                         "-APUITestOfflineDownload", "-localAIOmissions", "newspapers,breaks,dates,labels,alternatives"])
+                         "-APUITestOfflineDownload"])
         _ = showWizardDownloads()
         element("ap.advisor.next").click()
         let finish = element("ap.features.save")
@@ -1883,6 +1883,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testAdvisorWizardKeepsRangeInAdvanced() {
+        relaunch(extra: ["-APUITestManagedOCR"])
         openSettings("Processing")
         openScopeDisclosure()
         let answer = app.buttons["Answer…"]
