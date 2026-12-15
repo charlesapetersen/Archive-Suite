@@ -1,0 +1,5946 @@
+{
+ "report": "bench-corpus/ext-clean-print-b2.md",
+ "rows": [
+  {
+   "stratum": "E6",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 30,
+   "with_text": 30,
+   "nes": 0.957860906421489,
+   "word_f1": 0.8433404659337129,
+   "chars_read": 35052,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E6",
+   "reader": "LightOnOCR-3 4B (Colab L4)",
+   "setting": "Whole page, image only, greedy",
+   "pages": 30,
+   "with_text": 29,
+   "nes": 0.9138262898538343,
+   "word_f1": 0.7917634711190868,
+   "chars_read": 33878,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E6",
+   "reader": "OvisOCR3 (Colab L4)",
+   "setting": "Whole page, native plain OCR prompt, greedy",
+   "pages": 30,
+   "with_text": 30,
+   "nes": 0.9560293201297446,
+   "word_f1": 0.8545964063128331,
+   "chars_read": 34880,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E6",
+   "reader": "Apple Vision",
+   "setting": "Arabic ar-SA (macOS 27.2.1)",
+   "pages": 30,
+   "with_text": 30,
+   "nes": 0.9444129175201488,
+   "word_f1": 0.7945911577007814,
+   "chars_read": 35073,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.9393843039671407,
+    0.9491227852243231
+   ],
+   "word_f1_ci95": [
+    0.7761195205964705,
+    0.8123853901143491
+   ]
+  },
+  {
+   "stratum": "E6",
+   "reader": "Apple Vision",
+   "setting": "Automatic language (macOS 27.2.1)",
+   "pages": 30,
+   "with_text": 30,
+   "nes": 0.9444129175201488,
+   "word_f1": 0.7945911577007814,
+   "chars_read": 35073,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.9393843039671407,
+    0.9491227852243231
+   ],
+   "word_f1_ci95": [
+    0.7761195205964705,
+    0.8123853901143491
+   ]
+  },
+  {
+   "stratum": "E7",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9718686030691119,
+   "word_f1": 0.9300671101263855,
+   "chars_read": 48161,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E7",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9139711996462875,
+   "word_f1": 0.7341099656303486,
+   "chars_read": 47292,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E7",
+   "reader": "LightOnOCR-3 4B (Colab L4)",
+   "setting": "Whole page, image only, greedy",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9645629913818233,
+   "word_f1": 0.888157027770666,
+   "chars_read": 47082,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E7",
+   "reader": "OvisOCR3 (Colab L4)",
+   "setting": "Whole page, native plain OCR prompt, greedy",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9742104738106389,
+   "word_f1": 0.9000023877455022,
+   "chars_read": 47556,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E7",
+   "reader": "Apple Vision",
+   "setting": "Russian ru-RU (macOS 27.2.1)",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9174623676330212,
+   "word_f1": 0.6212917185015906,
+   "chars_read": 48002,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.9108209765938415,
+    0.9222782327940353
+   ],
+   "word_f1_ci95": [
+    0.606343046051768,
+    0.6366055048311352
+   ]
+  },
+  {
+   "stratum": "E7",
+   "reader": "Apple Vision",
+   "setting": "Automatic language (macOS 27.2.1)",
+   "pages": 33,
+   "with_text": 33,
+   "nes": 0.9186471625517991,
+   "word_f1": 0.6218462231348771,
+   "chars_read": 47997,
+   "truth_chars": 55756,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.9145412603027496,
+    0.9221980261280689
+   ],
+   "word_f1_ci95": [
+    0.6074335065494928,
+    0.6366765589742337
+   ]
+  },
+  {
+   "stratum": "E8",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.9721565258296329,
+   "word_f1": 0.9370279265359545,
+   "chars_read": 28987,
+   "truth_chars": 33961,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E8",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.8807926836630993,
+   "word_f1": 0.5925551408900657,
+   "chars_read": 28423,
+   "truth_chars": 33961,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E8",
+   "reader": "Apple Vision",
+   "setting": "Automatic language (macOS 27.2.1)",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.1564220798386521,
+   "word_f1": 0.01042584209332867,
+   "chars_read": 19636,
+   "truth_chars": 33961,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.14165906569814454,
+    0.17049500814003896
+   ],
+   "word_f1_ci95": [
+    0.006897961385535681,
+    0.014561697449169273
+   ]
+  },
+  {
+   "stratum": "E9",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 35,
+   "with_text": 34,
+   "nes": 0.9311250680244756,
+   "word_f1": 0.9156705650948493,
+   "chars_read": 49332,
+   "truth_chars": 63648,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E9",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 35,
+   "with_text": 5,
+   "nes": 0.04127645173864461,
+   "word_f1": 0.03258073706530317,
+   "chars_read": 15432,
+   "truth_chars": 63648,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E9",
+   "reader": "Apple Vision",
+   "setting": "Automatic language (macOS 27.2.1)",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.14042808538926765,
+   "word_f1": 0.07071075414805458,
+   "chars_read": 11788,
+   "truth_chars": 63648,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.07597962900340507,
+    0.21383358831784707
+   ],
+   "word_f1_ci95": [
+    0.026828231292517008,
+    0.1218542077901548
+   ]
+  },
+  {
+   "stratum": "E12",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 32,
+   "with_text": 32,
+   "nes": 0.7416014855273524,
+   "word_f1": 0.9465801573530348,
+   "chars_read": 8773,
+   "truth_chars": 9495,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L10",
+   "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+   "setting": "Whole scan, panel prompt",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9627779613984913,
+   "word_f1": 0.8905978541941166,
+   "chars_read": 25988,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L10",
+   "reader": "LightOnOCR-3 4B (Colab L4)",
+   "setting": "Whole page, image only, greedy",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.98611066590489,
+   "word_f1": 0.9600239306355658,
+   "chars_read": 25385,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L10",
+   "reader": "OvisOCR3 (Colab L4)",
+   "setting": "Whole page, native plain OCR prompt, greedy",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9411088962992666,
+   "word_f1": 0.8068957467392238,
+   "chars_read": 25908,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L10",
+   "reader": "Apple Vision",
+   "setting": "Polish pl-PL (macOS 27.2.1)",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.954418689431941,
+   "word_f1": 0.856780478285741,
+   "chars_read": 25889,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.9484658098037132,
+    0.9605583467324559
+   ],
+   "word_f1_ci95": [
+    0.8436067485760947,
+    0.8705333294654662
+   ]
+  },
+  {
+   "stratum": "L10",
+   "reader": "Apple Vision",
+   "setting": "Automatic language (macOS 27.2.1)",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9526485472109132,
+   "word_f1": 0.8547543523385903,
+   "chars_read": 25886,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0,
+   "nes_ci95": [
+    0.946872936176921,
+    0.958576687998911
+   ],
+   "word_f1_ci95": [
+    0.8418380413028966,
+    0.868173785368595
+   ]
+  }
+ ],
+ "pages": {
+  "E6/hydrogen": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1098,
+    "nes": 0.9492273730684326,
+    "word_f1": 0.7683168316831683
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1117,
+    "nes": 0.950735294117647,
+    "word_f1": 0.7627118644067796
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 909,
+    "nes": 0.9483526268922529,
+    "word_f1": 0.7572815533980582
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1070,
+    "nes": 0.953857791225416,
+    "word_f1": 0.8057259713701431
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1034,
+    "nes": 0.9479084451460142,
+    "word_f1": 0.7587719298245614
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1100,
+    "nes": 0.941783345615328,
+    "word_f1": 0.749003984063745
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.9488337095560572,
+    "word_f1": 0.7665952890792291
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1091,
+    "nes": 0.9456603773584906,
+    "word_f1": 0.7735042735042735
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 983,
+    "nes": 0.9367816091954023,
+    "word_f1": 0.7522123893805309
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 978,
+    "nes": 0.9584717607973422,
+    "word_f1": 0.8027522935779816
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1037,
+    "nes": 0.9627279936558287,
+    "word_f1": 0.8190045248868778
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1411,
+    "nes": 0.9757505773672055,
+    "word_f1": 0.9218500797448166
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1056,
+    "nes": 0.9774844720496895,
+    "word_f1": 0.9506726457399103
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1332,
+    "nes": 0.9679605668515096,
+    "word_f1": 0.8741258741258742
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1393,
+    "nes": 0.9660421545667447,
+    "word_f1": 0.8794567062818336
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1344,
+    "nes": 0.9655797101449275,
+    "word_f1": 0.868421052631579
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1296,
+    "nes": 0.9749530369442705,
+    "word_f1": 0.8873239436619719
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 985,
+    "nes": 0.9671862182116489,
+    "word_f1": 0.898876404494382
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1390,
+    "nes": 0.971294669009959,
+    "word_f1": 0.9084967320261438
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1341,
+    "nes": 0.9772447724477245,
+    "word_f1": 0.8960573476702509
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.9803664921465969,
+    "word_f1": 0.9313543599257885
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1212,
+    "nes": 0.9694501018329938,
+    "word_f1": 0.9109311740890689
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1147,
+    "nes": 0.963623395149786,
+    "word_f1": 0.8958333333333334
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1397,
+    "nes": 0.9611992945326279,
+    "word_f1": 0.9087779690189329
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1307,
+    "nes": 0.9693366708385482,
+    "word_f1": 0.9272727272727272
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 802,
+    "nes": 0.9653767820773931,
+    "word_f1": 0.8786127167630058
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1362,
+    "nes": 0.9347305389221556,
+    "word_f1": 0.7775891341256367
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1255,
+    "nes": 0.943579766536965,
+    "word_f1": 0.8603351955307262
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1014,
+    "nes": 0.9292035398230089,
+    "word_f1": 0.8105515587529976
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1255,
+    "nes": 0.9311241065627031,
+    "word_f1": 0.7977941176470589
+   }
+  ],
+  "E6/lightonocr3-4b": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1090,
+    "nes": 0.9399555226093402,
+    "word_f1": 0.7683168316831683
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1119,
+    "nes": 0.9192956713132795,
+    "word_f1": 0.6962025316455697
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 897,
+    "nes": 0.946894689468947,
+    "word_f1": 0.8049382716049382
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1081,
+    "nes": 0.9582701062215478,
+    "word_f1": 0.8688524590163934
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1029,
+    "nes": 0.9368587213891081,
+    "word_f1": 0.75
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1089,
+    "nes": 0.9341228719467062,
+    "word_f1": 0.7808764940239044
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1084,
+    "nes": 0.942684766214178,
+    "word_f1": 0.7708779443254818
+   },
+   {
+    "page": "money-025",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 958,
+    "nes": 0.9073614557485525,
+    "word_f1": 0.7168141592920354
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 984,
+    "nes": 0.9426910299003323,
+    "word_f1": 0.767816091954023
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1037,
+    "nes": 0.9618441971383148,
+    "word_f1": 0.8117913832199547
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1413,
+    "nes": 0.9528246942341293,
+    "word_f1": 0.8325358851674641
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1058,
+    "nes": 0.9481946624803768,
+    "word_f1": 0.8808988764044944
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1333,
+    "nes": 0.9546019900497512,
+    "word_f1": 0.8531468531468531
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1395,
+    "nes": 0.9643066120538326,
+    "word_f1": 0.8679245283018868
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1345,
+    "nes": 0.9678202792956891,
+    "word_f1": 0.8848684210526315
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1293,
+    "nes": 0.946047678795483,
+    "word_f1": 0.8500881834215167
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 983,
+    "nes": 0.9519071310116086,
+    "word_f1": 0.8216704288939052
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1378,
+    "nes": 0.9505008839127873,
+    "word_f1": 0.8189233278955954
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1336,
+    "nes": 0.9352651048088779,
+    "word_f1": 0.8264758497316637
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1237,
+    "nes": 0.9492419248516809,
+    "word_f1": 0.828996282527881
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1196,
+    "nes": 0.9650445510623715,
+    "word_f1": 0.8444444444444444
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1155,
+    "nes": 0.9315561959654178,
+    "word_f1": 0.7817047817047817
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1388,
+    "nes": 0.9622754491017964,
+    "word_f1": 0.8777969018932874
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1303,
+    "nes": 0.9589127686472819,
+    "word_f1": 0.8602540834845736
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 825,
+    "nes": 0.935,
+    "word_f1": 0.8579710144927536
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1352,
+    "nes": 0.9463208685162847,
+    "word_f1": 0.865874363327674
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1255,
+    "nes": 0.9312581063553826,
+    "word_f1": 0.8252788104089219
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1017,
+    "nes": 0.9322448979591836,
+    "word_f1": 0.8066825775656324
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1248,
+    "nes": 0.9414858645627876,
+    "word_f1": 0.8308823529411765
+   }
+  ],
+  "E6/ovisocr3": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1093,
+    "nes": 0.9534368070953437,
+    "word_f1": 0.8055555555555556
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1105,
+    "nes": 0.9364844903988183,
+    "word_f1": 0.7531914893617021
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 894,
+    "nes": 0.9522952295229523,
+    "word_f1": 0.8029556650246306
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1069,
+    "nes": 0.9422492401215805,
+    "word_f1": 0.8008213552361396
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1030,
+    "nes": 0.9550118389897395,
+    "word_f1": 0.793859649122807
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.9437453737971873,
+    "word_f1": 0.8071570576540755
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1077,
+    "nes": 0.9537177541729894,
+    "word_f1": 0.8
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1079,
+    "nes": 0.9392558845861807,
+    "word_f1": 0.8197424892703863
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 964,
+    "nes": 0.9330024813895782,
+    "word_f1": 0.8097345132743363
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 976,
+    "nes": 0.9607351712614871,
+    "word_f1": 0.8137931034482758
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1033,
+    "nes": 0.9618441971383148,
+    "word_f1": 0.8208616780045351
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1407,
+    "nes": 0.9664545980335454,
+    "word_f1": 0.8931419457735247
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1053,
+    "nes": 0.9665629860031104,
+    "word_f1": 0.9172259507829977
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1326,
+    "nes": 0.9660703269586675,
+    "word_f1": 0.8811188811188811
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1391,
+    "nes": 0.9771395076201641,
+    "word_f1": 0.9399656946826758
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1341,
+    "nes": 0.9684848484848485,
+    "word_f1": 0.8914473684210527
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1293,
+    "nes": 0.9698870765370138,
+    "word_f1": 0.892416225749559
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 976,
+    "nes": 0.9570957095709571,
+    "word_f1": 0.8808988764044944
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1383,
+    "nes": 0.9588477366255144,
+    "word_f1": 0.8790849673202614
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1335,
+    "nes": 0.9549938347718866,
+    "word_f1": 0.8817204301075269
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1245,
+    "nes": 0.9744262295081967,
+    "word_f1": 0.9090909090909091
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1208,
+    "nes": 0.9681139755766621,
+    "word_f1": 0.9171717171717172
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1145,
+    "nes": 0.9486081370449679,
+    "word_f1": 0.8357588357588358
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1392,
+    "nes": 0.9701848539057841,
+    "word_f1": 0.9106529209621993
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1302,
+    "nes": 0.9622878692646134,
+    "word_f1": 0.9018181818181819
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 801,
+    "nes": 0.9683995922528033,
+    "word_f1": 0.8959537572254336
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1353,
+    "nes": 0.9506915213469633,
+    "word_f1": 0.8764805414551607
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1261,
+    "nes": 0.9418228829993536,
+    "word_f1": 0.849721706864564
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1014,
+    "nes": 0.9493877551020408,
+    "word_f1": 0.8345323741007195
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1248,
+    "nes": 0.929641693811075,
+    "word_f1": 0.8220183486238533
+   }
+  ],
+  "E6/vision-named": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1095,
+    "nes": 0.948301329394387,
+    "word_f1": 0.7658730158730159
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1116,
+    "nes": 0.9417404129793511,
+    "word_f1": 0.7276595744680852
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 903,
+    "nes": 0.936993699369937,
+    "word_f1": 0.7308641975308642
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1067,
+    "nes": 0.9459665144596652,
+    "word_f1": 0.7892561983471075
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1035,
+    "nes": 0.9439621152328335,
+    "word_f1": 0.75
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1097,
+    "nes": 0.9400444115470022,
+    "word_f1": 0.7269076305220884
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.947289156626506,
+    "word_f1": 0.7537473233404711
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1087,
+    "nes": 0.9349962207105065,
+    "word_f1": 0.7478632478632479
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 967,
+    "nes": 0.9040529363110008,
+    "word_f1": 0.6769911504424779
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 975,
+    "nes": 0.9448160535117057,
+    "word_f1": 0.766743648960739
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1038,
+    "nes": 0.9444444444444444,
+    "word_f1": 0.740909090909091
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1411,
+    "nes": 0.9596076168493941,
+    "word_f1": 0.8548644338118022
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1058,
+    "nes": 0.9519752130131681,
+    "word_f1": 0.814317673378076
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1333,
+    "nes": 0.9506781750924784,
+    "word_f1": 0.8146853146853147
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1398,
+    "nes": 0.9625730994152046,
+    "word_f1": 0.8610634648370498
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1357,
+    "nes": 0.9471153846153846,
+    "word_f1": 0.8256578947368421
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1300,
+    "nes": 0.9485570890840652,
+    "word_f1": 0.8112874779541446
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 983,
+    "nes": 0.952341824157765,
+    "word_f1": 0.8378378378378378
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1388,
+    "nes": 0.9547325102880658,
+    "word_f1": 0.8431372549019608
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1345,
+    "nes": 0.9587692307692308,
+    "word_f1": 0.8207885304659498
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.9577098243331165,
+    "word_f1": 0.8330275229357799
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1212,
+    "nes": 0.9600271002710027,
+    "word_f1": 0.8808080808080808
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1151,
+    "nes": 0.9422665716322167,
+    "word_f1": 0.8232848232848233
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1403,
+    "nes": 0.9338407494145199,
+    "word_f1": 0.8041237113402062
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1305,
+    "nes": 0.9623588456712673,
+    "word_f1": 0.8872727272727273
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 801,
+    "nes": 0.9572301425661914,
+    "word_f1": 0.8439306358381503
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1363,
+    "nes": 0.9330943847072879,
+    "word_f1": 0.7614213197969543
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1264,
+    "nes": 0.921885087153002,
+    "word_f1": 0.7769516728624535
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1032,
+    "nes": 0.9199359487590072,
+    "word_f1": 0.7980769230769231
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1253,
+    "nes": 0.9250814332247557,
+    "word_f1": 0.7683823529411765
+   }
+  ],
+  "E6/vision-auto": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1095,
+    "nes": 0.948301329394387,
+    "word_f1": 0.7658730158730159
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1116,
+    "nes": 0.9417404129793511,
+    "word_f1": 0.7276595744680852
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 903,
+    "nes": 0.936993699369937,
+    "word_f1": 0.7308641975308642
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1067,
+    "nes": 0.9459665144596652,
+    "word_f1": 0.7892561983471075
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1035,
+    "nes": 0.9439621152328335,
+    "word_f1": 0.75
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1097,
+    "nes": 0.9400444115470022,
+    "word_f1": 0.7269076305220884
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.947289156626506,
+    "word_f1": 0.7537473233404711
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1087,
+    "nes": 0.9349962207105065,
+    "word_f1": 0.7478632478632479
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 967,
+    "nes": 0.9040529363110008,
+    "word_f1": 0.6769911504424779
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 975,
+    "nes": 0.9448160535117057,
+    "word_f1": 0.766743648960739
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1038,
+    "nes": 0.9444444444444444,
+    "word_f1": 0.740909090909091
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1411,
+    "nes": 0.9596076168493941,
+    "word_f1": 0.8548644338118022
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1058,
+    "nes": 0.9519752130131681,
+    "word_f1": 0.814317673378076
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1333,
+    "nes": 0.9506781750924784,
+    "word_f1": 0.8146853146853147
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1398,
+    "nes": 0.9625730994152046,
+    "word_f1": 0.8610634648370498
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1357,
+    "nes": 0.9471153846153846,
+    "word_f1": 0.8256578947368421
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1300,
+    "nes": 0.9485570890840652,
+    "word_f1": 0.8112874779541446
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 983,
+    "nes": 0.952341824157765,
+    "word_f1": 0.8378378378378378
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1388,
+    "nes": 0.9547325102880658,
+    "word_f1": 0.8431372549019608
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1345,
+    "nes": 0.9587692307692308,
+    "word_f1": 0.8207885304659498
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.9577098243331165,
+    "word_f1": 0.8330275229357799
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1212,
+    "nes": 0.9600271002710027,
+    "word_f1": 0.8808080808080808
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1151,
+    "nes": 0.9422665716322167,
+    "word_f1": 0.8232848232848233
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1403,
+    "nes": 0.9338407494145199,
+    "word_f1": 0.8041237113402062
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1305,
+    "nes": 0.9623588456712673,
+    "word_f1": 0.8872727272727273
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 801,
+    "nes": 0.9572301425661914,
+    "word_f1": 0.8439306358381503
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1363,
+    "nes": 0.9330943847072879,
+    "word_f1": 0.7614213197969543
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1264,
+    "nes": 0.921885087153002,
+    "word_f1": 0.7769516728624535
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1032,
+    "nes": 0.9199359487590072,
+    "word_f1": 0.7980769230769231
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1253,
+    "nes": 0.9250814332247557,
+    "word_f1": 0.7683823529411765
+   }
+  ],
+  "E7/hydrogen": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1724,
+    "nes": 0.9729197439684885,
+    "word_f1": 0.9146757679180887
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1706,
+    "nes": 0.972568578553616,
+    "word_f1": 0.9152542372881356
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1636,
+    "nes": 0.9817803227485684,
+    "word_f1": 0.9620253164556962
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1680,
+    "nes": 0.9802431610942249,
+    "word_f1": 0.9471830985915493
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1524,
+    "nes": 0.9775659001682557,
+    "word_f1": 0.937625754527163
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1518,
+    "nes": 0.9735509285312324,
+    "word_f1": 0.9166666666666666
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1490,
+    "nes": 0.9768361581920904,
+    "word_f1": 0.9457943925233645
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1634,
+    "nes": 0.9761286974571873,
+    "word_f1": 0.9328493647912885
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1492,
+    "nes": 0.976796830786644,
+    "word_f1": 0.9494163424124513
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1572,
+    "nes": 0.9748797434526991,
+    "word_f1": 0.9267399267399268
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1533,
+    "nes": 0.9737704918032787,
+    "word_f1": 0.9359430604982206
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1404,
+    "nes": 0.9787234042553191,
+    "word_f1": 0.9527896995708155
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1611,
+    "nes": 0.9690451206715635,
+    "word_f1": 0.9009009009009009
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1498,
+    "nes": 0.9815950920245399,
+    "word_f1": 0.9653916211293261
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1588,
+    "nes": 0.9713375796178344,
+    "word_f1": 0.9219600725952813
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1543,
+    "nes": 0.9636563876651982,
+    "word_f1": 0.8780487804878049
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1760,
+    "nes": 0.97607421875,
+    "word_f1": 0.9217081850533808
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1618,
+    "nes": 0.9784437434279706,
+    "word_f1": 0.9439421338155516
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1465,
+    "nes": 0.9665127020785219,
+    "word_f1": 0.9001956947162426
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1459,
+    "nes": 0.9755125284738041,
+    "word_f1": 0.948905109489051
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1640,
+    "nes": 0.9760081674323634,
+    "word_f1": 0.9326765188834154
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1735,
+    "nes": 0.9745596868884541,
+    "word_f1": 0.9155405405405406
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1695,
+    "nes": 0.9772389905987136,
+    "word_f1": 0.9440993788819876
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1702,
+    "nes": 0.968609865470852,
+    "word_f1": 0.8944723618090452
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1736,
+    "nes": 0.9756679389312977,
+    "word_f1": 0.9367088607594937
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1504,
+    "nes": 0.975,
+    "word_f1": 0.9392857142857143
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1458,
+    "nes": 0.9735449735449735,
+    "word_f1": 0.9171974522292994
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 410,
+    "nes": 0.9799196787148594,
+    "word_f1": 0.9590643274853801
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1233,
+    "nes": 0.9780068728522336,
+    "word_f1": 0.9069767441860465
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1227,
+    "nes": 0.9815573770491803,
+    "word_f1": 0.9287257019438445
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1017,
+    "nes": 0.9800166527893422,
+    "word_f1": 0.9213483146067416
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1123,
+    "nes": 0.9871504157218443,
+    "word_f1": 0.9591836734693877
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 226,
+    "nes": 0.8464419475655431,
+    "word_f1": 0.918918918918919
+   }
+  ],
+  "E7/paddle": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1699,
+    "nes": 0.9239677744209467,
+    "word_f1": 0.7205623901581723
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1676,
+    "nes": 0.9544994944388271,
+    "word_f1": 0.8061749571183533
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1598,
+    "nes": 0.954954954954955,
+    "word_f1": 0.7720588235294118
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1645,
+    "nes": 0.9483471074380165,
+    "word_f1": 0.7302158273381295
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1505,
+    "nes": 0.9344355758266819,
+    "word_f1": 0.7321063394683026
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1468,
+    "nes": 0.9248989023685731,
+    "word_f1": 0.648870636550308
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1448,
+    "nes": 0.936280137772675,
+    "word_f1": 0.7172675521821632
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1614,
+    "nes": 0.6417989417989418,
+    "word_f1": 0.7140186915887851
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1476,
+    "nes": 0.9262013729977117,
+    "word_f1": 0.7137254901960784
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1548,
+    "nes": 0.9211822660098522,
+    "word_f1": 0.7012987012987013
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1507,
+    "nes": 0.9259877573734001,
+    "word_f1": 0.6929982046678635
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1374,
+    "nes": 0.9399008674101611,
+    "word_f1": 0.7312775330396476
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1580,
+    "nes": 0.9468027941966685,
+    "word_f1": 0.7955390334572491
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1470,
+    "nes": 0.9306818181818182,
+    "word_f1": 0.7012987012987013
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1570,
+    "nes": 0.9245283018867925,
+    "word_f1": 0.7337057728119181
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1496,
+    "nes": 0.9429378531073447,
+    "word_f1": 0.7374517374517374
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1732,
+    "nes": 0.9407960199004975,
+    "word_f1": 0.718978102189781
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1588,
+    "nes": 0.938337801608579,
+    "word_f1": 0.7232472324723247
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1415,
+    "nes": 0.9388235294117647,
+    "word_f1": 0.6866267465069861
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1444,
+    "nes": 0.9325648414985591,
+    "word_f1": 0.7518518518518519
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1597,
+    "nes": 0.9405010438413361,
+    "word_f1": 0.7272727272727273
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1710,
+    "nes": 0.9341974077766699,
+    "word_f1": 0.7357512953367875
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1659,
+    "nes": 0.932527693856999,
+    "word_f1": 0.7448494453248812
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1660,
+    "nes": 0.5524439918533606,
+    "word_f1": 0.6620926243567753
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1692,
+    "nes": 0.9428848015488868,
+    "word_f1": 0.7453769559032717
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1496,
+    "nes": 0.9409448818897638,
+    "word_f1": 0.7832422586520947
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1453,
+    "nes": 0.9227138643067847,
+    "word_f1": 0.7006369426751592
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 406,
+    "nes": 0.9371196754563894,
+    "word_f1": 0.788235294117647
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1212,
+    "nes": 0.9152067274001402,
+    "word_f1": 0.7511961722488039
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1211,
+    "nes": 0.941707147814018,
+    "word_f1": 0.7726269315673289
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1007,
+    "nes": 0.956081081081081,
+    "word_f1": 0.7908309455587392
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1122,
+    "nes": 0.9551330798479087,
+    "word_f1": 0.772020725388601
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 214,
+    "nes": 0.8616600790513834,
+    "word_f1": 0.7222222222222222
+   }
+  ],
+  "E7/lightonocr3-4b": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1693,
+    "nes": 0.9924318869828456,
+    "word_f1": 0.9630931458699473
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1679,
+    "nes": 0.9893832153690597,
+    "word_f1": 0.9381443298969072
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1614,
+    "nes": 0.9962962962962963,
+    "word_f1": 0.9852941176470589
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1654,
+    "nes": 0.9953512396694215,
+    "word_f1": 0.9748201438848921
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1501,
+    "nes": 0.994848311390956,
+    "word_f1": 0.977319587628866
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1487,
+    "nes": 0.9971114962449451,
+    "word_f1": 0.9795081967213115
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1400,
+    "nes": 0.9299655568312285,
+    "word_f1": 0.6086956521739131
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1538,
+    "nes": 0.9239766081871346,
+    "word_f1": 0.6242990654205608
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1465,
+    "nes": 0.9942429476108232,
+    "word_f1": 0.9604743083003953
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1543,
+    "nes": 0.9928806133625411,
+    "word_f1": 0.9849056603773585
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1447,
+    "nes": 0.9361344537815126,
+    "word_f1": 0.6288848263254113
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1380,
+    "nes": 0.9987608426270136,
+    "word_f1": 0.9890590809628009
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1581,
+    "nes": 0.9876410531972059,
+    "word_f1": 0.9363295880149812
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1472,
+    "nes": 0.99375,
+    "word_f1": 0.9629629629629629
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1553,
+    "nes": 0.990770901194354,
+    "word_f1": 0.9570093457943926
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1508,
+    "nes": 0.9943502824858758,
+    "word_f1": 0.9613899613899614
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1729,
+    "nes": 0.9920398009950249,
+    "word_f1": 0.9525547445255474
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1590,
+    "nes": 0.9924932975871313,
+    "word_f1": 0.959409594095941
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1381,
+    "nes": 0.9235294117647059,
+    "word_f1": 0.5964214711729622
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1432,
+    "nes": 0.9982558139534884,
+    "word_f1": 0.996268656716418
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1531,
+    "nes": 0.9295407098121086,
+    "word_f1": 0.5915966386554622
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1700,
+    "nes": 0.9944944944944945,
+    "word_f1": 0.9618055555555556
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1669,
+    "nes": 0.9904330312185297,
+    "word_f1": 0.9621451104100947
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1667,
+    "nes": 0.9943991853360489,
+    "word_f1": 0.976027397260274
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1629,
+    "nes": 0.941432720232333,
+    "word_f1": 0.6960227272727273
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1472,
+    "nes": 0.9925925925925926,
+    "word_f1": 0.9706959706959707
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1394,
+    "nes": 0.9373493975903614,
+    "word_f1": 0.6593886462882096
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 410,
+    "nes": 0.963855421686747,
+    "word_f1": 0.8771929824561403
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1218,
+    "nes": 0.9971969166082691,
+    "word_f1": 0.9832134292565947
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1220,
+    "nes": 0.9924033149171271,
+    "word_f1": 0.9823788546255506
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1007,
+    "nes": 0.9974554707379135,
+    "word_f1": 0.9884393063583815
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1118,
+    "nes": 0.993907083015994,
+    "word_f1": 0.9922480620155039
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 400,
+    "nes": 0.491304347826087,
+    "word_f1": 0.7311827956989247
+   }
+  ],
+  "E7/ovisocr3": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1706,
+    "nes": 0.974601593625498,
+    "word_f1": 0.8743545611015491
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1698,
+    "nes": 0.9744616925388082,
+    "word_f1": 0.8991452991452992
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1613,
+    "nes": 0.984647961884595,
+    "word_f1": 0.9247706422018349
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1663,
+    "nes": 0.9749232343909928,
+    "word_f1": 0.8849557522123894
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1494,
+    "nes": 0.9896729776247849,
+    "word_f1": 0.9402061855670103
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1485,
+    "nes": 0.9861351819757366,
+    "word_f1": 0.9366053169734151
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1464,
+    "nes": 0.986796785304248,
+    "word_f1": 0.9393939393939394
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1602,
+    "nes": 0.9819245082402978,
+    "word_f1": 0.8975791433891993
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1467,
+    "nes": 0.9873563218390805,
+    "word_f1": 0.937007874015748
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1549,
+    "nes": 0.9744981009224091,
+    "word_f1": 0.8576709796672828
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1513,
+    "nes": 0.979933110367893,
+    "word_f1": 0.927007299270073
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1382,
+    "nes": 0.9863692688971499,
+    "word_f1": 0.9234135667396062
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1594,
+    "nes": 0.9708686440677966,
+    "word_f1": 0.8679927667269439
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1471,
+    "nes": 0.9835227272727273,
+    "word_f1": 0.9316081330868762
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1566,
+    "nes": 0.9696805630752572,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1509,
+    "nes": 0.9808126410835214,
+    "word_f1": 0.8940269749518305
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1740,
+    "nes": 0.9797530864197531,
+    "word_f1": 0.8801431127012522
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1601,
+    "nes": 0.9830148619957537,
+    "word_f1": 0.911070780399274
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1443,
+    "nes": 0.9749271137026239,
+    "word_f1": 0.8806262230919765
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1434,
+    "nes": 0.986046511627907,
+    "word_f1": 0.9529190207156308
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1623,
+    "nes": 0.9742268041237113,
+    "word_f1": 0.8712871287128713
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1707,
+    "nes": 0.983016983016983,
+    "word_f1": 0.9081455805892548
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1683,
+    "nes": 0.9785107446276862,
+    "word_f1": 0.949685534591195
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1683,
+    "nes": 0.9703963873557451,
+    "word_f1": 0.8729096989966555
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1712,
+    "nes": 0.9811229428848015,
+    "word_f1": 0.9257142857142857
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1482,
+    "nes": 0.9727582292849035,
+    "word_f1": 0.8852459016393442
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1438,
+    "nes": 0.9767441860465116,
+    "word_f1": 0.8822269807280514
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 410,
+    "nes": 0.9678714859437751,
+    "word_f1": 0.8888888888888888
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1230,
+    "nes": 0.9696969696969697,
+    "word_f1": 0.8604651162790697
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1229,
+    "nes": 0.970668485675307,
+    "word_f1": 0.8768898488120951
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1019,
+    "nes": 0.9725913621262459,
+    "word_f1": 0.8795518207282913
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1119,
+    "nes": 0.9855732725892179,
+    "word_f1": 0.9435897435897436
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 227,
+    "nes": 0.835820895522388,
+    "word_f1": 0.8378378378378378
+   }
+  ],
+  "E7/vision-named": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1716,
+    "nes": 0.9271916790490342,
+    "word_f1": 0.6917808219178082
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1705,
+    "nes": 0.9283225485316078,
+    "word_f1": 0.6644182124789207
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1628,
+    "nes": 0.929282346778418,
+    "word_f1": 0.6739130434782609
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1680,
+    "nes": 0.9285714285714286,
+    "word_f1": 0.6302816901408451
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1523,
+    "nes": 0.9266106442577031,
+    "word_f1": 0.657258064516129
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1505,
+    "nes": 0.9064625850340136,
+    "word_f1": 0.549800796812749
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1483,
+    "nes": 0.9150141643059491,
+    "word_f1": 0.6231343283582089
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1631,
+    "nes": 0.9244004171011471,
+    "word_f1": 0.6302367941712204
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1487,
+    "nes": 0.9081111741349972,
+    "word_f1": 0.570873786407767
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1561,
+    "nes": 0.9164870689655172,
+    "word_f1": 0.63003663003663
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1525,
+    "nes": 0.9230769230769231,
+    "word_f1": 0.6345811051693404
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1402,
+    "nes": 0.9299207800121877,
+    "word_f1": 0.646551724137931
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1610,
+    "nes": 0.9181532004197271,
+    "word_f1": 0.6294964028776978
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1485,
+    "nes": 0.9322799097065463,
+    "word_f1": 0.6495412844036698
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1590,
+    "nes": 0.9027630180658873,
+    "word_f1": 0.5923217550274223
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1540,
+    "nes": 0.9162995594713657,
+    "word_f1": 0.6205607476635514
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1758,
+    "nes": 0.9242424242424242,
+    "word_f1": 0.6238859180035651
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1615,
+    "nes": 0.9268805891635981,
+    "word_f1": 0.6763110307414105
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1459,
+    "nes": 0.9115606936416185,
+    "word_f1": 0.5914396887159533
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1460,
+    "nes": 0.9163346613545816,
+    "word_f1": 0.6240875912408759
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1630,
+    "nes": 0.914565105506948,
+    "word_f1": 0.6141215106732348
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1727,
+    "nes": 0.912850812407681,
+    "word_f1": 0.5830508474576271
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1690,
+    "nes": 0.9122893954410307,
+    "word_f1": 0.5829457364341085
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1704,
+    "nes": 0.9068384539147671,
+    "word_f1": 0.5723793677204659
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1734,
+    "nes": 0.9221957040572792,
+    "word_f1": 0.6741573033707865
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1500,
+    "nes": 0.9220055710306406,
+    "word_f1": 0.6630824372759857
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1453,
+    "nes": 0.9192216981132075,
+    "word_f1": 0.652542372881356
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 406,
+    "nes": 0.9371196754563894,
+    "word_f1": 0.7251461988304093
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1230,
+    "nes": 0.9186767746381805,
+    "word_f1": 0.5754060324825986
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1223,
+    "nes": 0.9184931506849315,
+    "word_f1": 0.5689655172413793
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1011,
+    "nes": 0.9212730318257957,
+    "word_f1": 0.5449438202247191
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1123,
+    "nes": 0.927437641723356,
+    "word_f1": 0.6020408163265306
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 208,
+    "nes": 0.8313253012048193,
+    "word_f1": 0.5333333333333333
+   }
+  ],
+  "E7/vision-auto": [
+   {
+    "page": "isis-007",
+    "ok": true,
+    "chars": 1716,
+    "nes": 0.9271916790490342,
+    "word_f1": 0.6917808219178082
+   },
+   {
+    "page": "isis-008",
+    "ok": true,
+    "chars": 1705,
+    "nes": 0.9283225485316078,
+    "word_f1": 0.6644182124789207
+   },
+   {
+    "page": "isis-009",
+    "ok": true,
+    "chars": 1628,
+    "nes": 0.929282346778418,
+    "word_f1": 0.6739130434782609
+   },
+   {
+    "page": "isis-010",
+    "ok": true,
+    "chars": 1680,
+    "nes": 0.9285714285714286,
+    "word_f1": 0.6302816901408451
+   },
+   {
+    "page": "isis-011",
+    "ok": true,
+    "chars": 1523,
+    "nes": 0.9266106442577031,
+    "word_f1": 0.657258064516129
+   },
+   {
+    "page": "isis-012",
+    "ok": true,
+    "chars": 1507,
+    "nes": 0.9077532541029995,
+    "word_f1": 0.5487077534791253
+   },
+   {
+    "page": "isis-018",
+    "ok": true,
+    "chars": 1483,
+    "nes": 0.9150141643059491,
+    "word_f1": 0.6231343283582089
+   },
+   {
+    "page": "isis-020",
+    "ok": true,
+    "chars": 1631,
+    "nes": 0.9244004171011471,
+    "word_f1": 0.6302367941712204
+   },
+   {
+    "page": "isis-021",
+    "ok": true,
+    "chars": 1487,
+    "nes": 0.9081111741349972,
+    "word_f1": 0.570873786407767
+   },
+   {
+    "page": "isis-022",
+    "ok": true,
+    "chars": 1561,
+    "nes": 0.9164870689655172,
+    "word_f1": 0.63003663003663
+   },
+   {
+    "page": "isis-023",
+    "ok": true,
+    "chars": 1525,
+    "nes": 0.9230769230769231,
+    "word_f1": 0.6345811051693404
+   },
+   {
+    "page": "isis-024",
+    "ok": true,
+    "chars": 1400,
+    "nes": 0.9267846247712019,
+    "word_f1": 0.646551724137931
+   },
+   {
+    "page": "isis-025",
+    "ok": true,
+    "chars": 1610,
+    "nes": 0.9181532004197271,
+    "word_f1": 0.6294964028776978
+   },
+   {
+    "page": "isis-030",
+    "ok": true,
+    "chars": 1485,
+    "nes": 0.9322799097065463,
+    "word_f1": 0.6495412844036698
+   },
+   {
+    "page": "isis-031",
+    "ok": true,
+    "chars": 1590,
+    "nes": 0.9027630180658873,
+    "word_f1": 0.5923217550274223
+   },
+   {
+    "page": "isis-032",
+    "ok": true,
+    "chars": 1540,
+    "nes": 0.9162995594713657,
+    "word_f1": 0.6205607476635514
+   },
+   {
+    "page": "isis-033",
+    "ok": true,
+    "chars": 1758,
+    "nes": 0.9242424242424242,
+    "word_f1": 0.6238859180035651
+   },
+   {
+    "page": "isis-034",
+    "ok": true,
+    "chars": 1615,
+    "nes": 0.9268805891635981,
+    "word_f1": 0.6763110307414105
+   },
+   {
+    "page": "isis-060",
+    "ok": true,
+    "chars": 1459,
+    "nes": 0.9115606936416185,
+    "word_f1": 0.5914396887159533
+   },
+   {
+    "page": "isis-061",
+    "ok": true,
+    "chars": 1460,
+    "nes": 0.9163346613545816,
+    "word_f1": 0.6240875912408759
+   },
+   {
+    "page": "isis-062",
+    "ok": true,
+    "chars": 1630,
+    "nes": 0.914565105506948,
+    "word_f1": 0.6141215106732348
+   },
+   {
+    "page": "isis-064",
+    "ok": true,
+    "chars": 1727,
+    "nes": 0.912850812407681,
+    "word_f1": 0.5830508474576271
+   },
+   {
+    "page": "isis-169",
+    "ok": true,
+    "chars": 1690,
+    "nes": 0.9122893954410307,
+    "word_f1": 0.5829457364341085
+   },
+   {
+    "page": "isis-170",
+    "ok": true,
+    "chars": 1704,
+    "nes": 0.9068384539147671,
+    "word_f1": 0.5723793677204659
+   },
+   {
+    "page": "isis-171",
+    "ok": true,
+    "chars": 1734,
+    "nes": 0.9221957040572792,
+    "word_f1": 0.6741573033707865
+   },
+   {
+    "page": "isis-201",
+    "ok": true,
+    "chars": 1500,
+    "nes": 0.9220055710306406,
+    "word_f1": 0.6630824372759857
+   },
+   {
+    "page": "isis-204",
+    "ok": true,
+    "chars": 1456,
+    "nes": 0.9181389870435807,
+    "word_f1": 0.6539278131634819
+   },
+   {
+    "page": "sea-005",
+    "ok": true,
+    "chars": 407,
+    "nes": 0.9371196754563894,
+    "word_f1": 0.7209302325581395
+   },
+   {
+    "page": "sea-007",
+    "ok": true,
+    "chars": 1230,
+    "nes": 0.9186767746381805,
+    "word_f1": 0.5754060324825986
+   },
+   {
+    "page": "sea-008",
+    "ok": true,
+    "chars": 1223,
+    "nes": 0.9184931506849315,
+    "word_f1": 0.5689655172413793
+   },
+   {
+    "page": "sea-009",
+    "ok": true,
+    "chars": 1010,
+    "nes": 0.9212070410729254,
+    "word_f1": 0.5449438202247191
+   },
+   {
+    "page": "sea-016",
+    "ok": true,
+    "chars": 1123,
+    "nes": 0.927437641723356,
+    "word_f1": 0.6020408163265306
+   },
+   {
+    "page": "sea-020",
+    "ok": true,
+    "chars": 200,
+    "nes": 0.8734177215189873,
+    "word_f1": 0.5555555555555556
+   }
+  ],
+  "E8/hydrogen": [
+   {
+    "page": "axiotis-008",
+    "ok": true,
+    "chars": 1342,
+    "nes": 0.9683944374209861,
+    "word_f1": 0.9071729957805907
+   },
+   {
+    "page": "axiotis-015",
+    "ok": true,
+    "chars": 1400,
+    "nes": 0.9753086419753086,
+    "word_f1": 0.9447236180904522
+   },
+   {
+    "page": "axiotis-022",
+    "ok": true,
+    "chars": 1318,
+    "nes": 0.9490566037735849,
+    "word_f1": 0.8697247706422019
+   },
+   {
+    "page": "axiotis-029",
+    "ok": true,
+    "chars": 1209,
+    "nes": 0.9653061224489796,
+    "word_f1": 0.926829268292683
+   },
+   {
+    "page": "axiotis-036",
+    "ok": true,
+    "chars": 1377,
+    "nes": 0.9755351681957186,
+    "word_f1": 0.9325396825396826
+   },
+   {
+    "page": "axiotis-043",
+    "ok": true,
+    "chars": 1288,
+    "nes": 0.9614882506527416,
+    "word_f1": 0.9327354260089686
+   },
+   {
+    "page": "axiotis-050",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.957774798927614,
+    "word_f1": 0.8983050847457628
+   },
+   {
+    "page": "axiotis-064",
+    "ok": true,
+    "chars": 1305,
+    "nes": 0.9767291531997414,
+    "word_f1": 0.9409282700421941
+   },
+   {
+    "page": "axiotis-071",
+    "ok": true,
+    "chars": 1422,
+    "nes": 0.9689149560117302,
+    "word_f1": 0.9340866290018832
+   },
+   {
+    "page": "axiotis-078",
+    "ok": true,
+    "chars": 924,
+    "nes": 0.9582593250444049,
+    "word_f1": 0.9040404040404041
+   },
+   {
+    "page": "axiotis-085",
+    "ok": true,
+    "chars": 1387,
+    "nes": 0.9593058049072412,
+    "word_f1": 0.9087719298245615
+   },
+   {
+    "page": "axiotis-092",
+    "ok": true,
+    "chars": 1414,
+    "nes": 0.9782736347621844,
+    "word_f1": 0.9508771929824561
+   },
+   {
+    "page": "axiotis-099",
+    "ok": true,
+    "chars": 889,
+    "nes": 0.9686013320647002,
+    "word_f1": 0.9389067524115756
+   },
+   {
+    "page": "axiotis-106",
+    "ok": true,
+    "chars": 1433,
+    "nes": 0.9677047289504037,
+    "word_f1": 0.9154929577464789
+   },
+   {
+    "page": "axiotis-113",
+    "ok": true,
+    "chars": 840,
+    "nes": 0.921875,
+    "word_f1": 0.9006211180124224
+   },
+   {
+    "page": "axiotis-120",
+    "ok": true,
+    "chars": 1354,
+    "nes": 0.9728562615669339,
+    "word_f1": 0.9407114624505929
+   },
+   {
+    "page": "axiotis-127",
+    "ok": true,
+    "chars": 1335,
+    "nes": 0.9762351469668543,
+    "word_f1": 0.9498069498069498
+   },
+   {
+    "page": "axiotis-134",
+    "ok": true,
+    "chars": 1320,
+    "nes": 0.9664556962025317,
+    "word_f1": 0.9053497942386831
+   },
+   {
+    "page": "karyotakis-008",
+    "ok": true,
+    "chars": 308,
+    "nes": 0.9945504087193461,
+    "word_f1": 0.9752066115702479
+   },
+   {
+    "page": "karyotakis-012",
+    "ok": true,
+    "chars": 623,
+    "nes": 0.9986702127659575,
+    "word_f1": 0.9923076923076923
+   },
+   {
+    "page": "karyotakis-016",
+    "ok": true,
+    "chars": 306,
+    "nes": 0.992,
+    "word_f1": 0.9710144927536232
+   },
+   {
+    "page": "karyotakis-020",
+    "ok": true,
+    "chars": 344,
+    "nes": 0.975609756097561,
+    "word_f1": 0.9285714285714286
+   },
+   {
+    "page": "karyotakis-024",
+    "ok": true,
+    "chars": 169,
+    "nes": 0.9655172413793104,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "karyotakis-027",
+    "ok": true,
+    "chars": 373,
+    "nes": 0.94,
+    "word_f1": 0.9726027397260274
+   },
+   {
+    "page": "karyotakis-032",
+    "ok": true,
+    "chars": 372,
+    "nes": 0.9842696629213483,
+    "word_f1": 0.918918918918919
+   },
+   {
+    "page": "karyotakis-035",
+    "ok": true,
+    "chars": 338,
+    "nes": 0.948019801980198,
+    "word_f1": 0.9696969696969697
+   },
+   {
+    "page": "karyotakis-040",
+    "ok": true,
+    "chars": 529,
+    "nes": 0.9732283464566929,
+    "word_f1": 0.9074074074074074
+   },
+   {
+    "page": "karyotakis-044",
+    "ok": true,
+    "chars": 457,
+    "nes": 0.9946428571428572,
+    "word_f1": 0.9904761904761905
+   },
+   {
+    "page": "karyotakis-050",
+    "ok": true,
+    "chars": 194,
+    "nes": 0.9914893617021276,
+    "word_f1": 1.0
+   },
+   {
+    "page": "karyotakis-058",
+    "ok": true,
+    "chars": 377,
+    "nes": 0.9909502262443439,
+    "word_f1": 0.9701492537313433
+   },
+   {
+    "page": "karyotakis-061",
+    "ok": true,
+    "chars": 445,
+    "nes": 0.9539347408829175,
+    "word_f1": 0.96
+   },
+   {
+    "page": "karyotakis-066",
+    "ok": true,
+    "chars": 295,
+    "nes": 0.9858356940509915,
+    "word_f1": 0.9322033898305084
+   },
+   {
+    "page": "karyotakis-076",
+    "ok": true,
+    "chars": 305,
+    "nes": 0.9915730337078652,
+    "word_f1": 0.9523809523809523
+   },
+   {
+    "page": "karyotakis-080",
+    "ok": true,
+    "chars": 414,
+    "nes": 0.9900990099009901,
+    "word_f1": 0.9508196721311475
+   },
+   {
+    "page": "karyotakis-094",
+    "ok": true,
+    "chars": 331,
+    "nes": 0.987012987012987,
+    "word_f1": 0.9454545454545454
+   }
+  ],
+  "E8/paddle": [
+   {
+    "page": "axiotis-008",
+    "ok": true,
+    "chars": 1306,
+    "nes": 0.8884590586718246,
+    "word_f1": 0.5
+   },
+   {
+    "page": "axiotis-015",
+    "ok": true,
+    "chars": 1376,
+    "nes": 0.93122009569378,
+    "word_f1": 0.7364864864864865
+   },
+   {
+    "page": "axiotis-022",
+    "ok": true,
+    "chars": 1301,
+    "nes": 0.8547770700636943,
+    "word_f1": 0.5065176908752328
+   },
+   {
+    "page": "axiotis-029",
+    "ok": true,
+    "chars": 1185,
+    "nes": 0.9020833333333333,
+    "word_f1": 0.6356275303643725
+   },
+   {
+    "page": "axiotis-036",
+    "ok": true,
+    "chars": 1357,
+    "nes": 0.8924129353233831,
+    "word_f1": 0.4708249496981891
+   },
+   {
+    "page": "axiotis-043",
+    "ok": true,
+    "chars": 1255,
+    "nes": 0.9207521826729348,
+    "word_f1": 0.7050691244239631
+   },
+   {
+    "page": "axiotis-050",
+    "ok": true,
+    "chars": 1212,
+    "nes": 0.917069799585349,
+    "word_f1": 0.7012987012987013
+   },
+   {
+    "page": "axiotis-064",
+    "ok": true,
+    "chars": 1279,
+    "nes": 0.8817345597897503,
+    "word_f1": 0.49256900212314225
+   },
+   {
+    "page": "axiotis-071",
+    "ok": true,
+    "chars": 1403,
+    "nes": 0.8573127229488704,
+    "word_f1": 0.5433962264150943
+   },
+   {
+    "page": "axiotis-078",
+    "ok": true,
+    "chars": 905,
+    "nes": 0.8875793291024479,
+    "word_f1": 0.5816326530612245
+   },
+   {
+    "page": "axiotis-085",
+    "ok": true,
+    "chars": 1339,
+    "nes": 0.8978102189781022,
+    "word_f1": 0.6292947558770343
+   },
+   {
+    "page": "axiotis-092",
+    "ok": true,
+    "chars": 1392,
+    "nes": 0.915871121718377,
+    "word_f1": 0.7135325131810193
+   },
+   {
+    "page": "axiotis-099",
+    "ok": true,
+    "chars": 869,
+    "nes": 0.9326171875,
+    "word_f1": 0.7254901960784313
+   },
+   {
+    "page": "axiotis-106",
+    "ok": true,
+    "chars": 1395,
+    "nes": 0.9115727002967359,
+    "word_f1": 0.703770197486535
+   },
+   {
+    "page": "axiotis-113",
+    "ok": true,
+    "chars": 814,
+    "nes": 0.8788788788788788,
+    "word_f1": 0.6498422712933754
+   },
+   {
+    "page": "axiotis-120",
+    "ok": true,
+    "chars": 1334,
+    "nes": 0.918125,
+    "word_f1": 0.6875
+   },
+   {
+    "page": "axiotis-127",
+    "ok": true,
+    "chars": 1312,
+    "nes": 0.9237611181702668,
+    "word_f1": 0.6988416988416989
+   },
+   {
+    "page": "axiotis-134",
+    "ok": true,
+    "chars": 1289,
+    "nes": 0.9310344827586207,
+    "word_f1": 0.7136929460580913
+   },
+   {
+    "page": "karyotakis-008",
+    "ok": true,
+    "chars": 296,
+    "nes": 0.40599455040871935,
+    "word_f1": 0.09448818897637795
+   },
+   {
+    "page": "karyotakis-012",
+    "ok": true,
+    "chars": 621,
+    "nes": 0.8922872340425532,
+    "word_f1": 0.6212121212121212
+   },
+   {
+    "page": "karyotakis-016",
+    "ok": true,
+    "chars": 306,
+    "nes": 0.9122340425531915,
+    "word_f1": 0.6808510638297872
+   },
+   {
+    "page": "karyotakis-020",
+    "ok": true,
+    "chars": 339,
+    "nes": 0.8850855745721271,
+    "word_f1": 0.46808510638297873
+   },
+   {
+    "page": "karyotakis-024",
+    "ok": true,
+    "chars": 166,
+    "nes": 0.8407960199004976,
+    "word_f1": 0.34285714285714286
+   },
+   {
+    "page": "karyotakis-027",
+    "ok": true,
+    "chars": 358,
+    "nes": 0.8914549653579676,
+    "word_f1": 0.6527777777777778
+   },
+   {
+    "page": "karyotakis-032",
+    "ok": true,
+    "chars": 373,
+    "nes": 0.9123595505617977,
+    "word_f1": 0.6530612244897959
+   },
+   {
+    "page": "karyotakis-035",
+    "ok": true,
+    "chars": 319,
+    "nes": 0.9192708333333334,
+    "word_f1": 0.6666666666666666
+   },
+   {
+    "page": "karyotakis-040",
+    "ok": true,
+    "chars": 522,
+    "nes": 0.9193037974683544,
+    "word_f1": 0.6912442396313364
+   },
+   {
+    "page": "karyotakis-044",
+    "ok": true,
+    "chars": 451,
+    "nes": 0.9320214669051878,
+    "word_f1": 0.7393364928909952
+   },
+   {
+    "page": "karyotakis-050",
+    "ok": true,
+    "chars": 190,
+    "nes": 0.8111587982832618,
+    "word_f1": 0.3
+   },
+   {
+    "page": "karyotakis-058",
+    "ok": true,
+    "chars": 378,
+    "nes": 0.8936651583710408,
+    "word_f1": 0.6212121212121212
+   },
+   {
+    "page": "karyotakis-061",
+    "ok": true,
+    "chars": 430,
+    "nes": 0.9089108910891089,
+    "word_f1": 0.6486486486486487
+   },
+   {
+    "page": "karyotakis-066",
+    "ok": true,
+    "chars": 300,
+    "nes": 0.8519553072625698,
+    "word_f1": 0.3697478991596639
+   },
+   {
+    "page": "karyotakis-076",
+    "ok": true,
+    "chars": 305,
+    "nes": 0.8370786516853932,
+    "word_f1": 0.5714285714285714
+   },
+   {
+    "page": "karyotakis-080",
+    "ok": true,
+    "chars": 417,
+    "nes": 0.893491124260355,
+    "word_f1": 0.6483516483516484
+   },
+   {
+    "page": "karyotakis-094",
+    "ok": true,
+    "chars": 329,
+    "nes": 0.8776041666666666,
+    "word_f1": 0.5740740740740741
+   }
+  ],
+  "E8/vision-auto": [
+   {
+    "page": "axiotis-008",
+    "ok": true,
+    "chars": 1034,
+    "nes": 0.13410702772404903,
+    "word_f1": 0.004761904761904762
+   },
+   {
+    "page": "axiotis-015",
+    "ok": true,
+    "chars": 1085,
+    "nes": 0.1656698564593302,
+    "word_f1": 0.0037174721189591076
+   },
+   {
+    "page": "axiotis-022",
+    "ok": true,
+    "chars": 1149,
+    "nes": 0.1824629271437782,
+    "word_f1": 0.0038684719535783366
+   },
+   {
+    "page": "axiotis-029",
+    "ok": true,
+    "chars": 391,
+    "nes": 0.07257501744591766,
+    "word_f1": 0.006349206349206349
+   },
+   {
+    "page": "axiotis-036",
+    "ok": true,
+    "chars": 665,
+    "nes": 0.09756097560975607,
+    "word_f1": 0.0053475935828877
+   },
+   {
+    "page": "axiotis-043",
+    "ok": true,
+    "chars": 1026,
+    "nes": 0.1668918918918919,
+    "word_f1": 0.004962779156327543
+   },
+   {
+    "page": "axiotis-050",
+    "ok": true,
+    "chars": 377,
+    "nes": 0.07261410788381739,
+    "word_f1": 0.006369426751592357
+   },
+   {
+    "page": "axiotis-064",
+    "ok": true,
+    "chars": 1023,
+    "nes": 0.1504599211563732,
+    "word_f1": 0.004524886877828055
+   },
+   {
+    "page": "axiotis-071",
+    "ok": true,
+    "chars": 728,
+    "nes": 0.1219806763285024,
+    "word_f1": 0.0
+   },
+   {
+    "page": "axiotis-078",
+    "ok": true,
+    "chars": 791,
+    "nes": 0.17889908256880738,
+    "word_f1": 0.005420054200542005
+   },
+   {
+    "page": "axiotis-085",
+    "ok": true,
+    "chars": 1161,
+    "nes": 0.18552311435523117,
+    "word_f1": 0.0038022813688212928
+   },
+   {
+    "page": "axiotis-092",
+    "ok": true,
+    "chars": 848,
+    "nes": 0.13201911589008364,
+    "word_f1": 0.00423728813559322
+   },
+   {
+    "page": "axiotis-099",
+    "ok": true,
+    "chars": 803,
+    "nes": 0.1728515625,
+    "word_f1": 0.006666666666666667
+   },
+   {
+    "page": "axiotis-106",
+    "ok": true,
+    "chars": 404,
+    "nes": 0.06824925816023741,
+    "word_f1": 0.00554016620498615
+   },
+   {
+    "page": "axiotis-113",
+    "ok": true,
+    "chars": 713,
+    "nes": 0.16788321167883213,
+    "word_f1": 0.006802721088435374
+   },
+   {
+    "page": "axiotis-120",
+    "ok": true,
+    "chars": 549,
+    "nes": 0.0892970234325523,
+    "word_f1": 0.0056022408963585435
+   },
+   {
+    "page": "axiotis-127",
+    "ok": true,
+    "chars": 590,
+    "nes": 0.09311224489795922,
+    "word_f1": 0.005361930294906166
+   },
+   {
+    "page": "axiotis-134",
+    "ok": true,
+    "chars": 1000,
+    "nes": 0.15710560625814862,
+    "word_f1": 0.0045662100456621
+   },
+   {
+    "page": "karyotakis-008",
+    "ok": true,
+    "chars": 245,
+    "nes": 0.16621253405994552,
+    "word_f1": 0.0
+   },
+   {
+    "page": "karyotakis-012",
+    "ok": true,
+    "chars": 580,
+    "nes": 0.20345744680851063,
+    "word_f1": 0.007662835249042145
+   },
+   {
+    "page": "karyotakis-016",
+    "ok": true,
+    "chars": 291,
+    "nes": 0.213903743315508,
+    "word_f1": 0.014388489208633094
+   },
+   {
+    "page": "karyotakis-020",
+    "ok": true,
+    "chars": 223,
+    "nes": 0.1442542787286064,
+    "word_f1": 0.017241379310344827
+   },
+   {
+    "page": "karyotakis-024",
+    "ok": true,
+    "chars": 145,
+    "nes": 0.20895522388059706,
+    "word_f1": 0.029411764705882353
+   },
+   {
+    "page": "karyotakis-027",
+    "ok": true,
+    "chars": 348,
+    "nes": 0.19718309859154926,
+    "word_f1": 0.013888888888888888
+   },
+   {
+    "page": "karyotakis-032",
+    "ok": true,
+    "chars": 370,
+    "nes": 0.21573033707865163,
+    "word_f1": 0.0136986301369863
+   },
+   {
+    "page": "karyotakis-035",
+    "ok": true,
+    "chars": 305,
+    "nes": 0.15885416666666663,
+    "word_f1": 0.015625
+   },
+   {
+    "page": "karyotakis-040",
+    "ok": true,
+    "chars": 493,
+    "nes": 0.194620253164557,
+    "word_f1": 0.0
+   },
+   {
+    "page": "karyotakis-044",
+    "ok": true,
+    "chars": 416,
+    "nes": 0.20572450805008946,
+    "word_f1": 0.0
+   },
+   {
+    "page": "karyotakis-050",
+    "ok": true,
+    "chars": 107,
+    "nes": 0.1330472103004292,
+    "word_f1": 0.03225806451612903
+   },
+   {
+    "page": "karyotakis-058",
+    "ok": true,
+    "chars": 336,
+    "nes": 0.169683257918552,
+    "word_f1": 0.015625
+   },
+   {
+    "page": "karyotakis-061",
+    "ok": true,
+    "chars": 300,
+    "nes": 0.142570281124498,
+    "word_f1": 0.032
+   },
+   {
+    "page": "karyotakis-066",
+    "ok": true,
+    "chars": 282,
+    "nes": 0.18465909090909094,
+    "word_f1": 0.01694915254237288
+   },
+   {
+    "page": "karyotakis-076",
+    "ok": true,
+    "chars": 164,
+    "nes": 0.101123595505618,
+    "word_f1": 0.0
+   },
+   {
+    "page": "karyotakis-080",
+    "ok": true,
+    "chars": 405,
+    "nes": 0.21980198019801978,
+    "word_f1": 0.011111111111111112
+   },
+   {
+    "page": "karyotakis-094",
+    "ok": true,
+    "chars": 289,
+    "nes": 0.20572916666666663,
+    "word_f1": 0.05714285714285714
+   }
+  ],
+  "E9/hydrogen": [
+   {
+    "page": "bostenay-046",
+    "ok": true,
+    "chars": 1666,
+    "nes": 0.9731414868105516,
+    "word_f1": 0.9737171464330413
+   },
+   {
+    "page": "bostenay-047",
+    "ok": true,
+    "chars": 1249,
+    "nes": 0.9390862944162437,
+    "word_f1": 0.9782244556113903
+   },
+   {
+    "page": "buber-136",
+    "ok": true,
+    "chars": 574,
+    "nes": 0.985734664764622,
+    "word_f1": 0.9718875502008032
+   },
+   {
+    "page": "dorot-006",
+    "ok": true,
+    "chars": 1007,
+    "nes": 0.9590551181102362,
+    "word_f1": 0.9659863945578231
+   },
+   {
+    "page": "dorot-007",
+    "ok": true,
+    "chars": 318,
+    "nes": 0.9819121447028424,
+    "word_f1": 0.9565217391304348
+   },
+   {
+    "page": "dorot-008",
+    "ok": true,
+    "chars": 1597,
+    "nes": 0.9770525242223356,
+    "word_f1": 0.9738651994497937
+   },
+   {
+    "page": "dorot-009",
+    "ok": true,
+    "chars": 2094,
+    "nes": 0.9640905542544886,
+    "word_f1": 0.9503239740820735
+   },
+   {
+    "page": "dorot-010",
+    "ok": true,
+    "chars": 1825,
+    "nes": 0.9660714285714286,
+    "word_f1": 0.9573690621193667
+   },
+   {
+    "page": "hut-011",
+    "ok": true,
+    "chars": 2754,
+    "nes": 0.9198016914552347,
+    "word_f1": 0.8758673862760216
+   },
+   {
+    "page": "hut-012",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-051",
+    "ok": true,
+    "chars": 2772,
+    "nes": 0.8297934244981088,
+    "word_f1": 0.6028636021100227
+   },
+   {
+    "page": "hyman-i-032",
+    "ok": true,
+    "chars": 1935,
+    "nes": 0.9663105998356615,
+    "word_f1": 0.9627391742195368
+   },
+   {
+    "page": "hyman-i-033",
+    "ok": true,
+    "chars": 2066,
+    "nes": 0.9819716148830073,
+    "word_f1": 0.9703153988868275
+   },
+   {
+    "page": "hyman-i-034",
+    "ok": true,
+    "chars": 2084,
+    "nes": 0.9615680245964643,
+    "word_f1": 0.9688715953307393
+   },
+   {
+    "page": "hyman-i-035",
+    "ok": true,
+    "chars": 2031,
+    "nes": 0.9638790734197095,
+    "word_f1": 0.9609375
+   },
+   {
+    "page": "hyman-i-036",
+    "ok": true,
+    "chars": 2121,
+    "nes": 0.9800751879699248,
+    "word_f1": 0.9643527204502814
+   },
+   {
+    "page": "hyman-i-353",
+    "ok": true,
+    "chars": 1756,
+    "nes": 0.976551724137931,
+    "word_f1": 0.9688249400479616
+   },
+   {
+    "page": "hyman-i-407",
+    "ok": true,
+    "chars": 2024,
+    "nes": 0.9739130434782609,
+    "word_f1": 0.9513184584178499
+   },
+   {
+    "page": "hyman-i-444",
+    "ok": true,
+    "chars": 1895,
+    "nes": 0.962240135765804,
+    "word_f1": 0.9649122807017544
+   },
+   {
+    "page": "luzzatto-002",
+    "ok": true,
+    "chars": 119,
+    "nes": 0.993006993006993,
+    "word_f1": 0.96
+   },
+   {
+    "page": "romanelli-007",
+    "ok": true,
+    "chars": 214,
+    "nes": 0.8149606299212598,
+    "word_f1": 0.935064935064935
+   },
+   {
+    "page": "romanelli-009",
+    "ok": true,
+    "chars": 878,
+    "nes": 0.9313264346190028,
+    "word_f1": 0.9453551912568307
+   },
+   {
+    "page": "romanelli-010",
+    "ok": true,
+    "chars": 1208,
+    "nes": 0.961118690313779,
+    "word_f1": 0.9825242718446602
+   },
+   {
+    "page": "romanelli-011",
+    "ok": true,
+    "chars": 684,
+    "nes": 0.9543817527010804,
+    "word_f1": 0.9659863945578231
+   },
+   {
+    "page": "romanelli-015",
+    "ok": true,
+    "chars": 927,
+    "nes": 0.9736379613356766,
+    "word_f1": 0.9758454106280193
+   },
+   {
+    "page": "romanelli-017",
+    "ok": true,
+    "chars": 786,
+    "nes": 0.9612640163098879,
+    "word_f1": 0.987012987012987
+   },
+   {
+    "page": "romanelli-018",
+    "ok": true,
+    "chars": 1158,
+    "nes": 0.9572829131652661,
+    "word_f1": 0.9868173258003766
+   },
+   {
+    "page": "romanelli-019",
+    "ok": true,
+    "chars": 1215,
+    "nes": 0.9577181208053691,
+    "word_f1": 0.9818181818181818
+   },
+   {
+    "page": "tapuah-001",
+    "ok": true,
+    "chars": 247,
+    "nes": 0.9933110367892977,
+    "word_f1": 0.9615384615384616
+   },
+   {
+    "page": "tapuah-002",
+    "ok": true,
+    "chars": 1621,
+    "nes": 0.9804727646454265,
+    "word_f1": 0.9465408805031447
+   },
+   {
+    "page": "tapuah-003",
+    "ok": true,
+    "chars": 1765,
+    "nes": 0.9844192634560907,
+    "word_f1": 0.930298719772404
+   },
+   {
+    "page": "tapuah-004",
+    "ok": true,
+    "chars": 1763,
+    "nes": 0.9835834896810507,
+    "word_f1": 0.9541029207232267
+   },
+   {
+    "page": "tapuah-005",
+    "ok": true,
+    "chars": 1758,
+    "nes": 0.9806146572104019,
+    "word_f1": 0.9516837481698389
+   },
+   {
+    "page": "tapuah-006",
+    "ok": true,
+    "chars": 1641,
+    "nes": 0.936180904522613,
+    "word_f1": 0.7470588235294118
+   },
+   {
+    "page": "tapuah-021",
+    "ok": true,
+    "chars": 1580,
+    "nes": 0.9638490164805954,
+    "word_f1": 0.9179229480737019
+   }
+  ],
+  "E9/paddle": [
+   {
+    "page": "bostenay-046",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "bostenay-047",
+    "ok": true,
+    "chars": 5477,
+    "nes": 0.050695825049701826,
+    "word_f1": 0.0
+   },
+   {
+    "page": "buber-136",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-006",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-007",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-010",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-012",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-051",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-032",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-034",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-035",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-036",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-353",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-407",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-444",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "luzzatto-002",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-007",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-009",
+    "ok": true,
+    "chars": 2722,
+    "nes": 0.06578947368421051,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-010",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-015",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-017",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-018",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-019",
+    "ok": true,
+    "chars": 5852,
+    "nes": 0.03732057416267942,
+    "word_f1": 0.0
+   },
+   {
+    "page": "tapuah-001",
+    "ok": true,
+    "chars": 232,
+    "nes": 0.6287625418060201,
+    "word_f1": 0.49504950495049505
+   },
+   {
+    "page": "tapuah-002",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "tapuah-003",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "tapuah-004",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "tapuah-005",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   },
+   {
+    "page": "tapuah-006",
+    "ok": true,
+    "chars": 1149,
+    "nes": 0.6621073961499493,
+    "word_f1": 0.6452762923351159
+   },
+   {
+    "page": "tapuah-021",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0
+   }
+  ],
+  "E9/vision-auto": [
+   {
+    "page": "bostenay-046",
+    "ok": true,
+    "chars": 405,
+    "nes": 0.0919595570534425,
+    "word_f1": 0.0
+   },
+   {
+    "page": "bostenay-047",
+    "ok": true,
+    "chars": 356,
+    "nes": 0.10152284263959388,
+    "word_f1": 0.0
+   },
+   {
+    "page": "buber-136",
+    "ok": true,
+    "chars": 68,
+    "nes": 0.03008595988538687,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-006",
+    "ok": true,
+    "chars": 80,
+    "nes": 0.024409448818897617,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-007",
+    "ok": true,
+    "chars": 4,
+    "nes": 0.007894736842105288,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-008",
+    "ok": true,
+    "chars": 199,
+    "nes": 0.044524053224155535,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-009",
+    "ok": true,
+    "chars": 78,
+    "nes": 0.012306470821754623,
+    "word_f1": 0.0
+   },
+   {
+    "page": "dorot-010",
+    "ok": true,
+    "chars": 30,
+    "nes": 0.006824385805277555,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-011",
+    "ok": true,
+    "chars": 50,
+    "nes": 0.00688210652304011,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-012",
+    "ok": true,
+    "chars": 80,
+    "nes": 0.012188044109112006,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hut-051",
+    "ok": true,
+    "chars": 59,
+    "nes": 0.008201523140011768,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-032",
+    "ok": true,
+    "chars": 368,
+    "nes": 0.07169811320754715,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-033",
+    "ok": true,
+    "chars": 148,
+    "nes": 0.020061728395061706,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-034",
+    "ok": true,
+    "chars": 437,
+    "nes": 0.07483520744474603,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-035",
+    "ok": true,
+    "chars": 260,
+    "nes": 0.03766025641025639,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-036",
+    "ok": true,
+    "chars": 555,
+    "nes": 0.08504176157934695,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-353",
+    "ok": true,
+    "chars": 540,
+    "nes": 0.09252336448598131,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-407",
+    "ok": true,
+    "chars": 378,
+    "nes": 0.06262545162585309,
+    "word_f1": 0.0
+   },
+   {
+    "page": "hyman-i-444",
+    "ok": true,
+    "chars": 368,
+    "nes": 0.0656303972366149,
+    "word_f1": 0.0
+   },
+   {
+    "page": "luzzatto-002",
+    "ok": true,
+    "chars": 35,
+    "nes": 0.05594405594405594,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-007",
+    "ok": true,
+    "chars": 33,
+    "nes": 0.051162790697674376,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-009",
+    "ok": true,
+    "chars": 55,
+    "nes": 0.016083254493850507,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-010",
+    "ok": true,
+    "chars": 10,
+    "nes": 0.005464480874316946,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-011",
+    "ok": true,
+    "chars": 20,
+    "nes": 0.008413461538461564,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-015",
+    "ok": true,
+    "chars": 28,
+    "nes": 0.010582010582010581,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-017",
+    "ok": true,
+    "chars": 6,
+    "nes": 0.004123711340206171,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-018",
+    "ok": true,
+    "chars": 31,
+    "nes": 0.01133947554925585,
+    "word_f1": 0.0
+   },
+   {
+    "page": "romanelli-019",
+    "ok": true,
+    "chars": 37,
+    "nes": 0.008789722785666032,
+    "word_f1": 0.0070921985815602835
+   },
+   {
+    "page": "tapuah-001",
+    "ok": true,
+    "chars": 165,
+    "nes": 0.548494983277592,
+    "word_f1": 0.5287356321839081
+   },
+   {
+    "page": "tapuah-002",
+    "ok": true,
+    "chars": 1036,
+    "nes": 0.5139318885448916,
+    "word_f1": 0.2962962962962963
+   },
+   {
+    "page": "tapuah-003",
+    "ok": true,
+    "chars": 1144,
+    "nes": 0.5090132827324478,
+    "word_f1": 0.2604166666666667
+   },
+   {
+    "page": "tapuah-004",
+    "ok": true,
+    "chars": 1184,
+    "nes": 0.5475627070515854,
+    "word_f1": 0.3310810810810811
+   },
+   {
+    "page": "tapuah-005",
+    "ok": true,
+    "chars": 1172,
+    "nes": 0.5558217537134643,
+    "word_f1": 0.34470377019748655
+   },
+   {
+    "page": "tapuah-006",
+    "ok": true,
+    "chars": 1203,
+    "nes": 0.591691995947315,
+    "word_f1": 0.35906040268456374
+   },
+   {
+    "page": "tapuah-021",
+    "ok": true,
+    "chars": 1166,
+    "nes": 0.619688004303389,
+    "word_f1": 0.3474903474903475
+   }
+  ],
+  "E12/hydrogen": [
+   {
+    "page": "issue-01-02",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.8059701492537313,
+    "word_f1": 0.9652042360060514
+   },
+   {
+    "page": "issue-01-03",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.8341968911917098,
+    "word_f1": 0.962178517397882
+   },
+   {
+    "page": "issue-01-04",
+    "ok": true,
+    "chars": 288,
+    "nes": 0.8445121951219512,
+    "word_f1": 0.9629629629629629
+   },
+   {
+    "page": "issue-01-05",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.8411458333333334,
+    "word_f1": 0.9652042360060514
+   },
+   {
+    "page": "issue-01-06",
+    "ok": true,
+    "chars": 292,
+    "nes": 0.827485380116959,
+    "word_f1": 0.9704347826086956
+   },
+   {
+    "page": "issue-01-07",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.8275,
+    "word_f1": 0.9863842662632375
+   },
+   {
+    "page": "issue-01-08",
+    "ok": true,
+    "chars": 290,
+    "nes": 0.8211143695014662,
+    "word_f1": 0.9667250437828371
+   },
+   {
+    "page": "issue-01-10",
+    "ok": true,
+    "chars": 220,
+    "nes": 0.9116465863453815,
+    "word_f1": 0.9930394431554525
+   },
+   {
+    "page": "issue-01-11",
+    "ok": true,
+    "chars": 179,
+    "nes": 0.8774509803921569,
+    "word_f1": 0.9449275362318841
+   },
+   {
+    "page": "issue-02-03",
+    "ok": true,
+    "chars": 166,
+    "nes": 0.8041237113402062,
+    "word_f1": 0.9511400651465798
+   },
+   {
+    "page": "issue-02-04",
+    "ok": true,
+    "chars": 229,
+    "nes": 0.47470817120622566,
+    "word_f1": 0.958904109589041
+   },
+   {
+    "page": "issue-02-09",
+    "ok": true,
+    "chars": 354,
+    "nes": 0.7766497461928934,
+    "word_f1": 0.9680232558139535
+   },
+   {
+    "page": "issue-02-10",
+    "ok": true,
+    "chars": 310,
+    "nes": 0.7477744807121662,
+    "word_f1": 0.9425675675675675
+   },
+   {
+    "page": "issue-02-11",
+    "ok": true,
+    "chars": 326,
+    "nes": 0.7322404371584699,
+    "word_f1": 0.96
+   },
+   {
+    "page": "issue-11-02",
+    "ok": true,
+    "chars": 352,
+    "nes": 0.8075880758807588,
+    "word_f1": 0.9529411764705882
+   },
+   {
+    "page": "issue-11-03",
+    "ok": true,
+    "chars": 213,
+    "nes": 0.793859649122807,
+    "word_f1": 0.9253731343283582
+   },
+   {
+    "page": "issue-11-06",
+    "ok": true,
+    "chars": 439,
+    "nes": 0.8949671772428884,
+    "word_f1": 0.9576470588235294
+   },
+   {
+    "page": "issue-11-07",
+    "ok": true,
+    "chars": 428,
+    "nes": 0.8288288288288288,
+    "word_f1": 0.9317919075144508
+   },
+   {
+    "page": "issue-11-08",
+    "ok": true,
+    "chars": 426,
+    "nes": 0.8120950323974082,
+    "word_f1": 0.9580838323353293
+   },
+   {
+    "page": "issue-11-10",
+    "ok": true,
+    "chars": 471,
+    "nes": 0.7721021611001965,
+    "word_f1": 0.9698996655518395
+   },
+   {
+    "page": "issue-11-11",
+    "ok": true,
+    "chars": 278,
+    "nes": 0.7371794871794872,
+    "word_f1": 0.9438202247191011
+   },
+   {
+    "page": "issue-11-13",
+    "ok": true,
+    "chars": 183,
+    "nes": 0.8309859154929577,
+    "word_f1": 0.9859154929577465
+   },
+   {
+    "page": "issue-16-02",
+    "ok": true,
+    "chars": 264,
+    "nes": 0.7722419928825623,
+    "word_f1": 0.9285714285714286
+   },
+   {
+    "page": "issue-16-03",
+    "ok": true,
+    "chars": 327,
+    "nes": 0.7542857142857142,
+    "word_f1": 0.931637519872814
+   },
+   {
+    "page": "issue-16-06",
+    "ok": true,
+    "chars": 179,
+    "nes": 0.36180904522613067,
+    "word_f1": 0.9148936170212766
+   },
+   {
+    "page": "issue-16-07",
+    "ok": true,
+    "chars": 112,
+    "nes": 0.4590163934426229,
+    "word_f1": 0.925531914893617
+   },
+   {
+    "page": "issue-16-08",
+    "ok": true,
+    "chars": 149,
+    "nes": 0.4968553459119497,
+    "word_f1": 0.9296875
+   },
+   {
+    "page": "issue-16-10",
+    "ok": true,
+    "chars": 243,
+    "nes": 0.4157303370786517,
+    "word_f1": 0.882051282051282
+   },
+   {
+    "page": "issue-16-11",
+    "ok": true,
+    "chars": 210,
+    "nes": 0.6283185840707964,
+    "word_f1": 0.9287749287749287
+   },
+   {
+    "page": "issue-16-12",
+    "ok": true,
+    "chars": 307,
+    "nes": 0.8648648648648649,
+    "word_f1": 0.9573033707865168
+   },
+   {
+    "page": "issue-16-13",
+    "ok": true,
+    "chars": 106,
+    "nes": 0.624,
+    "word_f1": 0.8957055214723927
+   },
+   {
+    "page": "issue-16-14",
+    "ok": true,
+    "chars": 92,
+    "nes": 0.75,
+    "word_f1": 0.8732394366197183
+   }
+  ],
+  "L10/hydrogen": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.9755725190839695,
+    "word_f1": 0.8867924528301887
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 768,
+    "nes": 0.9806451612903225,
+    "word_f1": 0.9102990033222591
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9854620976116303,
+    "word_f1": 0.9337539432176656
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 828,
+    "nes": 0.983983983983984,
+    "word_f1": 0.9272727272727272
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 831,
+    "nes": 0.954954954954955,
+    "word_f1": 0.8860759493670886
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 836,
+    "nes": 0.9578313253012049,
+    "word_f1": 0.8025889967637541
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 841,
+    "nes": 0.9922027290448343,
+    "word_f1": 0.9668508287292817
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 749,
+    "nes": 0.9802414928649835,
+    "word_f1": 0.9108910891089109
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 699,
+    "nes": 0.9846335697399528,
+    "word_f1": 0.927007299270073
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 788,
+    "nes": 0.9791666666666666,
+    "word_f1": 0.90625
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 780,
+    "nes": 0.9873150105708245,
+    "word_f1": 0.9419354838709677
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 825,
+    "nes": 0.9764585465711362,
+    "word_f1": 0.8850174216027874
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 864,
+    "nes": 0.9498553519768563,
+    "word_f1": 0.8825396825396825
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 866,
+    "nes": 0.9694364851957975,
+    "word_f1": 0.9041916167664671
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 791,
+    "nes": 0.9893955461293743,
+    "word_f1": 0.9488054607508533
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 739,
+    "nes": 0.9832402234636871,
+    "word_f1": 0.9263157894736842
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 777,
+    "nes": 0.9743589743589743,
+    "word_f1": 0.8783783783783784
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.98989898989899,
+    "word_f1": 0.9514563106796117
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 824,
+    "nes": 0.9504550050556118,
+    "word_f1": 0.9022082018927445
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 783,
+    "nes": 0.9893276414087513,
+    "word_f1": 0.9477351916376306
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 225,
+    "nes": 0.984375,
+    "word_f1": 0.9354838709677419
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9414519906323185,
+    "word_f1": 0.8245614035087719
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9368575624082232,
+    "word_f1": 0.832579185520362
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9462209302325582,
+    "word_f1": 0.8672566371681416
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 188,
+    "nes": 0.92,
+    "word_f1": 0.8823529411764706
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 583,
+    "nes": 0.9454277286135693,
+    "word_f1": 0.8333333333333334
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9405487804878049,
+    "word_f1": 0.8216216216216217
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 582,
+    "nes": 0.9550072568940493,
+    "word_f1": 0.87
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9389312977099237,
+    "word_f1": 0.8128342245989305
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.9643916913946587,
+    "word_f1": 0.9137055837563451
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 571,
+    "nes": 0.9542097488921714,
+    "word_f1": 0.8975609756097561
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9599383667180277,
+    "word_f1": 0.8936170212765957
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 491,
+    "nes": 0.9580536912751678,
+    "word_f1": 0.91005291005291
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 539,
+    "nes": 0.9505409582689336,
+    "word_f1": 0.8985507246376812
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 497,
+    "nes": 0.9422750424448217,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.939209726443769,
+    "word_f1": 0.819672131147541
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 595,
+    "nes": 0.9484240687679083,
+    "word_f1": 0.8629441624365483
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9490740740740741,
+    "word_f1": 0.8756756756756757
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 562,
+    "nes": 0.9515885022692889,
+    "word_f1": 0.8900523560209425
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 535,
+    "nes": 0.9501557632398754,
+    "word_f1": 0.8985507246376812
+   }
+  ],
+  "L10/lightonocr3-4b": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 542,
+    "nes": 0.9922239502332815,
+    "word_f1": 0.9658536585365853
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 759,
+    "nes": 1.0,
+    "word_f1": 1.0
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 790,
+    "nes": 0.9884088514225501,
+    "word_f1": 0.9581993569131833
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 814,
+    "nes": 0.9816887080366226,
+    "word_f1": 0.9532710280373832
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 796,
+    "nes": 0.9833159541188738,
+    "word_f1": 0.9568106312292359
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 816,
+    "nes": 0.9775051124744376,
+    "word_f1": 0.9146757679180887
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 837,
+    "nes": 1.0,
+    "word_f1": 1.0
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 737,
+    "nes": 0.9899216125419933,
+    "word_f1": 0.9897610921501706
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 688,
+    "nes": 0.983273596176822,
+    "word_f1": 0.9516728624535316
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 779,
+    "nes": 0.9957492029755579,
+    "word_f1": 0.9806451612903225
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 770,
+    "nes": 0.9892933618843683,
+    "word_f1": 0.9802631578947368
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 813,
+    "nes": 0.993717277486911,
+    "word_f1": 0.9782608695652174
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 850,
+    "nes": 0.9541375872382851,
+    "word_f1": 0.9333333333333333
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 847,
+    "nes": 0.9980372914622179,
+    "word_f1": 0.9876543209876543
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 781,
+    "nes": 0.9882100750267953,
+    "word_f1": 0.9686411149825784
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 731,
+    "nes": 0.9977298524404086,
+    "word_f1": 0.9928057553956835
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 762,
+    "nes": 0.9869565217391304,
+    "word_f1": 0.968421052631579
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 823,
+    "nes": 0.9887755102040816,
+    "word_f1": 0.9834983498349835
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 812,
+    "nes": 0.9576008273009307,
+    "word_f1": 0.9381107491856677
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 775,
+    "nes": 0.9848975188781014,
+    "word_f1": 0.9466192170818505
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 223,
+    "nes": 0.9920634920634921,
+    "word_f1": 0.9333333333333333
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 381,
+    "nes": 0.9061784897025171,
+    "word_f1": 0.8623853211009175
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 537,
+    "nes": 0.9844236760124611,
+    "word_f1": 0.9082125603864735
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 545,
+    "nes": 0.9984639016897081,
+    "word_f1": 0.9906542056074766
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 174,
+    "nes": 1.0,
+    "word_f1": 1.0
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 574,
+    "nes": 0.9651515151515151,
+    "word_f1": 0.935672514619883
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 531,
+    "nes": 0.9918962722852512,
+    "word_f1": 0.9418604651162791
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 562,
+    "nes": 0.9893778452200304,
+    "word_f1": 0.9319371727748691
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 531,
+    "nes": 0.9902755267423015,
+    "word_f1": 0.9310344827586207
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9923195084485407,
+    "word_f1": 0.9528795811518325
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9609022556390977,
+    "word_f1": 0.9547738693467337
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 534,
+    "nes": 0.9967897271268058,
+    "word_f1": 0.9777777777777777
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 473,
+    "nes": 0.9982486865148862,
+    "word_f1": 0.989010989010989
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 516,
+    "nes": 0.9902439024390244,
+    "word_f1": 0.9543147208121827
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 473,
+    "nes": 1.0,
+    "word_f1": 1.0
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 534,
+    "nes": 0.9983818770226537,
+    "word_f1": 0.9882352941176471
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9939577039274925,
+    "word_f1": 0.956989247311828
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 532,
+    "nes": 0.9886914378029079,
+    "word_f1": 0.9431818181818182
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 540,
+    "nes": 0.9936507936507937,
+    "word_f1": 0.9560439560439561
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 512,
+    "nes": 0.9819672131147541,
+    "word_f1": 0.9441624365482234
+   }
+  ],
+  "L10/ovisocr3": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.9435114503816794,
+    "word_f1": 0.7452830188679245
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 766,
+    "nes": 0.9558189655172413,
+    "word_f1": 0.8172757475083057
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9667705088265836,
+    "word_f1": 0.8454258675078864
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.9581256231306081,
+    "word_f1": 0.806060606060606
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 813,
+    "nes": 0.9448416751787538,
+    "word_f1": 0.7643312101910829
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 827,
+    "nes": 0.9684317718940937,
+    "word_f1": 0.9060402684563759
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 839,
+    "nes": 0.967741935483871,
+    "word_f1": 0.8642659279778393
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 740,
+    "nes": 0.9686450167973124,
+    "word_f1": 0.9115646258503401
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 695,
+    "nes": 0.9630512514898689,
+    "word_f1": 0.8644688644688645
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 790,
+    "nes": 0.946875,
+    "word_f1": 0.7639751552795031
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 778,
+    "nes": 0.9701492537313433,
+    "word_f1": 0.881578947368421
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 823,
+    "nes": 0.9528205128205128,
+    "word_f1": 0.7665505226480837
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 860,
+    "nes": 0.9289883268482491,
+    "word_f1": 0.8102893890675241
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 857,
+    "nes": 0.9517839922854388,
+    "word_f1": 0.7964071856287425
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 794,
+    "nes": 0.9556025369978858,
+    "word_f1": 0.8327645051194539
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 737,
+    "nes": 0.9607182940516273,
+    "word_f1": 0.8409893992932862
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 777,
+    "nes": 0.954059829059829,
+    "word_f1": 0.8243243243243243
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 835,
+    "nes": 0.9647177419354839,
+    "word_f1": 0.8766233766233766
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 826,
+    "nes": 0.9243188698284561,
+    "word_f1": 0.7760252365930599
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 789,
+    "nes": 0.9501590668080594,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 225,
+    "nes": 0.96875,
+    "word_f1": 0.8064516129032258
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9110070257611241,
+    "word_f1": 0.6842105263157895
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9074889867841409,
+    "word_f1": 0.7239819004524887
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 572,
+    "nes": 0.9028985507246376,
+    "word_f1": 0.6991150442477876
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 187,
+    "nes": 0.8794642857142857,
+    "word_f1": 0.7941176470588235
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 575,
+    "nes": 0.9500756429652042,
+    "word_f1": 0.8654970760233918
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 555,
+    "nes": 0.9280245022970903,
+    "word_f1": 0.7783783783783784
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 585,
+    "nes": 0.9318840579710145,
+    "word_f1": 0.7638190954773869
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 541,
+    "nes": 0.9395866454689984,
+    "word_f1": 0.8409090909090909
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 572,
+    "nes": 0.9390787518573551,
+    "word_f1": 0.8020304568527918
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 569,
+    "nes": 0.9198813056379822,
+    "word_f1": 0.7536231884057971
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 551,
+    "nes": 0.933641975308642,
+    "word_f1": 0.7872340425531915
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 486,
+    "nes": 0.9607508532423208,
+    "word_f1": 0.9130434782608695
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 541,
+    "nes": 0.9228395061728395,
+    "word_f1": 0.7669902912621359
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 492,
+    "nes": 0.9324090121317158,
+    "word_f1": 0.8819875776397516
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9129770992366413,
+    "word_f1": 0.6885245901639344
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 596,
+    "nes": 0.9283667621776505,
+    "word_f1": 0.7755102040816326
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 554,
+    "nes": 0.9246153846153846,
+    "word_f1": 0.7783783783783784
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 563,
+    "nes": 0.9199395770392749,
+    "word_f1": 0.774869109947644
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 531,
+    "nes": 0.9335443037974683,
+    "word_f1": 0.845771144278607
+   }
+  ],
+  "L10/vision-named": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 546,
+    "nes": 0.9664634146341463,
+    "word_f1": 0.839622641509434
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 768,
+    "nes": 0.9688172043010753,
+    "word_f1": 0.8438538205980066
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9729448491155047,
+    "word_f1": 0.8832807570977917
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 794,
+    "nes": 0.9287894201424212,
+    "word_f1": 0.8307692307692308
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 816,
+    "nes": 0.9582059123343527,
+    "word_f1": 0.821656050955414
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 834,
+    "nes": 0.951048951048951,
+    "word_f1": 0.7539936102236422
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 841,
+    "nes": 0.9844054580896686,
+    "word_f1": 0.9392265193370166
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 749,
+    "nes": 0.9725576289791438,
+    "word_f1": 0.8712871287128713
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 698,
+    "nes": 0.9739644970414201,
+    "word_f1": 0.8759124087591241
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 790,
+    "nes": 0.9584631360332295,
+    "word_f1": 0.83125
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 780,
+    "nes": 0.9820295983086681,
+    "word_f1": 0.9161290322580645
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 824,
+    "nes": 0.9743852459016393,
+    "word_f1": 0.8710801393728222
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 864,
+    "nes": 0.9421965317919075,
+    "word_f1": 0.8690095846645367
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 857,
+    "nes": 0.9603864734299516,
+    "word_f1": 0.844311377245509
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 792,
+    "nes": 0.9819915254237288,
+    "word_f1": 0.9146757679180887
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 739,
+    "nes": 0.9798882681564246,
+    "word_f1": 0.9052631578947369
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 741,
+    "nes": 0.9141304347826087,
+    "word_f1": 0.7903780068728522
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.9878787878787879,
+    "word_f1": 0.9449838187702265
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 823,
+    "nes": 0.9422492401215805,
+    "word_f1": 0.8544303797468354
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 783,
+    "nes": 0.9786552828175027,
+    "word_f1": 0.8850174216027874
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.9921259842519685,
+    "word_f1": 0.9508196721311475
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9414519906323185,
+    "word_f1": 0.8245614035087719
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9295154185022027,
+    "word_f1": 0.7963800904977375
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9433139534883721,
+    "word_f1": 0.8495575221238938
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 188,
+    "nes": 0.9155555555555556,
+    "word_f1": 0.8823529411764706
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 583,
+    "nes": 0.943952802359882,
+    "word_f1": 0.8222222222222222
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9390243902439024,
+    "word_f1": 0.8108108108108109
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 582,
+    "nes": 0.9563953488372093,
+    "word_f1": 0.87
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9374045801526718,
+    "word_f1": 0.8021390374331551
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.9554896142433235,
+    "word_f1": 0.8730964467005076
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 571,
+    "nes": 0.948301329394387,
+    "word_f1": 0.8682926829268293
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9553158705701079,
+    "word_f1": 0.8617021276595744
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 491,
+    "nes": 0.9463986599664992,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 539,
+    "nes": 0.9428129829984544,
+    "word_f1": 0.8695652173913043
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 497,
+    "nes": 0.9388794567062818,
+    "word_f1": 0.8333333333333334
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.9285714285714286,
+    "word_f1": 0.7759562841530054
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 594,
+    "nes": 0.93974175035868,
+    "word_f1": 0.8223350253807107
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9475308641975309,
+    "word_f1": 0.8648648648648649
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 562,
+    "nes": 0.9515885022692889,
+    "word_f1": 0.8900523560209425
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 535,
+    "nes": 0.9439252336448598,
+    "word_f1": 0.8599033816425121
+   }
+  ],
+  "L10/vision-auto": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 546,
+    "nes": 0.9664634146341463,
+    "word_f1": 0.839622641509434
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 768,
+    "nes": 0.9655172413793104,
+    "word_f1": 0.8410596026490066
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 796,
+    "nes": 0.9696969696969697,
+    "word_f1": 0.879746835443038
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 794,
+    "nes": 0.9257375381485249,
+    "word_f1": 0.8282208588957055
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 816,
+    "nes": 0.9540347293156282,
+    "word_f1": 0.821656050955414
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 833,
+    "nes": 0.9458917835671343,
+    "word_f1": 0.7515923566878981
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 841,
+    "nes": 0.9814453125,
+    "word_f1": 0.9392265193370166
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 749,
+    "nes": 0.9703296703296703,
+    "word_f1": 0.868421052631579
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 698,
+    "nes": 0.9691943127962085,
+    "word_f1": 0.8654545454545455
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 790,
+    "nes": 0.9584631360332295,
+    "word_f1": 0.83125
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 780,
+    "nes": 0.9777542372881356,
+    "word_f1": 0.9102564102564102
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 824,
+    "nes": 0.9702258726899384,
+    "word_f1": 0.8650519031141869
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 865,
+    "nes": 0.9364161849710982,
+    "word_f1": 0.8634920634920635
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 857,
+    "nes": 0.9584139264990329,
+    "word_f1": 0.8417910447761194
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 792,
+    "nes": 0.9777070063694268,
+    "word_f1": 0.9047619047619048
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 739,
+    "nes": 0.975363941769317,
+    "word_f1": 0.8989547038327527
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 741,
+    "nes": 0.9097826086956522,
+    "word_f1": 0.7876712328767124
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.9838056680161943,
+    "word_f1": 0.9389067524115756
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 823,
+    "nes": 0.9380710659898477,
+    "word_f1": 0.8490566037735849
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 783,
+    "nes": 0.9743315508021391,
+    "word_f1": 0.8788927335640139
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.9921259842519685,
+    "word_f1": 0.9508196721311475
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9414519906323185,
+    "word_f1": 0.8245614035087719
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9295154185022027,
+    "word_f1": 0.7963800904977375
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9433139534883721,
+    "word_f1": 0.8495575221238938
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 188,
+    "nes": 0.9155555555555556,
+    "word_f1": 0.8823529411764706
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 583,
+    "nes": 0.943952802359882,
+    "word_f1": 0.8222222222222222
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9390243902439024,
+    "word_f1": 0.8108108108108109
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 582,
+    "nes": 0.9563953488372093,
+    "word_f1": 0.87
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9374045801526718,
+    "word_f1": 0.8021390374331551
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.9554896142433235,
+    "word_f1": 0.8730964467005076
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 571,
+    "nes": 0.948301329394387,
+    "word_f1": 0.8682926829268293
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9553158705701079,
+    "word_f1": 0.8617021276595744
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 491,
+    "nes": 0.9463986599664992,
+    "word_f1": 0.8571428571428571
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 539,
+    "nes": 0.9428129829984544,
+    "word_f1": 0.8695652173913043
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 497,
+    "nes": 0.9388794567062818,
+    "word_f1": 0.8333333333333334
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.9285714285714286,
+    "word_f1": 0.7759562841530054
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 594,
+    "nes": 0.93974175035868,
+    "word_f1": 0.8223350253807107
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9475308641975309,
+    "word_f1": 0.8648648648648649
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 562,
+    "nes": 0.9515885022692889,
+    "word_f1": 0.8900523560209425
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 535,
+    "nes": 0.9439252336448598,
+    "word_f1": 0.8599033816425121
+   }
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-"""Reproduce the six readmitted print draws from publisher files, offline.
+"""Reproduce the readmitted print draws from publisher files, offline.
 
 The reviewed manifest selects pages. Neither old derived text nor OCR replies
 are inputs. The only use of the facsimile is to reproduce the image hash.
@@ -21,6 +21,7 @@ import mwparserfromhell
 from mwparserfromhell.nodes import Comment, Heading, HTMLEntity, Tag, Template, Text, Wikilink
 from PIL import Image
 
+import clean_print_wiki as wiki
 import common
 import extension_manifest as manifest
 
@@ -269,6 +270,8 @@ def revisions(path):
 
 def reference(row, inputs):
     sid, page = row['stratum'], row['page_id']
+    if sid in wiki.DRAWS:
+        return wiki.reference(row, inputs, revisions)
     if sid == 'E2':
         key = row['source_id']
         xml = verified(inputs / f'{key}.xml', row['reference_xml_sha256'])
@@ -318,9 +321,19 @@ def render(row, inputs, stem):
         return image
     leaf = str(row['source_page'])
     image = stem.with_suffix('.png')
-    if sid in ('E4', 'N23'):
-        book = row['page_id'].split('-')[0] if sid == 'E4' else 'record'
-        size = '1280x4096' if sid == 'E4' else '1920x4000'
+    if sid in wiki.DRAWS and row['source_filename'].endswith('.pdf'):
+        book = row['page_id'].rsplit('-', 1)[0]
+        pdf = verified(inputs / f'{book}.pdf', row['source_pdf_sha256'])
+        command = ['pdftoppm', '-singlefile', '-f', leaf, '-l', leaf]
+        command += ['-scale-to', '1900'] if sid == 'E12' else ['-scale-to-x', '1280', '-scale-to-y', '-1']
+        if sid == 'E8':
+            with Image.open(BytesIO(subprocess.check_output([*command, pdf]))) as scan:
+                scan.save(image)
+        else:
+            subprocess.run([*command, '-png', pdf, stem], check=True)
+    elif sid in ('E4', 'N23', 'E8', 'L10'):
+        book = row['page_id'].split('-')[0] if sid != 'N23' else 'record'
+        size = '1280x4096' if sid != 'N23' else '1920x4000'
         djvu = verified(inputs / f'{book}.djvu', row['source_djvu_sha256'])
         ppm = subprocess.check_output(['ddjvu', '-format=ppm', f'-size={size}', f'-page={leaf}', djvu, '-'])
         with Image.open(BytesIO(ppm)) as scan:
@@ -363,7 +376,7 @@ def replay(stratum, inputs, stage):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stratum', choices=DRAWS)
+    parser.add_argument('stratum', choices=DRAWS + wiki.DRAWS)
     parser.add_argument('inputs', type=Path)
     parser.add_argument('stage', type=Path)
     replay(**vars(parser.parse_args()))

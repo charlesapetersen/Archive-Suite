@@ -40,11 +40,43 @@ class PublicationTests(unittest.TestCase):
                     route = ('hydrogen' if 'Hydrogen' in summary['reader'] else
                              'vision-named' if 'de-DE' in summary['setting'] else 'vision-auto')
                     routes.append((summary, other['pages'][f'{sid}/{route}']))
-            for summary, scores in routes:
-                with self.subTest(draw=sid, reader=summary['reader'], setting=summary['setting']):
-                    self.assertEqual(summary['stratum'], sid)
-                    self.assertCountEqual([r['page_id'] for r in draw], [r['page'] for r in scores])
-                    self.assertEqual(summary['truth_chars'], sum(r['truth_chars'] for r in draw))
-                    self.assertEqual(summary['with_text'], sum(r['ok'] for r in scores))
-                    for metric in ('nes', 'word_f1'):
-                        self.assertAlmostEqual(summary[metric], sum(r[metric] for r in scores) / len(draw))
+            self.check_scores(sid, draw, routes)
+
+    def test_second_batch_scores_every_retained_page_including_capped_reads(self):
+        rows = [json.loads(line) for line in (build.PUBLIC / build.extension_manifest.NAME).read_text().splitlines()]
+        other = json.loads((build.PUBLIC / 'ext-clean-print-b2.json').read_text())
+        expected = set()
+        for sid in ('E6', 'E7', 'E8', 'E9', 'E12', 'L10'):
+            draw = [r for r in rows if r['stratum'] == sid]
+            sol = json.loads((build.PUBLIC / f'ext-{sid.lower()}-gpt-6.2-sol.json').read_text())
+            routes = [(sol['rows'][0], sol['pages']['gpt-6.2-sol-low-panel'])]
+            keys = ['hydrogen']
+            if sid in ('E7', 'E8', 'E9'):
+                keys.append('paddle')
+            if sid in ('E6', 'E7', 'L10'):
+                keys.extend(['lightonocr3-4b', 'ovisocr3', 'vision-named'])
+            if sid != 'E12':
+                keys.append('vision-auto')
+            summaries = [s for s in other['rows'] if s['stratum'] == sid]
+            self.assertEqual(len(summaries), len(keys))
+            for key, summary in zip(keys, summaries):
+                name = f'{sid}/{key}'
+                expected.add(name)
+                scores = other['pages'][name]
+                if key == 'paddle':
+                    self.assertEqual(summary['reader'], 'PaddleOCR-VL 1.6 bf16 (Mac, MLX)')
+                    self.assertEqual(summary['with_text'], 5 if sid == 'E9' else len(draw))
+                routes.append((summary, scores))
+            self.check_scores(sid, draw, routes)
+        self.assertEqual(set(other['pages']), expected)
+
+    def check_scores(self, sid, draw, routes):
+        for summary, scores in routes:
+            with self.subTest(draw=sid, reader=summary['reader'], setting=summary['setting']):
+                self.assertEqual(summary['stratum'], sid)
+                self.assertCountEqual([r['page_id'] for r in draw], [r['page'] for r in scores])
+                self.assertEqual(summary['truth_chars'], sum(r['truth_chars'] for r in draw))
+                self.assertEqual(summary['with_text'], sum(r['ok'] for r in scores))
+                for metric in ('nes', 'word_f1'):
+                    self.assertTrue(all(r[metric] == 0 for r in scores if not r['ok']))
+                    self.assertAlmostEqual(summary[metric], sum(r[metric] for r in scores) / len(draw))

@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-l10-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "L10",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9631669810691003,
+   "word_f1": 0.8914116913671828,
+   "chars_read": 25982,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 8.799,
+  "total_min": 6.3,
+  "output_tokens": 12164
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.9755725190839695,
+    "word_f1": 0.8867924528301887,
+    "terms": 0
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 768,
+    "nes": 0.9806451612903225,
+    "word_f1": 0.9102990033222591,
+    "terms": 0
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9854620976116303,
+    "word_f1": 0.9337539432176656,
+    "terms": 0
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 828,
+    "nes": 0.983983983983984,
+    "word_f1": 0.9272727272727272,
+    "terms": 0
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 831,
+    "nes": 0.953953953953954,
+    "word_f1": 0.8860759493670886,
+    "terms": 0
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 836,
+    "nes": 0.9651046859421735,
+    "word_f1": 0.8370607028753994,
+    "terms": 0
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 841,
+    "nes": 0.9922027290448343,
+    "word_f1": 0.9668508287292817,
+    "terms": 0
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 749,
+    "nes": 0.9802414928649835,
+    "word_f1": 0.9108910891089109,
+    "terms": 0
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 699,
+    "nes": 0.9846335697399528,
+    "word_f1": 0.927007299270073,
+    "terms": 0
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 788,
+    "nes": 0.9791666666666666,
+    "word_f1": 0.90625,
+    "terms": 0
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 780,
+    "nes": 0.9873150105708245,
+    "word_f1": 0.9419354838709677,
+    "terms": 0
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 825,
+    "nes": 0.9764585465711362,
+    "word_f1": 0.8850174216027874,
+    "terms": 0
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 864,
+    "nes": 0.9488416988416989,
+    "word_f1": 0.8825396825396825,
+    "terms": 0
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 860,
+    "nes": 0.978866474543708,
+    "word_f1": 0.9014925373134328,
+    "terms": 0
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 791,
+    "nes": 0.9883474576271186,
+    "word_f1": 0.9387755102040817,
+    "terms": 0
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 739,
+    "nes": 0.9832402234636871,
+    "word_f1": 0.9263157894736842,
+    "terms": 0
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 777,
+    "nes": 0.9743589743589743,
+    "word_f1": 0.8783783783783784,
+    "terms": 0
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 832,
+    "nes": 0.98989898989899,
+    "word_f1": 0.9514563106796117,
+    "terms": 0
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 824,
+    "nes": 0.9494438827098078,
+    "word_f1": 0.9022082018927445,
+    "terms": 0
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 783,
+    "nes": 0.9893276414087513,
+    "word_f1": 0.9477351916376306,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 225,
+    "nes": 0.984375,
+    "word_f1": 0.9354838709677419,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9414519906323185,
+    "word_f1": 0.8245614035087719,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.9368575624082232,
+    "word_f1": 0.832579185520362,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9462209302325582,
+    "word_f1": 0.8672566371681416,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 188,
+    "nes": 0.92,
+    "word_f1": 0.8823529411764706,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 583,
+    "nes": 0.9454277286135693,
+    "word_f1": 0.8333333333333334,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9405487804878049,
+    "word_f1": 0.8216216216216217,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 582,
+    "nes": 0.9563953488372093,
+    "word_f1": 0.87,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9389312977099237,
+    "word_f1": 0.8128342245989305,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.9643916913946587,
+    "word_f1": 0.9137055837563451,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 571,
+    "nes": 0.9542097488921714,
+    "word_f1": 0.8975609756097561,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9599383667180277,
+    "word_f1": 0.8936170212765957,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 491,
+    "nes": 0.9580536912751678,
+    "word_f1": 0.91005291005291,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 539,
+    "nes": 0.9505409582689336,
+    "word_f1": 0.8985507246376812,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 497,
+    "nes": 0.9422750424448217,
+    "word_f1": 0.8571428571428571,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 561,
+    "nes": 0.939209726443769,
+    "word_f1": 0.819672131147541,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 595,
+    "nes": 0.9484240687679083,
+    "word_f1": 0.8629441624365483,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 552,
+    "nes": 0.9506172839506173,
+    "word_f1": 0.8864864864864865,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 562,
+    "nes": 0.9515885022692889,
+    "word_f1": 0.8900523560209425,
+    "terms": 0
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 535,
+    "nes": 0.9501557632398754,
+    "word_f1": 0.8985507246376812,
+    "terms": 0
+   }
+  ]
+ }
+}

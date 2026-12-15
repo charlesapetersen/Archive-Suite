@@ -131,3 +131,31 @@ class GroundTruthTests(unittest.TestCase):
         reviewed['strata']['E4']['sha256'] = gt.draw_digest(draw)
         with patch.object(gt, 'review_record', return_value=reviewed), self.assertRaisesRegex(ValueError, 'URL'):
             gt.verify_draws(draw)
+
+    def test_second_print_batch_binds_publisher_revisions_and_excludes_disputed_leaves(self):
+        draws = {
+            'E6': (30, 'ar', 'money-005 money-007 money-014 money-015 money-024 money-026 '
+                             'money-032 money-033 money-035 opinions-024'),
+            'E7': (33, 'ru', 'isis-006 isis-019 isis-063 isis-115 isis-117 sea-004 sea-006'),
+            'E8': (35, 'el', 'axiotis-002 axiotis-057 karyotakis-055 karyotakis-072 karyotakis-105'),
+            'E9': (35, 'he', 'hyman-i-073 hyman-iii-251 luzzatto-003 romanelli-020 romanelli-021'),
+            'E12': (32, 'zh', 'issue-01-09 issue-02-02 issue-02-05 issue-02-06 issue-02-07 '
+                              'issue-02-08 issue-11-05 issue-11-09'),
+            'L10': (40, 'pl', ''),
+        }
+        for sid, (count, language, excluded) in draws.items():
+            with self.subTest(sid=sid):
+                draw = [r for r in self.rows if r['stratum'] == sid]
+                self.assertEqual(len({r['page_id'] for r in draw}), count)
+                self.assertTrue(set(excluded.split()).isdisjoint(r['page_id'] for r in draw))
+                for row in draw:
+                    self.assertRegex(row['reference_url'],
+                                     rf'^https://{language}\.wikisource\.org/wiki/Special:PermanentLink/\d+$')
+                    self.assertGreater(row['source_page'], 0)
+                    self.assertRegex(row.get('source_pdf_sha256') or row['source_djvu_sha256'], r'^[a-f0-9]{64}$')
+                with self.assertRaisesRegex(ValueError, 'reviewed ground truth'):
+                    gt.verify_draws(draw[:-1])
+        bilingual = [r for r in self.rows if r['stratum'] == 'E9' and r['page_id'].startswith('tapuah-')]
+        self.assertEqual(len(bilingual), 7)
+        for row in bilingual:
+            self.assertRegex(row['german_reference_url'], r'^https://de\.wikisource\.org/wiki/Special:PermanentLink/\d+$')

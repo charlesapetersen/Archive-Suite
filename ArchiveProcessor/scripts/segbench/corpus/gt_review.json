@@ -41,12 +41,52 @@
       "sha256": "3d72b188cf080d2763bab86b2abcf3f3b69b7ecb499f6b07e4b263636cfd23ec",
       "review_evidence": "27 validated level 4 revisions matched by title and revision. Only the transcluded body is scored."
     },
+    "E6": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Arabic Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ar.wikisource.org",
+      "sha256": "94d0779da4be57bea365b888fb66da21f52f2fd1b0dd540958a994cd7f6ae014",
+      "review_evidence": "30 validated Page views by title and revision, with no note markers supplied."
+    },
+    "E7": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Russian Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ru.wikisource.org",
+      "sha256": "29784f16ceeda7b3346b7ae449156fd4fadc674d272d9bf6f3f77da7278e2d95",
+      "review_evidence": "33 validated historical bodies, excluding notes and the editorial comma."
+    },
+    "E8": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Greek Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "el.wikisource.org",
+      "sha256": "d47648265912b9361c48207765490a083b5cf80ac54725242bc4ada99d6eae7a",
+      "review_evidence": "35 validated leaves from two editions, with explicit folio templates only."
+    },
+    "E9": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Hebrew and German Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "he.wikisource.org",
+      "sha256": "17a087c063256dffd0a8b1401e2e77cb8840c94638bde488e6fe9c886b756823",
+      "review_evidence": "35 validated bodies, seven paired with a second validated German revision."
+    },
     "E11": {
       "gt_origin": "external-human-verified",
       "publisher": "YidTakNL v1, Reshef and Gutschow",
       "url_field": "reference_url",
       "host": "surfdrive.surf.nl",
       "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03"
+    },
+    "E12": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Chinese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "zh.wikisource.org",
+      "sha256": "5083a391e95054f7396334e276de803a36ab7e9a08b23c7d5cc5b6e948c82f9e",
+      "review_evidence": "Nine validated and 23 proofread bodies from four pinned gazette issues."
     },
     "E13": {
       "gt_origin": "external-human-verified",
@@ -82,6 +122,14 @@
       "url_field": "reference_url",
       "host": "www.aozora.gr.jp",
       "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
+    },
+    "L10": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Polish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "pl.wikisource.org",
+      "sha256": "538c29a2131a592aaf58569b82339c872fb8c4adaacf817e8ae3234cf5b3ad55",
+      "review_evidence": "40 validated leaves, omitting absent memoir running heads and folios."
     },
     "L13": {
       "gt_origin": "external-human-verified",
@@ -306,13 +354,14 @@
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
     }
   },
-  "readme_sha256": "329cba5f0eb37430cb8fc2a430f2d504cb7ae854b88c15b0a1672c2b1a7d5e7d",
+  "readme_sha256": "68c0170b88999e9f08c5928be3cdbc7586c9f89d1efdf7a2b3bff7cdfa4118e5",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
     "churro_overlap.py": "7c4837abb3f966a4c2ecc199c6ee7fcb07076252dbeb039b6aea319e754e78de",
-    "clean_print.py": "9b92ad44445834eabc0a1cd4461986c1ade0b6219843d6f6ded986083b2604b5",
-    "clean_print_scores.py": "a3a5d5e8e3dea7361700bc48277c32c4da9739f650a70b2dbc0356f31b22bbba",
+    "clean_print.py": "fe6e314cde3310973abec38f2035e09ced3e78a2a97797dbf9264d9fb191c08a",
+    "clean_print_scores.py": "02a851c4cfd9267880687459e5de1ea87ea4b9b3d86f7520f673ed46f3cc1bba",
+    "clean_print_wiki.py": "7b7406bbff458c4a61535ba84b2cfee3acd18c3398ee7cf16c7addbdb4f772ac",
     "common.py": "42cf87314ee51c3d192f15b971fbbfab7d3d20223fe12f04a58c9624858252c6",
     "dewarp_cluster.py": "a97834e5eb4ca595f23ce51b976967e407e8111b2e2437d01c6f485c2c2385dc",
     "e11_yiddish_print.py": "0532071dbe88cc0d63711c435630bc690ef1a5031d2dcd26fb0de95aaf762090",
@@ -412,7 +461,7 @@
     "test_farmshare_incremental.py": "aeea9060153ae6a3d07ad05a18ae20ecedffa73ea8cb31c93d8cc9ae8ec04106",
     "test_farmshare_results.py": "45432d8c7632bc21baed98b435582356f240a9cfe63a95353e351fb49bb464bd",
     "test_farmshare_truth96.py": "9b1a019f35316396a341a15264da232ec11f4ec402bf0cdd1c260952adbf4a89",
-    "test_gt_integrity.py": "7dffe03943cc4570ffb11e51f4ca8f107a7659a0639b40fc0041a20174f37221",
+    "test_gt_integrity.py": "49df608a2c6c412c7c04c6c0aa393e846073f56238625b447b5fd2b37fa7b72b",
     "test_layout_photo_cluster.py": "10c2b88b16c4c02492c81f6b7d928b078084d50787d248ea59836186b7c72dae",
     "test_loop_rerun.py": "2e8b42391d4b1b8473f295688550529fd58afbebb268c7acd41c244760a0290a",
     "test_n35_suprasliensis.py": "ff789c818092c8f0f846bfdbfedc8b417cfaa1f36298e69549d5c8bd3e3f9908",

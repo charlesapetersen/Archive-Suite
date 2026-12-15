@@ -476,6 +476,48 @@
       "place": "Bangkok, Thailand (1923 edition)",
       "precision": "provenance",
       "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
+    },
+    "E6": {
+      "lon": 31.2,
+      "lat": 30.0,
+      "place": "Cairo / Egyptian Arabic print",
+      "precision": "regional_anchor",
+      "basis": "Two verified Arabic editions: Shītī, Cairo 1915, and Zuʿaytir's 1926 translation of Le Bon"
+    },
+    "E7": {
+      "lon": 30.3,
+      "lat": 59.9,
+      "place": "St Petersburg (pre-reform Russian print)",
+      "precision": "provenance",
+      "basis": "Two St Petersburg editions (1893 and 1908); 33 Russian Wikisource pages"
+    },
+    "E8": {
+      "lon": 23.7275,
+      "lat": 37.9838,
+      "place": "Athens (polytonic Greek print)",
+      "precision": "provenance",
+      "basis": "Two Athens editions (1899 and 1927); 35 Greek Wikisource pages"
+    },
+    "E9": {
+      "lon": 19.0,
+      "lat": 50.0,
+      "place": "Central & Eastern Europe (Hebrew print)",
+      "precision": "regional_anchor",
+      "basis": "Eight Hebrew editions from Warsaw, London, Lemberg, Frankfurt, Vienna, Vilna, and Gorizia; 35 pages"
+    },
+    "E12": {
+      "lon": 118.7969,
+      "lat": 32.0603,
+      "place": "Nanjing, China",
+      "precision": "provenance",
+      "basis": "The Provisional Government of the Republic of China issued these gazettes in Nanjing. The draw uses issues 1, 2, 11 and 16 from the Legislative Yuan facsimiles."
+    },
+    "L10": {
+      "lon": 21.0122,
+      "lat": 52.2297,
+      "place": "Warsaw, Poland (1891 and 1908 print)",
+      "precision": "provenance",
+      "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
     }
   }
 }

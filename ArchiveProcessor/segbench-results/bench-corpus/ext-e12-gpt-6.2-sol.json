@@ -1,0 +1,285 @@
+{
+ "report": "bench-corpus/ext-e12-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E12",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 32,
+   "with_text": 32,
+   "nes": 0.7538586196399085,
+   "word_f1": 0.9398234515697182,
+   "chars_read": 8774,
+   "truth_chars": 9495,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 32,
+  "failed": 0,
+  "median_s": 11.956,
+  "total_min": 6.4,
+  "output_tokens": 16682
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "issue-01-02",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.7985074626865671,
+    "word_f1": 0.9561270801815431,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-03",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.8341968911917098,
+    "word_f1": 0.962178517397882,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-04",
+    "ok": true,
+    "chars": 288,
+    "nes": 0.8475609756097561,
+    "word_f1": 0.9664902998236331,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-05",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.84375,
+    "word_f1": 0.9682299546142209,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-06",
+    "ok": true,
+    "chars": 292,
+    "nes": 0.8245614035087719,
+    "word_f1": 0.9669565217391304,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-07",
+    "ok": true,
+    "chars": 335,
+    "nes": 0.825,
+    "word_f1": 0.983358547655068,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-08",
+    "ok": true,
+    "chars": 290,
+    "nes": 0.81524926686217,
+    "word_f1": 0.9597197898423818,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-10",
+    "ok": true,
+    "chars": 220,
+    "nes": 0.9116465863453815,
+    "word_f1": 0.9930394431554525,
+    "terms": 0
+   },
+   {
+    "page": "issue-01-11",
+    "ok": true,
+    "chars": 179,
+    "nes": 0.8774509803921569,
+    "word_f1": 0.9507246376811594,
+    "terms": 0
+   },
+   {
+    "page": "issue-02-03",
+    "ok": true,
+    "chars": 166,
+    "nes": 0.788659793814433,
+    "word_f1": 0.9315960912052117,
+    "terms": 0
+   },
+   {
+    "page": "issue-02-04",
+    "ok": true,
+    "chars": 231,
+    "nes": 0.8423076923076923,
+    "word_f1": 0.9339407744874715,
+    "terms": 0
+   },
+   {
+    "page": "issue-02-09",
+    "ok": true,
+    "chars": 356,
+    "nes": 0.7690355329949239,
+    "word_f1": 0.9651162790697675,
+    "terms": 0
+   },
+   {
+    "page": "issue-02-10",
+    "ok": true,
+    "chars": 319,
+    "nes": 0.7181008902077151,
+    "word_f1": 0.9389830508474576,
+    "terms": 0
+   },
+   {
+    "page": "issue-02-11",
+    "ok": true,
+    "chars": 346,
+    "nes": 0.6666666666666667,
+    "word_f1": 0.9438202247191011,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-02",
+    "ok": true,
+    "chars": 352,
+    "nes": 0.7994579945799458,
+    "word_f1": 0.9441176470588235,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-03",
+    "ok": true,
+    "chars": 213,
+    "nes": 0.7850877192982456,
+    "word_f1": 0.9154228855721394,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-06",
+    "ok": true,
+    "chars": 439,
+    "nes": 0.8903508771929824,
+    "word_f1": 0.9505882352941176,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-07",
+    "ok": true,
+    "chars": 461,
+    "nes": 0.895397489539749,
+    "word_f1": 0.9532293986636972,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-08",
+    "ok": true,
+    "chars": 426,
+    "nes": 0.7904967602591793,
+    "word_f1": 0.9387755102040817,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-10",
+    "ok": true,
+    "chars": 461,
+    "nes": 0.7740667976424361,
+    "word_f1": 0.9487750556792873,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-11",
+    "ok": true,
+    "chars": 278,
+    "nes": 0.7371794871794872,
+    "word_f1": 0.9438202247191011,
+    "terms": 0
+   },
+   {
+    "page": "issue-11-13",
+    "ok": true,
+    "chars": 183,
+    "nes": 0.8075117370892019,
+    "word_f1": 0.9577464788732394,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-02",
+    "ok": true,
+    "chars": 263,
+    "nes": 0.7642857142857142,
+    "word_f1": 0.9224652087475149,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-03",
+    "ok": true,
+    "chars": 327,
+    "nes": 0.7457142857142858,
+    "word_f1": 0.9220985691573926,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-06",
+    "ok": true,
+    "chars": 173,
+    "nes": 0.3743315508021391,
+    "word_f1": 0.9347826086956522,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-07",
+    "ok": true,
+    "chars": 111,
+    "nes": 0.43442622950819676,
+    "word_f1": 0.8829787234042553,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-08",
+    "ok": true,
+    "chars": 151,
+    "nes": 0.6024844720496895,
+    "word_f1": 0.921875,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-10",
+    "ok": true,
+    "chars": 222,
+    "nes": 0.6938775510204082,
+    "word_f1": 0.88,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-11",
+    "ok": true,
+    "chars": 219,
+    "nes": 0.5929203539823009,
+    "word_f1": 0.9287749287749287,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-12",
+    "ok": true,
+    "chars": 265,
+    "nes": 0.8523489932885906,
+    "word_f1": 0.9483146067415731,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-13",
+    "ok": true,
+    "chars": 112,
+    "nes": 0.4516129032258065,
+    "word_f1": 0.8588957055214724,
+    "terms": 0
+   },
+   {
+    "page": "issue-16-14",
+    "ok": true,
+    "chars": 91,
+    "nes": 0.7692307692307692,
+    "word_f1": 0.9014084507042254,
+    "terms": 0
+   }
+  ]
+ }
+}

@@ -74,7 +74,7 @@ before running an already measured checkpoint.
 
 ## Evaluation order
 
-1. **Hebrew and Greek print.** Wait for independently published human transcriptions.
+1. **Hebrew and Greek print.** Use the [rebuilt E9 and E8 draws](ext-clean-print-b2.md), 35 pages each.
    Compare line and full-page recognition on the same editions and column counts.
 2. **Historical Japanese and Korean.** Run Mac ONNX Honkoku on E13 after checking
    work-level overlap. Hold Bandit for an independent Korean draw.

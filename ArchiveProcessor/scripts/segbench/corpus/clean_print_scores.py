@@ -1,4 +1,4 @@
-"""Replay the six clean print draws offline. No inference or network requests."""
+"""Replay the clean print draws offline. No inference or network requests."""
 import argparse
 from hashlib import sha256
 import json
@@ -11,11 +11,15 @@ from ocr_truth import parse_draft
 
 
 def hydrogen_replies(root, sid):
-    if sid in ('E4', 'E5'):
-        folder = root / 'W52.bench-lang-script-expand-20261213-wave2-hydrogen' / 'responses' / sid
+    if sid == 'L10':
+        folder = root / 'W52.bench-lang-script-expand-20261214-wave5-hydrogen/responses/L10'
+        replies = [reply for path in folder.glob('*.jsonl') for reply in sol.corpus.read_jsonl(path)]
+    elif sid in ('E4', 'E5', 'E6', 'E7', 'E8', 'E9'):
+        wave = {'E6': 1, 'E8': 3, 'E9': 3}.get(sid, 2)
+        folder = root / f'W52.bench-lang-script-expand-20261213-wave{wave}-hydrogen' / 'responses' / sid
         replies = [json.loads(path.read_bytes()) for path in folder.glob('*.json')]
     else:
-        wave = {'N23': 7, 'L13': 8}[sid]
+        wave = {'E12': 7, 'N23': 7, 'L13': 8}[sid]
         folder = root / f'W52.bench-lang-script-expand-20261214-wave{wave}-hydrogen'
         replies = sol.corpus.read_jsonl(folder / 'responses.jsonl')
     selected = {}
@@ -31,8 +35,7 @@ def hydrogen_replies(root, sid):
 
 
 def hydrogen_score(rows, replies):
-    scored = []
-    for row, _, truth in rows:
+    def reading(row, image):
         page = row['page_id']
         reply = replies[page]
         # The old reference hash identifies the superseded score. Only the image
@@ -44,12 +47,22 @@ def hydrogen_score(rows, replies):
                 or reply['status'] not in ('ok', 'unparsed')):
             raise ValueError(f'Unexpected cached Hydrogen input or outcome for {page}')
         draft = parse_draft(reply['raw']) if reply['status'] == 'ok' else None
-        text = draft['text'] if draft else ''
+        return draft['text'] if draft else ''
+
+    return cached_score(rows, 'Gemini 4 Hydrogen (Low, Antigravity subscription)',
+                        'Whole scan, panel prompt', reading)
+
+
+def cached_score(rows, reader, setting, reading):
+    scored = []
+    for row, image, truth in rows:
+        page = row['page_id']
+        text = reading(row, image)
         scored.append(dict(page=page, ok=bool(text), chars=len(''.join(text.split())),
                            **score.score(truth.read_text(), text, 'extension-v1')))
     result = score.aggregate(scored)
-    summary = dict(stratum=rows[0][0]['stratum'], reader='Gemini 4 Hydrogen (Low, Antigravity subscription)',
-                   setting='Whole scan, panel prompt', pages=result['n'], with_text=result['ok'],
+    summary = dict(stratum=rows[0][0]['stratum'], reader=reader, setting=setting,
+                   pages=result['n'], with_text=result['ok'],
                    nes=result['nes'], word_f1=result['word_f1'], chars_read=sum(p['chars'] for p in scored),
                    truth_chars=sum(row['truth_chars'] for row, _, _ in rows), terms_found=0, terms=0)
     return summary, [{k: p[k] for k in ('page', 'ok', 'chars', 'nes', 'word_f1')} for p in scored]
@@ -67,7 +80,8 @@ def vision_score(rows, route):
             raise ValueError(f'Unexpected Vision job for {image.name}')
     summary, pages = vision._score_stratum(score, sid, rows, cache)
     if route == 'vision-named':
-        summary['setting'] = 'German de-DE (macOS 27.2.1)'
+        language = {'E5': 'German de-DE', 'E6': 'Arabic ar-SA', 'E7': 'Russian ru-RU', 'L10': 'Polish pl-PL'}
+        summary['setting'] = f'{language[sid]} (macOS 27.2.1)'
     return summary, pages
 
 
@@ -94,7 +108,83 @@ def report(stage):
     (sol.RESULTS / 'ext-clean-print.json').write_text(json.dumps(out, indent=1) + '\n')
 
 
+def paddle_text(row, image):
+    # These MLX records identify jobs by name. Bind the original input bytes
+    # independently, as for the Vision job lists.
+    sid, page = row['stratum'], row['page_id']
+    original = sol.extension.kept_root() / sid / image.name
+    route = 'paddleocr-vl1.6-bf16'
+    job = f'{sid}__{image.stem}'
+    reply = json.loads((sol.RUN / route / f'{job}.json').read_bytes())
+    meta = reply['meta']
+    if (sol.corpus.sha256(original) != row['image_sha256'] or meta['job'] != job
+            or meta['key'] != route or meta['page'] != page or meta['scale'] != 'original'
+            or meta['runtime'] != 'mlx-vlm 0.7.4' or not meta['model'].endswith(
+                '/models--PaddlePaddle--PaddleOCR-VL-1.6/snapshots/c5630abae1d940eafe0697512a0325494b02ab42')):
+        raise ValueError(f'Mismatched MLX job for {job}')
+    if (meta['status'], meta['finish']) == ('failed', 'length'):
+        return ''
+    if (meta['status'], meta['finish']) != ('ok', 'stop'):
+        raise ValueError(f'Unexpected MLX outcome for {job}')
+    return reply['parsed']['text']
+
+
+def colab_score(root, rows, key):
+    sid = rows[0][0]['stratum']
+    if sid == 'E7':
+        results = Path('/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/colab-l4-80p-packs/results/wave2a-l4')
+    else:
+        wave = 'wave1-l4a' if sid == 'E6' else 'wave5-l4'
+        suffix = '-replacement' if sid == 'E6' and key == 'ovisocr3' else ''
+        results = root / f'W52.bench-lang-script-expand-20261213-{wave}/results/{wave}-20261213{suffix}'
+    model, reader, setting = {
+        'lightonocr3-4b': ('lightonai/LightOnOCR-3-4B', 'LightOnOCR-3 4B (Colab L4)',
+                           'Whole page, image only, greedy'),
+        'ovisocr3': ('ATH-MaaS/OvisOCR3', 'OvisOCR3 (Colab L4)', 'Whole page, native plain OCR prompt, greedy'),
+    }[key]
+
+    def reading(row, image):
+        path = results / 'ext' / key / 'results/ocr' / key / f'{image.stem}.json'
+        reply = json.loads(path.read_bytes())
+        if (reply['id'] != image.stem or reply['sha256'] != row['image_sha256']
+                or reply['stratum'] != sid or reply['model'] != model or reply['mode'] != 'native'):
+            raise ValueError(f'Mismatched L4 receipt {path.name}')
+        return reply['raw'] if reply['status'] == 'ok' else ''
+
+    return cached_score(rows, reader, setting, reading)
+
+
+def report_wiki(stage):
+    root = sol.corpus.CACHE.parent
+    summaries, pages = [], {}
+    for sid in ('E6', 'E7', 'E8', 'E9', 'E12', 'L10'):
+        rows = sol.frozen_pages(sid, stage / sid / 'pages')
+        routes = sol.RUN
+        if sid == 'E12':
+            routes = root / 'W52.bench-lang-script-expand-20261214-e12/extension-v1/routes'
+        sol.report(rows, sid, routes / sol.KEY / sid)
+
+        def add(key, measurement):
+            summary, pages[f'{sid}/{key}'] = measurement
+            summaries.append(summary)
+
+        add('hydrogen', hydrogen_score(rows, hydrogen_replies(root, sid)))
+        if sid in ('E7', 'E8', 'E9'):
+            add('paddle', cached_score(rows, 'PaddleOCR-VL 1.6 bf16 (Mac, MLX)',
+                                       'Card prompt OCR:, temperature 0', paddle_text))
+        if sid in ('E6', 'E7', 'L10'):
+            for key in ('lightonocr3-4b', 'ovisocr3'):
+                add(key, colab_score(root, rows, key))
+            add('vision-named', vision_score(rows, 'vision-named'))
+        if sid != 'E12':
+            add('vision-auto', vision_score(rows, 'vision-auto'))
+    out = dict(report='bench-corpus/ext-clean-print-b2.md', rows=summaries, pages=pages)
+    (sol.RESULTS / 'ext-clean-print-b2.json').write_text(json.dumps(out, indent=1) + '\n')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', type=Path)
-    report(parser.parse_args().stage)
+    parser.add_argument('--batch', type=int, choices=(1, 2), default=1)
+    args = parser.parse_args()
+    (report if args.batch == 1 else report_wiki)(args.stage)

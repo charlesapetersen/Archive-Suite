@@ -180,6 +180,60 @@ done
 "$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" "$corpus/clean_print_scores.py" "$stage"
 ```
 
+### Second batch of rebuilt print draws
+
+The [second audit](gt-audit.md#batch-2-rebuilt-draws) lists the 35 exclusions
+from the original 240 leaves. The 205 retained pages use published Wikisource
+transcriptions (CC BY-SA 4.0) and public-domain facsimiles. The manifest
+credits contributors and image sources. Only provenance, hashes and
+measurements are published. Use the [same tools](#six-rebuilt-print-draws)
+and the [Wikisource extractor](../../scripts/segbench/corpus/clean_print_wiki.py).
+The revision, source filename and leaf must agree. Keep the complete
+original Commons file under the page ID prefix before the final hyphen,
+with its PDF or DjVu extension. Use the permanent links and MediaWiki API
+parameters above. The extraction rules preserve upstream spelling and
+punctuation, render formatting and normalize whitespace and Unicode to NFC.
+
+- **E6 · Arabic, 30 pages.** Save each validated Page view as
+  `<page_id>.html` or its rendered revision object as
+  `<page_id>.revision.json`. Keep published page numbers, text and table
+  cells in document order in Shītī (1915) and Le Bon (1926).
+- **E7 · Russian, 33 pages.** Save the validated page object as
+  `<page_id>.wiki.json`. Use the historical side of each spelling pair
+  in Solovyov (1893) and Sedov (1908). Render the chapter numeral and
+  word-break templates. Omit folios and printer signatures.
+- **E8 · Greek, 35 pages.** Save the validated revision responses as
+  `axiotis.revisions.json` and `karyotakis.revisions.json`. Keep the
+  explicit folio templates, polytonic marks, verse breaks and the
+  printed side of the edition’s sic templates.
+- **E9 · Hebrew, 35 pages.** Eight volumes, 1820–1926. Save each validated
+  page object as `<page_id>.wiki.json`. Use the body in logical order,
+  omitting directional controls, running heads and folios. For the seven
+  bilingual leaves of *Sefer ha-Tapuah*, append the validated block from
+  `german_reference_url` saved as `<page_id>.de.wiki.json`. Ignore the
+  unpaired transclusion tag before the interlanguage link.
+- **E12 · Chinese, 32 pages.** For Nanjing’s 1912 Provisional Government
+  Gazette, save issues 1, 2, 11 and 16 as `issue-NN.pdf`. In
+  `reference-revisions.json`, key each object by revision ID, with the
+  Page title in `title` and its unchanged wikitext in `text`. Nine
+  validated and 23 proofread bodies retain the published prose and
+  table order. No running titles or archive numbers are supplied.
+- **L10 · Polish, 40 pages.** Save validated revision responses as
+  `kostrzewski.revisions.json` and `junosza.revisions.json`. Render the
+  published page-break templates and explicit folios in Junosza’s fiction
+  (1908). Use the body alone for Kostrzewski’s memoir (1891).
+
+Rebuild to a separate private staging directory. The [score replay](ext-clean-print-b2.md)
+requires the saved reader receipts, including the offloaded Russian L4 results.
+
+```bash
+corpus=ArchiveProcessor/scripts/segbench/corpus
+for draw in E6 E7 E8 E9 E12 L10; do
+  python3 "$corpus/clean_print.py" "$draw" "$inputs/$draw" "$stage/$draw"
+done
+"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" "$corpus/clean_print_scores.py" "$stage" --batch 2
+```
+
 ### E1 · English administrative letterpress, 1651–1698
 
 The active draw has 40 long-s pages from four trade pamphlets and a London

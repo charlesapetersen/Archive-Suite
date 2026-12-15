@@ -105,7 +105,37 @@ therefore lose points. No page was chosen by its score.
 draw minimum applies to E4 as a whole. Paris and Milan are separate map
 locations within that draw.
 
-## Retained inventory
+## Batch 2 rebuilt draws
+
+On 2026-12-14, **205 of 240 pages** qualified across all six draws.
+The extension now covers **1,853 pages in 48 strata**, or **2,748 pages**
+with the original 895. Nine of the 21 withdrawn draws remain out.
+The initial withdrawal and Batch 1 counts above describe earlier snapshots.
+
+| Draw | Kept | Exclusions by source and page ID suffix |
+|---|---:|---|
+| E6 Arabic | 30 | Money 005, 007, 014, 026, 032 and 033 and Opinions 024 had local changes. Money 015, 024 and 035 also had notes requiring markers. |
+| E7 Russian | 33 | Isis 006, 063, 115 and 117 and Sea 004 and 006 contain notes, including the changed punctuation on Isis 115. Isis 019 has an editorial comma. |
+| E8 Greek | 35 | Axiotis 002 and 057 and Karyotakis 055, 072 and 105 had changed readings or folios. |
+| E9 Hebrew | 35 | Hyman I 073 had a supplied opening, Luzzatto 003 had reconstructed citations, and Hyman III 251 and Romanelli 020 and 021 have notes. Romanelli 021 also had changed punctuation. |
+| E12 Chinese | 32 | Issue 01 page 09 marks missing text. Issue 02 pages 02, 05–08 and issue 11 pages 05 and 09 contain notes or editorial alternatives. |
+| L10 Polish | 40 | None. The memoir has complete body text without the 19 supplied running heads. |
+
+The [reconstruction](README.md#second-batch-of-rebuilt-print-draws) selects
+pages by source identity and markup before scoring. It reads only published
+revisions. All image hashes match the original manifest at `f9cb764a4`.
+All 30 Arabic and 35 Greek references, five Hebrew references and 21 Polish
+references reproduce their earlier hashes. The other 114 differ after
+removing local additions and retaining the published bodies and punctuation.
+The seven bilingual Hebrew pages each bind two validated revisions.
+Missing furniture alone does not disqualify an intact body, following the
+Batch 1 German convention. Readers returning extra material may lose points.
+
+[Offline measurements](ext-clean-print-b2.md) use the retained images and
+newly extracted text. No reader output influenced eligibility or supplied
+a reference. Earlier scores on the withdrawn draws remain superseded.
+
+## Retained inventory at the initial audit
 
 The [review record](../../scripts/segbench/corpus/gt_review.json) maps each draw
 to the publisher, link field, expected host and exact manifest digest. The

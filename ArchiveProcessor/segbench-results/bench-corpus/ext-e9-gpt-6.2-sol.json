@@ -1,0 +1,309 @@
+{
+ "report": "bench-corpus/ext-e9-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E9",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.9613867456819932,
+   "word_f1": 0.9534512119683378,
+   "chars_read": 52068,
+   "truth_chars": 63648,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 35,
+  "failed": 0,
+  "median_s": 15.89,
+  "total_min": 9.5,
+  "output_tokens": 30684
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "bostenay-046",
+    "ok": true,
+    "chars": 1664,
+    "nes": 0.9783341357727492,
+    "word_f1": 0.981226533166458,
+    "terms": 0
+   },
+   {
+    "page": "bostenay-047",
+    "ok": true,
+    "chars": 1243,
+    "nes": 0.9498730964467005,
+    "word_f1": 0.9748743718592965,
+    "terms": 0
+   },
+   {
+    "page": "buber-136",
+    "ok": true,
+    "chars": 573,
+    "nes": 0.9742120343839542,
+    "word_f1": 0.963855421686747,
+    "terms": 0
+   },
+   {
+    "page": "dorot-006",
+    "ok": true,
+    "chars": 1014,
+    "nes": 0.9519685039370078,
+    "word_f1": 0.9433106575963719,
+    "terms": 0
+   },
+   {
+    "page": "dorot-007",
+    "ok": true,
+    "chars": 319,
+    "nes": 0.9742268041237113,
+    "word_f1": 0.9420289855072463,
+    "terms": 0
+   },
+   {
+    "page": "dorot-008",
+    "ok": true,
+    "chars": 1596,
+    "nes": 0.9734693877551021,
+    "word_f1": 0.9738651994497937,
+    "terms": 0
+   },
+   {
+    "page": "dorot-009",
+    "ok": true,
+    "chars": 2088,
+    "nes": 0.9503129890453834,
+    "word_f1": 0.9308855291576674,
+    "terms": 0
+   },
+   {
+    "page": "dorot-010",
+    "ok": true,
+    "chars": 1823,
+    "nes": 0.9655635062611807,
+    "word_f1": 0.9451887941534713,
+    "terms": 0
+   },
+   {
+    "page": "hut-011",
+    "ok": true,
+    "chars": 2749,
+    "nes": 0.9318048206937096,
+    "word_f1": 0.897770945426595,
+    "terms": 0
+   },
+   {
+    "page": "hut-012",
+    "ok": true,
+    "chars": 2779,
+    "nes": 0.9222992489890237,
+    "word_f1": 0.9226277372262773,
+    "terms": 0
+   },
+   {
+    "page": "hut-051",
+    "ok": true,
+    "chars": 2759,
+    "nes": 0.9176882661996497,
+    "word_f1": 0.8910593538692713,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-032",
+    "ok": true,
+    "chars": 1946,
+    "nes": 0.9591169255928046,
+    "word_f1": 0.9647532729103726,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-033",
+    "ok": true,
+    "chars": 2062,
+    "nes": 0.981175566653861,
+    "word_f1": 0.9657089898053753,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-034",
+    "ok": true,
+    "chars": 2081,
+    "nes": 0.9572748267898383,
+    "word_f1": 0.9513618677042801,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-035",
+    "ok": true,
+    "chars": 2031,
+    "nes": 0.9658421672555948,
+    "word_f1": 0.96875,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-036",
+    "ok": true,
+    "chars": 2121,
+    "nes": 0.9823175319789316,
+    "word_f1": 0.9737335834896811,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-353",
+    "ok": true,
+    "chars": 1756,
+    "nes": 0.9742528735632184,
+    "word_f1": 0.9592326139088729,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-407",
+    "ok": true,
+    "chars": 2023,
+    "nes": 0.9754455445544554,
+    "word_f1": 0.9522842639593908,
+    "terms": 0
+   },
+   {
+    "page": "hyman-i-444",
+    "ok": true,
+    "chars": 1892,
+    "nes": 0.9621920135938827,
+    "word_f1": 0.9495614035087719,
+    "terms": 0
+   },
+   {
+    "page": "luzzatto-002",
+    "ok": true,
+    "chars": 120,
+    "nes": 0.9861111111111112,
+    "word_f1": 0.96,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-007",
+    "ok": true,
+    "chars": 214,
+    "nes": 0.8188976377952756,
+    "word_f1": 0.935064935064935,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-009",
+    "ok": true,
+    "chars": 869,
+    "nes": 0.945127719962157,
+    "word_f1": 0.9562841530054644,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-010",
+    "ok": true,
+    "chars": 1207,
+    "nes": 0.9685792349726776,
+    "word_f1": 0.9864077669902913,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-011",
+    "ok": true,
+    "chars": 683,
+    "nes": 0.9543817527010804,
+    "word_f1": 0.9591836734693877,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-015",
+    "ok": true,
+    "chars": 925,
+    "nes": 0.9770723104056438,
+    "word_f1": 0.9781021897810219,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-017",
+    "ok": true,
+    "chars": 787,
+    "nes": 0.960285132382892,
+    "word_f1": 0.9766233766233766,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-018",
+    "ok": true,
+    "chars": 1156,
+    "nes": 0.9544179523141655,
+    "word_f1": 0.9830508474576272,
+    "terms": 0
+   },
+   {
+    "page": "romanelli-019",
+    "ok": true,
+    "chars": 1214,
+    "nes": 0.9570181329751511,
+    "word_f1": 0.9781818181818182,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-001",
+    "ok": true,
+    "chars": 247,
+    "nes": 0.9933110367892977,
+    "word_f1": 0.9615384615384616,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-002",
+    "ok": true,
+    "chars": 1621,
+    "nes": 0.981977342945417,
+    "word_f1": 0.9465408805031447,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-003",
+    "ok": true,
+    "chars": 1759,
+    "nes": 0.9810606060606061,
+    "word_f1": 0.9331436699857752,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-004",
+    "ok": true,
+    "chars": 1759,
+    "nes": 0.9849056603773585,
+    "word_f1": 0.9485396383866481,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-005",
+    "ok": true,
+    "chars": 1764,
+    "nes": 0.9795821462488129,
+    "word_f1": 0.9484536082474226,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-006",
+    "ok": true,
+    "chars": 1644,
+    "nes": 0.9828801611278952,
+    "word_f1": 0.9411764705882353,
+    "terms": 0
+   },
+   {
+    "page": "tapuah-021",
+    "ok": true,
+    "chars": 1580,
+    "nes": 0.975557917109458,
+    "word_f1": 0.9264214046822743,
+    "terms": 0
+   }
+  ]
+ }
+}
