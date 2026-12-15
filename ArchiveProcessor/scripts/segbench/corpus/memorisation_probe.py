@@ -29,6 +29,7 @@ from ocr_panel_score import LONG_S_AND_LIGATURES, nes, normal, score
 
 CACHE = RUN / 'e1-e2-memorisation-v1'
 FIRST_FOLIO_MANIFEST = RESULTS / 'recall-diagnostic' / 'manifest-e1-first-folio.jsonl'
+ENGLISH_CLASSICS_MANIFEST = RESULTS / 'recall-diagnostic' / 'manifest-e2-english-classics.jsonl'
 ARMS = ('no-image', 'masked')
 GROUPS = {
     'E1': (("A Midsummer Night's Dream", 2), ('Hamlet', 3), ('Macbeth', 3)),
@@ -64,8 +65,8 @@ def locator_words(text):
 
 def sampled_pages():
     for stratum, groups in GROUPS.items():
-        pool = (frozen_pages(stratum, manifest=FIRST_FOLIO_MANIFEST)
-                if stratum == 'E1' else frozen_pages(stratum))
+        manifest = FIRST_FOLIO_MANIFEST if stratum == 'E1' else ENGLISH_CLASSICS_MANIFEST
+        pool = frozen_pages(stratum, manifest=manifest)
         for title, count in groups:
             group = sorted((p for p in pool if title in p[0]['collection']), key=lambda p: p[0]['page_id'])
             expected = 20 if stratum == 'E2' else 12 if title == 'Macbeth' else 14

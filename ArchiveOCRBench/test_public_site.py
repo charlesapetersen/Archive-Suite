@@ -238,6 +238,14 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(e1_sol["pages"], 40)
         self.assertIn("GPT-6.2 Sol", e1_sol["reader"])
         self.assertIsNone(e1["best_local"])
+        e2 = next(row for row in world_era["items"] if row["id"] == "E2")
+        self.assertEqual((e2["pages"], e2["era"], e2["medium"], e2["countries"]),
+                         (40, "1750_1900", "print", ["US"]))
+        e2_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                   if row["stratum"] == "E2")
+        self.assertEqual(e2_sol["pages"], 40)
+        self.assertIn("GPT-6.2 Sol", e2_sol["reader"])
+        self.assertIsNone(e2["best_local"])
         popol_wuj = next(row for row in world_era["items"] if row["id"] == "N27")
         self.assertEqual((popol_wuj["pages"], popol_wuj["corpus"], popol_wuj["region"], popol_wuj["era"],
                           popol_wuj["medium"], popol_wuj["countries"]),
@@ -821,9 +829,9 @@ class PublicPageTests(unittest.TestCase):
     def test_split_strata_keep_frozen_totals_and_audited_scope(self):
         items = {row["id"]: row for row in self.global_public["public_corpus"]["world_era"]["items"]}
         expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26,
-                    "E2a": 20, "E2b": 20, "E4a": 20, "E4b": 20}
+                    "E4a": 20, "E4b": 20}
         self.assertEqual({key: items[key]["pages"] for key in expected}, expected)
-        self.assertFalse(set(expected) & {"L2", "L3", "L5", "E2", "E4"})
+        self.assertFalse(set(items) & {"L2", "L3", "L5", "E2a", "E2b", "E4"})
         self.assertNotIn("L3b", items)
         self.assertNotIn("L5c", items)
         for sid in expected:

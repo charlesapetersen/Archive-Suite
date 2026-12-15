@@ -40860,17 +40860,9 @@ true,
 "stratum":"E2",
 "language":"English",
 "script":"Latn",
-"era":"18th century (1792)",
-"kind":"Letterpress book (long s)",
-"pages":20
-},
-{
-"stratum":"E2",
-"language":"English",
-"script":"Latn",
-"era":"19th century (1818)",
-"kind":"Letterpress book",
-"pages":20
+"era":"1790\u20131820",
+"kind":"Letterpress ephemera",
+"pages":40
 },
 {
 "stratum":"E3",
@@ -41653,13 +41645,13 @@ true,
 {
 "stratum":"E2",
 "reader":"GPT-6.2 Sol (Codex subscription)",
-"setting":"Panel prompt, low effort",
+"setting":"English letterpress notices and reports prompt, low effort",
 "pages":40,
 "with_text":40,
-"nes":0.981416416545612,
-"word_f1":0.9458554770093175,
-"chars_read":38587,
-"truth_chars":46336,
+"nes":0.9793075222946293,
+"word_f1":0.9947884896334195,
+"chars_read":118243,
+"truth_chars":140687,
 "terms_found":0,
 "terms":0
 },
@@ -42366,27 +42358,6 @@ true,
 "terms":0
 },
 {
-"stratum":"E2",
-"reader":"Apple Vision",
-"setting":"Automatic language (macOS 27.2.1)",
-"pages":40,
-"with_text":40,
-"nes":0.9642290010828234,
-"word_f1":0.8728953207793136,
-"chars_read":38453,
-"truth_chars":46336,
-"terms_found":0,
-"terms":0,
-"nes_ci95":[
-0.955242997437943,
-0.9726221609177049
-],
-"word_f1_ci95":[
-0.8470016683935138,
-0.8991136223757193
-]
-},
-{
 "stratum":"E3",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -42766,31 +42737,6 @@ true,
 }
 },
 {
-"stratum":"E2",
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"setting":"Whole scan, panel prompt",
-"pages":40,
-"with_text":35,
-"nes":0.8590203140380929,
-"nes_answered":0.9817375017578205,
-"word_f1":0.8338874229751619,
-"cer":0.14138242992612152,
-"nes_ci95":[
-0.7556842677445964,
-0.9558673879804697
-],
-"chars_read":33875,
-"truth_chars":46336,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":35,
-"copyright_refusal":2,
-"punctuation_only":1,
-"unparsed":2
-}
-},
-{
 "stratum":"E6",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -42833,26 +42779,6 @@ true,
 ]
 },
 {
-"stratum":"E2",
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"setting":"Whole page, image only, greedy",
-"pages":40,
-"with_text":40,
-"nes":0.9600190698825811,
-"word_f1":0.9021189306652371,
-"chars_read":37452,
-"truth_chars":46336,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":40
-},
-"nes_ci95":[
-0.957005135409434,
-0.9630312202034992
-]
-},
-{
 "stratum":"E6",
 "reader":"LightOnOCR-3 4B (Colab L4)",
 "setting":"Whole page, image only, greedy",
@@ -42892,26 +42818,6 @@ true,
 "nes_ci95":[
 0.5059745993183378,
 0.7217617248507876
-]
-},
-{
-"stratum":"E2",
-"reader":"OvisOCR3 (Colab L4)",
-"setting":"Whole page, native plain OCR prompt, greedy",
-"pages":40,
-"with_text":40,
-"nes":0.9712795123925227,
-"word_f1":0.8850531395151593,
-"chars_read":38480,
-"truth_chars":46336,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":40
-},
-"nes_ci95":[
-0.9646275081038641,
-0.9779300643689158
 ]
 },
 {
@@ -63457,334 +63363,377 @@ true,
 "sample_image_url":null
 },
 {
-"id":"E2a",
+"id":"E2",
 "corpus":"extension",
 "status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
 "era":"1750_1900",
 "era_label":"1750\u20131900 (18th\u201319th c.)",
-"period_detail":"1818",
+"period_detail":"1790\u20131820",
 "script":"Latin",
 "languages":"English",
-"kind":"English print",
+"kind":"English letterpress ephemera",
 "medium":"print",
 "medium_label":"Print",
-"pages":20,
-"countries":[
-"GB"
-],
-"place":"London, Britain",
-"place_precision":"provenance",
-"place_basis":"The 20 Shelley pages come from the London first edition of Frankenstein (1818); coordinates mark the publication city.",
-"lon":-0.1276,
-"lat":51.5074,
-"x":479.71,
-"y":92.9,
-"best_cloud":{
-"nes":98.14,
-"reader":"GPT-6.2 Sol (Codex subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-"best_local":{
-"nes":97.13,
-"reader":"OvisOCR3 (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-"score_scope":"parent_stratum",
-"score_details":{
-"cloud":[
-{
-"nes":98.14,
-"reader":"GPT-6.2 Sol (Codex subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-{
-"nes":85.9,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-}
-],
-"local":[
-{
-"nes":96.42,
-"reader":"Apple Vision",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-{
-"nes":96.0,
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-{
-"nes":97.13,
-"reader":"OvisOCR3 (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-}
-]
-},
-"parent_stratum":"E2",
-"cloud_local_gap":1.01,
-"verdict":"local_ready",
-"note":"Shelley, London 1818; score inherited from parent stratum E2 unless an exact page-level route is available.",
-"source_links":[
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/37&oldid=12556761"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/38&oldid=7538938"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/39&oldid=7538940"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/40&oldid=7538942"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/41&oldid=7538944"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/67&oldid=7539061"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/68&oldid=7539065"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/69&oldid=7539068"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/70&oldid=15391385"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/71&oldid=7539073"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/97&oldid=16294601"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/98&oldid=7539199"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/99&oldid=7539200"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/100&oldid=7539201"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/101&oldid=7539202"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/157&oldid=7539604"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/158&oldid=7539605"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/159&oldid=7539607"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/160&oldid=7539609"
-},
-{
-"label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Frankenstein,_or_the_Modern_Prometheus_(First_Edition,_1818)_Vol_1.djvu/161&oldid=7539644"
-}
-],
-"licences":[
-"Scan: New York Public Library Digital Collections via Wikimedia Commons (Public Domain Mark 1.0). Transcription: English Wikisource contributors (CC BY-SA 4.0)."
-],
-"has_sample":false,
-"sample_url":null,
-"sample_image_url":null
-},
-{
-"id":"E2b",
-"corpus":"extension",
-"status":"scored",
-"region":"west_europe_americas",
-"region_label":"Western Europe & Americas",
-"era":"1750_1900",
-"era_label":"1750\u20131900 (18th\u201319th c.)",
-"period_detail":"1792",
-"script":"Latin",
-"languages":"English",
-"kind":"English print",
-"medium":"print",
-"medium_label":"Print",
-"pages":20,
+"pages":40,
 "countries":[
 "US"
 ],
-"place":"Boston, United States",
-"place_precision":"provenance",
-"place_basis":"The 20 Wollstonecraft pages come from the Boston Thomas and Andrews edition of A Vindication of the Rights of Woman (1792); coordinates mark the publication city.",
-"lon":-71.0589,
-"lat":42.3601,
-"x":310.42,
-"y":120.03,
+"place":"United States (regional anchor at Philadelphia)",
+"place_precision":"regional_anchor",
+"place_basis":"Library of Congress Printed Ephemera catalogue and imprint dates. The draw covers several American cities and the pin marks Philadelphia, one of the printing centers.",
+"lon":-75.1652,
+"lat":39.9526,
+"x":298.66,
+"y":127.22,
 "best_cloud":{
-"nes":98.14,
+"nes":97.93,
 "reader":"GPT-6.2 Sol (Codex subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
+"scope":"stratum",
+"parent_stratum":null
 },
-"best_local":{
-"nes":97.13,
-"reader":"OvisOCR3 (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-"score_scope":"parent_stratum",
+"best_local":null,
+"score_scope":"stratum",
 "score_details":{
 "cloud":[
 {
-"nes":98.14,
+"nes":97.93,
 "reader":"GPT-6.2 Sol (Codex subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-{
-"nes":85.9,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
+"scope":"stratum",
+"parent_stratum":null
 }
 ],
-"local":[
-{
-"nes":96.42,
-"reader":"Apple Vision",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
+"local":[]
 },
-{
-"nes":96.0,
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-},
-{
-"nes":97.13,
-"reader":"OvisOCR3 (Colab L4)",
-"scope":"parent_stratum",
-"parent_stratum":"E2"
-}
-]
-},
-"parent_stratum":"E2",
-"cloud_local_gap":1.01,
-"verdict":"local_ready",
-"note":"Wollstonecraft, Boston 1792; score inherited from parent stratum E2 unless an exact page-level route is available.",
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Forty American trade notices, public circulars and other local and legislative prints from the Library of Congress. The reference uses ordinary s for long s.",
 "source_links":[
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/27&oldid=7335927"
+"url":"https://www.loc.gov/resource/rbpe.11200300/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11200300/11200300.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/28&oldid=7335928"
+"url":"https://www.loc.gov/resource/rbpe.11202400/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11202400/11202400.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/29&oldid=7335930"
+"url":"https://www.loc.gov/resource/rbpe.11200500/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11200500/11200500.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/30&oldid=7335931"
+"url":"https://www.loc.gov/resource/rbpe.11200800/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11200800/11200800.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/31&oldid=7335933"
+"url":"https://www.loc.gov/resource/rbpe.11201100/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11201100/11201100.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/57&oldid=7390032"
+"url":"https://www.loc.gov/resource/rbpe.1120110a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120110a/1120110a.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/58&oldid=7392110"
+"url":"https://www.loc.gov/resource/rbpe.14802400/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe148/14802400/14802400.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/59&oldid=9106673"
+"url":"https://www.loc.gov/resource/rbpe.1120140b/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120140b/1120140b.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/60&oldid=7395099"
+"url":"https://www.loc.gov/resource/rbpe.1120140c/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120140c/1120140c.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/61&oldid=7397376"
+"url":"https://www.loc.gov/resource/rbpe.1120140e/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120140e/1120140e.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/107&oldid=7491135"
+"url":"https://www.loc.gov/resource/rbpe.14802800/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe148/14802800/14802800.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/108&oldid=7491145"
+"url":"https://www.loc.gov/resource/rbpe.1490020a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe149/1490020a/1490020a.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/109&oldid=7491168"
+"url":"https://www.loc.gov/resource/rbpe.11201700/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11201700/11201700.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/110&oldid=7491171"
+"url":"https://www.loc.gov/resource/rbpe.11201900/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11201900/11201900.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/111&oldid=7491173"
+"url":"https://www.loc.gov/resource/rbpe.11202100/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11202100/11202100.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/157&oldid=9111811"
+"url":"https://www.loc.gov/resource/rbpe.11202300/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/11202300/11202300.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/158&oldid=7734298"
+"url":"https://www.loc.gov/resource/rbpe.1120230b/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120230b/1120230b.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/159&oldid=7741481"
+"url":"https://www.loc.gov/resource/rbpe.1120230a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120230a/1120230a.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/160&oldid=7748873"
+"url":"https://www.loc.gov/resource/rbpe.1120230c/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe112/1120230c/1120230c.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://en.wikisource.org/w/index.php?title=Page:Vindication_Women%27s_Rights_(Wollstonecraft).djvu/161&oldid=7756557"
+"url":"https://www.loc.gov/resource/rbpe.1490150a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe149/1490150a/1490150a.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.14901700/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe149/14901700/14901700.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.14902300/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe149/14902300/14902300.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.22500500/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe22/rbpe225/22500500/22500500.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.1350030b/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe13/rbpe135/1350030b/1350030b.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.13600100/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe13/rbpe136/13600100/13600100.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.01401700/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe01/rbpe014/01401700/01401700.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.15001200/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe15/rbpe150/15001200/15001200.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.15100200/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe15/rbpe151/15100200/15100200.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.15100500/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe15/rbpe151/15100500/15100500.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.1140020a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe114/1140020a/1140020a.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.14903000/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe14/rbpe149/14903000/14903000.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.1510170a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe15/rbpe151/1510170a/1510170a.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.1140050a/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe114/1140050a/1140050a.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.1510240b/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe15/rbpe151/1510240b/1510240b.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.11500400/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe115/11500400/11500400.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.11500700/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe115/11500700/11500700.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.13600500/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe13/rbpe136/13600500/13600500.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.11501000/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe115/11501000/11501000.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.11600300/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe116/11600300/11600300.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.loc.gov/resource/rbpe.11701300/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://tile.loc.gov/storage-services/service/rbc/rbpe/rbpe11/rbpe117/11701300/11701300.xml"
 }
 ],
 "licences":[
-"Scan: Internet Archive, vindicationofrig00wol via Wikimedia Commons (Public Domain Mark 1.0). Transcription: English Wikisource contributors (CC BY-SA 4.0)."
+"Public domain historical print and facsimile. Library of Congress, Rare Book and Special Collections Division, Printed Ephemera Collection."
 ],
 "has_sample":false,
 "sample_url":null,
@@ -75578,16 +75527,16 @@ true,
 }
 ],
 "summary":{
-"captured_strata":75,
+"captured_strata":74,
 "captured_pages":3130,
 "frozen_pages":895,
 "extension_pages":2240,
 "total_pages":3135,
 "open_gaps":1,
-"local_ready":19,
+"local_ready":17,
 "cloud_leads":12,
 "both_struggle":19,
-"awaiting_local":25
+"awaiting_local":26
 }
 }
 },

@@ -2,7 +2,9 @@
 
 The First Folio measurements in this report now belong to the
 [recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md). Active E1 uses
-the [replacement draw](ext-e1-gpt-6.2-sol.md).
+the [replacement draw](ext-e1-gpt-6.2-sol.md). The original E2
+Wollstonecraft and Shelley pages are also [historical diagnostics](recall-diagnostic/ext-e2-gpt-6.2-sol.md).
+The [active E2 draw](ext-e2-gpt-6.2-sol.md) contains letterpress ephemera.
 
 December 14, 2026 PT · Native macOS Vision sweep (`ext-wave1-apple-vision`) · `W52.bench-lang-script-expand`
 
@@ -64,7 +66,7 @@ Note on staged packs: the six staged Colab L4 packs (`wave2a-l4`, `wave2b-l4`, `
 
 ## Measurement card
 
-- **Truth.** Frozen open-license ground truth in [`manifest-ext-v1.jsonl`](manifest-ext-v1.jsonl) across all 19 strata (40 pages each, 760 pages total). All 760 image SHA-256 and 760 truth SHA-256 digests (plus all 480 pack entries across `wave{2a,2b,3a,3b,4a,4b}-l4`) were verified against `manifest-ext-v1.jsonl` with zero mismatches before inference and scoring. Apple Vision neither drafted nor edited any truth.
+- **Truth.** Frozen open-license ground truth in [`manifest-ext-v1.jsonl`](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) across all 19 strata (40 pages each, 760 pages total). All 760 image SHA-256 and 760 truth SHA-256 digests (plus all 480 pack entries across `wave{2a,2b,3a,3b,4a,4b}-l4`) were verified against `manifest-ext-v1.jsonl` with zero mismatches before inference and scoring. Apple Vision neither drafted nor edited any truth.
 - **Selection.** All 19 locally-verified extension strata not yet scored on Apple Vision (skipping `N7`, already scored in [`ext-n7-apple-vision.md`](ext-n7-apple-vision.md)), with zero filtering by model output.
 - **Comparison.** Exact `ocr_auto_boxes.swift` configuration mirroring [`ext-n7-apple-vision.md`](ext-n7-apple-vision.md): `VNRecognizeTextRequest` revision 3, `.accurate`, `usesLanguageCorrection = true`, `automaticallyDetectsLanguage = true` (primary row ingested into `ArchiveOCRBench`), plus explicit `recognitionLanguages = [lang]` diagnostic pass on the 11 supported single-language strata. Horizontal strata preserve Vision's native line order; vertical `E10` uses the same right-to-left column reconstruction as `n7_vision.py`. Scored offline twice with `ocr_panel_score.score(..., "extension-v1")` yielding byte-identical JSON: [`ext-wave1-apple-vision-20261214.json`](ext-wave1-apple-vision-20261214.json).
 - **Noise.** `n = 40` per stratum. 95% intervals use 10,000 page-level bootstrap resamples (seed 52). Apple Vision is deterministic on the same image, settings, and OS build; two offline scoring passes produced byte-identical JSON.

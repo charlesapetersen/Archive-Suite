@@ -4,9 +4,12 @@ The E1 label in this report refers to the 1623 First Folio
 [recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md).
 The [frozen diagnostic manifest](recall-diagnostic/manifest-e1-first-folio.jsonl)
 preserves those 40 page identities alongside this control.
+The E2 label refers to the
+[Wollstonecraft and Shelley diagnostic](recall-diagnostic/ext-e2-gpt-6.2-sol.md)
+and its [frozen manifest](recall-diagnostic/manifest-e2-english-classics.jsonl).
 
 Measured 2026-12-13. This is a diagnostic alongside the
-[E1](ext-e1-gpt-6.2-sol.md) and [E2](ext-e2-gpt-6.2-sol.md) OCR results,
+[E1](recall-diagnostic/ext-e1-gpt-6.2-sol.md) and [E2](recall-diagnostic/ext-e2-gpt-6.2-sol.md) historical OCR results,
 outside the headline OCR ranking. It adapts the separate memorisation
 controls described in the [external benchmark survey](../external-benchmark-survey.md#editio-bench-v21--scholarly-editing).
 

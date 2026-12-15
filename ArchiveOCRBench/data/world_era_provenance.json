@@ -148,19 +148,12 @@
       "precision": "provenance",
       "basis": "Internet Archive and EEBO-TCP; 40 pages from four trade pamphlets and a municipal broadside printed in London between 1651 and 1698"
     },
-    "E2a": {
-      "lon": -0.1276,
-      "lat": 51.5074,
-      "place": "London, Britain",
-      "precision": "provenance",
-      "basis": "The 20 Shelley pages come from the London first edition of Frankenstein (1818); coordinates mark the publication city."
-    },
-    "E2b": {
-      "lon": -71.0589,
-      "lat": 42.3601,
-      "place": "Boston, United States",
-      "precision": "provenance",
-      "basis": "The 20 Wollstonecraft pages come from the Boston Thomas and Andrews edition of A Vindication of the Rights of Woman (1792); coordinates mark the publication city."
+    "E2": {
+      "lon": -75.1652,
+      "lat": 39.9526,
+      "place": "United States (regional anchor at Philadelphia)",
+      "precision": "regional_anchor",
+      "basis": "Library of Congress Printed Ephemera catalogue and imprint dates. The draw covers several American cities and the pin marks Philadelphia, one of the printing centers."
     },
     "E3": {
       "lon": -95.0,

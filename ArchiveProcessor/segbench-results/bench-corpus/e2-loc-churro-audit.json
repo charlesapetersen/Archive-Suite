@@ -1,0 +1,32 @@
+{
+  "dataset": "stanford-oval/churro-dataset",
+  "revision": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "replacement_selection_sha256": "6128480672845fe174c957eeec02adc09390ed0663ae6be76fdb4ccc6c7af1ec",
+  "reference_method": "NFKC, casefold, ASCII alphanumeric tokens, distinct exact eight-token sequences",
+  "source_inventory": {
+    "shards": 107,
+    "records": 99491,
+    "datasets": 155,
+    "matches": []
+  },
+  "english_primary_text": {
+    "splits": {
+      "dev": 60,
+      "test": 60,
+      "train": 5823
+    },
+    "candidates": []
+  },
+  "held_out_english_print_images": {
+    "splits": {
+      "dev": 30,
+      "test": 30
+    },
+    "comparisons": 2400,
+    "candidates": []
+  },
+  "within_e2_images": {
+    "comparisons": 780,
+    "candidates": []
+  }
+}

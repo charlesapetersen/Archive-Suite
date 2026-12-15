@@ -59,13 +59,14 @@ class WorldEraProvenance(unittest.TestCase):
 
     def test_composite_strata_are_split_into_audited_loci(self):
         expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26,
-                    "E2a": 20, "E2b": 20, "E4a": 20, "E4b": 20}
+                    "E4a": 20, "E4b": 20}
         items = {row["id"]: row for row in self.world_era["items"]}
         self.assertEqual({sid: items[sid]["pages"] for sid in expected}, expected)
         self.assertNotIn("L2", items)
         self.assertNotIn("L3", items)
         self.assertNotIn("L5", items)
-        self.assertNotIn("E2", items)
+        self.assertNotIn("E2a", items)
+        self.assertNotIn("E2b", items)
         self.assertNotIn("E4", items)
         self.assertNotIn("L3b", items)
         self.assertNotIn("L5c", items)

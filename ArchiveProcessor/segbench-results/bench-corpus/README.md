@@ -161,26 +161,29 @@ records the checksums for those 40 pages. The [historical result](recall-diagnos
 and [recall probe](ext-e1-e2-memorisation-probe.md) retain the original E1
 records.
 
-### E2 · English letterpress books, 1792 and 1818
+### E2 · English letterpress ephemera, 1790–1820
 
-E2 has 20 pages each from Wollstonecraft's *A Vindication of the Rights of Woman* (Boston, 1792) and
-Shelley's *Frankenstein* (London, 1818, first edition, volume 1). The 1280-pixel-wide full-page JPEGs are
-the Wikisource facsimiles. Commons marks the scans as public domain. The validated transcriptions
-credit English Wikisource contributors under CC BY-SA 4.0. Each manifest row links to its exact
-transcription revision and corresponding facsimile. [E2 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-english-letterpress-freeze--2026-12-13).
+E2 contains one full image each from 40 distinct American broadsides and
+other single-sheet prints. The Library of Congress supplies the facsimiles
+and matching American Memory transcriptions. The reference retains printed
+headings, imprints and table cells. It uses ordinary s for long s and omits
+handwriting and library marks. [Freeze and rights record](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-letterpress-ephemera-replacement--2026-12-14) ·
+[Pinned CHURRO-DS audit](e2-loc-churro-audit.json) · [Measurement card](ext-e2-gpt-6.2-sol.md).
 
-The JPEGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E2/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. Source HTML and JPEGs, licence and source records, and audit
-receipts are under `bench-corpus/extension-v1/sources/E2/` in the same cache. To reconstruct the source
-cache, save each E2 row's `item_url` as `<page_id>.html` and its page-pane JPEG as `<page_id>.jpg`.
-With Beautiful Soup 4 available, rebuild the reference text and draw locally.
+The reconstruction downloads the original JPEG and item XML from the URLs
+in the active manifest. It validates their hashes and the derived UTF-8
+reference hashes and writes the pairs into the scratch stage.
 
 ```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e2_wikisource_books.py "$e2_inputs" "$e2_derived"
+python3 ArchiveProcessor/scripts/segbench/corpus/e2_loc_letterpress.py \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$e2_stage"
 ```
 
-Combine the E2 draw with the other frozen draw rows before running `sample.py keep-extension` to
-verify the reconstructed assets against the manifest hashes.
+The 1792 Wollstonecraft and 1818 Shelley pages are preserved in the
+[diagnostic manifest](recall-diagnostic/manifest-e2-english-classics.jsonl).
+For the retired draw's source cache and reconstruction, follow its
+[original freeze](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-english-letterpress-freeze--2026-12-13)
+and [measurement card](recall-diagnostic/ext-e2-gpt-6.2-sol.md).
 
 ### E3 · Degraded English typescripts, 1934–1979
 

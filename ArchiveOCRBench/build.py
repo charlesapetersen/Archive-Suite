@@ -171,12 +171,12 @@ PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
 # the global breadth study; their page totals are audited against the two manifests.
 WORLD_ERA_SPLIT_PARENTS = {
     "L2a": "L2", "L2b": "L2", "L3a": "L3",
-    "L5a": "L5", "L5b": "L5", "E2a": "E2", "E2b": "E2",
+    "L5a": "L5", "L5b": "L5",
     "E4a": "E4", "E4b": "E4",
 }
 WORLD_ERA_SPLIT_PAGES = {
     "L2a": 60, "L2b": 20, "L3a": 78,
-    "L5a": 51, "L5b": 26, "E2a": 20, "E2b": 20,
+    "L5a": 51, "L5b": 26,
     "E4a": 20, "E4b": 20,
 }
 
@@ -2128,15 +2128,12 @@ def world_era_split_id(row):
     """Map a public manifest row to the map stratum that displays it."""
     parent = row.get("stratum")
     source = row.get("source")
-    collection = row.get("collection") or ""
     if parent == "L2":
         return "L2a" if source == "btp" else "L2b" if source == "bentham" else None
     if parent == "L3":
         return "L3a" if source == "btp" else None
     if parent == "L5":
         return {"castilian": "L5a", "iforal": "L5b"}.get(source)
-    if parent == "E2":
-        return "E2a" if "Shelley" in collection else "E2b" if "Wollstonecraft" in collection else None
     if parent == "E4":
         return "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
     return parent
@@ -2332,8 +2329,7 @@ def build_world_era(built: dict) -> dict:
         "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
         "E1": ("west_europe_americas", "1500_1750", "1651–1698", "Latin", "English", "Early Modern letterpress (long s)", "extension", "Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s. The 1623 First Folio now has a separate recall diagnostic."),
-        "E2a": ("west_europe_americas", "1750_1900", "1818", "Latin", "English", "English print", "extension", "Shelley, London 1818; score inherited from parent stratum E2 unless an exact page-level route is available."),
-        "E2b": ("west_europe_americas", "1750_1900", "1792", "Latin", "English", "English print", "extension", "Wollstonecraft, Boston 1792; score inherited from parent stratum E2 unless an exact page-level route is available."),
+        "E2": ("west_europe_americas", "1750_1900", "1790–1820", "Latin", "English", "English letterpress ephemera", "extension", "Forty American trade notices, public circulars and other local and legislative prints from the Library of Congress. The reference uses ordinary s for long s."),
         "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
         "E4a": ("west_europe_americas", "1750_1900", "1789 / 1904", "Latin", "French", "French print", "extension", "Paris pages from 1789 and 1904; score inherited from parent stratum E4 unless an exact page-level route is available."),
         "E4b": ("west_europe_americas", "1750_1900", "1881", "Latin", "Italian", "Italian print", "extension", "Vigoni, Milan 1881; score inherited from parent stratum E4 unless an exact page-level route is available."),
@@ -2487,7 +2483,6 @@ def build_world_era(built: dict) -> dict:
                 if not manifest_row:
                     continue
                 source = manifest_row.get("source")
-                collection = manifest_row.get("collection", "")
                 split_id = None
                 if parent == "L2":
                     split_id = "L2a" if source == "btp" else "L2b" if source == "bentham" else None
@@ -2495,8 +2490,6 @@ def build_world_era(built: dict) -> dict:
                     split_id = "L3a" if source == "btp" else None
                 elif parent == "L5":
                     split_id = {"castilian": "L5a", "iforal": "L5b"}.get(source)
-                elif parent == "E2":
-                    split_id = "E2a" if "Shelley" in collection else "E2b" if "Wollstonecraft" in collection else None
                 elif parent == "E4":
                     split_id = "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
                 try:
@@ -2544,7 +2537,7 @@ def build_world_era(built: dict) -> dict:
         "N5": ["CN", "TW"],
         "N6": ["IN", "NP"],
         "E1": ["GB"],
-        "E2a": ["GB"], "E2b": ["US"],
+        "E2": ["US"],
         "E3": ["US"],
         "E4a": ["FR"], "E4b": ["IT"],
         "E5": ["DE", "AT", "CH"],
@@ -2642,7 +2635,7 @@ def build_world_era(built: dict) -> dict:
         "L5a": "handwriting", "L5b": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
         "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
         "N5": "print", "N6": "print",
-        "E1": "print", "E2a": "print", "E2b": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
+        "E1": "print", "E2": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
         "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper", "E17": "print",
         "L10": "print", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",

@@ -35,6 +35,19 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
+E2_PROMPT = """This is one full page of historical English letterpress. Transcribe the printed
+text in reading order, including headings, notices, list entries, printed signatures,
+and the imprint. Read each newspaper column from top to bottom before moving to the next.
+For a table, transcribe all printed cells from left to right, completing each row in order.
+Preserve spelling and punctuation. Write the historical long s as ordinary s.
+Join words hyphenated only by a line break. Omit later handwriting, library markings,
+and scan targets. Use [illegible] for unreadable text. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: <yes if the page contains a table, otherwise no>
+TEXT:
+<the transcription>"""
 L17_PROMPT = """This is a page from a historical isiXhosa newspaper. Read the text in the newspaper
 columns from left to right, completing each column from top to bottom before moving to the next.
 Include headlines, notices, and advertisements in the columns, and insert a blank line between columns.
@@ -334,13 +347,14 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
-PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
+PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
 SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
+            'E2': 'English letterpress notices and reports prompt, low effort',
             'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
@@ -462,6 +476,9 @@ def report(rows, stratum, cache):
         joined = ''.join(text.split())
         page = row['page_id']
         reference = truth.read_text()
+        if stratum == 'E2':
+            # American Memory transcribes long s as ordinary s.
+            reference, text = (value.replace('ſ', 's') for value in (reference, text))
         metrics = score.score(reference, text, 'extension-v1')
         if stratum == 'N14':
             # Ethiopic word separators can replace whitespace, and a written line can split a word.

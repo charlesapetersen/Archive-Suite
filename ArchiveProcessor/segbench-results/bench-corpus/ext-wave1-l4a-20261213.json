@@ -43,6 +43,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "LightOnOCR-3 4B (Colab L4)",
       "setting": "Whole page, image only, greedy",
       "pages": 40,
@@ -126,6 +127,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "OvisOCR3 (Colab L4)",
       "setting": "Whole page, native plain OCR prompt, greedy",
       "pages": 40,
@@ -192,6 +194,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "GLM-OCR (Colab L4)",
       "setting": "Whole page, Text Recognition:, greedy, 1/40 cached",
       "pages": 40,
@@ -264,6 +267,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "PaddleOCR-VL 1.5 (Colab L4)",
       "setting": "Whole page, OCR:, greedy, 1/40 cached",
       "pages": 40,
@@ -336,6 +340,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "CHURRO-3B (Colab L4)",
       "setting": "Whole page, XML transcription, greedy, 1/40 cached",
       "pages": 40,
@@ -408,6 +413,7 @@
     },
     {
       "stratum": "E2",
+      "eligibility": "recall-diagnostic",
       "reader": "Qwen3.5-9B FP8 (Colab L4)",
       "setting": "Whole page, panel OCR prompt, greedy, 1/40 cached",
       "pages": 40,
