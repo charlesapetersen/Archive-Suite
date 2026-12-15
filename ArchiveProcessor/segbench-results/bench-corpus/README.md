@@ -82,13 +82,15 @@ continue to use their original samples.
 For each new stratum, keep the image and UTF-8 transcription in the bench cache and record the licence
 for both. For open-license datasets borrowed from external benchmarks, use the published image–reference
 pairs and document their transcription conventions and known training use. Verify the SHA-256 hashes of
-both cached files. The extension freeze checks exact image hashes against the 895 and the other extension
-rows. For additional overlap checks, `churro_overlap.py` provides exact-byte, exact-pixel and perceptual
+both cached files. Each work or edition belongs to one stratum and map location. The extension validator
+checks source identities, edition URLs, source PDF hashes and exact image and reference hashes against the
+baseline and the rest of the extension. For additional overlap checks, `churro_overlap.py` provides exact-byte, exact-pixel and perceptual
 comparisons for the CHURRO-DS images it can access.
 
 Supply a JSONL draw with the existing `sample.py` metadata (`source`, `collection`, `page_id`, `stratum`,
 `item_url`, `licence`, `convention`, `contamination`, `publish_image`, `script`, `era`, `kind`, `over_cap`),
-plus `language` and the local `image` and `truth` paths. Use a language name, an ISO 15924 script code and a
+plus `language` and the local `image` and `truth` paths. Supply `work_url` or `edition_url` for a bibliographic
+record when the item URL identifies only a single page. Use a language name, an ISO 15924 script code and a
 plain-language period and document type. Include the earlier frozen draw rows when extending the manifest.
 The `publish_image` input records whether the licence permits image publication. The bench manifest always
 sets its own publication flag to false. The freeze calculates checksums from the input files and preserves
@@ -1713,50 +1715,6 @@ environment. The benchmark publishes provenance, hashes and scores.
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l14-hawaiian-print-freeze--2026-12-14) ·
 [Measurement card](ext-l14-gpt-6.2-sol.md).
 
-### L11 — Swahili print from Zanzibar (1870)
-
-Forty Swahili leaves from the first edition of *Swahili Tales, as Told
-by Natives of Zanzibar*, collected and translated by Edward Steere
-(Bell & Daldy, London, 1870). The material is the work of Zanzibari
-storytellers. The World/Eras pin marks that origin. The publisher was
-in London. The selected leaves include prose, inset verse and riddles.
-The English translation occupies separate leaves.
-[Scanned edition](https://archive.org/details/swahilitalesasto00stee) ·
-[National Library of Scotland PDF](https://deriv.nls.uk/dcn23/8212/82127602.23.pdf) ·
-[Wikisource page index](https://wikisource.org/wiki/Index:Swahili_tales.djvu) ·
-[Zanzibar coordinates](https://www.geonames.org/148730/zanzibar.html).
-
-The 1870 edition is in the public domain. The reference uses 39
-proofread Wikisource pages and one validated page, attributed to the
-contributors at the exact revision URLs in the manifest under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-The benchmark publishes provenance, hashes and scores. Scans,
-transcriptions and model replies stay out of the repository.
-
-For reconstruction, read the 40 `reference_revision` values in the
-L11 manifest rows. Fetch them as pipe-separated `revids` in one
-[Wikisource API query](https://wikisource.org/w/api.php?action=help&modules=query%2Brevisions)
-with `action=query`, `prop=revisions`, `rvprop=ids|content`,
-`rvslots=main`, `format=json` and `formatversion=2`. Save that
-response as `revisions.json`. Save the pinned NLS scan as
-`swahili-tales.pdf`. Run the freezer with Poppler
-`pdftoppm` 26.07.0 and Pillow available.
-
-```sh
-python3 ArchiveProcessor/scripts/segbench/corpus/l11_swahili_tales.py \
-  swahili-tales.pdf revisions.json /tmp/w52-wave5a-africa2-stage
-```
-
-The freezer uses PDF leaf `printed_page + 20` and renders the full
-leaf to a portrait PNG with a 1,800-pixel long side. It omits running
-heads and folios from the reference, keeps visible fragments of
-words split across pages, and uses the published spelling and
-punctuation. Match all generated image and truth hashes to
-`manifest-ext-v1.jsonl` before scoring. The frozen pages and receipts
-can be used by the same
-[subscription runner](../../scripts/segbench/corpus/n7_sol.py) for
-offline reproduction of the score.
-
 ### L27 — Swedish-language essays from Helsinki (1923)
 
 Forty full pages from Carl David Marcus’s *Nordiska essayer*
@@ -1930,9 +1888,8 @@ JSONL inventory. Compare its image and reference hashes to the
 Forty Swahili leaves of *Swahili Tales, as Told by Natives of Zanzibar*,
 published by Bell & Daldy in London in 1870. Zanzibari storytellers
 supplied the tales, which Edward Steere collected and translated. The
-World/Eras pin marks the London imprint on the title page. The 40 leaves
-are distinct from the L11 Zanzibar draw from the same edition. The
-facing English translations occupy their own leaves.
+World/Eras pin marks the London imprint on the title page. The facing
+English translations occupy their own leaves.
 [Imprint](https://en.wikisource.org/wiki/Page:Swahili_tales.djvu/7) ·
 [National Library of Scotland PDF](https://deriv.nls.uk/dcn23/8212/82127602.23.pdf) ·
 [Wikisource page index](https://wikisource.org/wiki/Index:Swahili_tales.djvu).
@@ -1940,14 +1897,17 @@ facing English translations occupy their own leaves.
 The edition is public domain. All 40 references are proofread Wikisource
 pages under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 with contributor attribution via the revision histories linked from the
-manifest. Use the E17 revision IDs and the API procedure under [L11](#l11--swahili-print-from-zanzibar-1870).
-The NLS leaf number is the printed page number plus 20. Reconstruct with
-Poppler 26.07.0 and Pillow, then compare the image and transcription
-hashes against the E17 manifest rows.
+manifest. Fetch the 40 E17 `reference_revision` values as pipe-separated
+`revids` in a [Wikisource API query](https://wikisource.org/w/api.php?action=help&modules=query%2Brevisions)
+with `action=query`, `prop=revisions`, `rvprop=ids|content`, `rvslots=main`,
+`format=json` and `formatversion=2`. Save the response as `revisions.json`
+and the pinned NLS scan as `swahili-tales.pdf`. The NLS leaf number is
+the printed page number plus 20. Reconstruct with Poppler 26.07.0 and
+Pillow and compare the image and transcription hashes against E17.
 
 ```sh
-python3 ArchiveProcessor/scripts/segbench/corpus/l11_swahili_tales.py \
-  swahili-tales.pdf revisions.json /tmp/w52-eu-non-eu-1-stage --stratum E17
+python3 ArchiveProcessor/scripts/segbench/corpus/e17_swahili_tales.py \
+  swahili-tales.pdf revisions.json /tmp/w52-eu-non-eu-1-stage
 ```
 
 Coverage includes prose, inset verse and riddles. References retain the

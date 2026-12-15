@@ -280,6 +280,8 @@ def cmd_freeze_extension(draw_path):
         row.update(image_sha256=C.sha256(image), truth_sha256=hashlib.sha256(truth).hexdigest(), truth_chars=len(text))
     dest = RESULTS / E.NAME
     frozen = manifest_rows(rows, [*MANIFEST_FIELDS, 'language'])
+    for row, source in zip(frozen, rows, strict=True):
+        row.update({field: source[field] for field in E.OPTIONAL_PROVENANCE if field in source})
     frozen.sort(key=lambda r: (r['stratum'], r['source'], r['page_id']))
     freeze_rows(dest, E.validate(frozen, C.read_jsonl(RESULTS / 'manifest.jsonl')))
     print(f'{len(frozen)} pages frozen in {dest}')

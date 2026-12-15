@@ -81,7 +81,7 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-L11_PROMPT = """This is a full printed page from a historical Swahili book.
+E17_PROMPT = """This is a full printed page from a historical Swahili book.
 Transcribe the Swahili body in printed order, including section headings, inset verse and riddles.
 Keep the printed spelling, case and punctuation, and retain visible fragments of words split across pages.
 Omit running heads, folio numbers and digitization marks.
@@ -332,7 +332,7 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
-PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': L11_PROMPT, 'L11': L11_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
+PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L22': L22_PROMPT, 'L27': L27_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
@@ -340,7 +340,6 @@ PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': L11_PROMPT, 'L11': L11_P
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
 SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
-            'L11': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
             'L14': 'Historical Hawaiian body text prompt, low effort',
             'L16': 'Nahuatl column prompt, low effort',
@@ -501,7 +500,7 @@ if __name__ == '__main__':
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
                         choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16', 'E17',
-                                 'L10', 'L11', 'L13', 'L14', 'L15', 'L16', 'L17', 'L19', 'L21', 'L22', 'L27',
+                                 'L10', 'L13', 'L14', 'L15', 'L16', 'L17', 'L19', 'L21', 'L22', 'L27',
                                  'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
                                  'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
                                  'N35', 'N36', 'N37', 'N38', 'N39', 'N40', 'N45'),

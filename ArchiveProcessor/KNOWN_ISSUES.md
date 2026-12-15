@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — One Swahili edition appeared under two places in ArchiveOCRBench
+
+- The two draws used different leaves from Bell & Daldy’s 1870 edition of *Swahili Tales*. The corpus and map now carry E17 in London, the city of publication. A manifest check rejects shared sources and page hashes across placements. (accepted: fixed by W52.bench-lang-script-expand-20261214-swahili-dedupe)
+
 ## FIXED (2026-12-14) — Quick Start reader advice and writing choices
 
 - Higher Accuracy describes local models and lists the actual downloads after selection. The vertical-text warning names the alternatives and disappears on a reader switch. Quick Start and the Advisor share searchable language and script choices with custom names. (accepted: fixed by W50.beta2-proc-wizard-copy-and-global-picker)

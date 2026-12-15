@@ -2,19 +2,56 @@
 from collections import Counter
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 import common as C
 
 NAME = 'manifest-ext-v1.jsonl'
 AXES = ('stratum', 'language', 'script', 'era', 'kind')
+SOURCE_URLS = ('item_url', 'work_url', 'edition_url')
+LOCATIONS = ('publication_city', 'publication_country')
+OPTIONAL_PROVENANCE = (*SOURCE_URLS[1:], 'source_pdf_sha256', *LOCATIONS)
 
 
 def kept_root():
     return C.CACHE / 'extension-v1' / 'kept'
 
 
+def source_identities(row):
+    if row.get('collection'):
+        yield 'source work', (row['source'], row['collection'].casefold())
+    for field in SOURCE_URLS:
+        if url := row.get(field):
+            parts = urlsplit(url)
+            host = parts.netloc.lower().removeprefix('www.')
+            path = parts.path.rstrip('/')
+            query = parts.query
+            if host == 'archive.org' and (edition := re.match(r'^/details/[^/]+', path)):
+                path, query = edition[0], ''
+            yield 'edition URL', (host, path, query)
+    for field, label in (('source_pdf_sha256', 'source PDF SHA-256'),
+                         ('image_sha256', 'image SHA-256'), ('truth_sha256', 'truth SHA-256')):
+        if digest := row.get(field):
+            yield label, digest
+
+
+def validate_source_placements(rows, baseline):
+    placements = {}
+    for row in (*baseline, *rows):
+        stratum = row['stratum']
+        for identity in source_identities(row):
+            label = identity[0]
+            existing_stratum, places = placements.setdefault(identity, (stratum, {}))
+            if existing_stratum != stratum:
+                raise ValueError(f"{row['source']}:{row['page_id']}: duplicate {label} across {existing_stratum} and {stratum}")
+            for field in LOCATIONS:
+                if place := row.get(field):
+                    if places.setdefault(field, place.strip().casefold()) != place.strip().casefold():
+                        raise ValueError(f"{row['source']}:{row['page_id']}: conflicting {field} for {label} in {stratum}")
+
+
 def validate(rows, baseline):
-    """Reject baseline overlap and repeated page IDs or image bytes before admitting pages."""
+    """Reject overlapping sources, repeated page IDs and misplaced inputs."""
     base_strata = {r['stratum'] for r in baseline}
     seen_pages = {f"{r['source']}:{r['page_id']}" for r in baseline}
     seen_images = {r['image_sha256'] for r in baseline}
@@ -45,6 +82,7 @@ def validate(rows, baseline):
         seen_pages.add(label)
         seen_jobs.add(job)
         seen_images.add(image)
+    validate_source_placements(rows, baseline)
     return rows
 
 

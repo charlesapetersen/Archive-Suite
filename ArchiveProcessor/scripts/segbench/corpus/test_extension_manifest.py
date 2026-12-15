@@ -49,12 +49,16 @@ class ExtensionTests(unittest.TestCase):
             baseline_paths.append(path)
         before = [p.read_bytes() for p in baseline_paths]
 
+        edition = 'https://example.org/book'
+        C.write_jsonl(self.draw, [self.row | {'edition_url': edition, 'publication_city': 'London'}])
         S.cmd_freeze_extension(self.draw)
         (row,) = E.read(self.extension, C.read_jsonl(self.baseline))
         self.assertEqual(E.coverage([row]), [{key: self.row[key] for key in E.AXES} | {'pages': 1}])
         self.assertFalse(row['publish_image'])
         self.assertNotIn('truth', row)
         self.assertNotIn('image', row)
+        self.assertEqual(row['edition_url'], edition)
+        self.assertEqual(row['publication_city'], 'London')
         S.cmd_keep_extension(self.draw)
         S.cmd_keep_extension(self.draw)
         (kept,) = R.frozen()
@@ -107,6 +111,41 @@ class ExtensionTests(unittest.TestCase):
             S.cmd_keep_extension(self.draw)
         self.assertFalse((E.kept_root() / 'index.jsonl').exists())
         self.assertEqual(self.extension.read_bytes(), before)
+
+    def test_rejects_shared_sources_and_page_hashes_across_strata(self):
+        first = dict(self.row, publish_image=False, image_sha256='b' * 64, truth_sha256='c' * 64)
+        second = dict(first, source='other-scan', collection='Other catalogue title', stratum='E2',
+                      item_url='https://example.org/page/2', image_sha256='d' * 64, truth_sha256='e' * 64)
+        cases = (
+            ({'item_url': 'https://archive.org/details/book/page/n6'},
+             {'item_url': 'https://archive.org/details/book/page/n8'}, 'edition URL'),
+            ({'work_url': 'https://example.org/book#p6'},
+             {'edition_url': 'https://example.org/book#p8'}, 'edition URL'),
+            ({}, {'source': first['source'], 'page_id': '2', 'collection': first['collection']}, 'source work'),
+            ({'source_pdf_sha256': 'f' * 64}, {'source_pdf_sha256': 'f' * 64}, 'source PDF SHA-256'),
+            ({}, {'image_sha256': first['image_sha256']}, 'image SHA-256'),
+            ({}, {'truth_sha256': first['truth_sha256']}, 'truth SHA-256'),
+        )
+        for first_fields, second_fields, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic):
+                rows = [first | first_fields, second | second_fields]
+                with self.assertRaisesRegex(ValueError, diagnostic):
+                    E.validate(rows, [])
+                with self.assertRaisesRegex(ValueError, diagnostic):
+                    E.validate(rows[1:], rows[:1])
+
+    def test_shared_edition_allows_distinct_leaves_at_one_location(self):
+        first = dict(self.row, publish_image=False, image_sha256='b' * 64, truth_sha256='c' * 64,
+                     edition_url='https://example.org/book', publication_city='London')
+        second = dict(first, page_id='2', item_url='https://example.org/page/2', image_sha256='d' * 64)
+        self.assertEqual(E.validate([first, second], []), [first, second])
+        with self.assertRaisesRegex(ValueError, 'publication_city'):
+            E.validate([first, second | {'publication_city': 'Zanzibar'}], [])
+
+
+class PublishedManifestTests(unittest.TestCase):
+    def test_checked_in_extension_has_unique_source_placements(self):
+        self.assertTrue(E.read(S.RESULTS / E.NAME, C.read_jsonl(S.RESULTS / 'manifest.jsonl')))
 
 
 if __name__ == '__main__':

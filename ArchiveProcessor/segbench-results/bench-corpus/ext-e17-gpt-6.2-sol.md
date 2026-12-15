@@ -17,8 +17,8 @@ page-resampling interval of **99.55%–99.78%**. Mean word F1 was
   Daldy edition of *Swahili Tales*, with a London imprint and tales
   supplied by Zanzibari storytellers. The printed folios and a text
   alignment check confirmed the page pairings. All 80 image and
-  reference hashes matched on reconstruction. The leaves are distinct
-  from those used for the Zanzibar stratum of the same edition.
+  reference hashes matched on reconstruction. This is the benchmark’s
+  sole draw from the 1870 edition.
   [Title-page imprint](https://en.wikisource.org/wiki/Page:Swahili_tales.djvu/7).
 - **Comparison.** One completed subscription read per leaf at low
   effort. The extension scorer averaged NES and word F1 by page. Two

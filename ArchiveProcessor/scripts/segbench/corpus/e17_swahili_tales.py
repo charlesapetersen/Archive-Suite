@@ -54,7 +54,7 @@ def proofread_body(wikitext):
     return ' '.join(body.split()), int(header[1])
 
 
-def freeze(pdf, references, stage, stratum='L11'):
+def freeze(pdf, references, stage):
     with pdf.open('rb') as stream:
         if file_digest(stream, 'sha256').hexdigest() != PDF_SHA:
             raise ValueError('NLS scan differs from the pinned PDF.')
@@ -94,18 +94,17 @@ def freeze(pdf, references, stage, stratum='L11'):
         truth = (body + '\n').encode('utf-8')
         stem.with_suffix('.txt').write_bytes(truth)
         row = dict(
-            stratum=stratum, source=SOURCE, page_id=page_id, printed_page=page, source_page=leaf,
+            stratum='E17', source=SOURCE, page_id=page_id, printed_page=page, source_page=leaf,
             source_pdf_sha256=PDF_SHA, reference_revision=revision, reference_quality=quality,
             collection='Swahili Tales, as Told by Natives of Zanzibar (Edward Steere, 1870)',
             language='Swahili', script='Latn', era='19th century (1870)', kind='Printed book',
             item_url=f'{ITEM}/page/n{leaf - 1}', image_url=f'{PDF}#page={leaf}', reference_url=f'{WIKI}{revision}',
             licence='Public-domain 1870 edition, Internet Archive scan mirrored by the National Library of '
                     'Scotland. Wikisource contributor transcription under CC BY-SA 4.0.',
-            convention=CONVENTION, contamination=f'Public historical edition. See the {stratum} pinned CHURRO-DS audit.',
+            convention=CONVENTION, contamination='Public historical edition. See the E17 pinned CHURRO-DS audit.',
+            publication_city='London', publication_country='GB', publication_imprint_url=LONDON_IMPRINT,
             publish_image=False, licence_permits_images=True, width=width, height=height,
             image_sha256=sha256(image).hexdigest(), truth_sha256=sha256(truth).hexdigest(), truth_chars=len(body))
-        if stratum == 'E17':
-            row.update(publication_city='London', publication_country='GB', publication_imprint_url=LONDON_IMPRINT)
         rows.append(row)
     (stage / 'source-pairs.jsonl').write_text(''.join(
         json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in rows), encoding='utf-8')
@@ -116,6 +115,5 @@ if __name__ == '__main__':
     parser.add_argument('pdf', type=Path)
     parser.add_argument('references', type=Path, help='MediaWiki query response containing pinned page revisions.')
     parser.add_argument('stage', type=Path)
-    parser.add_argument('--stratum', choices=('L11', 'E17'), default='L11')
     args = parser.parse_args()
-    freeze(args.pdf, args.references, args.stage, args.stratum)
+    freeze(args.pdf, args.references, args.stage)
