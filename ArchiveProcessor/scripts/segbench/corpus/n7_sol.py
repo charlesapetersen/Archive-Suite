@@ -347,9 +347,25 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
+N12_PROMPT = """Transcribe this historical Vietnamese Quốc ngữ print page in reading order.
+Read the body columns from left to right and top to bottom within each column.
+Include printed chapter labels and headings. Omit page numbers, running rules,
+illustrations, their captions and digitization marks. Preserve original spelling,
+punctuation and diacritics.
+Join words broken by line wrapping on this page while preserving printed compound
+hyphens and fragments at page edges. Use [illegible] for unreadable words.
+Do not translate, modernise, or summarize. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
+
 PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
-           'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
+           'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
+           'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
@@ -363,6 +379,7 @@ SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
             'L19': 'Handwritten diary overtext prompt, low effort',
             'L21': 'Australian handwritten letterbook prompt, low effort',
+            'N12': 'Historical Vietnamese survey column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort',
             'N26': 'Sahidic Coptic body columns prompt, low effort',

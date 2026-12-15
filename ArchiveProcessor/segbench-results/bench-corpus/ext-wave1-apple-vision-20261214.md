@@ -1,5 +1,11 @@
 # Apple Vision (macOS 27.2.1) across 19 frozen extension strata (760 pages)
 
+The N12 rows below are historical measurements on the two retired novel
+editions. The active Vietnamese survey has its own [measurement
+card](ext-n12-gpt-6.2-sol.md). The [frozen novel
+manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
+preserves the original input IDs and digests.
+
 The First Folio measurements in this report now belong to the
 [recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md). Active E1 uses
 the [replacement draw](ext-e1-gpt-6.2-sol.md). The original E2

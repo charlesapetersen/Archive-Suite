@@ -1,5 +1,11 @@
 # Gemini 4 Hydrogen Low on the frozen Wave 4 extension
 
+The N12 rows below are historical measurements on the two retired novel
+editions. The active Vietnamese survey has its own [measurement
+card](ext-n12-gpt-6.2-sol.md). The [frozen novel
+manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
+preserves the original input IDs and digests.
+
 December 14, 2026 PT · W52.bench-lang-script-expand-20261214-wave4-hydrogen
 
 Gemini 4 Hydrogen Low scored all **160** frozen scans, with parseable text on **160/160**. The Antigravity subscription run used $0 API spend, 0 Colab compute units and no Mac-heavy lock.
@@ -15,7 +21,7 @@ Higher normalized edit similarity (NES) and word F1 indicate better agreement wi
 
 ## Matched comparisons
 
-The GPT-6.2 Sol comparison uses the same 40 scans in each row. Positive NES differences favor Hydrogen. The paired intervals resample the same pages for both readers.
+The GPT-6.2 Sol comparison uses the same 40 scans in each row, including the retired novels for N12. Positive NES differences favor Hydrogen. The paired intervals resample the same pages for both readers.
 
 | Stratum | Sol strict NES | Sol word F1 | Sol CER | Hydrogen minus Sol NES (pp) | 95% paired interval (pp) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -30,7 +36,7 @@ Within N9, Hydrogen averaged 49.98% NES and 90.55% word F1 on the ten geography 
 
 ## Measurement card
 
-- **Selection and truth.** The four requested strata contribute all 40 of their frozen full-size scans. We checked each scan and reference against the manifest before collection and again before scoring. The references come from pinned, proofread Wikisource transcriptions. N9 spans four Korean books from c. 1897–1923, including ten two-page woodblock spreads. N10 pairs two Urdu editions from around 1900. N11 pairs Bengali verse and short stories from 1887 and 1894. N12 pairs two Vietnamese novels from 1925 and 1930. [Frozen manifest](manifest-ext-v1.jsonl) · [N9 truth](ext-n9-gpt-6.2-sol.md#measurement-card) · [N10 truth](ext-n10-gpt-6.2-sol.md#measurement-card) · [N11 truth](ext-n11-gpt-6.2-sol.md#measurement-card) · [N12 truth](ext-n12-gpt-6.2-sol.md#measurement-card).
+- **Selection and truth.** The four requested strata contribute all 40 of their frozen full-size scans. We checked each scan and reference against the manifest before collection and again before scoring. The references come from pinned, proofread Wikisource transcriptions. N9 spans four Korean books from c. 1897–1923, including ten two-page woodblock spreads. N10 pairs two Urdu editions from around 1900. N11 pairs Bengali verse and short stories from 1887 and 1894. N12 pairs two Vietnamese novels from 1925 and 1930. [Frozen manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) · [N9 truth](ext-n9-gpt-6.2-sol.md#measurement-card) · [N10 truth](ext-n10-gpt-6.2-sol.md#measurement-card) · [N11 truth](ext-n11-gpt-6.2-sol.md#measurement-card) · [Historical N12 truth](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/ext-n12-gpt-6.2-sol.md#measurement-card).
 - **Prompt and parsing.** The signed-in Antigravity CLI reported exact `gemini-4-hydrogen-low` and one image read on every completed page. Each request staged one full scan and used the unchanged `ocr_panel.PROMPT` and the shared `KIND` / `TABLE` / `TEXT` parser from Wave 1. Antigravity uses the subscription CLI’s decoding settings. The matched Sol replies came from the existing low-effort subscription runs with the same panel prompt. [Wave 3 method](ext-wave3-hydrogen-20261213.md#measurement-card) · [Sol harness](../../scripts/segbench/corpus/n7_sol.py).
 - **Scores and noise.** The `extension-v1` normalization keeps historical letter forms for these strata. NES subtracts edits divided by the longer normalized grapheme sequence from one. Word F1 counts overlapping tokens, treating Han characters and precomposed Hangul syllables as individual tokens. CER divides the same grapheme edits by the reference length. Empty or invalid transcriptions score as empty. Page means weight each scan equally. We replayed the four Sol runs and reproduced their published NES, word F1 and coverage, then computed matched CER. The intervals use 10,000 page bootstrap samples with seed 52. Each successful page was read once, so the intervals estimate variation across pages in these editions. [Shared normalization and scorer](../../scripts/segbench/ocr_panel_score.py).
 - **Scope.** N9 references read columns right to left, with the right leaf first on spreads. Word F1 measures overlap regardless of order. All 40 N12 leaves appear in VietAge-OCR, including 34 in its training split and six in its test split. Exposure of either reader to those editions or references during training is unknown.

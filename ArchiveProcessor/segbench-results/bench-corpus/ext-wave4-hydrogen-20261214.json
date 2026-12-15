@@ -69,6 +69,7 @@
     },
     {
       "stratum": "N12",
+      "eligibility": "recall-diagnostic",
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "setting": "Whole scan, panel prompt",
       "pages": 40,

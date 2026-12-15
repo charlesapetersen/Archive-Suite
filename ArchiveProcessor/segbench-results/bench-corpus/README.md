@@ -557,22 +557,40 @@ from that source folder with Python, `mwparserfromhell`, Pillow and Poppler
 flattens the transcription in reading order and writes NFC UTF-8 with a final
 newline. Check both SHA-256 hashes against the manifest before scoring.
 
+### N12 — Vietnamese Quốc ngữ administrative survey, 1924
+
+N12 contains 40 full leaves of Henri Cucherousset's *Xứ Bắc-kỳ ngày nay*,
+translated by Trần Văn Quang (Éditions de l'Éveil économique, Hanoi, 1924).
+The Vietnamese survey covers public health, schools, irrigation, roads and
+waterways, commerce, agriculture, forests, mining and village administration.
+The public-domain facsimile comes from Wikimedia Commons via Sách Cho Mọi
+Người. The National Library of Viet Nam records the edition as M3772(4).
+Vietnamese Wikisource supplies the 40 validated page transcriptions under
+CC BY-SA 4.0. Each row pins the PDF SHA-256, the one-based PDF leaf, its
+Wikisource revision and both frozen asset hashes.
+[Facsimile and rights](https://commons.wikimedia.org/wiki/File:Xu_Bac_ky_ngay_nay.pdf) ·
+[National Library catalogue](https://sach.nlv.gov.vn/sach/cgi-bin/sach?a=d&d=BVcyZDbkm1924) ·
+[Wikisource page index](https://vi.wikisource.org/wiki/Mục_lục:Xu_Bac_ky_ngay_nay.pdf).
+
+[The reconstruction script](../../scripts/segbench/corpus/n12_vietnamese_survey.py)
+downloads the fixed facsimile and retrieves the exact revisions. Run it with
+the extension manifest and a scratch directory, using Python with Pillow
+and `mwparserfromhell` and Poppler 26.07.0. It renders full PNGs at 1,800
+pixels on the longer side and emits NFC UTF-8 references in column order.
+The reference keeps printed headings, spelling, diacritics and fragments
+at the page edges. It omits folios, captions and illustration labels.
+Two independent reconstructions matched all 80 hashes.
+[Measurement card](ext-n12-gpt-6.2-sol.md) ·
+[Pinned dataset audit](n12-tonkin-overlap-audit.json).
+
 ### N12 — Vietnamese Quốc ngữ print, 1925 and 1930
 
-N12 has 20 body leaves each from Hồ Biểu Chánh's *Cay đắng mùi đời*, vol. 1
-(1925), and Tân Dân Tử's *Gia Long tẩu quốc*, vol. 5 (1930). The public-domain
-scans come from the Bibliothèque nationale de France via Wikimedia Commons.
-The Vietnamese Wikisource references are CC BY-SA 4.0. Each `page_id` ends
-in the one-based PDF leaf and each `item_url` pins its proofread revision.
-All 40 source leaves also appear in VietAge-OCR (34 train and six test).
-The manifest records the split for each page.
-[Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n12-vietnamese-quốc-ngữ-print-freeze--2026-12-13).
-
-The 40 full-page PNG and UTF-8 pairs are in `extension-v1/kept/N12/` in the
-bench cache. The source PDFs, pinned revisions, overlap receipts and `stage.py`
-are in `extension-v1/sources/N12/`. From that folder run `python3 stage.py . <output directory>`
-with `mwparserfromhell`, Pillow and Poppler 26.07.0 to rebuild the 1,280-pixel-wide
-scans and NFC UTF-8 references. Check both SHA-256 hashes before scoring.
+Historical record. The two Saigon novel editions contributed 40 leaves
+to the original N12. VietAge-OCR includes 34 of them in training and six
+in test. The novel input IDs, digests and scores remain reproducible
+at the audited revision.
+[Historical manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl) ·
+[Historical Sol card](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/ext-n12-gpt-6.2-sol.md).
 
 ## The reference routes (2026-10-17)
 

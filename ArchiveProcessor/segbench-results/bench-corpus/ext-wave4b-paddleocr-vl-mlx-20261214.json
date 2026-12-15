@@ -32,6 +32,7 @@
     },
     {
       "stratum": "N12",
+      "eligibility": "recall-diagnostic",
       "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
       "setting": "Card prompt OCR:, temperature 0",
       "pages": 40,

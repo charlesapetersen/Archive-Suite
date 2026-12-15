@@ -1,0 +1,181 @@
+{
+  "stratum": "N12",
+  "date": "2026-12-14",
+  "source": "Xứ Bắc-kỳ ngày nay, Éveil économique (Hanoi, 1924)",
+  "source_pdf_sha256": "17ba0880f3dded5e2520a8a5e5bb96347920eeaf49f5a97f74d17446e929d9d9",
+  "replacement_rows_sha256": "54c35752f74409af6a0538360bf5e843c01981d463adea7090255c15d4efebaf",
+  "local": {
+    "baseline_rows": 895,
+    "other_extension_rows": 2200,
+    "retired_novel_rows": 40,
+    "replacement_rows": 40,
+    "benchmark_duplicate_works": 0,
+    "benchmark_duplicate_image_sha256s": 0,
+    "benchmark_duplicate_text_sha256s": 0,
+    "validated_wikisource_revisions": 40,
+    "full_scans_visually_checked": 40,
+    "reconstructed_asset_digests_matched": 80,
+    "within_draw": {
+      "comparisons": 780,
+      "confirmed": 0,
+      "visual_review": {
+        "folios": [
+          23,
+          63
+        ],
+        "dhash64": 6,
+        "dhash256": 90,
+        "interior_correlation": 0.5331,
+        "disposition": "Different folios and text with similar two-column typesetting"
+      }
+    }
+  },
+  "vietage_ocr": {
+    "release": "4e22d5ff4cc0dce8c1128e8106852053f7192083",
+    "shards": 7,
+    "records_by_split": {
+      "test": 680,
+      "train": 5992
+    },
+    "identifier_hits": [],
+    "anchor_characters": 64,
+    "text_records": 6672,
+    "normalized_reference_windows": 45514,
+    "accent_folded_reference_windows": 45514,
+    "exact_window_hits": [],
+    "accent_folded_window_hits": [],
+    "release_tree_sha256": "a01696b427ef7d52fb6a32eaf5034b492867dda58b35d6544c48a41d59c6aa8f",
+    "compared_identifier_fields": [
+      "id",
+      "source",
+      "book",
+      "work",
+      "edition",
+      "other source metadata"
+    ],
+    "known_candidate_titles_in_release": [
+      "Nam Phong Tap Chi 1.pdf",
+      "Nam Phong Tạp Chí 2.pdf"
+    ],
+    "images": {
+      "verified_shard_sha256s": {
+        "test-00000-of-00001.parquet": "7909cfa665a890440eae791900c62f81629d38615fea2192913736b2ce491ea7",
+        "train-00000-of-00006.parquet": "dbc4fa1666f164e6d4ffa25b4aac4e1bccb1a077c9728fb5b62d9df052de4bdc",
+        "train-00001-of-00006.parquet": "a4748bfbf4e2c1bfe39e5c98e0964c1ce52c364e6433aa277c166c1f05960790",
+        "train-00002-of-00006.parquet": "76b11bc75b2c539847feb09fabb34f72bf0f366b512b6908016bb18c10f2efcc",
+        "train-00003-of-00006.parquet": "0d205ebd685b697920f3d24eb6120da67201ae2c01050587af43338c5e839cb0",
+        "train-00004-of-00006.parquet": "1a2cc4957130b2e767f3700fb15fdbf90f950bfb3275646a03d799cd79c6d452",
+        "train-00005-of-00006.parquet": "6927808de76bcdaedc90873ec4629d9e8aedd56a819771f8d12121198579afa2"
+      },
+      "records": 6672,
+      "comparisons": 266880,
+      "candidates": [],
+      "confirmed": 0
+    }
+  },
+  "churro_ds": {
+    "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+    "release_tree_sha256": "d3910db6865a001c20f9e595903796d0fed049f3093c713d95f96a1822fbd09f",
+    "shards": 107,
+    "records_by_split": {
+      "dev": 1170,
+      "test": 1170,
+      "train": 97151
+    },
+    "sources": 155,
+    "identifier_hits": [],
+    "text_records": 99491,
+    "vietnamese_primary_records": 416,
+    "normalized_reference_windows": 45514,
+    "anchor_characters": 64,
+    "exact_window_hits": [],
+    "compared_identifier_fields": [
+      "dataset_id",
+      "example_id",
+      "image.path"
+    ],
+    "development_and_test_images": {
+      "verified_shard_sha256s": {
+        "data/dev-00000-of-00003.parquet": "578204aeb1b4e8b8f9e1fdf4d2f8c5ed89b0072ebbec49b33b9909cd8e8ead81",
+        "data/dev-00001-of-00003.parquet": "a19685d5a33489980ec4c5b895ba623ee058cac570323ebfedf97e31e44e8f8b",
+        "data/dev-00002-of-00003.parquet": "420b1198ec8e124f9eca2c8442300ff16b62a9b364ccd21257d34a0fe04bfb3b",
+        "data/test-00000-of-00003.parquet": "57d0966047e21a83353098bcd0fde38a02d1f0647e8f72ac9938570946765431",
+        "data/test-00001-of-00003.parquet": "843617875d14009f23c311ce19972ed78fb8f1e529ad495a4b54ccfaf608256d",
+        "data/test-00002-of-00003.parquet": "52da0462b3b18fc3b4bcf8b31c0c8018a3e45b08687d49939169c32cd9ef7d6e"
+      },
+      "records": 2340,
+      "comparisons": 93600,
+      "candidates": [
+        {
+          "page": "tonkin-p020",
+          "external_id": "dev/boccace/boccace/De_la_généalogie_des_dieux_[...]Boccace_(1313-1375)_bpt6k105063r(1)-1-page-007",
+          "classification": "borderline",
+          "dhash64": 5,
+          "dhash256": 102,
+          "interior_correlation": 0.4774,
+          "visual_review": "Different Boccaccio leaf with dense Gothic print"
+        },
+        {
+          "page": "tonkin-p020",
+          "external_id": "dev/ecpo/ecpo/jb_0137_1920-04-27_0002+0003",
+          "classification": "borderline",
+          "dhash64": 6,
+          "dhash256": 91,
+          "interior_correlation": 0.4034,
+          "visual_review": "Different Chinese newspaper spread"
+        },
+        {
+          "page": "tonkin-p020",
+          "external_id": "dev/fondue-chapbooks/fondue-chapbooks/Moreno_305_3",
+          "classification": "borderline",
+          "dhash64": 5,
+          "dhash256": 92,
+          "interior_correlation": 0.389,
+          "visual_review": "Different Spanish chapbook leaf"
+        },
+        {
+          "page": "tonkin-p020",
+          "external_id": "dev/fondue-chapbooks/fondue-chapbooks/Moreno_279_3",
+          "classification": "borderline",
+          "dhash64": 6,
+          "dhash256": 84,
+          "interior_correlation": 0.4359,
+          "visual_review": "Different Spanish chapbook leaf"
+        },
+        {
+          "page": "tonkin-p020",
+          "external_id": "test/boccace/boccace/De_la_généalogie_des_dieux_[...]Boccace_(1313-1375)_bpt6k105063r(1)-1-page-015",
+          "classification": "borderline",
+          "dhash64": 4,
+          "dhash256": 101,
+          "interior_correlation": 0.4678,
+          "visual_review": "Different Boccaccio leaf with dense Gothic print"
+        },
+        {
+          "page": "tonkin-p055",
+          "external_id": "test/boccace/boccace/De_la_généalogie_des_dieux_[...]Boccace_(1313-1375)_bpt6k105063r(1)-1-page-015",
+          "classification": "borderline",
+          "dhash64": 5,
+          "dhash256": 118,
+          "interior_correlation": 0.2002,
+          "visual_review": "Different Boccaccio leaf with dense Gothic print"
+        }
+      ],
+      "confirmed": 0
+    },
+    "scope": "Training, development and test identifiers and exact normalized passages. Byte, pixel and perceptual checks on the complete development and test splits."
+  },
+  "method": {
+    "text": "NFKC, casefolding and retention of alphanumeric characters. Compare exact 64-character windows. VietAge-OCR also uses accent and đ folding.",
+    "images": "Compare byte and decoded RGB pixel SHA-256, 64-bit full-page and 256-bit interior dHash, and interior grayscale correlation. Visually review borderline comparisons.",
+    "identifiers": [
+      "Xứ Bắc-kỳ ngày nay",
+      "Le Tonkin d’aujourd’hui",
+      "Lectures tonkinoises",
+      "Cucherousset",
+      "Q61849785",
+      "M3772(4)",
+      "BVcyZDbkm1924"
+    ]
+  }
+}

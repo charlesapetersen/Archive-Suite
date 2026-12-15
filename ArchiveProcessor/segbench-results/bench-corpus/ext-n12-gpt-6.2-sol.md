@@ -1,64 +1,51 @@
-# GPT-6.2 Sol on N12, historical Vietnamese Quốc ngữ print
+# GPT-6.2 Sol on a 1924 Vietnamese Quốc ngữ administrative survey
 
-Measured 2026-12-13 under W52.bench-lang-script-expand.
-
-GPT-6.2 Sol scored **98.55% normalized edit similarity (NES)** and **95.22%
-word F1** on 40 frozen pages. All 40 replies yielded text.
-
-| Edition | Pages | NES | Word F1 |
-| --- | ---: | ---: | ---: |
-| Hồ Biểu Chánh, *Cay đắng mùi đời*, vol. 1 (Saigon, 1925) | 20 | 99.11% | 97.45% |
-| Tân Dân Tử, *Gia Long tẩu quốc*, vol. 5 (Saigon, 1930) | 20 | 97.99% | 92.99% |
-| **N12 overall** | **40** | **98.55%** | **95.22%** |
+Measured 2026-12-14 on 40 pages of Henri Cucherousset's *Xứ Bắc-kỳ ngày
+nay*, translated by Trần Văn Quang (Éditions de l'Éveil économique, Hanoi,
+1924). Exact `gpt-6.2-sol` at low effort returned text on **40/40**
+pages. Mean normalized edit similarity (NES) was **99.54%**
+(99.45%–99.62% 95% page-bootstrap interval). Mean word F1 was
+**98.86%** (98.66%–99.05%).
 
 ## Measurement card
 
-- **Truth.** The published references come from pinned Vietnamese Wikisource
-  revisions with a completed proofreading pass. They preserve historical
-  spelling, diacritics, and printed readings in the folio, body and footnote.
-  The freeze checked the folio and opening text against each scan. Remaining
-  transcription errors can affect the scores. Wikimedia Commons marks the
-  BnF scans public domain, and the Wikisource references are CC BY-SA 4.0.
-  [N12 freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n12-vietnamese-quốc-ngữ-print-freeze--2026-12-13).
-- **Selection.** The frozen draw takes 20 evenly spaced body leaves from each
-  of two Saigon editions. The harness verified the SHA-256 hashes of every scan
-  and reference against the manifest. [Extension manifest](manifest-ext-v1.jsonl).
-- **Comparison.** Each request used the shared panel prompt and one frozen
-  1,280-pixel-wide PNG. Exact `gpt-6.2-sol` ran at low effort through the
-  signed-in Codex subscription. The shared `extension-v1` scorer weights all
-  pages equally. NES measures how closely the normalized text matches in
-  sequence, counting a letter and its diacritics together. Word F1 measures word
-  overlap regardless of order. N12 has one measured reader and no frozen search
-  targets. Part 7 counts 51,036 output characters without whitespace and 65,690
-  reference characters with whitespace. The references contain 51,016
-  characters with whitespace removed. NES is the accuracy measure.
-- **Noise and timing.** The 95% interval for mean NES was **98.30% to 98.77%**
-  from 10,000 page bootstrap samples with seed 0. It reflects variation across
-  these pages. Uncertainty across reruns or a broader set of editions remains
-  unmeasured. Collection took 138.2 seconds with up to four requests in flight.
-  The median request took 12.37 seconds. Requests totaled 7.9 minutes and 24,560
-  Codex-reported output tokens. The slice used $0 API spend, 0 Colab compute
-  units and no Mac-heavy lock.
-- **Scope and overlap.** This draw covers early twentieth-century Vietnamese
-  Quốc ngữ novels. Thai, Chữ Nôm and manuscripts remain gaps in N12. All 40
-  source leaves appear in VietAge-OCR, including 34 in its training split and
-  six in its test split. The score applies to this set with known dataset
-  overlap. Sol's training exposure is unknown. The freeze found no match in
-  the audited Vietnamese-primary CHURRO-DS text and dev/test scans.
-  [N12 overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n12-vietnamese-quốc-ngữ-print-freeze--2026-12-13).
+- **Truth.** Forty validated Vietnamese Wikisource page revisions supply
+  64,116 reference characters. The reference retains the
+  original spelling, diacritics, chapter headings and page-edge fragments.
+  It omits folios, illustration captions and digitization marks. Any
+  remaining transcription errors contribute to the measured disagreement.
+  [Facsimile and reference credits](README.md#n12--vietnamese-quốc-ngữ-administrative-survey-1924).
+- **Selection.** Forty full scans at 1,800 pixels on the longer edge
+  from printed folios 15–76. They cover public health, education,
+  infrastructure, commerce and village administration. The sample omits
+  covers, maps, contents and weak or caption-dominated leaves. Each leaf
+  has a new ID. Two reconstructions matched all 80 frozen asset hashes.
+  [Selection and provenance](../../../execution-plans/items/W52.bench-lang-script-expand.md#n12-vietnamese-administrative-survey-replacement--2026-12-14).
+- **Comparison.** One included-subscription reading per page with exact
+  `gpt-6.2-sol` at low effort. The `extension-v1` scorer weights pages
+  equally. NES measures character sequence agreement. Word F1 measures
+  overlap of word counts. Two offline replays produced identical JSON.
+  [Aggregate and page scores](ext-n12-gpt-6.2-sol.json).
+- **Noise.** The intervals use 10,000 page resamples with replacement
+  and seed 0. They describe variation within this draw.
+- **Scope.** The result covers one Hanoi survey in historical Vietnamese
+  Latin print. VietAge-OCR yielded zero matches across 6,672 source and
+  text records and 266,880 decoded image comparisons. CHURRO-DS yielded
+  zero matches across 99,491 source and text records and 93,600 decoded
+  development and test comparisons. The CHURRO-DS training comparison
+  covered identifiers and text. The public facsimile and transcription
+  leave Sol's training exposure unknown.
+  [Pinned overlap audit](n12-tonkin-overlap-audit.json) ·
+  [Historical novel measurement](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/ext-n12-gpt-6.2-sol.md).
 
-Reproduce from the repository root in zsh with the signed-in Codex CLI and the
-project's scoring environment.
+The median read took 10.86 seconds. The 40 reads totalled
+7.6 request-minutes and 23,494 output
+tokens, with up to four simultaneous requests. Paid API spend, Gemini
+and Claude calls, Colab calls and compute units, and Mac-heavy-lock
+acquisitions were zero.
 
-```zsh
-umask 077
-python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum N12
-"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python3" ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum N12
-python3 ArchiveOCRBench/build.py
-```
-
-The private resumable receipts are under
-`~/Library/Caches/ArchiveSuiteRehearsal/bench-corpus/extension-v1/routes/gpt-6.2-sol-low-panel/N12/`.
-A cache-only replay verified all 40 receipts against the model, effort, scan
-hash and prompt hash. A second scoring pass reproduced the aggregate file byte
-for byte. [Aggregate and per-page metrics](ext-n12-gpt-6.2-sol.json).
+For offline scoring, reconstruct the pages as described in the corpus
+README and copy the local receipts into `receipts/` alongside the rendered
+`pages/`. Run the existing report command with `--stratum N12 --stage-root`
+pointing to that directory. The cache location is
+`~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-source-memorization-audit-20261214-n12/receipts/`.

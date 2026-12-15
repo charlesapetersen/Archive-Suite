@@ -670,6 +670,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((sinhala_score["pages"], sinhala_score["with_text"], sinhala_score["setting"]),
                          (40, 40, "Sinhala legislative page prompt, low effort"))
         self.assertEqual(sinhala["best_cloud"]["nes"], round(100 * sinhala_score["nes"], 2))
+        vietnamese = next(row for row in world_era["items"] if row["id"] == "N12")
+        self.assertEqual((vietnamese["pages"], vietnamese["medium"], vietnamese["countries"],
+                          vietnamese["place"], vietnamese["place_precision"]),
+                         (40, "print", ["VN"], "Hanoi, Vietnam (Vietnamese Quốc ngữ print)", "provenance"))
+        vietnamese_coverage, = (row for row in self.global_public["public_corpus"]["extension_coverage"]
+                                if row["stratum"] == "N12")
+        self.assertEqual((vietnamese_coverage["language"], vietnamese_coverage["script"],
+                          vietnamese_coverage["kind"], vietnamese_coverage["pages"]),
+                         ("Vietnamese", "Latin", "Printed administrative survey", 40))
+        vietnamese_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                             if row["stratum"] == "N12")
+        self.assertEqual((vietnamese_score["pages"], vietnamese_score["with_text"], vietnamese_score["setting"]),
+                         (40, 40, "Historical Vietnamese survey column prompt, low effort"))
+        self.assertEqual(vietnamese["best_cloud"]["nes"], round(100 * vietnamese_score["nes"], 2))
         tagalog = next(row for row in world_era["items"] if row["id"] == "N39")
         self.assertEqual((tagalog["pages"], tagalog["region"], tagalog["era"], tagalog["medium"],
                           tagalog["countries"], tagalog["place"], tagalog["place_precision"]),
