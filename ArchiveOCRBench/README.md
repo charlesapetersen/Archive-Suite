@@ -77,6 +77,8 @@ What the bench has measured, as one page you can read and share. It has seven pa
    showing mapped strata from the frozen 895 and the active extension manifest (`manifest-ext-v1.jsonl`).
    The [expansion plan](../execution-plans/items/W52.bench-lang-script-expand.md#open-replacements-for-retired-strata)
    tracks replacement targets for retired draws.
+   The [script-specialist catalog](../ArchiveProcessor/segbench-results/bench-corpus/script-specialist-catalog.md)
+   records the weak map strata, open-weight candidates, training overlap and evaluation queue.
 
    Map placement is maintained separately in [`data/world_era_provenance.json`](data/world_era_provenance.json), the
    single source of truth for each stratum's coordinates, human-readable place, precision tier, and auditable basis.

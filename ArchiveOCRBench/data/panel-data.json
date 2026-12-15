@@ -42121,6 +42121,55 @@
     }
    },
    {
+    "stratum": "E8",
+    "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+    "setting": "Card prompt OCR:, temperature 0",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8846057203497454,
+    "word_f1": 0.6013213158809411,
+    "chars_read": 32163,
+    "truth_chars": 38482,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "ok": 40
+    },
+    "nes_ci95": [
+     0.8547378844127989,
+     0.9032476455395108
+    ],
+    "word_f1_ci95": [
+     0.5552832253156545,
+     0.6397717778060945
+    ]
+   },
+   {
+    "stratum": "E9",
+    "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+    "setting": "Card prompt OCR:, temperature 0",
+    "pages": 40,
+    "with_text": 6,
+    "nes": 0.040264906014400595,
+    "word_f1": 0.028595232476602478,
+    "chars_read": 16231,
+    "truth_chars": 72592,
+    "terms_found": 0,
+    "terms": 0,
+    "status_counts": {
+     "capped": 34,
+     "ok": 6
+    },
+    "nes_ci95": [
+     0.0042292298838547656,
+     0.08968900332245315
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.07335581173737553
+    ]
+   },
+   {
     "stratum": "N9",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Whole scan, panel prompt",
@@ -63688,8 +63737,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 16.06,
-      "reader": "Apple Vision",
+      "nes": 88.46,
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -63715,12 +63764,18 @@
         "reader": "Apple Vision",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 88.46,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
        }
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 81.27,
-     "verdict": "cloud_leads",
+     "cloud_local_gap": 8.87,
+     "verdict": "local_ready",
      "note": "",
      "source_links": [
       {
@@ -63952,6 +64007,12 @@
        {
         "nes": 12.75,
         "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 4.03,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
         "parent_stratum": null
        }
@@ -74283,8 +74344,8 @@
     "frozen_pages": 895,
     "extension_pages": 2105,
     "total_pages": 3000,
-    "local_ready": 16,
-    "cloud_leads": 9,
+    "local_ready": 17,
+    "cloud_leads": 8,
     "both_struggle": 18,
     "awaiting_local": 31
    }

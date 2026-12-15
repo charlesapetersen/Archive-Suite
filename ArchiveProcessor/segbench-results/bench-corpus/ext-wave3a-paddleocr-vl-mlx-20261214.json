@@ -1,0 +1,79 @@
+{
+  "report": "bench-corpus/ext-wave3a-paddleocr-vl-mlx-20261214.md",
+  "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+  "revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+  "runtime": "mlx-vlm 0.7.4 (Apple Silicon Mac, bf16, offline cache)",
+  "packs": {
+    "wave3a-l4": [
+      "E8",
+      "E9"
+    ],
+    "wave2b-l4": [
+      "E9",
+      "N9"
+    ]
+  },
+  "rows": [
+    {
+      "stratum": "E8",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.8846057203497454,
+      "word_f1": 0.6013213158809411,
+      "chars_read": 32163,
+      "truth_chars": 38482,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "ok": 40
+      },
+      "nes_ci95": [
+        0.8547378844127989,
+        0.9032476455395108
+      ],
+      "word_f1_ci95": [
+        0.5552832253156545,
+        0.6397717778060945
+      ]
+    },
+    {
+      "stratum": "E9",
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "setting": "Card prompt OCR:, temperature 0",
+      "pages": 40,
+      "with_text": 6,
+      "nes": 0.040264906014400595,
+      "word_f1": 0.028595232476602478,
+      "chars_read": 16231,
+      "truth_chars": 72592,
+      "terms_found": 0,
+      "terms": 0,
+      "status_counts": {
+        "capped": 34,
+        "ok": 6
+      },
+      "nes_ci95": [
+        0.0042292298838547656,
+        0.08968900332245315
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.07335581173737553
+      ]
+    }
+  ],
+  "speed": {
+    "E8": {
+      "median_s": 7.865,
+      "total_s": 348.56,
+      "peak_gb": 2.6
+    },
+    "E9": {
+      "median_s": 82.735,
+      "total_s": 3030.84,
+      "peak_gb": 2.86
+    }
+  }
+}
