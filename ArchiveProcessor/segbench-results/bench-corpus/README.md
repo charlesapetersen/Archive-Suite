@@ -524,20 +524,27 @@ and softening. Verify the JPEG and UTF-8 SHA-256 hashes against the N13 rows bef
 
 ### N10 — Urdu Nastaliq print
 
-N10 contains 20 leaves each from the undated Lahore reprint of *Asbab-e-Baghawat-e-Hind*
-and the 1904 Calcutta edition of *Bagh-o-Bahar*. The PDFs are public-domain facsimiles
-and the Urdu Wikisource references are CC BY-SA 4.0. Each page ID ends with the
-one-based PDF leaf number. Each `item_url` pins the matching Wikisource revision.
-[Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n10-urdu-nastaliq-print-freeze--2026-12-13).
+N10 contains 40 nineteenth-century Urdu Nastaliq leaves from six publications
+in the Diachronic Urdu Text and Image Corpus (DUTI). The source includes a
+Hyderabad agricultural journal, legal and land-survey publications, a Lahore
+local history, and a farming manual. The manifest pins the original JPEG
+and manually typed UTF-8 reference to the same release and scan ID.
+[Freeze and rights](../../../execution-plans/items/W52.bench-lang-script-expand.md#n10-urdu-nastaliq-replacement--2026-12-14) ·
+[Pinned CHURRO-DS audit](n10-duti-churro-audit.json) · [Measurement card](ext-n10-gpt-6.2-sol.md).
 
-The bench cache keeps the 40 PNG and UTF-8 pairs in `extension-v1/kept/N10/`.
-`extension-v1/sources/N10/` holds the two PDFs, source receipt, original Wikisource
-revisions and the local reconstruction script. Use Poppler 26.07.0 with
-`pdftoppm -f <leaf> -l <leaf> -singlefile -png -scale-to-x 1280 -scale-to-y -1 <pdf> <stem>`.
-The script removes Wiki apparatus and formatting, prepends the checked folio
-and running title where printed, flattens the published text in its original order,
-and saves NFC UTF-8 with a final newline. Verify both SHA-256 hashes against the
-manifest before scoring.
+Reconstruct the SHA-256-checked pairs into scratch storage using the scoring
+environment. The script keeps the original full-leaf JPEGs and normalizes
+the human text to NFC with joined whitespace and a final newline.
+
+```zsh
+"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python3" \
+  ArchiveProcessor/scripts/segbench/corpus/n10_urdu_print.py \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$n10_stage"
+```
+
+The original 20 *Bagh-o-Bahar* and 20 *Asbab-e-Baghawat-e-Hind* pages remain
+reproducible under their original page IDs and reference convention.
+[Historical manifest and score](../../../execution-plans/items/W52.bench-lang-script-expand.md#n10-urdu-nastaliq-print-freeze--2026-12-13).
 
 ### N11 — Bengali print, 1887 and 1894
 

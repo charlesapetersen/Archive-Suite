@@ -48,6 +48,18 @@ KIND: printed
 TABLE: <yes if the page contains a table, otherwise no>
 TEXT:
 <the transcription>"""
+N10_PROMPT = """Transcribe the main text of this historical Urdu page in Nastaliq.
+Read from right to left, proceeding down the page. Include headings and section numbers
+inside the main text and any printed form headings in right-to-left order. Omit running
+heads, folio numbers, and writing in the outer margins. Keep historical spellings,
+numerals and punctuation. Preserve fragments at the page edges. Use [illegible] for
+unreadable text. Do not translate, modernise, or add Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: <yes if the page contains a table, otherwise no>
+TEXT:
+<the transcription>"""
 L17_PROMPT = """This is a page from a historical isiXhosa newspaper. Read the text in the newspaper
 columns from left to right, completing each column from top to bottom before moving to the next.
 Include headlines, notices, and advertisements in the columns, and insert a blank line between columns.
@@ -364,7 +376,7 @@ TEXT:
 
 PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
-           'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
+           'N10': N10_PROMPT, 'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
            'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
@@ -379,6 +391,7 @@ SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
             'L19': 'Handwritten diary overtext prompt, low effort',
             'L21': 'Australian handwritten letterbook prompt, low effort',
+            'N10': 'Historical Urdu Nastaliq main text prompt, low effort',
             'N12': 'Historical Vietnamese survey column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
             'N22': 'Gujarati body text prompt, low effort',
@@ -406,7 +419,7 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
             is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19',
-                                  'N13', 'N14', 'N22', 'N27', 'N28', 'N36', 'N40') or (
+                                  'N10', 'N13', 'N14', 'N22', 'N27', 'N28', 'N36', 'N40') or (
                 stratum == 'N8' and row['page_id'] == 'farman-001'
             )
             suffix = '.jpg' if is_jpeg else '.png'

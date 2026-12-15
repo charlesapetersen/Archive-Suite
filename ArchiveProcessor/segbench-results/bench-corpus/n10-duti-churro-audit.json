@@ -1,0 +1,50 @@
+{
+  "stratum": "N10",
+  "date": "2026-12-14",
+  "source_revision": "20446f29e9b0ac0bff98e00a6e5a121391cc2038",
+  "replacement_rows_sha256": "20f430a4bd6295dd59c073838f7962f55a5d68fed47310d146ee14352548ce44",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "release_tree_sha256": "d3910db6865a001c20f9e595903796d0fed049f3093c713d95f96a1822fbd09f",
+  "shards": 107,
+  "held_out_shards_verified_against_pinned_lfs_sha256": 6,
+  "metadata": {
+    "records_by_split": {
+      "dev": 1170,
+      "test": 1170,
+      "train": 97151
+    },
+    "sources": 155,
+    "urdu_primary_labels": {},
+    "identifier_hits": [],
+    "anchor_characters": 64,
+    "distinct_reference_windows": 48352,
+    "exact_window_hits": [],
+    "nonempty_transcriptions_by_split": {
+      "dev": 1170,
+      "test": 1170,
+      "train": 97151
+    },
+    "receipt_basis": "Cached columns extracted from the pinned 107-shard inventory. The six held-out parquet files were independently verified byte for byte."
+  },
+  "image": {
+    "held_out_pages": 2340,
+    "held_out_comparisons": 93600,
+    "held_out_candidates": [],
+    "within_draw_comparisons": 780,
+    "within_draw_candidates": []
+  },
+  "scope": "All splits for identifiers and normalized transcription. Development and test for decoded images; training images were outside the image check.",
+  "local": {
+    "baseline_rows": 895,
+    "extension_rows_before_and_after": 2240,
+    "unchanged_non_n10_rows": 2200,
+    "distinct_new_source_books": 6,
+    "distinct_new_page_ids": 40,
+    "published_git_blob_matches": 80,
+    "reconstruction_digest_matches": 80,
+    "benchmark_image_hash_hits": 0,
+    "benchmark_reference_hash_hits": 0,
+    "benchmark_duplicate_works": 0,
+    "full_leaves_visually_checked": 40
+  }
+}

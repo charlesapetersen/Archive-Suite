@@ -6,6 +6,8 @@ card](ext-n12-gpt-6.2-sol.md). The [frozen novel
 manifest](https://github.com/charlesapetersen/Archive-Lab/blob/2407692d5/ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
 preserves the original input IDs and digests.
 
+The original N10 sample is now a historical diagnostic. Its scores apply to the retired Lahore and Calcutta pages and are excluded from the active N10 comparisons. [Frozen N10 measurement](https://github.com/charlesapetersen/Archive-Lab/blob/bd4e0b5f81c8bfc4014d45764b4188cfcf8139a1/ArchiveProcessor/segbench-results/bench-corpus/ext-n10-gpt-6.2-sol.md).
+
 The First Folio measurements in this report now belong to the
 [recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md). Active E1 uses
 the [replacement draw](ext-e1-gpt-6.2-sol.md). The original E2

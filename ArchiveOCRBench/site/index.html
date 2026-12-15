@@ -41196,17 +41196,41 @@ true,
 "stratum":"N10",
 "language":"Urdu",
 "script":"Aran",
-"era":"Around 1900 (undated, after 1898)",
-"kind":"Nastaliq printed political pamphlet",
-"pages":20
+"era":"1860\u20131869",
+"kind":"Land-survey instructions",
+"pages":4
 },
 {
 "stratum":"N10",
 "language":"Urdu",
 "script":"Aran",
-"era":"Early 20th century (1904)",
-"kind":"Nastaliq printed fiction",
-"pages":20
+"era":"1860\u20131869",
+"kind":"Legal manual",
+"pages":9
+},
+{
+"stratum":"N10",
+"language":"Urdu",
+"script":"Aran",
+"era":"1880\u20131889",
+"kind":"Agricultural periodical",
+"pages":8
+},
+{
+"stratum":"N10",
+"language":"Urdu",
+"script":"Aran",
+"era":"1880\u20131889",
+"kind":"Farming manual",
+"pages":12
+},
+{
+"stratum":"N10",
+"language":"Urdu",
+"script":"Aran",
+"era":"1880\u20131889",
+"kind":"Local history",
+"pages":7
 },
 {
 "stratum":"N11",
@@ -41858,13 +41882,13 @@ true,
 {
 "stratum":"N10",
 "reader":"GPT-6.2 Sol (Codex subscription)",
-"setting":"Panel prompt, low effort",
+"setting":"Historical Urdu Nastaliq main text prompt, low effort",
 "pages":40,
 "with_text":40,
-"nes":0.8955120966367701,
-"word_f1":0.8481887090075627,
-"chars_read":36583,
-"truth_chars":46611,
+"nes":0.9005401605388712,
+"word_f1":0.7410519248998686,
+"chars_read":51601,
+"truth_chars":65942,
 "terms_found":0,
 "terms":0
 },
@@ -42581,27 +42605,6 @@ true,
 ]
 },
 {
-"stratum":"N10",
-"reader":"Apple Vision",
-"setting":"Automatic language (macOS 27.2.1)",
-"pages":40,
-"with_text":40,
-"nes":0.5209470968640797,
-"word_f1":0.09784600140880317,
-"chars_read":33657,
-"truth_chars":46611,
-"terms_found":0,
-"terms":0,
-"nes_ci95":[
-0.5060567515005376,
-0.5349364026980206
-],
-"word_f1_ci95":[
-0.08952978315028569,
-0.10631996000690798
-]
-},
-{
 "stratum":"N11",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -43145,28 +43148,6 @@ true,
 }
 },
 {
-"stratum":"N10",
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"setting":"Whole scan, panel prompt",
-"pages":40,
-"with_text":40,
-"nes":0.9080679734941581,
-"nes_answered":0.9080679734941581,
-"word_f1":0.861066383241299,
-"cer":0.0945807305268177,
-"nes_ci95":[
-0.8944799640367428,
-0.9210930318588806
-],
-"chars_read":36712,
-"truth_chars":46611,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":40
-}
-},
-{
 "stratum":"N11",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -43213,32 +43194,6 @@ true,
 0.477375739442871
 ],
 "looped_capped":19
-},
-{
-"stratum":"N10",
-"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
-"setting":"Card prompt OCR:, temperature 0",
-"pages":40,
-"with_text":31,
-"nes":0.446905904236005,
-"word_f1":0.24475870584745762,
-"chars_read":31527,
-"truth_chars":46611,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":31,
-"cap":9
-},
-"nes_ci95":[
-0.35930527678482327,
-0.5308889985536474
-],
-"word_f1_ci95":[
-0.18880901640573053,
-0.3000819611074402
-],
-"looped_capped":9
 },
 {
 "stratum":"N11",
@@ -69853,12 +69808,12 @@ true,
 "status":"scored",
 "region":"south_asia",
 "region_label":"South Asia",
-"era":"1900_present",
-"era_label":"1900\u2013Present (20th\u201321st c.)",
-"period_detail":"Around 1900",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"1860s\u20131880s",
 "script":"Arabic (Nastaliq)",
 "languages":"Urdu",
-"kind":"Printed pamphlet & fiction",
+"kind":"Periodical, legal and other local print",
 "medium":"print",
 "medium_label":"Print",
 "pages":40,
@@ -69866,225 +69821,360 @@ true,
 "PK",
 "IN"
 ],
-"place":"Lahore & Calcutta (Urdu Nastaliq print)",
+"place":"Lahore and Hyderabad, Deccan (Urdu Nastaliq print)",
 "place_precision":"regional_anchor",
-"place_basis":"Urdu manifest: 20 Lahore pages from Asbab-e-Baghawat-e-Hind and 20 Calcutta pages from Bagh-o-Bahar (1904)",
+"place_basis":"DUTI Urdu print from the 1860s and 1880s. Lahore anchors the local history and Hyderabad is the place of publication of Funun. The pin is regional because the draw spans several imprints.",
 "lon":74.35,
 "lat":31.55,
 "x":665.14,
 "y":152.49,
 "best_cloud":{
-"nes":90.81,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null
-},
-"best_local":{
-"nes":52.09,
-"reader":"Apple Vision",
-"scope":"stratum",
-"parent_stratum":null
-},
-"score_scope":"stratum",
-"score_details":{
-"cloud":[
-{
-"nes":89.55,
+"nes":90.05,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
 },
+"best_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
 {
-"nes":90.81,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"nes":90.05,
+"reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
 }
 ],
-"local":[
-{
-"nes":52.09,
-"reader":"Apple Vision",
-"scope":"stratum",
-"parent_stratum":null
-},
-{
-"nes":44.69,
-"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
-"scope":"stratum",
-"parent_stratum":null
-}
-]
+"local":[]
 },
 "parent_stratum":null,
-"cloud_local_gap":38.72,
-"verdict":"cloud_leads",
-"note":"Two editions with proofread Urdu Wikisource references.",
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Forty pages of Urdu Nastaliq print, including the Hyderabad journal Funun, a Lahore local history, and legal, land-survey and farming manuals. The Center for Language Engineering supplies page-matched human transcriptions.",
 "source_links":[
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=32691"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B106_9.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B106_9.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=32696"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B106_10.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B106_10.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=34752"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B106_40.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B106_40.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35003"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B106_58.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B106_58.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=34974"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B116_20.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B116_20.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=34975"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B116_21.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B116_21.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35021"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B116_25.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B116_25.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35022"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B116_26.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B116_26.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35027"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B116_321.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B116_321.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35029"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B120_8.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B120_8.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35034"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B120_14.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B120_14.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35072"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B120_15.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B120_15.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35073"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%207/B120_16.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%207/B120_16.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35088"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_5.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_5.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35089"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_6.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_6.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35106"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_34.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_34.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35107"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_35.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_35.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35111"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_81.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_81.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35112"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_82.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_82.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35119"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_156.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_156.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=27098"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B165_157.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B165_157.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35571"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_13.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_13.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=35769"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_14.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_14.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=28692"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_15.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_15.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=28782"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_156.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_156.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=33013"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_157.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_157.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=33069"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_158.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_158.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=28818"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B173_313.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B173_313.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=28892"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_4.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_4.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=28974"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_5.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_5.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30011"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_6.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_6.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30048"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_39.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_39.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=29082"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_40.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_40.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=29109"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_41.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_41.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30121"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_57.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_57.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30147"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_58.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_58.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=29186"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_59.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_59.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=29224"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_73.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_73.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30238"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_74.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_74.txt"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://ur.wikisource.org/w/index.php?oldid=30266"
+"url":"https://github.com/clekics/diachronic-urdu-corpus/blob/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/images/Decade%209/B175_75.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/clekics/diachronic-urdu-corpus/20446f29e9b0ac0bff98e00a6e5a121391cc2038/dataset/text/Decade%209/B175_75.txt"
 }
 ],
 "licences":[
-"Scan: Public Domain Mark 1.0, Urdu Channel, https://commons.wikimedia.org/wiki/File:Asbab-e-Baghawat-e-Hind.pdf. Transcription: Urdu Wikisource contributors, CC BY-SA 4.0 (pinned revision at item_url).",
-"Scan: Public Domain Mark 1.0, Jamia Hamdard via Rekhta, https://commons.wikimedia.org/wiki/File:Bagh-o-bahar-mir-amman-ebooks-12.pdf. Transcription: Urdu Wikisource contributors, CC BY-SA 4.0 (pinned revision at item_url)."
+"DUTI release CC BY-NC-SA 4.0. Credit Shams et al. and the Center for Language Engineering."
 ],
 "has_sample":false,
 "sample_url":null,
@@ -75593,9 +75683,9 @@ true,
 "total_pages":3135,
 "open_gaps":1,
 "local_ready":16,
-"cloud_leads":12,
+"cloud_leads":11,
 "both_struggle":19,
-"awaiting_local":27
+"awaiting_local":28
 }
 }
 },

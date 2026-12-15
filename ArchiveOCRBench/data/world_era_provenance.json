@@ -340,9 +340,9 @@
     "N10": {
       "lon": 74.35,
       "lat": 31.55,
-      "place": "Lahore & Calcutta (Urdu Nastaliq print)",
+      "place": "Lahore and Hyderabad, Deccan (Urdu Nastaliq print)",
       "precision": "regional_anchor",
-      "basis": "Urdu manifest: 20 Lahore pages from Asbab-e-Baghawat-e-Hind and 20 Calcutta pages from Bagh-o-Bahar (1904)"
+      "basis": "DUTI Urdu print from the 1860s and 1880s. Lahore anchors the local history and Hyderabad is the place of publication of Funun. The pin is regional because the draw spans several imprints."
     },
     "N11": {
       "lon": 88.3639,

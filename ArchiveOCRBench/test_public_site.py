@@ -246,6 +246,16 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(e2_sol["pages"], 40)
         self.assertIn("GPT-6.2 Sol", e2_sol["reader"])
         self.assertIsNone(e2["best_local"])
+        urdu = next(row for row in world_era["items"] if row["id"] == "N10")
+        self.assertEqual((urdu["pages"], urdu["era"], urdu["medium"], urdu["countries"]),
+                         (40, "1750_1900", "print", ["PK", "IN"]))
+        self.assertIn("Hyderabad", urdu["place"])
+        self.assertIsNone(urdu["best_local"])
+        urdu_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                     if row["stratum"] == "N10")
+        self.assertEqual((urdu_sol["pages"], urdu_sol["setting"]),
+                         (40, "Historical Urdu Nastaliq main text prompt, low effort"))
+        self.assertEqual(urdu["best_cloud"]["nes"], round(100 * urdu_sol["nes"], 2))
         popol_wuj = next(row for row in world_era["items"] if row["id"] == "N27")
         self.assertEqual((popol_wuj["pages"], popol_wuj["corpus"], popol_wuj["region"], popol_wuj["era"],
                           popol_wuj["medium"], popol_wuj["countries"]),
