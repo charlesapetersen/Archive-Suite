@@ -41,7 +41,8 @@ fails=0
 red()  { printf '\033[31m%s\033[0m' "$*"; }
 green(){ printf '\033[32m%s\033[0m' "$*"; }
 
-# Files whose prose instructs an agent. The gitignored plan is included ON PURPOSE — it is the single most
+# Files whose prose instructs an agent. The scratch proof also uses this list to copy its fixtures.
+# The gitignored plan is included ON PURPOSE — it is the single most
 # load-bearing prose file in the repo and the only one no commit hook can ever see.
 TARGETS=(
   AGENTS.md CLAUDE.md REVIEW.md OWNER_AUTHORIZATIONS.md SUITE_TODO.md
@@ -50,6 +51,7 @@ TARGETS=(
   ArchiveNotes/CLAUDE.md ArchiveNotes/AGENTS.md ArchiveNotes/KNOWN_ISSUES.md
   ops/autonomous/README.md ops/autonomous/resume-prompt.txt ops/autonomous/CODEX_RUNBOOK.md ops/autonomous/codex-preamble.txt
   verification/README.md execution-plans/verification-phase/01-daemon-plan.md
+  execution-plans/items/W52.bench-lang-script-expand.md
   ArchiveProcessor/scripts/E2E-PHONE-MAC.md
   REFERENCE.md ArchiveProcessor/REFERENCE.md ArchiveReader/REFERENCE.md ArchiveNotes/REFERENCE.md
 )

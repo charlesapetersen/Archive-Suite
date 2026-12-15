@@ -54,4 +54,15 @@ with tempfile.TemporaryDirectory(prefix='root-marker-policy-') as tmp:
     run(1, 'missing Codex independent check instruction fails', 'shared-independent-verification')
     preamble.write_text(original)
     run(0, 'restoring shared-guide links restores green')
+
+    expansion_plan = repo / 'execution-plans/items/W52.bench-lang-script-expand.md'
+    original = expansion_plan.read_text()
+    expansion_plan.write_text(original.replace('5. **ZERO-TOLERANCE — benchmark ground truth',
+                                               '5. **omitted ground truth rule'))
+    run(1, 'missing ground truth rule fails', 'benchmark-ground-truth')
+    expansion_plan.write_text(original.replace('Apply the **non-European material rule and standing source threshold** above',
+                                               'omitted source threshold instruction'))
+    run(1, 'missing source threshold instruction fails', 'benchmark-source-threshold')
+    expansion_plan.write_text(original)
+    run(0, 'restoring the benchmark rules restores green')
 PY
