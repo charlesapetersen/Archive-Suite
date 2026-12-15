@@ -39937,6 +39937,14 @@
     "pages": 40
    },
    {
+    "stratum": "E17",
+    "language": "Swahili",
+    "script": "Latn",
+    "era": "19th century (1870)",
+    "kind": "Printed book",
+    "pages": 40
+   },
+   {
     "stratum": "E2",
     "language": "English",
     "script": "Latn",
@@ -40730,6 +40738,19 @@
     "word_f1": 0.8637546721214238,
     "chars_read": 735132,
     "truth_chars": 737615,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "E17",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Historical Swahili body text prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9967193422148689,
+    "word_f1": 0.9886500873597173,
+    "chars_read": 44983,
+    "truth_chars": 52406,
     "terms_found": 0,
     "terms": 0
    },
@@ -66043,6 +66064,383 @@
      "sample_image_url": null
     },
     {
+     "id": "E17",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1870",
+     "script": "Latin",
+     "languages": "Swahili",
+     "kind": "Printed book",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "GB"
+     ],
+     "place": "London, United Kingdom",
+     "place_precision": "provenance",
+     "place_basis": "The title page of Swahili Tales names Bell & Daldy, York Street, Covent Garden, London, as the publisher of the 1870 edition. Zanzibari storytellers supplied the tales. The pin marks the city of publication.",
+     "lon": -0.1276,
+     "lat": 51.5074,
+     "x": 479.71,
+     "y": 92.9,
+     "best_cloud": {
+      "nes": 99.67,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.67,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty Swahili leaves from Bell & Daldy\u2019s 1870 London edition of Swahili Tales. Zanzibari storytellers supplied the tales. The London pin marks the edition\u2019s imprint. These leaves are distinct from the Zanzibar draw.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n23"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603093"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n35"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603242"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n45"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603341"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n55"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603441"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n67"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603447"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n77"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603464"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n87"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603477"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n103"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=602958"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n113"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=602968"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n123"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603010"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n137"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603024"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n147"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603034"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n161"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=602999"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n173"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603072"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n183"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603077"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n193"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603082"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n203"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603087"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n219"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603121"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n229"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603126"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n239"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603131"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n251"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603137"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n261"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603170"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n271"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603175"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n281"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603180"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n291"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603185"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n301"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603190"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n315"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603225"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n325"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603230"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n335"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603235"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n347"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603240"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n359"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603275"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n369"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603280"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n379"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603285"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n395"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603323"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n407"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603328"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n419"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603333"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n431"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603338"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n445"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603369"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n459"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603374"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/swahilitalesasto00stee/page/n469"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/w/index.php?oldid=603379"
+      }
+     ],
+     "licences": [
+      "Public-domain 1870 edition, Internet Archive scan mirrored by the National Library of Scotland. Wikisource contributor transcription under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "status": "scored",
@@ -74804,16 +75202,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 76,
-    "captured_pages": 3170,
+    "captured_strata": 77,
+    "captured_pages": 3210,
     "frozen_pages": 895,
-    "extension_pages": 2280,
-    "total_pages": 3175,
+    "extension_pages": 2320,
+    "total_pages": 3215,
     "open_gaps": 0,
     "local_ready": 20,
     "cloud_leads": 12,
     "both_struggle": 19,
-    "awaiting_local": 25
+    "awaiting_local": 26
    }
   }
  },

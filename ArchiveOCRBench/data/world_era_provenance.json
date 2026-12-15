@@ -260,6 +260,13 @@
       "precision": "regional_anchor",
       "basis": "HistoriKorpus v2 credits the Khastara repository of the National Library of Indonesia for the scans. The Jakarta pin marks the holding institution's city and represents the three-title Indonesian press draw. Coordinates follow Archnet authority 3717."
     },
+    "E17": {
+      "lon": -0.1276,
+      "lat": 51.5074,
+      "place": "London, United Kingdom",
+      "precision": "provenance",
+      "basis": "The title page of Swahili Tales names Bell & Daldy, York Street, Covent Garden, London, as the publisher of the 1870 edition. Zanzibari storytellers supplied the tales. The pin marks the city of publication."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,

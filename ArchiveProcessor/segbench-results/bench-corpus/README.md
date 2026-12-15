@@ -1924,3 +1924,35 @@ as `chamorro.pdf` and `cha_vpl.zip`. With Poppler 26.07.0 and Pillow
 The script checks both source hashes and produces the 40 pairs and a
 JSONL inventory. Compare its image and reference hashes to the
 `L22` rows in `manifest-ext-v1.jsonl`.
+
+### E17 — London Swahili print (1870)
+
+Forty Swahili leaves of *Swahili Tales, as Told by Natives of Zanzibar*,
+published by Bell & Daldy in London in 1870. Zanzibari storytellers
+supplied the tales, which Edward Steere collected and translated. The
+World/Eras pin marks the London imprint on the title page. The 40 leaves
+are distinct from the L11 Zanzibar draw from the same edition. The
+facing English translations occupy their own leaves.
+[Imprint](https://en.wikisource.org/wiki/Page:Swahili_tales.djvu/7) ·
+[National Library of Scotland PDF](https://deriv.nls.uk/dcn23/8212/82127602.23.pdf) ·
+[Wikisource page index](https://wikisource.org/wiki/Index:Swahili_tales.djvu).
+
+The edition is public domain. All 40 references are proofread Wikisource
+pages under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+with contributor attribution via the revision histories linked from the
+manifest. Use the E17 revision IDs and the API procedure under [L11](#l11--swahili-print-from-zanzibar-1870).
+The NLS leaf number is the printed page number plus 20. Reconstruct with
+Poppler 26.07.0 and Pillow, then compare the image and transcription
+hashes against the E17 manifest rows.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l11_swahili_tales.py \
+  swahili-tales.pdf revisions.json /tmp/w52-eu-non-eu-1-stage --stratum E17
+```
+
+Coverage includes prose, inset verse and riddles. References retain the
+historical spelling and visible parts of split words at the page edge.
+Running heads, folios and digitization marks are outside the scoring
+scope. An alignment check against the scan's text layer and a check
+of the printed folios verified the pairings. The proofread text is the
+reference. The public benchmark contains provenance, hashes and scores.
