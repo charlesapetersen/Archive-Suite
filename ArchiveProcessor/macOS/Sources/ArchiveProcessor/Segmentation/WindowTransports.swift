@@ -322,7 +322,7 @@ struct LocalAgentWindowTransport: WindowTransport {
     }
 
     static func isUsageLimit(_ s: String) -> Bool {
-        s.range(of: #"usage limit|session limit|hit your limit|rate limit|\b429\b|limit reached"#,
+        s.range(of: #"usage limit|session limit|weekly limit|hit your limit|rate limit|\b429\b|limit reached"#,
                 options: [.regularExpression, .caseInsensitive]) != nil
     }
 }

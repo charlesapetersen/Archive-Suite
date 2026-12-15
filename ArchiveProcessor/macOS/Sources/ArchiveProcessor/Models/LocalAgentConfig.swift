@@ -1,38 +1,7 @@
 import Foundation
+import ProcessorCore
 
-/// Which locally installed, subscription-authenticated CLI the Local Agent backend drives. This
-/// backend runs OCR/tagging by shelling out to a first-party CLI that authenticates against the
-/// user's *subscription* (no API key, no gateway) — see `LocalAgentClient` and
-/// `execution-plans/local-agent-cli-provider.md`.
-///
-/// PERSISTENCE INVARIANT (SHARED HOTSPOT): a value of this enum is stored — via `LocalAgentConfig` —
-/// inside the run-config snapshot that crash-resume decodes (`OCRProcessor.PendingRun`). It is
-/// therefore **append-only**: add cases, never rename or remove one, exactly like `LLMProvider`
-/// (`ProviderModels.swift`). Removing/renaming a case would break decoding of an in-flight run's
-/// manifest that was written by an older build.
-enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
-    case claude   // Claude Code CLI — Pro/Max/Team/Enterprise subscription
-    case gemini   // Gemini CLI — Gemini Code Assist / API entitlement
-    case codex    // OpenAI Codex CLI — "Sign in with ChatGPT" (Plus/Pro/Team/Enterprise/Edu)
-
-    /// Bare executable name searched on the standard install paths when no explicit override is set.
-    var binaryName: String {
-        switch self {
-        case .claude: return "claude"
-        case .gemini: return "gemini"
-        case .codex:  return "codex"
-        }
-    }
-
-    /// Human-facing name for the Settings picker / onboarding wizard.
-    var displayName: String {
-        switch self {
-        case .claude: return "Claude Code"
-        case .gemini: return "Gemini CLI"
-        case .codex:  return "OpenAI Codex CLI"
-        }
-    }
-}
+typealias LocalAgentTool = ProcessorCore.LocalAgentTool
 
 /// Snapshot of the Local Agent backend selection, threaded through the run config **alongside**
 /// `GatewayConfig?` (Design decision 2 of the local-agent plan). It is additive + optional at the

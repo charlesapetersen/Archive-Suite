@@ -36,8 +36,10 @@ struct SettingsAccountsTab: View {
             segmentationRoutes = .none
             refreshCredentialStatus()
         }
-        .onChange(of: localAgentTool) { _, _ in refreshCredentialStatus() }
-        .onChange(of: localAgentBinaryPath) { _, _ in refreshCredentialStatus() }
+        .onChange(of: localAgentConfig) { _, _ in
+            localAgentStatus = ""
+            refreshCredentialStatus()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in refreshCredentialStatus() }
         .sheet(isPresented: $showLocalAgentWizard) { LocalAgentWizard { showLocalAgentWizard = false } }
         .sheet(isPresented: $showKeyWizard) { ProviderKeyWizard { showKeyWizard = false } }
@@ -67,7 +69,7 @@ struct SettingsAccountsTab: View {
             Picker(selection: $localAgentTool) {
                 ForEach(LocalAgentTool.allCases, id: \.self) { Text($0.displayName).tag($0) }
             } label: {
-                HelpLabel("Command-line agent", help: "Which locally installed CLI reads pages when it is the Reader. Each uses its own sign-in. Claude Code bills its API key if it is signed in with one. Only Claude Code is verified on this machine so far.")
+                HelpLabel("Command-line agent", help: "Which locally installed CLI reads pages when it is the Reader. Each uses its own sign-in. Claude Code bills its API key if it is signed in with one.")
             }
             .accessibilityIdentifier("ap.settings.localAgentToolPicker")
             .id(SettingsSearchDestination.subscriptions)
@@ -103,16 +105,22 @@ struct SettingsAccountsTab: View {
         }
     }
 
+    private var localAgentConfig: LocalAgentConfig {
+        LocalAgentConfig(tool: localAgentTool, binaryPath: localAgentBinaryPath,
+                         modelOverride: localAgentModel.isEmpty ? nil : localAgentModel)
+    }
+
     /// Run detect-and-verify off the main actor and show the plain-English result. Spawns the CLI only on an explicit
     /// click; sends no document.
     private func runLocalAgentDetectVerify() {
-        let config = LocalAgentConfig(tool: localAgentTool, binaryPath: localAgentBinaryPath,
-                                      modelOverride: localAgentModel.isEmpty ? nil : localAgentModel)
+        let config = localAgentConfig
         localAgentChecking = true
         localAgentStatus = ""
         Task { @MainActor in
             let status = await LocalAgentValidator.detectAndVerify(config: config)
-            localAgentStatus = status.message(tool: config.tool)
+            if config == localAgentConfig {
+                localAgentStatus = status.message(tool: config.tool)
+            }
             localAgentChecking = false
             _ = await claudeUsage.refresh(binary: claudeBinary, force: true)
         }

@@ -15,8 +15,6 @@ import ProcessorCore
 /// - Every call has a hard wall-clock **timeout** (SIGTERM→SIGKILL) and drains stdout/stderr
 ///   concurrently so a chatty child can't deadlock on a full pipe buffer.
 /// - Holds **no API key**. The CLI handles its own sign-in.
-/// - Only `claude` is Phase-0-validated on a real machine; `gemini`/`codex` invocation details are
-///   best-effort placeholders (marked VERIFY) pending their Phase-0 spike (keyed/owner tail).
 struct LocalAgentClient: Sendable {
     let config: LocalAgentConfig
 
@@ -69,7 +67,7 @@ struct LocalAgentClient: Sendable {
         // Resolve the binary first (cheap) before doing any image work.
         guard let binary = Self.resolveBinaryPath(tool: config.tool, override: config.binaryPath) else {
             return Self.failure(code: "cli_not_found",
-                                message: "The \(config.tool.displayName) CLI was not found. Install it and sign in, " +
+                                message: "The \(config.tool.displayName) was not found. Install it and sign in, " +
                                          "or set its path in Settings.")
         }
         guard let jpeg = ImageEncoding.loadImageAsJPEG(url: imageURL, scale: imageScale) else {
@@ -122,7 +120,7 @@ struct LocalAgentClient: Sendable {
         // only (the CLIs cap their own output); kept for signature parity with the other clients.
         _ = maxTokens
         guard let binary = Self.resolveBinaryPath(tool: config.tool, override: config.binaryPath) else {
-            throw OCRError.networkError("The \(config.tool.displayName) CLI was not found. Install it and sign in.")
+            throw OCRError.networkError("The \(config.tool.displayName) was not found. Install it and sign in.")
         }
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.textTimeout, pacing: pacing,
@@ -130,7 +128,7 @@ struct LocalAgentClient: Sendable {
         switch run {
         case .success(let text):
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty { throw OCRError.networkError("The \(config.tool.displayName) CLI returned no text.") }
+            if trimmed.isEmpty { throw OCRError.networkError("The \(config.tool.displayName) returned no text.") }
             return trimmed
         case .failure(_, let message), .usageLimited(_, let message):
             throw OCRError.networkError(message)
@@ -139,36 +137,14 @@ struct LocalAgentClient: Sendable {
 
     // MARK: - Validation probe (used by LocalAgentValidator)
 
-    /// Structured result of a minimal round-trip that confirms the CLI is installed AND signed in,
-    /// WITHOUT spending a real OCR call. Carries only a friendly message + a stable code (never raw
-    /// stderr) so `LocalAgentValidator` can map it to a user-facing status.
-    struct ProbeOutcome: Sendable {
-        /// True ⇒ the CLI produced a normal response (installed, runnable, and authenticated).
-        let ok: Bool
-        /// Stable failure code (see `exitErrorCode`); nil on success.
-        let code: String?
-        /// Friendly one-line message (never raw stderr); nil on success.
-        let message: String?
-    }
-
-    /// One tiny prompt-only round-trip through the SAME spawn path OCR uses, to verify the CLI is
-    /// reachable and signed in. Cheaper than an OCR call (no image, trivial prompt) and never throws.
-    /// The binary is resolved exactly like `ocr`/`textCompletion` (an explicit override, otherwise
-    /// standard paths; never `$PATH`); an unresolved binary reports `cli_not_found` instead of probing.
-    func probe() async -> ProbeOutcome {
-        guard let binary = Self.resolveBinaryPath(tool: config.tool, override: config.binaryPath) else {
-            return ProbeOutcome(ok: false, code: "cli_not_found",
-                                message: "The \(config.tool.displayName) CLI was not found.")
-        }
+    /// One tiny prompt-only round-trip through the same path OCR uses, with the already detected binary.
+    func probe(binary: String) async -> LocalAgentVerification {
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: Self.probePrompt, timeout: Self.probeTimeout)
         switch run {
-        case .success:
-            return ProbeOutcome(ok: true, code: nil, message: nil)
-        case .failure(let code, let message):
-            return ProbeOutcome(ok: false, code: code, message: message)
-        case .usageLimited(_, let message):
-            return ProbeOutcome(ok: false, code: "cli_rate_limited", message: message)
+        case .success: return .works
+        case .failure(let code, _): return LocalAgentVerification(code: code)
+        case .usageLimited: return .rateLimited
         }
     }
 
@@ -198,7 +174,7 @@ struct LocalAgentClient: Sendable {
     private static func invoke(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                prompt: String, timeout: TimeInterval, pacing: UsageWindowPacing? = nil,
                                requiresSubscription: Bool = false) async -> InvokeOutcome {
-        let cancelled = InvokeOutcome.failure(code: "cli_cancelled", message: "The \(tool.displayName) CLI request was cancelled.")
+        let cancelled = InvokeOutcome.failure(code: "cli_cancelled", message: "The \(tool.displayName) request was cancelled.")
         while true {
             do {
                 try await concurrencyLimiter.acquire()
@@ -246,7 +222,7 @@ struct LocalAgentClient: Sendable {
     private static func spawnAndClassify(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                          prompt: String, timeout: TimeInterval, pacing: UsageWindowPacing?,
                                          billing: ClaudeCLIBilling) async -> InvokeOutcome {
-        let args = cliArguments(tool: tool, modelOverride: modelOverride)
+        let args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
         let paidAttempt: PaidRequests.Attempt?
         do {
             paidAttempt = tool == .claude
@@ -256,8 +232,8 @@ struct LocalAgentClient: Sendable {
             return .failure(code: "cli_admission", message: error.localizedDescription)
         }
         let cli = await runAsync(binaryPath: binary, args: args, stdinText: prompt, timeout: timeout,
-                                 currentDirectory: tool == .claude ? claudeWorkingDirectory : nil,
-                                 unsetEnvironment: credentialVariables(for: tool))
+                                 currentDirectory: FileManager.default.temporaryDirectory,
+                                 unsetEnvironment: tool.inheritedCredentialVariables)
 
         let stream = tool == .claude ? ClaudeStreamOutput.parse(cli.stdout) : nil
         if let stream {
@@ -270,25 +246,27 @@ struct LocalAgentClient: Sendable {
         if let pacing, !byAPIKey { await readingGate.record(stream?.meter, pacing: pacing) }
 
         if cli.cancelled {
-            return .failure(code: "cli_cancelled", message: "The \(tool.displayName) CLI request was cancelled.")
+            return .failure(code: "cli_cancelled", message: "The \(tool.displayName) request was cancelled.")
         }
         if cli.exitCode == -2 || cli.timedOut {
-            return .failure(code: "cli_timeout", message: "The \(tool.displayName) CLI timed out. Try again, or reduce concurrency.")
+            return .failure(code: "cli_timeout", message: "The \(tool.displayName) timed out. Try again, or reduce concurrency.")
         }
         if cli.spawnFailed {
-            return .failure(code: "cli_spawn_failed", message: "Could not launch the \(tool.displayName) CLI.")
+            return .failure(code: "cli_spawn_failed", message: "Could not launch the \(tool.displayName).")
         }
         if let stream {
             return classifyClaude(cli, stream: stream, now: Date(), byPlan: !byAPIKey && (billing == .subscription || (billing == .unknown && stream.hasPlanEvidence)))
         }
         if cli.exitCode != 0 {
-            let code = exitErrorCode(stderr: cli.stderr, exitCode: cli.exitCode)
-            return .failure(code: code,
-                            message: friendlyExitMessage(tool: tool, stderr: cli.stderr, exitCode: cli.exitCode))
+            // Gemini can emit its structured error on stdout. Codex sends both error events and stderr.
+            let diagnostics = cli.stderr + "\n" + cli.stdout
+            let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
+            return .failure(code: code, message: friendlyExitMessage(tool: tool, diagnostics: diagnostics, code: code))
         }
-        guard let text = extractText(stdout: cli.stdout), !text.isEmpty else {
+        guard let text = tool.headlessAnswer(stdout: cli.stdout),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .failure(code: "cli_bad_response",
-                            message: "The \(tool.displayName) CLI returned an unreadable response.")
+                            message: "The \(tool.displayName) returned an unreadable response.")
         }
         return .success(text)
     }
@@ -307,10 +285,11 @@ struct LocalAgentClient: Sendable {
             (envelope?["errors"] as? [String] ?? []).joined(separator: "\n"),
             cli.stderr,
         ] + (envelope == nil ? stream.diagnostics : [])
-        let reason = reasons.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
+        let diagnostics = reasons.joined(separator: "\n")
         let tool = LocalAgentTool.claude
-        if exitErrorCode(stderr: reason, exitCode: cli.exitCode) == "cli_not_logged_in" {
-            return .failure(code: "cli_not_logged_in", message: friendlyExitMessage(tool: tool, stderr: reason, exitCode: 1))
+        let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
+        if code == "cli_not_logged_in" {
+            return .failure(code: code, message: LocalAgentVerification.cliNotLoggedIn.message(tool: tool))
         }
         let limitReasons = reasons.filter(LocalAgentWindowTransport.isUsageLimit)
         if !limitReasons.isEmpty {
@@ -322,104 +301,25 @@ struct LocalAgentClient: Sendable {
             return .usageLimited(reset: reset, message: "Your Claude plan's usage limit is reached.\(when) Reading "
                                  + "waits for it and goes on with the plan; nothing is sent to a key.")
         }
-        if cli.exitCode != 0 {
-            var code = exitErrorCode(stderr: reason, exitCode: cli.exitCode)
-            // The broad "limit/quota/rate" match is for the unverified adapters; for `claude` only the narrow one above
-            // is a usage limit, so a message that merely says "generate" or "separate" is an ordinary failure.
-            if code == "cli_rate_limited" { code = "cli_exit_\(cli.exitCode)" }
-            let message = code == "cli_exit_\(cli.exitCode)" ? "The Claude Code CLI failed (exit \(cli.exitCode))."
-                : friendlyExitMessage(tool: tool, stderr: reason, exitCode: cli.exitCode)
-            return .failure(code: code, message: message)
-        }
-        if isError {
-            return .failure(code: "cli_error", message: "The Claude Code CLI reported an error: \(String(reason.prefix(200)))")
+        if cli.exitCode != 0 || isError {
+            // The narrower Claude plan-limit detector above can distinguish a real usage window.
+            let generic = cli.exitCode == 0 ? "cli_error" : "cli_exit_\(cli.exitCode)"
+            let failureCode = code == "cli_rate_limited" || code == "cli_exit_0" ? generic : code
+            return .failure(code: failureCode,
+                            message: LocalAgentVerification(code: failureCode).message(tool: tool))
         }
         return .failure(code: "cli_bad_response", message: "The Claude Code CLI returned an unreadable response.")
     }
 
-    /// Keep the launching shell's API credentials out of every Claude subprocess. Claude Code may still
-    /// use the key from its own sign-in, which auth status and the result stream can identify.
-    static let claudeAPICredentialVariables = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
+    static let claudeAPICredentialVariables = LocalAgentTool.claude.inheritedCredentialVariables
 
-    /// The variables removed from `tool`'s environment. `gemini`/`codex` are unverified adapters, left as they were.
-    static func credentialVariables(for tool: LocalAgentTool) -> [String] {
-        tool == .claude ? claudeAPICredentialVariables : []
-    }
-
-    /// Fixed headless args per tool. Prompt rides on stdin, so it is NOT here.
-    /// `claude` is validated (Phase 0); `gemini`/`codex` are VERIFY placeholders (Phase 0 pending).
-    private static func cliArguments(tool: LocalAgentTool, modelOverride: String?) -> [String] {
-        switch tool {
-        case .claude:
-            var a = ["-p", "--output-format", "stream-json", "--verbose", "--allowedTools", "Read",
-                     "--no-session-persistence", "--append-system-prompt", systemContract]
-            if let m = modelOverride, !m.isEmpty { a += ["--model", m] }
-            return a
-        case .gemini:
-            // VERIFY (Phase 0 pending): flags + JSON envelope for `gemini` are unconfirmed on a real machine.
-            var a = ["--output-format", "json"]
-            if let m = modelOverride, !m.isEmpty { a += ["-m", m] }
-            return a
-        case .codex:
-            // VERIFY (Phase 0 pending): `codex exec` flags + JSON envelope are unconfirmed on a real machine.
-            var a = ["exec", "--json"]
-            if let m = modelOverride, !m.isEmpty { a += ["--model", m] }
-            return a
+    private static func friendlyExitMessage(tool: LocalAgentTool, diagnostics: String, code: String) -> String {
+        guard code == "cli_rate_limited" else { return LocalAgentVerification(code: code).message(tool: tool) }
+        let now = Date()
+        if let reset = parseUsageWindowReset(fromStderr: diagnostics, now: now) {
+            return "\(tool.displayName) usage limit reached — resets \(usageWindowHint(for: reset, now: now)). Retry this page after the reset."
         }
-    }
-
-    /// The unverified Gemini/Codex adapters retain a plain-text compatibility fallback.
-    private static func extractText(stdout: String) -> String? {
-        if let json = try? JSONSerialization.jsonObject(with: Data(stdout.utf8)) as? [String: Any] {
-            return (json["result"] as? String)
-                ?? (json["response"] as? String)
-                ?? (json["text"] as? String)
-                ?? (json["output"] as? String)
-        }
-        // Gemini/Codex CLI contracts are still marked VERIFY. Preserve their compatibility with versions
-        // that emit plain text despite the requested JSON flag, but never apply that fallback to Claude.
-        let trimmed = stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    // MARK: - Error mapping (friendly; never surfaces raw stderr)
-
-    private static func exitErrorCode(stderr: String, exitCode: Int32) -> String {
-        let s = stderr.lowercased()
-        if s.contains("not logged in") || s.contains("please log in") || s.contains("authenticate")
-            || s.contains("unauthenticated") || s.contains("sign in") { return "cli_not_logged_in" }
-        // Signed in, but this account/seat isn't AUTHORIZED to use the CLI (e.g. a Gemini chat-app tier
-        // with no Code Assist/API entitlement, or a Claude Team/Enterprise seat without Claude Code
-        // enabled). Distinct from not-logged-in: the fix is an entitlement/admin change, not a login.
-        // Checked after login (a not-signed-in state is more common + more actionable) and before the
-        // rate check. `gemini`/`codex` phrasing is VERIFY (Phase 0 pending); `claude` needs no such gate.
-        if s.contains("not entitled") || s.contains("no access to") || s.contains("does not have access")
-            || s.contains("not authorized to use") || s.contains("code assist")
-            || s.contains("subscription required") || s.contains("not enabled for")
-            || s.contains("isn't enabled") || s.contains("workspace admin") || s.contains("enterprise admin")
-            || s.contains("upgrade your plan") || s.contains("requires a paid plan") { return "cli_entitlement_missing" }
-        if s.contains("limit") || s.contains("quota") || s.contains("rate") { return "cli_rate_limited" }
-        return "cli_exit_\(exitCode)"
-    }
-
-    private static func friendlyExitMessage(tool: LocalAgentTool, stderr: String, exitCode: Int32) -> String {
-        switch exitErrorCode(stderr: stderr, exitCode: exitCode) {
-        case "cli_not_logged_in":
-            return "Not signed in to the \(tool.displayName) CLI. Run its login command, then retry."
-        case "cli_entitlement_missing":
-            return "Your account isn't authorized to use the \(tool.displayName) CLI. It needs the right " +
-                   "entitlement (a Gemini Code Assist/API license, or Claude Code enabled on your seat) — " +
-                   "ask your admin, or use a personal subscription."
-        case "cli_rate_limited":
-            // Only `claude` waits for the window (`invoke`); the unverified adapters fail the page here (S-018).
-            let now = Date()
-            if let reset = parseUsageWindowReset(fromStderr: stderr, now: now) {
-                return "\(tool.displayName) usage limit reached — resets \(usageWindowHint(for: reset, now: now)). This page was not read; retry it after the reset."
-            }
-            return "\(tool.displayName) usage limit reached. This page was not read; retry it once the limit resets."
-        default:
-            return "The \(tool.displayName) CLI failed (exit \(exitCode))."
-        }
+        return "\(tool.displayName) usage limit reached. Retry this page after the reset."
     }
 
     private static func failure(code: String, message: String) -> OCRResult {
@@ -684,12 +584,8 @@ struct LocalAgentClient: Sendable {
         // The segmentation windows (W36.seg-opt-engine) run `claude -p` in a temp dir holding the window's
         // pages, because prompt w1 says the files are in the current directory. Nil ⇒ inherited, as before.
         if let currentDirectory { proc.currentDirectoryURL = currentDirectory }
-        // Inherit the environment but strip the Claude Code nested-session guard so a dev/test run
-        // from inside a Claude Code session can still spawn `claude` (prod is unaffected — unset).
-        var env = environment ?? ProcessInfo.processInfo.environment
-        env.removeValue(forKey: "CLAUDECODE")
-        for key in unsetEnvironment { env.removeValue(forKey: key) }
-        proc.environment = env
+        proc.environment = LocalAgentBinary.environment(environment ?? ProcessInfo.processInfo.environment,
+            binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment)
 
         let inPipe = Pipe(), outPipe = Pipe(), errPipe = Pipe()
         proc.standardInput = inPipe

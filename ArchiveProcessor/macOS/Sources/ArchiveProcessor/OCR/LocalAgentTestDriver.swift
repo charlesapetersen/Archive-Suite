@@ -111,10 +111,15 @@ enum LocalAgentTestDriver {
                 run("", "Error: usage limit reached. Please try again later.")) {
                 check("classify: a stderr limit with no reset has none", reset == nil)
             } else { check("classify: a stderr limit is a usage limit", false) }
+            if case .usageLimited = classify(
+                run(#"{"is_error":true,"result":"You've hit your weekly limit · resets Dec 15 at 6pm (America/Los_Angeles)"}"#,
+                    exit: 1)) {
+                check("classify: the weekly limit still confirms sign-in", true)
+            } else { check("classify: the weekly limit still confirms sign-in", false) }
             check("classify: an error envelope with exit 0 is no text",
                   classify(run(#"{"is_error":true,"result":"An internal error occurred while generating"}"#,
                                                       exit: 0))
-                  == .failure(code: "cli_error", message: "The Claude Code CLI reported an error: An internal error occurred while generating"))
+                  == .failure(code: "cli_error", message: "Claude Code couldn’t complete the check. Run claude in Terminal and send a short prompt to see what needs attention."))
             if case .failure(let code, _) = classify(run("", "could not separate the pages", exit: 2)) {
                 check("classify: 'separate' is no usage limit for claude", code == "cli_exit_2")
             } else { check("classify: 'separate' is a failure", false) }
