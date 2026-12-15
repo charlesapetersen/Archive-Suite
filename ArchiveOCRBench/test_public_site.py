@@ -219,6 +219,10 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_080)
         self.assertGreaterEqual(world_era["summary"]["captured_pages"], 2_970)
+        self.assertEqual(world_era["summary"]["total_pages"],
+                         world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
+        self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
+        self.assertIn("world-era-corpus-total", self.global_parsed.by_id)
         self.assertEqual(world_era["summary"]["extension_pages"],
                          sum(row["pages"] for row in self.global_public["public_corpus"]["extension_coverage"]))
         self.assertEqual(
@@ -363,6 +367,20 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((imvo_score["pages"], imvo_score["setting"]),
                          (40, "isiXhosa newspaper column prompt, low effort"))
         self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_score["nes"], 2))
+        hassall = next(row for row in world_era["items"] if row["id"] == "L21")
+        self.assertEqual((hassall["pages"], hassall["corpus"], hassall["region"], hassall["era"],
+                          hassall["medium"], hassall["countries"], hassall["place_precision"]),
+                         (40, "extension", "oceania", "1750_1900", "handwriting", ["AU"], "regional_anchor"))
+        self.assertEqual(hassall["place"], "Parramatta, New South Wales, Australia")
+        hassall_coverage, = (row for row in self.global_public["public_corpus"]["extension_coverage"]
+                             if row["stratum"] == "L21")
+        self.assertEqual((hassall_coverage["language"], hassall_coverage["script"], hassall_coverage["pages"]),
+                         ("English", "Latin", 40))
+        hassall_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "L21")
+        self.assertEqual((hassall_score["pages"], hassall_score["with_text"], hassall_score["setting"]),
+                         (40, 40, "Australian handwritten letterbook prompt, low effort"))
+        self.assertEqual(hassall["best_cloud"]["nes"], round(100 * hassall_score["nes"], 2))
         helsinki = next(row for row in world_era["items"] if row["id"] == "L27")
         self.assertEqual((helsinki["pages"], helsinki["corpus"], helsinki["region"], helsinki["era"],
                           helsinki["medium"], helsinki["countries"], helsinki["place"], helsinki["place_precision"]),

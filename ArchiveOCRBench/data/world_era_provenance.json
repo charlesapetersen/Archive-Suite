@@ -295,6 +295,13 @@
       "precision": "provenance",
       "basis": "The Imvo Zabantsundu masthead and the archive catalogue give King William’s Town, now Qonce, as the place of publication. Getty Thesaurus of Geographic Names record 1093231 supplies the city coordinates."
     },
+    "L21": {
+      "lon": 151.00117,
+      "lat": -33.81508,
+      "place": "Parramatta, New South Wales, Australia",
+      "precision": "regional_anchor",
+      "basis": "The State Library of New South Wales identifies Parramatta and later Matavai as the letter origins. The pin uses the NSW Geographical Names Board’s gazetted coordinates for Parramatta."
+    },
     "L27": {
       "lon": 24.93545,
       "lat": 60.16952,

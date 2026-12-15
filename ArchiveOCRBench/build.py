@@ -2353,6 +2353,7 @@ def build_world_era(built: dict) -> dict:
         "L15": ("northern_europe", "1500_1750", "1692–1720", "Latin", "Danish", "Handwritten parish register", "extension", "Forty full openings from the Ål parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."),
         "L16": ("mesoamerica", "1500_1750", "1577", "Latin", "Classical Nahuatl", "Handwritten illustrated codex", "extension", "Forty folio sides from Book XII of the Florentine Codex. The reference covers the Nahuatl column of each bilingual scan."),
         "L17": ("southern_africa", "1750_1900", "1884–1885", "Latin", "isiXhosa", "Newspaper", "extension", "Forty isiXhosa-led pages of Imvo Zabantsundu, published in Qonce. The reference follows the IsiXhosa Intellectual Traditions Digital Archive edition."),
+        "L21": ("oceania", "1750_1900", "1827–1832", "Latin", "English", "Handwritten correspondence", "extension", "Forty leaf sides from James Hassall’s letterbook, written in colonial New South Wales. The references use the State Library of New South Wales volunteer transcriptions."),
         "L27": ("northern_europe", "1900_present", "1923", "Latin", "Swedish", "Printed literary essays", "extension", "Forty pages of Carl David Marcus’s Nordiska essayer, published in Helsinki. The references are proofread Swedish Wikisource transcriptions."),
         "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
         "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
@@ -2560,6 +2561,7 @@ def build_world_era(built: dict) -> dict:
         "L15": ["DK"],
         "L16": ["MX"],
         "L17": ["ZA"],
+        "L21": ["AU"],
         "L27": ["FI"],
         "N7": ["JP"],
         "N8": ["IR"],
@@ -2638,7 +2640,7 @@ def build_world_era(built: dict) -> dict:
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
         "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper",
         "L10": "print", "L11": "print", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
-        "L17": "newspaper", "L27": "print",
+        "L17": "newspaper", "L21": "handwriting", "L27": "print",
         "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
@@ -2743,6 +2745,9 @@ def build_world_era(built: dict) -> dict:
 
     captured = [i for i in items if i["pages"] > 0]
     gaps = [i for i in items if i["pages"] == 0]
+    # The inventory includes the five frozen pages without standalone map strata.
+    frozen_pages = sum(row["pages"] for row in pub.get("strata", {}).values())
+    extension_pages = sum(row["pages"] for row in pub.get("extension_coverage", []))
     return {
         "regions": regions,
         "eras": eras,
@@ -2751,10 +2756,9 @@ def build_world_era(built: dict) -> dict:
         "summary": {
             "captured_strata": len(captured),
             "captured_pages": sum(i["pages"] for i in captured),
-            # Keep the frozen 895-page study total stable even though two tiny
-            # presentation-only split slivers are omitted from the map.
-            "frozen_pages": 895,
-            "extension_pages": sum(i["pages"] for i in captured if i["corpus"] == "extension"),
+            "frozen_pages": frozen_pages,
+            "extension_pages": extension_pages,
+            "total_pages": frozen_pages + extension_pages,
             "open_gaps": len(gaps),
             "local_ready": sum(1 for i in captured if i["verdict"] == "local_ready"),
             "cloud_leads": sum(1 for i in captured if i["verdict"] == "cloud_leads"),

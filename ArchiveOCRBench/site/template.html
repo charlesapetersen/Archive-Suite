@@ -658,7 +658,7 @@ footer p { font-size: 13px; }
   </section>
   <section class="panel" id="pub-extension" hidden>
     <div class="head"><h2>Public OCR extension coverage</h2></div>
-    <p class="note">Page counts for the extension. The 895-page comparison uses its original sample.</p>
+    <p class="note" id="pub-extension-count">Page counts for the extension.</p>
     <div class="tbl"><table><thead><tr><th>Stratum</th><th>Language</th><th>Script</th><th>Period</th><th>Document type</th><th>Pages</th></tr></thead><tbody id="pub-extension-rows"></tbody></table></div>
     <div id="pub-extension-scores" hidden>
       <h3>Extension scores</h3>
@@ -2533,6 +2533,9 @@ if (PB?.extension_coverage?.length) {
       tr.insertCell().textContent = row[key];
     }
   }
+  const counts = PB.world_era?.summary;
+  if (counts?.total_pages) document.getElementById('pub-extension-count').textContent =
+    `${counts.total_pages.toLocaleString()} benchmark pages, including ${counts.extension_pages.toLocaleString()} extension pages.`;
   document.getElementById('pub-extension').hidden = false;
 }
 if (PB?.extension_scores?.length) {
@@ -2550,7 +2553,7 @@ if (PB?.world_era?.items?.length) {
   const WE = PB.world_era;
   const s = WE.summary || {};
   document.getElementById('pub-world-era-meta').textContent =
-    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} pages) · ${s.open_gaps || 0} open gaps`;
+    `${s.captured_strata || 0} captured strata (${(s.captured_pages || 0).toLocaleString()} mapped pages) · ${s.open_gaps || 0} open gaps`;
   const regSel = document.getElementById('pub-we-region');
   const eraSel = document.getElementById('pub-we-era');
   const stSel = document.getElementById('pub-we-status');

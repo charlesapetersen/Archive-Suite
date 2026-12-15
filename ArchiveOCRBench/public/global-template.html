@@ -461,7 +461,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <div class="section-heading">
       <span class="section-num">Section II</span>
       <h2 id="stratum-table-title">Local vs. Cloud Performance by Stratum and Medium</h2>
-      <p>Every stratum explicitly states its document medium (handwriting, print, newspapers, typescripts, or ledgers) alongside historical provenance, script, era, and corpus cohort. Extension strata are scored separately from the frozen 895-page baseline.</p>
+      <p>Every stratum explicitly states its document medium (handwriting, print, newspapers, typescripts, or ledgers) alongside historical provenance, script, era, and corpus cohort. <span id="world-era-corpus-total">Extension strata are scored separately from the frozen 895-page baseline.</span></p>
     </div>
     <article class="card">
       <div class="we-filters" id="world-era-region-pills" role="group" aria-label="Filter by world region"></div>
@@ -796,6 +796,9 @@ if (overlap.overlap_895 != null) {
 
 
 const worldEra = corpus.world_era;
+const corpusCounts = worldEra?.summary;
+if (corpusCounts?.total_pages) get("world-era-corpus-total").textContent =
+  `${number(corpusCounts.total_pages)} benchmark pages include ${number(corpusCounts.extension_pages)} extension pages and ${number(corpusCounts.frozen_pages)} baseline pages.`;
 let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelected = null;
 let weMetric = "cloud";
 let weSort = {key: "id", direction: "ascending"};
@@ -1787,7 +1790,7 @@ function renderWorldEra() {
   if (countEl) {
     const pagesShown = filtered.reduce((acc, row) => acc + (row.pages || 0), 0);
     const scope = weSelected ? ` · filtered to ${weSelected}` : "";
-    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} captured pages)${scope}.`;
+    countEl.textContent = `Showing ${filtered.length} of ${(worldEra.items || []).length} strata (${number(pagesShown)} mapped pages)${scope}.`;
   }
   const fmtPick = pick => pick ? `${pick.nes.toFixed(1)}% · ${pick.reader}` : dash;
   const rowDetails = row => {

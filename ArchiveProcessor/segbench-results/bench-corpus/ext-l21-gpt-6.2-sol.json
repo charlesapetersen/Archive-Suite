@@ -1,0 +1,349 @@
+{
+ "report": "bench-corpus/ext-l21-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "L21",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Australian handwritten letterbook prompt, low effort",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.936169484551761,
+   "word_f1": 0.9558722027960442,
+   "chars_read": 33786,
+   "truth_chars": 41349,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 40,
+  "failed": 0,
+  "median_s": 8.403500000000001,
+  "total_min": 5.8,
+  "output_tokens": 17346
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "FL14364031-left",
+    "ok": true,
+    "chars": 778,
+    "nes": 0.9711340206185567,
+    "word_f1": 0.9493333333333334,
+    "terms": 0
+   },
+   {
+    "page": "FL14364031-right",
+    "ok": true,
+    "chars": 720,
+    "nes": 0.9573033707865168,
+    "word_f1": 0.9333333333333333,
+    "terms": 0
+   },
+   {
+    "page": "FL14364032-left",
+    "ok": true,
+    "chars": 985,
+    "nes": 0.9500831946755408,
+    "word_f1": 0.9515011547344111,
+    "terms": 0
+   },
+   {
+    "page": "FL14364032-right",
+    "ok": true,
+    "chars": 725,
+    "nes": 0.9304152637485971,
+    "word_f1": 0.9255663430420712,
+    "terms": 0
+   },
+   {
+    "page": "FL14364034-left",
+    "ok": true,
+    "chars": 1435,
+    "nes": 0.9610678531701891,
+    "word_f1": 0.9859550561797753,
+    "terms": 0
+   },
+   {
+    "page": "FL14364034-right",
+    "ok": true,
+    "chars": 924,
+    "nes": 0.9611992945326279,
+    "word_f1": 0.9519230769230769,
+    "terms": 0
+   },
+   {
+    "page": "FL14364035-left",
+    "ok": true,
+    "chars": 804,
+    "nes": 0.9734151329243353,
+    "word_f1": 0.9642857142857143,
+    "terms": 0
+   },
+   {
+    "page": "FL14364035-right",
+    "ok": true,
+    "chars": 377,
+    "nes": 0.9913419913419913,
+    "word_f1": 0.9707602339181286,
+    "terms": 0
+   },
+   {
+    "page": "FL14364036-left",
+    "ok": true,
+    "chars": 683,
+    "nes": 0.9857482185273159,
+    "word_f1": 0.9810126582278481,
+    "terms": 0
+   },
+   {
+    "page": "FL14364036-right",
+    "ok": true,
+    "chars": 885,
+    "nes": 0.9550870760769936,
+    "word_f1": 0.9319899244332494,
+    "terms": 0
+   },
+   {
+    "page": "FL14364038-left",
+    "ok": true,
+    "chars": 947,
+    "nes": 0.9346733668341709,
+    "word_f1": 0.9375,
+    "terms": 0
+   },
+   {
+    "page": "FL14364038-right",
+    "ok": true,
+    "chars": 930,
+    "nes": 0.9515570934256056,
+    "word_f1": 0.9575471698113207,
+    "terms": 0
+   },
+   {
+    "page": "FL14364039-left",
+    "ok": true,
+    "chars": 657,
+    "nes": 0.9704797047970479,
+    "word_f1": 0.9236363636363636,
+    "terms": 0
+   },
+   {
+    "page": "FL14364039-right",
+    "ok": true,
+    "chars": 639,
+    "nes": 0.9721166032953105,
+    "word_f1": 0.9666666666666667,
+    "terms": 0
+   },
+   {
+    "page": "FL14364043-left",
+    "ok": true,
+    "chars": 963,
+    "nes": 0.9456975772765246,
+    "word_f1": 0.967032967032967,
+    "terms": 0
+   },
+   {
+    "page": "FL14364043-right",
+    "ok": true,
+    "chars": 776,
+    "nes": 0.6123481781376519,
+    "word_f1": 0.8899755501222494,
+    "terms": 0
+   },
+   {
+    "page": "FL14364046-left",
+    "ok": true,
+    "chars": 698,
+    "nes": 0.9658314350797267,
+    "word_f1": 0.9532163742690059,
+    "terms": 0
+   },
+   {
+    "page": "FL14364046-right",
+    "ok": true,
+    "chars": 919,
+    "nes": 0.9219298245614035,
+    "word_f1": 0.947103274559194,
+    "terms": 0
+   },
+   {
+    "page": "FL14364047-left",
+    "ok": true,
+    "chars": 704,
+    "nes": 0.9226393629124005,
+    "word_f1": 0.9235668789808917,
+    "terms": 0
+   },
+   {
+    "page": "FL14364047-right",
+    "ok": true,
+    "chars": 833,
+    "nes": 0.8592092574734812,
+    "word_f1": 0.916030534351145,
+    "terms": 0
+   },
+   {
+    "page": "FL14364048-left",
+    "ok": true,
+    "chars": 369,
+    "nes": 0.835820895522388,
+    "word_f1": 0.891566265060241,
+    "terms": 0
+   },
+   {
+    "page": "FL14364048-right",
+    "ok": true,
+    "chars": 819,
+    "nes": 0.7901119402985075,
+    "word_f1": 0.9238095238095239,
+    "terms": 0
+   },
+   {
+    "page": "FL14364049-left",
+    "ok": true,
+    "chars": 1376,
+    "nes": 0.9782224838140082,
+    "word_f1": 0.9592169657422512,
+    "terms": 0
+   },
+   {
+    "page": "FL14364049-right",
+    "ok": true,
+    "chars": 414,
+    "nes": 0.6507666098807496,
+    "word_f1": 0.9469387755102041,
+    "terms": 0
+   },
+   {
+    "page": "FL14364050-left",
+    "ok": true,
+    "chars": 1329,
+    "nes": 0.9652605459057072,
+    "word_f1": 0.9801801801801802,
+    "terms": 0
+   },
+   {
+    "page": "FL14364050-right",
+    "ok": true,
+    "chars": 1306,
+    "nes": 0.9677018633540373,
+    "word_f1": 0.9709401709401709,
+    "terms": 0
+   },
+   {
+    "page": "FL14364052-left",
+    "ok": true,
+    "chars": 600,
+    "nes": 0.9476510067114094,
+    "word_f1": 0.9774436090225563,
+    "terms": 0
+   },
+   {
+    "page": "FL14364052-right",
+    "ok": true,
+    "chars": 862,
+    "nes": 0.9781783681214421,
+    "word_f1": 0.9842105263157894,
+    "terms": 0
+   },
+   {
+    "page": "FL14364053-left",
+    "ok": true,
+    "chars": 917,
+    "nes": 0.9875776397515528,
+    "word_f1": 0.981042654028436,
+    "terms": 0
+   },
+   {
+    "page": "FL14364053-right",
+    "ok": true,
+    "chars": 760,
+    "nes": 0.9505376344086022,
+    "word_f1": 0.936046511627907,
+    "terms": 0
+   },
+   {
+    "page": "FL14364054-left",
+    "ok": true,
+    "chars": 742,
+    "nes": 0.9539473684210527,
+    "word_f1": 0.9585798816568047,
+    "terms": 0
+   },
+   {
+    "page": "FL14364054-right",
+    "ok": true,
+    "chars": 763,
+    "nes": 0.9737118822292324,
+    "word_f1": 0.96,
+    "terms": 0
+   },
+   {
+    "page": "FL14364055-left",
+    "ok": true,
+    "chars": 779,
+    "nes": 0.9842105263157894,
+    "word_f1": 0.9912536443148688,
+    "terms": 0
+   },
+   {
+    "page": "FL14364055-right",
+    "ok": true,
+    "chars": 893,
+    "nes": 0.9485294117647058,
+    "word_f1": 0.9948186528497409,
+    "terms": 0
+   },
+   {
+    "page": "FL14364056-left",
+    "ok": true,
+    "chars": 923,
+    "nes": 0.9876215738284704,
+    "word_f1": 0.9856459330143541,
+    "terms": 0
+   },
+   {
+    "page": "FL14364056-right",
+    "ok": true,
+    "chars": 696,
+    "nes": 0.9766627771295215,
+    "word_f1": 1.0,
+    "terms": 0
+   },
+   {
+    "page": "FL14364057-left",
+    "ok": true,
+    "chars": 1116,
+    "nes": 0.9751643535427319,
+    "word_f1": 0.9782178217821782,
+    "terms": 0
+   },
+   {
+    "page": "FL14364057-right",
+    "ok": true,
+    "chars": 877,
+    "nes": 0.9600742804085423,
+    "word_f1": 0.945,
+    "terms": 0
+   },
+   {
+    "page": "FL14364058-left",
+    "ok": true,
+    "chars": 1076,
+    "nes": 0.9682539682539683,
+    "word_f1": 0.9796747967479674,
+    "terms": 0
+   },
+   {
+    "page": "FL14364058-right",
+    "ok": true,
+    "chars": 787,
+    "nes": 0.9734964322120285,
+    "word_f1": 0.9623655913978495,
+    "terms": 0
+   }
+  ]
+ }
+}

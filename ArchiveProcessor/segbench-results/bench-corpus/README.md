@@ -1834,3 +1834,23 @@ python3 "$corpus/l17_imvo_newspaper.py" \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l17-qonce-isixhosa-newspaper-freeze--2026-12-14) ·
 [Sol measurement card](ext-l17-gpt-6.2-sol.md).
+
+### L21 — Handwritten correspondence from colonial New South Wales, 1827–1832
+
+Forty full leaf sides from 20 openings of [James Hassall’s letterbook, Series 12](https://transcripts.sl.nsw.gov.au/section/series-12-james-hassall-letter-book-1827-1846-1862-1870).
+The Mitchell Library, State Library of New South Wales digitized the public-domain manuscript.
+The State Library’s volunteers transcribed it in [FromThePage](https://fromthepage.com/statelibrarynsw/hassall-family-papers-1793-2000/series-12-james-hassall-letter-book-1827-1846-1862-1870).
+[FromThePage’s terms](https://content.fromthepage.com/terms-of-service/) carry the originals’ rights to contributed transcripts.
+
+The benchmark reads each side separately, including the letters and associated numbers, signatures and readable marginal text. It uses the archive transcription’s order for notes and figures beside a letter. The reference omits folio labels and editor-only notes, uses `[illegible]` for unreadable words, and retains the transcribers’ tentative readings where they supply a word. The public benchmark includes source links, digests and scores.
+
+To reconstruct the draw, download the `image_url` and `item_url` for each distinct `scan_id` in the manifest. Save the JPEG as `source/<scan_id>-wide.jpg` and the transcript HTML as `html/<transcript_id>.html` in a scratch directory. The script checks the library image and the line text of the complete spread, then checks the crop and page reference independently. Transcript edits that change those lines cause a hash check to fail.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l21_hassall_letterbook.py \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl \
+  "$scratch"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l21-australian-letterbook-freeze--2026-12-14) ·
+[Measurement card](ext-l21-gpt-6.2-sol.md).
