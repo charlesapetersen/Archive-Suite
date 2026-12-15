@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Release audit rejected the permission to reopen the local model folder
+
+- The audit now requires the app-scoped bookmark permission added in `9de4eac19` for external model storage. It still rejects any additional or missing permissions. (accepted: fixed by W50.beta2-proc-dogfood-build-r3)
+
 ## FIXED (2026-12-14) — Setup repeated writing questions and could override a batch amount with zero
 
 - One Setup Wizard keeps the same answers through all four steps. An explicit batch amount replaces an inherited zero for that collection. Existing monthly limits still apply. (accepted: fixed by W50.beta2-proc-unified-setup-wizard)

@@ -162,6 +162,8 @@ def audit_libusb(app, executable, library, source):
     signed = subprocess.check_output(("codesign", "-d", "--entitlements", "-", "--xml", app),
                                      stderr=subprocess.PIPE)
     expected = {"com.apple.security.network.client": True,
+                # LocalModelStorage reopens the user's chosen model folder on later launches.
+                "com.apple.security.files.bookmarks.app-scope": True,
                 "com.apple.security.files.user-selected.read-write": True}
     require(plistlib.loads(signed) == expected, "signed Processor entitlements differ from the release profile")
     print("  libusb 1.0.30 static linkage, pinned license and signed Processor release profile verified")

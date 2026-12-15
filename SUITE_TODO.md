@@ -722,7 +722,7 @@ Beta 2 follow-up `W50.beta2-proc-measure-unreadable-jpegs` [x] shipped on 2026-1
 
 Processor’s facing-page controls, `W50.beta2-proc-facing-settings` [x], and local model storage, `W50.beta2-proc-local-models-per-gb` [x], are recorded in [the completed tracker](SUITE_TODO_DONE.md).
 
-- [ ] **`W50.beta2-proc-dogfood-build-r3` — Build updated Release `ArchiveProcessor.app` locally for owner's Round 4 dogfooding pass [S]** (lane: processor) (uses: build) (blocked-on: W50.beta2-proc-cli-detect-verify, W50.beta2-proc-measure-unreadable-jpegs, W50.beta2-proc-unified-setup-wizard) — **Owner dogfooding Round 3, 2026-12-14:** once the Round 3 Processor fixes and unified Setup Wizard pass interactive VM verification, build a fresh signed Release **`ArchiveProcessor.app`** locally for the owner's next dogfooding round and report its path.
+Processor Round 4 test build `5522`, `W50.beta2-proc-dogfood-build-r3` [x], is recorded in [the completed tracker](SUITE_TODO_DONE.md).
 
 ## P2 — Reader features (no network; local build/test)
 **→ Reader P2 is COMPLETE** (non-standard-PDF cluster · tag near-duplicate finder · document-viewer bugs · dup-filename; side-by-side dropped).
