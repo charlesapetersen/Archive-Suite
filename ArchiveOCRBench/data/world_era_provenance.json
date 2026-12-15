@@ -267,6 +267,13 @@
       "precision": "provenance",
       "basis": "Yosano Hiroshi wrote these Japanese newspaper dispatches during his 1912 stay in Paris. The sampled pages discuss Paris theatre, aviation, housing and daily life. The map marks the city of composition. Kanao Bun’endō published the collected edition in Tokyo in 1914."
     },
+    "E19": {
+      "lon": -0.12574,
+      "lat": 51.50853,
+      "place": "London, United Kingdom",
+      "precision": "provenance",
+      "basis": "Mirzā Malkom Khan published Qānun in London for Persian readers. The map marks the place of publication of issue 15, whose four printed pages are reproduced in the Homā Nāteq facsimile. Coordinates follow GeoNames 2643743."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,

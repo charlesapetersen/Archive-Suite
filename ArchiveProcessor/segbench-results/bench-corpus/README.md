@@ -2130,3 +2130,28 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n41_berhanena_selam.py \
 ```
 
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n41-addis-ababa-amharic-newspaper-freeze--2026-12-14).
+
+### E19 — Persian newspaper excerpts from London, 1890s
+
+Nine single-column excerpts cover taxation and correspondence about
+government accountability from all four pages of issue 15 of *Qānun*,
+Mirzā Malkom Khan’s Persian-language newspaper published in London.
+The issue is undated. The map uses the city of publication.
+[Publication history](https://www.iranicaonline.org/articles/journalism-i-qajar-period/) ·
+[Issue facsimile](https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_1.png) ·
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e19-london-persian-newspaper-freeze--2026-12-14).
+
+Each manifest row pins the full-page PNG, its SHA-256, pixel bounds and
+both excerpt digests. The four Wikimedia Commons files reproduce
+public-domain newspaper pages from the Homā Nāteq facsimile edition.
+The diplomatic reference credits [Persian Wikisource revision 291013](https://fa.wikisource.org/wiki/Special:PermanentLink/291013)
+under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The reference was checked against the print and keeps the printed line
+breaks and historical spelling. These excerpts test single-column
+recognition on one issue.
+
+Run `python3 ArchiveProcessor/scripts/segbench/corpus/e19_london_qanun.py SCANS REFERENCES STAGE`
+with the downloaded files named `page1.png` through `page4.png` in
+`SCANS` and the verified `<page_id>.txt` files in `REFERENCES`.
+The inputs, staged pairs and audit receipts are in the private bench
+cache at `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-e19/`.

@@ -39929,6 +39929,14 @@
     "pages": 40
    },
    {
+    "stratum": "E19",
+    "language": "Persian",
+    "script": "Arab",
+    "era": "Late 19th century (1890s)",
+    "kind": "Newspaper excerpts",
+    "pages": 9
+   },
+   {
     "stratum": "E2",
     "language": "English",
     "script": "Latn",
@@ -65813,6 +65821,71 @@
      "sample_image_url": null
     },
     {
+     "id": "E19",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1890s (undated issue)",
+     "script": "Perso-Arabic",
+     "languages": "Persian",
+     "kind": "Newspaper excerpts",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 9,
+     "countries": [
+      "GB"
+     ],
+     "place": "London, United Kingdom",
+     "place_precision": "provenance",
+     "place_basis": "Mirz\u0101 Malkom Khan published Q\u0101nun in London for Persian readers. The map marks the place of publication of issue 15, whose four printed pages are reproduced in the Hom\u0101 N\u0101teq facsimile. Coordinates follow GeoNames 2643743.",
+     "lon": -0.12574,
+     "lat": 51.50853,
+     "x": 479.71,
+     "y": 92.9,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Nine Persian excerpts from issue 15 of Q\u0101nun, Mirz\u0101 Malkom Khan\u2019s London reform newspaper. They cover taxation and readers\u2019 letters about government accountability.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_1.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/291013"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_2.png"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_3.png"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_4.png"
+      }
+     ],
+     "licences": [
+      "Public-domain 19th-century print. Wikimedia Commons facsimile of the Hom\u0101 N\u0101teq edition. Persian Wikisource contributors, revision 291013, CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "status": "scored",
@@ -74329,11 +74402,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 73,
-    "captured_pages": 2986,
+    "captured_strata": 74,
+    "captured_pages": 2995,
     "frozen_pages": 895,
-    "extension_pages": 2096,
-    "total_pages": 2991,
+    "extension_pages": 2105,
+    "total_pages": 3000,
     "open_gaps": 7,
     "local_ready": 16,
     "cloud_leads": 9,
