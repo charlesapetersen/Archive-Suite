@@ -74,6 +74,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.liveProcessingMode, DefaultsKeys.readContainerLabels, DefaultsKeys.driveClientId,
             "keychain:DriveClientSecret",
         ])
+        add(.models, [DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions])
         add(.accounts, [DefaultsKeys.localAgentTool, "keychain:Gateway"]
             + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" })
         add(.advanced, SettingsAdvanced.groups.flatMap { $0.keys + $0.layered.filter { $0 != .searchableFor }.map(\.rawValue) } + [

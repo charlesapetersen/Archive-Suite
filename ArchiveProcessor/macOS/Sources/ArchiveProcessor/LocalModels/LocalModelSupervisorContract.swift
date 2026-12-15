@@ -61,6 +61,8 @@ enum LocalModelSupervisorContract {
                     time.sleep(0.01)
                 os.remove(hold)
             text = "%s %d %d %d" % (os.environ["ARCHIVE_MODEL_REPO"], os.getpid(), others, data["max_tokens"])
+            if data["prompt"] == "HF_HOME":
+                text = os.environ["HF_HOME"]
             if (os.environ["ARCHIVE_MODEL_REPO"] == "mlx-community/Qwen3-VL-8B-Instruct-4bit"
                     and data["prompt"].startswith("This photo was taken in an archive reading room.")):
                 with open(os.path.join(os.environ["HOME"], "qwen-label-reads"), "a") as f:
@@ -420,7 +422,120 @@ enum LocalModelSupervisorContract {
             check("11b PDFGenerator hand placement fixture", false, error.localizedDescription)
         }
         out += await externalRequests(supervisor: s, model: a, root: root, photo: sampleJPG, python: python)
+        do {
+            try await externalStorage(scratch: root, script: script, python: python, model: a, check: check)
+        } catch { check("12 external storage fixture", false, "\(error)") }
         return out
+    }
+
+    /// Exercise the signed app's bookmark and the real install/read/remove paths using only
+    /// the stand-in worker, a scratch preferences domain and two folders on the scratch volume.
+    private static func externalStorage(scratch: URL, script: URL, python: URL, model: LocalModelSupervisor.Model,
+                                        check: (String, Bool, String) -> Void) async throws {
+        let fm = FileManager.default
+        let suite = "local-storage-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let runtime = scratch.appending(path: "Internal")
+        let uv = runtime.appending(path: "uv-aarch64-apple-darwin/uv")
+        try fm.createDirectory(at: uv.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: uv)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: uv.path)
+        let folder = scratch.appending(path: "External drive")
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        let unrelated = folder.appending(path: "keep me")
+        try Data([1]).write(to: unrelated)
+        let storage = LocalModelStorage(defaults: defaults, runtime: runtime)
+        let s = LocalModelSupervisor.forTest(root: runtime, interpreter: python, script: script, storage: storage)
+        defer { s.stopAll() }
+        let oldMarker = runtime.appending(path: "installed/model-a@1")
+        try fm.createDirectory(at: oldMarker.deletingLastPathComponent(), withIntermediateDirectories: false)
+        try Data().write(to: oldMarker)
+        check("12 existing internal markers work by default", s.isInstalled(model), "")
+        try await s.setWeightsFolder(folder)
+        let root = try storage.weightsRoot()
+        check("12 a new folder has no internal models", !s.isInstalled(model) && root != runtime, root.path)
+        let download = Task { try await s.install(model) { _ in } }
+        for _ in 0..<100 {
+            if s.downloadedBytes(model) > 0 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        do {
+            try await s.setWeightsFolder(nil)
+            check("12 switching mid-install must fail", false, "")
+        } catch LocalModelStorage.Failure.busy {
+            check("12 switching mid-install is refused", true, "")
+        }
+        try await download.value
+        let reopened = LocalModelStorage(defaults: defaults, runtime: runtime)
+        let found = await Task.detached { LocalModelSupervisor.isInstalled(model, storage: reopened) }.value
+        check("12 bookmark reopens off the main actor", found && reopened.externalPath != nil, reopened.issue ?? "")
+        let cache = root.appending(path: "model-store")
+        let internalCache = runtime.appending(path: "model-store")
+        let home = try await s.read(model, image: Data(), prompt: "HF_HOME", maxTokens: 64, timeout: 10)
+        check("12 only the chosen folder has weights, the runtime stays internal",
+              s.downloadedBytes(model) == 1_000_000 && home == cache.path && fm.fileExists(atPath: uv.path)
+                && !fm.fileExists(atPath: internalCache.path), home)
+        try await s.setWeightsFolder(nil)
+        check("12 switching stops the resident worker and restores internal models",
+              s.residentModel == nil && storage.externalPath == nil && s.isInstalled(model), "")
+        try await s.setWeightsFolder(folder)
+        let offline = scratch.appending(path: "Detached store")
+        try fm.moveItem(at: root, to: offline)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        check("12 a different store at the same path is unavailable, even with an internal copy",
+              storage.issue != nil && !s.isInstalled(model) && s.downloadedBytes(model) == 0
+                && !LocalModelSupervisor.isInstalled(model, storage: reopened), storage.issue ?? "")
+        do {
+            try await s.install(model) { _ in }
+            check("12 disconnected install must fail", false, "")
+        } catch LocalModelStorage.Failure.unavailable {
+            check("12 disconnected install writes no weights", !fm.fileExists(atPath: internalCache.path)
+                  && !fm.fileExists(atPath: cache.path), "")
+        }
+        do {
+            try await s.remove(model)
+            check("12 disconnected removal must fail", false, "")
+        } catch LocalModelStorage.Failure.unavailable {
+            check("12 disconnected removal leaves internal models alone", fm.fileExists(atPath: oldMarker.path), "")
+        }
+        let previousSupervisor = LocalModelSupervisor.testOverride
+        LocalModelSupervisor.testOverride = s
+        defer { LocalModelSupervisor.testOverride = previousSupervisor }
+        let request = URLRequest(url: URL(fileURLWithPath: unrelated.path))
+        for image in [true, false] {
+            do {
+                if image { _ = try await ManagedOCRModel.sendImageCall(request) }
+                else { _ = try await ManagedOCRModel.sendItemFieldTextCall(request) }
+                check("12 no implicit server fallback on disconnection", false, "")
+            } catch LocalModelSupervisor.Failure.runtime {
+                check("12 disconnected \(image ? "image" : "text") helper refuses implicit server fallback", true, "")
+            }
+        }
+        let reader = ManagedOCRModel.qwen3VL8B
+        ReaderChoice.managed(reader).apply(defaults)
+        await ManagedLocalOCR(supervisor: s).remove(reader, defaults: defaults)
+        check("12 failed removal keeps the chosen reader", ManagedOCRModel.stored(defaults) == reader
+              && defaults.bool(forKey: DefaultsKeys.useGateway), "")
+        try fm.removeItem(at: root)
+        try fm.moveItem(at: offline, to: root)
+        check("12 reconnect restores the installed model", s.isInstalled(model), storage.issue ?? "")
+        let realCache = root.appending(path: "Original cache")
+        try fm.moveItem(at: cache, to: realCache)
+        try fm.createSymbolicLink(at: cache, withDestinationURL: realCache)
+        do {
+            try await s.remove(model)
+            check("12 redirected removal must fail", false, "")
+        } catch LocalModelStorage.Failure.unavailable {
+            try fm.removeItem(at: cache)
+            try fm.moveItem(at: realCache, to: cache)
+            check("12 redirected removal leaves the model intact", s.isInstalled(model)
+                  && s.downloadedBytes(model) == 1_000_000, "")
+        }
+        try await s.remove(model)
+        check("12 removal is limited to the active model", !s.isInstalled(model) && s.downloadedBytes(model) == 0
+              && fm.fileExists(atPath: unrelated.path) && fm.fileExists(atPath: oldMarker.path)
+              && fm.fileExists(atPath: uv.path), "")
     }
 
     /// Use real loopback requests. The own server records whether the managed read and process are

@@ -44,6 +44,20 @@ public enum NewspaperLayout {
 
     private static let items: [ModelDownloads.Item] = [.runtime, .newspaperLayout]
 
+    /// Per-operation override shared by both newspaper detectors. This dictionary is
+    /// never exported to the Python process. Its command receives the absolute model path.
+    public static let weightsHomeKey = "VISIONOCR_NEWSPAPER_WEIGHTS_HOME"
+
+    public static func runtimeDownloadMB(environment: [String: String] = ProcessInfo.processInfo.environment) -> Int {
+        let runtime = ModelDownloads.Item.runtime
+        return runtime.installed(environment) ? 0 : Int((runtime.plan.bytes + 999_999) / 1_000_000)
+    }
+
+    /// Size of just the pinned weights in decimal MB, rounded up for a storage budget.
+    public static var weightsMB: Int {
+        Int((ModelDownloads.Item.newspaperLayout.plan.bytes + 999_999) / 1_000_000)
+    }
+
     /// Whether both the shared runtime and this detector's pinned model snapshot are in place.
     public static func isInstalled(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
         items.allSatisfy { installed($0, environment) }
@@ -60,14 +74,15 @@ public enum NewspaperLayout {
     /// Fetches and checks the missing pieces, installing each whole. An incomplete model directory does not count
     /// as installed, so it is fetched again even when the pinned snapshot's directory exists.
     public static func download(environment: [String: String] = ProcessInfo.processInfo.environment,
-                                progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+                                progress: @escaping @Sendable (Double) -> Void = { _ in },
+                                validateStorage: @escaping @Sendable () throws -> Void = {}) async throws {
         let missing = items.filter { !installed($0, environment) }
         let total = Double(max(missing.reduce(Int64(0)) { $0 + $1.plan.bytes }, 1))
         var done: Int64 = 0
         for item in missing {
             try Task.checkCancellation()
             let previous = done
-            try await ModelDownloads.install(item.plan, home: ModelRuntime.home(environment), source: .current(environment)) {
+            try await item.installForNewspaper(environment, validateStorage: validateStorage) {
                 progress(min(1, Double(previous + $0) / total))
             }
             done += item.plan.bytes
@@ -84,7 +99,7 @@ public enum NewspaperLayout {
     static func model(_ environment: [String: String]) -> URL {
         let plan = ModelDownloads.Item.newspaperLayout.plan
         guard case .hub(_, let revision, _) = plan else { preconditionFailure("newspaper layout must be a pinned snapshot") }
-        return ModelRuntime.home(environment).appendingPathComponent(plan.destination)
+        return ModelDownloads.Item.newspaperLayout.home(environment).appendingPathComponent(plan.destination)
             .appendingPathComponent("snapshots/\(revision)")
     }
 

@@ -98,12 +98,14 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
     /// W49.proc-managed-mac-image-calls — the Mac's page-image calls to Qwen3-VL 8B (the date search in
     /// `DateRoute.runLocal`, the image half of `ItemFieldExtractor`'s `.mac` call). With the app's own copy installed,
     /// the request goes to its worker through `LocalModelSupervisor.withEndpoint` (its secret, one model loaded, one
-    /// request at a time); otherwise to the mlx-vlm server at the request's own address, as before. The body and its
+    /// request at a time); otherwise to the mlx-vlm server only with internal storage. The body and its
     /// limits are the caller's either way. A managed failure throws, which the callers read as no reply.
     static func sendImageCall(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let supervisor = await LocalModelSupervisor.serving
         let model = qwen3VL8B.model
         guard await supervisor.isInstalled(model) else {
+            // An external store must not turn a managed request into a server-side model fetch.
+            if await supervisor.usesExternalWeights { throw LocalModelSupervisor.Failure.runtime }
             return try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
         }
         return try await supervisor.withEndpoint(model) { url, secret in
@@ -116,11 +118,13 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
 
     /// W49.proc-managed-item-fields-text — the Mac item-field call's Qwen3.5 4B text half (publication date).
     /// With the app's own Qwen3.5 4B installed, routes through `LocalModelSupervisor.withEndpoint` (one model loaded at
-    /// a time, never beside Qwen3-VL 8B); otherwise falls back to the mlx-vlm server at 127.0.0.1:8080 as before.
+    /// a time, never beside Qwen3-VL 8B); otherwise falls back to the mlx-vlm server at 127.0.0.1:8080 only with internal storage.
     static func sendItemFieldTextCall(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let supervisor = await LocalModelSupervisor.serving
         let model = LocalModelSupervisor.qwen35_4b
         guard await supervisor.isInstalled(model) else {
+            // An external store must not turn a managed request into a server-side model fetch.
+            if await supervisor.usesExternalWeights { throw LocalModelSupervisor.Failure.runtime }
             return try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
         }
         return try await supervisor.withEndpoint(model) { url, secret in
@@ -158,6 +162,12 @@ final class ManagedItemFieldsText: ObservableObject {
 
     init(supervisor: LocalModelSupervisor = .shared) {
         self.supervisor = supervisor
+        refresh()
+    }
+
+    func refresh(changedFolder: Bool = false) {
+        guard installation == nil, state != .removing else { return }
+        if !changedFolder, case .failed = state, !supervisor.isInstalled(Self.model) { return }
         state = supervisor.isInstalled(Self.model) ? .installed : .notInstalled
         partial = state == .notInstalled && supervisor.downloadedBytes(Self.model) > 0
     }
@@ -188,7 +198,7 @@ final class ManagedItemFieldsText: ObservableObject {
                 if supervisor.downloadedBytes(Self.model) > 0 { partial = true }
                 state = Task.isCancelled || error is CancellationError
                     ? .failed("Download cancelled. What arrived is kept; Download again resumes it.")
-                    : .failed("The model could not be downloaded. Check your connection and free disk space, then try again.")
+                    : .failed(supervisor.storageIssue ?? "The model could not be downloaded. Check your connection and free disk space, then try again.")
             }
         }
     }
@@ -235,7 +245,13 @@ final class ManagedLocalOCR: ObservableObject {
 
     init(supervisor: LocalModelSupervisor = .shared) {
         self.supervisor = supervisor
-        for m in ManagedOCRModel.allCases {
+        refresh()
+    }
+
+    func refresh(changedFolder: Bool = false) {
+        for m in ManagedOCRModel.allCases where installations[m] == nil && state(m) != .removing {
+            if !changedFolder, case .failed = state(m), !supervisor.isInstalled(m.model) { continue }
+            partial.remove(m)
             states[m] = supervisor.isInstalled(m.model) ? .installed : .notInstalled
             if states[m] == .notInstalled, supervisor.downloadedBytes(m.model) > 0 { partial.insert(m) }
         }
@@ -271,12 +287,12 @@ final class ManagedLocalOCR: ObservableObject {
                 if supervisor.downloadedBytes(m.model) > 0 { partial.insert(m) }
                 // A Reader chosen before its download finished (Local HD) is not left on a model that never arrived.
                 let d = UserDefaults.standard
-                if ManagedOCRModel.stored(d) == m, d.bool(forKey: DefaultsKeys.useGateway), !supervisor.isInstalled(m.model) {
+                if supervisor.storageIssue == nil, ManagedOCRModel.stored(d) == m, d.bool(forKey: DefaultsKeys.useGateway), !supervisor.isInstalled(m.model) {
                     ReaderChoice.appleVision.apply(d)
                 }
                 states[m] = Task.isCancelled || error is CancellationError
                     ? .failed("Download cancelled. What arrived is kept; Download again resumes it.")
-                    : .failed(Self.failure(error))
+                    : .failed(supervisor.storageIssue ?? Self.failure(error))
             }
         }
     }
@@ -296,13 +312,16 @@ final class ManagedLocalOCR: ObservableObject {
             try await supervisor.remove(m.model)
             states[m] = .notInstalled
             partial.remove(m)
+        } catch let error as LocalModelStorage.Failure {
+            states[m] = .failed(error.localizedDescription)
+            return
         } catch LocalModelSupervisor.Failure.installing {
             states[m] = before
             return
         } catch {
             states[m] = supervisor.isInstalled(m.model) ? before
                 : .failed("The model could not be removed completely. Quit the app and try again.")
-            if supervisor.isInstalled(m.model) { return }
+            if supervisor.isInstalled(m.model) || supervisor.storageIssue != nil { return }
         }
         if ManagedOCRModel.stored(d) == m {
             if d.bool(forKey: DefaultsKeys.useGateway) { ReaderChoice.appleVision.apply(d) }
@@ -324,6 +343,6 @@ final class ManagedLocalOCR: ObservableObject {
         case .tooLarge: "The model needs more memory than this Mac can spare."
         default: "The model could not be set up."
         }
-        return reason + " Check your connection and free disk space, then try again. Apple Vision still reads pages meanwhile."
+        return reason + " Check your connection and free disk space, then try again."
     }
 }

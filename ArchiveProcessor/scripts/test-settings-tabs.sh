@@ -64,6 +64,7 @@ files = {
     'Views/Settings/SettingsOutputTab.swift': 'output',
     'Views/Settings/SettingsCaptureTab.swift': 'capture',
     'Views/Settings/SettingsModelsTab.swift': 'models',
+    'Views/Settings/SettingsLocalAI.swift': 'models',
     'Views/Settings/SettingsAccountsTab.swift': 'accounts',
     'Views/Settings/SettingsAdvancedTab.swift': 'advanced',
 }

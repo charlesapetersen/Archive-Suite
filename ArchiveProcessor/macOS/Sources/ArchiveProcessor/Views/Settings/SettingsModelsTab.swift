@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Models built into or downloaded to this Mac.
-struct SettingsModelsTab: View {
+struct IndividualModelDownloads: View {
+    @ObservedObject private var storage = LocalAIStorageStatus.shared
     @ObservedObject private var gemma = ManagedGemma.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     @ObservedObject private var managedItemFieldsText = ManagedItemFieldsText.shared
@@ -15,9 +15,14 @@ struct SettingsModelsTab: View {
 
     var body: some View {
         Form {
-            localModelsSection
+            if let issue = storage.issue {
+                Text(issue).fixedSize(horizontal: false, vertical: true)
+            } else {
+                localModelsSection
+            }
         }
         .formStyle(.grouped)
+        .disabled(storage.switching)
         .confirmationDialog(gemma.installed ? "Retry Gemma setup?" : "Download Gemma 3 12B?",
                             isPresented: $confirmGemmaDownload, titleVisibility: .visible) {
             Button(gemma.installed ? "Retry Setup" : "Download") { gemma.download() }
@@ -48,7 +53,7 @@ struct SettingsModelsTab: View {
                             isPresented: $confirmItemFieldsRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await managedItemFieldsText.remove() } }
         } message: {
-            Text("Frees about 3.1 GB. Local publication dates will require an mlx-vlm server.")
+            Text("Frees about 3.1 GB. Removes this folder’s publication date helper.")
         }
     }
 
@@ -92,7 +97,7 @@ struct SettingsModelsTab: View {
             }
             readerMetrics(m)
             if m == .ovisOCR3 {
-                Text("For photographed print and typescript. In Settings › Processing, choose Apple Vision and turn on “Use a different reader for handwritten pages.” Then choose OvisOCR3 in the Process Files page menu.")
+                Text("For individual photographs of print and typescript. Choose OvisOCR3 from the page menu in Process Files. See Local model benchmarks for setup.")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.managedOCR.ovisocr3.pageUsage")
@@ -155,10 +160,6 @@ struct SettingsModelsTab: View {
 
     @ViewBuilder private var localModelsSection: some View {
         Section {
-            LabeledContent("Apple Vision (built in)") {
-                Text("Ready · typed and printed text").foregroundStyle(.primary)
-            }
-            .id(SettingsSearchDestination.models)
             if ManagedGemma.supportedArchitecture {
                 let offered = ManagedOCRModel.offered()
                 ForEach(offered) { m in managedOCRRow(m, recommended: m == offered.first) }
@@ -177,7 +178,8 @@ struct SettingsModelsTab: View {
         } header: {
             Text("Page readers")
         }
-        .accessibilityIdentifier("ap.settings.localModels")
+        .id(SettingsSearchDestination.readers)
+        .accessibilityIdentifier("ap.settings.individualModels")
         if ManagedGemma.supportedArchitecture {
             specializedModelsSection
         }

@@ -39,6 +39,13 @@ extension XCUIApplication {
         return window.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 5)
     }
 
+    /// Inside Models, distinct from the window's Advanced toolbar button.
+    func showIndividualModels(file: StaticString = #filePath, line: UInt = #line) {
+        let picker = settingsWindow.descendants(matching: .any)["ap.models.tabs"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), file: file, line: line)
+        picker.descendants(matching: .any)["Advanced"].firstMatch.click()
+    }
+
     /// A tab's identifier suffix (`SettingsTab.rawValue`).
     static func settingsPanelID(_ title: String) -> String { title.lowercased() }
 

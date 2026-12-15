@@ -6,11 +6,8 @@ import VisionOCRKit
 /// or a bad file leaves nothing half installed. One download at a time for each detector.
 @MainActor
 final class NewspaperLayoutDownload: ObservableObject {
-    static let shared = NewspaperLayoutDownload(isInstalled: { NewspaperLayout.isInstalled() },
-                                                fetch: { try await NewspaperLayout.download(progress: $0) })
-    /// W47.wh-yolo-scans: the scanned-newspaper detector (`ScanNewspaperLayout`), its own download.
-    static let scans = NewspaperLayoutDownload(isInstalled: { ScanNewspaperLayout.isInstalled() },
-                                               fetch: { try await ScanNewspaperLayout.download(progress: $0) })
+    static let shared = NewspaperLayoutDownload(detector: .ppDocLayoutV3)
+    static let scans = NewspaperLayoutDownload(detector: .docLayoutYOLO)
 
     enum State: Equatable {
         case idle
@@ -19,38 +16,41 @@ final class NewspaperLayoutDownload: ObservableObject {
         case installed
     }
 
-    @Published private(set) var state: State
+    @Published private(set) var state: State = .idle
     private var task: Task<Void, Never>?
-    private let isInstalled: () -> Bool
-    private let fetch: (@escaping @Sendable (Double) -> Void) async throws -> Void
-    /// Called once a download installs (W47.wh-mixed-preflag: the file list then reads its pages with the pre-flag).
-    private let installed: () -> Void
+    private let detector: NewspaperDetector
 
-    init(isInstalled: @escaping () -> Bool, fetch: @escaping (@escaping @Sendable (Double) -> Void) async throws -> Void,
-         installed: @escaping () -> Void = {}) {
-        self.isInstalled = isInstalled
-        self.fetch = fetch
-        self.installed = installed
-        state = isInstalled() ? .installed : .idle
+    private init(detector: NewspaperDetector) {
+        self.detector = detector
+        refresh()
+    }
+
+    /// Bookmark changes and mount events invalidate even a previously installed state.
+    func refresh() {
+        guard task == nil else { return }
+        let current = NewspaperDetector.storageProblem.map(State.failed)
+            ?? (detector.isInstalled() ? .installed : .idle)
+        if state != current { state = current }
     }
 
     func start() {
-        guard task == nil, state != .installed else { return }
+        refresh()
+        guard task == nil, state == .idle else { return }
         state = .fetching(0)
-        task = Task { [weak self] in
+        task = Task {
             do {
-                try await self?.fetch { share in
+                try await detector.download { share in
                     Task { @MainActor in
                         // A whole percent at a time: the fetch reports every chunk.
-                        guard let self, case .fetching(let shown) = self.state, share - shown >= 0.01 else { return }
+                        guard case .fetching(let shown) = self.state, share - shown >= 0.01 else { return }
                         self.state = .fetching(share)
                     }
                 }
-                self?.finish(self?.isInstalled() == true ? .installed : .failed("the download did not install"))
+                finish(detector.isInstalled() ? .installed : .failed("The download did not install."))
             } catch is CancellationError {
-                self?.finish(.idle)
+                finish(.idle)
             } catch {
-                self?.finish(.failed(error.localizedDescription))
+                finish(.failed(error.localizedDescription))
             }
         }
     }
@@ -58,9 +58,8 @@ final class NewspaperLayoutDownload: ObservableObject {
     func cancel() { task?.cancel() }
 
     private func finish(_ state: State) {
-        self.state = state
+        self.state = NewspaperDetector.storageProblem.map(State.failed) ?? state
         task = nil
-        if state == .installed { installed() }
     }
 }
 
@@ -72,13 +71,13 @@ struct NewspaperLayoutDownloadRow: View {
         HStack(spacing: 8) {
             switch download.state {
             case .idle:
-                Button("Download the newspaper layout helper (\(NewspaperLayout.downloadMB) MB)") { download.start() }
+                Button("Download the newspaper layout helper (\(NewspaperDetector.ppDocLayoutV3.downloadMB) MB)") { download.start() }
             case .fetching(let share):
                 ProgressView(value: share).frame(width: 160)
                 Text("\(Int(share * 100))%").font(.caption).monospacedDigit()
                 Button("Cancel") { download.cancel() }
             case .failed(let why):
-                Text("The download failed: \(why).").font(.caption).foregroundStyle(.primary)
+                Text(why).font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Try Again") { download.start() }
             case .installed:
@@ -99,13 +98,13 @@ struct ScanNewspaperLayoutDownloadRow: View {
             HStack(spacing: 8) {
                 switch download.state {
                 case .idle:
-                    Button("Download the scanned-newspaper layout helper (\(ScanNewspaperLayout.downloadMB) MB)") { download.start() }
+                    Button("Download the scanned-newspaper layout helper (\(NewspaperDetector.docLayoutYOLO.downloadMB) MB)") { download.start() }
                 case .fetching(let share):
                     ProgressView(value: share).frame(width: 160)
                     Text("\(Int(share * 100))%").font(.caption).monospacedDigit()
                     Button("Cancel") { download.cancel() }
                 case .failed(let why):
-                    Text("The download failed: \(why).").font(.caption).foregroundStyle(.primary)
+                    Text(why).font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Try Again") { download.start() }
                 case .installed:

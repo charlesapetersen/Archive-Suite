@@ -16,6 +16,9 @@ import ProcessorCore
 /// (`ModelSelectionStore.modelKey(for:)`, i.e. selectedModelId_<provider>) and the per-account key-wizard
 /// prefixes (keyValidated_ / keyOCRTested_ / keySaveFailed_). Keychain account names are not UserDefaults keys.
 enum DefaultsKeys {
+    static let localAIWeightBudget = "localAIWeightBudgetGB"
+    static let localAIOmissions = "localAIOmissions"
+
     // Provider / model / thinking
     static let selectedProvider = "selectedProvider"
     static let selectedThinking = "selectedThinking"

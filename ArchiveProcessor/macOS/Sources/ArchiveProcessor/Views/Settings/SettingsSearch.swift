@@ -35,7 +35,8 @@ struct SettingsSearchDestination: Hashable {
     static let captureLabels = Self(.capture, "Read box and folder labels", "containers Gemma")
     static let relay = Self(.capture, "Google Drive relay", "cloud capture connect sign in client ID secret")
 
-    static let models = Self(.models, "Local models on this Mac",
+    static let models = Self(.models, "Local AI on this Mac", "storage GB space external drive folder weights download capabilities")
+    static let readers = Self(.models, "Individual model downloads",
                              "download remove manage Apple Vision OCR "
                              + ManagedOCRModel.allCases.map(\.pick.displayName).joined(separator: " "))
     static let gemma = Self(.models, "Gemma 3 12B", "download box folder labels")
@@ -64,7 +65,7 @@ struct SettingsSearchDestination: Hashable {
     private static let all: [Self] = [
         keepPages, setup, presets, scope, reading, tagging, dates, spending, advisor,
         appearance, preservation, pdf, printedNavigation, orientation, filing, capture, captureLabels, relay,
-        models,
+        models, readers,
     ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [
         subscriptions, keys,
         experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,

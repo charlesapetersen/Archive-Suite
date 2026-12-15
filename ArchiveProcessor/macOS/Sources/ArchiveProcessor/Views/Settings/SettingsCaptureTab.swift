@@ -107,6 +107,7 @@ struct SettingsCaptureTab: View {
         if !ManagedGemma.supported {
             return "The built-in Gemma 3 12B download is unavailable on this Mac. Apple Vision can still read label text."
         }
+        if let issue = LocalModelStorage.shared.issue { return issue }
         if gemma.installed { return "Gemma 3 12B is installed. Manage it in Settings › Models." }
         return "Download Gemma 3 12B in Settings › Models for additional label suggestions."
     }

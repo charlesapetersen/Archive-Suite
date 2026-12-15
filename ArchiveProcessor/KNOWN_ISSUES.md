@@ -2017,12 +2017,12 @@ local run's escalated pages are priced in the pre-run cascade line, but the esti
 
 ## FIXED (W49.proc-managed-local-ocr, 2026-11-26 → 2026-11-28) — App-managed local models cover page reading, handwriting split, labels, and Mac item-field dates
 
-Settings › Models downloads **Qwen3.5 9B** (recommended), **Qwen3-VL 8B** (4-bit MLX),
+Settings › Models › Advanced downloads **Qwen3.5 9B**, **OvisOCR3** (individual photos), **Qwen3-VL 8B** (4-bit MLX),
 **LightOnOCR-3 4B** (8-bit MLX, handwriting pick), **Gemma 3 12B** (box/folder labels, batched to Finish during local
 runs since `W49.proc-gemma-external-switch`), and **Qwen3.5 4B** (item-field publication dates, `W49.proc-managed-item-fields-text`)
 at the pinned revisions the bench read. `LocalModelSupervisor` installs and runs them one model loaded at a time, under
 the 10 GB memory ceiling. For publication dates, the external mlx-vlm endpoint on port 8080 remains available
-when the managed Qwen3.5 4B model is absent. Measured through the app on the 18 GB M3 Pro (`test-local-models.sh`):
+when the managed Qwen3.5 4B model is absent and storage is internal. [Local AI on this Mac](REFERENCE.md#local-model-benchmarks) covers storage choices and the capability budget (W50.beta2-proc-local-models-per-gb). Measured through the app on the 18 GB M3 Pro (`test-local-models.sh`):
 - **Qwen3.5 9B** (`W49.proc-managed-ocr-9b-check`, 2026-11-27): fresh network install 364 s (5.98 GB / 5.57 GiB), first read 26 s (model load included), 7.95 GB peak (bench 99-page peak 9.1 GB). (accepted: measured installation and read)
 - **Qwen3-VL 8B** (`W49.proc-managed-local-ocr`, 2026-11-26): fresh install 43 s (hard-linked bench snapshot, 5.8 GB / 5.4 GiB), first read 27 s (model load included), 7.71 GB peak (bench 99-page peak 8.4 GB). (accepted: measured installation and read)
 - **LightOnOCR-3 4B** (`W49.proc-kind-split-mac-fu`, 2026-11-28): fresh install 196 s (`8bit/` subpath, 5.16 GB / 4.81 GiB), first read 18 s (model load included), 7.24 GB peak (bench 99-page peak 7.9 GB). (accepted: measured installation and read)

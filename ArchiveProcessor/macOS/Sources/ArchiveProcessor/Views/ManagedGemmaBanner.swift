@@ -9,7 +9,7 @@ struct ManagedGemmaBanner: View {
             if reader.offerVisible {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Read box and folder labels with Gemma 3 12B on this Mac").font(.callout.weight(.medium))
-                    Text(ManagedGemma.sizeNote + " Also available in Settings → Capture.")
+                    Text(ManagedGemma.sizeNote + " Also available in Settings › Models.")
                         .font(.caption)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.gemma.requirements")

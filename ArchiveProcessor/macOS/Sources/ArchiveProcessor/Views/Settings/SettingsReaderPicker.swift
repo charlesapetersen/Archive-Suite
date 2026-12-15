@@ -230,9 +230,9 @@ struct SettingsReaderPicker: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.gatewayHome")
         } else if case .managed(let m) = choice {
-            Text(managedOCR.state(m) == .installed
+            Text(LocalModelStorage.shared.issue ?? (managedOCR.state(m) == .installed
                  ? "Read on this Mac by the app itself, one page at a time, with no key and no charge. Its download and removal are in Settings › Models."
-                 : "\(m.model.name) is not downloaded: download it in Settings › Models, or choose Apple Vision.")
+                 : "\(m.model.name) is not in the current folder. Check Settings › Models or choose a different reader."))
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.managedOCRHome")

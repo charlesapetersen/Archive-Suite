@@ -36,7 +36,9 @@ struct GeneralInterviewView: View {
 #if DEBUG
         if ProcessorUITestConfiguration.standsInManagedDownload { return 30 }
 #endif
-        let values = try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityKey])
+        guard LocalModelStorage.shared.issue == nil else { return 0 }
+        let location = (try? LocalModelStorage.shared.externalRoot()) ?? URL.applicationSupportDirectory
+        let values = try? location.resourceValues(forKeys: [.volumeAvailableCapacityKey])
         return Double(values?.volumeAvailableCapacity ?? 0) / 1_000_000_000
     }
 
@@ -212,7 +214,9 @@ struct GeneralInterviewView: View {
                 Text("\(budgetGB.formatted()) GB").monospacedDigit()
                 Text("(\(freeTenthsGB.formatted()) GB free)").foregroundStyle(.secondary)
             }
-            if !selection.downloads.isEmpty {
+            if let issue = LocalModelStorage.shared.issue {
+                Text(issue).fixedSize(horizontal: false, vertical: true)
+            } else if !selection.downloads.isEmpty {
                 Text("Download on save · about \(selection.requiredGB.formatted()) GB including shared software")
                     .fontWeight(.medium)
                 Text(selection.downloads.map(\.label).joined(separator: " · "))
@@ -359,6 +363,7 @@ struct GeneralInterviewView: View {
         let shouldApplyReader = appliesReader
         let selection = plan
         if shouldApplyReader && choice == .higherAccuracyMac {
+            if let issue = LocalModelStorage.shared.issue { problem = issue; return }
             let free = Self.freeSpace()
             guard selection.reader != nil, free >= selection.requiredGB else {
                 availableGB = free

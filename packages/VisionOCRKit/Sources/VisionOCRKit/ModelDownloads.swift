@@ -158,11 +158,51 @@ enum ModelDownloads {
         /// The download in decimal MB, as the settings state it.
         var downloadMB: Int { Int((Double(plan.bytes) / 1_000_000).rounded()) }
 
+        /// Only newspaper weights follow the host's selected folder. The interpreter and
+        /// all other kit assets keep their usual home, including in a scratch environment.
+        func home(_ environment: [String: String]) -> URL {
+            if self == .newspaperLayout || self == .scanNewspaperLayout,
+               let root = environment[NewspaperLayout.weightsHomeKey] {
+                return URL(fileURLWithPath: root, isDirectory: true)
+            }
+            return ModelRuntime.home(environment)
+        }
+
+        private func validStorage(_ environment: [String: String]) -> Bool {
+            guard let path = environment[NewspaperLayout.weightsHomeKey] else { return true }
+            let fm = FileManager.default
+            var folder = URL(fileURLWithPath: path, isDirectory: true)
+            guard fm.fileExists(atPath: path), !ModelDownloads.isLink(folder) else { return false }
+            if self == .runtime { return true }
+            for part in plan.destination.split(separator: "/") {
+                folder.appendPathComponent(String(part))
+                if ModelDownloads.isLink(folder) { return false }
+            }
+            return true
+        }
+
+        /// Recheck the selected folder after fetching the shared runtime. In particular,
+        /// never recreate an unplugged volume's path as a directory on the startup disk.
+        func installForNewspaper(_ environment: [String: String],
+                                 validateStorage: @escaping @Sendable () throws -> Void,
+                                 progress: @escaping @Sendable (Int64) -> Void) async throws {
+            try await ModelDownloads.install(plan, home: home(environment), source: .current(environment),
+                                             progress: progress, validate: {
+                try validateStorage()
+                guard validStorage(environment) else {
+                    throw Failure.fetch("Reconnect the drive with your local models and try again.")
+                }
+            })
+        }
+
         /// Whether it is in place: the runtime's interpreter runs, a model holds the pinned
         /// revision, the layout model's directory exists. A model cached at another revision is
         /// fetched again and replaces it: the pinned one is what the table measured.
         func installed(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
-            let home = ModelRuntime.home(environment)
+            if self == .newspaperLayout || self == .scanNewspaperLayout {
+                guard validStorage(environment) else { return false }
+            }
+            let home = self.home(environment)
             ModelDownloads.restoreReplaced(for: plan, home: home)
             let url = home.appendingPathComponent(plan.destination)
             switch plan {
@@ -240,6 +280,10 @@ enum ModelDownloads {
         activeStaging.withLock { $0.contains(url.standardizedFileURL.path) }
     }
 
+    private static func isLink(_ url: URL) -> Bool {
+        (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) != nil
+    }
+
     /// Restores an interrupted replacement for `plan`'s destination if nothing is currently at the
     /// final path (S-280). Leaves a concurrent winner, any unrelated live download, and any failed
     /// restore intact so a retry can still recover the working copy.
@@ -254,9 +298,9 @@ enum ModelDownloads {
         let keptName = replacedPrefix + destination.lastPathComponent
         for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(".download-") {
             let staging = parent.appendingPathComponent(name)
-            guard !isActiveStaging(staging) else { continue }
+            guard !isLink(staging), !isActiveStaging(staging) else { continue }
             let kept = staging.appendingPathComponent(keptName)
-            guard (try? fm.attributesOfItem(atPath: kept.path)) != nil else { continue }
+            guard !isLink(kept), (try? fm.attributesOfItem(atPath: kept.path)) != nil else { continue }
             do {
                 try restore(kept, destination)
             } catch {
@@ -284,7 +328,7 @@ enum ModelDownloads {
             let parent = home.appendingPathComponent(dir)
             for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] where name.hasPrefix(".download-") {
                 let staging = parent.appendingPathComponent(name)
-                guard !isActiveStaging(staging) else { continue }
+                guard !isLink(staging), !isActiveStaging(staging) else { continue }
                 var keptAny = false
                 for kept in (try? fm.contentsOfDirectory(atPath: staging.path)) ?? [] where kept.hasPrefix(replacedPrefix) {
                     let destination = parent.appendingPathComponent(String(kept.dropFirst(replacedPrefix.count)))
@@ -322,12 +366,14 @@ enum ModelDownloads {
     /// final move into place; the tests pass one that fails.
     static func install(_ plan: Plan, home: URL, source: Source,
                         progress: @escaping @Sendable (Int64) -> Void = { _ in },
+                        validate: @escaping @Sendable () throws -> Void = {},
                         place: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) },
                         restore: @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) })
         async throws {
         let fm = FileManager.default
         let destination = home.appendingPathComponent(plan.destination)
         let parent = destination.deletingLastPathComponent()
+        try validate()
         try fm.createDirectory(at: parent, withIntermediateDirectories: true)
         // The archive, the unpacked copy and the room the installed copy takes beside it.
         let need = Int(plan.bytes / 1_000_000) * (plan.isArchive ? 5 : 1) + 50
@@ -337,12 +383,12 @@ enum ModelDownloads {
         }
         // Staged on the destination's volume, so the final move is a rename.
         let staging = parent.appendingPathComponent(".download-\(UUID().uuidString)")
-        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false)
         beginStaging(staging)
         var keepStagingForRecovery = false
         defer {
             endStaging(staging)
-            if !keepStagingForRecovery {
+            if !keepStagingForRecovery, (try? validate()) != nil, !isLink(staging) {
                 try? fm.removeItem(at: staging)
             }
         }
@@ -352,6 +398,7 @@ enum ModelDownloads {
         case .archive(let file, let top, _):
             let archive = staging.appendingPathComponent(file.path)
             try await fetch(source.url(plan, file), to: archive, expecting: file, done: 0, progress: progress)
+            try validate()
             let unpacked = staging.appendingPathComponent("unpacked")
             try fm.createDirectory(at: unpacked, withIntermediateDirectories: true)
             let tar = Process()
@@ -376,6 +423,7 @@ enum ModelDownloads {
                 let target = snapshot.appendingPathComponent(file.path)
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try await fetch(source.url(plan, file), to: target, expecting: file, done: done, progress: progress)
+                try validate()
                 done += file.bytes
             }
             let refs = built.appendingPathComponent("refs")
@@ -383,6 +431,8 @@ enum ModelDownloads {
             try Data(revision.utf8).write(to: refs.appendingPathComponent("main"))
         }
         try Task.checkCancellation()
+        try validate()
+        guard !isLink(staging) else { throw Failure.fetch("The download folder changed.") }
         // A broken copy left from before (a runtime that no longer runs) gives way to this one. It
         // waits in staging until this copy is in place, and goes back if that move fails (S-185): it
         // may be a working copy another download just installed. A copy that another download put

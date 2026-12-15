@@ -34,7 +34,8 @@ enum SettingsTabsTestDriver {
         check("search matches words case-insensitively across the index",
               SettingsSearchDestination.matches("  DARK mode  ").first == .appearance)
         check("search can match a model name or a non-Processing control",
-              SettingsSearchDestination.matches("Qwen3-VL").first == .models
+              SettingsSearchDestination.matches("Qwen3-VL").first == .readers
+              && SettingsSearchDestination.matches("external drive").first == .models
               && SettingsSearchDestination.matches("processing log").first == .log)
         check("search finds specific Advanced controls by their label",
               SettingsSearchDestination.matches("Custom OCR prompt").first == .customPrompt
@@ -42,6 +43,19 @@ enum SettingsTabsTestDriver {
         check("search reports no results for a blank or unmatched query",
               SettingsSearchDestination.matches("  ").isEmpty
               && SettingsSearchDestination.matches("Export segment JSON").isEmpty)
+        let inventory = LocalAIInventory()
+        check("local AI model mapping covers every managed reader once",
+              LocalAIPlan.Model.allCases.compactMap(\.reader) == ManagedOCRModel.allCases)
+        check("local AI never allocates unpublished segmenter weights",
+              inventory.sizes[.segmenter] == nil && inventory.plan(budgetGB: 32, enabled: [.breaks]).downloads.isEmpty)
+        check("local AI budget and opt-outs are local to Models",
+              [DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions].allSatisfy {
+                  SettingsTabOwnership.owner(of: $0) == .models
+              })
+        if ManagedGemma.supportedArchitecture {
+            check("layout in the model budget excludes the common runtime",
+                  inventory.sizes[.layout] == NewspaperDetector.ppDocLayoutV3.weightsMB && inventory.sizes[.layout] == 134)
+        }
         advanced()
         routeTiers()
         readerAndPresets()

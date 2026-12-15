@@ -14,6 +14,10 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
 #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            workspace.addObserver(self, selector: #selector(modelVolumesChanged(_:)), name: name, object: nil)
+        }
         navigationMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             ProcessorNavigationKeys.handle(event)
         }
@@ -29,6 +33,11 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
             FileRelayTestDriver.runIfRequested(session: CaptureSession())
         }
 #endif
+    }
+
+    @objc private func modelVolumesChanged(_ notification: Notification) {
+        guard LocalModelStorage.shared.externalPath != nil else { return }
+        Task { @MainActor in LocalAIStorageStatus.shared.refresh() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

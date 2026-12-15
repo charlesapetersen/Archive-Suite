@@ -43,8 +43,17 @@ final class ManagedGemma: ObservableObject {
         installed = supervisor.isInstalled(Self.model)
     }
 
+    func refresh() {
+        guard !installing else { return }
+        installed = supervisor.isInstalled(Self.model)
+        if installed { offerVisible = false }
+        runtimeStatus = nil
+        installStatus = nil
+        nextStart = .distantPast
+    }
+
     func offerIfNeeded() {
-        guard Self.supported, ContainerLabelCapture.enabled, !installed, !installing, !offerVisible,
+        guard LocalModelStorage.shared.issue == nil, Self.supported, ContainerLabelCapture.enabled, !installed, !installing, !offerVisible,
               !KeychainHelper.isHeadlessTestMode, !UserDefaults.standard.bool(forKey: Self.offerSeenKey) else { return }
         offerVisible = true
     }
@@ -61,7 +70,7 @@ final class ManagedGemma: ObservableObject {
     }
 
     func download() {
-        guard Self.supported, ContainerLabelCapture.enabled, (!installed || runtimeStatus != nil), !installing,
+        guard Self.supported, (!installed || runtimeStatus != nil), !installing,
               !KeychainHelper.isHeadlessTestMode else { return }
         dismissOffer()
         installing = true
@@ -83,8 +92,8 @@ final class ManagedGemma: ObservableObject {
                 installStatus = nil
             } catch {
                 installing = false
-                installStatus = Task.isCancelled ? "Download paused. Resume it in Settings → Capture."
-                    : Self.installFailure(error)
+                installStatus = Task.isCancelled ? "Download paused. Resume it in Settings › Models."
+                    : LocalModelStorage.shared.issue ?? Self.installFailure(error)
             }
         }
     }
@@ -112,7 +121,7 @@ final class ManagedGemma: ObservableObject {
         case .model: reason = "The Gemma model could not be downloaded."
         default: reason = "The local label reader could not be set up."
         }
-        return reason + " Check your connection and free disk space, then try again in Settings → Capture."
+        return reason + " Check your connection and free disk space, then try again in Settings › Models."
     }
 
     func read(jpeg: Data) async -> String? {

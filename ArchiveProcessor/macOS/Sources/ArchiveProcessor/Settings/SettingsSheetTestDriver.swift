@@ -602,6 +602,12 @@ enum SettingsSheetTestDriver {
         check("8 F: an after-training row is never a mark to choose",
               clusterKit.ranges.allSatisfy { c in c.points.allSatisfy { p in !(table.stage(c.id)?.route(p.id)?.afterTraining ?? false) } })
 
+        for advanced in [false, true] {
+            let pane = SettingsModelsTab(advanced: .constant(advanced)).frame(width: 660, height: 570)
+            let name = advanced ? "local-ai-individual" : "local-ai-budget"
+            let ink = renderedInk(pane, saveAs: name, native: true)
+            check("7 \(name) renders (\(ink) dark px)", ink > 500)
+        }
         // 7. Render: each page draws, both tabs. An 8 GB Mac: segmentation by hand, handwriting unread.
         check("7 an 8 GB Mac: segmentation by hand says nothing is proposed",
               card(small, "segmentation")?.parts.first?.figure.hasPrefix("nothing is proposed") == true)

@@ -20,6 +20,11 @@ public enum ScanNewspaperLayout {
 
     private static let items: [ModelDownloads.Item] = [.runtime, .scanNewspaperLayout]
 
+    /// Size of just the pinned weights in decimal MB, rounded up for a storage budget.
+    public static var weightsMB: Int {
+        Int((ModelDownloads.Item.scanNewspaperLayout.plan.bytes + 999_999) / 1_000_000)
+    }
+
     /// Whether both the shared runtime and this detector's model are in place.
     public static func isInstalled(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
         items.allSatisfy { $0.installed(environment) }
@@ -35,14 +40,15 @@ public enum ScanNewspaperLayout {
 
     /// Fetches and checks the missing pieces, installing each whole.
     public static func download(environment: [String: String] = ProcessInfo.processInfo.environment,
-                                progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+                                progress: @escaping @Sendable (Double) -> Void = { _ in },
+                                validateStorage: @escaping @Sendable () throws -> Void = {}) async throws {
         let missing = items.filter { !$0.installed(environment) }
         let total = Double(max(missing.reduce(Int64(0)) { $0 + $1.plan.bytes }, 1))
         var done: Int64 = 0
         for item in missing {
             try Task.checkCancellation()
             let previous = done
-            try await ModelDownloads.install(item.plan, home: ModelRuntime.home(environment), source: .current(environment)) {
+            try await item.installForNewspaper(environment, validateStorage: validateStorage) {
                 progress(min(1, Double(previous + $0) / total))
             }
             done += item.plan.bytes
@@ -51,7 +57,8 @@ public enum ScanNewspaperLayout {
     }
 
     static func modelURL(_ environment: [String: String]) -> URL {
-        ModelRuntime.home(environment).appendingPathComponent(ModelDownloads.Item.scanNewspaperLayout.plan.destination)
+        let item = ModelDownloads.Item.scanNewspaperLayout
+        return item.home(environment).appendingPathComponent(item.plan.destination)
     }
 
     private static let cache = OSAllocatedUnfairLock<(path: String, model: MLModel)?>(uncheckedState: nil)

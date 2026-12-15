@@ -62,7 +62,11 @@ final class LocalModelSupervisor {
 
     nonisolated static let defaultRoot = URL.applicationSupportDirectory.appending(
         path: "ArchiveProcessor/Local Models/v1", directoryHint: .isDirectory)
-    static let shared = LocalModelSupervisor(root: defaultRoot)
+    nonisolated static var runtimeInstalled: Bool {
+        FileManager.default.isExecutableFile(atPath: defaultRoot.appending(path: "env/bin/python").path)
+    }
+
+    static let shared = LocalModelSupervisor(root: defaultRoot, storage: .shared)
 
 #if DEBUG
     /// A contract's own supervisor, used in place of `shared` by the clients that read through one.
@@ -96,6 +100,10 @@ final class LocalModelSupervisor {
     private static let uvDigest = "1f921d491ba5ffeea774eb04d6681ecee379101341cbb1500394993b541bf3f4"
 
     let root: URL
+    private let storage: LocalModelStorage
+    private var changingFolder = false
+    /// Includes operations waiting for a turn. A queued removal must never target a different store.
+    private var storageUsers = 0
     private let interpreterOverride: URL?
     private let scriptOverride: URL?
     var keepAliveLiveCapture = LocalModelSupervisor.keepAliveLiveCapture
@@ -142,7 +150,8 @@ final class LocalModelSupervisor {
         }
     }
 
-    private init(root: URL, interpreter: URL? = nil, script: URL? = nil) {
+    private init(root: URL, interpreter: URL? = nil, script: URL? = nil, storage: LocalModelStorage) {
+        self.storage = storage
         self.root = root
         interpreterOverride = interpreter
         scriptOverride = script
@@ -163,13 +172,26 @@ final class LocalModelSupervisor {
     private var python: URL { interpreterOverride ?? root.appending(path: "env/bin/python") }
     private var script: URL? { scriptOverride ?? Bundle.main.url(forResource: "LocalModelWorker", withExtension: "py") }
 
-    private func environment(_ model: Model) -> [String: String] {
+    func setWeightsFolder(_ folder: URL?) async throws {
+        guard !busy, storageUsers == 0 else { throw LocalModelStorage.Failure.busy }
+        changingFolder = true
+        busy = true
+        defer {
+            changingFolder = false
+            release()
+        }
+        try await unload()
+        try Task.checkCancellation()
+        try storage.select(folder)
+    }
+
+    private func environment(_ model: Model) throws -> [String: String] {
         var env = [
             "HOME": root.path, "PATH": "/usr/bin:/bin", "LC_CTYPE": "UTF-8",
             "UV_CACHE_DIR": root.appending(path: "uv-cache").path,
             "UV_PYTHON_INSTALL_DIR": root.appending(path: "python").path,
             "UV_SYSTEM_CERTS": "true",
-            "HF_HOME": root.appending(path: "model-store").path,
+            "HF_HOME": try weightsRoot(model).appending(path: "model-store").path,
             "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
             "HF_HUB_DISABLE_TELEMETRY": "1",
             "HF_HUB_DISABLE_PROGRESS_BARS": "1",
@@ -189,23 +211,54 @@ final class LocalModelSupervisor {
         return root.appending(path: "installed/\(model.repo.replacingOccurrences(of: "/", with: "--"))@\(model.revision)\(sub)")
     }
 
-    private func marker(_ model: Model) -> URL { Self.marker(model, root: root) }
+    private func weightsRoot(_ model: Model) throws -> URL {
+        try Self.weightsRoot(model, storage: storage)
+    }
 
-    func isInstalled(_ model: Model) -> Bool { Self.isInstalled(model, root: root) }
+    /// Never follow a redirected store during removal, marker writes or downloads. The
+    /// snapshot's own links to blobs inside the cache are expected and left alone.
+    nonisolated private static func weightsRoot(_ model: Model, storage: LocalModelStorage) throws -> URL {
+        let weights = try storage.weightsRoot()
+        let cache = weights.appending(path: "model-store")
+        let hub = cache.appending(path: "hub")
+        let repo = store(model, root: weights)
+        let directories = [weights.appending(path: "installed"), cache, hub, repo, repo.appending(path: "blobs"),
+                           repo.appending(path: "snapshots"), hub.appending(path: ".locks")]
+        guard !directories.contains(where: LocalModelStorage.isLink) else { throw LocalModelStorage.Failure.unavailable }
+        return weights
+    }
 
-    /// Whether the model's install finished under `root`; readable off the main actor, for the settings a run is built from.
+    var usesExternalWeights: Bool { storage.externalPath != nil }
+    var storageIssue: String? { storage.issue }
+
+    func isInstalled(_ model: Model) -> Bool { Self.isInstalled(model, storage: storage) }
+
+    /// Run settings are also built off the main actor. The default root names the runtime,
+    /// never an override of a saved folder choice. Explicit scratch roots stay isolated.
     nonisolated static func isInstalled(_ model: Model, root: URL = defaultRoot) -> Bool {
-        FileManager.default.fileExists(atPath: marker(model, root: root).path)
+        isInstalled(model, storage: root == defaultRoot ? .shared : LocalModelStorage(defaults: nil, runtime: root))
+    }
+
+    nonisolated static func isInstalled(_ model: Model, storage: LocalModelStorage) -> Bool {
+        guard let weights = try? weightsRoot(model, storage: storage) else { return false }
+        // A portable store may arrive before this Mac has the shared runtime.
+        // Offer setup again in that case. The pinned snapshot is already cached.
+        if storage === LocalModelStorage.shared, storage.externalPath != nil,
+           !runtimeInstalled {
+            return false
+        }
+        return FileManager.default.fileExists(atPath: marker(model, root: weights).path)
     }
 
     /// The model's own folder in the download store (Hugging Face's layout: its blobs and the snapshot pointing at them).
-    private func store(_ model: Model) -> URL {
+    nonisolated private static func store(_ model: Model, root: URL) -> URL {
         root.appending(path: "model-store/hub/models--\(model.repo.replacingOccurrences(of: "/", with: "--"))")
     }
 
     /// The bytes of the model's weights on disk so far, partial files included.
     func downloadedBytes(_ model: Model) -> UInt64 {
-        guard let files = FileManager.default.enumerator(at: store(model),
+        guard let weights = try? weightsRoot(model),
+              let files = FileManager.default.enumerator(at: Self.store(model, root: weights),
                                                          includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else {
             return 0
         }
@@ -222,10 +275,14 @@ final class LocalModelSupervisor {
     /// Installs the shared runtime if it is missing, then the model's pinned weights. `step` says which part is running
     /// and how far the download has come. One install runs at a time; another waits (`.waiting`) until it ends.
     func install(_ model: Model, step: @escaping (InstallStep) -> Void) async throws {
+        guard !changingFolder else { throw LocalModelStorage.Failure.busy }
+        storageUsers += 1
+        defer { storageUsers -= 1 }
         guard model.peakGB <= Self.memoryCeilingGB else { throw Failure.tooLarge }
         guard let script else { throw Failure.runtime }
         if installingModel != nil || removing { step(.waiting) }
         while installingModel != nil || removing { try await wait() }
+        _ = try weightsRoot(model)
         installingModel = model
         defer {
             installingModel = nil
@@ -267,17 +324,23 @@ final class LocalModelSupervisor {
         defer { progress.cancel() }
         try await run(python, ["-I", script.path, "download"], model: model, timeout: 7200, failure: .model)
         try Task.checkCancellation()
-        try FileManager.default.createDirectory(at: marker(model).deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
-        try Data().write(to: marker(model), options: .atomic)
+        let marker = Self.marker(model, root: try weightsRoot(model))
+        let installed = marker.deletingLastPathComponent()
+        if !FileManager.default.fileExists(atPath: installed.path) {
+            try FileManager.default.createDirectory(at: installed, withIntermediateDirectories: false)
+        }
+        try Data().write(to: marker, options: .atomic)
     }
 
-    /// Removes the model's weights and its install marker, stopping it first if it is loaded. With no other model left
-    /// installed and no install running, the shared runtime goes too, so nothing of the app's models stays on disk.
+    /// Removes only this store's weights and marker, stopping the model first if loaded.
+    /// Keep the shared runtime if weights in another folder could still need it.
     /// Refused while this model is being installed.
     /// It takes the supervisor's turn first: no read or stage runs while it deletes, no install starts, and a read
     /// waiting for the model afterwards finds it not installed. Another model's install may go on meanwhile.
     func remove(_ model: Model) async throws {
+        guard !changingFolder else { throw LocalModelStorage.Failure.busy }
+        storageUsers += 1
+        defer { storageUsers -= 1 }
         guard installingModel != model else { throw Failure.installing }
         evict(model)
         while busy || removing || stage != nil { try await wait() }
@@ -292,8 +355,12 @@ final class LocalModelSupervisor {
         evict(model)
         try await drainRetiring()
         let fm = FileManager.default
-        if fm.fileExists(atPath: marker(model).path) { try fm.removeItem(at: marker(model)) }
-        if fm.fileExists(atPath: store(model).path) { try fm.removeItem(at: store(model)) }
+        let weights = try weightsRoot(model)
+        let marker = Self.marker(model, root: weights)
+        let store = Self.store(model, root: weights)
+        if fm.fileExists(atPath: marker.path) { try fm.removeItem(at: marker) }
+        if fm.fileExists(atPath: store.path) { try fm.removeItem(at: store) }
+        guard !storage.keepRuntime, weights == root else { return }
         let others = (try? fm.contentsOfDirectory(atPath: root.appending(path: "installed").path)) ?? []
         if others.isEmpty, installingModel == nil, resident == nil, fm.fileExists(atPath: root.path) {
             try fm.removeItem(at: root)
@@ -311,8 +378,9 @@ final class LocalModelSupervisor {
         defer { if activeInstallCanceller === canceller { activeInstallCanceller = nil } }
         let result = await LocalAgentClient.runAsync(binaryPath: binary.path, args: arguments, stdinText: "",
                                                      timeout: timeout, currentDirectory: root,
-                                                     environment: environment(model), canceller: canceller)
+                                                     environment: try environment(model), canceller: canceller)
         try Task.checkCancellation()
+        _ = try weightsRoot(model)
         guard result.exitCode == 0, !result.timedOut else { throw failure }
     }
 
@@ -363,6 +431,9 @@ final class LocalModelSupervisor {
     /// `wanted` is false once the read is no longer wanted (stopped, turned off, or `proceed` says so).
     private func withWorker<T>(_ model: Model, proceed: @escaping () -> Bool,
                                _ body: @MainActor (Worker, () -> Bool) async throws -> T) async throws -> T {
+        guard !changingFolder else { throw LocalModelStorage.Failure.busy }
+        storageUsers += 1
+        defer { storageUsers -= 1 }
         let started = generation
         let evicted = evictions[model, default: 0]
         let wanted = { started == self.generation && evicted == self.evictions[model, default: 0] && proceed() }
@@ -390,6 +461,9 @@ final class LocalModelSupervisor {
     /// An external server call from inside the stage still unloads the worker before sending. A stage that takes
     /// neither kind of turn leaves any resident worker to its keep-alive.
     func withStage<T>(_ model: Model, _ body: () async throws -> T) async throws -> T {
+        guard !changingFolder else { throw LocalModelStorage.Failure.busy }
+        storageUsers += 1
+        defer { storageUsers -= 1 }
         while let pinned = stage, pinned.model != model { try await wait() }
         let scope = UUID()
         if stage == nil { stage = (model, [], false) }
@@ -551,6 +625,13 @@ final class LocalModelSupervisor {
         retire(child)
     }
 
+    /// A detached weights volume affects managed work only. The user's separate
+    /// server and other local tools can finish their turn.
+    func weightsUnavailable() {
+        activeInstallCanceller?.cancel()
+        if let child = resident { evict(child.model) }
+    }
+
     /// Stops everything at once (the app is quitting). Active downloads and reads in flight are stopped synchronously.
     func stopAll() {
         generation += 1
@@ -652,6 +733,7 @@ final class LocalModelSupervisor {
     // MARK: - Workers
 
     private func worker(for model: Model, wanted: () -> Bool) async throws -> Worker {
+        _ = try weightsRoot(model)
         if let resident, resident.model == model, resident.process.isRunning, resident.port != nil { return resident }
         guard model.peakGB <= Self.memoryCeilingGB else { throw Failure.tooLarge }
         try await unload()
@@ -662,7 +744,7 @@ final class LocalModelSupervisor {
         child.process.executableURL = python
         child.process.arguments = ["-I", script.path, "serve"]
         child.process.currentDirectoryURL = root
-        child.process.environment = environment(model).merging([
+        child.process.environment = try environment(model).merging([
             "ARCHIVE_MODEL_SECRET": child.secret, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
         ]) { _, new in new }
         child.process.standardInput = child.parent
@@ -765,8 +847,10 @@ final class LocalModelSupervisor {
     }
 
     /// A supervisor of its own for a contract: a scratch root, and a stand-in interpreter and worker if given.
-    static func forTest(root: URL, interpreter: URL? = nil, script: URL? = nil) -> LocalModelSupervisor {
-        LocalModelSupervisor(root: root, interpreter: interpreter, script: script)
+    static func forTest(root: URL, interpreter: URL? = nil, script: URL? = nil,
+                        storage: LocalModelStorage? = nil) -> LocalModelSupervisor {
+        LocalModelSupervisor(root: root, interpreter: interpreter, script: script,
+                             storage: storage ?? LocalModelStorage(defaults: nil, runtime: root))
     }
 
     var residentModel: Model? { resident?.model }

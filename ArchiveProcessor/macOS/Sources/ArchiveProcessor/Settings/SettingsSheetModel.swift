@@ -991,7 +991,7 @@ struct SettingsSheetModel {
                                  : key == .lowConfidenceNames ? Self.lowConfidenceNamesNote
                                  : key == .dateLocalImage ? Self.dateLocalImageNote : nil,
                              offersHandDownload: key == .placeHandOnImage && !HandPlacer.isInstalled(),
-                             offersScanLayoutDownload: key == .scanNewspapersDocLayoutYOLO && !ScanNewspaperLayout.isInstalled())
+                             offersScanLayoutDownload: key == .scanNewspapersDocLayoutYOLO && !NewspaperDetector.docLayoutYOLO.isInstalled())
         }
     }
 
@@ -1012,8 +1012,8 @@ struct SettingsSheetModel {
             + "Processor uses masked regions and crops for text outside them, so its accuracy gain is unmeasured. "
             + "Qwen3.6 27B now reads the whole page and skips the detector. Photographed newspapers still use "
             + "PP-DocLayoutV3 and were outside this comparison. "
-            + (ScanNewspaperLayout.isInstalled() ? ""
-                : "Needs its detector, a \(ScanNewspaperLayout.downloadMB) MB download whose weights are "
+            + (NewspaperDetector.docLayoutYOLO.isInstalled() ? ""
+                : NewspaperDetector.storageProblem ?? "Needs its detector, a \(NewspaperDetector.docLayoutYOLO.downloadMB) MB download whose weights are "
                     + "\(ScanNewspaperLayout.licence); until it is downloaded, scanned newspapers use the default helper.")
     }
 

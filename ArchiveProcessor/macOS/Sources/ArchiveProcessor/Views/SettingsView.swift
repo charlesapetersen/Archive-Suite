@@ -67,6 +67,7 @@ enum Handbook {
 /// 2026-11-25). Every tab is one form at one window size, so the window never jumps; the tabs share one scope (general
 /// defaults or the output folder's collection, `SettingsScopeModel`). Processing holds the Tagging and Segmentation menus.
 struct SettingsView: View {
+    @State private var advancedModels = false
     @State private var tab: SettingsTab = .processing
     @State private var query = ""
     @State private var destination: SettingsSearchDestination?
@@ -194,6 +195,7 @@ struct SettingsView: View {
     private func open(_ result: SettingsSearchDestination) {
         query = ""
         focusedSearchTab = nil
+        if result.tab == .models { advancedModels = result != .models }
         tab = result.tab
         destination = result
     }
@@ -203,7 +205,7 @@ struct SettingsView: View {
         case .processing: SettingsProcessingTab(showAdvanced: { tab = .advanced })
         case .output: SettingsOutputTab()
         case .capture: SettingsCaptureTab()
-        case .models: SettingsModelsTab()
+        case .models: SettingsModelsTab(advanced: $advancedModels)
         case .accounts: SettingsAccountsTab()
         case .advanced: SettingsAdvancedTab()
         }

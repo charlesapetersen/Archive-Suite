@@ -324,31 +324,81 @@ can be compared on the same chart. Hover over a mark for that route's conditions
 
 ### Local model benchmarks
 
-The Models tab shows the download size, time per page and reading quality for each downloadable reader.
-Quality is a text-similarity score out of 100 (normalized edit similarity, or NES). A failed page scores zero.
-The overall score mixes typed, printed and handwritten pages. The best overall reader can differ from the best reader
-for a particular kind of page.
+**Local AI on this Mac** lives in **Settings › Models**. Set the space for model weights, then
+check the tasks you want to cover. The default 10 GB estimate fits page reading, newspaper layout
+and both item-detail passes. Clear **Dates & item details** to favor the best measured general reader
+instead. Click **Download…** to review the selection. Changing a checkbox or reducing the limit
+never starts a download, removes a file or changes how your pages are processed. Choose the Reader
+and enable the tasks you want separately. The **Advanced** subtab has the individual downloads,
+progress, cancellation and reader choices.
 
-| Reader | Download | Peak memory while reading | Time per page | Overall quality | Handwriting quality |
-|---|---:|---:|---:|---:|---:|
-| Qwen3.5 9B, 4-bit | 6.0 GB | 9.1 GB | 34 s | 92/100 | 88/100 |
-| Qwen3-VL 8B, 4-bit | 5.8 GB | 8.4 GB | 35 s | 90/100 | 89/100 |
-| LightOnOCR-3 4B, 8-bit | 5.2 GB | 7.9 GB | 24 s | 89/100 | 90/100 |
-| OvisOCR3, BF16 | 1.7 GB | 4.6 GB | 11 s | 92/100 | 85/100 |
+The estimate counts completed models in the plan's catalog in the current folder, including ones you
+no longer want to download. Sizes are rounded decimal GB. Allow space for incomplete files and setup.
+The shared MLX software takes about 1.3 GB once, and the newspaper helper has a separate shared runtime
+(about 433 MB installed). Neither counts against the weights slider. The optional scanned-newspaper
+detector remains a separate licensed download under **Settings › Advanced**. The handwriting placer
+there is a separate software bundle with its own interpreter.
 
-The times exclude model loading and come from an 18 GB M3 Pro. LightOnOCR led on the small 16-page handwriting sample.
-Qwen3-VL scored higher on the pages it finished than its overall score suggests, so it can make sense when another
-reader retries its failures. These figures help compare the tested models on the same material. Your Mac and pages can
-give different results.
+**Choose Folder…** can put the six managed models and both newspaper detectors on an external drive.
+The app creates an **Archive Processor Models** subfolder and remembers access with a security-scoped
+bookmark. Existing downloads stay where they are. Choose their folder again or click **Use This Mac**
+to see them. Python, uv and support software stay on the startup disk. When the drive is unavailable,
+reconnect it and click **Check Again**. The app will neither look for replacement weights on the startup
+disk nor silently ask a local server to fetch missing item models. A server you configure yourself manages
+its own files. Workloads and personal training folders are independent of this setting.
 
-Download a supported reader in **Settings ▸ Models**. The app sets up about 1.3 GB of shared MLX
-support software and loads one model at a time. A 16 GB Mac may need other apps closed during a run.
+#### How the storage plan chooses models
+
+1. Give newspaper layout its own small allocation when requested. [PP-DocLayoutV3](segbench-results/layout-photo-newspapers.md)
+   takes 134 MB of weights, loads in 1.69 seconds and detects regions in 0.19 seconds per page.
+   On 19 photographed clippings the region plan scored 76.0 against 57.3 for whole pages with the
+   tested reader. Automatic routing used it on only two of those clippings.
+2. Reuse Qwen3-VL 8B for page reading and images for item type and byline, including optional
+   [date search](segbench-results/date-8b-local.md) with no demonstrated overall gain in that search.
+   For reading alone, keep any installed batch reader, then prefer Qwen3.5 9B, Qwen3-VL 8B or
+   LightOnOCR-3 in that order as space permits. For a smaller budget, OvisOCR3 supports individual photos.
+3. Reserve a place in the order for document breaks before further specialists. The [tested 2B
+   segmenter](segbench-results/seg-general-eval-ship.md) grouped 92.53% of pages exactly before review,
+   loaded in 1.4 seconds and took 5.9 seconds per page warm. Its [estimated 2.5 GB](segbench-results/seg-students.md)
+   costs nothing in the plan until a managed download is published. A separately configured server can
+   still use your own verified model.
+4. Qwen3.5 4B adds publication dates from text for 3.1 GB, including when only that pass fits.
+   The [item-field comparison](segbench-results/item-fields-score.md) measured 5.03 seconds per document
+   for text and 15.52 for 8B images. Of the filled dates the owner checked, 27/31 from 4B text and
+   9/17 from 8B images were correct. Both samples are small. There is no comparable 9B evidence for
+   either field route. The two validated routes share 8.9 GB with page reading. A separate 9B would
+   bring that to 14.9 GB. [Gemma 3 12B](segbench-results/ct-read.md) adds box and folder label
+   suggestions for 8 GB, including repository names and collection titles.
+5. Only when **Additional readers** is checked, spend remaining space on individual photo reading,
+   handwriting and alternative batch readers, skipping anything already covered by the same download.
+
+The supervisor waits for one model to exit before starting another. Four [round trips between
+Gemma and Qwen3.5 4B](segbench-results/ct-gemma-swap.md) cost about 9.5 seconds each before the reads.
+Stops took 0.22–0.37 seconds and median starts took 5.56 and 3.37 seconds respectively. Gemma read a
+label in about 12–14 seconds. Keeping labels together avoids repeated switches. Item extraction still
+alternates the image and text readers per document. The test used a separate mlx-vlm server on an
+18 GB M3 Pro with files cached in memory. The managed 8B/4B round trip, cold disk and external drive
+times remain unmeasured.
+
+Text similarity scores are out of 100, counting failed pages as zero. The [current rule table](segbench-results/settings-routes-app.json)
+scores 95 photographs, including 16 handwritten pages. Ovis has a separate 96-photo test.
+The [timing comparison](segbench-results/ocr-time-like-for-like.md) separates load from median page
+time on 16 pages, using an earlier reading of the same pages for 9B. Ovis timings below use the full photo test.
+
+| Reader | Weights | Peak memory | Load | Page | Overall | Handwriting |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3.5 9B, 4-bit | 6.0 GB | 9.1 GB | 2.4 s | 33.73 s | 92.51 | 88.22 |
+| Qwen3-VL 8B, 4-bit | 5.8 GB | 8.4 GB | 3.0 s | 35.09 s | 89.19 | 89.40 |
+| LightOnOCR-3 4B, 8-bit | 5.2 GB | 7.9 GB | 3.5 s | 23.5 s | 89.78 | 90.10 |
+| OvisOCR3, BF16 | 1.7 GB | 4.6 GB | 1.3 s | 10.98 s | 92.07 | 84.65 |
+
+A 16 GB Mac may need other apps closed during a run.
 The separate macOS on-device reader requires macOS 27 with Apple Intelligence enabled. Long answers
 can reach the reader's reply limit, especially whole newspaper pages. Read newspapers in regions
 or configure a fallback to have a second reader try those failures.
 
 On Apple silicon Macs with at least 18 GB of memory, OvisOCR3 is an optional page reader for photographed
-print and typescript. Download it in **Settings › Models**, choose **Apple Vision** as Reader in
+print and typescript. Download it in **Settings › Models › Advanced**, choose **Apple Vision** as Reader in
 **Settings › Processing**, and turn on **Use a different reader for handwritten pages** to show the
 page menus. In **Process Files**, use the menu beside a photograph to select **OvisOCR3**. It transcribes
 the selected page on this Mac. If the read fails, Apple Vision tries the page. The run's existing

@@ -99,6 +99,80 @@ final class ModelDownloadsRecoveryTests: XCTestCase {
         XCTAssertTrue(HandPlacer.isInstalled(dlEnv))
     }
 
+    func testNewspaperDetectorsUseSelectedWeightsAndInternalRuntimeOffline() async throws {
+        let fm = FileManager.default
+        let home = try makeScratchHome("internal")
+        let drive = try makeScratchHome("model drive")
+        let local = offlineEnv(home: home)
+        var external = local
+        external[NewspaperLayout.weightsHomeKey] = drive.path
+        external["VISIONOCR_NEWSPAPER_SCRIPT"] = home.appendingPathComponent("Runtime/bin/python3").path // Never launched.
+
+        func stageWeights(_ env: [String: String]) throws {
+            let snapshot = NewspaperLayout.model(env)
+            try fm.createDirectory(at: snapshot, withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: snapshot.appendingPathComponent("config.json"))
+            try Data("stub".utf8).write(to: snapshot.appendingPathComponent("model.safetensors"))
+            try fm.createDirectory(at: ScanNewspaperLayout.modelURL(env), withIntermediateDirectories: true)
+        }
+
+        try makeRunnablePython(in: home.appendingPathComponent("Runtime"), marker: "internal")
+        try stageWeights(local)
+        XCTAssertTrue(NewspaperLayout.isInstalled(local))
+        XCTAssertTrue(ScanNewspaperLayout.isInstalled(local))
+        XCTAssertFalse(NewspaperLayout.isInstalled(external))
+        XCTAssertFalse(ScanNewspaperLayout.isInstalled(external))
+        XCTAssertEqual(NewspaperLayout.runtimeDownloadMB(environment: external), 0)
+        XCTAssertEqual(NewspaperLayout.downloadMB(environment: external), NewspaperLayout.weightsMB)
+        XCTAssertEqual(ScanNewspaperLayout.downloadMB(environment: external), ScanNewspaperLayout.weightsMB)
+
+        // The offline source is absent. A failed attempt must stage on the selected volume.
+        do {
+            try await NewspaperLayout.download(environment: external)
+            XCTFail("An internal snapshot must not satisfy an external download")
+        } catch {
+            XCTAssertTrue(fm.fileExists(atPath: drive.appendingPathComponent("Models/hub").path))
+        }
+        let models = drive.appendingPathComponent("Models")
+        try fm.removeItem(at: models)
+        try fm.createSymbolicLink(at: models, withDestinationURL: home.appendingPathComponent("Models"))
+        XCTAssertFalse(NewspaperLayout.isInstalled(external))
+        XCTAssertFalse(ScanNewspaperLayout.isInstalled(external))
+        do {
+            try await NewspaperLayout.download(environment: external)
+            XCTFail("A redirected cache must not be used")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("Reconnect"))
+        }
+        try fm.removeItem(at: models)
+        try stageWeights(external)
+        try await NewspaperLayout.download(environment: external)
+        try await ScanNewspaperLayout.download(environment: external)
+        let command = try NewspaperLayout.command(image: home, out: home, environment: external)
+        XCTAssertEqual(command.executable.path, home.appendingPathComponent("Runtime/bin/python3").path)
+        XCTAssertEqual(command.arguments.last, NewspaperLayout.model(external).path)
+        XCTAssertTrue(NewspaperLayout.model(external).path.hasPrefix(drive.path + "/"))
+        XCTAssertTrue(ScanNewspaperLayout.modelURL(external).path.hasPrefix(drive.path + "/"))
+        XCTAssertFalse(fm.fileExists(atPath: drive.appendingPathComponent("Runtime").path))
+
+        let offline = home.appendingPathComponent("unmounted")
+        try fm.moveItem(at: drive, to: offline)
+        XCTAssertFalse(NewspaperLayout.isInstalled(external))
+        XCTAssertFalse(ScanNewspaperLayout.isInstalled(external))
+        XCTAssertThrowsError(try NewspaperLayout.command(image: home, out: home, environment: external))
+        do {
+            try await ScanNewspaperLayout.download(environment: external)
+            XCTFail("Missing drive must block installation")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("Reconnect"))
+        }
+        XCTAssertFalse(fm.fileExists(atPath: drive.path))
+        XCTAssertTrue(ScanNewspaperLayout.isInstalled(local))
+        try fm.moveItem(at: offline, to: drive)
+        XCTAssertTrue(NewspaperLayout.isInstalled(external))
+        XCTAssertTrue(ScanNewspaperLayout.isInstalled(external))
+    }
+
     func testRefusedRestorePreservesWorkingCopyForRetry() throws {
         let fm = FileManager.default
         let home = try makeScratchHome("refused-restore")

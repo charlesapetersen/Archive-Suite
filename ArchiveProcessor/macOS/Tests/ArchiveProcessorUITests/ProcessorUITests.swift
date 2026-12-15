@@ -51,6 +51,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 10), "Advanced offers the scanned-newspaper detector")
         attachScreenshot("processor-newspaper-scan-evidence")
         openSettings("Models")
+        app.showIndividualModels()
         let download = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Download the newspaper layout helper")).firstMatch
         let row = element("ap.sheet.newspaperLayoutDownload")
         XCTAssertTrue(download.waitForExistence(timeout: 10) || row.waitForExistence(timeout: 2),
@@ -64,7 +65,7 @@ final class ProcessorUITests: XCTestCase {
         let settings = app.settingsWindow
         XCTAssertTrue(settings.staticTexts["Downloadable readers and specialized models require Apple silicon."]
             .waitForExistence(timeout: 10))
-        XCTAssertTrue(settings.staticTexts["Apple Vision (built in)"].exists)
+        XCTAssertFalse(element("ap.models.budget").exists)
         XCTAssertFalse(element("ap.gemma.settingsDownload").exists)
         XCTAssertFalse(element("ap.managedItemFieldsText").exists)
         XCTAssertFalse(element("ap.sheet.newspaperLayoutDownload").exists)
@@ -1079,6 +1080,7 @@ final class ProcessorUITests: XCTestCase {
     func testManagedPageReadersShowNeedsAndAskBeforeDownload() {
         relaunch(extra: ["-APUITestManagedOCR"])
         openSettings("Models")
+        app.showIndividualModels()
         let download = app.buttons["ap.managedOCR.download.qwen35-9b"]
         XCTAssertTrue(download.waitForExistence(timeout: 10), "Models offers Qwen3.5 9B to download")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "and Qwen3-VL 8B")
@@ -1247,6 +1249,7 @@ final class ProcessorUITests: XCTestCase {
         attachScreenshot("processor-onboarding-writing-in-advisor")
         skipRemainingSetup()
         openSettings("Models")
+        app.showIndividualModels()
         for id in ["qwen35-9b", "qwen3vl-8b", "lightonocr3-4b", "ovisocr3"] {
             XCTAssertTrue(element("ap.managedOCR.cancel." + id).waitForExistence(timeout: 5), id)
         }
@@ -1373,6 +1376,7 @@ final class ProcessorUITests: XCTestCase {
         skipRemainingSetup()
 
         openSettings("Models")
+        app.showIndividualModels()
         let cancel = app.buttons["ap.managedOCR.cancel.qwen35-9b"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the chosen reader's download is under way in Models")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "the other model is not downloading")
@@ -1410,6 +1414,7 @@ final class ProcessorUITests: XCTestCase {
         skipRemainingSetup()
 
         openSettings("Models")
+        app.showIndividualModels()
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 10),
                       "Skip starts no download")
         XCTAssertFalse(app.buttons["ap.managedOCR.cancel.qwen35-9b"].exists)

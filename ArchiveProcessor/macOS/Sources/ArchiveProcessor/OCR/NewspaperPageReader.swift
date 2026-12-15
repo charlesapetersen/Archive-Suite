@@ -17,25 +17,76 @@ enum NewspaperDetector: String, Sendable, Equatable {
         values?[SettingsKey.scanNewspapersDocLayoutYOLO.rawValue]?.value.bool == true ? .docLayoutYOLO : .ppDocLayoutV3
     }
 
-    /// The detector a page gets: a photograph always PP-DocLayoutV3; a scan the run's choice, or PP-DocLayoutV3 while
-    /// the chosen detector is not downloaded (what the switch's note says).
-    static func forPage(photographed: Bool, scans: Self,
-                        environment: [String: String] = ProcessInfo.processInfo.environment) -> Self {
-        guard !photographed, scans == .docLayoutYOLO, ScanNewspaperLayout.isInstalled(environment) else { return .ppDocLayoutV3 }
+    /// Resolve the bookmark before asking the kit about either detector. Only a deliberate
+    /// choice of internal storage removes the override. An unavailable folder must throw.
+    static func environment(storage: LocalModelStorage = .shared,
+                            base: [String: String] = ProcessInfo.processInfo.environment) throws -> [String: String] {
+        var result = base
+        result[NewspaperLayout.weightsHomeKey] = try storage.externalRoot()?.path
+        return result
+    }
+
+    static var storageProblem: String? {
+        do {
+            _ = try LocalModelStorage.shared.externalRoot()
+            return nil
+        } catch { return error.localizedDescription }
+    }
+
+    /// A photograph always uses PP-DocLayoutV3. Scans also use it while the selected
+    /// scan detector is missing. An explicit environment is for scratch fixtures.
+    static func forPage(photographed: Bool, scans: Self, environment: [String: String]? = nil) -> Self {
+        guard !photographed, scans == .docLayoutYOLO, scans.isInstalled(environment: environment) else { return .ppDocLayoutV3 }
         return .docLayoutYOLO
     }
 
-    func isInstalled() -> Bool {
+    func isInstalled(environment: [String: String]? = nil) -> Bool {
+        guard let environment = environment ?? (try? Self.environment()) else { return false }
         switch self {
-        case .ppDocLayoutV3: return NewspaperLayout.isInstalled()
-        case .docLayoutYOLO: return ScanNewspaperLayout.isInstalled()
+        case .ppDocLayoutV3: return NewspaperLayout.isInstalled(environment)
+        case .docLayoutYOLO: return ScanNewspaperLayout.isInstalled(environment)
+        }
+    }
+
+    var weightsMB: Int {
+        switch self {
+        case .ppDocLayoutV3: NewspaperLayout.weightsMB
+        case .docLayoutYOLO: ScanNewspaperLayout.weightsMB
+        }
+    }
+
+    var runtimeDownloadMB: Int { NewspaperLayout.runtimeDownloadMB() }
+
+    var downloadMB: Int {
+        guard let environment = try? Self.environment() else { return weightsMB + runtimeDownloadMB }
+        switch self {
+        case .ppDocLayoutV3: return NewspaperLayout.downloadMB(environment: environment)
+        case .docLayoutYOLO: return ScanNewspaperLayout.downloadMB(environment: environment)
+        }
+    }
+
+    func download(storage: LocalModelStorage = .shared,
+                  base: [String: String] = ProcessInfo.processInfo.environment,
+                  progress: @escaping @Sendable (Double) -> Void) async throws {
+        let environment = try Self.environment(storage: storage, base: base)
+        let validate: @Sendable () throws -> Void = {
+            guard try storage.externalRoot()?.path == environment[NewspaperLayout.weightsHomeKey] else {
+                throw LocalModelStorage.Failure.unavailable
+            }
+        }
+        switch self {
+        case .ppDocLayoutV3:
+            try await NewspaperLayout.download(environment: environment, progress: progress, validateStorage: validate)
+        case .docLayoutYOLO:
+            try await ScanNewspaperLayout.download(environment: environment, progress: progress, validateStorage: validate)
         }
     }
 
     func detect(_ image: CGImage, isCancelled: () -> Bool) throws -> [NewspaperLayout.Region] {
+        let environment = try Self.environment()
         switch self {
-        case .ppDocLayoutV3: return try NewspaperLayout.detect(image: image, isCancelled: isCancelled)
-        case .docLayoutYOLO: return try ScanNewspaperLayout.detect(image: image, isCancelled: isCancelled)
+        case .ppDocLayoutV3: return try NewspaperLayout.detect(image: image, environment: environment, isCancelled: isCancelled)
+        case .docLayoutYOLO: return try ScanNewspaperLayout.detect(image: image, environment: environment, isCancelled: isCancelled)
         }
     }
 }
@@ -183,7 +234,7 @@ struct NewspaperPageReader: PageReader {
             guard NewspaperPagePlan.usesRegions(kind) else { return kind?.kind == .newspapers ? .uncertainNewspaper : .whole(nil) }
             let detector = NewspaperDetector.forPage(photographed: kind?.photographed == true, scans: scans)
             guard detector.isInstalled() else {
-                return .whole("download the newspaper layout helper in Settings, Columns and reading order")
+                return .whole(NewspaperDetector.storageProblem ?? "download the newspaper layout helper in Settings › Models")
             }
             do {
                 let plan = try await NewspaperPageReader.queue.run {
@@ -194,7 +245,7 @@ struct NewspaperPageReader: PageReader {
                 return .regions(plan)
             } catch {
                 try Task.checkCancellation()
-                return .whole("the layout helper could not prepare the page")
+                return .whole(NewspaperDetector.storageProblem ?? "the layout helper could not prepare the page")
             }
         }
     }

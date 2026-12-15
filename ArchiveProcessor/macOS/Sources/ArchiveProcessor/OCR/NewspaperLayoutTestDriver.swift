@@ -211,9 +211,11 @@ enum NewspaperLayoutTestDriver {
                 let data = try await NewspaperPageReader.queue.run { () throws -> Data in
                     guard let image = PageKindClassifier.loadImage(url) else { throw NewspaperPagePlan.Failure.image }
                     let started = Date()
-                    let raw = try ScanNewspaperLayout.detections(image: image)
+                    let environment = try NewspaperDetector.environment()
+                    let raw = try ScanNewspaperLayout.detections(image: image, environment: environment)
                     let detected = Date()
-                    let regions = try ScanNewspaperLayout.ordered(raw, width: image.width, height: image.height)
+                    let regions = try ScanNewspaperLayout.ordered(raw, width: image.width, height: image.height,
+                                                                 environment: environment)
                     let record: [String: Any] = [
                         "width": image.width, "height": image.height,
                         "detect_seconds": detected.timeIntervalSince(started),
@@ -331,6 +333,35 @@ enum NewspaperLayoutTestDriver {
                           && NewspaperDetector.forPage(photographed: false, scans: .ppDocLayoutV3, environment: env) == .ppDocLayoutV3)
             } else {
                 log.append("SKIP scan detector installed case: no shared runtime on this Mac")
+            }
+            // Only the model folder is external. A missing folder must stop both requests
+            // before the kit attempts even the missing internal runtime. No network or real defaults.
+            do {
+                let suite = "NewspaperWeights-\(UUID().uuidString)"
+                let defaults = UserDefaults(suiteName: suite)!
+                defer { defaults.removePersistentDomain(forName: suite) }
+                let local = dir.appendingPathComponent("local-runtime")
+                let folder = dir.appendingPathComponent("external drive")
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let storage = LocalModelStorage(defaults: defaults, runtime: local)
+                let supervisor = LocalModelSupervisor.forTest(root: local, storage: storage)
+                let kit = dir.appendingPathComponent("kit")
+                let base = ["VISIONOCR_MODEL_HOME": kit.path, "VISIONOCR_MODEL_SOURCE": dir.appendingPathComponent("offline").path]
+                try await supervisor.setWeightsFolder(folder)
+                if let root = try storage.externalRoot() {
+                    let environment = try NewspaperDetector.environment(storage: storage, base: base)
+                    check("newspaper helpers use the selected folder and keep the runtime on the Mac",
+                          environment[NewspaperLayout.weightsHomeKey] == root.path && environment["VISIONOCR_MODEL_HOME"] == kit.path)
+                    try FileManager.default.moveItem(at: root, to: dir.appendingPathComponent("detached"))
+                    for detector in [NewspaperDetector.ppDocLayoutV3, .docLayoutYOLO] {
+                        var refused = false
+                        do { try await detector.download(storage: storage, base: base) { _ in } }
+                        catch is LocalModelStorage.Failure { refused = true }
+                        check("\(detector.rawValue) stops before downloading when the selected folder is unavailable",
+                              refused && !FileManager.default.fileExists(atPath: kit.path)
+                                  && !FileManager.default.fileExists(atPath: root.path))
+                    }
+                } else { check("newspaper helper selects external storage", false) }
             }
             let inherited = await NewspaperPageReader.$scanDetector.withValue(.docLayoutYOLO) {
                 await Task { NewspaperPageReader.scanDetector }.value

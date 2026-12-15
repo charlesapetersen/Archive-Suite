@@ -283,6 +283,7 @@ struct OCRView: View {
     }
     private var managedReaderSetupIssue: String? {
         guard let m = selectedManagedReader else { return nil }
+        if let issue = LocalModelStorage.shared.issue { return issue }
         switch managedOCR.state(m) {
         case .installing:
             return "Wait for \(m.model.name) to finish downloading before starting."
@@ -1408,7 +1409,7 @@ struct OCRView: View {
                         .accessibilityIdentifier("ap.ocr.turnOffCollectionID")
                 }
                 if let model = selectedManagedReader,
-                   reason == managedReaderSetupIssue,
+                   reason == managedReaderSetupIssue, LocalModelStorage.shared.issue == nil,
                    currentGatewayConfig == nil,
                    ManagedOCRModel.offered().contains(model) {
                     switch managedOCR.state(model) {

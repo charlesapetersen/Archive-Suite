@@ -156,9 +156,31 @@ final class SettingsTabsUITests: XCTestCase {
     func testModelsShowDownloadSpeedAndQualityAtAGlance() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Models"))
+        let slider = settings.sliders["ap.models.budget"].firstMatch
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        XCTAssertFalse(settings.buttons["ap.managedOCR.download.qwen35-9b"].firstMatch.exists)
+        let download = settings.buttons["ap.models.download"].firstMatch
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { !download.isEnabled })
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { download.isEnabled })
+        for id in ["newspapers", "breaks", "labels", "dates"] {
+            let box = settings.checkBoxes["ap.models." + id].firstMatch
+            XCTAssertTrue(box.exists)
+            let before = "\(box.value ?? "")"
+            box.click()
+            XCTAssertTrue(waitUntil { "\(box.value ?? "")" != before })
+            box.click()
+        }
+        XCTAssertTrue(settings.buttons["ap.models.folder"].firstMatch.exists)
+        shoot(settings, "settings-local-ai-budget")
+        download.click()
+        XCTAssertTrue(app.buttons["Download"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+        app.showIndividualModels()
         let metrics = settings.descendants(matching: .any)["ap.managedOCR.metrics.qwen35-9b"].firstMatch
         XCTAssertTrue(metrics.waitForExistence(timeout: 5))
-        for (id, label) in [("download", "Download, 6 GB"), ("speed", "Speed, 34 s/page"), ("quality", "Quality, 92/100")] {
+        for (id, label) in [("download", "Download, 6 GB"), ("speed", "Speed, 34 s/page"), ("quality", "Quality, 93/100")] {
             let metric = metrics.descendants(matching: .any)["ap.managedOCR.metric.\(id)"].firstMatch
             XCTAssertTrue(metric.exists, metrics.debugDescription)
             XCTAssertEqual(metric.label, label)
@@ -228,7 +250,7 @@ final class SettingsTabsUITests: XCTestCase {
 
         search.click()
         search.typeText("Qwen3-VL")
-        settings.buttons["ap.settings.search.result.models.Local models on this Mac"].firstMatch.click()
+        settings.buttons["ap.settings.search.result.models.Individual model downloads"].firstMatch.click()
         XCTAssertTrue(waitUntil { settings.buttons["ap.managedOCR.download.qwen3vl-8b"].firstMatch.isHittable },
                       "a model-name search opens its downloads in Models")
 
@@ -237,7 +259,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.search.empty"].firstMatch.waitForExistence(timeout: 5))
         shoot(settings, "settings-segment-export-retired")
         settings.buttons["ap.settings.search.clear"].firstMatch.click()
-        XCTAssertTrue(waitUntil { settings.descendants(matching: .any)["ap.settings.localModels"].firstMatch.isHittable })
+        XCTAssertTrue(waitUntil { settings.descendants(matching: .any)["ap.settings.individualModels"].firstMatch.isHittable })
         search.click()
         search.typeText("dark mode")
         XCTAssertTrue(app.showSettingsPanel("Output"))
